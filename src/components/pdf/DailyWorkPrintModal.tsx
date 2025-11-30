@@ -1,6 +1,6 @@
 "use client";
 import * as React from "react";
-import { useState, useEffect, useCallback, useRef } from "react"; // Added useRef
+import { useState, useEffect, useRef } from "react";
 import { Modal } from "@/components/ui/modal";
 import jsPDF from "jspdf";
 import callApi, { API_BASE_URL } from "@/services/api";
@@ -9,7 +9,7 @@ import html2canvas from "html2canvas";
 import customParseFormat from "dayjs/plugin/customParseFormat";
 import { formatDate } from "@/utils/dateUtils";
 
-// --- INTERFACES (Kept as is) ---
+// --- INTERFACES ---
 export interface DailyWorkRecord {
   running_no: number;
   work_id: string;
@@ -124,33 +124,556 @@ interface PrintModalProps {
   data?: any;
 }
 
-// Re-defining for clarity - this is for the on-screen view only, not the PDF print
-interface UnderlineFieldProps {
-  label: string;
-  value?: string;
-  last_value?: string;
-  afterLabel?: string;
-  width?: number | string;
-  align?: "left" | "center" | "right";
-  multiline?: boolean;
-  maxCharsPerLine?: number;
-  lineHeightPx?: number;
-  minLines?: number;
-  firstLineLimit?: number;
-  otherLineLimit?: number;
-}
-// ------------------------------------
+// --- STATIC DATA ---
+const WEATHER_OPTIONS = [
+  {
+    value: "1",
+    label: "แจ่มใส",
+    style: { backgroundColor: "#fde047", color: "#111827" },
+  }, // yellow-300
+  {
+    value: "2",
+    label: "มีเมฆเล็กน้อย",
+    style: { backgroundColor: "#9ca3af", color: "#ffffff" },
+  }, // gray-400
+  {
+    value: "3",
+    label: "ฝนตกน้อย",
+    style: { backgroundColor: "#60a5fa", color: "#ffffff" },
+  }, // blue-400
+  {
+    value: "4",
+    label: "ฝนตกหนัก",
+    style: { backgroundColor: "#ef4444", color: "#ffffff" },
+  }, // red-500
+];
 
-// **CRITICAL:** Use a container reference for the *entire* printable area.
+const UNITS = [
+  { id: "1", name: "ตารางเมตร (ตร.ม.)", abbr: "ตร.ม.", type: "area" },
+  { id: "2", name: "เมตร (ม.)", abbr: "ม.", type: "length" },
+  { id: "3", name: "ลูกบาศก์เมตร (ลบ.ม.)", abbr: "ลบ.ม.", type: "volume" },
+  { id: "4", name: "จุด", abbr: "จุด", type: "count" },
+  { id: "5", name: "ชุด", abbr: "ชุด", type: "set" },
+  { id: "6", name: "อัน", abbr: "อัน", type: "piece" },
+  { id: "7", name: "แผ่น", abbr: "แผ่น", type: "piece" },
+  { id: "8", name: "ต้น", abbr: "ต้น", type: "count" },
+  { id: "9", name: "กิโลกรัม (กก.)", abbr: "กก.", type: "weight" },
+  { id: "10", name: "ตัน", abbr: "ตัน", type: "weight" },
+  { id: "11", name: "ลิตร (ล.)", abbr: "ล.", type: "volume" },
+  { id: "12", name: "ถุง", abbr: "ถุง", type: "package" },
+  { id: "13", name: "กระสอบ", abbr: "กระสอบ", type: "package" },
+  { id: "14", name: "เส้น", abbr: "เส้น", type: "count" },
+  { id: "15", name: "งาน", abbr: "งาน", type: "task" },
+];
+
+// --- SHARED COMPONENT ---
+const DailyWorkDetailView = ({
+  data,
+  project,
+  formattedRequestDate,
+  weather,
+  activeDailyWorkTab,
+  workCategories,
+  isPrintMode = false,
+}: {
+  data: DailyWorkRecord;
+  project: ProjectApiResponse | undefined;
+  formattedRequestDate: string;
+  weather: any;
+  activeDailyWorkTab: "worker" | "engineer" | "safety";
+  setActiveDailyWorkTab?: (tab: "worker" | "engineer" | "safety") => void;
+  workCategories: SelectOption[];
+  isPrintMode?: boolean;
+}) => {
+  if (!data) return null;
+
+  const totalLaborCost = data.technicians.reduce(
+    (sum, row) => sum + row.labor_costs_day,
+    0
+  );
+
+  const tableBorderClass = "border border-[#9ca3af]";
+  const tableHeaderBg = "bg-[#f3f4f6]";
+
+  return (
+    <div
+      // เพิ่ม padding ให้รูปภาพตอน capture ด้วย เพื่อความสวยงามภายใน
+      className={`w-full font-sarabun text-[#000000] bg-[#ffffff] ${
+        isPrintMode ? "p-4" : "p-4"
+      }`}
+      style={{ backgroundColor: "#ffffff", color: "#000000" }}
+    >
+      <div
+        className={`rounded-lg bg-[#ffffff] text-sm ${
+          !isPrintMode ? "shadow border border-[#e5e7eb] p-8" : ""
+        }`}
+      >
+        <div className="space-y-6">
+          {/* Header & Date */}
+          <div className="mt-4 mb-4 flex justify-between items-center">
+            <div
+              className="flex items-center gap-4 text-lg px-4 py-2 w-full border rounded-sm"
+              style={{
+                backgroundColor: isPrintMode ? "#f3f4f6" : "#93c5fd",
+                borderColor: isPrintMode ? "#9ca3af" : "#3b82f6",
+              }}
+            >
+              <label className="font-bold">
+                วันที่ : {formattedRequestDate}
+              </label>
+            </div>
+          </div>
+
+          {/* Project Information */}
+          <div className="rounded-md border border-[#d1d5db] p-4">
+            <h2 className="mb-4 text-lg font-bold -m-4 p-2 bg-[#e5e7eb] flex justify-between border-b border-[#d1d5db]">
+              <span>ข้อมูลโครงการ</span>
+            </h2>
+            <div className="grid grid-cols-1 gap-2 md:grid-cols-2">
+              <div className="py-1 space-y-1">
+                <div>
+                  <span className="text-sm font-bold text-[#374151]">
+                    ชื่อโครงการ:
+                  </span>
+                  <span className="ml-2 text-sm text-[#111827]">
+                    {data.Projectinformation.project_name}
+                  </span>
+                </div>
+                <div>
+                  <span className="text-sm font-bold text-[#16a34a]">
+                    เลขที่แจ้งซ่อม:
+                  </span>
+                  <span className="ml-2 text-sm text-[#111827]">
+                    {project?.serviceReq.find(
+                      (opt) => opt.serviceReq_id === String(data.serviceReq_id)
+                    )?.ticket_no || "-"}
+                  </span>
+                </div>
+                <div>
+                  <span className="text-sm font-bold text-[#374151]">
+                    สถานที่หน่วยงาน:
+                  </span>
+                  <span className="ml-2 text-sm text-[#111827]">
+                    {project?.fullAddress || "-"}
+                  </span>
+                </div>
+                <div>
+                  <span className="text-sm font-bold text-[#374151]">
+                    พนักงานบริหารโครงการ:
+                  </span>
+                  <span className="ml-2 text-sm text-[#111827]">
+                    {project?.serviceReq.find(
+                      (opt) => opt.serviceReq_id === String(data.serviceReq_id)
+                    )?.engineerName || "-"}
+                  </span>
+                </div>
+                <div>
+                  <span className="text-sm font-bold text-[#374151]">
+                    ผู้ควบคุมงาน:
+                  </span>
+                  <span className="ml-2 text-sm text-[#111827]">
+                    {project?.serviceReq.find(
+                      (opt) => opt.serviceReq_id === String(data.serviceReq_id)
+                    )?.foremanName || "-"}
+                  </span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Daily Work Operation */}
+          <div className="rounded-md border border-[#d1d5db] p-4">
+            <h2 className="mb-4 text-lg font-bold -m-4 p-2 bg-[#e5e7eb] flex justify-between border-b border-[#d1d5db]">
+              <span>การปฏิบัติงานประจำวัน</span>
+            </h2>
+
+            {/* Tabs */}
+            {!isPrintMode ? (
+              <div className="mt-4 border-b border-[#e5e7eb]">
+                <nav className="flex space-x-4">
+                  {activeDailyWorkTab === "worker" && (
+                    <button
+                      type="button"
+                      className="px-4 py-2 text-sm font-bold border-b-2 transition-colors border-[#3b82f6] text-[#2563eb]"
+                    >
+                      การปฏิบัติงานของช่าง
+                    </button>
+                  )}
+                  {activeDailyWorkTab === "engineer" && (
+                    <button
+                      type="button"
+                      className="px-4 py-2 text-sm font-bold border-b-2 transition-colors border-[#3b82f6] text-[#2563eb]"
+                    >
+                      วิศวกรตรวจงานผู้รับเหมา
+                    </button>
+                  )}
+                </nav>
+              </div>
+            ) : (
+              <div className="mt-4 mb-2 pb-1 border-b border-[#9ca3af]">
+                <span className="text-lg font-bold underline">
+                  {activeDailyWorkTab === "worker"
+                    ? "การปฏิบัติงานของช่าง"
+                    : "วิศวกรตรวจงานผู้รับเหมา"}
+                </span>
+              </div>
+            )}
+
+            {/* --- WORKER TAB CONTENT --- */}
+            {activeDailyWorkTab === "worker" && (
+              <div className="mt-4 mb-4">
+                {/* Technician Table */}
+                {data.technicians?.length > 0 && (
+                  <div className="overflow-x-auto mt-4">
+                    <table
+                      className={`w-full border-collapse ${tableBorderClass} text-xs`}
+                    >
+                      <thead className={tableHeaderBg}>
+                        <tr>
+                          <th
+                            rowSpan={2}
+                            className={`${tableBorderClass} px-2 py-2 w-[5%]`}
+                          >
+                            no.
+                          </th>
+                          <th
+                            rowSpan={2}
+                            className={`${tableBorderClass} px-2 py-2 w-[20%]`}
+                          >
+                            รายชื่อ
+                          </th>
+                          <th
+                            rowSpan={2}
+                            className={`${tableBorderClass} px-2 py-2 w-[10%]`}
+                          >
+                            ค่าแรง
+                          </th>
+                          <th
+                            colSpan={2}
+                            className={`${tableBorderClass} px-2 py-2 w-[20%]`}
+                          >
+                            เวลาทำงานปกติ
+                          </th>
+                          <th
+                            colSpan={2}
+                            className={`${tableBorderClass} px-2 py-2 w-[20%]`}
+                          >
+                            ต่อ OT
+                          </th>
+                          <th
+                            rowSpan={2}
+                            className={`${tableBorderClass} px-2 py-2 w-[10%]`}
+                          >
+                            จำนวน ชม.
+                          </th>
+                          <th
+                            rowSpan={2}
+                            className={`${tableBorderClass} px-2 py-2 w-[15%]`}
+                          >
+                            ค่าแรง / กิจกรรม
+                          </th>
+                        </tr>
+                        <tr>
+                          <th className={`${tableBorderClass} px-1 py-1`}>
+                            เริ่ม
+                          </th>
+                          <th className={`${tableBorderClass} px-1 py-1`}>
+                            สิ้นสุด
+                          </th>
+                          <th className={`${tableBorderClass} px-1 py-1`}>
+                            เริ่ม
+                          </th>
+                          <th className={`${tableBorderClass} px-1 py-1`}>
+                            สิ้นสุด
+                          </th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {data.technicians.map((row, index) => (
+                          <tr
+                            key={row.running_no}
+                            className={
+                              index % 2 === 0 ? "bg-[#ffffff]" : "bg-[#f9fafb]"
+                            }
+                          >
+                            <td
+                              className={`${tableBorderClass} px-2 py-2 text-center`}
+                            >
+                              {index + 1}
+                            </td>
+                            <td className={`${tableBorderClass} px-2 py-2`}>
+                              {row.staff_name}
+                            </td>
+                            <td
+                              className={`${tableBorderClass} px-2 py-2 text-center`}
+                            >
+                              {row.labor_costs}
+                            </td>
+                            <td
+                              className={`${tableBorderClass} px-2 py-2 text-center`}
+                            >
+                              {row.start_time}
+                            </td>
+                            <td
+                              className={`${tableBorderClass} px-2 py-2 text-center`}
+                            >
+                              {row.end_time}
+                            </td>
+                            <td
+                              className={`${tableBorderClass} px-2 py-2 text-center`}
+                            >
+                              {row.start_ot_time}
+                            </td>
+                            <td
+                              className={`${tableBorderClass} px-2 py-2 text-center`}
+                            >
+                              {row.end_ot_time}
+                            </td>
+                            <td
+                              className={`${tableBorderClass} px-2 py-2 text-center`}
+                            >
+                              {row.working_hours}
+                            </td>
+                            <td
+                              className={`${tableBorderClass} px-2 py-2 text-right`}
+                            >
+                              {row.labor_costs_day.toLocaleString("th-TH")}
+                            </td>
+                          </tr>
+                        ))}
+                        <tr className="bg-[#e5e7eb] font-bold">
+                          <td
+                            colSpan={8}
+                            className={`${tableBorderClass} px-2 py-2 text-center`}
+                          >
+                            รวม
+                          </td>
+                          <td
+                            className={`${tableBorderClass} px-2 py-2 text-right`}
+                          >
+                            {totalLaborCost.toLocaleString("th-TH", {
+                              minimumFractionDigits: 2,
+                            })}
+                          </td>
+                        </tr>
+                      </tbody>
+                    </table>
+                  </div>
+                )}
+
+                {/* Work Details */}
+                <h4 className="mt-6 mb-2 text-lg font-bold border-b border-[#e5e7eb] pb-1">
+                  รายละเอียดการปฏิบัติงาน
+                </h4>
+
+                <div className="mt-2">
+                  <h5 className="text-md font-bold mb-3 flex items-center gap-2">
+                    สภาพอากาศ :
+                    <span
+                      className="px-3 py-1 rounded border"
+                      style={weather?.style || {}}
+                    >
+                      {weather?.label || "-"}
+                    </span>
+                  </h5>
+
+                  {/* Pre-Op Images */}
+                  <h5 className="text-md font-bold mb-3">
+                    รูปภาพก่อนการปฏิบัติงาน
+                  </h5>
+                  <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3">
+                    {data.preOperation_image_array.map((image, index) => (
+                      <div
+                        key={`pre-${index}`}
+                        className="relative aspect-square overflow-hidden rounded-lg border border-[#d1d5db] break-inside-avoid"
+                      >
+                        <img
+                          src={image}
+                          alt={`Pre-Op ${index + 1}`}
+                          className="w-full h-full object-cover"
+                        />
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Work Records List */}
+                {data.workRecordsList.map((record, recordIndex) => {
+                  return (
+                    <div
+                      key={`record-${recordIndex}`}
+                      className="mt-6 border-t border-[#e5e7eb] pt-4 break-inside-avoid"
+                    >
+                      {/* Header Work List */}
+                      <div
+                        className="text-white p-2 rounded-t-md mb-0"
+                        style={{ backgroundColor: "#06b6d4" }}
+                      >
+                        <div className="flex flex-wrap justify-between items-center gap-2">
+                          <span className="font-bold">
+                            หมวดงาน:{" "}
+                            {workCategories.find(
+                              (c) => String(c.id) === String(record.cate_id)
+                            )?.text || "-"}
+                          </span>
+                          <div className="flex items-center gap-4 text-sm">
+                            <span>
+                              ปริมาณ:{" "}
+                              <span className="font-bold text-lg">
+                                {record.work_qty}
+                              </span>{" "}
+                              {
+                                UNITS.find(
+                                  (u) => String(u.id) === String(record.units)
+                                )?.name
+                              }
+                            </span>
+                            <span className="text-[#fef08a]">
+                              ความคืบหน้า:{" "}
+                              <span className="font-bold text-lg">
+                                {record.progress}%
+                              </span>
+                            </span>
+                          </div>
+                        </div>
+                      </div>
+
+                      <div className="bg-[#f9fafb] p-4 border border-t-0 border-[#e5e7eb] rounded-b-md mb-3">
+                        <p className="text-sm text-[#1f2937] whitespace-pre-line leading-relaxed">
+                          {record.description || "-"}
+                        </p>
+                      </div>
+
+                      {/* Post-Op Images */}
+                      <h5 className="text-md font-bold mb-2">
+                        รูปภาพหลังการปฏิบัติงาน
+                      </h5>
+                      <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3">
+                        {record.afterWork_image_array.map((image, imgIndex) => (
+                          <div
+                            key={`post-${recordIndex}-${imgIndex}`}
+                            className="relative aspect-square overflow-hidden rounded-lg border border-[#d1d5db] break-inside-avoid"
+                          >
+                            <img
+                              src={image}
+                              alt={`Post-Op ${recordIndex}-${imgIndex}`}
+                              className="w-full h-full object-cover"
+                            />
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+
+            {/* --- ENGINEER TAB CONTENT --- */}
+            {activeDailyWorkTab === "engineer" && (
+              <div className="mt-4 mb-4">
+                <h4 className="mt-4 mb-2 text-lg font-bold border-b border-[#e5e7eb] pb-1">
+                  รายละเอียดการปฏิบัติงาน
+                </h4>
+                <div className="px-3 py-2 bg-[#f0fdf4] border border-[#86efac] mb-4 rounded">
+                  <span className="font-bold">บริษัท:</span> บริษัท ผาทองทุ่งสง
+                  จำกัด
+                </div>
+
+                {/* Pre-Op Images */}
+                <h5 className="text-md font-bold mb-3">
+                  รูปภาพก่อนการปฏิบัติงาน
+                </h5>
+                <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3">
+                  {data.preOperation_image_array.map((image, index) => (
+                    <div
+                      key={`pre-eng-${index}`}
+                      className="relative aspect-square overflow-hidden rounded-lg border border-[#d1d5db]"
+                    >
+                      <img
+                        src={image}
+                        alt={`Pre-Op ${index + 1}`}
+                        className="w-full h-full object-cover"
+                      />
+                    </div>
+                  ))}
+                </div>
+
+                {/* Work Records */}
+                {data.workRecordsList.map((record, recordIndex) => {
+                  return (
+                    <div
+                      key={`eng-record-${recordIndex}`}
+                      className="mt-6 border-t border-[#e5e7eb] pt-4 break-inside-avoid"
+                    >
+                      <div
+                        className="text-white p-2 rounded-t-md mb-0"
+                        style={{ backgroundColor: "#0891b2" }} // cyan-600
+                      >
+                        <div className="flex flex-wrap justify-between items-center gap-2">
+                          <span className="font-bold">
+                            หมวดงาน:{" "}
+                            {workCategories.find(
+                              (c) => String(c.id) === String(record.cate_id)
+                            )?.text || "-"}
+                          </span>
+                          <div className="flex items-center gap-4 text-sm">
+                            <span>
+                              ปริมาณ: {record.work_qty}{" "}
+                              {
+                                UNITS.find(
+                                  (u) => String(u.id) === String(record.units)
+                                )?.name
+                              }
+                            </span>
+                            <span className="text-[#fef08a]">
+                              ความคืบหน้า: {record.progress}%
+                            </span>
+                          </div>
+                        </div>
+                      </div>
+                      <div className="bg-[#f9fafb] p-4 border border-t-0 border-[#e5e7eb] rounded-b-md mb-3">
+                        <p className="text-sm text-[#1f2937] whitespace-pre-line">
+                          {record.description}
+                        </p>
+                      </div>
+                      <h5 className="text-md font-bold mb-2">
+                        รูปภาพหลังการปฏิบัติงาน
+                      </h5>
+                      <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3">
+                        {record.afterWork_image_array.map((image, imgIndex) => (
+                          <div
+                            key={`eng-post-${recordIndex}-${imgIndex}`}
+                            className="relative aspect-square overflow-hidden rounded-lg border border-[#d1d5db]"
+                          >
+                            <img
+                              src={image}
+                              alt={`Post-Op ${recordIndex}-${imgIndex}`}
+                              className="w-full h-full object-cover"
+                            />
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+// --- MAIN COMPONENT ---
 export default function DailyWorkPrintModal({
   isOpen,
   onClose,
   data = {},
 }: PrintModalProps) {
-  // Use a single ref for the main print container
   const printContentRef = useRef<HTMLDivElement>(null);
   const [isLoadingPdf, setIsLoadingPdf] = useState<boolean>(false);
-  const [isPdfMode, setIsPdfMode] = useState(false); // Controls print-specific styling
+  const [isPdfMode, setIsPdfMode] = useState(false);
 
   const id = data?.work_id as string;
   const [project, setProject] = useState<ProjectApiResponse>();
@@ -161,56 +684,8 @@ export default function DailyWorkPrintModal({
   const [formattedRequestDate, setFormattedRequestDate] = useState<string>("");
   const [weather, setWeather] = useState<any>("");
   const [dailyWorkData, setDailyWorkData] = useState<DailyWorkRecord>();
-  const [allDailyWorkImages, setAllDailyWorkImages] = useState<string[]>([]);
 
-  // --- Utility Data (Kept as is) ---
-  const weatherOptions = [
-    {
-      value: "1",
-      label: "แจ่มใส",
-      bgColor: "bg-yellow-300",
-      textColor: "text-gray-900",
-    },
-    {
-      value: "2",
-      label: "มีเมฆเล็กน้อย",
-      bgColor: "bg-gray-400",
-      textColor: "text-white",
-    },
-    {
-      value: "3",
-      label: "ฝนตกน้อย",
-      bgColor: "bg-blue-400",
-      textColor: "text-white",
-    },
-    {
-      value: "4",
-      label: "ฝนตกหนัก",
-      bgColor: "bg-red-500",
-      textColor: "text-white",
-    },
-  ];
-
-  const units = [
-    { id: "1", name: "ตารางเมตร (ตร.ม.)", abbr: "ตร.ม.", type: "area" },
-    { id: "2", name: "เมตร (ม.)", abbr: "ม.", type: "length" },
-    { id: "3", name: "ลูกบาศก์เมตร (ลบ.ม.)", abbr: "ลบ.ม.", type: "volume" },
-    { id: "4", name: "จุด", abbr: "จุด", type: "count" },
-    { id: "5", name: "ชุด", abbr: "ชุด", type: "set" },
-    { id: "6", name: "อัน", abbr: "อัน", type: "piece" },
-    { id: "7", name: "แผ่น", abbr: "แผ่น", type: "piece" },
-    { id: "8", name: "ต้น", abbr: "ต้น", type: "count" },
-    { id: "9", name: "กิโลกรัม (กก.)", abbr: "กก.", type: "weight" },
-    { id: "10", name: "ตัน", abbr: "ตัน", type: "weight" },
-    { id: "11", name: "ลิตร (ล.)", abbr: "ล.", type: "volume" },
-    { id: "12", name: "ถุง", abbr: "ถุง", type: "package" },
-    { id: "13", name: "กระสอบ", abbr: "กระสอบ", type: "package" },
-    { id: "14", name: "เส้น", abbr: "เส้น", type: "count" },
-    { id: "15", name: "งาน", abbr: "งาน", type: "task" },
-  ];
-  // ------------------------------------
-
-  // --- Data Fetching and State Management (Kept as is, simplified logs) ---
+  // --- Fetch Data ---
   useEffect(() => {
     const fetchViewData = async () => {
       if (!id) return;
@@ -222,7 +697,7 @@ export default function DailyWorkPrintModal({
         if (data) {
           setFormattedRequestDate(formatDate(data.work_date));
           setDailyWorkData(data);
-          const selectedWeather = weatherOptions.find(
+          const selectedWeather = WEATHER_OPTIONS.find(
             (option) => option.value === String(data.weather)
           );
           setWeather(selectedWeather);
@@ -230,6 +705,8 @@ export default function DailyWorkPrintModal({
             loadType(data.serviceReq_id);
           }
           loadProjectOptions(data.Projectinformation.project_code);
+
+          // --- LOGIC TO HIDE/SHOW TABS ---
           if (data.technicians.length > 0) {
             setActiveDailyWorkTab("worker");
           } else {
@@ -237,7 +714,7 @@ export default function DailyWorkPrintModal({
           }
         }
       } catch (error) {
-        console.error("Error loading edit data:", error);
+        console.error("Error loading view data:", error);
       }
     };
     fetchViewData();
@@ -270,236 +747,58 @@ export default function DailyWorkPrintModal({
     });
   };
 
-  useEffect(() => {
-    if (dailyWorkData) {
-      const preImages = dailyWorkData.preOperation_image_array ?? [];
-      const afterImages = dailyWorkData.workRecordsList
-        ? dailyWorkData.workRecordsList.flatMap(
-            (record) => record.afterWork_image_array ?? []
-          )
-        : [];
-      setAllDailyWorkImages([...preImages, ...afterImages]);
-    }
-  }, [dailyWorkData]);
-
-  // --- Lightbox Functions (Kept as is) ---
-  const [isLightboxOpen, setIsLightboxOpen] = useState(false);
-  const [currentImageIndex, setCurrentImageIndex] = useState(0);
-
-  const openLightbox = useCallback((index: number) => {
-    setCurrentImageIndex(index);
-    setIsLightboxOpen(true);
-  }, []);
-
-  const closeLightbox = useCallback(() => {
-    setIsLightboxOpen(false);
-  }, []);
-
-  const nextImage = useCallback(() => {
-    setCurrentImageIndex((prev) => (prev + 1) % allDailyWorkImages.length);
-  }, [allDailyWorkImages.length]);
-
-  const prevImage = useCallback(() => {
-    setCurrentImageIndex(
-      (prev) =>
-        (prev - 1 + allDailyWorkImages.length) % allDailyWorkImages.length
-    );
-  }, [allDailyWorkImages.length]);
-
-  useEffect(() => {
-    if (!isLightboxOpen) return;
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
-        closeLightbox();
-      } else if (e.key === "ArrowLeft") {
-        prevImage();
-      } else if (e.key === "ArrowRight") {
-        nextImage();
-      }
-    };
-
-    window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [isLightboxOpen, closeLightbox, prevImage, nextImage]);
-  // ------------------------------------
-
-  // --- Helper Components (Kept logic for multiline as is) ---
-  const UnderlineField: React.FC<UnderlineFieldProps> = ({
-    label,
-    value,
-    last_value,
-    afterLabel,
-    width = "100%",
-    align = "left",
-  }) => (
-    <div
-      style={{
-        display: "flex",
-        alignItems: "baseline",
-        width,
-        justifyContent:
-          align === "center"
-            ? "center"
-            : align === "right"
-            ? "flex-end"
-            : "flex-start",
-        gap: 8,
-      }}
-    >
-      {label && <span style={{ whiteSpace: "nowrap" }}>{label}</span>}
-      <span
-        style={{
-          flex: 1,
-          minHeight: 30,
-          lineHeight: "24px",
-          padding: "0 4px 4px",
-          borderBottom: "2px dotted #333",
-          whiteSpace: "pre-wrap",
-          overflowWrap: "break-word",
-          display: "inline-block",
-          textAlign: align,
-        }}
-      >
-        {value || "\u00A0"}
-      </span>
-      {afterLabel && <span style={{ whiteSpace: "nowrap" }}>{afterLabel}</span>}
-      {last_value && <span>{last_value}</span>}
-    </div>
-  );
-
-  function splitByWord(
-    text: string,
-    firstLimit: number,
-    otherLimit: number
-  ): string[] {
-    const words = text.replace(/\r\n/g, "\n").split(/\s+/).filter(Boolean); // Filter empty strings from consecutive spaces
-    const lines: string[] = [];
-    let cur = "";
-    let curLimit = firstLimit;
-    words.forEach((w, i) => {
-      const candidate = cur ? cur + " " + w : w;
-      if (candidate.length > curLimit) {
-        lines.push(cur.trim());
-        cur = w;
-        curLimit = otherLimit;
-      } else {
-        cur = candidate;
-      }
-    });
-    if (cur) lines.push(cur.trim());
-    return lines;
-  }
-
-  const MultilineField: React.FC<UnderlineFieldProps> = ({
-    label,
-    value = "",
-    last_value,
-    afterLabel,
-    width = "100%",
-    align = "left",
-    firstLineLimit = 120,
-    otherLineLimit = 140,
-    lineHeightPx = 30,
-    minLines = 2,
-  }) => {
-    let lines = splitByWord(value, firstLineLimit, otherLineLimit);
-
-    while (lines.length < minLines) lines.push("");
-
-    return (
-      <>
-        {lines.map((txt, idx) => (
-          <div key={idx} style={{ display: "flex", gap: 8, width }}>
-            {idx === 0 && label && (
-              <span style={{ fontWeight: "bold", whiteSpace: "nowrap" }}>
-                {label}
-              </span>
-            )}
-
-            <div
-              style={{
-                flex: 1,
-                minHeight: lineHeightPx,
-                lineHeight: `${lineHeightPx - 6}px`,
-                padding: "0 4px",
-                borderBottom: "2px dotted #333",
-                whiteSpace: "pre-wrap",
-                overflowWrap: "break-word",
-              }}
-            >
-              {txt || "\u00A0"}
-            </div>
-
-            {idx === 0 && afterLabel && <span>{afterLabel}</span>}
-            {idx === 0 && last_value && <span>{last_value}</span>}
-          </div>
-        ))}
-      </>
-    );
-  };
-
-  // Helper function for operator names (Kept as is)
-  function getOperatorNames(assignList: any) {
-    // ... (logic for getOperatorNames)
-    return ""; // Placeholder or actual implementation if needed for printing
-  }
-  // ------------------------------------
-
-  // **CRITICAL FIX: handleDownloadPdf Logic**
+  // --- PDF GENERATION ---
   const handleDownloadPdf = async () => {
     if (!printContentRef.current) return;
 
     setIsLoadingPdf(true);
     setIsPdfMode(true);
-    // Give React a moment to render the print-specific styles/structure
-    await new Promise((r) => setTimeout(r, 100));
+    await new Promise((r) => setTimeout(r, 200));
 
     try {
       if ((document as any).fonts && (document as any).fonts.ready) {
         await (document as any).fonts.ready;
       }
 
-      const pdf = new jsPDF({ unit: "px", format: "a4", compress: true });
-      const pageW = pdf.internal.pageSize.getWidth();
-      const pageH = pdf.internal.pageSize.getHeight();
-      const margin = 20; // Margin for a nicer printout
-      const contentW = pageW - margin * 2;
-      const contentH = pageH - margin * 2;
-
       const element = printContentRef.current;
 
       const canvas = await html2canvas(element, {
-        backgroundColor: "#ffffff",
-        scale: 2, // High scale for better quality
+        scale: 2,
         useCORS: true,
-        allowTaint: true,
-        // CRITICAL: Set element's width and height to its actual layout size in print mode
-        width: element.offsetWidth,
-        height: element.offsetHeight,
+        backgroundColor: "#ffffff",
+        windowWidth: 1024,
       });
 
-      const imgData = canvas.toDataURL("image/jpeg", 1.0); // Use JPEG for smaller file size
+      const imgData = canvas.toDataURL("image/jpeg", 0.9);
+      const pdf = new jsPDF({
+        unit: "mm",
+        format: "a4",
+        orientation: "portrait",
+      });
 
-      const imgHeight = (canvas.height * pageW) / canvas.width;
+      // --- MARGIN ADJUSTMENT ---
+      const pdfWidth = 210;
+      const pdfHeight = 297;
+      const margin = 10; // 10mm margin
+
+      const imgWidth = pdfWidth - margin * 2; // 190mm
+      const imgHeight = (canvas.height * imgWidth) / canvas.width;
+
       let heightLeft = imgHeight;
-      let position = 0;
+      let position = margin; // Start at 10mm top
 
-      // Add first page
-      pdf.addImage(imgData, "JPEG", 0, position, pageW, imgHeight);
-      heightLeft -= pageH;
+      pdf.addImage(imgData, "JPEG", margin, position, imgWidth, imgHeight);
+      heightLeft -= pdfHeight - margin * 2;
 
-      // Add remaining pages
-      while (heightLeft >= -1) {
-        // Check if any content is left
-        position = heightLeft - imgHeight;
+      while (heightLeft >= 0) {
+        position = heightLeft - imgHeight + margin; // Shift image
         pdf.addPage();
-        pdf.addImage(imgData, "JPEG", 0, position, pageW, imgHeight);
-        heightLeft -= pageH;
+        pdf.addImage(imgData, "JPEG", margin, position, imgWidth, imgHeight);
+        heightLeft -= pdfHeight;
       }
 
-      // Instead of window.open, force download
       pdf.save(
-        `DailyWorkRecord-${
+        `DailyWork-${
           dailyWorkData?.ticket_no || dayjs().format("YYYYMMDD")
         }.pdf`
       );
@@ -507,541 +806,12 @@ export default function DailyWorkPrintModal({
       console.error("Error generating PDF:", error);
     } finally {
       setIsLoadingPdf(false);
-      setIsPdfMode(false); // Reset print mode styling
+      setIsPdfMode(false);
     }
-  };
-  // ------------------------------------
-
-  // Component to render the content for PDF capture. This replaces the inline content.
-  // We combine the content of the (previously separate) page1Ref and page2Ref conceptually here.
-  const PrintableContent = ({
-    data,
-    isPdfMode,
-    weather,
-    project,
-    workCategories,
-    activeTab,
-  }: {
-    data: DailyWorkRecord | undefined;
-    isPdfMode: boolean;
-    weather: any;
-    project: ProjectApiResponse | undefined;
-    workCategories: SelectOption[];
-    activeTab: "worker" | "engineer" | "safety";
-  }) => {
-    if (!data) return null;
-
-    // Determine the total number of images for index calculation (used in lightbox, but useful for print)
-    const getCombinedImageIndex = (recordIndex: number, imageIndex: number) => {
-      let startIndex = data.preOperation_image_array?.length ?? 0;
-      for (let i = 0; i < recordIndex; i++) {
-        startIndex +=
-          data.workRecordsList[i].afterWork_image_array?.length ?? 0;
-      }
-      return startIndex + imageIndex;
-    };
-
-    const totalLaborCost = data.technicians.reduce(
-      (sum, row) => sum + row.labor_costs_day,
-      0
-    );
-
-    // Apply print-specific styling via isPdfMode
-    const printStyles = isPdfMode
-      ? {
-          // These styles are applied when isPdfMode is true
-          fontFamily: "TH SarabunPSK, Arial, sans-serif",
-          fontSize: "12px", // Smaller font size for printout
-          padding: "20px 20px", // Reduced padding
-          margin: 0,
-        }
-      : {};
-
-    // The A4 container is only needed if you want to visually simulate the page breaks on screen
-    // For html2canvas/jspdf dynamic splitting, we just need a flow layout.
-    return (
-      <div
-        ref={printContentRef}
-        className={isPdfMode ? "print-only-container" : "hidden"} // Hide by default, show/resize on print mode
-        style={{
-          ...printStyles,
-          // When isPdfMode is true, enforce A4 width to aid in scaling calculation
-          width: isPdfMode ? "794px" : "100%", // ~A4 width in portrait at 96dpi for jspdf to scale correctly
-          // Set min-height to allow content to flow naturally, essential for jspdf splitting
-          minHeight: isPdfMode ? "1123px" : "auto", // ~A4 height
-          boxShadow: isPdfMode ? "none" : "initial",
-        }}
-      >
-        {/* --- Header / Project Info (PAGE 1 TOP) --- */}
-        <div style={{ padding: "0 20px" }}>
-          <div
-            className="flex justify-between items-center"
-            style={{
-              fontSize: "18px",
-              borderBottom: "2px solid #000",
-              paddingBottom: "10px",
-              marginBottom: "10px",
-            }}
-          >
-            <h1 style={{ fontWeight: "bold" }}>บันทึกการปฏิบัติงานประจำวัน</h1>
-            <span style={{ fontWeight: "bold" }}>
-              วันที่: {formattedRequestDate}
-            </span>
-          </div>
-
-          <h2
-            style={{
-              fontWeight: "bold",
-              borderLeft: "5px solid #000",
-              paddingLeft: "10px",
-              marginTop: "15px",
-            }}
-          >
-            ข้อมูลโครงการ
-          </h2>
-          <table
-            style={{
-              width: "100%",
-              fontSize: "12px",
-              borderCollapse: "collapse",
-              marginTop: "5px",
-            }}
-          >
-            <tbody>
-              <tr>
-                <td style={{ width: "50%" }}>
-                  <span style={{ fontWeight: "bold" }}>ชื่อโครงการ:</span>{" "}
-                  {data.Projectinformation.project_name}
-                </td>
-                <td style={{ width: "50%" }}>
-                  <span style={{ fontWeight: "bold", color: "green" }}>
-                    เลขที่แจ้งซ่อม:
-                  </span>{" "}
-                  {
-                    project?.serviceReq.find(
-                      (opt) => opt.serviceReq_id === String(data.serviceReq_id)
-                    )?.ticket_no
-                  }
-                </td>
-              </tr>
-              <tr>
-                <td>
-                  <span style={{ fontWeight: "bold" }}>สถานที่หน่วยงาน:</span>{" "}
-                  {project?.fullAddress}
-                </td>
-                <td>
-                  <span style={{ fontWeight: "bold" }}>
-                    พนักงานบริหารโครงการ:
-                  </span>{" "}
-                  {
-                    project?.serviceReq.find(
-                      (opt) => opt.serviceReq_id === String(data.serviceReq_id)
-                    )?.engineerName
-                  }
-                </td>
-              </tr>
-              <tr>
-                <td></td>
-                <td>
-                  <span style={{ fontWeight: "bold" }}>ผู้ควบคุมงาน:</span>{" "}
-                  {
-                    project?.serviceReq.find(
-                      (opt) => opt.serviceReq_id === String(data.serviceReq_id)
-                    )?.foremanName
-                  }
-                </td>
-              </tr>
-            </tbody>
-          </table>
-
-          <h2
-            style={{
-              fontWeight: "bold",
-              borderLeft: "5px solid #000",
-              paddingLeft: "10px",
-              marginTop: "15px",
-            }}
-          >
-            การปฏิบัติงานประจำวัน
-          </h2>
-        </div>
-
-        {/* --- Technician Table --- */}
-        {data.technicians.length > 0 && (
-          <div style={{ padding: "0 20px", marginTop: "10px" }}>
-            <h3
-              style={{
-                fontWeight: "bold",
-                fontSize: "14px",
-                marginBottom: "5px",
-              }}
-            >
-              การปฏิบัติงานของช่าง
-            </h3>
-            <div style={{ overflowX: "auto" }}>
-              <table
-                style={{
-                  width: "100%",
-                  borderCollapse: "collapse",
-                  border: "1px solid #444",
-                  fontSize: "11px",
-                }}
-              >
-                <thead>
-                  <tr style={{ background: "#eee" }}>
-                    <th
-                      rowSpan={2}
-                      style={{
-                        border: "1px solid #444",
-                        padding: "4px",
-                        width: "5%",
-                      }}
-                    >
-                      no.
-                    </th>
-                    <th
-                      rowSpan={2}
-                      style={{
-                        border: "1px solid #444",
-                        padding: "4px",
-                        width: "20%",
-                      }}
-                    >
-                      รายชื่อ
-                    </th>
-                    <th
-                      rowSpan={2}
-                      style={{
-                        border: "1px solid #444",
-                        padding: "4px",
-                        width: "10%",
-                      }}
-                    >
-                      ค่าแรง
-                    </th>
-                    <th
-                      colSpan={2}
-                      style={{
-                        border: "1px solid #444",
-                        padding: "4px",
-                        width: "30%",
-                      }}
-                    >
-                      เวลาทำงานปกติ
-                    </th>
-                    <th
-                      colSpan={2}
-                      style={{
-                        border: "1px solid #444",
-                        padding: "4px",
-                        width: "30%",
-                      }}
-                    >
-                      ต่อ OT
-                    </th>
-                    <th
-                      rowSpan={2}
-                      style={{
-                        border: "1px solid #444",
-                        padding: "4px",
-                        width: "10%",
-                      }}
-                    >
-                      จำนวน ชม.
-                    </th>
-                    <th
-                      rowSpan={2}
-                      style={{
-                        border: "1px solid #444",
-                        padding: "4px",
-                        width: "15%",
-                      }}
-                    >
-                      ค่าแรง / กิจกรรม
-                    </th>
-                  </tr>
-                  <tr style={{ background: "#eee" }}>
-                    <th style={{ border: "1px solid #444", padding: "2px" }}>
-                      เวลาเริ่ม
-                    </th>
-                    <th style={{ border: "1px solid #444", padding: "2px" }}>
-                      เวลาสิ้นสุด
-                    </th>
-                    <th style={{ border: "1px solid #444", padding: "2px" }}>
-                      เวลาเริ่ม
-                    </th>
-                    <th style={{ border: "1px solid #444", padding: "2px" }}>
-                      เวลาสิ้นสุด
-                    </th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {data.technicians.map((row: Technician, index) => (
-                    <tr
-                      key={row.running_no}
-                      style={{
-                        background: index % 2 === 0 ? "#fff" : "#f9f9f9",
-                      }}
-                    >
-                      <td
-                        style={{
-                          border: "1px solid #444",
-                          padding: "4px",
-                          textAlign: "center",
-                        }}
-                      >
-                        {index + 1}
-                      </td>
-                      <td style={{ border: "1px solid #444", padding: "4px" }}>
-                        {row.staff_name}
-                      </td>
-                      <td
-                        style={{
-                          border: "1px solid #444",
-                          padding: "4px",
-                          textAlign: "center",
-                        }}
-                      >
-                        {row.labor_costs}
-                      </td>
-                      <td
-                        style={{
-                          border: "1px solid #444",
-                          padding: "4px",
-                          textAlign: "center",
-                        }}
-                      >
-                        {row.start_time}
-                      </td>
-                      <td
-                        style={{
-                          border: "1px solid #444",
-                          padding: "4px",
-                          textAlign: "center",
-                        }}
-                      >
-                        {row.end_time}
-                      </td>
-                      <td
-                        style={{
-                          border: "1px solid #444",
-                          padding: "4px",
-                          textAlign: "center",
-                        }}
-                      >
-                        {row.start_ot_time}
-                      </td>
-                      <td
-                        style={{
-                          border: "1px solid #444",
-                          padding: "4px",
-                          textAlign: "center",
-                        }}
-                      >
-                        {row.end_ot_time}
-                      </td>
-                      <td
-                        style={{
-                          border: "1px solid #444",
-                          padding: "4px",
-                          textAlign: "center",
-                        }}
-                      >
-                        {row.working_hours}
-                      </td>
-                      <td
-                        style={{
-                          border: "1px solid #444",
-                          padding: "4px",
-                          textAlign: "right",
-                        }}
-                      >
-                        {row.labor_costs_day.toLocaleString("th-TH")}
-                      </td>
-                    </tr>
-                  ))}
-                  <tr style={{ background: "#ddd", fontWeight: "bold" }}>
-                    <td
-                      colSpan={8}
-                      style={{
-                        border: "1px solid #444",
-                        padding: "4px",
-                        textAlign: "center",
-                      }}
-                    >
-                      รวม
-                    </td>
-                    <td
-                      style={{
-                        border: "1px solid #444",
-                        padding: "4px",
-                        textAlign: "right",
-                      }}
-                    >
-                      {totalLaborCost.toLocaleString("th-TH", {
-                        minimumFractionDigits: 2,
-                        maximumFractionDigits: 2,
-                      })}
-                    </td>
-                  </tr>
-                </tbody>
-              </table>
-            </div>
-          </div>
-        )}
-
-        {/* --- Work Details --- */}
-        <div style={{ padding: "0 20px", marginTop: "15px" }}>
-          <h4
-            style={{
-              fontWeight: "bold",
-              fontSize: "14px",
-              marginBottom: "5px",
-            }}
-          >
-            รายละเอียดการปฏิบัติงาน
-          </h4>
-
-          <p style={{ marginBottom: "10px", fontSize: "13px" }}>
-            <span style={{ fontWeight: "bold" }}>สภาพอากาศ:</span>{" "}
-            <span
-              style={{
-                background: weather?.bgColor,
-                color: weather?.textColor,
-                padding: "2px 8px",
-                borderRadius: "4px",
-              }}
-            >
-              {weather?.label}
-            </span>
-          </p>
-
-          <h5
-            style={{
-              fontWeight: "bold",
-              fontSize: "13px",
-              marginBottom: "5px",
-            }}
-          >
-            รูปภาพก่อนการปฏิบัติงาน
-          </h5>
-          <div style={{ display: "flex", flexWrap: "wrap", gap: "8px" }}>
-            {data.preOperation_image_array.map((image, index) => (
-              <div
-                key={`pre-${index}`}
-                style={{
-                  width: "15%",
-                  height: "auto",
-                  aspectRatio: "1/1",
-                  overflow: "hidden",
-                  border: "1px solid #ccc",
-                }}
-              >
-                <img
-                  src={image}
-                  alt={`Pre-Op ${index + 1}`}
-                  style={{ width: "100%", height: "100%", objectFit: "cover" }}
-                />
-              </div>
-            ))}
-          </div>
-        </div>
-
-        {/* --- Work Records List --- */}
-        {data.workRecordsList.map((record, recordIndex) => (
-          <div
-            key={`record-${recordIndex}`}
-            style={{ padding: "0 20px", marginTop: "15px" }}
-          >
-            <h5
-              style={{
-                fontWeight: "bold",
-                fontSize: "14px",
-                background: "#00bcd4",
-                color: "#fff",
-                padding: "5px 10px",
-                display: "flex",
-                justifyContent: "space-between",
-                alignItems: "center",
-              }}
-            >
-              <span>
-                หมวดงาน:{" "}
-                {
-                  workCategories.find(
-                    (opt) => String(opt.id) === String(record.cate_id)
-                  )?.text
-                }
-              </span>
-              <span style={{ fontSize: "12px" }}>
-                ปริมาณงาน:{" "}
-                <span style={{ fontSize: "18px" }}>{record.work_qty}</span>{" "}
-                {record.units || ""} | ความคืบหน้า:{" "}
-                <span style={{ fontSize: "24px", color: "#ffeb3b" }}>
-                  {record.progress}%
-                </span>
-              </span>
-            </h5>
-
-            <div
-              style={{
-                background: "#f5f5f5",
-                padding: "10px",
-                whiteSpace: "pre-line",
-                fontSize: "13px",
-              }}
-            >
-              {record.description}
-            </div>
-
-            <h6
-              style={{
-                fontWeight: "bold",
-                fontSize: "13px",
-                marginTop: "10px",
-                marginBottom: "5px",
-              }}
-            >
-              รูปภาพหลังการปฏิบัติงาน
-            </h6>
-            <div style={{ display: "flex", flexWrap: "wrap", gap: "8px" }}>
-              {record.afterWork_image_array.map((image, imageIndex) => (
-                <div
-                  key={`after-${recordIndex}-${imageIndex}`}
-                  style={{
-                    width: "15%",
-                    height: "auto",
-                    aspectRatio: "1/1",
-                    overflow: "hidden",
-                    border: "1px solid #ccc",
-                  }}
-                >
-                  <img
-                    src={image}
-                    alt={`Post-Op ${recordIndex + 1}-${imageIndex + 1}`}
-                    style={{
-                      width: "100%",
-                      height: "100%",
-                      objectFit: "cover",
-                    }}
-                  />
-                </div>
-              ))}
-            </div>
-          </div>
-        ))}
-
-        {/* You would add signatures, safety checks, or other Page 2 content here, 
-            allowing the content to naturally flow over onto the next page when captured by html2canvas 
-            and processed by jspdf. 
-            The two pageRefs logic is replaced by the jspdf splitting logic. */}
-      </div>
-    );
   };
 
   return (
     <>
-      {/* 1. The main modal content (Interactive/View) */}
       <Modal
         isOpen={isOpen}
         onClose={onClose}
@@ -1051,640 +821,72 @@ export default function DailyWorkPrintModal({
         disableEscClose={true}
       >
         <div
-          className="modal-body"
-          style={{ overflowY: "auto", maxHeight: "80vh" }}
+          className="modal-body bg-white rounded-lg h-full flex flex-col"
+          style={{ maxHeight: "90vh" }}
         >
-          {/* Print Button */}
-          <div
-            style={{
-              marginInline: "35px",
-              marginTop: 20,
-              textAlign: "center",
-              display: "flex",
-              justifyContent: "center",
-              gap: 12,
-            }}
-          >
-            <button
-              className="bg-blue-500 text-white px-4 py-2 rounded-md"
-              onClick={handleDownloadPdf}
-              disabled={isLoadingPdf}
-            >
-              {isLoadingPdf ? "Generating PDF..." : "Print"}
-            </button>
-
-            <button
-              className="bg-gray-300 text-gray-800 px-4 py-2 rounded-md"
-              onClick={onClose}
-              disabled={isLoadingPdf}
-            >
-              ปิด
-            </button>
-          </div>
-
-          {/* --- VIEW CONTENT --- */}
-          {/* This is the content the user sees and interacts with. 
-              We are deliberately NOT using page1Ref/page2Ref here anymore 
-              to simplify the PDF capture logic. */}
-          <div
-            id="print-preview"
-            style={{
-              background: "#fff",
-              color: "#000",
-              paddingBlock: 60,
-              paddingInline: 40,
-              fontFamily: "TH SarabunPSK, Arial, sans-serif",
-              fontSize: 16,
-            }}
-          >
-            <div className="p-4">
-              <div className="rounded-lg bg-white p-8 shadow dark:bg-gray-800 text-sm">
-                <form>
-                  <div className="space-y-6">
-                    <div className="mt-4 mb-4 flex justify-between items-center">
-                      <div className="flex items-center gap-4 text-lg px-4 py-2 bg-blue-300 border-blue-500 border rounded-sm">
-                        <label className="font-medium">
-                          วันที่ : {formattedRequestDate}
-                        </label>
-                      </div>
-                    </div>
-                    {/* ข้อมูลโครงการ */}
-                    <div className="rounded-md border p-4">
-                      <h2 className="mb-4 text-lg font-semibold -m-4 p-2 bg-gray-200 flex justify-between">
-                        <span>ข้อมูลโครงการ</span>
-                      </h2>
-                      {/* ... Project Information Display (Kept as is for viewing) ... */}
-                      <div className="grid grid-cols-1 gap-2 md:grid-cols-2">
-                        {/* ... (Your original display JSX for Project information) ... */}
-                        <div className="py-1">
-                          <div>
-                            <span className="text-sm font-bold text-gray-700">
-                              ชื่อโครงการ:
-                            </span>
-                            <span className="ml-2 text-sm text-gray-900">
-                              {dailyWorkData?.Projectinformation.project_name}
-                            </span>
-                          </div>
-                          <div className="mt-1">
-                            <span className="text-sm font-bold text-green-600">
-                              เลขที่แจ้งซ่อม:
-                            </span>
-                            <span className="ml-2 text-sm text-gray-900">
-                              {
-                                project?.serviceReq.find(
-                                  (option) =>
-                                    option.serviceReq_id ===
-                                    String(dailyWorkData?.serviceReq_id)
-                                )?.ticket_no
-                              }
-                            </span>
-                          </div>
-                          <div>
-                            <span className="text-sm font-bold text-gray-700">
-                              สถานที่หน่วยงาน:
-                            </span>
-                            <span className="ml-2 text-sm text-gray-900">
-                              {project?.fullAddress}
-                            </span>
-                          </div>
-                          <div>
-                            <span className="text-sm font-bold text-gray-700">
-                              พนักงานบริหารโครงการ:
-                            </span>
-                            <span className="ml-2 text-sm text-gray-900">
-                              {
-                                project?.serviceReq.find(
-                                  (option) =>
-                                    option.serviceReq_id ===
-                                    String(dailyWorkData?.serviceReq_id)
-                                )?.engineerName
-                              }
-                            </span>
-                          </div>
-                          <div>
-                            <span className="text-sm font-bold text-gray-700">
-                              ผู้ควบคุมงาน:
-                            </span>
-                            <span className="ml-2 text-sm text-gray-900">
-                              {
-                                project?.serviceReq.find(
-                                  (option) =>
-                                    option.serviceReq_id ===
-                                    String(dailyWorkData?.serviceReq_id)
-                                )?.foremanName
-                              }
-                            </span>
-                          </div>
-                        </div>
-                      </div>
-                    </div>
-
-                    <div className="rounded-md border p-4">
-                      <h2 className="mb-4 text-lg font-semibold -m-4 p-2 bg-gray-200 flex justify-between">
-                        <span>การปฏิบัติงานประจำวัน</span>
-                      </h2>
-
-                      {/* Tab Navigation (Kept as is) */}
-                      <div className="mt-4 border-b border-gray-200">
-                        <nav className="flex space-x-4" aria-label="Tabs">
-                          {/* ... (Your original tab buttons) ... */}
-                          {activeDailyWorkTab === "worker" && (
-                            <button
-                              type="button"
-                              className={`px-4 py-2 text-sm font-medium border-b-2 transition-colors border-blue-500 text-blue-600`}
-                            >
-                              การปฏิบัติงานของช่าง
-                            </button>
-                          )}
-                          {activeDailyWorkTab === "engineer" && (
-                            <button
-                              type="button"
-                              className={`px-4 py-2 text-sm font-medium border-b-2 transition-colors border-blue-500 text-blue-600`}
-                            >
-                              วิศวกรตรวจงานผู้รับเหมา
-                            </button>
-                          )}
-                        </nav>
-                      </div>
-
-                      {/* Tab Content: Worker (Kept as is for viewing) */}
-                      {activeDailyWorkTab === "worker" && (
-                        <div className="mt-4 mb-4">
-                          {/* Daily Work Table */}
-                          {dailyWorkData &&
-                            dailyWorkData?.technicians?.length > 0 && (
-                              <div className="overflow-x-auto mt-4">
-                                <table className="w-full border-collapse border border-gray-400 text-xs">
-                                  {/* ... (Your original table JSX for technicians) ... */}
-                                  <thead className="bg-gray-100">
-                                    <tr>
-                                      <th
-                                        rowSpan={2}
-                                        className="border border-gray-400 px-2 py-2"
-                                      >
-                                        no.
-                                      </th>
-                                      <th
-                                        rowSpan={2}
-                                        className="border border-gray-400 px-2 py-2"
-                                      >
-                                        รายชื่อ
-                                      </th>
-                                      <th
-                                        rowSpan={2}
-                                        className="border border-gray-400 px-2 py-2"
-                                      >
-                                        ค่าแรง
-                                      </th>
-                                      <th
-                                        colSpan={2}
-                                        className="border border-gray-400 px-2 py-2"
-                                      >
-                                        เวลาทำงานปกติ
-                                      </th>
-                                      <th
-                                        colSpan={2}
-                                        className="border border-gray-400 px-2 py-2"
-                                      >
-                                        ต่อ OT
-                                      </th>
-                                      <th
-                                        rowSpan={2}
-                                        className="border border-gray-400 px-2 py-2"
-                                      >
-                                        จำนวน ชม.
-                                      </th>
-                                      <th
-                                        rowSpan={2}
-                                        className="border border-gray-400 px-2 py-2"
-                                      >
-                                        ค่าแรง / กิจกรรม
-                                      </th>
-                                    </tr>
-                                    <tr>
-                                      <th className="border border-gray-400 px-2 py-1">
-                                        เวลาเริ่ม
-                                      </th>
-                                      <th className="border border-gray-400 px-2 py-1">
-                                        เวลาสิ้นสุด
-                                      </th>
-                                      <th className="border border-gray-400 px-2 py-1">
-                                        เวลาเริ่ม
-                                      </th>
-                                      <th className="border border-gray-400 px-2 py-1">
-                                        เวลาสิ้นสุด
-                                      </th>
-                                    </tr>
-                                  </thead>
-                                  <tbody>
-                                    {dailyWorkData?.technicians.map(
-                                      (row: Technician, index) => (
-                                        <tr
-                                          key={row.running_no}
-                                          className={
-                                            index % 2 === 0
-                                              ? "bg-white"
-                                              : "bg-gray-50"
-                                          }
-                                        >
-                                          <td className="border border-gray-400 px-2 py-2 text-center">
-                                            {index + 1}
-                                          </td>
-                                          <td className="border border-gray-400 px-2 py-2">
-                                            {row.staff_name}
-                                          </td>
-                                          <td className="border border-gray-400 px-2 py-2 text-center">
-                                            {row.labor_costs}
-                                          </td>
-                                          <td className="border border-gray-400 px-2 py-2 text-center">
-                                            {row.start_time}
-                                          </td>
-                                          <td className="border border-gray-400 px-2 py-2 text-center">
-                                            {row.end_time}
-                                          </td>
-                                          <td className="border border-gray-400 px-2 py-2 text-center">
-                                            {row.start_ot_time}
-                                          </td>
-                                          <td className="border border-gray-400 px-2 py-2 text-center">
-                                            {row.end_ot_time}
-                                          </td>
-                                          <td className="border border-gray-400 px-2 py-2 text-center">
-                                            {row.working_hours}
-                                          </td>
-                                          <td className="border border-gray-400 px-2 py-2 text-right">
-                                            {row.labor_costs_day.toLocaleString(
-                                              "th-TH"
-                                            )}
-                                          </td>
-                                        </tr>
-                                      )
-                                    )}
-                                    <tr className="bg-gray-200 font-semibold">
-                                      <td
-                                        colSpan={8}
-                                        className="border border-gray-400 px-2 py-2 text-center"
-                                      >
-                                        รวม
-                                      </td>
-                                      <td className="border border-gray-400 px-2 py-2 text-right">
-                                        {dailyWorkData.technicians
-                                          .reduce(
-                                            (sum, row) =>
-                                              sum + row.labor_costs_day,
-                                            0
-                                          )
-                                          .toLocaleString("th-TH", {
-                                            minimumFractionDigits: 2,
-                                            maximumFractionDigits: 2,
-                                          })}
-                                      </td>
-                                    </tr>
-                                  </tbody>
-                                </table>
-                              </div>
-                            )}
-                          {/* ... (Your original JSX for worker content, images, etc.) ... */}
-                          <div>
-                            <h4 className="mt-4 mb-2 text-lg font-semibold">
-                              รายละเอียดการปฏิบัติงาน
-                            </h4>
-                            <div className="mt-6">
-                              <h5 className="text-md font-semibold mb-3">
-                                สภาพอากาศ :{" "}
-                                <span
-                                  className={`${weather?.bgColor} rounded px-3 py-1`}
-                                >
-                                  {weather?.label}
-                                </span>
-                              </h5>
-                              <h5 className="text-md font-semibold mb-3">
-                                รูปภาพก่อนการปฏิบัติงาน
-                              </h5>
-                              <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3">
-                                {dailyWorkData &&
-                                  dailyWorkData?.preOperation_image_array.map(
-                                    (image, index) => (
-                                      <div
-                                        key={index}
-                                        className="relative aspect-square overflow-hidden rounded-lg border-2 border-gray-200 hover:border-blue-500 cursor-pointer transition-all hover:shadow-lg"
-                                        onClick={() => openLightbox(index)}
-                                      >
-                                        <img
-                                          src={image}
-                                          alt={`งานประจำวัน ${index + 1}`}
-                                          className="w-full h-full object-cover hover:scale-110 transition-transform duration-300"
-                                        />
-                                        <div className="absolute inset-0 transition-all flex items-center justify-center">
-                                          <span className="text-white opacity-0 hover:opacity-100 text-2xl">
-                                            🔍
-                                          </span>
-                                        </div>
-                                      </div>
-                                    )
-                                  )}
-                              </div>
-                            </div>
-                            {dailyWorkData &&
-                              dailyWorkData?.workRecordsList.map(
-                                (
-                                  workRecordsList: WorkRecordsList,
-                                  recordIndex: number
-                                ) => {
-                                  // Calculate the starting index for the current workRecordsList's images
-                                  let currentRecordStartIndex =
-                                    dailyWorkData.preOperation_image_array
-                                      ?.length ?? 0;
-
-                                  // Add the count of all AFTER images from previous records (before this recordIndex)
-                                  for (let i = 0; i < recordIndex; i++) {
-                                    currentRecordStartIndex +=
-                                      dailyWorkData.workRecordsList[i]
-                                        .afterWork_image_array?.length ?? 0;
-                                  }
-
-                                  return (
-                                    <div key={`workRecordsList-${recordIndex}`}>
-                                      <div className="mt-6">
-                                        <h5 className="text-md font-semibold mb-3 bg-cyan-500 text-white relative after:content-[''] after:absolute after:bottom-0 after:left-0 after:w-[10%] after:h-1.5 after:bg-amber-400">
-                                          <div className="w-full flex justify-between items-center px-3 py-2">
-                                            <span className="flex-1">
-                                              {" "}
-                                              หมวดงาน :{" "}
-                                              {
-                                                workCategories.find(
-                                                  (option) =>
-                                                    String(option.id) ===
-                                                    String(
-                                                      workRecordsList.cate_id
-                                                    )
-                                                )?.text
-                                              }
-                                            </span>
-                                            <span>
-                                              ปริมาณงาน{" "}
-                                              <span className="text-xl relative">
-                                                {workRecordsList.work_qty}
-                                              </span>{" "}
-                                              {
-                                                units.find(
-                                                  (option) =>
-                                                    String(option.id) ===
-                                                    String(
-                                                      workRecordsList.units
-                                                    )
-                                                )?.name
-                                              }{" "}
-                                              |{" "}
-                                              <span className="!text-yellow-200">
-                                                ความคืบหน้า{" "}
-                                                <span className="text-4xl relative left-2">
-                                                  {workRecordsList.progress}
-                                                  <span className="text-base">
-                                                    %
-                                                  </span>
-                                                </span>
-                                              </span>
-                                            </span>
-                                          </div>
-                                        </h5>
-                                      </div>
-
-                                      <div className="bg-gray-50 p-4 rounded-lg">
-                                        <p className="text-sm text-gray-700 whitespace-pre-line leading-relaxed">
-                                          {workRecordsList.description}
-                                        </p>
-                                      </div>
-
-                                      {/* Image Gallery */}
-                                      <div className="mt-6">
-                                        <h5 className="text-md font-semibold mb-3">
-                                          รูปภาพหลังการปฏิบัติงาน
-                                        </h5>
-                                        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3">
-                                          {workRecordsList.afterWork_image_array.map(
-                                            (image, imageIndex) => (
-                                              <div
-                                                key={imageIndex}
-                                                className="relative aspect-square overflow-hidden rounded-lg border-2 border-gray-200 hover:border-blue-500 cursor-pointer transition-all hover:shadow-lg"
-                                                onClick={() =>
-                                                  openLightbox(
-                                                    currentRecordStartIndex +
-                                                      imageIndex
-                                                  )
-                                                }
-                                              >
-                                                <img
-                                                  src={image}
-                                                  alt={`งานประจำวัน ${
-                                                    imageIndex + 1
-                                                  }`}
-                                                  className="w-full h-full object-cover hover:scale-110 transition-transform duration-300"
-                                                />
-                                                <div className="absolute inset-0 transition-all flex items-center justify-center">
-                                                  <span className="text-white opacity-0 hover:opacity-100 text-2xl">
-                                                    🔍
-                                                  </span>
-                                                </div>
-                                              </div>
-                                            )
-                                          )}
-                                        </div>
-                                      </div>
-                                    </div>
-                                  );
-                                }
-                              )}
-                          </div>
-                        </div>
-                      )}
-
-                      {/* Tab Content: Engineer (Kept as is for viewing) */}
-                      {activeDailyWorkTab === "engineer" && (
-                        <div className="mt-4 mb-4">
-                          {/* ... (Your original JSX for engineer content) ... */}
-                          <div>
-                            <h4 className="mt-4 mb-0 text-lg font-semibold">
-                              รายละเอียดการปฏิบัติงาน
-                            </h4>
-
-                            <div className="py-1">
-                              <div className="px-2 py-2 bg-green-50 border border-green-300">
-                                <span className="text-base font-bold text-gray-700">
-                                  บริษัท:
-                                </span>
-                                <span className="ml-2 text-base font-medium text-gray-900">
-                                  บริษัท ผาทองทุ่งสง จำกัด
-                                </span>
-                              </div>
-                            </div>
-
-                            {/* Image Gallery */}
-                            <div className="mt-6">
-                              <h5 className="text-md font-semibold mb-3">
-                                รูปภาพก่อนการปฏิบัติงาน
-                              </h5>
-                              <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3">
-                                {dailyWorkData &&
-                                  dailyWorkData?.preOperation_image_array.map(
-                                    (image, index) => (
-                                      <div
-                                        key={index}
-                                        className="relative aspect-square overflow-hidden rounded-lg border-2 border-gray-200 hover:border-blue-500 cursor-pointer transition-all hover:shadow-lg"
-                                        onClick={() => openLightbox(index)}
-                                      >
-                                        <img
-                                          src={image}
-                                          alt={`งานประจำวัน ${index + 1}`}
-                                          className="w-full h-full object-cover hover:scale-110 transition-transform duration-300"
-                                        />
-                                        <div className="absolute inset-0 transition-all flex items-center justify-center">
-                                          <span className="text-white opacity-0 hover:opacity-100 text-2xl">
-                                            🔍
-                                          </span>
-                                        </div>
-                                      </div>
-                                    )
-                                  )}
-                              </div>
-                            </div>
-                            {dailyWorkData &&
-                              dailyWorkData?.workRecordsList.map(
-                                (
-                                  workRecordsList: WorkRecordsList,
-                                  recordIndex: number
-                                ) => {
-                                  // Calculate the starting index for the current workRecordsList's images
-                                  let currentRecordStartIndex =
-                                    dailyWorkData.preOperation_image_array
-                                      ?.length ?? 0;
-
-                                  // Add the count of all AFTER images from previous records (before this recordIndex)
-                                  for (let i = 0; i < recordIndex; i++) {
-                                    currentRecordStartIndex +=
-                                      dailyWorkData.workRecordsList[i]
-                                        .afterWork_image_array?.length ?? 0;
-                                  }
-
-                                  return (
-                                    <div key={`workRecordsList-${recordIndex}`}>
-                                      <div className="mt-6">
-                                        <h5 className="text-md font-semibold mb-3 bg-cyan-500 text-white relative after:content-[''] after:absolute after:bottom-0 after:left-0 after:w-[10%] after:h-1.5 after:bg-amber-400">
-                                          <div className="w-full flex justify-between items-center px-3 py-2">
-                                            <span className="flex-1">
-                                              {" "}
-                                              หมวดงาน :{" "}
-                                              {
-                                                workCategories.find(
-                                                  (option) =>
-                                                    String(option.id) ===
-                                                    String(
-                                                      workRecordsList.cate_id
-                                                    )
-                                                )?.text
-                                              }
-                                            </span>
-                                            <span>
-                                              ความคืบหน้า{" "}
-                                              <span className="text-4xl relative left-2">
-                                                {workRecordsList.progress}
-                                                <span className="text-base">
-                                                  %
-                                                </span>
-                                              </span>
-                                            </span>
-                                          </div>
-                                        </h5>
-                                      </div>
-
-                                      <div className="bg-gray-50 p-4 rounded-lg">
-                                        <h4 className="text-md font-semibold mb-3">
-                                          รายละเอียดงานที่ทำ
-                                        </h4>
-                                        <p className="text-sm text-gray-700 whitespace-pre-line leading-relaxed">
-                                          {workRecordsList.description}
-                                        </p>
-                                      </div>
-
-                                      {/* Image Gallery */}
-
-                                      <div className="mt-6">
-                                        <h5 className="text-md font-semibold mb-3">
-                                          รูปภาพหลังการปฏิบัติงาน
-                                        </h5>
-                                        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3">
-                                          {workRecordsList.afterWork_image_array.map(
-                                            (image, imageIndex) => (
-                                              <div
-                                                key={imageIndex}
-                                                className="relative aspect-square overflow-hidden rounded-lg border-2 border-gray-200 hover:border-blue-500 cursor-pointer transition-all hover:shadow-lg"
-                                                onClick={() =>
-                                                  openLightbox(
-                                                    currentRecordStartIndex +
-                                                      imageIndex
-                                                  )
-                                                }
-                                              >
-                                                <img
-                                                  src={image}
-                                                  alt={`งานประจำวัน ${
-                                                    imageIndex + 1
-                                                  }`}
-                                                  className="w-full h-full object-cover hover:scale-110 transition-transform duration-300"
-                                                />
-                                                <div className="absolute inset-0 transition-all flex items-center justify-center">
-                                                  <span className="text-white opacity-0 hover:opacity-100 text-2xl">
-                                                    🔍
-                                                  </span>
-                                                </div>
-                                              </div>
-                                            )
-                                          )}
-                                        </div>
-                                      </div>
-                                    </div>
-                                  );
-                                }
-                              )}
-                          </div>
-                        </div>
-                      )}
-                    </div>
-                  </div>
-                </form>
-              </div>
+          <div className="flex justify-between items-center p-4 border-b">
+            <h3 className="text-xl font-bold"></h3>
+            <div className="flex gap-2">
+              <button
+                className="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-md shadow flex items-center gap-2"
+                onClick={handleDownloadPdf}
+                disabled={isLoadingPdf}
+              >
+                {isLoadingPdf ? "กำลังสร้าง PDF..." : "🖨️ พิมพ์ / PDF"}
+              </button>
+              <button
+                className="bg-gray-300 hover:bg-gray-400 text-gray-800 px-4 py-2 rounded-md shadow"
+                onClick={onClose}
+                disabled={isLoadingPdf}
+              >
+                ปิด
+              </button>
             </div>
           </div>
-          {/* --- END VIEW CONTENT --- */}
+
+          <div className="overflow-y-auto p-4 flex-1">
+            {dailyWorkData && (
+              <DailyWorkDetailView
+                data={dailyWorkData}
+                project={project}
+                formattedRequestDate={formattedRequestDate}
+                weather={weather}
+                activeDailyWorkTab={activeDailyWorkTab}
+                setActiveDailyWorkTab={setActiveDailyWorkTab}
+                workCategories={workCategories}
+                isPrintMode={false}
+              />
+            )}
+          </div>
         </div>
       </Modal>
 
-      {/* 2. The HIDDEN print-only container to be captured by html2canvas */}
-      {/* Conditionally render the PrintableContent component only when data is available or when needed for PDF generation */}
-      {(isPdfMode || dailyWorkData) && (
-        <div
-          // This section must be rendered outside the modal body and hidden from view.
-          // It must use the ref for the PDF generation to target.
-          style={{
-            position: isPdfMode ? "relative" : "absolute",
-            left: isPdfMode ? "0" : "-9999px", // Critical for hiding but keeping in flow/DOM
-            top: isPdfMode ? "0" : "-9999px",
-            overflow: "visible", // Must be visible for accurate capture
-            width: isPdfMode ? "794px" : "0", // Control width for A4 calculation
-            height: isPdfMode ? "auto" : "0",
-            zIndex: isPdfMode ? 9999 : -1,
-            background: "#fff",
-          }}
-        >
-          <PrintableContent
-            data={dailyWorkData}
-            isPdfMode={isPdfMode}
-            weather={weather}
-            project={project}
-            workCategories={workCategories}
-            activeTab={activeDailyWorkTab}
-          />
+      <div
+        style={{
+          position: "fixed",
+          top: 0,
+          left: isPdfMode ? 0 : -10000,
+          width: "1024px",
+          zIndex: -1,
+          visibility: isPdfMode ? "visible" : "hidden",
+          backgroundColor: "#ffffff",
+        }}
+      >
+        <div ref={printContentRef}>
+          {dailyWorkData && (
+            <DailyWorkDetailView
+              data={dailyWorkData}
+              project={project}
+              formattedRequestDate={formattedRequestDate}
+              weather={weather}
+              activeDailyWorkTab={activeDailyWorkTab}
+              setActiveDailyWorkTab={undefined}
+              workCategories={workCategories}
+              isPrintMode={true}
+            />
+          )}
         </div>
-      )}
+      </div>
     </>
   );
 }

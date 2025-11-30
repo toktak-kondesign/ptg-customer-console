@@ -1548,19 +1548,6 @@ export default function RepairBuildingConstructPage() {
                   onChange={handleSearchInputChange}
                 />
               </div>
-
-              <DatepickerSearch
-                key={`end-${resetKey}`}
-                label="ถึงวันที่"
-                defaultDate={search.end_date}
-                formatCallback={formatDateToGregorian}
-                onDateChange={(date) => {
-                  setSearch((prevData) => ({
-                    ...prevData,
-                    end_date: date,
-                  }));
-                }}
-              />
               <DatepickerSearch
                 key={`start-${resetKey}`}
                 label="วันที่ปฏิบัติงาน"
@@ -1572,7 +1559,18 @@ export default function RepairBuildingConstructPage() {
                     start_date: date,
                   }));
                 }}
-                // autoComplete="off"
+              />
+              <DatepickerSearch
+                key={`end-${resetKey}`}
+                label="ถึงวันที่"
+                defaultDate={search.end_date}
+                formatCallback={formatDateToGregorian}
+                onDateChange={(date) => {
+                  setSearch((prevData) => ({
+                    ...prevData,
+                    end_date: date,
+                  }));
+                }}
               />
             </div>
 
