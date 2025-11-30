@@ -1,16 +1,17 @@
-'use client';
-import * as React from 'react';
-import { useState, useEffect, ChangeEvent } from 'react';
-import { useParams, useRouter } from 'next/navigation';
+"use client";
+import * as React from "react";
+import { useState, useEffect, ChangeEvent } from "react";
+import { useParams, useRouter } from "next/navigation";
+import { useAuth } from "@/context/auth/AuthContext";
 
-import PageBreadCrumb from '@/components/common/PageBreadCrumb';
-import Select2 from '@/components/ui/select/Select2';
-import Input from '@/components/form/input/InputField';
-import TextArea from '@/components/form/input/TextArea';
-import Button from '@/components/ui/button/Button';
-import callApi, { API_BASE_URL } from '@/services/api';
+import PageBreadCrumb from "@/components/common/PageBreadCrumb";
+import Select2 from "@/components/ui/select/Select2";
+import Input from "@/components/form/input/InputField";
+import TextArea from "@/components/form/input/TextArea";
+import Button from "@/components/ui/button/Button";
+import callApi, { API_BASE_URL } from "@/services/api";
 
-import Swal from 'sweetalert2';
+import Swal from "sweetalert2";
 
 interface InsertItem {
   equipType_code: string;
@@ -27,16 +28,19 @@ interface Option {
 export default function DeviceTypeFormPage() {
   const params = useParams();
   const router = useRouter();
-  const id = (params?.id as string) || 'new';
-  const isEditMode = id !== 'new';
+  const id = (params?.id as string) || "new";
+  const isEditMode = id !== "new";
+  const { user } = useAuth();
+
+  console.log("user", user);
   //const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL;
 
   // Form states
   const [isLoading, setIsLoading] = useState<boolean>(false);
   const [insertData, setInsertData] = useState<InsertItem>({
-    equipType_code: '',
-    equipType_name: '',
-    repair_type: '',
+    equipType_code: "",
+    equipType_name: "",
+    repair_type: "",
     status: 0,
   });
 
@@ -44,17 +48,17 @@ export default function DeviceTypeFormPage() {
   useEffect(() => {
     fetchRepairTypeData();
     const fetchCompanyData = async () => {
-      if (isEditMode && id !== 'new') {
+      if (isEditMode && id !== "new") {
         try {
           const responseEditData = await callApi<InsertItem>(
             `${API_BASE_URL}/v1/devicetype/view/${id}`,
-            'GET',
+            "GET"
           );
 
-          console.log('EDIT :: ', responseEditData);
+          console.log("EDIT :: ", responseEditData);
           setInsertData(responseEditData);
         } catch (error) {
-          console.error('Error loading user data:', error);
+          console.error("Error loading user data:", error);
           // router.push('/users');
         }
       }
@@ -66,35 +70,68 @@ export default function DeviceTypeFormPage() {
   const fetchRepairTypeData = async () => {
     const responseRepairType = await callApi<Option>(
       `${API_BASE_URL}/v1/select/repair_type`,
-      'POST',
+      "POST",
       {
-        length: '-1',
-      },
+        length: "-1",
+      }
     );
     if (Array.isArray(responseRepairType)) {
       setRepairType(responseRepairType); // ✅ if already Option[]
     }
   };
 
+  useEffect(() => {
+    if (user?.is_CompanyByPTG !== "PTG" && user?.company_code) {
+      const prefix = `${user.company_code}-`;
+
+      setInsertData((prev) => {
+        if (!prev.equipType_code) {
+          return { ...prev, equipType_code: prefix };
+        }
+        return prev;
+      });
+    }
+  }, [user]);
+
   const handleInputChange = (e: ChangeEvent<HTMLInputElement>) => {
     const { name, value, type, checked, files } = e.target;
-    if (type === 'file' && files && files.length > 0) {
-      setInsertData((prevData) => ({
-        ...prevData,
-        [name]: files[0],
-      }));
+
+    // 1. Define the Prefix
+    const companyPrefix =
+      user?.is_CompanyByPTG !== "PTG" ? `${user?.company_code}-` : "";
+
+    if (name === "equipType_code" && companyPrefix) {
+      if (value.startsWith(companyPrefix)) {
+        setInsertData((prev) => ({ ...prev, [name]: value }));
+      } else if (companyPrefix.startsWith(value)) {
+        setInsertData((prev) => ({ ...prev, [name]: companyPrefix }));
+      } else {
+        setInsertData((prev) => ({
+          ...prev,
+          [name]: `${companyPrefix}${value}`,
+        }));
+      }
+    } else if (type === "file" && files && files.length > 0) {
+      setInsertData((prevData) => ({ ...prevData, [name]: files[0] }));
     } else {
+      // Standard handling
       setInsertData((prevData) => ({
         ...prevData,
         [name]:
-          type === 'radio' ? parseInt(value) : type === 'checkbox' ? (checked ? 1 : 0) : value,
+          type === "radio"
+            ? parseInt(value)
+            : type === "checkbox"
+            ? checked
+              ? 1
+              : 0
+            : value,
       }));
     }
   };
 
   const handleSelectInputChange = (e: ChangeEvent<HTMLSelectElement>) => {
     const { name, value } = e.target;
-    console.log('target', e.target);
+    console.log("target", e.target);
 
     setInsertData((prevParams) => ({
       ...prevParams,
@@ -106,7 +143,7 @@ export default function DeviceTypeFormPage() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsLoading(true);
-    const method = isEditMode ? 'PUT' : 'POST';
+    const method = isEditMode ? "PUT" : "POST";
     const url = isEditMode
       ? `${API_BASE_URL}/v1/devicetype/update/${id}`
       : `${API_BASE_URL}/v1/devicetype/insert`;
@@ -117,43 +154,46 @@ export default function DeviceTypeFormPage() {
       // For demo purposes, just log and navigate back
       if (response) {
         Swal.fire({
-          title: 'สำเร็จ!',
-          text: `${isEditMode ? 'แก้ไข' : 'เพิ่ม'}ประเภทอุปกรณ์เรียบร้อยแล้ว`,
-          icon: 'success',
-          confirmButtonText: 'ตกลง',
-        }).then(() => router.push('/device-type'));
+          title: "สำเร็จ!",
+          text: `${isEditMode ? "แก้ไข" : "เพิ่ม"}ประเภทอุปกรณ์เรียบร้อยแล้ว`,
+          icon: "success",
+          confirmButtonText: "ตกลง",
+        }).then(() => router.push("/device-type"));
       }
     } catch (error: any) {
       setIsLoading(false);
-      console.log('ERROR ❌', error);
+      console.log("ERROR ❌", error);
       Swal.fire({
-        title: 'เกิดข้อผิดพลาด',
+        title: "เกิดข้อผิดพลาด",
         text:
-          error.code != 'ERR_NETWORK' && error.response.data.message.error === 'Duplicate'
-            ? 'มีข้อมูลอยู่แล้วในระบบ'
+          error.code != "ERR_NETWORK" &&
+          error.response.data.message.error === "Duplicate"
+            ? "มีข้อมูลอยู่แล้วในระบบ"
             : JSON.stringify(error.code),
-        icon: 'error',
+        icon: "error",
       });
     }
   };
-
   return (
     <div className="p-6">
       <PageBreadCrumb
         pageTitle="ประเภทอุปกรณ์"
         pageName={[
-          'ตั้งค่าข้อมูลพื้นฐาน',
-          'ข้อมูลอุปกรณ์',
-          'ประเภทอุปกรณ์',
-          isEditMode ? 'แก้ไขประเภทอุปกรณ์' : 'เพิ่มประเภทอุปกรณ์',
+          "ตั้งค่าข้อมูลพื้นฐาน",
+          "ข้อมูลอุปกรณ์",
+          "ประเภทอุปกรณ์",
+          isEditMode ? "แก้ไขประเภทอุปกรณ์" : "เพิ่มประเภทอุปกรณ์",
         ]}
-        paths={['', '', '/device-type']}
+        paths={["", "", "/device-type"]}
       />
       <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-8">
         <form onSubmit={handleSubmit}>
           <div className="space-y-6">
             <div className="flex items-center gap-4">
-              <label htmlFor="name" className="w-2/12 md:w-2/12 text-sm font-medium">
+              <label
+                htmlFor="name"
+                className="w-2/12 md:w-2/12 text-sm font-medium"
+              >
                 รหัสประเภทอุปกรณ์ :<span className="text-red-500"> *</span>
               </label>
               <div className="w-10/12 md:w-10/12">
@@ -162,14 +202,18 @@ export default function DeviceTypeFormPage() {
                   className="w-full px-3 py-2 border border-gray-300 rounded-md"
                   id="equipType_code"
                   name="equipType_code"
-                  defaultValue={insertData.equipType_code}
+                  // CHANGE THIS: Use 'value' instead of 'defaultValue'
+                  value={insertData.equipType_code || ""}
                   onChange={handleInputChange}
                   required
                 />
               </div>
             </div>
             <div className="flex items-center gap-4">
-              <label htmlFor="name" className="w-2/12 md:w-2/12 text-sm font-medium">
+              <label
+                htmlFor="name"
+                className="w-2/12 md:w-2/12 text-sm font-medium"
+              >
                 ชื่อประเภทอุปกรณ์ :<span className="text-red-500"> *</span>
               </label>
               <div className="w-10/12 md:w-10/12">
@@ -185,7 +229,10 @@ export default function DeviceTypeFormPage() {
               </div>
             </div>
             <div className="flex items-center gap-4">
-              <label htmlFor="name" className="w-2/12 md:w-2/12 text-sm font-medium">
+              <label
+                htmlFor="name"
+                className="w-2/12 md:w-2/12 text-sm font-medium"
+              >
                 ประเภทงานซ่อม :<span className="text-red-500"> *</span>
               </label>
               <div className="w-10/12 md:w-10/12">
@@ -248,12 +295,16 @@ export default function DeviceTypeFormPage() {
                 disabled={isLoading}
                 type="submit"
               >
-                {isLoading ? 'กำลังบันทึก...' : isEditMode ? 'บันทึกการแก้ไข' : 'บันทึก'}
+                {isLoading
+                  ? "กำลังบันทึก..."
+                  : isEditMode
+                  ? "บันทึกการแก้ไข"
+                  : "บันทึก"}
               </Button>
               <Button
                 type="button"
                 className="bg-red-800 hover:bg-red-600 transition-colors text-white"
-                onClick={() => router.push('/device-type')}
+                onClick={() => router.push("/device-type")}
                 disabled={isLoading}
               >
                 ยกเลิก

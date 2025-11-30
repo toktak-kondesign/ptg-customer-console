@@ -515,17 +515,34 @@ export default function UserGroupFormPage() {
 
     if (type === "file") return;
 
-    setFormData((prevData) => ({
-      ...prevData,
-      [name]:
-        type === "radio"
-          ? parseInt(value)
-          : type === "checkbox"
-          ? checked
-            ? 1
-            : 0
-          : value,
-    }));
+    // 1. Define the Prefix
+    const companyPrefix =
+      user?.is_CompanyByPTG !== "PTG" ? `${user?.company_code}-` : "";
+
+    if (name === "EquipID" && companyPrefix) {
+      if (value.startsWith(companyPrefix)) {
+        setFormData((prev) => ({ ...prev, [name]: value }));
+      } else if (companyPrefix.startsWith(value)) {
+        setFormData((prev) => ({ ...prev, [name]: companyPrefix }));
+      } else {
+        setFormData((prev) => ({
+          ...prev,
+          [name]: `${companyPrefix}${value}`,
+        }));
+      }
+    } else {
+      setFormData((prevData) => ({
+        ...prevData,
+        [name]:
+          type === "radio"
+            ? parseInt(value)
+            : type === "checkbox"
+            ? checked
+              ? 1
+              : 0
+            : value,
+      }));
+    }
   };
 
   const handleSelectInputChange = (e: ChangeEvent<HTMLSelectElement>) => {
@@ -535,6 +552,22 @@ export default function UserGroupFormPage() {
       [name]: value,
     }));
   };
+
+  useEffect(() => {
+    // Check if user data is loaded and is PTG
+    if (user?.is_CompanyByPTG !== "PTG" && user?.company_code) {
+      const prefix = `${user.company_code}-`;
+
+      setFormData((prev) => {
+        // Only set the prefix if the field is currently empty
+        // This prevents overwriting data if this were an Edit form
+        if (!prev.EquipID) {
+          return { ...prev, EquipID: prefix };
+        }
+        return prev;
+      });
+    }
+  }, [user]);
 
   return (
     <div className="p-6">
@@ -564,7 +597,7 @@ export default function UserGroupFormPage() {
                   className="w-full px-3 py-2 border border-gray-300 rounded-md"
                   id="EquipID"
                   name="EquipID"
-                  defaultValue={formData.EquipID}
+                  value={formData.EquipID}
                   onChange={handleInputChange}
                   required
                 />
