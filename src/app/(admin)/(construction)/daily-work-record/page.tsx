@@ -16,6 +16,7 @@ import Input from "@/components/form/input/InputField";
 import callApi, { API_BASE_URL } from "@/services/api";
 import Swal from "sweetalert2";
 import { showApiErrorAlert } from "@/utils/errorHandler";
+import DailyWorkPrintModal from "@/components/pdf/DailyWorkPrintModal";
 import dayjs from "dayjs";
 import Select from "react-select";
 interface ReactSelectOption {
@@ -125,6 +126,8 @@ export default function RepairBuildingConstructPage() {
   const [data, setData] = useState<RowData[]>([]);
   const [selectedSearchProjects, setSelectedSearchProjects] =
     useState<SingleValue<ReactSelectOption>>(null);
+  const [selectedRecord, setSelectedRecord] = useState<any>(null);
+  const [isPrintModalOpen, setIsPrintModalOpen] = useState(false);
 
   const [search, setSearch] = useState<Search>({
     search: "",
@@ -162,12 +165,12 @@ export default function RepairBuildingConstructPage() {
 
   // Handler for print
   const handlePrint = (id: string | number) => {
-    if (typeof window !== "undefined") {
-      window.print();
-    } else {
-      console.error("window is undefined, cannot print.");
-    }
-    console.log("HANDLE PRINT CLICKED :::", id);
+    const found = data.find((item: RowData) => item.work_id === id);
+    console.log("found", found);
+    if (!found) return;
+    // ทำงานเดิม ใช้ ticket_no
+    setSelectedRecord(found || null);
+    setIsPrintModalOpen(true);
   };
 
   const handleSaved = (id: string | number) => {
@@ -668,6 +671,16 @@ export default function RepairBuildingConstructPage() {
 
   return (
     <div className="p-4">
+      <DailyWorkPrintModal
+        key={
+          (selectedRecord as any)?.ticket_no_assign ||
+          (selectedRecord as any)?.ticket_no ||
+          "no-ticket"
+        }
+        isOpen={isPrintModalOpen}
+        onClose={() => setIsPrintModalOpen(false)}
+        data={selectedRecord}
+      />
       {/* Add Work Record Modal */}
       <Modal
         isOpen={isOpenAddWork}

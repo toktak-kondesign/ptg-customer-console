@@ -4,14 +4,12 @@ import { useState, useEffect, useRef, useCallback } from "react";
 import { createPortal } from "react-dom";
 import { useRouter, useParams, useSearchParams } from "next/navigation";
 import PageBreadCrumb from "@/components/common/PageBreadCrumb";
-import Swal from "sweetalert2";
 import { formatDate } from "@/utils/dateUtils"; // นำเข้าฟังก์ชัน
 import dayjs from "dayjs";
 import buddhistEra from "dayjs/plugin/buddhistEra";
 import "dayjs/locale/th";
 import callApi, { API_BASE_URL } from "@/services/api";
-import { useAuth } from "@/context/auth/AuthContext";
-import { workerData } from "worker_threads";
+
 // Configure dayjs
 dayjs.extend(buddhistEra);
 dayjs.locale("th");
@@ -391,7 +389,12 @@ export default function BuildingNConstructionFormPage() {
                       เลขที่แจ้งซ่อม:
                     </span>
                     <span className="ml-2 text-sm text-gray-900">
-                      {dailyWorkData?.ticket_no}
+                      {
+                        project?.serviceReq.find(
+                          (opt) =>
+                            opt.serviceReq_id === String(dailyWorkData?.serviceReq_id)
+                        )?.ticket_no
+                      }
                     </span>
                   </div>
                   <div>
@@ -550,7 +553,7 @@ export default function BuildingNConstructionFormPage() {
                                     }
                                   >
                                     <td className="border border-gray-400 px-2 py-2 text-center">
-                                      {index++}
+                                      {++index}
                                     </td>
                                     <td className="border border-gray-400 px-2 py-2">
                                       {row.staff_name}
@@ -683,7 +686,14 @@ export default function BuildingNConstructionFormPage() {
                                         <span className="text-xl relative">
                                           {workRecordsList.work_qty}
                                         </span>{" "}
-                                        {workRecordsList.units || ""} |{" "}
+                                        {
+                                          units.find(
+                                            (option) =>
+                                              String(option.id) ===
+                                              String(workRecordsList.units)
+                                          )?.name
+                                        }{" "}
+                                        |{" "}
                                         <span className="!text-yellow-200">
                                           ความคืบหน้า{" "}
                                           <span className="text-4xl relative left-2">
