@@ -194,7 +194,7 @@ const DailyWorkDetailView = ({
   );
 
   const tableBorderClass = "border border-[#9ca3af]";
-  const tableHeaderBg = "bg-[#f3f4f6]";
+  const tableHeaderBg = "bg-[#E5E7EB]";
 
   return (
     <div
@@ -210,7 +210,7 @@ const DailyWorkDetailView = ({
       >
         <div className="space-y-6">
           {/* Header & Date */}
-          <div className="print-break-avoid mt-4 mb-4 flex justify-between items-center border-b border-[#d1d5db]">
+          <div className="print-break-avoid px-2 mt-4 mb-4 flex justify-between items-center border-b bg-[#E5E7EB] border-[#d1d5db]">
             <div className="flex items-center gap-4 text-lg py-2 w-full rounded-sm">
               <label className="font-bold">การปฏิบัติงานประจำวัน</label>
             </div>
