@@ -1948,7 +1948,7 @@ export default function BuildingNConstructionFormPage() {
                 confirmButtonText: 'ตกลง',
             }).then(() => {
                 // Navigate back to the list page
-                // router.push('/assign-task');
+                router.push('/assign-task');
             });
         } catch (err: any) {
             console.error('Error submitting form:', err);
