@@ -299,6 +299,7 @@ interface RepairRequestDetailResponse {
     engineer: string | null;
     part_name_engineer: string | null;
     engineer_name: string | null;
+    foreman?: number | null;
     serviceReqLog?: TicketLogItem[];
     serviceReqList: Array<{
         running_no: number;
@@ -1036,31 +1037,17 @@ export default function BuildingNConstructionFormPage() {
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [user?.company_id]);
 
-    // Set mock data for View Mode
+    // Set default selectedOptions based on response.foreman
     useEffect(() => {
-        if (isViewMode) {
-            // Mock data for selected workers (ช่าง PTG)
-            setChecked(0); // เลือกใช้คนงานของ PTG
-            setSelectedOptions([
-                // { value: '1', label: 'นายวรินทร์ เมืองลาย - ช่างก่อสร้าง' }
-            ]);
-
-            // Mock data for documents (ส่วนที่ 2)
-            setConstructionDocs({
-                boq: {
-                    checked: true,
-                    file: new File([''], 'BOQ_โครงการปรับปรุงอาคาร_2024.xlsx', { type: 'application/vnd.ms-excel' })
-                },
-                workPlan: {
-                    checked: true,
-                    file: new File([''], 'แผนการดำเนินงาน_ปี2568.pdf', { type: 'application/pdf' })
-                },
-                safetyPlan: { checked: false, file: null },
-                certificate: { checked: false, file: null },
-                other: { checked: false, files: [], description: '' },
-            });
+        if (repairRequestData?.foreman && options.length > 0) {
+            const foremanOption = options.find(
+                (opt) => opt.running_no === repairRequestData.foreman,
+            );
+            if (foremanOption) {
+                setSelectedOptions([foremanOption]);
+            }
         }
-    }, [isViewMode]);
+    }, [repairRequestData?.foreman, options]);
 
     const [equipmentType, setEquipmentType] = useState<string>('building-n-contruction');
     const [buildingType, setBuildingType] = useState<string>('work-in-progress');
@@ -2638,12 +2625,21 @@ export default function BuildingNConstructionFormPage() {
                                     ) : checked === 0 ? (
                                         isViewMode ? (
                                             <div className="flex-1">
-                                                <div className="p-2 bg-gray-50 rounded border border-gray-300">
-                                                    {selectedOptions.map((option, idx) => (
-                                                        <span key={idx} className="inline-block bg-blue-100 text-blue-800 text-xs px-2 py-1 rounded mr-2 mb-1">
-                                                            {option.label}
+                                                <div className="p-2 bg-gray-50 rounded border border-gray-300 min-h-[38px] flex flex-wrap items-center gap-1">
+                                                    {selectedOptions.length > 0 ? (
+                                                        selectedOptions.map((option, idx) => (
+                                                            <span
+                                                                key={idx}
+                                                                className="inline-block bg-blue-100 text-blue-800 text-xs px-2 py-1 rounded mr-2 mb-1"
+                                                            >
+                                                                {option.label}
+                                                            </span>
+                                                        ))
+                                                    ) : (
+                                                        <span className="text-xs text-gray-400">
+                                                            เลือกผู้รับผิดชอบ...
                                                         </span>
-                                                    ))}
+                                                    )}
                                                 </div>
                                             </div>
                                         ) : (

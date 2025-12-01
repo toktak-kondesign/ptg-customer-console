@@ -310,6 +310,7 @@ interface RepairRequestDetailResponse {
     engineer: string | null;
     part_name_engineer: string | null;
     engineer_name: string | null;
+    foreman?: number | null;
     serviceReqLog?: TicketLogItem[];
     serviceReqList: Array<{
         running_no: number;
@@ -1170,31 +1171,17 @@ export default function BuildingNConstructionFormPage() {
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [user?.company_id]);
 
-    // Set mock data for View Mode
+    // Set default selectedOptions based on response.foreman
     useEffect(() => {
-        // Only set initial data once on mount
-        // Mock data for selected workers (ช่าง PTG)
-        // setChecked(0); // เลือกใช้คนงานของ PTG - Commented out to prevent resetting on every render
-        setSelectedOptions([
-            { value: '1', label: 'นายวรินทร์ เมืองลาย - ช่างก่อสร้าง' }
-        ]);
-
-        // Mock data for documents (ส่วนที่ 2)
-        setConstructionDocs({
-            boq: {
-                checked: true,
-                file: new File([''], 'BOQ_โครงการปรับปรุงอาคาร_2024.xlsx', { type: 'application/vnd.ms-excel' })
-            },
-            workPlan: {
-                checked: true,
-                file: new File([''], 'แผนการดำเนินงาน_ปี2568.pdf', { type: 'application/pdf' })
-            },
-            safetyPlan: { checked: false, file: null },
-            certificate: { checked: false, file: null },
-            // layout: { checked: false, file: null },
-            other: { checked: false, files: [] as File[], description: '' },
-        });
-    }, []);
+        if (repairRequestData?.foreman && options.length > 0) {
+            const foremanOption = options.find(
+                (opt) => opt.running_no === repairRequestData.foreman,
+            );
+            if (foremanOption) {
+                setSelectedOptions([foremanOption]);
+            }
+        }
+    }, [repairRequestData?.foreman, options]);
 
     const [equipmentType, setEquipmentType] = useState<string>('building-n-contruction');
     const [buildingType, setBuildingType] = useState<Number>(1);

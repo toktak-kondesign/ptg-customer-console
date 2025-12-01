@@ -300,6 +300,7 @@ interface RepairRequestDetailResponse {
     engineer: string | null;
     part_name_engineer: string | null;
     engineer_name: string | null;
+    foreman?: number | null;
     serviceReqLog?: TicketLogItem[];
     serviceReqList: Array<{
         running_no: number;
@@ -1033,6 +1034,18 @@ export default function BuildingNConstructionFormPage() {
         }
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [user?.company_id]);
+
+    // Set default selectedOptions based on response.foreman
+    useEffect(() => {
+        if (repairRequestData?.foreman && options.length > 0) {
+            const foremanOption = options.find(
+                (opt) => opt.running_no === repairRequestData.foreman,
+            );
+            if (foremanOption) {
+                setSelectedOptions([foremanOption]);
+            }
+        }
+    }, [repairRequestData?.foreman, options]);
 
     // Set mock data for View Mode
     useEffect(() => {
@@ -2574,12 +2587,21 @@ export default function BuildingNConstructionFormPage() {
                                     ) : checked === 0 ? (
                                         isViewMode ? (
                                             <div className="flex-1">
-                                                <div className="p-2 bg-gray-50 rounded border border-gray-300">
-                                                    {selectedOptions.map((option, idx) => (
-                                                        <span key={idx} className="inline-block bg-blue-100 text-blue-800 text-xs px-2 py-1 rounded mr-2 mb-1">
-                                                            {option.label}
+                                                <div className="p-2 bg-gray-50 rounded border border-gray-300 min-h-[38px] flex flex-wrap items-center gap-1">
+                                                    {selectedOptions.length > 0 ? (
+                                                        selectedOptions.map((option, idx) => (
+                                                            <span
+                                                                key={idx}
+                                                                className="inline-block bg-blue-100 text-blue-800 text-xs px-2 py-1 rounded mr-2 mb-1"
+                                                            >
+                                                                {option.label}
+                                                            </span>
+                                                        ))
+                                                    ) : (
+                                                        <span className="text-xs text-gray-400">
+                                                            เลือกผู้รับผิดชอบ...
                                                         </span>
-                                                    ))}
+                                                    )}
                                                 </div>
                                             </div>
                                         ) : (
