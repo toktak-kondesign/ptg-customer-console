@@ -1240,8 +1240,8 @@ export default function PMCheckupToday() {
   return (
     <div>
       <PageBreadCrumb
-        pageTitle="งานตรวจเช็กวันนี้"
-        pageName={['วางแผนการบำรุงรักษา', 'งานตรวจเช็กวันนี้']}
+        pageTitle="งานตรวจเช็ควันนี้"
+        pageName={['วางแผนการบำรุงรักษา', 'งานตรวจเช็ควันนี้']}
         paths={['', '/pm-plan', '/pm-plan/checkup-today']}
       />
 
