@@ -80,6 +80,7 @@ export default function AssignTaskPage() {
     page: 1,
     status: 5
   });
+  const [currentUserRunningNo, setCurrentUserRunningNo] = useState<number | null>(null);
 
   // Function to fetch assign task data from API
   const fetchAssignTaskData = async (params: SearchParams = searchParams) => {
@@ -141,7 +142,12 @@ export default function AssignTaskPage() {
         ),
         status: getServiceStatusByRunningNo(item.serviceStatus_id as number)?.serviceStatus_name ?? '',
         engineer: item.engineer_name || '',
-        engineer_id: item.engineer_id || null,
+        // ใช้ engineer (running_no) จาก API เป็นตัวอ้างอิงหลัก ถ้าไม่มีให้ลอง engineer_id
+        engineer_id: (typeof item.engineer !== 'undefined' && item.engineer !== null)
+          ? Number(item.engineer)
+          : (typeof item.engineer_id !== 'undefined' && item.engineer_id !== null
+            ? Number(item.engineer_id)
+            : null),
         boq_status: item.boq_status || null,
         // Keep raw data for modal
         create_by_name: item.create_by_name || '',
@@ -303,6 +309,20 @@ export default function AssignTaskPage() {
   // Load data on component mount
   useEffect(() => {
     fetchAssignTaskData();
+  }, []);
+
+  // Load current user running_no from localStorage
+  useEffect(() => {
+    try {
+      const userDataRaw = typeof window !== 'undefined' ? localStorage.getItem('user') : null;
+      if (!userDataRaw) return;
+      const userData = JSON.parse(userDataRaw || '{}');
+      if (userData && typeof userData.running_no !== 'undefined' && userData.running_no !== null) {
+        setCurrentUserRunningNo(Number(userData.running_no));
+      }
+    } catch (e) {
+      console.error('Failed to parse user from localStorage', e);
+    }
   }, []);
 
   // Use API data or fallback to empty array
@@ -518,13 +538,24 @@ export default function AssignTaskPage() {
                       onPrint={(id) => handlePrint(id)}
                     />
                   ) : (
-                    <TableActions
-                      id={String(row.serviceReq_id)}// Encrypt the ID for security in URLs
-                      viewHref="/assign-task/view/step4"
-                      onPrint={(id) => handlePrint(id)}
-                      // acceptHref="/assign-task/form/step4"
-                      acceptHref={(!row.engineer || row.engineer === '' || row.status === 'อนุมัติ') ? undefined : '/assign-task/form/step4'}
-                    />
+                    (() => {
+                      const isEngineerAssigned = !!row.engineer && row.engineer !== '' && row.status !== 'อนุมัติ';
+                      const isCurrentUserEngineer =
+                        currentUserRunningNo !== null &&
+                        row.engineer_id !== null &&
+                        Number(row.engineer_id) === Number(currentUserRunningNo);
+
+                      const canShowAccept = isEngineerAssigned && isCurrentUserEngineer;
+
+                      return (
+                        <TableActions
+                          id={String(row.serviceReq_id)}// Encrypt the ID for security in URLs
+                          viewHref="/assign-task/view/step4"
+                          onPrint={(id) => handlePrint(id)}
+                          acceptHref={canShowAccept ? '/assign-task/form/step4' : undefined}
+                        />
+                      );
+                    })()
                   ),
               },
             ]}

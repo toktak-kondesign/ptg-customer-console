@@ -1816,7 +1816,7 @@ export default function BuildingNConstructionFormPage() {
     const fetchUnderTakerList = async () => {
         try {
             const response = await callApi<User[]>(
-                `${API_BASE_URL}/v1/users/user-in-company-and-parent?company_id=${user?.company_id}&group_position=1`,
+                `${API_BASE_URL}/v1/users/user-in-company-and-parent?company_id=${user?.company_id}`,
                 'GET',
             );
             const formattedOptions = response.map((user) => ({
@@ -2022,10 +2022,9 @@ export default function BuildingNConstructionFormPage() {
                 stepNumber: 4,
                 title: "วิศวกรที่ได้รับมอบหมาย",
                 name: repairRequestData?.engineer_name || undefined,
-                position: repairRequestData?.part_name_step4 ? `(${repairRequestData.part_name_step4})` : undefined,
+                position: repairRequestData?.part_name_engineer ? `(${repairRequestData.part_name_engineer})` : undefined,
                 dateTime: formatThaiDateWithAbbreviation(repairRequestData?.get_job_date),
-                isActive: repairRequestData?.approve_by_step3 ? true : stepDone >= 4,
-                // isActive: stepDone >= 4,
+                isActive: stepDone >= 4,
             },
             {
                 stepNumber: 5,
@@ -2038,7 +2037,7 @@ export default function BuildingNConstructionFormPage() {
             {
                 stepNumber: 6,
                 title: "MD อนุมัติ BOQ",
-                name: repairRequestData?.approve_by_name_step6 ?? '-',
+                name: repairRequestData?.approve_by_name_step6 || undefined,
                 position: repairRequestData?.part_name_step6 ? `(${repairRequestData.part_name_step6})` : undefined,
                 dateTime: formatThaiDateWithAbbreviation(repairRequestData?.approve_date_step6),
                 isActive: stepDone >= 6,

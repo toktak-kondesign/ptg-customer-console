@@ -329,7 +329,7 @@ export default function SearchForm({ onSearch }: SearchFormProps) {
     }
 
     callApi<any[]>(
-      `${API_BASE_URL}/v1/users/user-in-company-and-parent?company_id=${user.company_id}&group_position=1`,
+      `${API_BASE_URL}/v1/users/user-in-company-and-parent?company_id=${user.company_id}`,
       'GET'
     ).then((data) => {
       const baseOptions: ReactSelectOption[] = [
@@ -358,7 +358,7 @@ export default function SearchForm({ onSearch }: SearchFormProps) {
     if (!user?.company_id) return;
 
     callApi<any[]>(
-      `${API_BASE_URL}/v1/users/user-in-company-and-parent?company_id=${user.company_id}&group_position=1`,
+      `${API_BASE_URL}/v1/users/user-in-company-and-parent?company_id=${user.company_id}`,
       'GET'
     )
       .then((data) => {

@@ -302,6 +302,14 @@ interface RepairRequestDetailResponse {
     engineer_name: string | null;
     foreman?: number | null;
     serviceReqLog?: TicketLogItem[];
+    PJ_serviceReq_doc?: Array<{
+        id: number;
+        serviceReq_id: string;
+        docType_id: number;
+        file_name: string;
+        file_url: string;
+        description?: string;
+    }>;
     serviceReqList: Array<{
         running_no: number;
         serviceReqList_id: string;
@@ -1047,6 +1055,27 @@ export default function BuildingNConstructionFormPage() {
         }
     }, [repairRequestData?.foreman, options]);
 
+    // Auto-toggle constructionDocs checkboxes based on PJ_serviceReq_doc from API
+    useEffect(() => {
+        if (!repairRequestData?.PJ_serviceReq_doc) return;
+
+        const docs = repairRequestData.PJ_serviceReq_doc;
+        const hasBoq = docs.some(d => d.docType_id === 1);
+        const hasWorkPlan = docs.some(d => d.docType_id === 2);
+        const hasSafety = docs.some(d => d.docType_id === 3);
+        const hasCertificate = docs.some(d => d.docType_id === 4);
+        const hasOther = docs.some(d => d.docType_id === 5);
+
+        setConstructionDocs(prev => ({
+            ...prev,
+            boq: { ...prev.boq, checked: hasBoq || prev.boq.checked },
+            workPlan: { ...prev.workPlan, checked: hasWorkPlan || prev.workPlan.checked },
+            safetyPlan: { ...prev.safetyPlan, checked: hasSafety || prev.safetyPlan.checked },
+            certificate: { ...prev.certificate, checked: hasCertificate || prev.certificate.checked },
+            other: { ...prev.other, checked: hasOther || prev.other.checked },
+        }));
+    }, [repairRequestData?.PJ_serviceReq_doc]);
+
     const [equipmentType, setEquipmentType] = useState<string>('building-n-contruction');
     const [buildingType, setBuildingType] = useState<string>('work-in-progress');
     // Estimated work duration
@@ -1708,7 +1737,7 @@ export default function BuildingNConstructionFormPage() {
     const fetchUnderTakerList = async () => {
         try {
             const response = await callApi<User[]>(
-                `${API_BASE_URL}/v1/users/user-in-company-and-parent?company_id=${user?.company_id}&group_position=1`,
+                `${API_BASE_URL}/v1/users/user-in-company-and-parent?company_id=${user?.company_id}`,
                 'GET',
             );
             const formattedOptions = response.map((user) => ({
@@ -1809,7 +1838,7 @@ export default function BuildingNConstructionFormPage() {
                 name: repairRequestData?.approve_by_name_step2 || undefined,
                 position: repairRequestData?.part_name_step2 ? `(${repairRequestData.part_name_step2})` : undefined,
                 dateTime: formatThaiDateWithAbbreviation(repairRequestData?.approve_date_step2),
-                isActive: repairRequestData?.part_name ? true : stepDone >= 2,
+                isActive: stepDone >= 2,
             },
             {
                 stepNumber: 3,
@@ -1817,7 +1846,7 @@ export default function BuildingNConstructionFormPage() {
                 name: repairRequestData?.approve_by_name_step3 || undefined,
                 position: repairRequestData?.part_name_step3 ? `(${repairRequestData.part_name_step3})` : undefined,
                 dateTime: formatThaiDateWithAbbreviation(repairRequestData?.approve_date_step3),
-                isActive: repairRequestData?.approve_by_step2 ? true : stepDone >= 3,
+                isActive: stepDone >= 3,
             },
             {
                 stepNumber: 4,
@@ -1825,7 +1854,7 @@ export default function BuildingNConstructionFormPage() {
                 name: repairRequestData?.engineer_name || undefined,
                 position: repairRequestData?.part_name_engineer ? `(${repairRequestData.part_name_engineer})` : undefined,
                 dateTime: formatThaiDateWithAbbreviation(repairRequestData?.get_job_date),
-                isActive: repairRequestData?.approve_by_step3 ? true : stepDone >= 4,
+                isActive: stepDone >= 4,
             },
             {
                 stepNumber: 5,
@@ -1833,7 +1862,7 @@ export default function BuildingNConstructionFormPage() {
                 name: repairRequestData?.approve_by_name_step5 || undefined,
                 position: repairRequestData?.part_name_step5 ? `(${repairRequestData.part_name_step5})` : undefined,
                 dateTime: formatThaiDateWithAbbreviation(repairRequestData?.approve_date_step5),
-                isActive: repairRequestData?.part_name_engineer ? true : stepDone >= 5,
+                isActive: stepDone >= 5,
             },
             {
                 stepNumber: 6,
@@ -1841,7 +1870,7 @@ export default function BuildingNConstructionFormPage() {
                 name: repairRequestData?.approve_by_name_step6 || undefined,
                 position: repairRequestData?.part_name_step6 ? `(${repairRequestData.part_name_step6})` : undefined,
                 dateTime: formatThaiDateWithAbbreviation(repairRequestData?.approve_date_step6),
-                isActive: repairRequestData?.approve_by_step5 ? true : stepDone >= 6,
+                isActive: stepDone >= 6,
             },
         ];
     };
@@ -2345,19 +2374,29 @@ export default function BuildingNConstructionFormPage() {
                                     </div>
                                     {constructionDocs.boq.checked && (
                                         <div className="flex-1">
-                                            {!isViewMode && (
-                                                <input
-                                                    type="file"
-                                                    accept=".pdf,.doc,.docx,.xls,.xlsx"
-                                                    onChange={(e) => handleSingleFileUpload('boq', e.target.files?.[0] || null)}
-                                                    className="text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded file:border-0 file:text-sm file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100"
-                                                />
-                                            )}
                                             {constructionDocs.boq.file && (
                                                 <p className="mt-1 text-sm text-gray-600">
                                                     <a href="#" target="_blank" rel="noopener noreferrer">
                                                         ไฟล์: {constructionDocs.boq.file.name}
                                                     </a>
+                                                </p>
+                                            )}
+                                            {!constructionDocs.boq.file && (repairRequestData?.PJ_serviceReq_doc ?? []).some(d => d.docType_id === 1) && (
+                                                <p className="mt-1 text-sm text-gray-600">
+                                                    {(() => {
+                                                        const boqDoc = (repairRequestData?.PJ_serviceReq_doc ?? []).find(d => d.docType_id === 1)!;
+                                                        const cleanName = boqDoc.file_name.replace(/(\.[a-zA-Z0-9]+)\1$/i, '$1');
+                                                        return (
+                                                            <a
+                                                                href={boqDoc.file_url}
+                                                                target="_blank"
+                                                                rel="noopener noreferrer"
+                                                                className="text-blue-600 hover:underline"
+                                                            >
+                                                                ไฟล์: {cleanName}
+                                                            </a>
+                                                        );
+                                                    })()}
                                                 </p>
                                             )}
                                         </div>
@@ -2381,19 +2420,29 @@ export default function BuildingNConstructionFormPage() {
                                     </div>
                                     {constructionDocs.workPlan.checked && (
                                         <div className="flex-1">
-                                            {!isViewMode && (
-                                                <input
-                                                    type="file"
-                                                    accept=".pdf,.doc,.docx,.xls,.xlsx"
-                                                    onChange={(e) => handleSingleFileUpload('workPlan', e.target.files?.[0] || null)}
-                                                    className="text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded file:border-0 file:text-sm file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100"
-                                                />
-                                            )}
                                             {constructionDocs.workPlan.file && (
                                                 <p className="mt-1 text-sm text-gray-600">
                                                     <a href="#" target="_blank" rel="noopener noreferrer">
                                                         ไฟล์: {constructionDocs.workPlan.file.name}
                                                     </a>
+                                                </p>
+                                            )}
+                                            {!constructionDocs.workPlan.file && (repairRequestData?.PJ_serviceReq_doc ?? []).some(d => d.docType_id === 2) && (
+                                                <p className="mt-1 text-sm text-gray-600">
+                                                    {(() => {
+                                                        const workDoc = (repairRequestData?.PJ_serviceReq_doc ?? []).find(d => d.docType_id === 2)!;
+                                                        const cleanName = workDoc.file_name.replace(/(\.[a-zA-Z0-9]+)\1$/i, '$1');
+                                                        return (
+                                                            <a
+                                                                href={workDoc.file_url}
+                                                                target="_blank"
+                                                                rel="noopener noreferrer"
+                                                                className="text-blue-600 hover:underline"
+                                                            >
+                                                                ไฟล์: {cleanName}
+                                                            </a>
+                                                        );
+                                                    })()}
                                                 </p>
                                             )}
                                         </div>
@@ -2417,17 +2466,29 @@ export default function BuildingNConstructionFormPage() {
                                     </div>
                                     {constructionDocs.safetyPlan.checked && (
                                         <div className="flex-1">
-                                            <input
-                                                type="file"
-                                                accept=".pdf,.doc,.docx"
-                                                onChange={(e) => handleSingleFileUpload('safetyPlan', e.target.files?.[0] || null)}
-                                                className="text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded file:border-0 file:text-sm file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100"
-                                            />
                                             {constructionDocs.safetyPlan.file && (
                                                 <p className="mt-1 text-sm text-gray-600">
                                                     <a href="#" target="_blank" rel="noopener noreferrer">
                                                         ไฟล์: {constructionDocs.safetyPlan.file.name}
                                                     </a>
+                                                </p>
+                                            )}
+                                            {!constructionDocs.safetyPlan.file && (repairRequestData?.PJ_serviceReq_doc ?? []).some(d => d.docType_id === 3) && (
+                                                <p className="mt-1 text-sm text-gray-600">
+                                                    {(() => {
+                                                        const safetyDoc = (repairRequestData?.PJ_serviceReq_doc ?? []).find(d => d.docType_id === 3)!;
+                                                        const cleanName = safetyDoc.file_name.replace(/(\.[a-zA-Z0-9]+)\1$/i, '$1');
+                                                        return (
+                                                            <a
+                                                                href={safetyDoc.file_url}
+                                                                target="_blank"
+                                                                rel="noopener noreferrer"
+                                                                className="text-blue-600 hover:underline"
+                                                            >
+                                                                ไฟล์: {cleanName}
+                                                            </a>
+                                                        );
+                                                    })()}
                                                 </p>
                                             )}
                                         </div>
@@ -2451,17 +2512,29 @@ export default function BuildingNConstructionFormPage() {
                                     </div>
                                     {constructionDocs.certificate.checked && (
                                         <div className="flex-1">
-                                            <input
-                                                type="file"
-                                                accept=".pdf,.jpg,.jpeg,.png"
-                                                onChange={(e) => handleSingleFileUpload('certificate', e.target.files?.[0] || null)}
-                                                className="text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded file:border-0 file:text-sm file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100"
-                                            />
                                             {constructionDocs.certificate.file && (
                                                 <p className="mt-1 text-sm text-gray-600">
                                                     <a href="#" target="_blank" rel="noopener noreferrer">
                                                         ไฟล์: {constructionDocs.certificate.file.name}
                                                     </a>
+                                                </p>
+                                            )}
+                                            {!constructionDocs.certificate.file && (repairRequestData?.PJ_serviceReq_doc ?? []).some(d => d.docType_id === 4) && (
+                                                <p className="mt-1 text-sm text-gray-600">
+                                                    {(() => {
+                                                        const certDoc = (repairRequestData?.PJ_serviceReq_doc ?? []).find(d => d.docType_id === 4)!;
+                                                        const cleanName = certDoc.file_name.replace(/(\.[a-zA-Z0-9]+)\1$/i, '$1');
+                                                        return (
+                                                            <a
+                                                                href={certDoc.file_url}
+                                                                target="_blank"
+                                                                rel="noopener noreferrer"
+                                                                className="text-blue-600 hover:underline"
+                                                            >
+                                                                ไฟล์: {cleanName}
+                                                            </a>
+                                                        );
+                                                    })()}
                                                 </p>
                                             )}
                                         </div>
@@ -2498,27 +2571,26 @@ export default function BuildingNConstructionFormPage() {
                                     </div>
                                     {constructionDocs.other.checked && (
                                         <div className="flex-1">
-                                            <input
-                                                type="file"
-                                                multiple
-                                                accept=".pdf,.doc,.docx,.jpg,.jpeg,.png"
-                                                onChange={(e) => handleOtherFilesUpload(e.target.files)}
-                                                className="text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded file:border-0 file:text-sm file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100"
-                                            />
-                                            {constructionDocs.other.files.length > 0 && (
+                                            {/* Existing other docs from API */}
+                                            {(repairRequestData?.PJ_serviceReq_doc ?? []).filter(d => d.docType_id === 5).length > 0 && (
                                                 <div className="mt-2 space-y-1">
-                                                    {constructionDocs.other.files.map((file, index) => (
-                                                        <div key={index} className="flex items-center justify-between bg-gray-50 p-2 rounded">
-                                                            <span className="text-sm text-gray-600">{file.name}</span>
-                                                            <button
-                                                                type="button"
-                                                                onClick={() => handleRemoveOtherFile(index)}
-                                                                className="text-red-600 hover:text-red-800 text-sm"
-                                                            >
-                                                                ลบ
-                                                            </button>
-                                                        </div>
-                                                    ))}
+                                                    {(repairRequestData?.PJ_serviceReq_doc ?? [])
+                                                        .filter(d => d.docType_id === 5)
+                                                        .map((doc) => {
+                                                            const cleanName = doc.file_name.replace(/(\.[a-zA-Z0-9]+)\1$/i, '$1');
+                                                            return (
+                                                                <div key={doc.id} className="flex items-center justify-between bg-gray-50 p-2 rounded">
+                                                                    <a
+                                                                        href={doc.file_url}
+                                                                        target="_blank"
+                                                                        rel="noopener noreferrer"
+                                                                        className="text-sm text-blue-600 hover:underline truncate"
+                                                                    >
+                                                                        {cleanName} {doc.description ? `(${doc.description})` : ''}
+                                                                    </a>
+                                                                </div>
+                                                            );
+                                                        })}
                                                 </div>
                                             )}
                                         </div>
