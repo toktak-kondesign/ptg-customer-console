@@ -184,9 +184,6 @@ interface RepairRequestDetailResponse {
   approve_by_name_step3: string | null;
   part_name_step3: string | null;
   approve_remark_step3: string | null;
-  approve_by_name_step4: string | null;
-  part_name_step4: string | null;
-  approve_remark_step4: string | null;
   approve_date_step5: string | null;
   approve_by_step5: string | null;
   approve_by_name_step5: string | null;
@@ -200,6 +197,7 @@ interface RepairRequestDetailResponse {
   get_job_date: string | null;
   engineer: string | null;
   part_name_engineer: string | null;
+  engineer_name: string | null;
   serviceReqLog?: TicketLogItem[];
   serviceReqList: Array<{
     running_no: number;
@@ -709,7 +707,7 @@ export default function BuildingNConstructionFormPage() {
       {
         stepNumber: 1,
         title: "แจ้งซ่อม",
-        name: repairRequestData?.create_by_name ?? '-',
+        name: repairRequestData?.create_by_name || undefined,
         position: repairRequestData?.part_name ? `(${repairRequestData.part_name})` : undefined,
         dateTime: formatThaiDateWithAbbreviation(repairRequestData?.create_date),
         isActive: stepDone >= 1,
@@ -733,8 +731,8 @@ export default function BuildingNConstructionFormPage() {
       {
         stepNumber: 4,
         title: "วิศวกรที่ได้รับมอบหมาย",
-        name: repairRequestData?.approve_by_name_step4 || undefined,
-        position: repairRequestData?.part_name_step4 ? `(${repairRequestData.part_name_step4})` : undefined,
+        name: repairRequestData?.engineer_name || undefined,
+        position: repairRequestData?.part_name_engineer ? `(${repairRequestData.part_name_engineer})` : undefined,
         dateTime: formatThaiDateWithAbbreviation(repairRequestData?.get_job_date),
         isActive: stepDone >= 4,
       },

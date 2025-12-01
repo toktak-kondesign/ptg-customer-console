@@ -290,18 +290,22 @@ interface RepairRequestDetailResponse {
     approve_by_step2: string | null;
     part_name_step2: string | null;
     approve_remark_step2: string | null;
+    approve_by_name_step2: string | null;
     approve_date_step3: string | null;
     approve_by_step3: string | null;
     part_name_step3: string | null;
     approve_remark_step3: string | null;
+    approve_by_name_step3: string | null;
     approve_date_step5: string | null;
     approve_by_step5: string | null;
     part_name_step5: string | null;
     approve_remark_step5: string | null;
+    approve_by_name_step5: string | null;
     approve_date_step6: string | null;
     approve_by_step6: string | null;
     part_name_step6: string | null;
     approve_remark_step6: string | null;
+    approve_by_name_step6: string | null;
     get_job_date: string | null;
     engineer: string | null;
     part_name_engineer: string | null;
@@ -637,8 +641,10 @@ export default function BuildingNConstructionFormPage() {
                 }
 
                 // Set work days from estimate_days
-                if (response.estimate_days) {
+                if (typeof response.estimate_days === 'number') {
                     setWorkDays(response.estimate_days.toString());
+                } else {
+                    setWorkDays('');
                 }
 
                 // Set default actual start date and end date from API
@@ -681,8 +687,10 @@ export default function BuildingNConstructionFormPage() {
                 }
 
                 // Set actual work days from actual_days
-                if (response.actual_days) {
+                if (typeof response.actual_days === 'number') {
                     setActualWorkDays(response.actual_days.toString());
+                } else {
+                    setActualWorkDays('');
                 }
                 
                 handleSelectResult(response.ticket_no);
@@ -2020,7 +2028,7 @@ export default function BuildingNConstructionFormPage() {
                 name: repairRequestData?.approve_by_name_step3 || undefined,
                 position: repairRequestData?.part_name_step3 ? `(${repairRequestData.part_name_step3})` : undefined,
                 dateTime: formatThaiDateWithAbbreviation(repairRequestData?.approve_date_step3),
-                isActive: repairRequestData?.part_name_step2 ? true : stepDone >= 3,
+                isActive: repairRequestData?.approve_by_step2 ? true : stepDone >= 3,
             },
             {
                 stepNumber: 4,
@@ -2044,7 +2052,7 @@ export default function BuildingNConstructionFormPage() {
                 name: repairRequestData?.approve_by_name_step6 || undefined,
                 position: repairRequestData?.part_name_step6 ? `(${repairRequestData.part_name_step6})` : undefined,
                 dateTime: formatThaiDateWithAbbreviation(repairRequestData?.approve_date_step6),
-                isActive: repairRequestData?.part_name_step5 ? true : stepDone >= 6,
+                isActive: repairRequestData?.approve_by_step5 ? true : stepDone >= 6,
             },
         ];
     };
@@ -2247,26 +2255,11 @@ export default function BuildingNConstructionFormPage() {
                                                     type="text"
                                                     ref={startDateRef}
                                                     value={startDate}
-                                                    onClick={() => !isViewMode && openCalendar('start')}
-                                                    placeholder={'01/10/2568'}
                                                     readOnly
                                                     disabled={true}
-                                                    className={`w-full rounded-md border border-gray-300 px-3 py-2 text-sm ${isViewMode ? 'bg-gray-100 cursor-not-allowed' : 'cursor-pointer'}`}
+                                                    placeholder="วัน/เดือน/ปี"
+                                                    className={`w-full rounded-md border border-gray-300 px-3 py-2 text-sm bg-gray-100 cursor-not-allowed`}
                                                 />
-                                                <div
-                                                    className="calendar-icon absolute right-2 top-1/2 transform -translate-y-1/2 text-gray-400 cursor-pointer w-6 h-6 flex items-center justify-center"
-                                                    onClick={() => openCalendar('start')}
-                                                >
-                                                    <svg
-                                                        xmlns="http://www.w3.org/2000/svg"
-                                                        width="16"
-                                                        height="16"
-                                                        fill="currentColor"
-                                                        viewBox="0 0 16 16"
-                                                    >
-                                                        <path d="M3.5 0a.5.5 0 0 1 .5.5V1h8V.5a.5.5 0 0 1 1 0V1h1a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H2a2 2 0 0 1-2-2V3a2 2 0 0 1 2-2h1V.5a.5.5 0 0 1 .5-.5zM1 4v10a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V4H1z" />
-                                                    </svg>
-                                                </div>
                                             </div>
                                         </div>
                                         <div>
@@ -2276,26 +2269,11 @@ export default function BuildingNConstructionFormPage() {
                                                     type="text"
                                                     ref={endDateRef}
                                                     value={endDate}
-                                                    onClick={() => !isViewMode && openCalendar('end')}
-                                                    placeholder={'30/10/2568'}
                                                     readOnly
                                                     disabled={true}
-                                                    className={`w-full rounded-md border border-gray-300 px-3 py-2 text-sm ${isViewMode ? 'bg-gray-100 cursor-not-allowed' : 'cursor-pointer'}`}
+                                                    placeholder="วัน/เดือน/ปี"
+                                                    className={`w-full rounded-md border border-gray-300 px-3 py-2 text-sm bg-gray-100 cursor-not-allowed`}
                                                 />
-                                                <div
-                                                    className="calendar-icon absolute right-2 top-1/2 transform -translate-y-1/2 text-gray-400 cursor-pointer w-6 h-6 flex items-center justify-center"
-                                                    onClick={() => openCalendar('end')}
-                                                >
-                                                    <svg
-                                                        xmlns="http://www.w3.org/2000/svg"
-                                                        width="16"
-                                                        height="16"
-                                                        fill="currentColor"
-                                                        viewBox="0 0 16 16"
-                                                    >
-                                                        <path d="M3.5 0a.5.5 0 0 1 .5.5V1h8V.5a.5.5 0 0 1 1 0V1h1a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H2a2 2 0 0 1-2-2V3a2 2 0 0 1 2-2h1V.5a.5.5 0 0 1 .5-.5zM1 4v10a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V4H1z" />
-                                                    </svg>
-                                                </div>
                                             </div>
                                         </div>
                                         <div>
@@ -2305,7 +2283,6 @@ export default function BuildingNConstructionFormPage() {
                                                 value={workDays}
                                                 readOnly
                                                 disabled={true}
-                                                onChange={(e) => setWorkDays(e.target.value)}
                                                 className="mt-1 w-full rounded-md border border-gray-300 px-3 py-2 text-sm bg-gray-50"
                                             />
                                         </div>
@@ -2322,28 +2299,12 @@ export default function BuildingNConstructionFormPage() {
                                                 <div className="relative mt-1">
                                                     <input
                                                         type="text"
-                                                        ref={actualStartDateRef}
                                                         value={actualStartDate}
-                                                        // onClick={() => !isViewMode && openCalendar('actual-start')}
-                                                        placeholder={'01/10/2568'}
                                                         readOnly
                                                         disabled={true}
-                                                        className={`w-full rounded-md border border-gray-300 px-3 py-2 text-sm cursor-pointer bg-white`}
+                                                        placeholder="วัน/เดือน/ปี"
+                                                        className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm bg-gray-100 cursor-not-allowed"
                                                     />
-                                                    <div
-                                                        className="calendar-icon absolute right-2 top-1/2 transform -translate-y-1/2 text-gray-400 cursor-pointer w-6 h-6 flex items-center justify-center"
-                                                        onClick={() => openCalendar('start')}
-                                                    >
-                                                        <svg
-                                                            xmlns="http://www.w3.org/2000/svg"
-                                                            width="16"
-                                                            height="16"
-                                                            fill="currentColor"
-                                                            viewBox="0 0 16 16"
-                                                        >
-                                                            <path d="M3.5 0a.5.5 0 0 1 .5.5V1h8V.5a.5.5 0 0 1 1 0V1h1a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H2a2 2 0 0 1-2-2V3a2 2 0 0 1 2-2h1V.5a.5.5 0 0 1 .5-.5zM1 4v10a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V4H1z" />
-                                                        </svg>
-                                                    </div>
                                                 </div>
                                             </div>
                                             <div>
@@ -2351,28 +2312,12 @@ export default function BuildingNConstructionFormPage() {
                                                 <div className="relative mt-1">
                                                     <input
                                                         type="text"
-                                                        ref={actualEndDateRef}
                                                         value={actualEndDate}
-                                                        // onClick={() => !isViewMode && openCalendar('actual-end')}
-                                                        placeholder={'31/10/2568'}
                                                         readOnly
                                                         disabled={true}
-                                                        className={`w-full rounded-md border border-gray-300 px-3 py-2 text-sm bg-white cursor-pointer`}
+                                                        placeholder="วัน/เดือน/ปี"
+                                                        className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm bg-gray-100 cursor-not-allowed"
                                                     />
-                                                    <div
-                                                        className="calendar-icon absolute right-2 top-1/2 transform -translate-y-1/2 text-gray-400 cursor-pointer w-6 h-6 flex items-center justify-center"
-                                                        onClick={() => openCalendar('end')}
-                                                    >
-                                                        <svg
-                                                            xmlns="http://www.w3.org/2000/svg"
-                                                            width="16"
-                                                            height="16"
-                                                            fill="currentColor"
-                                                            viewBox="0 0 16 16"
-                                                        >
-                                                            <path d="M3.5 0a.5.5 0 0 1 .5.5V1h8V.5a.5.5 0 0 1 1 0V1h1a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H2a2 2 0 0 1-2-2V3a2 2 0 0 1 2-2h1V.5a.5.5 0 0 1 .5-.5zM1 4v10a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V4H1z" />
-                                                        </svg>
-                                                    </div>
                                                 </div>
                                             </div>
                                             <div>
@@ -2381,13 +2326,11 @@ export default function BuildingNConstructionFormPage() {
                                                     type="number"
                                                     value={actualWorkDays}
                                                     readOnly
-                                                    disabled={isViewMode}
-                                                    onChange={(e) => setActualWorkDays(e.target.value)}
+                                                    disabled={true}
                                                     className="mt-1 w-full rounded-md border border-gray-300 px-3 py-2 text-sm bg-gray-50"
                                                 />
                                             </div>
                                         </div>
-                                        {/* ระยะเวลาการทำงานจริง */}
                                     </div>
 
                                     <div className="mt-4">

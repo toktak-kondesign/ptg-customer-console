@@ -55,8 +55,10 @@ interface EmployeeInfo {
     bill_company_id: string | null;
     estimate_start_date: string | null;
     estimate_end_date: string | null;
+    estimate_days?: number | null;
     actual_start_date: string | null;
     actual_end_date: string | null;
+    actual_days?: number | null;
     estimated_cost: number;
     actual_cost: number;
     step_done: number;
@@ -267,7 +269,7 @@ interface RepairRequestDetailResponse {
     company_id: string;
     part_id: string;
     department_id: string;
-    estimate_days: number;
+    estimate_days?: number | null;
     serviceStatus_id: number;
     repair_type_id: string;
     project_id: string | null;
@@ -277,6 +279,7 @@ interface RepairRequestDetailResponse {
     estimate_end_date: string | null;
     actual_start_date: string | null;
     actual_end_date: string | null;
+    actual_days?: number | null;
     estimated_cost: number;
     actual_cost: number;
     step_done: number;
@@ -1429,7 +1432,7 @@ export default function BuildingNConstructionFormPage() {
         };
     };
 
-    // Set initial values for AsyncSelect when repairRequestData is loaded
+    // Set initial values for AsyncSelect and populate Estimated / Actual Work Duration from API
     useEffect(() => {
         if (repairRequestData?.repair_type_id && repairRequestData?.serviceReqList?.[0]) {
             (async () => {
@@ -1454,45 +1457,77 @@ export default function BuildingNConstructionFormPage() {
             })();
         }
 
-        // Load actual_start_date and actual_end_date from API
-        if (repairRequestData) {
-            if (repairRequestData.actual_start_date) {
-                // Format expected: "DD/MM/YYYY HH:mm" (Buddhist Year)
-                const parts = repairRequestData.actual_start_date.split(' ');
-                if (parts.length > 0) {
-                    const dateParts = parts[0].split('/');
-                    if (dateParts.length === 3) {
-                        const day = parseInt(dateParts[0]);
-                        const month = parseInt(dateParts[1]);
-                        const yearBE = parseInt(dateParts[2]);
-                        const yearAD = yearBE - 543;
-                        const d = dayjs(`${yearAD}-${month}-${day}`);
-                        if (d.isValid()) {
-                            setActualStartDateObj(d);
-                            setActualStartDate(formatToBuddhistDate(d));
-                        }
-                    }
-                }
-            }
+        if (!repairRequestData) {
+            return;
+        }
 
-            if (repairRequestData.actual_end_date) {
-                // Format expected: "DD/MM/YYYY HH:mm" (Buddhist Year)
-                const parts = repairRequestData.actual_end_date.split(' ');
-                if (parts.length > 0) {
-                    const dateParts = parts[0].split('/');
-                    if (dateParts.length === 3) {
-                        const day = parseInt(dateParts[0]);
-                        const month = parseInt(dateParts[1]);
-                        const yearBE = parseInt(dateParts[2]);
-                        const yearAD = yearBE - 543;
-                        const d = dayjs(`${yearAD}-${month}-${day}`);
-                        if (d.isValid()) {
-                            setActualEndDateObj(d);
-                            setActualEndDate(formatToBuddhistDate(d));
-                        }
-                    }
-                }
-            }
+        // Helper: parse "DD/MM/YYYY ..." in BE to dayjs
+        const parseThaiDateTimeToDayjs = (dateTimeStr: string | null): dayjs.Dayjs | null => {
+            if (!dateTimeStr) return null;
+            const parts = dateTimeStr.split(' ');
+            if (parts.length === 0) return null;
+
+            const dateParts = parts[0].split('/');
+            if (dateParts.length !== 3) return null;
+
+            const day = parseInt(dateParts[0], 10);
+            const month = parseInt(dateParts[1], 10);
+            const yearBE = parseInt(dateParts[2], 10);
+            if (Number.isNaN(day) || Number.isNaN(month) || Number.isNaN(yearBE)) return null;
+
+            const yearAD = yearBE - 543;
+            const d = dayjs(`${yearAD}-${month}-${day}`);
+            return d.isValid() ? d : null;
+        };
+
+        // Estimated dates
+        const estStart = parseThaiDateTimeToDayjs(repairRequestData.estimate_start_date);
+        if (estStart) {
+            setStartDate(formatToBuddhistDate(estStart));
+            setStartDateObj(estStart);
+        } else {
+            setStartDate('');
+            setStartDateObj(null);
+        }
+
+        const estEnd = parseThaiDateTimeToDayjs(repairRequestData.estimate_end_date);
+        if (estEnd) {
+            setEndDate(formatToBuddhistDate(estEnd));
+            setEndDateObj(estEnd);
+        } else {
+            setEndDate('');
+            setEndDateObj(null);
+        }
+
+        if (typeof repairRequestData.estimate_days === 'number') {
+            setWorkDays(repairRequestData.estimate_days.toString());
+        } else {
+            setWorkDays('');
+        }
+
+        // Actual dates
+        const actStart = parseThaiDateTimeToDayjs(repairRequestData.actual_start_date);
+        if (actStart) {
+            setActualStartDateObj(actStart);
+            setActualStartDate(formatToBuddhistDate(actStart));
+        } else {
+            setActualStartDateObj(null);
+            setActualStartDate('');
+        }
+
+        const actEnd = parseThaiDateTimeToDayjs(repairRequestData.actual_end_date);
+        if (actEnd) {
+            setActualEndDateObj(actEnd);
+            setActualEndDate(formatToBuddhistDate(actEnd));
+        } else {
+            setActualEndDateObj(null);
+            setActualEndDate('');
+        }
+
+        if (typeof repairRequestData.actual_days === 'number') {
+            setActualWorkDays(repairRequestData.actual_days.toString());
+        } else {
+            setActualWorkDays('');
         }
     }, [repairRequestData]);
 
@@ -2110,7 +2145,7 @@ export default function BuildingNConstructionFormPage() {
                 name: repairRequestData?.approve_by_name_step3 || undefined,
                 position: repairRequestData?.part_name_step3 ? `(${repairRequestData.part_name_step3})` : undefined,
                 dateTime: formatThaiDateWithAbbreviation(repairRequestData?.approve_date_step3),
-                isActive: repairRequestData?.part_name_step2 ? true : stepDone >= 3,
+                isActive: repairRequestData?.approve_by_step2 ? true : stepDone >= 3,
             },
             {
                 stepNumber: 4,
@@ -2134,7 +2169,7 @@ export default function BuildingNConstructionFormPage() {
                 name: repairRequestData?.approve_by_name_step6 || undefined,
                 position: repairRequestData?.part_name_step6 ? `(${repairRequestData.part_name_step6})` : undefined,
                 dateTime: formatThaiDateWithAbbreviation(repairRequestData?.approve_date_step6),
-                isActive: repairRequestData?.part_name_step5 ? true : stepDone >= 6,
+                isActive: repairRequestData?.approve_by_step5 ? true : stepDone >= 6,
             },
         ];
     };
@@ -2355,7 +2390,6 @@ export default function BuildingNConstructionFormPage() {
                                                     ref={startDateRef}
                                                     value={startDate}
                                                     onClick={() => !isViewMode && openCalendar('start')}
-                                                    placeholder={'01/10/2568'}
                                                     readOnly
                                                     disabled={true}
                                                     className={`w-full rounded-md border border-gray-300 px-3 py-2 text-sm ${isViewMode ? 'bg-gray-100 cursor-not-allowed' : 'cursor-pointer'}`}
@@ -2384,7 +2418,6 @@ export default function BuildingNConstructionFormPage() {
                                                     ref={endDateRef}
                                                     value={endDate}
                                                     onClick={() => !isViewMode && openCalendar('end')}
-                                                    placeholder={'30/10/2568'}
                                                     readOnly
                                                     disabled={true}
                                                     className={`w-full rounded-md border border-gray-300 px-3 py-2 text-sm ${isViewMode ? 'bg-gray-100 cursor-not-allowed' : 'cursor-pointer'}`}

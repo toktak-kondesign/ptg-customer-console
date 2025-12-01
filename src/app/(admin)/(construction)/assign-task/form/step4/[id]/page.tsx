@@ -1997,7 +1997,7 @@ export default function BuildingNConstructionFormPage() {
             {
                 stepNumber: 1,
                 title: "แจ้งซ่อม",
-                name: repairRequestData?.create_by_name ?? '-',
+                name: repairRequestData?.create_by_name || undefined,
                 position: repairRequestData?.part_name ? `(${repairRequestData.part_name})` : undefined,
                 dateTime: formatThaiDateWithAbbreviation(repairRequestData?.create_date),
                 isActive: stepDone >= 1,
@@ -2005,7 +2005,7 @@ export default function BuildingNConstructionFormPage() {
             {
                 stepNumber: 2,
                 title: "ผู้จัดการฝ่าย",
-                name: repairRequestData?.approve_by_name_step2 ?? '-',
+                name: repairRequestData?.approve_by_name_step2 || undefined,
                 position: repairRequestData?.part_name_step2 ? `(${repairRequestData.part_name_step2})` : undefined,
                 dateTime: formatThaiDateWithAbbreviation(repairRequestData?.approve_date_step2),
                 isActive: stepDone >= 2,
@@ -2013,7 +2013,7 @@ export default function BuildingNConstructionFormPage() {
             {
                 stepNumber: 3,
                 title: "ผู้จัดการฝ่ายอำนวยการ",
-                name: repairRequestData?.approve_by_name_step3 ?? '-',
+                name: repairRequestData?.approve_by_name_step3 || undefined,
                 position: repairRequestData?.part_name_step3 ? `(${repairRequestData.part_name_step3})` : undefined,
                 dateTime: formatThaiDateWithAbbreviation(repairRequestData?.approve_date_step3),
                 isActive: stepDone >= 3,
@@ -2021,7 +2021,7 @@ export default function BuildingNConstructionFormPage() {
             {
                 stepNumber: 4,
                 title: "วิศวกรที่ได้รับมอบหมาย",
-                name: repairRequestData?.approve_by_name_step4 || undefined,
+                name: repairRequestData?.engineer_name || undefined,
                 position: repairRequestData?.part_name_step4 ? `(${repairRequestData.part_name_step4})` : undefined,
                 dateTime: formatThaiDateWithAbbreviation(repairRequestData?.get_job_date),
                 isActive: repairRequestData?.approve_by_step3 ? true : stepDone >= 4,
@@ -2030,7 +2030,7 @@ export default function BuildingNConstructionFormPage() {
             {
                 stepNumber: 5,
                 title: "ผู้จัดการฝ่ายอนุมัติ BOQ",
-                name: repairRequestData?.approve_by_name_step5 ?? '-',
+                name: repairRequestData?.approve_by_name_step5 || undefined,
                 position: repairRequestData?.part_name_step5 ? `(${repairRequestData.part_name_step5})` : undefined,
                 dateTime: formatThaiDateWithAbbreviation(repairRequestData?.approve_date_step5),
                 isActive: stepDone >= 5,
@@ -2197,7 +2197,7 @@ export default function BuildingNConstructionFormPage() {
                                                     value={startDate}
                                                     readOnly={isViewMode}
                                                     onClick={() => !isViewMode && openCalendar('start')}
-                                                    placeholder={isViewMode ? '01/10/2568' : 'วัน/เดือน/ปี'}
+                                                    placeholder="วัน/เดือน/ปี"
                                                     disabled={isViewMode}
                                                     className={`w-full rounded-md border border-gray-300 px-3 py-2 text-sm ${isViewMode ? 'bg-gray-100 cursor-not-allowed' : 'cursor-pointer'}`}
                                                 />
@@ -2226,7 +2226,7 @@ export default function BuildingNConstructionFormPage() {
                                                     value={endDate}
                                                     readOnly={isViewMode}
                                                     onClick={() => !isViewMode && openCalendar('end')}
-                                                    placeholder={isViewMode ? '30/10/2568' : 'วัน/เดือน/ปี'}
+                                                    placeholder="วัน/เดือน/ปี"
                                                     disabled={isViewMode}
                                                     className={`w-full rounded-md border border-gray-300 px-3 py-2 text-sm ${isViewMode ? 'bg-gray-100 cursor-not-allowed' : 'cursor-pointer'}`}
                                                 />
