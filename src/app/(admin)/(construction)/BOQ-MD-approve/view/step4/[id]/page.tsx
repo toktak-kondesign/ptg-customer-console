@@ -383,6 +383,10 @@ export default function BuildingNConstructionFormPage() {
         totalWage: number;
         wagePerActivity: number;
     }>>([]);
+    
+    // Daily work record state
+    const [dailyWorkRecord, setDailyWorkRecord] = useState<any>(null);
+    const [dailyWorkLoading, setDailyWorkLoading] = useState<boolean>(false);
     //   const [attachedFiles, setAttachedFiles] = useState<File[]>([]);
     const [isProjectModalOpen, setIsProjectModalOpen] = useState<boolean>(false);
     const [selectedProject, setSelectedProject] = useState<string>('PTG6612-00001');
@@ -1001,16 +1005,8 @@ export default function BuildingNConstructionFormPage() {
         // Set default date for daily work to today
         setSelectedWorkDateObj(dayjs());
 
-        // Load initial daily work data
-        const mockData = [
-            { id: 1, name: 'นายวรินทร์ เมืองลาย', wageRate: 600, normalStart: '8.00', normalEnd: '17.00', otStart: '', otEnd: '', totalWage: 1.00, wagePerActivity: 600 },
-            { id: 2, name: 'นายธวัชชัย ทองสุข', wageRate: 550, normalStart: '8.00', normalEnd: '17.00', otStart: '', otEnd: '', totalWage: 1.00, wagePerActivity: 550 },
-            { id: 3, name: 'นายสำเริง ฉางวัง', wageRate: 550, normalStart: '8.00', normalEnd: '17.00', otStart: '', otEnd: '', totalWage: 1.00, wagePerActivity: 550 },
-            { id: 4, name: 'นายสุดใจ บัวเดช', wageRate: 440, normalStart: '8.00', normalEnd: '17.00', otStart: '', otEnd: '', totalWage: 1.00, wagePerActivity: 440 },
-            { id: 5, name: 'นายสมรักษ์ แก้วอุดม', wageRate: 490, normalStart: '8.00', normalEnd: '17.00', otStart: '', otEnd: '', totalWage: 1.00, wagePerActivity: 490 },
-            { id: 6, name: 'นายบรรจบ รอดสีแสน', wageRate: 400, normalStart: '8.00', normalEnd: '17.00', otStart: '', otEnd: '', totalWage: 1.00, wagePerActivity: 400 }
-        ];
-        setDailyWorkData(mockData);
+        // Load initial daily work data (will be replaced by API call)
+        // setDailyWorkData([]);
 
         setEmployeeInfo({} as EmployeeInfo);
 
@@ -1150,7 +1146,52 @@ export default function BuildingNConstructionFormPage() {
         // ... ข้อมูลอุปกรณ์อื่น ๆ
     };
 
-    // Load mock daily work data
+    // Fetch daily work record from API
+    const fetchDailyWorkRecord = async (serviceReqId: string, workDate?: string) => {
+        if (!serviceReqId || serviceReqId === 'new' || serviceReqId === 'view') {
+            return;
+        }
+
+        setDailyWorkLoading(true);
+        try {
+            let url = `/v1/daily-work-record/view/${serviceReqId}`;
+            if (workDate) {
+                url += `?work_date=${workDate}`;
+            }
+            const response = await callApi<any>(url, 'GET');
+            
+            if (response) {
+                setDailyWorkRecord(response);
+                
+                // Transform technicians data to dailyWorkData format
+                if (response.technicians && Array.isArray(response.technicians)) {
+                    const transformedData = response.technicians.map((tech: any, index: number) => ({
+                        id: tech.running_no || index + 1,
+                        name: tech.staff_name || tech.action_name || '',
+                        wageRate: tech.labor_costs || 0,
+                        activities: 1,
+                        normalStart: tech.start_time || '',
+                        normalEnd: tech.end_time || '',
+                        otStart: tech.start_ot_time || '',
+                        otEnd: tech.end_ot_time || '',
+                        totalWage: tech.working_hours || 0,
+                        wagePerActivity: tech.labor_costs_day || 0,
+                    }));
+                    setDailyWorkData(transformedData);
+                } else {
+                    setDailyWorkData([]);
+                }
+            }
+        } catch (err: any) {
+            console.error('Error fetching daily work record:', err);
+            setDailyWorkRecord(null);
+            setDailyWorkData([]);
+        } finally {
+            setDailyWorkLoading(false);
+        }
+    };
+
+    // Load mock daily work data (fallback)
     const loadDailyWorkData = useCallback(() => {
         const mockData = [
             { id: 1, name: 'นายวรินทร์ เมืองลาย', wageRate: 600, activities: 1, normalStart: '8.00', normalEnd: '17.00', otStart: '', otEnd: '', totalWage: 8.00, wagePerActivity: 600 },
@@ -1175,6 +1216,8 @@ export default function BuildingNConstructionFormPage() {
     useEffect(() => {
         if (isEditMode) {
             fetchRepairRequestData(id);
+            // Fetch daily work record when component mounts
+            fetchDailyWorkRecord(id);
         }
     }, [isEditMode, id]);
 
@@ -2585,10 +2628,10 @@ export default function BuildingNConstructionFormPage() {
                                                                         target="_blank"
                                                                         rel="noopener noreferrer"
                                                                         className="text-sm text-blue-600 hover:underline truncate"
-                                                                    >
+                                                            >
                                                                         {cleanName} {doc.description ? `(${doc.description})` : ''}
                                                                     </a>
-                                                                </div>
+                                                        </div>
                                                             );
                                                         })}
                                                 </div>
@@ -2646,8 +2689,8 @@ export default function BuildingNConstructionFormPage() {
                                                                 key={idx}
                                                                 className="inline-block bg-blue-100 text-blue-800 text-xs px-2 py-1 rounded mr-2 mb-1"
                                                             >
-                                                                {option.label}
-                                                            </span>
+                                                            {option.label}
+                                                        </span>
                                                         ))
                                                     ) : (
                                                         <span className="text-xs text-gray-400">
@@ -3234,20 +3277,13 @@ export default function BuildingNConstructionFormPage() {
                                             <button
                                                 type="button"
                                                 onClick={() => {
-                                                    // TODO: Fetch data for selected date
-                                                    const mockData = [
-                                                        { id: 1, name: 'นายวรินทร์ เมืองลาย', wageRate: 600, normalStart: '8.00', normalEnd: '17.00', otStart: '', otEnd: '', totalWage: 1.00, wagePerActivity: 600 },
-                                                        { id: 2, name: 'นายธวัชชัย ทองสุข', wageRate: 550, normalStart: '8.00', normalEnd: '17.00', otStart: '', otEnd: '', totalWage: 1.00, wagePerActivity: 550 },
-                                                        { id: 3, name: 'นายสำเริง ฉางวัง', wageRate: 550, normalStart: '8.00', normalEnd: '17.00', otStart: '', otEnd: '', totalWage: 1.00, wagePerActivity: 550 },
-                                                        { id: 4, name: 'นายสุดใจ บัวเดช', wageRate: 440, normalStart: '8.00', normalEnd: '17.00', otStart: '', otEnd: '', totalWage: 1.00, wagePerActivity: 440 },
-                                                        { id: 5, name: 'นายสมรักษ์ แก้วอุดม', wageRate: 490, normalStart: '8.00', normalEnd: '17.00', otStart: '', otEnd: '', totalWage: 1.00, wagePerActivity: 490 },
-                                                        { id: 6, name: 'นายบรรจบ รอดสีแสน', wageRate: 400, normalStart: '8.00', normalEnd: '17.00', otStart: '', otEnd: '', totalWage: 1.00, wagePerActivity: 400 }
-                                                    ];
-                                                    setDailyWorkData(mockData);
+                                                    const selectedDate = selectedWorkDateObj ? selectedWorkDateObj.format('YYYY-MM-DD') : undefined;
+                                                    fetchDailyWorkRecord(id, selectedDate);
                                                 }}
-                                                className="bg-blue-500 text-white px-4 py-2 rounded hover:bg-blue-600 text-sm"
+                                                disabled={dailyWorkLoading}
+                                                className="bg-blue-500 text-white px-4 py-2 rounded hover:bg-blue-600 text-sm disabled:opacity-50 disabled:cursor-not-allowed"
                                             >
-                                                ดึงข้อมูล
+                                                {dailyWorkLoading ? 'กำลังโหลด...' : 'ดึงข้อมูล'}
                                             </button>
 
                                         </div>
@@ -3455,10 +3491,14 @@ export default function BuildingNConstructionFormPage() {
                                             </select>
                                             <button
                                                 type="button"
-                                                onClick={loadDailyWorkData}
-                                                className="bg-blue-500 text-white px-4 py-2 rounded hover:bg-blue-600 text-sm"
+                                                onClick={() => {
+                                                    const selectedDate = selectedWorkDateObj ? selectedWorkDateObj.format('YYYY-MM-DD') : undefined;
+                                                    fetchDailyWorkRecord(id, selectedDate);
+                                                }}
+                                                disabled={dailyWorkLoading}
+                                                className="bg-blue-500 text-white px-4 py-2 rounded hover:bg-blue-600 text-sm disabled:opacity-50 disabled:cursor-not-allowed"
                                             >
-                                                ดึงข้อมูล
+                                                {dailyWorkLoading ? 'กำลังโหลด...' : 'ดึงข้อมูล'}
                                             </button>
 
                                         </div>

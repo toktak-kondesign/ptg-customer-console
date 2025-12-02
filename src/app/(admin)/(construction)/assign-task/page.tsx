@@ -548,12 +548,12 @@ export default function AssignTaskPage() {
                       const canShowAccept = isEngineerAssigned && isCurrentUserEngineer;
 
                       return (
-                        <TableActions
-                          id={String(row.serviceReq_id)}// Encrypt the ID for security in URLs
-                          viewHref="/assign-task/view/step4"
-                          onPrint={(id) => handlePrint(id)}
+                    <TableActions
+                      id={String(row.serviceReq_id)}// Encrypt the ID for security in URLs
+                      viewHref="/assign-task/view/step4"
+                      onPrint={(id) => handlePrint(id)}
                           acceptHref={canShowAccept ? '/assign-task/form/step4' : undefined}
-                        />
+                    />
                       );
                     })()
                   ),
