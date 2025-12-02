@@ -2124,8 +2124,8 @@ export default function PMPCheckSheetPage() {
                         {value}
                     </div>
                     <p style={{marginTop: "5px", fontSize: "12px", color: "#999"}}>
-                        { row.part_name ? `ฝ่าย ${row.part_name} ` : '' } 
-                        { row.department_name ? ` แผนก ${row.department_name}` : '' }
+                        { row.part_name ? `${row.part_name} ` : '' } 
+                        { row.department_name ? ` / ${row.department_name}` : '' }
                     </p>
                 </>
             ),
