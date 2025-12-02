@@ -1371,6 +1371,17 @@ export default function ListCheckPage() {
             )
         },
         {
+            id: 'frequency',
+            label: 'หน่วยงานที่รับผิดชอบ',
+            align: 'center',
+            verticalAlign: 'top',
+            sortable: true,
+            minWidth: '150px',
+            renderCell: (value) => (
+                <div className="whitespace-nowrap">-</div>
+            )
+        },
+        {
             id: 'status',
             label: 'สถานะ',
             align: 'center',
