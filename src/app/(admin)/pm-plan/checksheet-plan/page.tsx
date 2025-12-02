@@ -131,7 +131,7 @@ export default function PMPCheckSheetPage() {
     const [activeTab, setActiveTab] = useState<'checksheet' | 'pmplan'>('pmplan');
 
     // State for PM plan setup type
-    const [pmPlanSetupType, setPmPlanSetupType] = useState<'group' | 'individual'>('group');
+    const [pmPlanSetupType, setPmPlanSetupType] = useState<'group' | 'individual' | 'usage_period'>('group');
 
     // State for equipment category
     const [selectedEquipmentCategory, setSelectedEquipmentCategory] = useState<string>('');
@@ -149,6 +149,8 @@ export default function PMPCheckSheetPage() {
 
     // State for PM Plan list
     const [pmPlanList, setPmPlanList] = useState<PMPlanData[]>([]);
+    const [perPage, setPerPage] = useState<number>(10);
+    const [page, setPage] = useState<number>(1);
 
     // State for equipment schedule table
     const [showScheduleTable, setShowScheduleTable] = useState(false);
@@ -179,6 +181,35 @@ export default function PMPCheckSheetPage() {
     const [selectOptionsAlertFormEdit, setSelectOptionsAlertFormEdit] = useState<any[]>([]);
     const [selectOptionsAlertFormIndividual, setSelectOptionsAlertFormIndividual] = useState<any[]>([]);
     const [selectOptionsEquipmentsSearch, setSelectOptionsEquipmentsSearch] = useState<any[]>([]);
+    const [startCalendarOpen, setStartCalendarOpen] = useState(false);
+    const startCalendarRef = useRef<HTMLDivElement>(null);
+    const startDateInputRef = useRef<HTMLInputElement>(null);
+
+    useEffect(() => {
+        if (!startCalendarOpen) return;
+    
+        const positionCalendar = () => {
+          const calendarElement = startCalendarRef.current;
+          const inputElement = startDateInputRef.current;
+    
+          if (calendarElement && inputElement) {
+            const inputRect = inputElement.getBoundingClientRect();
+            // Use fixed positioning relative to viewport (no need for scrollY/scrollX)
+            calendarElement.style.top = `${inputRect.bottom}px`;
+            calendarElement.style.left = `${inputRect.left}px`;
+            calendarElement.style.width = `${Math.max(280, inputRect.width)}px`;
+          }
+        };
+    
+        positionCalendar();
+        window.addEventListener('resize', positionCalendar);
+        window.addEventListener('scroll', positionCalendar, true); // Use capture phase to catch all scroll events
+    
+        return () => {
+          window.removeEventListener('resize', positionCalendar);
+          window.removeEventListener('scroll', positionCalendar, true);
+        };
+      }, [startCalendarOpen]);
 
     const [selectOptionsCompany, setSelectOptionsCompany] = useState<any[]>([]);
     const [selectOptionsPart, setSelectOptionsPart] = useState<any[]>([]);
@@ -453,6 +484,8 @@ export default function PMPCheckSheetPage() {
             dataSearch?: any;
         }) => {
             try {
+                setPerPage(pageSize);
+                setPage(page);
                 const response = await callApi<any>(
                     `/v1/maintenance-plan/get-plan-pm?page=${page}&perPage=${pageSize}&order=running_no&sort=desc&checksheet_id=${dataSearch?.checksheet_id || ''}&equipType_id=${dataSearch?.equip_type_id || ''}&plan_status_id=${dataSearch?.status || ''}&EquipID=${dataSearch?.equipment_id || ''}`,
                     'GET'
@@ -482,6 +515,9 @@ export default function PMPCheckSheetPage() {
                         plan_status_id: item.plan_status_id,
                         pm_score: item.pm_score,
                         assignee: item.assignee || null,
+                        close_plan_remark: item.close_plan_remark || null,
+                        part_name: item.part_name || null,
+                        department_name: item.department_name || null,
                     }));
                     setPmPlanList(transformedData);
                     setTotalCheckSheetPlanList(response.total);
@@ -733,7 +769,7 @@ export default function PMPCheckSheetPage() {
                 showConfirmButton: false,
                 timer: 1500
             }).then(() => {
-                fetchCheckSheetPlan({ page: 1, pageSize: 10, sortColumn: 'running_no', sortDirection: 'desc' });
+                fetchCheckSheetPlan({ page: page, pageSize: perPage, sortColumn: 'running_no', sortDirection: 'desc' });
             });
         } else {
             Swal.fire({
@@ -777,7 +813,7 @@ export default function PMPCheckSheetPage() {
                 showConfirmButton: false,
                 timer: 1500
             }).then(() => {
-                fetchCheckSheetPlan({ page: 1, pageSize: 10, sortColumn: 'running_no', sortDirection: 'desc' });
+                fetchCheckSheetPlan({ page: page, pageSize: perPage, sortColumn: 'running_no', sortDirection: 'desc' });
             });
             setShowClosePlanModal(false);
             setClosingPlanId(null);
@@ -2079,13 +2115,19 @@ export default function PMPCheckSheetPage() {
             label: 'ชื่อเครื่องจักร',
             align: 'left',
             renderCell: (value: string | number, row: any) => (
-                <div 
-                    style={{color: "blue", cursor: "pointer", display: "inline"}} 
-                    className="whitespace-nowrap" 
-                    onClick={() => router.push(`/pm-plan/checksheet-plan/view-checksheet-pm/${row.ckByEquipments_id}`)}
-                >
-                    {value}
-                </div>
+                <>  
+                    <div 
+                        style={{color: "blue", cursor: "pointer", display: "inline"}} 
+                        className="whitespace-nowrap" 
+                        onClick={() => router.push(`/pm-plan/checksheet-plan/view-checksheet-pm/${row.ckByEquipments_id}`)}
+                    >
+                        {value}
+                    </div>
+                    <p style={{marginTop: "5px", fontSize: "12px", color: "#999"}}>
+                        { row.part_name ? `ฝ่าย ${row.part_name} ` : '' } 
+                        { row.department_name ? ` แผนก ${row.department_name}` : '' }
+                    </p>
+                </>
             ),
             sortable: true,
             nowrap: true
@@ -2201,8 +2243,17 @@ export default function PMPCheckSheetPage() {
         {
             id: 'plan_status_id',
             label: 'สถานะ',
-            renderCell: (value: string | number) => (
-                <StatusBadge status={value === 1 ? "ปกติ" : "ปิดแผนงาน"} />
+            renderCell: (value: string | number, row: any) => (
+                <>
+                    <StatusBadge status={value === 1 ? "ปกติ" : "ปิดแผนงาน"} />
+                    {
+                        value !== 1 && (
+                            <div className="text-xs text-gray-500" style={{marginTop: "5px"}}>
+                                เหตุผล: {row.close_plan_remark}
+                            </div>
+                        ) 
+                    }
+                </>
             ),
             sortable: false,
             nowrap: true
@@ -2261,7 +2312,7 @@ export default function PMPCheckSheetPage() {
                         showConfirmButton: false,
                         timer: 1500
                     }).then(() => {
-                        fetchCheckSheetPlan({ page: 1, pageSize: 10, sortColumn: 'running_no', sortDirection: 'desc' });
+                        fetchCheckSheetPlan({ page: page, pageSize: perPage, sortColumn: 'running_no', sortDirection: 'desc' });
                     });
                 } else {
                     Swal.fire({
@@ -2469,7 +2520,7 @@ export default function PMPCheckSheetPage() {
     const handleSubmitSearch = async () => {
         fetchCheckSheetPlan({
             page: 1,
-            pageSize: 10,
+            pageSize: perPage,
             sortColumn: null,
             sortDirection: 'desc',
             dataSearch: searchFormData
@@ -2484,7 +2535,7 @@ export default function PMPCheckSheetPage() {
             status: '',
         })
 
-        fetchCheckSheetPlan({ page: 1, pageSize: 10, sortColumn: 'running_no', sortDirection: 'desc' });
+        fetchCheckSheetPlan({ page: 1, pageSize: perPage, sortColumn: 'running_no', sortDirection: 'desc' });
     }
 
     return (
@@ -2605,7 +2656,7 @@ export default function PMPCheckSheetPage() {
                             onClick={() => {
                                 router.push('/pm-plan/vehicle/');
                             }}
-                            className={`inline-flex items-center justify-between w-full px-5 py-2 border rounded-lg cursor-pointer transition-all ${pmPlanSetupType === 'individual'
+                            className={`inline-flex items-center justify-between w-full px-5 py-2 border rounded-lg cursor-pointer transition-all ${pmPlanSetupType === 'usage_period'
                                 ? 'text-white bg-blue-600 border-blue-600 hover:bg-blue-700 dark:bg-blue-600 dark:border-blue-600'
                                 : 'text-gray-500 bg-gray-200 border-gray-200 hover:text-gray-600 hover:bg-gray-100 hover:border-blue-600 dark:text-gray-400 dark:bg-gray-800 dark:border-gray-700 dark:hover:text-gray-300 dark:hover:bg-gray-700 dark:hover:border-blue-600'
                                 }`}
@@ -3399,7 +3450,10 @@ export default function PMPCheckSheetPage() {
                                             <Label className="block text-sm font-medium mb-2">
                                                 เริ่มต้นตั้งแต่วันที่ <span className="text-red-500">*</span>
                                             </Label>
-                                            <div className="relative">
+                                            <div 
+                                                ref={unboundCalendarRef}
+                                                className="relative"
+                                            >
                                                 <input
                                                     type="text"
                                                     value={unboundFormData.startDate}
@@ -4165,6 +4219,7 @@ export default function PMPCheckSheetPage() {
                                             <th scope="col" className="px-4 py-3">ชื่อเช็คชีท</th>
                                             <th scope="col" className="px-4 py-3">ความถี่</th>
                                             <th scope="col" className="px-4 py-3">แจ้งเตือน</th>
+                                            <th scope="col" className="px-4 py-3">เริ่มต้นตั้งแต่วันที่</th>
                                             <th scope="col" className="px-4 py-3">ผู้รับผิดชอบ</th>
                                             <th scope="col" className="px-4 py-3">คะแนน</th>
                                             <th scope="col" className="px-4 py-3 text-center">ลบ</th>
@@ -4245,6 +4300,35 @@ export default function PMPCheckSheetPage() {
                                                                     <option key={opt.value} value={opt.value}>{opt.label}</option>
                                                                 ))}
                                                             </select>
+                                                        </div>
+                                                    </td>
+                                                    <td>
+                                                        <div>
+                                                            <div className="relative">
+                                                                <input
+                                                                    ref={startDateInputRef}
+                                                                    type="text"
+                                                                    value={individualFormData.startDate}
+                                                                    readOnly
+                                                                    onClick={() => setStartCalendarOpen(true)}
+                                                                    placeholder="เลือกวันที่"
+                                                                    className="w-full rounded-md border border-gray-300 !bg-white px-3 py-2.5 text-sm cursor-pointer dark:bg-gray-600 dark:border-gray-500 dark:text-white focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                                                                />
+                                                                <div
+                                                                    className="calendar-icon absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400 cursor-pointer"
+                                                                    onClick={() => setStartCalendarOpen(true)}
+                                                                >
+                                                                    <svg
+                                                                        xmlns="http://www.w3.org/2000/svg"
+                                                                        width="20"
+                                                                        height="20"
+                                                                        fill="currentColor"
+                                                                        viewBox="0 0 16 16"
+                                                                    >
+                                                                        <path d="M3.5 0a.5.5 0 0 1 .5.5V1h8V.5a.5.5 0 0 1 1 0V1h1a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H2a2 2 0 0 1-2-2V3a2 2 0 0 1 2-2h1V.5a.5.5 0 0 1 .5-.5zM1 4v10a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V4H1z" />
+                                                                    </svg>
+                                                                </div>
+                                                            </div>
                                                         </div>
                                                     </td>
                                                     <td className="px-4 py-3 align-top">
@@ -5213,4 +5297,5 @@ function DatePickerCalendar({ onSelect, minDate }: { onSelect: (date: dayjs.Dayj
 //             </div>
 //         </div>
 //     );
+// }
 // }
