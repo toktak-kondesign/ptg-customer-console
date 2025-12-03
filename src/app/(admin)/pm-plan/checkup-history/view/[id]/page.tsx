@@ -184,8 +184,8 @@ export default function PMCheckupReportView() {
                 item: item.checkpoint_name || '',
                 standard: item.standards || '',
                 method: item.inspection_methods || '',
-                resultName: item.data_values ? String(item.data_values) : '',
-                resultValue: item.data_values ? String(item.data_values) : '',
+                resultName: item.data_values !== null && item.data_values !== undefined && item.data_values !== '' ? String(item.data_values) : '',
+                resultValue: item.data_values !== null && item.data_values !== undefined && item.data_values !== '' ? String(item.data_values) : '',
                 minValue: '',
                 maxValue: '',
                 result: result,
@@ -196,7 +196,7 @@ export default function PMCheckupReportView() {
 
         // Format dates
         const planDate = apiData.plan_date ? dayjs(apiData.plan_date).format('DD MMM BBBB') : '';
-        const checkupDateTime = apiData.checkup_date ? dayjs(apiData.checkup_date).format('DD/MM/YYYY HH:mm') : '';
+        const checkupDateTime = apiData.checkup_date ? dayjs(apiData.checkup_date).format('DD MMM BBBB HH:mm') : '';
 
         return {
             id: apiData.running_no || 0,
