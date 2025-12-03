@@ -2978,7 +2978,7 @@ export default function BuildingNConstructionFormPage() {
                                                 <th colSpan={6} className="border border-gray-300 px-2 py-2 text-center bg-amber-100">
                                                     B: ค่าใช้จ่ายจริง
                                                 </th>
-                                                <th rowSpan={4} colSpan={2} className="border border-gray-300 px-2 py-2 text-center w-24 bg-yellow-100">รวม</th>
+                                                <th rowSpan={4} colSpan={!isViewMode ? 2 : 1} className="border border-gray-300 px-2 py-2 text-center w-24 bg-yellow-100">รวม</th>
                                             </tr>
                                             <tr>
                                                 <th colSpan={6} className="border border-gray-300 px-2 py-2 text-center bg-amber-100">
@@ -3091,7 +3091,7 @@ export default function BuildingNConstructionFormPage() {
                                                                 {child.materialTotal > 0 ? child.materialTotal.toLocaleString('th-TH', { minimumFractionDigits: 2 }) : ''}
                                                             </td>
                                                             <td className="border border-gray-300 px-2 py-1 text-right">{child.total > 0 ? child.total.toLocaleString('th-TH', { minimumFractionDigits: 2 }) : ''}</td>
-                                                            {!isViewMode && (
+                                                            {/* {!isViewMode && (
                                                                 <td className="px-2 py-1 text-right">
                                                                     <button
                                                                         type="button"
@@ -3102,7 +3102,7 @@ export default function BuildingNConstructionFormPage() {
                                                                         <FontAwesomeIcon icon={faTrash} className="w-4 h-4" />
                                                                     </button>
                                                                 </td>
-                                                            )}
+                                                            )} */}
                                                         </tr>
                                                     ))}
                                                 </React.Fragment>
@@ -3137,10 +3137,10 @@ export default function BuildingNConstructionFormPage() {
                                                 <td className="border border-gray-300 px-2 py-2 text-center">-</td>
                                                 <td className="border border-gray-300 px-2 py-2 text-right"></td>
                                                 <td className="border border-gray-300 px-2 py-2 text-right"></td>
-                                                <td className="border border-gray-300 px-2 py-2 text-right bg-yellow-100 font-bold">
+                                                <td className="border border-gray-300 px-2 py-2 text-right font-bold">
                                                     {calculateGrandTotal().toLocaleString('th-TH', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                                                 </td>
-                                                <td className="px-2 py-2 text-right font-semibold"></td>
+                                                {!isViewMode && <td className="px-2 py-2 text-right font-semibold"></td>}
                                             </tr>
                                         </tbody>
                                     </table>

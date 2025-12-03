@@ -12,7 +12,7 @@ import TableActions from '@/components/ui/table/TableActions';
 import { Tooltip } from '@/components/ui/tooltip/Tooltip';
 import DynamicStepper, { StepData } from '@/components/ui/stepper/DynamicStepper';
 import Select2 from '@/components/ui/select/Select2Api';
-import ProjectModal from '@/components/ui/modal/ProjectModal';
+
 import Radio from '@/components/form/input/Radio';
 import Star from '@/components/ui/badges/StarDisplay';
 import dayjs from 'dayjs';
@@ -403,8 +403,8 @@ export default function BuildingNConstructionFormPage() {
         wagePerActivity: number;
     }>>([]);
     //   const [attachedFiles, setAttachedFiles] = useState<File[]>([]);
-    const [isProjectModalOpen, setIsProjectModalOpen] = useState<boolean>(false);
-    const [selectedProject, setSelectedProject] = useState<string>('PTG6612-00001');
+
+    const [selectedProject, setSelectedProject] = useState<string>('');
 
     // State สำหรับจัดการ Parent-Child Items
     const [projectItems, setProjectItems] = useState<ParentItem[]>([
@@ -574,19 +574,12 @@ export default function BuildingNConstructionFormPage() {
 
     // ข้อมูล options สำหรับ ประเภทอาคาร
     const buildingTypeOptions = [
-        { value: 1, label: 'รออนุมัติโครงการ' },
-        { value: 2, label: 'อยู่ระหว่างดำเนินงาน' },
-        { value: 3, label: 'แล้วเสร็จ' },
-        { value: 4, label: 'ยกเลิก' },
+        { value: '1', label: 'รออนุมัติโครงการ' },
+        { value: '2', label: 'อยู่ระหว่างดำเนินงาน' },
+        { value: '3', label: 'แล้วเสร็จ' },
+        { value: '4', label: 'ยกเลิก' },
     ];
-    // ข้อมูล options สำหรับ โครงการ
-    const [projectOptions, setProjectOptions] = useState<Array<{ value: string; label: string }>>([
-        { value: 'PTG6612-00003', label: 'PTG6612-00003, โครงการปรับปรุงอาคารสำนักงานใหญ่' },
-        { value: 'PTG6612-00002', label: 'PTG6612-00002, โครงการก่อสร้างห้องประชุมสาขาเชียงใหม่' },
-        { value: 'PTG6612-00004', label: 'PTG6612-00004, โครงการซ่อมแซมอาคารคลังสินค้า' },
-        { value: 'PTG6612-00001', label: 'PTG6612-00001, โครงการติดตั้งระบบความปลอดภัย' },
-        { value: 'PTG6612-00005', label: 'PTG6612-00005, โครงการปรับปรุงภูมิทัศน์' },
-    ]);
+
 
     const [loading, setLoading] = useState<boolean>(false);
     const [error, setError] = useState<string | null>(null);
@@ -688,30 +681,6 @@ export default function BuildingNConstructionFormPage() {
         }
     };
 
-
-    // ฟังก์ชันสำหรับการเพิ่มโครงการใหม่
-    const handleAddNewProject = (projectData: { name: string; code: string }) => {
-        // สร้าง project ใหม่และเพิ่มลงใน options
-        const newProjectValue = `project-${Date.now()}`;
-        const newOption = {
-            value: newProjectValue,
-            label: `${projectData.name} (${projectData.code})`,
-        };
-
-        // Update projectOptions และ select โครงการใหม่
-        // หมายเหตุ: ในการพัฒนาจริงคุณควรใช้ API เพื่อบันทึกข้อมูลลงฐานข้อมูล
-        // จากนั้นค่อยดึงข้อมูลมาแสดงใหม่
-        setProjectOptions([...projectOptions, newOption]);
-        setSelectedProject(newProjectValue);
-
-        // แสดงข้อความแจ้งเตือนการเพิ่มโครงการสำเร็จ
-        Swal.fire({
-            title: 'เพิ่มโครงการสำเร็จ',
-            text: `เพิ่มโครงการ ${projectData.name} เรียบร้อยแล้ว`,
-            icon: 'success',
-            confirmButtonText: 'ตกลง',
-        });
-    };
 
     // ==================== Functions สำหรับจัดการ Parent Items ====================
 
@@ -1101,32 +1070,23 @@ export default function BuildingNConstructionFormPage() {
     // Fetch projects data for Select2 component
     const fetchProjectsData = async (query: string): Promise<SelectOption[]> => {
         try {
-            // const res = await callApi<CompanyApiResponseItem[]>(
-            //     `${API_BASE_URL}/v1/select/project`,
-            //     'POST',
-            //     { length: '-1', search: query }
-            // );
-            const res = projectOptions;
+            const res = await callApi<any[]>(
+                `${API_BASE_URL}/v1/select/project-information`,
+                'POST',
+                { search: query }
+            );
+
             if (!Array.isArray(res)) {
                 console.warn('Unexpected API response format.');
                 return [];
             }
 
             return res.map((item) => ({
-                value: item.value,
-                label: item.label,
+                value: item.id,
+                label: item.text,
             }));
         } catch (error) {
-            if (error && typeof error === 'object' && 'response' in error) {
-                const err = error as { response?: { status?: number } };
-                if (err.response?.status === 404) {
-                    console.error('Project data not found (404).');
-                } else {
-                    console.error('Failed to fetch projects:', error);
-                }
-            } else {
-                console.error('Failed to fetch projects:', error);
-            }
+            console.error('Failed to fetch projects:', error);
             return [];
         }
     };
@@ -2289,9 +2249,9 @@ export default function BuildingNConstructionFormPage() {
                                     <div className="ml-2 inline-block" style={{ minWidth: '150px' }}>
                                         <Select2
                                             options={buildingTypeOptions}
-                                            value={buildingType}
-                                            onChange={(value) => setBuildingType(value)}
-                                            disabled={isViewMode}
+                                            value={buildingType.toString()}
+                                            onChange={(value) => setBuildingType(Number(value))}
+                                            disabled={true}
                                         />
                                     </div>
                                 </div>
@@ -3212,7 +3172,7 @@ export default function BuildingNConstructionFormPage() {
                                                     ราคาค่าแรง
                                                 </th>
                                                 <th rowSpan={2} className="border border-gray-300 px-1 py-1 text-center noBG_noShadow">ผลรวมทั้งสิ้น</th>
-                                                <th colSpan={!isViewMode ? 2 : 0} rowSpan={2} className="border border-gray-300 px-1 py-1 text-center noBG_noShadow">คำอธิบาย</th>
+                                                <th colSpan={1} rowSpan={2} className="border border-gray-300 px-1 py-1 text-center noBG_noShadow">คำอธิบาย</th>
                                             </tr>
 
                                             <tr className="bg-gray-50 text-[10px]">
@@ -3234,16 +3194,7 @@ export default function BuildingNConstructionFormPage() {
                                                         <td className="border border-gray-300 px-2 py-2 flex bg-cyan-100">
                                                             <span className="flex-1">{parent.name}</span>
                                                             <div>
-                                                                {!isViewMode && (
-                                                                    <button
-                                                                        type="button"
-                                                                        className="flex items-center gap-1 text-cyan-800 hover:text-blue-900 transition-colors text-sm"
-                                                                        onClick={() => handleAddParentItem(parent)}
-                                                                    >
-                                                                        <FontAwesomeIcon icon={faPlus} className="w-4 h-4" />
-                                                                        <span>เพิ่มรายการ</span>
-                                                                    </button>
-                                                                )}
+
                                                             </div>
                                                         </td>
                                                         <td className="border border-gray-300 px-2 py-2 text-right  bg-cyan-100">
@@ -3258,20 +3209,7 @@ export default function BuildingNConstructionFormPage() {
                                                             {parent.totalPrice > 0 ? parent.totalPrice.toLocaleString('th-TH', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : ''}
                                                         </td>
                                                         <td className="border border-gray-300 px-2 py-2 text-center bg-cyan-100"></td>
-                                                        {!isViewMode && (
-                                                            <td className=" w-[16px] px-1 py-2 text-right  !bg-cyan-100">
-                                                                <div className="flex items-center gap-2 justify-end">
-                                                                    <button
-                                                                        type="button"
-                                                                        className="text-red-500 hover:text-red-700 transition-colors"
-                                                                        onClick={() => handleDeleteParentItem(parent.id)}
-                                                                        title="ลบรายการ"
-                                                                    >
-                                                                        <FontAwesomeIcon icon={faTrash} className="w-4 h-4" />
-                                                                    </button>
-                                                                </div>
-                                                            </td>
-                                                        )}
+
 
                                                     </tr>
 
@@ -3284,16 +3222,7 @@ export default function BuildingNConstructionFormPage() {
                                                                 <td className="border border-gray-300 px-2 py-1 pl-2 text-cyan-900 font-medium">
                                                                     <div className="flex">
                                                                         <span className="flex-1">{child.name}</span>
-                                                                        {!isViewMode && (
-                                                                            <button
-                                                                                type="button"
-                                                                                className="text-white hover:text-blue-700 transition-colors !bg-green-600 px-1.5 py-1 rounded-full"
-                                                                                onClick={() => handleAddChildItem(parent, child)}
-                                                                                title="เพิ่มรายการย่อย"
-                                                                            >
-                                                                                <FontAwesomeIcon icon={faPlus} className="w-4 h-4" />
-                                                                            </button>
-                                                                        )}
+
                                                                     </div>
                                                                 </td>
                                                                 <td className="border border-gray-300 px-2 py-1 text-right">
@@ -3314,18 +3243,7 @@ export default function BuildingNConstructionFormPage() {
                                                                 </td>
                                                                 <td className="border border-gray-300 px-2 py-1 text-right">{child.total > 0 ? child.total.toLocaleString('th-TH', { minimumFractionDigits: 2 }) : ''}</td>
                                                                 <td className="border border-gray-300 px-2 py-2 text-center whitespace-nowrap">{child.description}</td>
-                                                                {!isViewMode && (
-                                                                    <td className="w-[16px] px-1 py-1 text-right">
-                                                                        <button
-                                                                            type="button"
-                                                                            className="text-red-500 hover:text-red-700 transition-colors"
-                                                                            onClick={() => handleDeleteChildItem(parent.id, child.id)}
-                                                                            title="ลบรายการย่อย"
-                                                                        >
-                                                                            <FontAwesomeIcon icon={faTrash} className="w-4 h-4" />
-                                                                        </button>
-                                                                    </td>
-                                                                )}
+
 
                                                             </tr>
 
@@ -3355,18 +3273,7 @@ export default function BuildingNConstructionFormPage() {
                                                                     </td>
                                                                     <td className="border border-gray-300 px-2 py-1 text-right">{grandchild.sumAllTotal > 0 ? grandchild.sumAllTotal.toLocaleString('th-TH', { minimumFractionDigits: 2 }) : ''}</td>
                                                                     <td className="border border-gray-300 px-2 py-2 text-center">{grandchild.description}</td>
-                                                                    {!isViewMode && (
-                                                                        <td className="w-[16px] px-1 py-1 text-right">
-                                                                            <button
-                                                                                type="button"
-                                                                                className="text-red-500 hover:text-red-700 transition-colors"
-                                                                                onClick={() => handleDeleteGrandchildItem(parent.id, child.id, grandchild.id)}
-                                                                                title="ลบรายการย่อยระดับ 3"
-                                                                            >
-                                                                                <FontAwesomeIcon icon={faTrash} className="w-4 h-4" />
-                                                                            </button>
-                                                                        </td>
-                                                                    )}
+
 
                                                                 </tr>
                                                             ))}
@@ -3389,9 +3296,7 @@ export default function BuildingNConstructionFormPage() {
                                                                     <td className="border border-gray-300 px-2 py-1 text-right bg-gray-200">
                                                                         {child.children.reduce((sum, gc) => sum + gc.sumAllTotal, 0).toLocaleString('th-TH', { minimumFractionDigits: 2 })}
                                                                     </td>
-                                                                    {!isViewMode && (
-                                                                        <td className="w-[16px] px-1 py-1 bg-gray-200"></td>
-                                                                    )}
+
                                                                     <td className="border border-gray-300 px-2 py-1 !bg-gray-200"></td>
                                                                 </tr>
                                                             )}
@@ -3423,9 +3328,7 @@ export default function BuildingNConstructionFormPage() {
                                                                     sum + child.children.reduce((childSum, gc) => childSum + gc.sumAllTotal, 0), 0
                                                                 ).toLocaleString('th-TH', { minimumFractionDigits: 2 })}
                                                             </td>
-                                                            {!isViewMode && (
-                                                                <td className="w-[16px] px-1 py-2 bg-yellow-100"></td>
-                                                            )}
+
                                                             <td className="border border-gray-300 px-2 py-2 !bg-yellow-100"></td>
                                                         </tr>
                                                     )}
@@ -3449,7 +3352,7 @@ export default function BuildingNConstructionFormPage() {
                                                     {calculateGrandTotal().toLocaleString('th-TH', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                                                 </td>
                                                 <td className="border border-gray-300 px-2 py-2 text-right font-semibold !bg-gray-100"></td>
-                                                <td className="border border-gray-300 px-2 py-2 text-right font-semibold !bg-gray-100"></td>
+
                                             </tr>
                                         </tbody>
                                     </table>
@@ -3470,7 +3373,7 @@ export default function BuildingNConstructionFormPage() {
                                                 <th colSpan={6} className="border border-gray-300 px-2 py-2 text-center bg-amber-100">
                                                     B: ค่าใช้จ่ายจริง
                                                 </th>
-                                                <th rowSpan={4} colSpan={2} className="border border-gray-300 px-2 py-2 text-center w-24 bg-yellow-100">รวม</th>
+                                                <th rowSpan={4} colSpan={1} className="border border-gray-300 px-2 py-2 text-center w-24 bg-yellow-100">รวม</th>
                                             </tr>
                                             <tr>
                                                 <th colSpan={6} className="border border-gray-300 px-2 py-2 text-center bg-amber-100">
@@ -3525,28 +3428,7 @@ export default function BuildingNConstructionFormPage() {
                                                         <td className="border border-gray-300 px-2 py-2 text-right bg-yellow-50 font-semibold">
                                                             {parent.totalPrice > 0 ? parent.totalPrice.toLocaleString('th-TH', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : ''}
                                                         </td>
-                                                        {!isViewMode && (
-                                                            <td className="px-2 py-2 text-right">
-                                                                <div className="flex items-center gap-2 justify-center">
-                                                                    <button
-                                                                        type="button"
-                                                                        className="text-blue-500 hover:text-blue-700 transition-colors"
-                                                                        onClick={() => handleAddChildItem(parent.id)}
-                                                                        title="เพิ่มรายการย่อย"
-                                                                    >
-                                                                        <FontAwesomeIcon icon={faPlus} className="w-4 h-4" />
-                                                                    </button>
-                                                                    <button
-                                                                        type="button"
-                                                                        className="text-red-500 hover:text-red-700 transition-colors"
-                                                                        onClick={() => handleDeleteParentItem(parent.id)}
-                                                                        title="ลบรายการ"
-                                                                    >
-                                                                        <FontAwesomeIcon icon={faTrash} className="w-4 h-4" />
-                                                                    </button>
-                                                                </div>
-                                                            </td>
-                                                        )}
+
                                                     </tr>
 
                                                     {/* Child Rows */}
@@ -3583,18 +3465,7 @@ export default function BuildingNConstructionFormPage() {
                                                                 {child.materialTotal > 0 ? child.materialTotal.toLocaleString('th-TH', { minimumFractionDigits: 2 }) : ''}
                                                             </td>
                                                             <td className="border border-gray-300 px-2 py-1 text-right">{child.total > 0 ? child.total.toLocaleString('th-TH', { minimumFractionDigits: 2 }) : ''}</td>
-                                                            {!isViewMode && (
-                                                                <td className="px-2 py-1 text-right">
-                                                                    <button
-                                                                        type="button"
-                                                                        className="text-red-500 hover:text-red-700 transition-colors"
-                                                                        onClick={() => handleDeleteChildItem(parent.id, child.id)}
-                                                                        title="ลบรายการย่อย"
-                                                                    >
-                                                                        <FontAwesomeIcon icon={faTrash} className="w-4 h-4" />
-                                                                    </button>
-                                                                </td>
-                                                            )}
+
                                                         </tr>
                                                     ))}
                                                 </React.Fragment>
@@ -3606,16 +3477,7 @@ export default function BuildingNConstructionFormPage() {
                                                     <div className="flex justify-between items-center">
                                                         <div className="flex items-center justify-between w-full">
                                                             <div className="flex-1">
-                                                                {!isViewMode && (
-                                                                    <button
-                                                                        type="button"
-                                                                        className="flex items-center gap-1 text-blue-500 hover:text-blue-700 transition-colors"
-                                                                        onClick={handleAddParentItem}
-                                                                    >
-                                                                        <FontAwesomeIcon icon={faPlus} className="w-4 h-4" />
-                                                                        <span>เพิ่มรายการ</span>
-                                                                    </button>
-                                                                )}
+
                                                             </div>
                                                             <span>รวม</span>
                                                         </div>
@@ -4017,13 +3879,7 @@ export default function BuildingNConstructionFormPage() {
                 </form>
             </div >
 
-            {/* Modal สำหรับเพิ่มโครงการใหม่ - แยกออกมาไว้นอก form เพื่อป้องกันปัญหา nested form */}
-            < ProjectModal
-                isOpen={isProjectModalOpen}
-                onClose={() => setIsProjectModalOpen(false)
-                }
-                onSave={handleAddNewProject}
-            />
+
 
             {/* Calendar Popup - Using Portal to render at body level */}
             {
