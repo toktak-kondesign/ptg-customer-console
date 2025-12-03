@@ -34,6 +34,7 @@ interface CheckupTask {
   hasAssignee: boolean; // Whether the task has been assigned
   planId: string; // plan_id from API for assigning task
   assignStatus: number; // assign_status: 1 = returned, 0 = not returned
+  assigneeId: string | null; // assignee (running_no) from API
 }
 
 interface InspectionItem {
@@ -279,6 +280,7 @@ export default function PMCheckupToday() {
             hasAssignee: hasAssignee,
             planId: item.plan_id || '',
             assignStatus: item.assign_status || 0,
+            assigneeId: item.assignee || null,
           };
         });
         setTasks(transformedTasks);
@@ -389,9 +391,9 @@ export default function PMCheckupToday() {
       const userDepartmentId = user?.department_id;
 
       // เงื่อนไข 2: เห็นเฉพาะที่ตัวเองได้รับมอบหมาย (ดู running_no)
-      // ถ้า running_no จาก localStorage ตรงกับ task.id (running_no จาก API) = ได้รับมอบหมายแล้ว
+      // ถ้า running_no จาก localStorage ตรงกับ task.assigneeId (running_no จาก API) = ได้รับมอบหมายแล้ว
       // ไม่ต้องเช็ค group_level
-      if (userRunningNo !== undefined && userRunningNo !== null && task.id === userRunningNo) {
+      if (userRunningNo !== undefined && userRunningNo !== null && task.assigneeId && String(userRunningNo) === String(task.assigneeId)) {
         return true; // ได้รับมอบหมายแล้ว แสดงปุ่ม
       }
 
@@ -1613,28 +1615,6 @@ export default function PMCheckupToday() {
 
                     {/* Action Buttons */}
                     <div className="flex gap-2 mt-4" onClick={(e) => e.stopPropagation()}>
-                      {shouldShowStartRecordingButton(task) && (
-                        <Button
-                          variant="primary"
-                          onClick={() => handleStartRecording(task)}
-                          className="primary-root text-white flex items-center gap-2 text-sm"
-                        >
-                          <svg
-                            className="w-4 h-4"
-                            fill="none"
-                            stroke="currentColor"
-                            viewBox="0 0 24 24"
-                          >
-                            <path
-                              strokeLinecap="round"
-                              strokeLinejoin="round"
-                              strokeWidth={2}
-                              d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"
-                            />
-                          </svg>
-                          เริ่มบันทึก
-                        </Button>
-                      )}
                       <Button
                         variant="outline"
                         onClick={() => handlePrint(task)}
@@ -1655,6 +1635,28 @@ export default function PMCheckupToday() {
                         </svg>
                         พิมพ์
                       </Button>
+                      {shouldShowStartRecordingButton(task) && (
+                        <Button
+                          variant="outline"
+                          onClick={() => handleStartRecording(task)}
+                          className="flex items-center gap-2 text-sm"
+                        >
+                          <svg
+                            className="w-4 h-4"
+                            fill="none"
+                            stroke="currentColor"
+                            viewBox="0 0 24 24"
+                          >
+                            <path
+                              strokeLinecap="round"
+                              strokeLinejoin="round"
+                              strokeWidth={2}
+                              d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"
+                            />
+                          </svg>
+                          เริ่มบันทึก
+                        </Button>
+                      )}
                       {task.hasAssignee && task.assignStatus !== 1 && (
                         <Button
                           variant="outline"
