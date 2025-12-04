@@ -3717,7 +3717,7 @@ export default function BuildingNConstructionFormPage() {
                                 /> */}
                             <button
                                 type="submit"
-                                disabled={checked === 0 || (checked !== 0 && !approveRemark.trim())}
+                                disabled={checked === 0}
                                 className={`primary-root ml-4 flex items-center rounded-lg px-6 py-2 text-sm font-medium text-white transition hover:bg-blue-700 focus:ring-4 focus:ring-blue-300 focus:outline-none disabled:cursor-not-allowed disabled:opacity-50`}
                             >
                                 {isEditMode ? 'อนุมัติ' : 'บันทึก'}

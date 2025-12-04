@@ -1122,6 +1122,29 @@ export default function BuildingNConstructionFormPage() {
         certificate: { checked: false, file: null as File | null, existingFile: null as { name: string, url: string } | null },
         other: { checked: false, files: [] as File[], existingFiles: [] as { id: number, name: string, url: string, description?: string }[], description: '' }
     });
+    
+    const [isBoqLoading, setIsBoqLoading] = useState(false);
+
+    const handleFetchBoqData = async () => {
+        if (!constructionDocs.boq.file) return;
+
+        setIsBoqLoading(true);
+        try {
+            const formData = new FormData();
+            formData.append('file', constructionDocs.boq.file);
+            formData.append('is_save_data', '1');
+            formData.append('serviceReq_id', id);
+
+            const response = await callApi('/v1/read-excel/sum-all', 'POST', formData);
+            console.log('BOQ Data:', response);
+            Swal.fire('สำเร็จ', 'ดึงข้อมูลเรียบร้อยแล้ว', 'success');
+        } catch (error: any) {
+            console.error('Error fetching BOQ data:', error);
+            Swal.fire('เกิดข้อผิดพลาด', error.message || 'ไม่สามารถดึงข้อมูลได้', 'error');
+        } finally {
+            setIsBoqLoading(false);
+        }
+    };
     // ข้อมูลอุปกรณ์สมมติ (แทนที่ด้วยข้อมูลจริงจาก API หรือฐานข้อมูล)
     const equipmentOptions = [
         { id: 'REG001', text: 'REG001 (รถเก๋ง)' },
@@ -2477,20 +2500,42 @@ export default function BuildingNConstructionFormPage() {
                                                     type="file"
                                                     accept=".pdf,.doc,.docx,.xls,.xlsx"
                                                     onChange={(e) => handleSingleFileUpload('boq', e.target.files?.[0] || null)}
-                                                    className="text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded file:border-0 file:text-sm file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100"
+                                                    disabled={isBoqLoading}
+                                                    className="text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded file:border-0 file:text-sm file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100 disabled:opacity-50 disabled:cursor-not-allowed"
                                                 />
+                                            )}
+
+                                            {!isViewMode && constructionDocs.boq.file && (
+                                                <div className="inline-flex items-center gap-2 ml-2">
+                                                    <button
+                                                        type="button"
+                                                        className={`bg-blue-500 text-white px-3 py-1 rounded text-sm hover:bg-blue-600 ${isBoqLoading ? 'opacity-50 cursor-not-allowed' : ''}`}
+                                                        onClick={handleFetchBoqData}
+                                                        disabled={isBoqLoading}
+                                                    >
+                                                        {isBoqLoading ? 'กำลังดึงข้อมูล...' : 'ดึงข้อมูล'}
+                                                    </button>
+                                                </div>
                                             )}
                                             {constructionDocs.boq.file ? (
                                                 <p className="mt-1 text-sm text-gray-600">
-                                                    <a href="#" target="_blank" rel="noopener noreferrer">
-                                                        ไฟล์: {constructionDocs.boq.file.name}
-                                                    </a>
+                                                    {/\.(xls|xlsx)$/i.test(constructionDocs.boq.file.name) ? (
+                                                        <span>ไฟล์: {constructionDocs.boq.file.name}</span>
+                                                    ) : (
+                                                        <a href="#" target="_blank" rel="noopener noreferrer">
+                                                            ไฟล์: {constructionDocs.boq.file.name}
+                                                        </a>
+                                                    )}
                                                 </p>
                                             ) : constructionDocs.boq.existingFile ? (
                                                 <p className="mt-1 text-sm text-gray-600">
-                                                    <a href={constructionDocs.boq.existingFile.url} target="_blank" rel="noopener noreferrer" className="text-blue-600 hover:underline">
-                                                        ไฟล์: {constructionDocs.boq.existingFile.name}
-                                                    </a>
+                                                    {/\.(xls|xlsx)$/i.test(constructionDocs.boq.existingFile.name) ? (
+                                                        <span>ไฟล์: {constructionDocs.boq.existingFile.name}</span>
+                                                    ) : (
+                                                        <a href={constructionDocs.boq.existingFile.url} target="_blank" rel="noopener noreferrer" className="text-blue-600 hover:underline">
+                                                            ไฟล์: {constructionDocs.boq.existingFile.name}
+                                                        </a>
+                                                    )}
                                                 </p>
                                             ) : null}
                                         </div>
