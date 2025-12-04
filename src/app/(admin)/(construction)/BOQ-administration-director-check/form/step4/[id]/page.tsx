@@ -614,6 +614,10 @@ export default function BuildingNConstructionFormPage() {
                 if (response.projectStatus_id) {
                     setBuildingType(response.projectStatus_id);
                 }
+
+                if (response.project_id) {
+                    setSelectedProject(response.project_id);
+                }
                 
                 // Populate Estimated Work Duration from API
                 if (response.estimate_start_date) {
@@ -1995,8 +1999,8 @@ export default function BuildingNConstructionFormPage() {
             let reqBoyApprove:any = {
                 serviceReq_id: serviceReqId,
                 ticket_no: ticketNo,
-                project_id: repairRequestData.project_id || '',
-                bill_company_id: repairRequestData.bill_company_id || '',
+                project_id: selectedProject || '',
+                bill_company_id: employeeInfo?.company_id || '',
                 projectStatus_id: buildingType || 1,
                 actual_start_date: actualStartDateFormatted || '',
                 actual_end_date: actualEndDateFormatted || '',
@@ -3772,7 +3776,7 @@ export default function BuildingNConstructionFormPage() {
                                     />
                                     <button
                                         type="submit"
-                                        disabled={acceptTermsEdit && editReason.trim() === ''}
+                                        disabled={(acceptTermsEdit && editReason.trim() === '') || (!acceptTermsEdit && (!selectedProject || !employeeInfo?.company_id))}
                                         className="primary-root ml-4 flex items-center rounded-lg px-6 py-2 text-sm font-medium text-white transition hover:bg-blue-700 focus:ring-4 focus:ring-blue-300 focus:outline-none disabled:cursor-not-allowed disabled:opacity-50"
                                     >
                                         บันทึก
