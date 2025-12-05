@@ -1,6 +1,6 @@
 'use client';
 import * as React from "react";
-import { useState, useEffect, useRef, useMemo } from "react";
+import { useState, useEffect, useRef, useMemo, useCallback } from "react";
 import { createPortal } from 'react-dom';
 import PageBreadCrumb from '@/components/common/PageBreadCrumb';
 import Image from "next/image";
@@ -8,7 +8,9 @@ import { useRouter } from 'next/navigation';
 import Select2 from "@/components/ui/select/Select2";
 import Label from "@/components/form/Label";
 import Button from "@/components/ui/button/Button";
-import DataTable, { Column, RowData } from '@/components/ui/table/DataTable';
+// import DataTable, { Column, RowData } from '@/components/ui/table/DataTable';
+import DataTable, { Column, RowData } from '@/components/ui/table/DataTableApi';
+
 import FullCalendar from '@fullcalendar/react';
 import dayGridPlugin from '@fullcalendar/daygrid';
 import interactionPlugin from '@fullcalendar/interaction';
@@ -184,7 +186,7 @@ export default function ListCheckPage() {
         if (viewMode === 'list') {
             setCurrentPage(1); // Reset to first page when searching
             // เรียก fetchListData ด้วย searchParams ที่ผู้ใช้เลือก
-            fetchListData(1, pageSize, searchParams);
+            fetchListData({ page: 1, pageSize: pageSize, dataSearch: searchParams});
         } else {
             // For calendar view, use the dates from searchParams
             if (startDateISO && endDateISO) {
@@ -255,7 +257,7 @@ export default function ListCheckPage() {
             setCurrentPage(1);
             // เรียก fetchListData ทันทีด้วย searchParams ที่ reset แล้ว
             setTimeout(() => {
-                fetchListData(1, pageSize, resetSearchParams);
+                fetchListData({ page: 1, pageSize: pageSize, dataSearch: searchParams });
             }, 0);
         } else {
             // เรียก fetchCalendarData ด้วย searchParams ที่ reset แล้ว (เพื่อลบ pm_status_id)
@@ -562,116 +564,241 @@ export default function ListCheckPage() {
     };
 
     // Fetch list data from API
-    const fetchListData = async (page: number = 1, perPageSize: number = pageSize, customSearchParams?: typeof searchParams): Promise<CheckListData[]> => {
-        setIsLoadingList(true);
-        try {
-            // สร้าง baseParams โดยเพิ่ม start_date และ end_date
-            const baseParams: Record<string, string> = {
-                page: String(page),
-                per_page: String(perPageSize)
-            };
+    // const fetchListData = async (page: number = 1, perPageSize: number = pageSize, customSearchParams?: typeof searchParams): Promise<CheckListData[]> => {
+    //     setIsLoadingList(true);
+    //     try {
+    //         // สร้าง baseParams โดยเพิ่ม start_date และ end_date
+    //         const baseParams: Record<string, string> = {
+    //             page: String(page),
+    //             per_page: String(perPageSize)
+    //         };
 
-            const paramsToUse = customSearchParams || searchParams;
+    //         const paramsToUse = customSearchParams || searchParams;
 
-            // ใช้ searchParams ที่ผู้ใช้เลือกก่อน (ถ้ามี) ไม่งั้นใช้ calendarDateRange
-            if (paramsToUse.startDate && paramsToUse.endDate) {
-                const startDateISO = convertBuddhistToISO(paramsToUse.startDate);
-                const endDateISO = convertBuddhistToISO(paramsToUse.endDate);
-                if (startDateISO) baseParams.start_date = startDateISO;
-                if (endDateISO) baseParams.end_date = endDateISO;
-            } else if (calendarDateRange && calendarDateRange.startDate && calendarDateRange.endDate) {
-                // Fallback: ใช้ calendarDateRange ถ้าไม่มี searchParams
-                baseParams.start_date = calendarDateRange.startDate;
-                baseParams.end_date = calendarDateRange.endDate;
-            }
+    //         // ใช้ searchParams ที่ผู้ใช้เลือกก่อน (ถ้ามี) ไม่งั้นใช้ calendarDateRange
+    //         if (paramsToUse.startDate && paramsToUse.endDate) {
+    //             const startDateISO = convertBuddhistToISO(paramsToUse.startDate);
+    //             const endDateISO = convertBuddhistToISO(paramsToUse.endDate);
+    //             if (startDateISO) baseParams.start_date = startDateISO;
+    //             if (endDateISO) baseParams.end_date = endDateISO;
+    //         } else if (calendarDateRange && calendarDateRange.startDate && calendarDateRange.endDate) {
+    //             // Fallback: ใช้ calendarDateRange ถ้าไม่มี searchParams
+    //             baseParams.start_date = calendarDateRange.startDate;
+    //             baseParams.end_date = calendarDateRange.endDate;
+    //         }
 
-            const queryString = buildQueryString(baseParams, paramsToUse);
+    //         const queryString = buildQueryString(baseParams, paramsToUse);
 
-            const response = await callApi<ListPlanEquipmentsApiResponse>(
-                `/v1/maintenance-plan/list-plan-equipments?${queryString}`,
-                'GET'
-            );
+    //         const response = await callApi<ListPlanEquipmentsApiResponse>(
+    //             `/v1/maintenance-plan/list-plan-equipments?${queryString}`,
+    //             'GET'
+    //         );
 
-            if (response && response.data && Array.isArray(response.data)) {
-                // Map API response to CheckListData format
-                const mappedData: CheckListData[] = response.data.map((item: any, index: number) => {
-                    const planDate = item.plan_date || '';
+    //         if (response && response.data && Array.isArray(response.data)) {
+    //             // Map API response to CheckListData format
+    //             const mappedData: CheckListData[] = response.data.map((item: any, index: number) => {
+    //                 const planDate = item.plan_date || '';
 
-                    // กำหนดสถานะตาม pm_status_id
-                    // pm_status_id = 1 → รอดำเนินการตามแผน (pending - สีเทา)
-                    // pm_status_id = 2 → ดำเนินการเรียบร้อย (completed - สีเขียว)
-                    // pm_status_id = 3 → ไม่ได้ดำเนินการ (not_performed - สีแดง)
-                    let status: 'completed' | 'pending' | 'not_performed' = 'pending';
+    //                 // กำหนดสถานะตาม pm_status_id
+    //                 // pm_status_id = 1 → รอดำเนินการตามแผน (pending - สีเทา)
+    //                 // pm_status_id = 2 → ดำเนินการเรียบร้อย (completed - สีเขียว)
+    //                 // pm_status_id = 3 → ไม่ได้ดำเนินการ (not_performed - สีแดง)
+    //                 let status: 'completed' | 'pending' | 'not_performed' = 'pending';
 
-                    if (item.pm_status_id === 2) {
-                        status = 'completed'; // ดำเนินการเรียบร้อย
-                    } else if (item.pm_status_id === 3) {
-                        status = 'not_performed'; // ไม่ได้ดำเนินการ
-                    } else {
-                        status = 'pending'; // รอดำเนินการตามแผน (pm_status_id = 1 หรือค่าอื่นๆ)
-                    }
+    //                 if (item.pm_status_id === 2) {
+    //                     status = 'completed'; // ดำเนินการเรียบร้อย
+    //                 } else if (item.pm_status_id === 3) {
+    //                     status = 'not_performed'; // ไม่ได้ดำเนินการ
+    //                 } else {
+    //                     status = 'pending'; // รอดำเนินการตามแผน (pm_status_id = 1 หรือค่าอื่นๆ)
+    //                 }
 
-                    // Format checkup_date if available (keep original format with time if present)
-                    let formattedCheckupDate = '';
-                    if (item.checkup_date) {
-                        // Keep original format (e.g., "01/10/2568 08:30" or "01/10/2568")
-                        formattedCheckupDate = item.checkup_date;
-                    }
+    //                 // Format checkup_date if available (keep original format with time if present)
+    //                 let formattedCheckupDate = '';
+    //                 if (item.checkup_date) {
+    //                     // Keep original format (e.g., "01/10/2568 08:30" or "01/10/2568")
+    //                     formattedCheckupDate = item.checkup_date;
+    //                 }
 
-                    return {
-                        id: (page - 1) * perPageSize + index + 1,
-                        workOrderNo: item.pm_no || '',
-                        scheduledDate: planDate,
-                        equipmentCode: item.EquipID || '',
-                        equipmentName: item.EquipDescription || '',
-                        equipmentType: (() => {
-                            const code = item.equipType_code;
-                            const name = item.equipType_name;
-                            // ถ้าไม่มีทั้ง code และ name (null, undefined, empty string) ให้แสดง "-"
-                            if ((!code || code === 'null' || code === 'undefined') &&
-                                (!name || name === 'null' || name === 'undefined')) {
-                                return '-';
-                            }
-                            // กรองค่าที่เป็น falsy หรือ "null" หรือ "undefined" ออก
-                            const parts = [code, name]
-                                .filter(val => val && val !== 'null' && val !== 'undefined');
-                            return parts.length > 0 ? parts.join(' - ') : '-';
-                        })(),
-                        location: item.locName || '',
-                        checksheetName: item.checksheet_name || '',
-                        frequency: item.frequency_name || '',
-                        status: status,
-                        performedBy: item.recorder || undefined,
-                        performedDate: formattedCheckupDate || undefined,
-                        planId: item.plan_id || '',
-                        assignee_name: item.assignee_name || null,
-                        pmNo: item.pm_no || '',
-                        part_name: item?.part_name || null,
-                        department_name: item?.department_name || null,
-                    };
-                });
+    //                 return {
+    //                     id: (page - 1) * perPageSize + index + 1,
+    //                     workOrderNo: item.pm_no || '',
+    //                     scheduledDate: planDate,
+    //                     equipmentCode: item.EquipID || '',
+    //                     equipmentName: item.EquipDescription || '',
+    //                     equipmentType: (() => {
+    //                         const code = item.equipType_code;
+    //                         const name = item.equipType_name;
+    //                         // ถ้าไม่มีทั้ง code และ name (null, undefined, empty string) ให้แสดง "-"
+    //                         if ((!code || code === 'null' || code === 'undefined') &&
+    //                             (!name || name === 'null' || name === 'undefined')) {
+    //                             return '-';
+    //                         }
+    //                         // กรองค่าที่เป็น falsy หรือ "null" หรือ "undefined" ออก
+    //                         const parts = [code, name]
+    //                             .filter(val => val && val !== 'null' && val !== 'undefined');
+    //                         return parts.length > 0 ? parts.join(' - ') : '-';
+    //                     })(),
+    //                     location: item.locName || '',
+    //                     checksheetName: item.checksheet_name || '',
+    //                     frequency: item.frequency_name || '',
+    //                     status: status,
+    //                     performedBy: item.recorder || undefined,
+    //                     performedDate: formattedCheckupDate || undefined,
+    //                     planId: item.plan_id || '',
+    //                     assignee_name: item.assignee_name || null,
+    //                     pmNo: item.pm_no || '',
+    //                     part_name: item?.part_name || null,
+    //                     department_name: item?.department_name || null,
+    //                 };
+    //             });
 
-                setListData(mappedData);
-                setCurrentPage(response.page || page);
-                setTotalPages(response.lastPage || 1);
-                setTotalItems(response.total || 0);
-                return mappedData;
-            } else {
+    //             setListData(mappedData);
+    //             setCurrentPage(response.page || page);
+    //             setTotalPages(response.lastPage || 1);
+    //             setTotalItems(response.total || 0);
+    //             return mappedData;
+    //         } else {
+    //             setListData([]);
+    //             setTotalPages(1);
+    //             setTotalItems(0);
+    //             return [];
+    //         }
+    //     } catch (error) {
+    //         console.error('Error fetching list data:', error);
+    //         setListData([]);
+    //         setTotalPages(1);
+    //         setTotalItems(0);
+    //         return [];
+    //     } finally {
+    //         setIsLoadingList(false);
+    //     }
+    // };
+
+    const fetchListData = useCallback(
+        async ({
+            page,
+            pageSize,
+            sortColumn,
+            sortDirection,
+            dataSearch = null
+        }: {
+            page: number;
+            pageSize: number;
+            sortColumn?: string | null;
+            sortDirection?: "asc" | "desc";
+            dataSearch?: any;
+        }) => {
+            setIsLoadingList(true);
+            try {
+                // สร้าง baseParams โดยเพิ่ม start_date และ end_date
+                setCurrentPage(page);
+                const baseParams: Record<string, string> = {
+                    page: String(page),
+                    per_page: String(pageSize)
+                };
+
+                const paramsToUse = dataSearch || searchParams;
+
+                // ใช้ searchParams ที่ผู้ใช้เลือกก่อน (ถ้ามี) ไม่งั้นใช้ calendarDateRange
+                if (paramsToUse.startDate && paramsToUse.endDate) {
+                    const startDateISO = convertBuddhistToISO(paramsToUse.startDate);
+                    const endDateISO = convertBuddhistToISO(paramsToUse.endDate);
+                    if (startDateISO) baseParams.start_date = startDateISO;
+                    if (endDateISO) baseParams.end_date = endDateISO;
+                } else if (calendarDateRange && calendarDateRange.startDate && calendarDateRange.endDate) {
+                    // Fallback: ใช้ calendarDateRange ถ้าไม่มี searchParams
+                    baseParams.start_date = calendarDateRange.startDate;
+                    baseParams.end_date = calendarDateRange.endDate;
+                }
+
+                const queryString = buildQueryString(baseParams, paramsToUse);
+
+                const response = await callApi<ListPlanEquipmentsApiResponse>(
+                    `/v1/maintenance-plan/list-plan-equipments?${queryString}`,
+                    'GET'
+                );
+
+                if (response && response.data && Array.isArray(response.data)) {
+                    // Map API response to CheckListData format
+                    const mappedData: CheckListData[] = response.data.map((item: any, index: number) => {
+                        const planDate = item.plan_date || '';
+
+                        // กำหนดสถานะตาม pm_status_id
+                        // pm_status_id = 1 → รอดำเนินการตามแผน (pending - สีเทา)
+                        // pm_status_id = 2 → ดำเนินการเรียบร้อย (completed - สีเขียว)
+                        // pm_status_id = 3 → ไม่ได้ดำเนินการ (not_performed - สีแดง)
+                        let status: 'completed' | 'pending' | 'not_performed' = 'pending';
+
+                        if (item.pm_status_id === 2) {
+                            status = 'completed'; // ดำเนินการเรียบร้อย
+                        } else if (item.pm_status_id === 3) {
+                            status = 'not_performed'; // ไม่ได้ดำเนินการ
+                        } else {
+                            status = 'pending'; // รอดำเนินการตามแผน (pm_status_id = 1 หรือค่าอื่นๆ)
+                        }
+
+                        // Format checkup_date if available (keep original format with time if present)
+                        let formattedCheckupDate = '';
+                        if (item.checkup_date) {
+                            // Keep original format (e.g., "01/10/2568 08:30" or "01/10/2568")
+                            formattedCheckupDate = item.checkup_date;
+                        }
+
+                        return {
+                            id: (page - 1) * pageSize + index + 1,
+                            workOrderNo: item.pm_no || '',
+                            scheduledDate: planDate,
+                            equipmentCode: item.EquipID || '',
+                            equipmentName: item.EquipDescription || '',
+                            equipmentType: (() => {
+                                const code = item.equipType_code;
+                                const name = item.equipType_name;
+                                // ถ้าไม่มีทั้ง code และ name (null, undefined, empty string) ให้แสดง "-"
+                                if ((!code || code === 'null' || code === 'undefined') &&
+                                    (!name || name === 'null' || name === 'undefined')) {
+                                    return '-';
+                                }
+                                // กรองค่าที่เป็น falsy หรือ "null" หรือ "undefined" ออก
+                                const parts = [code, name]
+                                    .filter(val => val && val !== 'null' && val !== 'undefined');
+                                return parts.length > 0 ? parts.join(' - ') : '-';
+                            })(),
+                            location: item.locName || '',
+                            checksheetName: item.checksheet_name || '',
+                            frequency: item.frequency_name || '',
+                            status: status,
+                            performedBy: item.recorder || undefined,
+                            performedDate: formattedCheckupDate || undefined,
+                            planId: item.plan_id || '',
+                            assignee_name: item.assignee_name || null,
+                            pmNo: item.pm_no || '',
+                            part_name: item?.part_name || null,
+                            department_name: item?.department_name || null,
+                        };
+                    });
+
+                    setListData(mappedData);
+                    setCurrentPage(response.page || page);
+                    setTotalPages(response.lastPage || 1);
+                    setTotalItems(response.total || 0);
+                    return mappedData;
+                } else {
+                    setListData([]);
+                    setTotalPages(1);
+                    setTotalItems(0);
+                    return [];
+                }
+            } catch (error) {
+                console.error('Error fetching list data:', error);
                 setListData([]);
                 setTotalPages(1);
                 setTotalItems(0);
                 return [];
+            } finally {
+                setIsLoadingList(false);
             }
-        } catch (error) {
-            console.error('Error fetching list data:', error);
-            setListData([]);
-            setTotalPages(1);
-            setTotalItems(0);
-            return [];
-        } finally {
-            setIsLoadingList(false);
-        }
-    };
+        }, []);
 
     // Fetch equipment type options
     const fetchSelectEquipType = async () => {
@@ -899,7 +1026,7 @@ export default function ListCheckPage() {
                     updatedData = await fetchCalendarData(calendarDateRange.startDate, calendarDateRange.endDate, searchParams);
                 }
             } else {
-                updatedData = await fetchListData(currentPage, pageSize, searchParams);
+                updatedData = await fetchListData({ page: currentPage, pageSize: pageSize, dataSearch: searchParams });
             }
 
             // Update selectedEvent with fresh data if modal is still open
@@ -1233,7 +1360,7 @@ export default function ListCheckPage() {
     // Fetch list data when view mode is 'list' or page changes
     useEffect(() => {
         if (viewMode === 'list') {
-            fetchListData(currentPage, pageSize);
+            fetchListData({ page: currentPage, pageSize: pageSize, dataSearch: searchParams });
         }
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [viewMode, currentPage, pageSize]);
@@ -1265,7 +1392,7 @@ export default function ListCheckPage() {
             label: 'ลำดับ',
             align: 'center',
             width: '80px',
-            verticalAlign: 'top',
+            // verticalAlign: 'top',
             renderCell: (value, row) => {
                 const index = checkListData.findIndex(item => item.id === row.id);
                 return <div className="whitespace-nowrap">{index + 1}</div>;
@@ -1275,7 +1402,7 @@ export default function ListCheckPage() {
             id: 'workOrderNo',
             label: 'เลขที่ใบงาน PM',
             align: 'center',
-            verticalAlign: 'top',
+            // verticalAlign: 'top',
             sortable: true,
             nowrap: true,
             renderCell: (value, row) => {
@@ -1296,7 +1423,7 @@ export default function ListCheckPage() {
             id: 'scheduledDate',
             label: 'วันที่กำหนดตรวจเช็ค',
             align: 'center',
-            verticalAlign: 'top',
+            // verticalAlign: 'top',
             sortable: true,
             renderCell: (value) => {
                 const dateStr = value as string;
@@ -1321,8 +1448,8 @@ export default function ListCheckPage() {
             id: 'equipment',
             label: 'อุปกรณ์',
             align: 'left',
-            verticalAlign: 'top',
-            minWidth: '150px',
+            // verticalAlign: 'top',
+            // minWidth: '150px',
             renderCell: (value, row) => (
                 <div className="min-w-[200px]">
                     <div className="font-medium text-gray-900 dark:text-white">{row.equipmentCode}</div>
@@ -1334,7 +1461,7 @@ export default function ListCheckPage() {
             id: 'equipmentType',
             label: 'ประเภทอุปกรณ์',
             align: 'left',
-            verticalAlign: 'top',
+            // verticalAlign: 'top',
             sortable: true,
             renderCell: (value) => (
                 <div className="whitespace-nowrap">{value}</div>
@@ -1344,7 +1471,7 @@ export default function ListCheckPage() {
             id: 'location',
             label: 'ตำแหน่งที่ตั้ง',
             align: 'center',
-            verticalAlign: 'top',
+            // verticalAlign: 'top',
             sortable: true,
             nowrap: true,
             renderCell: (value) => (
@@ -1355,7 +1482,7 @@ export default function ListCheckPage() {
             id: 'checksheetName',
             label: 'ชื่อเช็คชีท',
             align: 'left',
-            verticalAlign: 'top',
+            // verticalAlign: 'top',
             sortable: true,
             renderCell: (value) => (
                 <div className="max-w-xs truncate" title={value as string}>
@@ -1367,20 +1494,18 @@ export default function ListCheckPage() {
             id: 'frequency',
             label: 'ความถี่',
             align: 'center',
-            verticalAlign: 'top',
+            // verticalAlign: 'top',
             sortable: true,
-            minWidth: '80px',
             renderCell: (value) => (
                 <div className="whitespace-nowrap">{value}</div>
             )
         },
         {
-            id: 'frequency',
+            id: 'department_name',
             label: 'หน่วยงานที่รับผิดชอบ',
             align: 'center',
-            verticalAlign: 'top',
+            // verticalAlign: 'top',
             sortable: true,
-            minWidth: '150px',
             renderCell: (value, row) => (
                 <div className="whitespace-nowrap">
                     {row.part_name ? `${row.part_name} ` : ''}
@@ -1392,8 +1517,7 @@ export default function ListCheckPage() {
             id: 'status',
             label: 'สถานะ',
             align: 'center',
-            verticalAlign: 'top',
-            minWidth: '150px',
+            // verticalAlign: 'top',
             renderCell: (value, row) => {
                 const status = value as string;
                 const statusConfig = {
@@ -1809,12 +1933,17 @@ export default function ListCheckPage() {
                                 </div>
                             </div>
                         )}
+
                         <DataTable
                             columns={columns}
                             data={listData}
-                            hasPagination={false}
+                            initialPageSize={10}
+                            // hasPagination={true}
                             isLoading={isLoadingList}
-                            emptyMessage="ไม่พบข้อมูลรายการตรวจเช็ค"
+                            onFetchData={fetchListData}
+                            totalCount={totalItems}
+                            stateSave={true}
+                            stateDuration={0}
                         />
                         {/* Custom Pagination */}
                         {!isLoadingList && (
