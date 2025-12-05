@@ -85,6 +85,7 @@ interface CheckSheetConfig {
     pmScore: number;
     optionsAlert: any[];
     assignee: string;
+    start_date: string;
 }
 
 interface PMPlanData extends RowData {
@@ -187,29 +188,29 @@ export default function PMPCheckSheetPage() {
 
     useEffect(() => {
         if (!startCalendarOpen) return;
-    
+
         const positionCalendar = () => {
-          const calendarElement = startCalendarRef.current;
-          const inputElement = startDateInputRef.current;
-    
-          if (calendarElement && inputElement) {
-            const inputRect = inputElement.getBoundingClientRect();
-            // Use fixed positioning relative to viewport (no need for scrollY/scrollX)
-            calendarElement.style.top = `${inputRect.bottom}px`;
-            calendarElement.style.left = `${inputRect.left}px`;
-            calendarElement.style.width = `${Math.max(280, inputRect.width)}px`;
-          }
+            const calendarElement = startCalendarRef.current;
+            const inputElement = startDateInputRef.current;
+
+            if (calendarElement && inputElement) {
+                const inputRect = inputElement.getBoundingClientRect();
+                // Use fixed positioning relative to viewport (no need for scrollY/scrollX)
+                calendarElement.style.top = `${inputRect.bottom}px`;
+                calendarElement.style.left = `${inputRect.left}px`;
+                calendarElement.style.width = `${Math.max(280, inputRect.width)}px`;
+            }
         };
-    
+
         positionCalendar();
         window.addEventListener('resize', positionCalendar);
         window.addEventListener('scroll', positionCalendar, true); // Use capture phase to catch all scroll events
-    
+
         return () => {
-          window.removeEventListener('resize', positionCalendar);
-          window.removeEventListener('scroll', positionCalendar, true);
+            window.removeEventListener('resize', positionCalendar);
+            window.removeEventListener('scroll', positionCalendar, true);
         };
-      }, [startCalendarOpen]);
+    }, [startCalendarOpen]);
 
     const [selectOptionsCompany, setSelectOptionsCompany] = useState<any[]>([]);
     const [selectOptionsPart, setSelectOptionsPart] = useState<any[]>([]);
@@ -409,7 +410,7 @@ export default function PMPCheckSheetPage() {
 
     const setOptionsScore = () => {
         const options = [];
-        for (let i = 0; i <= 100; i++) {
+        for (let i = 1; i <= 100; i++) {
             options.push({ value: i, label: `${i}` });
         }
         setSelectOptionsPMScore(options);
@@ -1408,6 +1409,7 @@ export default function PMPCheckSheetPage() {
                 pmScore: 0,
                 optionsAlert: selectOptionsAlert,
                 assignee: '',
+                start_date: ''
             }));
 
             setChecksheetConfigs(mockConfigs);
@@ -2115,17 +2117,17 @@ export default function PMPCheckSheetPage() {
             label: 'ชื่อเครื่องจักร',
             align: 'left',
             renderCell: (value: string | number, row: any) => (
-                <>  
-                    <div 
-                        style={{color: "blue", cursor: "pointer", display: "inline"}} 
-                        className="whitespace-nowrap" 
+                <>
+                    <div
+                        style={{ color: "blue", cursor: "pointer", display: "inline" }}
+                        className="whitespace-nowrap"
                         onClick={() => router.push(`/pm-plan/checksheet-plan/view-checksheet-pm/${row.ckByEquipments_id}`)}
                     >
                         {value}
                     </div>
-                    <p style={{marginTop: "5px", fontSize: "12px", color: "#999"}}>
-                        { row.part_name ? `${row.part_name} ` : '' } 
-                        { row.department_name ? ` / ${row.department_name}` : '' }
+                    <p style={{ marginTop: "5px", fontSize: "12px", color: "#999" }}>
+                        {row.part_name ? `${row.part_name} ` : ''}
+                        {row.department_name ? ` / ${row.department_name}` : ''}
                     </p>
                 </>
             ),
@@ -2248,10 +2250,10 @@ export default function PMPCheckSheetPage() {
                     <StatusBadge status={value === 1 ? "ปกติ" : "ปิดแผนงาน"} />
                     {
                         value !== 1 && (
-                            <div className="text-xs text-gray-500" style={{marginTop: "5px"}}>
+                            <div className="text-xs text-gray-500" style={{ marginTop: "5px" }}>
                                 เหตุผล: {row.close_plan_remark}
                             </div>
-                        ) 
+                        )
                     }
                 </>
             ),
@@ -3450,7 +3452,7 @@ export default function PMPCheckSheetPage() {
                                             <Label className="block text-sm font-medium mb-2">
                                                 เริ่มต้นตั้งแต่วันที่ <span className="text-red-500">*</span>
                                             </Label>
-                                            <div 
+                                            <div
                                                 ref={unboundCalendarRef}
                                                 className="relative"
                                             >
@@ -4219,8 +4221,8 @@ export default function PMPCheckSheetPage() {
                                             <th scope="col" className="px-4 py-3">ชื่อเช็คชีท</th>
                                             <th scope="col" className="px-4 py-3">ความถี่</th>
                                             <th scope="col" className="px-4 py-3">แจ้งเตือน</th>
-                                            {/* <th scope="col" className="px-4 py-3">เริ่มต้นตั้งแต่วันที่</th>
-                                            <th scope="col" className="px-4 py-3">ผู้รับผิดชอบ</th> */}
+                                            <th scope="col" className="px-4 py-3">เริ่มต้นตั้งแต่วันที่</th>
+                                            <th scope="col" className="px-4 py-3">ผู้รับผิดชอบ</th>
                                             <th scope="col" className="px-4 py-3">คะแนน</th>
                                             <th scope="col" className="px-4 py-3 text-center">ลบ</th>
                                         </tr>
@@ -4302,26 +4304,25 @@ export default function PMPCheckSheetPage() {
                                                             </select>
                                                         </div>
                                                     </td>
-                                                    {/* <td>
+                                                    <td>
                                                         <div>
                                                             <div className="relative">
                                                                 <input
-                                                                    ref={startDateInputRef}
                                                                     type="text"
-                                                                    value={individualFormData.startDate}
+                                                                    value={config.start_date || ''}
                                                                     readOnly
-                                                                    onClick={() => setStartCalendarOpen(true)}
-                                                                    placeholder="เลือกวันที่"
-                                                                    className="w-full rounded-md border border-gray-300 !bg-white px-3 py-2.5 text-sm cursor-pointer dark:bg-gray-600 dark:border-gray-500 dark:text-white focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                                                                    onClick={() => setCalendarOpen(true)}
+                                                                    placeholder="วัน/เดือน/ปี"
+                                                                    className="w-full px-3 py-2 border border-gray-300 !bg-white rounded-lg cursor-pointer bg-white dark:bg-gray-700 dark:border-gray-600 dark:text-white"
                                                                 />
                                                                 <div
-                                                                    className="calendar-icon absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400 cursor-pointer"
-                                                                    onClick={() => setStartCalendarOpen(true)}
+                                                                    className="calendar-icon absolute right-2 top-1/2 transform -translate-y-1/2 text-gray-400 cursor-pointer w-6 h-6 flex items-center justify-center"
+                                                                    onClick={() => setCalendarOpen(true)}
                                                                 >
                                                                     <svg
                                                                         xmlns="http://www.w3.org/2000/svg"
-                                                                        width="20"
-                                                                        height="20"
+                                                                        width="16"
+                                                                        height="16"
                                                                         fill="currentColor"
                                                                         viewBox="0 0 16 16"
                                                                     >
@@ -4354,7 +4355,7 @@ export default function PMPCheckSheetPage() {
                                                                 label: assignee.name
                                                             }))}
                                                         />
-                                                    </td> */}
+                                                    </td>
                                                     <td className="px-4 py-3 align-top">
                                                         <div className={hasError ? 'min-h-[60px]' : ''}>
                                                             <select
@@ -4866,17 +4867,18 @@ export default function PMPCheckSheetPage() {
                     <div
                         className="fixed inset-0 bg-black/20 z-[9998]"
                         onClick={() => setCalendarOpen(false)}
-                    />
-                    {/* Calendar */}
-                    <div
-                        ref={calendarRef}
-                        className="z-[9999] bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg shadow-2xl p-4"
-                        style={{ position: 'fixed', minWidth: '280px' }}
                     >
-                        <DatePickerCalendar
-                            onSelect={handleDateSelect}
-                            minDate={dayjs()}
-                        />
+                        {/* Calendar */}
+                        <div
+                            ref={calendarRef}
+                            className="z-[9999] bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg shadow-2xl p-4"
+                            style={{ position: 'fixed', minWidth: '280px' }}
+                        >
+                            <DatePickerCalendar
+                                onSelect={handleDateSelect}
+                                minDate={dayjs()}
+                            />
+                        </div>
                     </div>
                 </>,
                 document.body
@@ -4889,17 +4891,18 @@ export default function PMPCheckSheetPage() {
                     <div
                         className="fixed inset-0 bg-black/20 z-[9998]"
                         onClick={() => setEditModalCalendarOpen(false)}
-                    />
-                    {/* Calendar */}
-                    <div
-                        ref={editModalCalendarRef}
-                        className="z-[9999] bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg shadow-2xl p-4"
-                        style={{ position: 'fixed', minWidth: '280px' }}
                     >
-                        <DatePickerCalendar
-                            onSelect={handleEditModalDateSelect}
-                            minDate={dayjs()}
-                        />
+                        {/* Calendar */}
+                        <div
+                            ref={editModalCalendarRef}
+                            className="z-[9999] bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg shadow-2xl p-4"
+                            style={{ position: 'fixed', minWidth: '280px' }}
+                        >
+                            <DatePickerCalendar
+                                onSelect={handleEditModalDateSelect}
+                                minDate={dayjs()}
+                            />
+                        </div>
                     </div>
                 </>,
                 document.body
@@ -4912,17 +4915,18 @@ export default function PMPCheckSheetPage() {
                     <div
                         className="fixed inset-0 bg-black/20 z-[9998]"
                         onClick={() => setIndividualCalendarOpen(false)}
-                    />
-                    {/* Calendar */}
-                    <div
-                        ref={individualCalendarRef}
-                        className="z-[9999] bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg shadow-2xl p-4"
-                        style={{ position: 'fixed', minWidth: '280px' }}
                     >
-                        <DatePickerCalendar
-                            onSelect={handleIndividualDateSelect}
-                            minDate={dayjs()}
-                        />
+                        {/* Calendar */}
+                        <div
+                            ref={individualCalendarRef}
+                            className="z-[9999] bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg shadow-2xl p-4"
+                            style={{ position: 'fixed', minWidth: '280px' }}
+                        >
+                            <DatePickerCalendar
+                                onSelect={handleIndividualDateSelect}
+                                minDate={dayjs()}
+                            />
+                        </div>
                     </div>
                 </>,
                 document.body
@@ -4935,17 +4939,18 @@ export default function PMPCheckSheetPage() {
                     <div
                         className="fixed inset-0 bg-black/20 z-[9998]"
                         onClick={() => setUnboundCalendarOpen(false)}
-                    />
-                    {/* Calendar */}
-                    <div
-                        ref={unboundCalendarRef}
-                        className="z-[9999] bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg shadow-2xl p-4"
-                        style={{ position: 'fixed', minWidth: '280px' }}
                     >
-                        <DatePickerCalendar
-                            onSelect={handleUnboundDateSelect}
-                            minDate={dayjs()}
-                        />
+                        {/* Calendar */}
+                        <div
+                            ref={unboundCalendarRef}
+                            className="z-[9999] bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg shadow-2xl p-4"
+                            style={{ position: 'fixed', minWidth: '280px' }}
+                        >
+                            <DatePickerCalendar
+                                onSelect={handleUnboundDateSelect}
+                                minDate={dayjs()}
+                            />
+                        </div>
                     </div>
                 </>,
                 document.body
