@@ -40,6 +40,8 @@ interface CheckListData extends RowData {
     planId?: string;
     assignee_name?: string | null;
     pmNo?: string;
+    part_name?: string | null;
+    department_name?: string | null;
 }
 
 // API Response Interface
@@ -592,7 +594,7 @@ export default function ListCheckPage() {
 
             if (response && response.data && Array.isArray(response.data)) {
                 // Map API response to CheckListData format
-                const mappedData: CheckListData[] = response.data.map((item, index) => {
+                const mappedData: CheckListData[] = response.data.map((item: any, index: number) => {
                     const planDate = item.plan_date || '';
 
                     // กำหนดสถานะตาม pm_status_id
@@ -643,7 +645,9 @@ export default function ListCheckPage() {
                         performedDate: formattedCheckupDate || undefined,
                         planId: item.plan_id || '',
                         assignee_name: item.assignee_name || null,
-                        pmNo: item.pm_no || ''
+                        pmNo: item.pm_no || '',
+                        part_name: item?.part_name || null,
+                        department_name: item?.department_name || null,
                     };
                 });
 
@@ -1377,8 +1381,11 @@ export default function ListCheckPage() {
             verticalAlign: 'top',
             sortable: true,
             minWidth: '150px',
-            renderCell: (value) => (
-                <div className="whitespace-nowrap">-</div>
+            renderCell: (value, row) => (
+                <div className="whitespace-nowrap">
+                    {row.part_name ? `${row.part_name} ` : ''}
+                    {row.department_name ? ` / ${row.department_name}` : ''}
+                </div>
             )
         },
         {
