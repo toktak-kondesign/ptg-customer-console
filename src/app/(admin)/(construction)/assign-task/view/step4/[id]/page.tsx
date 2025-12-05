@@ -195,6 +195,8 @@ interface GrandchildItem {
 interface ChildItem {
     id: string;
     itemNo: number | string;
+    // อ้างอิง cate_id จาก API (Level 2) ถ้ามี
+    cateId?: number;
     name: string;
     quantity: number;
     unit: string;
@@ -211,6 +213,8 @@ interface ChildItem {
 interface ParentItem {
     id: string;
     itemNo: number | string;
+    // อ้างอิง mainCate_id จาก API (Level 1) ถ้ามี
+    mainCateId?: number;
     name: string;
     quantity: number;
     unit: string;
@@ -391,165 +395,8 @@ export default function BuildingNConstructionFormPage() {
     const [isProjectModalOpen, setIsProjectModalOpen] = useState<boolean>(false);
     const [selectedProject, setSelectedProject] = useState<string>('PTG6612-00001');
 
-    // State สำหรับจัดการ Parent-Child Items
-    const [projectItems, setProjectItems] = useState<ParentItem[]>([
-        {
-            id: 'parent-1',
-            itemNo: '01',
-            name: 'งานวิศวกรรมโครงสร้าง',
-            quantity: 0,
-            unit: '',
-            pricePerUnit: 0,
-            total: 0,
-            laborPricePerUnit: 0,
-            laborTotal: 0,
-            sumAllTotal: 0,
-            description: '',
-            children: [
-                {
-                    id: 'child-1-1',
-                    itemNo: '01.02',
-                    name: 'งานเสาเข็ม',
-                    quantity: 0,
-                    unit: '',
-                    pricePerUnit: 0,
-                    total: 0,
-                    laborPricePerUnit: 0,
-                    laborTotal: 0,
-                    sumAllTotal: 0,
-                    description: 'ใช้พนักงาน PTG',
-                    children: [
-                        {
-                            id: 'child-1-1-1',
-                            name: 'Pile 0.15x0.15',
-                            partNo: 'xx-00001',
-                            quantity: 604.80,
-                            unit: 'm',
-                            pricePerUnit: 200.00,
-                            total: 120960.00,
-                            laborPricePerUnit: 300.00,
-                            laborTotal: 181440.00,
-                            sumAllTotal: 302400.00,
-                            description: '',
-                        }
-                    ]
-                },
-                {
-                    id: 'child-1-2',
-                    itemNo: '01.04',
-                    name: 'งานคอนกรีตโครงสร้าง',
-                    quantity: 0,
-                    unit: '',
-                    pricePerUnit: 0,
-                    total: 0,
-                    laborPricePerUnit: 0,
-                    laborTotal: 0,
-                    sumAllTotal: 0,
-                    description: 'บริษัทผู้รับเหมา',
-                    children: [
-                        {
-                            id: 'child-1-2-1',
-                            name: 'Concrete ST.280 ksc.',
-                            partNo: 'xx-00002',
-                            quantity: 56.38,
-                            unit: 'm3',
-                            pricePerUnit: 1950.00,
-                            total: 109946.85,
-                            laborPricePerUnit: 550.00,
-                            laborTotal: 31010.65,
-                            sumAllTotal: 140957.50,
-                            description: '',
-                        },
-                        {
-                            id: 'child-1-2-2',
-                            name: 'Lean Concrete',
-                            partNo: 'xx-00003',
-                            quantity: 9.02,
-                            unit: 'm3',
-                            pricePerUnit: 1760.00,
-                            total: 15866.40,
-                            laborPricePerUnit: 550.00,
-                            laborTotal: 4958.25,
-                            sumAllTotal: 20824.65,
-                            description: '',
-                        }
-                    ]
-                },
-                {
-                    id: 'child-1-3',
-                    itemNo: '01.05',
-                    name: 'งานเหล็กเสริมคอนกรีต',
-                    quantity: 0,
-                    unit: '',
-                    pricePerUnit: 0,
-                    total: 0,
-                    laborPricePerUnit: 0,
-                    laborTotal: 0,
-                    sumAllTotal: 0,
-                    description: 'ใช้พนักงาน PTG',
-                    children: [
-                        {
-                            id: 'child-1-3-1',
-                            name: 'DB 12mm(0.888 kg/m)',
-                            partNo: 'xx-20001',
-                            quantity: 0.50,
-                            unit: 'm3',
-                            pricePerUnit: 0,
-                            total: 0,
-                            laborPricePerUnit: 0,
-                            laborTotal: 0,
-                            sumAllTotal: 0,
-                            description: '',
-                        },
-                    ]
-                },
-            ],
-
-        },
-        {
-            id: 'parent-2',
-            itemNo: '09',
-            name: 'ค่าใช้จ่ายอื่นๆ',
-            quantity: 0,
-            unit: '',
-            pricePerUnit: 0,
-            total: 0,
-            laborPricePerUnit: 0,
-            laborTotal: 0,
-            sumAllTotal: 0,
-            description: '',
-            children: [
-                {
-                    id: 'child-2-1',
-                    itemNo: '09.01',
-                    name: 'ค่าดำเนินการ',
-                    quantity: 0,
-                    unit: '',
-                    pricePerUnit: 0,
-                    total: 0,
-                    laborPricePerUnit: 0,
-                    laborTotal: 0,
-                    sumAllTotal: 0,
-                    description: 'ใช้พนักงาน PTG',
-                    children: [
-                        {
-                            id: 'child-2-1-1',
-                            name: 'PVC. WATER STOP 6"',
-                            partNo: 'xx-00541',
-                            quantity: 45.67,
-                            unit: 'm',
-                            pricePerUnit: 200.00,
-                            total: 9133.00,
-                            laborPricePerUnit: 50.00,
-                            laborTotal: 2283.25,
-                            sumAllTotal: 11416.25,
-                            description: '',
-                        }
-                    ]
-                },
-            ],
-        },
-    ]);
+    // State สำหรับจัดการ Parent-Child Items (โหลดจาก API sum-all)
+    const [projectItems, setProjectItems] = useState<ParentItem[]>([]);
     // State สำหรับ inline editing (สำหรับอนาคต)
     const [editingItemId, setEditingItemId] = useState<string | null>(null);
     const [editingChildId, setEditingChildId] = useState<string | null>(null);
@@ -1071,6 +918,101 @@ export default function BuildingNConstructionFormPage() {
         return projectItems.reduce((sum, parent) => sum + parent.sumAllTotal, 0);
     };
 
+    // แปลงข้อมูลจาก API /v1/read-excel/sum-all ให้มาเป็นโครงสร้าง Parent/Child/Grandchild สำหรับตาราง
+    const mapBoqApiToProjectItems = (apiData: any[]): ParentItem[] => {
+        if (!Array.isArray(apiData)) return [];
+
+        return apiData.map((main: any) => {
+            const childItems: ChildItem[] = (main?.children ?? []).map((cate: any) => {
+                const grandChildren: GrandchildItem[] = (cate?.children ?? []).map((item: any) => {
+                    const quantity = Number(item?.quantity ?? 0) || 0;
+                    const materialPricePerUnit = Number(item?.material_price_per_unit ?? 0) || 0;
+                    const materialTotal =
+                        Number(item?.material_price_total ?? 0) ||
+                        quantity * materialPricePerUnit;
+                    const laborPricePerUnit = Number(item?.labor_price_per_unit ?? 0) || 0;
+                    const laborTotal =
+                        Number(item?.labor_price_total ?? 0) ||
+                        quantity * laborPricePerUnit;
+                    const sumAllTotal =
+                        Number(item?.total_all ?? 0) || materialTotal + laborTotal;
+
+                    return {
+                        id: `grandchild-${item?.list_id ?? `${main?.mainCate_id}-${cate?.cate_id}-${item?.list_name}`}`,
+                        name: String(item?.list_name ?? ''),
+                        partNo: String(item?.ref_productCode ?? ''),
+                        quantity,
+                        unit: String(item?.units ?? ''),
+                        pricePerUnit: materialPricePerUnit,
+                        total: materialTotal,
+                        laborPricePerUnit,
+                        laborTotal,
+                        sumAllTotal,
+                        description: '',
+                    };
+                });
+
+                const total = grandChildren.reduce((sum, gc) => sum + gc.total, 0);
+                const laborTotal = grandChildren.reduce((sum, gc) => sum + gc.laborTotal, 0);
+                const sumAllTotal = grandChildren.reduce(
+                    (sum, gc) => sum + gc.sumAllTotal,
+                    0,
+                );
+
+                // คำอธิบายผู้รับผิดชอบ
+                let description = '';
+                const isPtg = Boolean(cate?.is_responsible_ptg);
+                const isSupplier = Boolean(cate?.is_responsible_supplier);
+                if (isPtg && isSupplier) {
+                    description = 'ผู้รับผิดชอบ: PTG, ผู้รับเหมา';
+                } else if (isPtg) {
+                    description = 'ใช้พนักงาน PTG';
+                } else if (isSupplier) {
+                    description = 'บริษัทผู้รับเหมา';
+                }
+
+                return {
+                    id: `child-${cate?.cate_id ?? `${main?.mainCate_id}-${cate?.cate_name}`}`,
+                    itemNo: String(cate?.mainCate_no ?? ''),
+                    cateId: typeof cate?.cate_id === 'number' ? cate.cate_id : undefined,
+                    name: String(cate?.cate_name ?? ''),
+                    quantity: 0,
+                    unit: '',
+                    pricePerUnit: 0,
+                    total,
+                    laborPricePerUnit: 0,
+                    laborTotal,
+                    sumAllTotal,
+                    description,
+                    children: grandChildren,
+                };
+            });
+
+            const parentTotal = childItems.reduce((sum, c) => sum + c.total, 0);
+            const parentLaborTotal = childItems.reduce((sum, c) => sum + c.laborTotal, 0);
+            const parentSumAllTotal = childItems.reduce(
+                (sum, c) => sum + c.sumAllTotal,
+                0,
+            );
+
+            return {
+                id: `parent-${main?.mainCate_id ?? main?.mainCate_name ?? 'unknown'}`,
+                itemNo: String((main?.mainCate_no ?? '').replace(/\.$/, '')),
+                mainCateId: typeof main?.mainCate_id === 'number' ? main.mainCate_id : undefined,
+                name: String(main?.mainCate_name ?? ''),
+                quantity: 0,
+                unit: '',
+                pricePerUnit: 0,
+                total: parentTotal,
+                laborPricePerUnit: 0,
+                laborTotal: parentLaborTotal,
+                sumAllTotal: parentSumAllTotal,
+                description: '',
+                children: childItems,
+            };
+        });
+    };
+
     useEffect(() => {
         const now = new Date();
         setFormattedCurrentDate(formatDateThai(now));
@@ -1204,6 +1146,33 @@ export default function BuildingNConstructionFormPage() {
             setEquipmentDetails(null);
         }
     }, [selectedEquipment, equipmentData]);
+
+    // โหลดรายการ BOQ จาก API sum-all ตาม serviceReq_id
+    useEffect(() => {
+        if (!isEditMode || !id) return;
+
+        const fetchBoqSumAll = async () => {
+            try {
+                const res = await callApi<any>(
+                    `/v1/read-excel/sum-all?serviceReq_id=${encodeURIComponent(id)}`,
+                    'GET',
+                );
+                console.log('BOQ Data (view step4 sum-all by serviceReq_id):', res);
+
+                if (Array.isArray(res?.data) && res.data.length > 0) {
+                    const mappedItems = mapBoqApiToProjectItems(res.data);
+                    setProjectItems(mappedItems);
+                } else {
+                    // ไม่พบข้อมูลจาก API ให้แสดงหัวตาราง + ข้อความ "ไม่พบรายการค่าใช้จ่าย"
+                    setProjectItems([]);
+                }
+            } catch (err) {
+                console.error('Error fetching BOQ sum-all on view page:', err);
+            }
+        };
+
+        fetchBoqSumAll();
+    }, [isEditMode, id]);
 
     useEffect(() => {
         if (isEditMode) {
@@ -2786,6 +2755,17 @@ export default function BuildingNConstructionFormPage() {
                                     </thead>
                                     <tbody>
                                         {/* Dynamic rendering of parent items and children */}
+                                        {projectItems.length === 0 ? (
+                                            <tr>
+                                                <td
+                                                    colSpan={10}
+                                                    className="border border-gray-300 px-4 py-6 text-center text-gray-500"
+                                                >
+                                                    ไม่พบรายการค่าใช้จ่าย
+                                                </td>
+                                            </tr>
+                                        ) : (
+                                        <>
                                         {projectItems.map((parent) => (
                                             <React.Fragment key={parent.id}>
                                                 {/* Parent Row */}
@@ -3001,6 +2981,8 @@ export default function BuildingNConstructionFormPage() {
                                             </td>
                                             <td className="border border-gray-300 px-2 py-2 text-right font-semibold !bg-gray-100"></td>
                                         </tr>
+                                        </>
+                                        )}
                                     </tbody>
                                 </table>
                             </div>

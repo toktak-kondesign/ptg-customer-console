@@ -207,6 +207,8 @@ interface GrandchildItem {
 interface ChildItem {
     id: string;
     itemNo: number | string;
+    // อ้างอิง cate_id จาก API (Level 2) ถ้ามี
+    cateId?: number;
     name: string;
     quantity: number;
     unit: string;
@@ -223,6 +225,8 @@ interface ChildItem {
 interface ParentItem {
     id: string;
     itemNo: number | string;
+    // อ้างอิง mainCate_id จาก API (Level 1) ถ้ามี
+    mainCateId?: number;
     name: string;
     quantity: number;
     unit: string;
@@ -1033,6 +1037,101 @@ export default function BuildingNConstructionFormPage() {
         });
     };
 
+    // แปลงข้อมูลจาก API /v1/read-excel/sum-all ให้มาเป็นโครงสร้าง Parent/Child/Grandchild สำหรับตาราง
+    const mapBoqApiToProjectItems = (apiData: any[]): ParentItem[] => {
+        if (!Array.isArray(apiData)) return [];
+
+        return apiData.map((main: any) => {
+            const childItems: ChildItem[] = (main?.children ?? []).map((cate: any) => {
+                const grandChildren: GrandchildItem[] = (cate?.children ?? []).map((item: any) => {
+                    const quantity = Number(item?.quantity ?? 0) || 0;
+                    const materialPricePerUnit = Number(item?.material_price_per_unit ?? 0) || 0;
+                    const materialTotal =
+                        Number(item?.material_price_total ?? 0) ||
+                        quantity * materialPricePerUnit;
+                    const laborPricePerUnit = Number(item?.labor_price_per_unit ?? 0) || 0;
+                    const laborTotal =
+                        Number(item?.labor_price_total ?? 0) ||
+                        quantity * laborPricePerUnit;
+                    const sumAllTotal =
+                        Number(item?.total_all ?? 0) || materialTotal + laborTotal;
+
+                    return {
+                        id: `grandchild-${item?.list_id ?? `${main?.mainCate_id}-${cate?.cate_id}-${item?.list_name}`}`,
+                        name: String(item?.list_name ?? ''),
+                        partNo: String(item?.ref_productCode ?? ''),
+                        quantity,
+                        unit: String(item?.units ?? ''),
+                        pricePerUnit: materialPricePerUnit,
+                        total: materialTotal,
+                        laborPricePerUnit,
+                        laborTotal,
+                        sumAllTotal,
+                        description: '',
+                    };
+                });
+
+                const total = grandChildren.reduce((sum, gc) => sum + gc.total, 0);
+                const laborTotal = grandChildren.reduce((sum, gc) => sum + gc.laborTotal, 0);
+                const sumAllTotal = grandChildren.reduce(
+                    (sum, gc) => sum + gc.sumAllTotal,
+                    0,
+                );
+
+                // คำอธิบายผู้รับผิดชอบ
+                let description = '';
+                const isPtg = Boolean(cate?.is_responsible_ptg);
+                const isSupplier = Boolean(cate?.is_responsible_supplier);
+                if (isPtg && isSupplier) {
+                    description = 'ผู้รับผิดชอบ: PTG, ผู้รับเหมา';
+                } else if (isPtg) {
+                    description = 'ใช้พนักงาน PTG';
+                } else if (isSupplier) {
+                    description = 'บริษัทผู้รับเหมา';
+                }
+
+                return {
+                    id: `child-${cate?.cate_id ?? `${main?.mainCate_id}-${cate?.cate_name}`}`,
+                    itemNo: String(cate?.mainCate_no ?? ''),
+                    cateId: typeof cate?.cate_id === 'number' ? cate.cate_id : undefined,
+                    name: String(cate?.cate_name ?? ''),
+                    quantity: 0,
+                    unit: '',
+                    pricePerUnit: 0,
+                    total,
+                    laborPricePerUnit: 0,
+                    laborTotal,
+                    sumAllTotal,
+                    description,
+                    children: grandChildren,
+                };
+            });
+
+            const parentTotal = childItems.reduce((sum, c) => sum + c.total, 0);
+            const parentLaborTotal = childItems.reduce((sum, c) => sum + c.laborTotal, 0);
+            const parentSumAllTotal = childItems.reduce(
+                (sum, c) => sum + c.sumAllTotal,
+                0,
+            );
+
+            return {
+                id: `parent-${main?.mainCate_id ?? main?.mainCate_name ?? 'unknown'}`,
+                itemNo: String((main?.mainCate_no ?? '').replace(/\.$/, '')),
+                mainCateId: typeof main?.mainCate_id === 'number' ? main.mainCate_id : undefined,
+                name: String(main?.mainCate_name ?? ''),
+                quantity: 0,
+                unit: '',
+                pricePerUnit: 0,
+                total: parentTotal,
+                laborPricePerUnit: 0,
+                laborTotal: parentLaborTotal,
+                sumAllTotal: parentSumAllTotal,
+                description: '',
+                children: childItems,
+            };
+        });
+    };
+
     // คำนวณยอดรวมทั้งหมด
     const calculateGrandTotal = (): number => {
         return projectItems.reduce((sum, parent) => sum + parent.sumAllTotal, 0);
@@ -1265,6 +1364,32 @@ export default function BuildingNConstructionFormPage() {
         if (isEditMode) {
             fetchRepairRequestData(id);
         }
+    }, [isEditMode, id]);
+
+    // โหลด BOQ จาก API sum-all มาแสดง (อ่านอย่างเดียว)
+    useEffect(() => {
+        if (!isEditMode || !id) return;
+
+        const fetchBoqSumAll = async () => {
+            try {
+                const res = await callApi<any>(
+                    `/v1/read-excel/sum-all?serviceReq_id=${encodeURIComponent(id)}`,
+                    'GET',
+                );
+                console.log('BOQ Data (BOQ admin form sum-all by serviceReq_id):', res);
+
+                if (Array.isArray(res?.data) && res.data.length > 0) {
+                    const mappedItems = mapBoqApiToProjectItems(res.data);
+                    setProjectItems(mappedItems);
+                } else {
+                    setProjectItems([]);
+                }
+            } catch (err) {
+                console.error('Error fetching BOQ sum-all on BOQ admin form:', err);
+            }
+        };
+
+        fetchBoqSumAll();
     }, [isEditMode, id]);
 
     const loadRepairTypeOptions = (
