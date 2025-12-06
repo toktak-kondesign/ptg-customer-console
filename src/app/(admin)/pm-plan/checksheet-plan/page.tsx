@@ -22,7 +22,7 @@ import StatusBadge from '@/components/ui/badges/StatusBadge';
 import Calendar from "@/components/calendar/Calendar";
 import { Select as SelectAntd } from "antd";
 import { useRouter } from "next/navigation";
-import DatePickerCalendar1 from '@/components/calendar/DatePickerCalendar';
+import DatePickerCalendarComponent from '@/components/calendar/DatePickerCalendar';
 
 // Configure dayjs
 dayjs.extend(buddhistEra);
@@ -86,7 +86,7 @@ interface CheckSheetConfig {
     pmScore: number;
     optionsAlert: any[];
     assignee: string;
-    start_date: string;
+    startDate: string;
 }
 
 interface PMPlanData extends RowData {
@@ -120,6 +120,7 @@ interface EquipmentSchedule {
     location: string;
     selectedMachine: string;
     checksheetDates: { [checksheetId: string]: string };
+    checksheetAssignees: { [checksheetId: string]: string };
 }
 
 export interface Option {
@@ -241,6 +242,7 @@ export default function PMPCheckSheetPage() {
         ckByEquipments_id: '',
         pm_score: '',
         assignee: '',
+        startDate: '',
     });
 
     // State for close plan modal
@@ -740,7 +742,7 @@ export default function PMPCheckSheetPage() {
     const handleEdit = (ckByEquipments_id: string) => {
         // Find the plan to edit
         const planToEdit = pmPlanList.find((plan: any) => plan.ckByEquipments_id === ckByEquipments_id);
-        console.log("planToEdit => ", planToEdit)
+
         if (planToEdit) {
             setEditingPlan(planToEdit);
             setEditFormData({
@@ -751,6 +753,7 @@ export default function PMPCheckSheetPage() {
                 ckByEquipments_id: ckByEquipments_id,
                 pm_score: planToEdit.pm_score,
                 assignee: planToEdit.assignee,
+                startDate: planToEdit.startDate,
             });
             setShowEditModal(true);
         }
@@ -1415,7 +1418,7 @@ export default function PMPCheckSheetPage() {
                 pmScore: 0,
                 optionsAlert: selectOptionsAlert,
                 assignee: '',
-                start_date: ''
+                startDate: ''
             }));
 
             setChecksheetConfigs(mockConfigs);
@@ -1427,6 +1430,7 @@ export default function PMPCheckSheetPage() {
     // Handle save settings
     const handleSaveSettings = async () => {
         // Validate notification days < frequency days for each config
+        console.log("checksheetConfigs ====> ", checksheetConfigs)
         for (const config of checksheetConfigs) {
             if (hasValidationError(config)) {
                 alert(`เช็คชีท "${config.name}": ความถี่ต้องไม่น้อยกว่าแจ้งเตือน`);
@@ -1462,7 +1466,8 @@ export default function PMPCheckSheetPage() {
                     equipment_id: item.equipment_id,
                     equipment_vehicle_id: item.equipment_vehicle_id,
                     selectedMachine: '',
-                    checksheetDates: {}
+                    checksheetDates: {},
+                    checksheetAssignees: {}
                 });
             });
         }
@@ -1470,19 +1475,12 @@ export default function PMPCheckSheetPage() {
         // สร้าง mock data สำหรับอุปกรณ์ 1 รายการ
         const mockEquipment = equipmentList
 
-        // const mockEquipment: EquipmentSchedule = {
-        //     id: '1',
-        //     equipCode: 'MT630601124 <div> อาคารโรงโม่ 3</div>',
-        //     equipmentType: 'MT003 - Cone Crusher',
-        //     location: 'MT208 อาคารสถานที่',
-        //     selectedMachine: '',
-        //     checksheetDates: {}
-        // };
 
         // Initialize dates for each checksheet
         checksheetConfigs.forEach((config) => {
             mockEquipment.forEach((equipment) => {
-                equipment.checksheetDates[config.id] = '';
+                equipment.checksheetDates[config.id] = config.startDate;
+                equipment.checksheetAssignees[config.id] = config.assignee;
             });
         });
 
@@ -1508,17 +1506,31 @@ export default function PMPCheckSheetPage() {
     };
 
     // Handle date select from calendar
-    const handleDateSelect = (date: dayjs.Dayjs) => {
-        if (!activeCalendarCell) return;
+    const handleDateSelect = (date: string, equipmentIndex: any, configId: string) => {
+        // if (!activeCalendarCell) return;
 
-        const { equipmentIndex, configId } = activeCalendarCell;
+        // const { equipmentIndex, configId } = activeCalendarCell;
         const updated = [...equipmentSchedules];
         console.log("updated => ", updated)
 
         const realIndex = updated.findIndex(item => item.equipment_id == equipmentIndex);
 
         if (realIndex !== -1) {
-            updated[realIndex].checksheetDates[configId] = date.format('DD/MM/YYYY');
+            updated[realIndex].checksheetDates[configId] = date;
+        }
+
+        setEquipmentSchedules(updated);
+        setCalendarOpen(false);
+        setActiveCalendarCell(null);
+    };
+
+    const handleAssigneeSelect = (value: string, equipmentIndex: any, configId: string) => {
+        const updated = [...equipmentSchedules];
+
+        const realIndex = updated.findIndex(item => item.equipment_id == equipmentIndex);
+
+        if (realIndex !== -1) {
+            updated[realIndex].checksheetAssignees[configId] = value;
         }
 
         setEquipmentSchedules(updated);
@@ -1887,8 +1899,7 @@ export default function PMPCheckSheetPage() {
                 title: 'บันทึกสำเร็จ!',
                 text: 'สร้างเช็คชีท/สร้างแผน PM สำเร็จ',
             }).then(() => {
-                window.location.reload();
-                // fetchCheckSheetPlan();
+                fetchCheckSheetPlan({page: 1, pageSize: perPage, sortColumn: 'running_no', sortDirection: 'desc'});
             });
         }
 
@@ -1988,7 +1999,9 @@ export default function PMPCheckSheetPage() {
                     title: 'บันทึกสำเร็จ!',
                     text: 'สร้างแผน PM สำเร็จ',
                 }).then(() => {
-                    window.location.reload();
+                    fetchCheckSheetPlan({ page: 1, pageSize: perPage, sortColumn: 'running_no', sortDirection: 'desc' });
+                    setActiveTab('pmplan');
+                    handleResetFormUnbound();
                 });
             } else {
                 Swal.fire({ icon: 'error', title: 'บันทึกไม่สำเร็จ', text: response.message || 'An unknown error occurred' });
@@ -2509,20 +2522,13 @@ export default function PMPCheckSheetPage() {
             });
             return;
         }
-        // else if (selectedDepartment == null) {
-        //     Swal.fire({
-        //         icon: 'error',
-        //         title: 'เกิดข้อผิดพลาด',
-        //         text: 'กรุณาเลือกแผนก',
-        //     });
-        //     return;
-        // }
 
         let dataReq = equipmentSchedules.map((item: any) => {
             const equipTypeSelected = dataEquipType.find((type) => type.id === item.equip_type_id);
 
             let dataCheckSheetConfig = checksheetConfigs.map((config) => {
                 const startPlanDate = item.checksheetDates[config.id]
+                const assinee = item.checksheetAssignees[config.id]
                 const frequencySelected = dataFrequency.find((frequency) => frequency.frequency_id == config.frequency);
                 const alertSelected = dataAlert.find((alert) => alert.alert_id == config.notification);
 
@@ -2534,7 +2540,7 @@ export default function PMPCheckSheetPage() {
                     alert_num_days: alertSelected?.alert_num_days,
                     start_plan_date: dayjs(startPlanDate, 'DD/MM/BBBB', 'th').format('YYYY-MM-DD'),
                     pm_score: config.pmScore * 1,
-                    assignee: config.assignee,
+                    assignee: assinee,
                 }
             });
 
@@ -2565,8 +2571,11 @@ export default function PMPCheckSheetPage() {
                 title: 'บันทึกสำเร็จ!',
                 text: 'สร้างเช็คชีท/สร้างแผน PM สำเร็จ',
             }).then(() => {
-                window.location.reload();
-                // fetchCheckSheetPlan();
+                setShowScheduleTable(false)
+                setChecksheetConfigs([])
+                setSelectedEquipmentCategory('')
+                setSelectedChecksheets([])
+                fetchCheckSheetPlan({page: 1, pageSize: perPage, sortColumn: 'running_no', sortDirection: 'desc'});
             });
             setDisabledBtnSaveGroup(false);
         }
@@ -2589,10 +2598,6 @@ export default function PMPCheckSheetPage() {
         }
     };
 
-    useEffect(() => {
-        console.log("searchFormData", searchFormData)
-    }, [searchFormData])
-
     const handleSubmitSearch = async () => {
         fetchCheckSheetPlan({
             page: 1,
@@ -2612,6 +2617,22 @@ export default function PMPCheckSheetPage() {
         })
 
         fetchCheckSheetPlan({ page: 1, pageSize: perPage, sortColumn: 'running_no', sortDirection: 'desc' });
+    }
+
+    const handleResetFormUnbound = () => {
+        setUnboundFormData({
+            selectedChecksheet: [],
+            enableSchedule: false,
+            startDate: '',
+            frequency: '',
+            notification: '',
+            selectedCompany: '',
+            selectedPart: '',
+            selectedDepartment: '',
+            selectedScore: '0',
+            assignee: '',
+            weekdays: []
+        });
     }
 
     return (
@@ -2964,36 +2985,41 @@ export default function PMPCheckSheetPage() {
 
                                                                 {checksheetConfigs.map((config) => {
                                                                     const storedDate = equipment.checksheetDates[config.id] || '';
-                                                                    // console.log("equipment.id => ", equipment)
+                                                                    const storedAssignee = equipment.checksheetAssignees[config.id] || '';
+
                                                                     return (
                                                                         <td
                                                                             key={`${equipment.id}-${config.id}`}
                                                                             className="px-4 py-3 border border-gray-300 dark:border-gray-600"
                                                                         >
-                                                                            <div className="relative">
-                                                                                <input
-                                                                                    type="text"
-                                                                                    value={storedDate}
-                                                                                    readOnly
-                                                                                    onClick={() => openCalendar(equipment.equipment_id, config.id)}
-                                                                                    placeholder="วัน/เดือน/ปี"
-                                                                                    className="w-full rounded-md border border-gray-300 !bg-white px-3 py-2 text-sm cursor-pointer dark:bg-gray-700 dark:border-gray-600 dark:text-white focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-                                                                                />
-                                                                                <div
-                                                                                    className="calendar-icon absolute right-2 top-1/2 transform -translate-y-1/2 text-gray-400 cursor-pointer w-6 h-6 flex items-center justify-center"
-                                                                                    onClick={() => openCalendar(equipment.equipment_id, config.id)}
-                                                                                >
-                                                                                    <svg
-                                                                                        xmlns="http://www.w3.org/2000/svg"
-                                                                                        width="16"
-                                                                                        height="16"
-                                                                                        fill="currentColor"
-                                                                                        viewBox="0 0 16 16"
-                                                                                    >
-                                                                                        <path d="M3.5 0a.5.5 0 0 1 .5.5V1h8V.5a.5.5 0 0 1 1 0V1h1a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H2a2 2 0 0 1-2-2V3a2 2 0 0 1 2-2h1V.5a.5.5 0 0 1 .5-.5zM1 4v10a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V4H1z" />
-                                                                                    </svg>
-                                                                                </div>
-                                                                            </div>
+                                                                            <DatePickerCalendarComponent
+                                                                                minDate={dayjs()}
+                                                                                onSelect={(date: string) => handleDateSelect(date, equipment.equipment_id, config.id)}
+                                                                                value={storedDate}
+                                                                            />
+
+                                                                            <SelectAntd
+                                                                                value={storedAssignee || undefined}
+                                                                                onChange={(value: string) => handleAssigneeSelect(value, equipment.equipment_id, config.id)}
+                                                                                placeholder={isLoadingAssignees ? "กำลังโหลด..." : "กรุณาเลือกผู้รับผิดชอบ"}
+                                                                                className="w-full"
+                                                                                style={{ marginTop: "5px" }}
+                                                                                size="large"
+                                                                                showSearch
+                                                                                loading={isLoadingAssignees}
+                                                                                disabled={isLoadingAssignees}
+                                                                                getPopupContainer={(trigger) => {
+                                                                                    const modal = trigger.closest('[class*="fixed"]');
+                                                                                    return modal || document.body;
+                                                                                }}
+                                                                                filterOption={(input, option) =>
+                                                                                    (option?.label ?? '').toLowerCase().includes(input.toLowerCase())
+                                                                                }
+                                                                                options={assignees.map(assignee => ({
+                                                                                    value: assignee.running_no,
+                                                                                    label: assignee.name
+                                                                                }))}
+                                                                            />
                                                                         </td>
                                                                     );
                                                                 })}
@@ -3120,40 +3146,12 @@ export default function PMPCheckSheetPage() {
                                             {/* เริ่มต้นตั้งแต่วันที่ */}
                                             <div>
                                                 <Label className="block text-sm font-medium mb-2">เริ่มต้นตั้งแต่วันที่ <span className="text-red-500">*</span></Label>
-                                                <DatePickerCalendar1
+                                                <DatePickerCalendarComponent
                                                     minDate={dayjs()}
                                                     onSelect={(date) => setIndividualFormData(prev => ({ ...prev, startDate: date }))}
                                                     value={individualFormData.startDate}
                                                 />
                                             </div>
-                                            {/* <div>
-                                                <Label className="block text-sm font-medium mb-2">เริ่มต้นตั้งแต่วันที่ <span className="text-red-500">*</span></Label>
-                                                <div className="relative">
-                                                    <input
-                                                        ref={individualInputRef}
-                                                        type="text"
-                                                        value={individualFormData.startDate}
-                                                        readOnly
-                                                        onClick={() => setIndividualCalendarOpen(true)}
-                                                        placeholder="เลือกวันที่"
-                                                        className="w-full rounded-md border border-gray-300 !bg-white px-3 py-2.5 text-sm cursor-pointer dark:bg-gray-700 dark:border-gray-600 dark:text-white focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-                                                    />
-                                                    <div
-                                                        className="calendar-icon absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400 cursor-pointer"
-                                                        onClick={() => setIndividualCalendarOpen(true)}
-                                                    >
-                                                        <svg
-                                                            xmlns="http://www.w3.org/2000/svg"
-                                                            width="20"
-                                                            height="20"
-                                                            fill="currentColor"
-                                                            viewBox="0 0 16 16"
-                                                        >
-                                                            <path d="M3.5 0a.5.5 0 0 1 .5.5V1h8V.5a.5.5 0 0 1 1 0V1h1a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H2a2 2 0 0 1-2-2V3a2 2 0 0 1 2-2h1V.5a.5.5 0 0 1 .5-.5zM1 4v10a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V4H1z" />
-                                                        </svg>
-                                                    </div>
-                                                </div>
-                                            </div> */}
 
                                             {/* ความถี่ (วัน) */}
                                             <div>
@@ -3533,33 +3531,11 @@ export default function PMPCheckSheetPage() {
                                             <Label className="block text-sm font-medium mb-2">
                                                 เริ่มต้นตั้งแต่วันที่ <span className="text-red-500">*</span>
                                             </Label>
-                                            <div
-                                                ref={unboundCalendarRef}
-                                                className="relative"
-                                            >
-                                                <input
-                                                    type="text"
-                                                    value={unboundFormData.startDate}
-                                                    readOnly
-                                                    onClick={() => setUnboundCalendarOpen(true)}
-                                                    placeholder="เลือกวันที่"
-                                                    className="w-full rounded-md border border-gray-300 !bg-white px-3 py-2.5 text-sm cursor-pointer dark:bg-gray-600 dark:border-gray-500 dark:text-white focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-                                                />
-                                                <div
-                                                    className="calendar-icon absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400 cursor-pointer"
-                                                    onClick={() => setUnboundCalendarOpen(true)}
-                                                >
-                                                    <svg
-                                                        xmlns="http://www.w3.org/2000/svg"
-                                                        width="20"
-                                                        height="20"
-                                                        fill="currentColor"
-                                                        viewBox="0 0 16 16"
-                                                    >
-                                                        <path d="M3.5 0a.5.5 0 0 1 .5.5V1h8V.5a.5.5 0 0 1 1 0V1h1a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H2a2 2 0 0 1-2-2V3a2 2 0 0 1 2-2h1V.5a.5.5 0 0 1 .5-.5zM1 4v10a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V4H1z" />
-                                                    </svg>
-                                                </div>
-                                            </div>
+                                            <DatePickerCalendarComponent
+                                                minDate={dayjs()}
+                                                onSelect={(date: string) => setUnboundFormData(prev => ({ ...prev, startDate: date }))}
+                                                value={unboundFormData.startDate}
+                                            />
                                         </div>
 
                                         {/* ความถี่ (วัน) */}
@@ -3683,21 +3659,7 @@ export default function PMPCheckSheetPage() {
                                     <Button
                                         type="button"
                                         variant="outline"
-                                        onClick={() => {
-                                            setUnboundFormData({
-                                                selectedChecksheet: [],
-                                                enableSchedule: false,
-                                                startDate: '',
-                                                frequency: '',
-                                                notification: '',
-                                                selectedCompany: '',
-                                                selectedPart: '',
-                                                selectedDepartment: '',
-                                                selectedScore: '0',
-                                                assignee: '',
-                                                weekdays: []
-                                            });
-                                        }}
+                                        onClick={handleResetFormUnbound}
                                         className="px-6 py-2.5"
                                     >
                                         ล้างข้อมูล
@@ -4275,7 +4237,7 @@ export default function PMPCheckSheetPage() {
 
             {/* Settings Modal ตั้งค่าแบบกลุ่ม หน้าสร้างแผน PM */}
             {showSettingsModal && (
-                <div className="fixed inset-0 z-[999999] flex items-center justify-center bg-gray-900/50 backdrop-blur-sm">
+                <div className="fixed inset-0 z-[1100] flex items-center justify-center bg-gray-900/50 backdrop-blur-sm">
                     <div className="w-full max-w-[95%] bg-white dark:bg-gray-800 rounded-lg shadow-xl m-4 max-h-[90vh] overflow-hidden flex flex-col">
                         {/* Modal Header */}
                         <div className="flex items-center justify-between px-6 py-4 border-b border-gray-200 dark:border-gray-700">
@@ -4302,7 +4264,7 @@ export default function PMPCheckSheetPage() {
                                             <th scope="col" className="px-4 py-3">ชื่อเช็คชีท</th>
                                             <th scope="col" className="px-4 py-3">ความถี่</th>
                                             <th scope="col" className="px-4 py-3">แจ้งเตือน</th>
-                                            {/* <th scope="col" className="px-4 py-3">เริ่มต้นตั้งแต่วันที่</th> */}
+                                            <th scope="col" className="px-4 py-3">เริ่มต้นตั้งแต่วันที่</th>
                                             <th scope="col" className="px-4 py-3">ผู้รับผิดชอบ</th>
                                             <th scope="col" className="px-4 py-3">คะแนน</th>
                                             <th scope="col" className="px-4 py-3 text-center">ลบ</th>
@@ -4385,34 +4347,13 @@ export default function PMPCheckSheetPage() {
                                                             </select>
                                                         </div>
                                                     </td>
-                                                    {/* <td>
-                                                        <div>
-                                                            <div className="relative">
-                                                                <input
-                                                                    type="text"
-                                                                    value={config.start_date || ''}
-                                                                    readOnly
-                                                                    onClick={() => setCalendarOpen(true)}
-                                                                    placeholder="วัน/เดือน/ปี"
-                                                                    className="w-full px-3 py-2 border border-gray-300 !bg-white rounded-lg cursor-pointer bg-white dark:bg-gray-700 dark:border-gray-600 dark:text-white"
-                                                                />
-                                                                <div
-                                                                    className="calendar-icon absolute right-2 top-1/2 transform -translate-y-1/2 text-gray-400 cursor-pointer w-6 h-6 flex items-center justify-center"
-                                                                    onClick={() => setCalendarOpen(true)}
-                                                                >
-                                                                    <svg
-                                                                        xmlns="http://www.w3.org/2000/svg"
-                                                                        width="16"
-                                                                        height="16"
-                                                                        fill="currentColor"
-                                                                        viewBox="0 0 16 16"
-                                                                    >
-                                                                        <path d="M3.5 0a.5.5 0 0 1 .5.5V1h8V.5a.5.5 0 0 1 1 0V1h1a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H2a2 2 0 0 1-2-2V3a2 2 0 0 1 2-2h1V.5a.5.5 0 0 1 .5-.5zM1 4v10a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V4H1z" />
-                                                                    </svg>
-                                                                </div>
-                                                            </div>
-                                                        </div>
-                                                    </td> */}
+                                                    <td>
+                                                        <DatePickerCalendarComponent
+                                                            minDate={dayjs()}
+                                                            onSelect={(date: string) => handleUpdateConfig(config.id, 'startDate', date)}
+                                                            value={config.startDate}
+                                                        />
+                                                    </td>
                                                     <td className="px-4 py-3 align-top">
                                                         <SelectAntd
                                                             value={config.assignee || undefined}
@@ -4731,14 +4672,13 @@ export default function PMPCheckSheetPage() {
                             {/* เริ่มต้นตั้งแต่วันที่ - Disabled */}
                             <div className="grid grid-cols-3 gap-4">
                                 <div>
-                                    <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-                                        เริ่มต้นตั้งแต่วันที่
-                                    </label>
-                                    <input
-                                        type="text"
-                                        value={editingPlan.startDate}
-                                        disabled
-                                        className="w-full px-3 py-2 border border-gray-300 rounded-lg bg-gray-100 text-gray-500 cursor-not-allowed dark:bg-gray-700 dark:border-gray-600"
+                                    <Label className="block text-sm font-medium mb-2">
+                                        เริ่มต้นตั้งแต่วันที่ <span className="text-red-500">*</span>
+                                    </Label>
+                                    <DatePickerCalendarComponent
+                                        minDate={dayjs()}
+                                        onSelect={(date: string) => setEditFormData(prev => ({ ...prev, startDate: date }))}
+                                        value={editFormData.startDate}
                                     />
                                 </div>
 
@@ -4883,30 +4823,11 @@ export default function PMPCheckSheetPage() {
                                 <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
                                     เลือกวันที่เริ่มใหม่
                                 </label>
-                                <div className="relative">
-                                    <input
-                                        type="text"
-                                        value={editFormData.newStartDate}
-                                        readOnly
-                                        onClick={() => setEditModalCalendarOpen(true)}
-                                        placeholder="วัน/เดือน/ปี"
-                                        className="w-full px-3 py-2 border border-gray-300 !bg-white rounded-lg cursor-pointer bg-white dark:bg-gray-700 dark:border-gray-600 dark:text-white"
-                                    />
-                                    <div
-                                        className="calendar-icon absolute right-2 top-1/2 transform -translate-y-1/2 text-gray-400 cursor-pointer w-6 h-6 flex items-center justify-center"
-                                        onClick={() => setEditModalCalendarOpen(true)}
-                                    >
-                                        <svg
-                                            xmlns="http://www.w3.org/2000/svg"
-                                            width="16"
-                                            height="16"
-                                            fill="currentColor"
-                                            viewBox="0 0 16 16"
-                                        >
-                                            <path d="M3.5 0a.5.5 0 0 1 .5.5V1h8V.5a.5.5 0 0 1 1 0V1h1a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H2a2 2 0 0 1-2-2V3a2 2 0 0 1 2-2h1V.5a.5.5 0 0 1 .5-.5zM1 4v10a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V4H1z" />
-                                        </svg>
-                                    </div>
-                                </div>
+                                <DatePickerCalendarComponent
+                                    minDate={dayjs()}
+                                    onSelect={(date: string) => setEditFormData(prev => ({ ...prev, newStartDate: date }))}
+                                    value={editFormData.newStartDate}
+                                />
                             </div>
 
                             {/* Info Message */}
@@ -4940,273 +4861,7 @@ export default function PMPCheckSheetPage() {
                     </div>
                 </div>
             )}
-
-            {/* Calendar Popup - Using Portal to render at body level */}
-            {calendarOpen && typeof document !== 'undefined' && createPortal(
-                <>
-                    {/* Backdrop */}
-                    <div
-                        className="fixed inset-0 bg-black/20 z-[9998]"
-                        onClick={() => setCalendarOpen(false)}
-                    >
-                        {/* Calendar */}
-                        <div
-                            ref={calendarRef}
-                            className="z-[9999] bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg shadow-2xl p-4"
-                            style={{ position: 'fixed', minWidth: '280px' }}
-                        >
-                            <DatePickerCalendar
-                                onSelect={handleDateSelect}
-                                minDate={dayjs()}
-                            />
-                        </div>
-                    </div>
-                </>,
-                document.body
-            )}
-
-            {/* Edit Modal Calendar Popup - Using Portal to render at body level */}
-            {editModalCalendarOpen && typeof document !== 'undefined' && createPortal(
-                <>
-                    {/* Backdrop */}
-                    <div
-                        className="fixed inset-0 bg-black/20 z-[9998]"
-                        onClick={() => setEditModalCalendarOpen(false)}
-                    >
-                        {/* Calendar */}
-                        <div
-                            ref={editModalCalendarRef}
-                            className="z-[9999] bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg shadow-2xl p-4"
-                            style={{ position: 'fixed', minWidth: '280px' }}
-                        >
-                            <DatePickerCalendar
-                                onSelect={handleEditModalDateSelect}
-                                minDate={dayjs()}
-                            />
-                        </div>
-                    </div>
-                </>,
-                document.body
-            )}
-
-            {/* Individual Form Calendar Popup - Using Portal to render at body level */}
-            {individualCalendarOpen && typeof document !== 'undefined' &&
-                createPortal(
-                    <div
-                        ref={individualCalendarRef}
-                        className="z-[9999] bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg shadow-2xl p-4"
-                        style={{ position: 'fixed', minWidth: '280px' }}
-                    >
-                        <DatePickerCalendar onSelect={handleIndividualDateSelect} minDate={dayjs()} />
-                    </div>,
-                    document.body,
-                )
-            }
-
-            {/* Unbound Form Calendar Popup - Using Portal to render at body level */}
-            {unboundCalendarOpen && typeof document !== 'undefined' && createPortal(
-                <>
-                    {/* Backdrop */}
-                    <div
-                        className="fixed inset-0 bg-black/20 z-[9998]"
-                        onClick={() => setUnboundCalendarOpen(false)}
-                    >
-                        {/* Calendar */}
-                        <div
-                            ref={unboundCalendarRef}
-                            className="z-[9999] bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg shadow-2xl p-4"
-                            style={{ position: 'fixed', minWidth: '280px' }}
-                        >
-                            <DatePickerCalendar
-                                onSelect={handleUnboundDateSelect}
-                                minDate={dayjs()}
-                            />
-                        </div>
-                    </div>
-                </>,
-                document.body
-            )}
         </div>
     );
 }
 
-
-// Date Picker Calendar Component
-function DatePickerCalendar({ onSelect, minDate }: { onSelect: (date: dayjs.Dayjs) => void; minDate?: dayjs.Dayjs }) {
-    const [currentMonth, setCurrentMonth] = React.useState<dayjs.Dayjs>(dayjs());
-    const [selectedDate, setSelectedDate] = React.useState<dayjs.Dayjs | null>(null);
-
-    // Ensure Thai locale is applied
-    dayjs.locale('th');
-
-    // Generate calendar days
-    const generateCalendarDays = () => {
-        const startOfMonth = currentMonth.startOf('month');
-        const endOfMonth = currentMonth.endOf('month');
-        const startDay = startOfMonth.day(); // Day of week (0-6)
-        const daysInMonth = endOfMonth.date();
-
-        const calendarDays = [];
-
-        // Add empty cells for days before the first day of month
-        for (let i = 0; i < startDay; i++) {
-            calendarDays.push(<div key={`empty-${i}`} className="h-8 w-8"></div>);
-        }
-
-        // Add cells for each day in the month
-        for (let day = 1; day <= daysInMonth; day++) {
-            const date = currentMonth.date(day);
-            const isToday = date.format('YYYY-MM-DD') === dayjs().format('YYYY-MM-DD');
-            const isSelected =
-                selectedDate && date.format('YYYY-MM-DD') === selectedDate.format('YYYY-MM-DD');
-
-            // Check if date is before minDate
-            const isDisabled = minDate && date.isBefore(minDate, 'day');
-            calendarDays.push(
-                <div
-                    key={`day-${day}`}
-                    className={`
-                        flex items-center justify-center h-8 w-8 rounded-full
-                        ${isDisabled
-                            ? 'text-gray-300 cursor-not-allowed'
-                            : 'cursor-pointer'
-                        }
-                        ${isToday && !isDisabled
-                            ? 'bg-blue-100 dark:bg-blue-900 text-blue-600 dark:text-blue-300'
-                            : ''
-                        }
-                        ${isSelected && !isDisabled
-                            ? 'bg-blue-500 text-white'
-                            : !isDisabled ? 'hover:bg-gray-100 dark:hover:bg-gray-700' : ''
-                        }
-                    `}
-                    onClick={() => {
-                        if (!isDisabled) {
-                            setSelectedDate(date);
-                            onSelect(date);
-                        }
-                    }}
-                >
-                    {day}
-                </div>,
-            );
-        }
-
-        return calendarDays;
-    };
-
-    // Previous month
-    const prevMonth = () => {
-        setCurrentMonth(currentMonth.subtract(1, 'month'));
-    };
-
-    // Next month
-    const nextMonth = () => {
-        setCurrentMonth(currentMonth.add(1, 'month'));
-    };
-
-    // Thai month names manually defined
-    const thMonths = [
-        'มกราคม',
-        'กุมภาพันธ์',
-        'มีนาคม',
-        'เมษายน',
-        'พฤษภาคม',
-        'มิถุนายน',
-        'กรกฎาคม',
-        'สิงหาคม',
-        'กันยายน',
-        'ตุลาคม',
-        'พฤศจิกายน',
-        'ธันวาคม',
-    ];
-
-    // Day names
-    const dayNames = ['อา', 'จ', 'อ', 'พ', 'พฤ', 'ศ', 'ส'];
-
-    return (
-        <div className="select-none">
-            <div className="flex justify-between items-center mb-4">
-                <button
-                    data-calendar-nav="prev"
-                    onClick={(e) => {
-                        e.stopPropagation();
-                        e.preventDefault();
-                        prevMonth();
-                    }}
-                    className="p-1 rounded hover:bg-gray-100 dark:hover:bg-gray-700"
-                >
-                    <svg
-                        xmlns="http://www.w3.org/2000/svg"
-                        width="16"
-                        height="16"
-                        fill="currentColor"
-                        viewBox="0 0 16 16"
-                    >
-                        <path
-                            fillRule="evenodd"
-                            d="M11.354 1.646a.5.5 0 0 1 0 .708L5.707 8l5.647 5.646a.5.5 0 0 1-.708.708l-6-6a.5.5 0 0 1 0-.708l6-6a.5.5 0 0 1 .708 0z"
-                        />
-                    </svg>
-                </button>
-
-                <h3 className="text-lg font-medium">
-                    {/* Display month name and Buddhist year */}
-                    {thMonths[currentMonth.month()]} {parseInt(currentMonth.format('YYYY')) + 543}
-                </h3>
-
-                <button
-                    data-calendar-nav="next"
-                    onClick={(e) => {
-                        e.stopPropagation();
-                        e.preventDefault();
-                        nextMonth();
-                    }}
-                    className="p-1 rounded hover:bg-gray-100 dark:hover:bg-gray-700"
-                >
-                    <svg
-                        xmlns="http://www.w3.org/2000/svg"
-                        width="16"
-                        height="16"
-                        fill="currentColor"
-                        viewBox="0 0 16 16"
-                    >
-                        <path
-                            fillRule="evenodd"
-                            d="M4.646 1.646a.5.5 0 0 1 .708 0l6 6a.5.5 0 0 1 0 .708l-6 6a.5.5 0 0 1-.708-.708L10.293 8 4.646 2.354a.5.5 0 0 1 0-.708z"
-                        />
-                    </svg>
-                </button>
-            </div>
-
-            <div className="grid grid-cols-7 gap-1 mb-2">
-                {dayNames.map((day, index) => (
-                    <div
-                        key={`dayname-${index}`}
-                        className="text-center text-xs text-gray-500 dark:text-gray-400"
-                    >
-                        {day}
-                    </div>
-                ))}
-            </div>
-
-            <div className="grid grid-cols-7 gap-1">{generateCalendarDays()}</div>
-
-            <div className="mt-4 text-right">
-                <button
-                    data-calendar-nav="today"
-                    onClick={(e) => {
-                        e.stopPropagation();
-                        e.preventDefault();
-                        const today = dayjs();
-                        setSelectedDate(today);
-                        onSelect(today);
-                    }}
-                    className="px-3 py-1 text-xs rounded bg-gray-100 hover:bg-gray-200 dark:bg-gray-700 dark:hover:bg-gray-600"
-                >
-                    วันนี้
-                </button>
-            </div>
-        </div>
-    );
-}
