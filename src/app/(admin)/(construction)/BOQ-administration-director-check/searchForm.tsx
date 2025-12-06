@@ -130,7 +130,7 @@ export default function SearchForm({ onSearch }: SearchFormProps) {
     }
 
     if (selectedOptionSupervisor?.value && selectedOptionSupervisor.value !== 'all') {
-      searchParams.supervisor_id = selectedOptionSupervisor.value;
+      searchParams.engineer = selectedOptionSupervisor.value;
     }
 
     if (priceStart) {
@@ -267,7 +267,7 @@ export default function SearchForm({ onSearch }: SearchFormProps) {
         // Explicitly set these to undefined to ensure they're not included
         ticket_no: undefined,
         project_id: undefined,
-        supervisor_id: undefined,
+        engineer: undefined,
         price_start: undefined,
         price_end: undefined,
         start_date: undefined,
@@ -335,7 +335,7 @@ export default function SearchForm({ onSearch }: SearchFormProps) {
       const baseOptions: ReactSelectOption[] = [
         { value: 'all', label: 'ทั้งหมด' },
         ...data.map((user: any) => ({
-          value: user.user_id,
+          value: user.running_no?.toString() || user.user_id?.toString() || '',
           label: `${user.firstName_th} ${user.lastName_th}`,
         })),
       ];
@@ -365,7 +365,7 @@ export default function SearchForm({ onSearch }: SearchFormProps) {
         const baseOptions: ReactSelectOption[] = [
           { value: 'all', label: 'ทั้งหมด' },
           ...(data || []).map((u: any) => ({
-            value: u.user_id,
+            value: u.running_no?.toString() || u.user_id?.toString() || '',
             label: `${u.firstName_th} ${u.lastName_th}`,
           })),
         ];

@@ -231,6 +231,8 @@ interface ParentItem {
     description: string;
     children: ChildItem[];
     isEditing?: boolean;
+    // ใช้สำหรับเก็บยอดรวมต่อหมวด (ผลรวมทั้งสิ้น)
+    totalPrice: number;
 }
 
 interface TicketLogItem {
@@ -397,6 +399,7 @@ export default function BuildingNConstructionFormPage() {
     //   const [attachedFiles, setAttachedFiles] = useState<File[]>([]);
     const [isProjectModalOpen, setIsProjectModalOpen] = useState<boolean>(false);
     const [selectedProject, setSelectedProject] = useState<string>('PTG6612-00001');
+    const [projectName, setProjectName] = useState<string>('');
 
 
     // State สำหรับ inline editing (สำหรับอนาคต)
@@ -519,7 +522,7 @@ export default function BuildingNConstructionFormPage() {
                     ]
                 },
             ],
-
+            totalPrice: 0,
         },
         {
             id: 'parent-2',
@@ -563,6 +566,7 @@ export default function BuildingNConstructionFormPage() {
                     ]
                 },
             ],
+            totalPrice: 0,
         },
     ]);
 
@@ -721,6 +725,100 @@ export default function BuildingNConstructionFormPage() {
             // showApiErrorAlert(err);
             setTicketDetails(null);
         }
+    };
+
+    // แปลงข้อมูลจาก API /v1/read-excel/sum-all ให้มาเป็นโครงสร้าง Parent/Child/Grandchild สำหรับตาราง (อ่านอย่างเดียว)
+    const mapBoqApiToProjectItems = (apiData: any[]): ParentItem[] => {
+        if (!Array.isArray(apiData)) return [];
+
+        return apiData.map((main: any) => {
+            const childItems: ChildItem[] = (main?.children ?? []).map((cate: any) => {
+                const grandChildren: GrandchildItem[] = (cate?.children ?? []).map((item: any) => {
+                    const quantity = Number(item?.quantity ?? 0) || 0;
+                    const materialPricePerUnit = Number(item?.material_price_per_unit ?? 0) || 0;
+                    const materialTotal =
+                        Number(item?.material_price_total ?? 0) ||
+                        quantity * materialPricePerUnit;
+                    const laborPricePerUnit = Number(item?.labor_price_per_unit ?? 0) || 0;
+                    const laborTotal =
+                        Number(item?.labor_price_total ?? 0) ||
+                        quantity * laborPricePerUnit;
+                    const sumAllTotal =
+                        Number(item?.total_all ?? 0) || materialTotal + laborTotal;
+
+                    return {
+                        id: `grandchild-${item?.list_id ?? `${main?.mainCate_id}-${cate?.cate_id}-${item?.list_name}`}`,
+                        name: String(item?.list_name ?? ''),
+                        partNo: String(item?.ref_productCode ?? ''),
+                        quantity,
+                        unit: String(item?.units ?? ''),
+                        pricePerUnit: materialPricePerUnit,
+                        total: materialTotal,
+                        laborPricePerUnit,
+                        laborTotal,
+                        sumAllTotal,
+                        description: '',
+                    };
+                });
+
+                const total = grandChildren.reduce((sum, gc) => sum + gc.total, 0);
+                const laborTotal = grandChildren.reduce((sum, gc) => sum + gc.laborTotal, 0);
+                const sumAllTotal = grandChildren.reduce(
+                    (sum, gc) => sum + gc.sumAllTotal,
+                    0,
+                );
+
+                // คำอธิบายผู้รับผิดชอบ
+                let description = '';
+                const isPtg = Boolean(cate?.is_responsible_ptg);
+                const isSupplier = Boolean(cate?.is_responsible_supplier);
+                if (isPtg && isSupplier) {
+                    description = 'ผู้รับผิดชอบ: PTG, ผู้รับเหมา';
+                } else if (isPtg) {
+                    description = 'ใช้พนักงาน PTG';
+                } else if (isSupplier) {
+                    description = 'บริษัทผู้รับเหมา';
+                }
+
+                return {
+                    id: `child-${cate?.cate_id ?? `${main?.mainCate_id}-${cate?.cate_name}`}`,
+                    itemNo: String(cate?.mainCate_no ?? ''),
+                    name: String(cate?.cate_name ?? ''),
+                    quantity: 0,
+                    unit: '',
+                    pricePerUnit: 0,
+                    total,
+                    laborPricePerUnit: 0,
+                    laborTotal,
+                    sumAllTotal,
+                    description,
+                    children: grandChildren,
+                };
+            });
+
+            const parentTotal = childItems.reduce((sum, c) => sum + c.total, 0);
+            const parentLaborTotal = childItems.reduce((sum, c) => sum + c.laborTotal, 0);
+            const parentSumAllTotal = childItems.reduce(
+                (sum, c) => sum + c.sumAllTotal,
+                0,
+            );
+
+            return {
+                id: `parent-${main?.mainCate_id ?? main?.mainCate_name ?? 'unknown'}`,
+                itemNo: String((main?.mainCate_no ?? '').replace(/\.$/, '')),
+                name: String(main?.mainCate_name ?? ''),
+                quantity: 0,
+                unit: '',
+                pricePerUnit: 0,
+                total: parentTotal,
+                laborPricePerUnit: 0,
+                laborTotal: parentLaborTotal,
+                sumAllTotal: parentSumAllTotal,
+                description: '',
+                children: childItems,
+                totalPrice: parentSumAllTotal,
+            };
+        });
     };
 
     // ฟังก์ชันสำหรับการเพิ่มโครงการใหม่
@@ -1127,6 +1225,58 @@ export default function BuildingNConstructionFormPage() {
         }
     };
 
+    // Fetch projects data for Select2 component
+    const fetchProjectsData = async (query: string): Promise<SelectOption[]> => {
+        try {
+            const res = await callApi<any[]>(
+                `${API_BASE_URL}/v1/select/project-information`,
+                'POST',
+                { search: query }
+            );
+
+            if (!Array.isArray(res)) {
+                console.warn('Unexpected API response format.');
+                return [];
+            }
+
+            return res.map((item) => ({
+                value: item.id,
+                label: item.text,
+            }));
+        } catch (error) {
+            console.error('Failed to fetch projects:', error);
+            return [];
+        }
+    };
+
+    // ดึงข้อมูล project name จาก API
+    const fetchProjectName = async (projectId: string) => {
+        if (!projectId) {
+            setProjectName('');
+            return;
+        }
+
+        try {
+            const res = await callApi<any[]>(
+                `${API_BASE_URL}/v1/select/project-information`,
+                'POST',
+                { search: '' }
+            );
+
+            if (Array.isArray(res)) {
+                const project = res.find((item: any) => item.id === projectId);
+                if (project) {
+                    setProjectName(project.text || '');
+                } else {
+                    setProjectName('');
+                }
+            }
+        } catch (error) {
+            console.error('Failed to fetch project name:', error);
+            setProjectName('');
+        }
+    };
+
     useEffect(() => {
         const now = new Date();
         setFormattedCurrentDate(formatDateThai(now));
@@ -1209,6 +1359,14 @@ export default function BuildingNConstructionFormPage() {
             other: { ...prev.other, checked: hasOther || prev.other.checked },
         }));
     }, [repairRequestData?.PJ_serviceReq_doc]);
+
+    // ดึงข้อมูลโครงการเมื่อ project_id เปลี่ยน
+    useEffect(() => {
+        if (repairRequestData?.project_id) {
+            setSelectedProject(repairRequestData.project_id);
+            fetchProjectName(repairRequestData.project_id);
+        }
+    }, [repairRequestData?.project_id]);
 
     const [equipmentType, setEquipmentType] = useState<string>('building-n-contruction');
     const [buildingType, setBuildingType] = useState<string>('1');
@@ -1296,6 +1454,32 @@ export default function BuildingNConstructionFormPage() {
         if (isEditMode) {
             fetchRepairRequestData(id);
         }
+    }, [isEditMode, id]);
+
+    // โหลด BOQ จาก API sum-all มาแสดง (อ่านอย่างเดียว)
+    useEffect(() => {
+        if (!isEditMode || !id) return;
+
+        const fetchBoqSumAll = async () => {
+            try {
+                const res = await callApi<any>(
+                    `/v1/read-excel/sum-all?serviceReq_id=${encodeURIComponent(id)}`,
+                    'GET',
+                );
+                console.log('BOQ Data (BOQ MD-approve form sum-all by serviceReq_id):', res);
+
+                if (Array.isArray(res?.data) && res.data.length > 0) {
+                    const mappedItems = mapBoqApiToProjectItems(res.data);
+                    setProjectItems(mappedItems);
+                } else {
+                    setProjectItems([]);
+                }
+            } catch (err) {
+                console.error('Error fetching BOQ sum-all on BOQ MD-approve form:', err);
+            }
+        };
+
+        fetchBoqSumAll();
     }, [isEditMode, id]);
 
     const loadRepairTypeOptions = (
@@ -2201,21 +2385,33 @@ export default function BuildingNConstructionFormPage() {
                                     <div className="py-1">
                                         <span className="text-sm font-bold text-gray-700">โครงการ:</span>
                                         <div className="mt-1">
-                                            <span className="text-sm text-amber-500">
-                                                [{selectedProject ? projectOptions.find(p => p.value === selectedProject)?.label.split(',')[0] : '-'}]
-                                            </span>
-                                            <span className="ml-2 text-sm text-gray-900">
-                                                {selectedProject ?
-                                                    projectOptions.find(p => p.value === selectedProject)?.label.split(',')[1] || '-'
-                                                    : '-'}
-                                            </span>
+                                            {projectName ? (
+                                                projectName.includes(',') ? (
+                                                    <>
+                                                        <span className="text-sm text-amber-500">
+                                                            {projectName.split(',')[0]}
+                                                        </span>
+                                                        <span className="ml-2 text-sm text-gray-900">
+                                                            [{projectName.split(',').slice(1).join(',').trim()}]
+                                                        </span>
+                                                    </>
+                                                ) : (
+                                                    <span className="text-sm text-gray-900">
+                                                        {projectName}
+                                                    </span>
+                                                )
+                                            ) : (
+                                                <span className="text-sm text-gray-500">-</span>
+                                            )}
                                         </div>
                                     </div>
 
                                     <div className="py-1">
                                         <div className="px-2 py-2 bg-green-50 border border-green-200 flex items-center gap-2">
                                             <span className="text-sm font-bold text-gray-700">บริษัท:</span>
-                                            <span className="ml-2 text-sm text-gray-900">บริษัท ผาทองทุ่งสง จำกัด</span>
+                                            <span className="ml-2 text-sm text-gray-900">
+                                                {employeeInfo?.company_name || '-'}
+                                            </span>
                                             <div className="flex-1 min-w-[250px]">
                                                 {/* <Select2
                                                     value={employeeInfo.company_id}

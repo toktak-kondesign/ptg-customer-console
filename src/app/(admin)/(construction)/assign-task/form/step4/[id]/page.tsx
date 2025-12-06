@@ -293,6 +293,8 @@ interface GrandchildItem {
 interface ChildItem {
     id: string;
     itemNo: number | string;
+    // อ้างอิง cate_id จาก API (Level 2) ถ้ามี
+    cateId?: number;
     name: string;
     quantity: number;
     unit: string;
@@ -309,6 +311,8 @@ interface ChildItem {
 interface ParentItem {
     id: string;
     itemNo: number | string;
+    // อ้างอิง mainCate_id จาก API (Level 1) ถ้ามี
+    mainCateId?: number;
     name: string;
     quantity: number;
     unit: string;
@@ -600,8 +604,8 @@ export default function BuildingNConstructionFormPage() {
 
     // ==================== Functions สำหรับจัดการ Parent Items ====================
 
-    // เพิ่ม Parent Item ใหม่
-    const handleAddParentItem = async (parent: any) => {
+    // เพิ่ม Parent Item ใหม่ (Level 2 - หมวดงานภายใต้หมวดหลัก) และยิง API บันทึกลงฐานข้อมูล
+    const handleAddParentItem = async (parent: ParentItem) => {
         const { value: formValues } = await Swal.fire({
             title: 'เพิ่มหมวดงาน',
             html: `
@@ -661,37 +665,90 @@ export default function BuildingNConstructionFormPage() {
         });
 
         if (formValues) {
-            // สร้าง child item ใหม่ภายใต้ parent ที่เลือก
-            const newChildItem: ChildItem = {
-                id: `child-${Date.now()}`,
-                itemNo: `${parent.itemNo}.${formValues.no}`,
-                name: formValues.itemName,
-                quantity: 0,
-                unit: '',
-                pricePerUnit: 0,
-                total: 0,
-                laborPricePerUnit: 0,
-                laborTotal: 0,
-                sumAllTotal: 0,
-                description: `ผู้รับผิดชอบ: ${formValues.workerPtg ? 'PTG' : ''}${formValues.workerPtg && formValues.workerContractor ? ', ' : ''}${formValues.workerContractor ? 'ผู้รับเหมา' : ''}`,
-                children: [],
-            };
+            const serviceReqId = repairRequestData?.serviceReq_id || id;
+            const mainCateId = parent.mainCateId;
 
-            // เพิ่ม child item ให้กับ parent
-            setProjectItems(prevItems =>
-                prevItems.map(item =>
-                    item.id === parent.id
-                        ? { ...item, children: [...item.children, newChildItem] }
-                        : item
-                )
-            );
+            // ถ้าไม่มีข้อมูลอ้างอิงจาก API ให้ fallback เป็นการเพิ่มในหน้า UI อย่างเดียว
+            if (!serviceReqId || !mainCateId) {
+                const newChildItem: ChildItem = {
+                    id: `child-${Date.now()}`,
+                    itemNo: `${parent.itemNo}.${formValues.no}`,
+                    name: formValues.itemName,
+                    quantity: 0,
+                    unit: '',
+                    pricePerUnit: 0,
+                    total: 0,
+                    laborPricePerUnit: 0,
+                    laborTotal: 0,
+                    sumAllTotal: 0,
+                    description: `ผู้รับผิดชอบ: ${formValues.workerPtg ? 'PTG' : ''}${formValues.workerPtg && formValues.workerContractor ? ', ' : ''}${formValues.workerContractor ? 'ผู้รับเหมา' : ''}`,
+                    children: [],
+                };
 
-            Swal.fire({
-                title: 'เพิ่มรายการสำเร็จ!',
-                icon: 'success',
-                timer: 1500,
-                showConfirmButton: false,
-            });
+                setProjectItems(prevItems =>
+                    prevItems.map(item =>
+                        item.id === parent.id
+                            ? { ...item, children: [...item.children, newChildItem] }
+                            : item
+                    )
+                );
+
+                Swal.fire({
+                    title: 'เพิ่มรายการสำเร็จ (เฉพาะในหน้าเว็บ)',
+                    text: 'ไม่พบข้อมูลอ้างอิง serviceReq_id หรือ mainCate_id สำหรับบันทึกลงระบบ',
+                    icon: 'warning',
+                    timer: 2500,
+                    showConfirmButton: false,
+                });
+                return;
+            }
+
+            try {
+                // ยิง API เพิ่มหมวดงานระดับ 2
+                await callApi<any>(
+                    '/v1/read-excel/add-boq-l2',
+                    'POST',
+                    {
+                        serviceReq_id: serviceReqId,
+                        mainCate_id: mainCateId,
+                        // ให้รูปแบบใกล้เคียง API เดิม เช่น 01.04.
+                        mainCate_no: `${parent.itemNo}.${formValues.no}.`,
+                        cate_name: formValues.itemName,
+                        is_responsible_supplier: formValues.workerContractor ? 1 : 0,
+                        is_responsible_ptg: formValues.workerPtg ? 1 : 0,
+                    },
+                );
+
+                // ดึงข้อมูล BOQ ทั้งชุดใหม่จาก API เพื่ออัปเดตตาราง
+                try {
+                    const res = await callApi<any>(
+                        `/v1/read-excel/sum-all?serviceReq_id=${encodeURIComponent(serviceReqId)}`,
+                        'GET',
+                    );
+                    if (res?.data) {
+                        const mappedItems = mapBoqApiToProjectItems(res.data);
+                        if (mappedItems.length > 0) {
+                            setProjectItems(mappedItems);
+                        }
+                    }
+                } catch (refreshErr) {
+                    console.error('Error refreshing BOQ after add-boq-l2:', refreshErr);
+                }
+
+                Swal.fire({
+                    title: 'เพิ่มรายการสำเร็จ!',
+                    icon: 'success',
+                    timer: 1500,
+                    showConfirmButton: false,
+                });
+            } catch (err: any) {
+                console.error('Error calling add-boq-l2:', err);
+                Swal.fire({
+                    title: 'เพิ่มรายการไม่สำเร็จ',
+                    text: err?.message || 'ไม่สามารถบันทึกหมวดงานใหม่ได้',
+                    icon: 'error',
+                });
+            }
         }
     };
 
@@ -874,69 +931,121 @@ export default function BuildingNConstructionFormPage() {
         });
 
         if (formValues) {
-            // คำนวณยอดรวม
+            const serviceReqId = repairRequestData?.serviceReq_id || id;
+            const mainCateId = parent.mainCateId;
+
+            // คำนวณยอดรวม (ใช้ทั้งในกรณี fallback และเพื่อความเข้าใจ)
             const materialTotal = formValues.quantity * formValues.pricePerUnit;
             const laborTotal = formValues.quantity * formValues.laborPricePerUnit;
             const sumAllTotal = materialTotal + laborTotal;
 
-            // สร้าง GrandchildItem (Level 3)
-            const newGrandchildItem: GrandchildItem = {
-                id: `grandchild-${Date.now()}`,
-                name: formValues.name,
-                partNo: formValues.partNo,
-                quantity: formValues.quantity,
-                unit: formValues.unit || '',
-                pricePerUnit: formValues.pricePerUnit,
-                total: materialTotal,
-                laborPricePerUnit: formValues.laborPricePerUnit,
-                laborTotal: laborTotal,
-                sumAllTotal: sumAllTotal,
-                description: '',
-            };
+            // ถ้าไม่มีข้อมูลอ้างอิงจาก API ให้เพิ่มเฉพาะใน UI (fallback)
+            if (!serviceReqId || !mainCateId) {
+                const newGrandchildItem: GrandchildItem = {
+                    id: `grandchild-${Date.now()}`,
+                    name: formValues.name,
+                    partNo: formValues.partNo,
+                    quantity: formValues.quantity,
+                    unit: formValues.unit || '',
+                    pricePerUnit: formValues.pricePerUnit,
+                    total: materialTotal,
+                    laborPricePerUnit: formValues.laborPricePerUnit,
+                    laborTotal: laborTotal,
+                    sumAllTotal: sumAllTotal,
+                    description: '',
+                };
 
-            // เพิ่ม GrandchildItem ลงใน child.children
-            setProjectItems(prevItems =>
-                prevItems.map(parentItem => {
-                    if (parentItem.id === parent.id) {
-                        const updatedChildren = parentItem.children.map(childItem => {
-                            if (childItem.id === child.id) {
-                                const updatedGrandchildren = [...childItem.children, newGrandchildItem];
-                                // คำนวณยอดรวมของ child จาก grandchildren
-                                const childTotal = updatedGrandchildren.reduce((sum, gc) => sum + gc.total, 0);
-                                const childLaborTotal = updatedGrandchildren.reduce((sum, gc) => sum + gc.laborTotal, 0);
-                                const childSumAllTotal = updatedGrandchildren.reduce((sum, gc) => sum + gc.sumAllTotal, 0);
-                                return {
-                                    ...childItem,
-                                    children: updatedGrandchildren,
-                                    total: childTotal,
-                                    laborTotal: childLaborTotal,
-                                    sumAllTotal: childSumAllTotal,
-                                };
-                            }
-                            return childItem;
-                        });
-                        // คำนวณยอดรวมของ parent จาก children
-                        const parentTotal = updatedChildren.reduce((sum, c) => sum + c.total, 0);
-                        const parentLaborTotal = updatedChildren.reduce((sum, c) => sum + c.laborTotal, 0);
-                        const parentSumAllTotal = updatedChildren.reduce((sum, c) => sum + c.sumAllTotal, 0);
-                        return {
-                            ...parentItem,
-                            children: updatedChildren,
-                            total: parentTotal,
-                            laborTotal: parentLaborTotal,
-                            sumAllTotal: parentSumAllTotal,
-                        };
+                setProjectItems(prevItems =>
+                    prevItems.map(parentItem => {
+                        if (parentItem.id === parent.id) {
+                            const updatedChildren = parentItem.children.map(childItem => {
+                                if (childItem.id === child.id) {
+                                    const updatedGrandchildren = [...childItem.children, newGrandchildItem];
+                                    const childTotal = updatedGrandchildren.reduce((sum, gc) => sum + gc.total, 0);
+                                    const childLaborTotal = updatedGrandchildren.reduce((sum, gc) => sum + gc.laborTotal, 0);
+                                    const childSumAllTotal = updatedGrandchildren.reduce((sum, gc) => sum + gc.sumAllTotal, 0);
+                                    return {
+                                        ...childItem,
+                                        children: updatedGrandchildren,
+                                        total: childTotal,
+                                        laborTotal: childLaborTotal,
+                                        sumAllTotal: childSumAllTotal,
+                                    };
+                                }
+                                return childItem;
+                            });
+                            const parentTotal = updatedChildren.reduce((sum, c) => sum + c.total, 0);
+                            const parentLaborTotal = updatedChildren.reduce((sum, c) => sum + c.laborTotal, 0);
+                            const parentSumAllTotal = updatedChildren.reduce((sum, c) => sum + c.sumAllTotal, 0);
+                            return {
+                                ...parentItem,
+                                children: updatedChildren,
+                                total: parentTotal,
+                                laborTotal: parentLaborTotal,
+                                sumAllTotal: parentSumAllTotal,
+                            };
+                        }
+                        return parentItem;
+                    })
+                );
+
+                Swal.fire({
+                    title: 'เพิ่มรายการสำเร็จ (เฉพาะในหน้าเว็บ)',
+                    text: 'ไม่พบข้อมูลอ้างอิง serviceReq_id หรือ mainCate_id สำหรับบันทึกลงระบบ',
+                    icon: 'warning',
+                    timer: 2500,
+                    showConfirmButton: false,
+                });
+                return;
+            }
+
+            try {
+                // เรียก API เพิ่ม BOQ Level 3
+                await callApi<any>(
+                    '/v1/read-excel/add-boq-l3',
+                    'POST',
+                    {
+                        serviceReq_id: serviceReqId,
+                        mainCate_id: mainCateId,
+                        list_name: formValues.name,
+                        ref_productCode: formValues.partNo,
+                        quantity: formValues.quantity,
+                        units: formValues.unit || '',
+                        material_price_per_unit: formValues.pricePerUnit,
+                        labor_price_per_unit: formValues.laborPricePerUnit,
+                    },
+                );
+
+                // ดึงข้อมูล BOQ ทั้งชุดใหม่จาก API เพื่ออัปเดตตาราง
+                try {
+                    const res = await callApi<any>(
+                        `/v1/read-excel/sum-all?serviceReq_id=${encodeURIComponent(serviceReqId)}`,
+                        'GET',
+                    );
+                    if (res?.data) {
+                        const mappedItems = mapBoqApiToProjectItems(res.data);
+                        if (mappedItems.length > 0) {
+                            setProjectItems(mappedItems);
+                        }
                     }
-                    return parentItem;
-                })
-            );
+                } catch (refreshErr) {
+                    console.error('Error refreshing BOQ after add-boq-l3:', refreshErr);
+                }
 
-            Swal.fire({
-                title: 'เพิ่มรายการสำเร็จ!',
-                icon: 'success',
-                timer: 1500,
-                showConfirmButton: false,
-            });
+                Swal.fire({
+                    title: 'เพิ่มรายการสำเร็จ!',
+                    icon: 'success',
+                    timer: 1500,
+                    showConfirmButton: false,
+                });
+            } catch (err: any) {
+                console.error('Error calling add-boq-l3:', err);
+                Swal.fire({
+                    title: 'เพิ่มรายการไม่สำเร็จ',
+                    text: err?.message || 'ไม่สามารถบันทึกข้อมูลรายการย่อยได้',
+                    icon: 'error',
+                });
+            }
         }
     };
 
@@ -1107,6 +1216,105 @@ export default function BuildingNConstructionFormPage() {
         additionalDetails: '',
         // type: 'boq',
     });
+
+    // ใช้ควบคุมว่าดึงข้อมูลจากไฟล์ BOQ แล้วหรือยัง (ไม่ให้กดซ้ำจนกว่าอัปโหลดไฟล์ใหม่)
+    const [hasBoqImported, setHasBoqImported] = useState(false);
+
+    // แปลงข้อมูลจาก API /v1/read-excel/sum-all ให้เป็นโครงสร้างที่ใช้แสดงในตารางค่าใช้จ่าย (projectItems)
+    const mapBoqApiToProjectItems = (apiData: any[]): ParentItem[] => {
+        if (!Array.isArray(apiData)) return [];
+
+        return apiData.map((main: any) => {
+            const childItems: ChildItem[] = (main?.children ?? []).map((cate: any) => {
+                const grandChildren: GrandchildItem[] = (cate?.children ?? []).map((item: any) => {
+                    const quantity = Number(item?.quantity ?? 0) || 0;
+                    const materialPricePerUnit = Number(item?.material_price_per_unit ?? 0) || 0;
+                    const materialTotal =
+                        Number(item?.material_price_total ?? 0) ||
+                        quantity * materialPricePerUnit;
+                    const laborPricePerUnit = Number(item?.labor_price_per_unit ?? 0) || 0;
+                    const laborTotal =
+                        Number(item?.labor_price_total ?? 0) ||
+                        quantity * laborPricePerUnit;
+                    const sumAllTotal =
+                        Number(item?.total_all ?? 0) || materialTotal + laborTotal;
+
+                    return {
+                        id: `grandchild-${item?.list_id ?? `${main?.mainCate_id}-${cate?.cate_id}-${item?.list_name}`}`,
+                        name: String(item?.list_name ?? ''),
+                        partNo: String(item?.ref_productCode ?? ''),
+                        quantity,
+                        unit: String(item?.units ?? ''),
+                        pricePerUnit: materialPricePerUnit,
+                        total: materialTotal,
+                        laborPricePerUnit,
+                        laborTotal,
+                        sumAllTotal,
+                        description: '',
+                    };
+                });
+
+                const total = grandChildren.reduce((sum, gc) => sum + gc.total, 0);
+                const laborTotal = grandChildren.reduce((sum, gc) => sum + gc.laborTotal, 0);
+                const sumAllTotal = grandChildren.reduce(
+                    (sum, gc) => sum + gc.sumAllTotal,
+                    0,
+                );
+
+                // คำอธิบายผู้รับผิดชอบ
+                let description = '';
+                const isPtg = Boolean(cate?.is_responsible_ptg);
+                const isSupplier = Boolean(cate?.is_responsible_supplier);
+                if (isPtg && isSupplier) {
+                    description = 'ผู้รับผิดชอบ: PTG, ผู้รับเหมา';
+                } else if (isPtg) {
+                    description = 'ใช้พนักงาน PTG';
+                } else if (isSupplier) {
+                    description = 'บริษัทผู้รับเหมา';
+                }
+
+                return {
+                    id: `child-${cate?.cate_id ?? `${main?.mainCate_id}-${cate?.cate_name}`}`,
+                    itemNo: String(cate?.mainCate_no ?? ''),
+                    cateId: typeof cate?.cate_id === 'number' ? cate.cate_id : undefined,
+                    name: String(cate?.cate_name ?? ''),
+                    quantity: 0,
+                    unit: '',
+                    pricePerUnit: 0,
+                    total,
+                    laborPricePerUnit: 0,
+                    laborTotal,
+                    sumAllTotal,
+                    description,
+                    children: grandChildren,
+                };
+            });
+
+            const parentTotal = childItems.reduce((sum, c) => sum + c.total, 0);
+            const parentLaborTotal = childItems.reduce((sum, c) => sum + c.laborTotal, 0);
+            const parentSumAllTotal = childItems.reduce(
+                (sum, c) => sum + c.sumAllTotal,
+                0,
+            );
+
+            return {
+                id: `parent-${main?.mainCate_id ?? main?.mainCate_name ?? 'unknown'}`,
+                itemNo: String((main?.mainCate_no ?? '').replace(/\.$/, '')),
+                mainCateId: typeof main?.mainCate_id === 'number' ? main.mainCate_id : undefined,
+                name: String(main?.mainCate_name ?? ''),
+                quantity: 0,
+                unit: '',
+                pricePerUnit: 0,
+                total: parentTotal,
+                laborPricePerUnit: 0,
+                laborTotal: parentLaborTotal,
+                sumAllTotal: parentSumAllTotal,
+                description: '',
+                children: childItems,
+            };
+        });
+    };
+
     const attachedFiles = [
         { name: 'แบบแปลนก่อสร้าง_1.pdf', path: "" },
         { name: 'แบบแปลนก่อสร้าง_2.pdf', path: "" },
@@ -1128,6 +1336,28 @@ export default function BuildingNConstructionFormPage() {
     const handleFetchBoqData = async () => {
         if (!constructionDocs.boq.file) return;
 
+        // ถ้ามีไฟล์ BOQ เดิมอยู่แล้ว ให้ยืนยันก่อนว่าต้องการใช้ไฟล์ใหม่ทับของเดิมหรือไม่
+        if (constructionDocs.boq.existingFile) {
+            const result = await Swal.fire({
+                title: 'ยืนยันการดึงข้อมูลใหม่',
+                html: `
+                    <div style="text-align:center;">
+                        <p>คุณต้องการจะดึงข้อมูลรายการจากไฟล์ใหม่ใช่ไหม</p>
+                        <p class="mt-2 text-red-500">โปรดทราบว่ารายการที่มีอยู่แล้วจะแทนที่ด้วยข้อมูลใหม่</p>
+                    </div>
+                `,
+                icon: 'warning',
+                showCancelButton: true,
+                confirmButtonText: 'ยืนยัน',
+                cancelButtonText: 'ยกเลิก',
+                focusCancel: true,
+            });
+
+            if (!result.isConfirmed) {
+                return;
+            }
+        }
+
         setIsBoqLoading(true);
         try {
             const formData = new FormData();
@@ -1135,8 +1365,32 @@ export default function BuildingNConstructionFormPage() {
             formData.append('is_save_data', '1');
             formData.append('serviceReq_id', id);
 
-            const response = await callApi('/v1/read-excel/sum-all', 'POST', formData);
-            console.log('BOQ Data:', response);
+            // 1) ส่งไฟล์ขึ้นไปประมวลผล sum-all
+            const response = await callApi<any>('/v1/read-excel/sum-all', 'POST', formData);
+            console.log('BOQ Data (upload):', response);
+
+            // 2) ถ้าไม่มี error ให้ยิง API ดึงผลรวมตาม serviceReq_id ต่อ แล้วนำมาแทนที่ projectItems
+            try {
+                const sumAllView = await callApi<any>(
+                    `/v1/read-excel/sum-all?serviceReq_id=${encodeURIComponent(id)}`,
+                    'GET',
+                );
+                console.log('BOQ Data (view by serviceReq_id):', sumAllView);
+
+                if (Array.isArray(sumAllView?.data) && sumAllView.data.length > 0) {
+                    const mappedItems = mapBoqApiToProjectItems(sumAllView.data);
+                    setProjectItems(mappedItems);
+                } else {
+                    // ไม่พบข้อมูลจาก API แสดงหัวตาราง + ข้อความ "ไม่พบรายการค่าใช้จ่าย"
+                    setProjectItems([]);
+                }
+            } catch (innerError) {
+                // แยก log ไว้ต่างหาก แต่อย่าให้ล้ม flow หลักของผู้ใช้
+                console.error('Error fetching BOQ sum-all by serviceReq_id:', innerError);
+            }
+
+            // ดึงข้อมูลสำเร็จแล้ว ไม่ต้องให้กดซ้ำจนกว่าจะอัปโหลดไฟล์ใหม่
+            setHasBoqImported(true);
             Swal.fire('สำเร็จ', 'ดึงข้อมูลเรียบร้อยแล้ว', 'success');
         } catch (error: any) {
             console.error('Error fetching BOQ data:', error);
@@ -1189,6 +1443,33 @@ export default function BuildingNConstructionFormPage() {
         if (isEditMode) {
             fetchRepairRequestData(id);
         }
+    }, [isEditMode, id]);
+
+    // เรียก API sum-all ตาม serviceReq_id เมื่อเข้าหน้านี้ (ในโหมดแก้ไข)
+    useEffect(() => {
+        if (!isEditMode || !id || id === 'new' || id === 'view') return;
+
+        const fetchBoqSumAllOnInit = async () => {
+            try {
+                const res = await callApi<any>(
+                    `/v1/read-excel/sum-all?serviceReq_id=${encodeURIComponent(id)}`,
+                    'GET',
+                );
+                console.log('BOQ Data (initial load by serviceReq_id):', res);
+
+                if (Array.isArray(res?.data) && res.data.length > 0) {
+                    const mappedItems = mapBoqApiToProjectItems(res.data);
+                    setProjectItems(mappedItems);
+                } else {
+                    // ไม่พบข้อมูลจาก API แสดงเฉพาะหัวตาราง + ข้อความ "ไม่พบรายการค่าใช้จ่าย"
+                    setProjectItems([]);
+                }
+            } catch (err) {
+                console.error('Error fetching BOQ sum-all on initial load:', err);
+            }
+        };
+
+        fetchBoqSumAllOnInit();
     }, [isEditMode, id]);
 
     const loadRepairTypeOptions = (
@@ -1798,6 +2079,11 @@ export default function BuildingNConstructionFormPage() {
                 file: file
             }
         }));
+
+        // ถ้าเป็นไฟล์ BOQ และมีการเลือกไฟล์ใหม่ ให้รีเซ็ตสถานะการดึงข้อมูล
+        if (docType === 'boq') {
+            setHasBoqImported(false);
+        }
     };
 
     // Handle file upload for "other" documents (multiple files)
@@ -2211,7 +2497,7 @@ export default function BuildingNConstructionFormPage() {
                                     </div>
                                     <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
                                         <div>
-                                            <label className="text-sm font-medium text-gray-700">เริ่มวันที่</label>
+                                            <label className="text-sm font-medium text-gray-700">เริ่มวันที่ <span className="text-red-500">*</span></label>
                                             <div className="relative mt-1">
                                                 <input
                                                     type="text"
@@ -2240,7 +2526,7 @@ export default function BuildingNConstructionFormPage() {
                                             </div>
                                         </div>
                                         <div>
-                                            <label className="text-sm font-medium text-gray-700">สิ้นสุดวันที่</label>
+                                            <label className="text-sm font-medium text-gray-700">สิ้นสุดวันที่ <span className="text-red-500">*</span></label>
                                             <div className="relative mt-1">
                                                 <input
                                                     type="text"
@@ -2496,26 +2782,25 @@ export default function BuildingNConstructionFormPage() {
                                     {constructionDocs.boq.checked && (
                                         <div className="flex-1">
                                             {!isViewMode && (
-                                                <input
-                                                    type="file"
-                                                    accept=".pdf,.doc,.docx,.xls,.xlsx"
-                                                    onChange={(e) => handleSingleFileUpload('boq', e.target.files?.[0] || null)}
-                                                    disabled={isBoqLoading}
-                                                    className="text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded file:border-0 file:text-sm file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100 disabled:opacity-50 disabled:cursor-not-allowed"
-                                                />
-                                            )}
-
-                                            {!isViewMode && constructionDocs.boq.file && (
-                                                <div className="inline-flex items-center gap-2 ml-2">
-                                                    <button
-                                                        type="button"
-                                                        className={`bg-blue-500 text-white px-3 py-1 rounded text-sm hover:bg-blue-600 ${isBoqLoading ? 'opacity-50 cursor-not-allowed' : ''}`}
-                                                        onClick={handleFetchBoqData}
+                                                <>
+                                                    <input
+                                                        type="file"
+                                                        accept=".pdf,.doc,.docx,.xls,.xlsx"
+                                                        onChange={(e) => handleSingleFileUpload('boq', e.target.files?.[0] || null)}
                                                         disabled={isBoqLoading}
-                                                    >
-                                                        {isBoqLoading ? 'กำลังดึงข้อมูล...' : 'ดึงข้อมูล'}
-                                                    </button>
-                                                </div>
+                                                        className="text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded file:border-0 file:text-sm file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100 disabled:opacity-50 disabled:cursor-not-allowed"
+                                                    />
+                                                    <div className="inline-flex items-center gap-2 ml-2">
+                                                        <button
+                                                            type="button"
+                                                            className={`bg-blue-500 text-white px-3 py-1 rounded text-sm hover:bg-blue-600 ${isBoqLoading || !constructionDocs.boq.file || hasBoqImported ? 'opacity-50 cursor-not-allowed' : ''}`}
+                                                            onClick={handleFetchBoqData}
+                                                            disabled={isBoqLoading || !constructionDocs.boq.file || hasBoqImported}
+                                                        >
+                                                            {isBoqLoading ? 'กำลังดึงข้อมูล...' : 'ดึงข้อมูล'}
+                                                        </button>
+                                                    </div>
+                                                </>
                                             )}
                                             {constructionDocs.boq.file ? (
                                                 <p className="mt-1 text-sm text-gray-600">
@@ -2857,6 +3142,17 @@ export default function BuildingNConstructionFormPage() {
                                     </thead>
                                     <tbody>
                                         {/* Dynamic rendering of parent items and children */}
+                                        {projectItems.length === 0 ? (
+                                            <tr>
+                                                <td
+                                                    colSpan={isViewMode ? 10 : 11}
+                                                    className="border border-gray-300 px-4 py-6 text-center text-gray-500"
+                                                >
+                                                    ไม่พบรายการค่าใช้จ่าย
+                                                </td>
+                                            </tr>
+                                        ) : (
+                                        <>
                                         {projectItems.map((parent) => (
                                             <React.Fragment key={parent.id}>
                                                 {/* Parent Row */}
@@ -3085,6 +3381,8 @@ export default function BuildingNConstructionFormPage() {
                                             <td className="border border-gray-300 px-2 py-2 text-right font-semibold !bg-gray-100"></td>
                                             <td className="border border-gray-300 px-2 py-2 text-right font-semibold !bg-gray-100"></td>
                                         </tr>
+                                        </>
+                                        )}
                                     </tbody>
                                 </table>
                             </div>
@@ -3345,7 +3643,12 @@ export default function BuildingNConstructionFormPage() {
                                 />
                                 <button
                                     type="submit"
-                                    className="primary-root ml-4 flex items-center rounded-lg px-6 py-2 text-sm font-medium text-white transition hover:bg-blue-700 focus:ring-4 focus:ring-blue-300 focus:outline-none"
+                                    disabled={acceptTerms && (!startDate || !endDate)}
+                                    className={`primary-root ml-4 flex items-center rounded-lg px-6 py-2 text-sm font-medium text-white transition focus:ring-4 focus:ring-blue-300 focus:outline-none ${
+                                        acceptTerms && (!startDate || !endDate)
+                                            ? 'opacity-50 cursor-not-allowed bg-gray-400 hover:bg-gray-400'
+                                            : 'hover:bg-blue-700'
+                                    }`}
                                 >
                                     {/* {isEditMode ? 'บันทึก' : 'บันทึก'} */}
                                     บันทึก

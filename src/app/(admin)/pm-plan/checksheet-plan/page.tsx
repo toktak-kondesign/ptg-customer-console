@@ -4302,7 +4302,7 @@ export default function PMPCheckSheetPage() {
                                             <th scope="col" className="px-4 py-3">ชื่อเช็คชีท</th>
                                             <th scope="col" className="px-4 py-3">ความถี่</th>
                                             <th scope="col" className="px-4 py-3">แจ้งเตือน</th>
-                                            <th scope="col" className="px-4 py-3">เริ่มต้นตั้งแต่วันที่</th>
+                                            {/* <th scope="col" className="px-4 py-3">เริ่มต้นตั้งแต่วันที่</th> */}
                                             <th scope="col" className="px-4 py-3">ผู้รับผิดชอบ</th>
                                             <th scope="col" className="px-4 py-3">คะแนน</th>
                                             <th scope="col" className="px-4 py-3 text-center">ลบ</th>
@@ -4385,7 +4385,7 @@ export default function PMPCheckSheetPage() {
                                                             </select>
                                                         </div>
                                                     </td>
-                                                    <td>
+                                                    {/* <td>
                                                         <div>
                                                             <div className="relative">
                                                                 <input
@@ -4412,7 +4412,7 @@ export default function PMPCheckSheetPage() {
                                                                 </div>
                                                             </div>
                                                         </div>
-                                                    </td>
+                                                    </td> */}
                                                     <td className="px-4 py-3 align-top">
                                                         <SelectAntd
                                                             value={config.assignee || undefined}
