@@ -2080,22 +2080,22 @@ export default function BuildingNConstructionFormPage() {
             }
 
             // Case 2: อนุมัติ (checked === 1)
-            if (checked === 1) {
-                if (!approveRemark.trim()) {
-                    Swal.fire({
-                        title: 'เกิดข้อผิดพลาด!',
-                        text: 'กรุณาระบุเหตุผลในการอนุมัติ',
-                        icon: 'error',
-                        confirmButtonText: 'ตกลง',
-                    });
-                    return;
-                }
+            if (checked == 1) {
+                // if (!approveRemark.trim()) {
+                //     Swal.fire({
+                //         title: 'เกิดข้อผิดพลาด!',
+                //         text: 'กรุณาระบุเหตุผลในการอนุมัติ',
+                //         icon: 'error',
+                //         confirmButtonText: 'ตกลง',
+                //     });
+                //     return;
+                // }
 
                 await callApi('/v1/brc/boq-md-approve', 'POST', {
                     serviceReq_id: serviceReqId,
                     status: 9,
                     ticket_no: ticketNo,
-                    approve_remark: approveRemark.trim(),
+                    approve_remark: approveRemark.trim() || null,
                 });
 
                 Swal.fire({

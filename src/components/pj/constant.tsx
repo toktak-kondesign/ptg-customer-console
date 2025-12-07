@@ -72,6 +72,13 @@ export const SERVICE_STATUS_PJ: ServiceStatusPJ[] = [
         serviceStatus_name: 'ยกเลิก',
         serviceStatus_status: 0
     },
+    // all ทั้งหมด
+    {
+        running_no: 12,
+        serviceStatus_id: '00000000-0000-0000-0000-000000000000',
+        serviceStatus_name: 'ทั้งหมด',
+        serviceStatus_status: 0
+    },
 ];
 
 // Helper functions for easier access

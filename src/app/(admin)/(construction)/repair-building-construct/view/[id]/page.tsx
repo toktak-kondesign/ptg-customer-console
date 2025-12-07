@@ -5,6 +5,7 @@ import { useRouter, useParams } from "next/navigation";
 import PageBreadCrumb from "@/components/common/PageBreadCrumb";
 import Swal from "sweetalert2";
 import { formatDateThai } from "@/utils/dateUtils";
+import { formatThaiDateWithAbbreviation } from "@/utils/dateTimeFormatUtils";
 import { Tooltip } from "@/components/ui/tooltip/Tooltip";
 import DynamicStepper, {
   StepData,
@@ -299,9 +300,7 @@ export default function BuildingNConstructionFormPage() {
 
   // mock เริ่มต้น (จะถูกแทนด้วย API)
   const [attachedFiles, setAttachedFiles] = useState<ExistingFile[]>([]);
-
-  // stepper mock (จะ mark active ตาม approve step ให้บางส่วน)
-  const serviceRequestSteps: StepData[] = [
+  const [serviceRequestSteps, setServiceRequestSteps] = useState<StepData[]>([
     {
       stepNumber: 1,
       title: "แจ้งซ่อม",
@@ -315,7 +314,9 @@ export default function BuildingNConstructionFormPage() {
     { stepNumber: 4, title: "วิศวกรที่ได้รับมอบหมาย", isActive: false },
     { stepNumber: 5, title: "ผู้จัดการฝ่ายอนุมัติ BOQ", isActive: false },
     { stepNumber: 6, title: "MD อนุมัติ BOQ", isActive: false },
-  ];
+  ]);
+  // stepper mock (จะ mark active ตาม approve step ให้บางส่วน)
+
 
   // แสดงเลขที่เอกสาร/สถานะบนหัวข้อ (คง UI เดิมไว้ แค่เปลี่ยนค่าข้างใน)
   const [ticketNoText, setTicketNoText] = useState<string>("");
@@ -333,6 +334,7 @@ export default function BuildingNConstructionFormPage() {
     assessment_star: null, // Or 0, depending on your data type
     assessment_remark: "",
   });
+  const [repairRequestData, setRepairRequestData] = useState<any>(null);
 
   /** ====== เหมือนหน้า view ด้านล่าง: โหลด user ปัจจุบัน ====== */
   const { user } = useAuth();
@@ -377,6 +379,69 @@ export default function BuildingNConstructionFormPage() {
       }
     })();
   }, [user]);
+
+  // สร้างฟังก์ชัน getServiceRequestSteps เหมือนกับ BOQ-MD-approve
+  const getServiceRequestSteps = (): StepData[] => {
+    const stepDone = repairRequestData?.step_done || 0;
+
+    return [
+      {
+        stepNumber: 1,
+        title: "แจ้งซ่อม",
+        name: repairRequestData?.create_by_name || undefined,
+        position: repairRequestData?.part_name ? `(${repairRequestData.part_name})` : undefined,
+        dateTime: formatThaiDateWithAbbreviation(repairRequestData?.create_date),
+        isActive: stepDone >= 1,
+      },
+      {
+        stepNumber: 2,
+        title: "ผู้จัดการฝ่าย",
+        name: repairRequestData?.approve_by_name_step2 || undefined,
+        position: repairRequestData?.part_name_step2 ? `(${repairRequestData.part_name_step2})` : undefined,
+        dateTime: formatThaiDateWithAbbreviation(repairRequestData?.approve_date_step2),
+        isActive: stepDone >= 2,
+      },
+      {
+        stepNumber: 3,
+        title: "ผู้จัดการฝ่ายอำนวยการ",
+        name: repairRequestData?.approve_by_name_step3 || undefined,
+        position: repairRequestData?.part_name_step3 ? `(${repairRequestData.part_name_step3})` : undefined,
+        dateTime: formatThaiDateWithAbbreviation(repairRequestData?.approve_date_step3),
+        isActive: stepDone >= 3,
+      },
+      {
+        stepNumber: 4,
+        title: "วิศวกรที่ได้รับมอบหมาย",
+        name: repairRequestData?.engineer_name || undefined,
+        position: repairRequestData?.part_name_engineer ? `(${repairRequestData.part_name_engineer})` : undefined,
+        dateTime: formatThaiDateWithAbbreviation(repairRequestData?.get_job_date),
+        isActive: stepDone >= 4,
+      },
+      {
+        stepNumber: 5,
+        title: "ผู้จัดการฝ่ายอนุมัติ BOQ",
+        name: repairRequestData?.approve_by_name_step5 || undefined,
+        position: repairRequestData?.part_name_step5 ? `(${repairRequestData.part_name_step5})` : undefined,
+        dateTime: formatThaiDateWithAbbreviation(repairRequestData?.approve_date_step5),
+        isActive: stepDone >= 5,
+      },
+      {
+        stepNumber: 6,
+        title: "MD อนุมัติ BOQ",
+        name: repairRequestData?.approve_by_name_step6 || undefined,
+        position: repairRequestData?.part_name_step6 ? `(${repairRequestData.part_name_step6})` : undefined,
+        dateTime: formatThaiDateWithAbbreviation(repairRequestData?.approve_date_step6),
+        isActive: stepDone >= 6,
+      },
+    ];
+  };
+
+  // อัปเดต serviceRequestSteps เมื่อ repairRequestData เปลี่ยน
+  useEffect(() => {
+    if (repairRequestData) {
+      setServiceRequestSteps(getServiceRequestSteps());
+    }
+  }, [repairRequestData]);
 
   /** ====== วันที่ default เป็นวันนี้ (ถ้า API มี serviceReq_date จะ override) ====== */
   useEffect(() => {
@@ -608,6 +673,9 @@ export default function BuildingNConstructionFormPage() {
         });
         // รวมไฟล์เดิม (ExistingFile) + ไฟล์ใหม่ (File) ที่อาจมีค้างอยู่
         setAttachedFiles((prev) => [...existingFiles, ...prev]);
+
+        // เก็บข้อมูลทั้งหมดไว้ใน repairRequestData เพื่อใช้ใน getServiceRequestSteps
+        setRepairRequestData(res);
       } catch (error) {
         console.error("Error loading edit data:", error);
       }

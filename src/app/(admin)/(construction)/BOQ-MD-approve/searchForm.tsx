@@ -110,11 +110,16 @@ export default function SearchForm({ onSearch }: SearchFormProps) {
     if (selectedOptionProject?.value) {
       searchParams.project_id = selectedOptionProject.value;
     }
-
-    if (selectedOptionStatus?.value) {
+    console.log('selectedOptionStatus', selectedOptionStatus);
+    // console.log('selectedOptionStatus', selectedOptionStatus);
+    // console.log('selectedOptionStatus.value', selectedOptionStatus?.value);
+    // ส่ง status เฉพาะเมื่อเลือกสถานะที่ไม่ใช่ '12' หรือ "ทั้งหมด" (null)
+    if (selectedOptionStatus?.value && selectedOptionStatus.value !== '12') {
       searchParams.status = parseInt(selectedOptionStatus.value);
+    }else {
+      delete searchParams.status;
     }
-
+    console.log('selectedOptionStatus 1 : ', searchParams);
     let isoStartDate: string | null = null;
     let isoEndDate: string | null = null;
 
@@ -156,6 +161,7 @@ export default function SearchForm({ onSearch }: SearchFormProps) {
     }
 
     if (onSearch) {
+      console.log('searchParams', searchParams);
       onSearch(searchParams);
     }
   };
@@ -183,14 +189,14 @@ export default function SearchForm({ onSearch }: SearchFormProps) {
 
     // Force form re-render by changing key
     setFormKey(prev => prev + 1);
-
+console.log('reset status=8', statusFilter);
     if (onSearch) {
       // Reset to default search parameters - send clean reset signal
       const resetParams = {
         includes_list: 1,
         perPage: 10,
         page: 1,
-        status: 8,
+        status: 8, // เมื่อ reset ให้กลับไปเป็น status=8
         // Explicitly set these to undefined to ensure they're not included
         ticket_no: undefined,
         project_id: undefined,
@@ -224,7 +230,7 @@ export default function SearchForm({ onSearch }: SearchFormProps) {
     callback: (options: ReactSelectOption[]) => void
   ) => {
     const baseOptions: ReactSelectOption[] = [
-      ...getServiceStatusesByRunningNos([8, 9, 10]).map((status) => ({
+      ...getServiceStatusesByRunningNos([8, 9, 10,12]).map((status) => ({
         value: status.running_no.toString(),
         label: status.serviceStatus_name,
       })),
@@ -326,6 +332,8 @@ export default function SearchForm({ onSearch }: SearchFormProps) {
               defaultOptions
               loadOptions={loadStatusOptions}
               onChange={(option) => {
+                // console.log('option', option);
+                // console.log('option.value', option?.value);
                 setSelectedOptionStatus(option);
                 setStatusFilter(option?.value ?? null);
               }}

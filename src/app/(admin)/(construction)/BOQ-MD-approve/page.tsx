@@ -115,10 +115,12 @@ export default function BOQMDApprovePage() {
   // Function to handle search with new parameters
   const handleSearch = (newParams: Partial<SearchParams>) => {
     // Check if this is a reset (has default reset params and no search filters)
+    
     const isReset = newParams.includes_list === 1 &&
       newParams.perPage === 10 &&
       newParams.page === 1 &&
-      newParams.status === 8 &&
+      // newParams.status === 8 &&
+      (newParams.status === undefined || newParams.status === null) &&
       (newParams.ticket_no === undefined || newParams.ticket_no === '') &&
       (newParams.project_id === undefined || newParams.project_id === '') &&
       (newParams.start_date === undefined || newParams.start_date === '') &&
@@ -130,13 +132,17 @@ export default function BOQMDApprovePage() {
         includes_list: 1,
         perPage: 10,
         page: 1,
-        status: 8
+        // status: newParams.status === undefined && newParams.status
       };
     } else {
       // For normal search, merge with existing params
       updatedParams = { ...searchParams, ...newParams, page: 1 };
     }
-
+    
+    if (newParams.status == undefined && newParams.status != 12) {
+      updatedParams.status = newParams.status;
+    }
+    
     setSearchParams(updatedParams);
     fetchBOQData(updatedParams);
   };
@@ -339,12 +345,24 @@ export default function BOQMDApprovePage() {
                 verticalAlign: 'top',
               },
               {
-                id: 'price',
+                id: 'estimated_cost',
                 label: 'ราคาประมาณการ',
                 align: 'right',
                 nowrap: true,
                 sortable: true,
                 verticalAlign: 'top',
+                renderCell: (value, row: RowData) => 
+                {
+                  const estimated_cost = typeof row.estimated_cost === 'number' 
+                    ? row.estimated_cost 
+                    : typeof row.estimated_cost === 'string' 
+                      ? parseFloat(row.estimated_cost) || 0 
+                      : 0;
+                  return <div dangerouslySetInnerHTML={{ __html: String(estimated_cost?.toLocaleString('th-TH', { 
+                    minimumFractionDigits: 2, 
+                    maximumFractionDigits: 2 
+                  }))}} />
+                }
               },
               {
                 id: 'status',

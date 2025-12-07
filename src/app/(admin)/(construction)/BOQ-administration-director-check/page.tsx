@@ -363,7 +363,7 @@ export default function BOQAdministrationDirectorCheckPage() {
                 verticalAlign: 'top',
               },
               {
-                id: 'price',
+                id: 'estimated_cost',
                 label: 'ราคาประมาณการ',
                 align: 'center',
                 nowrap: true,
@@ -371,12 +371,13 @@ export default function BOQAdministrationDirectorCheckPage() {
                 verticalAlign: 'top',
               },
               {
-                id: 'price_real',
+                id: 'actual_cost',
                 label: 'ค่าใช้จ่ายจริง',
                 align: 'center',
                 nowrap: true,
                 sortable: true,
                 verticalAlign: 'top',
+                
               },
               {
                 id: 'difference',
@@ -384,7 +385,30 @@ export default function BOQAdministrationDirectorCheckPage() {
                 align: 'left',
                 nowrap: true,
                 sortable: true,
-                renderCell: (value) => <div dangerouslySetInnerHTML={{ __html: String(value) }} />,
+                // renderCell: (value) => <div dangerouslySetInnerHTML={{ __html: String(value) }} />
+                renderCell: (value, row: RowData) => 
+                {
+                  // Convert to numbers, handling string, number, or other types
+                  const estimated_cost = typeof row.estimated_cost === 'number' 
+                    ? row.estimated_cost 
+                    : typeof row.estimated_cost === 'string' 
+                      ? parseFloat(row.estimated_cost) || 0 
+                      : 0;
+                  
+                  const actual_cost = typeof row.actual_cost === 'number' 
+                    ? row.actual_cost 
+                    : typeof row.actual_cost === 'string' 
+                      ? parseFloat(row.actual_cost) || 0 
+                      : 0;
+                  
+                  // (estimated_cost - actual_cost) คิดเป็นกี่ %
+                  // Avoid division by zero
+                  const difference = estimated_cost !== 0 
+                    ? ((estimated_cost - actual_cost) / estimated_cost) * 100 
+                    : 0;
+                  
+                  return <div dangerouslySetInnerHTML={{ __html: String(difference.toFixed(2)) + " %" }} />;
+                },
                 verticalAlign: 'top',
               },
               {

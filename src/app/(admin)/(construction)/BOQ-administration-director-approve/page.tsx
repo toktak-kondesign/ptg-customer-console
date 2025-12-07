@@ -348,6 +348,18 @@ export default function BOQAdministrationDirectorApprovePage() {
                 nowrap: true,
                 sortable: true,
                 verticalAlign: 'top',
+                renderCell: (value, row: RowData) => 
+                {
+                  const estimated_cost = typeof row.estimated_cost === 'number' 
+                    ? row.estimated_cost 
+                    : typeof row.estimated_cost === 'string' 
+                      ? parseFloat(row.estimated_cost) || 0 
+                      : 0;
+                  return <div dangerouslySetInnerHTML={{ __html: String(estimated_cost?.toLocaleString('th-TH', { 
+                    minimumFractionDigits: 2, 
+                    maximumFractionDigits: 2 
+                  }))}} />;
+                }
               },
               {
                 id: 'status',
