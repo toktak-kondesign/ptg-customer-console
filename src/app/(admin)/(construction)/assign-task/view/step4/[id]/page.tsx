@@ -26,7 +26,95 @@ import { formatThaiDateWithAbbreviation, formatThaiDateWithFullMonth } from '@/u
 import { getServiceStatusByRunningNo, REPAIR_TYPE_PJ } from "@/components/pj/constant";
 import AsyncSelect from 'react-select/async';
 import { SingleValue } from 'react-select';
+import DailyWorkTable from './DailyWorkTable';
+import EngineerWorkDetail from './EngineerWorkDetail';
 
+// Import interfaces from daily-work-record
+export interface DailyWorkRecord {
+    running_no: number;
+    work_id: string;
+    serviceReq_id: string;
+    project_id: number;
+    weather: number;
+    preOperation_image: string;
+    work_type: number;
+    work_date: string;
+    work_time: any;
+    supplier_id: any;
+    work_status: number;
+    company_id: string;
+    create_date: string;
+    create_by: number;
+    update_date: string;
+    update_by: number;
+    ticket_no: string;
+    supplier_name: string;
+    preOperation_image_array: string[];
+    Projectinformation: {
+        running_no: number;
+        project_id: string;
+        project_code: string;
+        project_name: string;
+        address: string;
+        province_id: string;
+        district_id: string;
+        subdistrict_id: string;
+        zipcode: string;
+        create_date: string;
+        create_by: number;
+        update_date: string;
+        update_by: any;
+        is_delete: number;
+        delete_date: any;
+        delete_by: any;
+        company_id: string;
+        ref_project_id: any;
+    };
+    technicians: Technician[];
+    workRecordsList: WorkRecordsList[];
+}
+
+export interface Technician {
+    running_no: number;
+    laborWork_id: string;
+    work_id: string;
+    serviceReq_id: string;
+    project_id: number;
+    work_date: string;
+    staff_id: number;
+    start_time: string;
+    end_time: string;
+    start_ot_time: string;
+    end_ot_time: string;
+    start_card_time: any;
+    end_card_time: any;
+    labor_costs: number;
+    working_hours: number;
+    labor_costs_day: number;
+    create_date: string;
+    create_by: any;
+    update_date: string;
+    update_by?: number;
+    staff_name: string;
+    action_name: string;
+}
+
+export interface WorkRecordsList {
+    running_no: number;
+    workList_id: string;
+    work_id: string;
+    cate_id: number;
+    progress: number;
+    description: string;
+    afterWork_image: string;
+    work_qty: number;
+    units: string;
+    create_date: string;
+    create_by: any;
+    update_date: string;
+    update_by: any;
+    afterWork_image_array: string[];
+}
 
 // Configure dayjs
 dayjs.extend(buddhistEra);
@@ -391,6 +479,76 @@ export default function BuildingNConstructionFormPage() {
         totalWage: number;
         wagePerActivity: number;
     }>>([]);
+    
+    // Daily work record from API
+    const [dailyWorkRecord, setDailyWorkRecord] = useState<DailyWorkRecord | null>(null);
+    
+    // Daily work images from API
+    const [dailyWorkImages, setDailyWorkImages] = useState<string[]>([]);
+    const [dailyWorkImagesAfter, setDailyWorkImagesAfter] = useState<string[]>([]);
+    const [allDailyWorkImages, setAllDailyWorkImages] = useState<string[]>([]);
+    
+    // Work detail from API
+    const [workDetail, setWorkDetail] = useState<string>('');
+    
+    // Work categories and units
+    const [workCategories, setWorkCategories] = useState<Array<{
+        id: string;
+        text: string;
+    }>>([]);
+    
+    const units = [
+        { id: "1", name: "ตารางเมตร (ตร.ม.)", abbr: "ตร.ม.", type: "area" },
+        { id: "2", name: "เมตร (ม.)", abbr: "ม.", type: "length" },
+        { id: "3", name: "ลูกบาศก์เมตร (ลบ.ม.)", abbr: "ลบ.ม.", type: "volume" },
+        { id: "4", name: "จุด", abbr: "จุด", type: "count" },
+        { id: "5", name: "ชุด", abbr: "ชุด", type: "set" },
+        { id: "6", name: "อัน", abbr: "อัน", type: "piece" },
+        { id: "7", name: "แผ่น", abbr: "แผ่น", type: "piece" },
+        { id: "8", name: "ต้น", abbr: "ต้น", type: "count" },
+        { id: "9", name: "กิโลกรัม (กก.)", abbr: "กก.", type: "weight" },
+        { id: "10", name: "ตัน", abbr: "ตัน", type: "weight" },
+        { id: "11", name: "ลิตร (ล.)", abbr: "ล.", type: "volume" },
+        { id: "12", name: "ถุง", abbr: "ถุง", type: "package" },
+        { id: "13", name: "กระสอบ", abbr: "กระสอบ", type: "package" },
+        { id: "14", name: "เส้น", abbr: "เส้น", type: "count" },
+        { id: "15", name: "งาน", abbr: "งาน", type: "task" },
+    ];
+    
+    const weatherOptions = [
+        {
+            value: "1",
+            label: "แจ่มใส",
+            bgColor: "bg-yellow-300",
+            textColor: "text-gray-900",
+        },
+        {
+            value: "2",
+            label: "มีเมฆเล็กน้อย",
+            bgColor: "bg-gray-400",
+            textColor: "text-white",
+        },
+        {
+            value: "3",
+            label: "ฝนตกน้อย",
+            bgColor: "bg-blue-400",
+            textColor: "text-white",
+        },
+        {
+            value: "4",
+            label: "ฝนตกหนัก",
+            bgColor: "bg-red-500",
+            textColor: "text-white",
+        },
+    ];
+    
+    const [weather, setWeather] = useState<{
+        value: string;
+        label: string;
+        bgColor: string;
+        textColor: string;
+    } | null>(null);
+    
     //   const [attachedFiles, setAttachedFiles] = useState<File[]>([]);
     const [isProjectModalOpen, setIsProjectModalOpen] = useState<boolean>(false);
     const [selectedProject, setSelectedProject] = useState<string>('PTG6612-00001');
@@ -400,6 +558,21 @@ export default function BuildingNConstructionFormPage() {
     // State สำหรับ inline editing (สำหรับอนาคต)
     const [editingItemId, setEditingItemId] = useState<string | null>(null);
     const [editingChildId, setEditingChildId] = useState<string | null>(null);
+    // การปฏิบัติงานของช่าง option select
+    const [dailyWorkDataOptions, setDailyWorkDataOptions] = useState<Array<{
+        value: string;
+        label: string;
+        dateObj: dayjs.Dayjs;
+        workId: string;
+    }>>([]);
+    // วิศวกรตรวจงานผู้รับเหมา
+    const [engineerDataOptions, setEngineerDataOptions] = useState<Array<{
+        value: string;
+        label: string;
+        dateObj: dayjs.Dayjs;
+        workId: string;
+    }>>([]);
+
 
     // State สำหรับจัดการ Tab ส่วนการปฏิบัติงานประจำวัน
     const [activeDailyWorkTab, setActiveDailyWorkTab] = useState<'worker' | 'engineer' | 'safety'>('worker');
@@ -449,7 +622,7 @@ export default function BuildingNConstructionFormPage() {
                 if (response.create_date) {
                     setFormattedRequestDate(response.create_date);
                 }
-                handleSelectResult(response.ticket_no);
+                // handleSelectResult(response.ticket_no);
             }
         } catch (err: any) {
             console.error('Error fetching repair request data:', err);
@@ -1061,6 +1234,110 @@ export default function BuildingNConstructionFormPage() {
         }));
     }, [repairRequestData?.PJ_serviceReq_doc]);
 
+    useEffect(() => {
+        console.log('ididididid ', id);
+        fetchWorkIdByServiceReqId(id);
+    }, [id]);
+
+    // curl --location 'localhost/v1/daily-work-record/work-id-by-service-req-id/F9FF5C90-B372-41A4-837C-003A6FCE56EF' \
+// --header 'Authorization: Bearer eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJ1c2VyX3J1bm5pbmdfbm8iOjE3NjksImdyb3VwX2lkIjoiMTRBODZDNjMtRDcxQy1GMDExLUI4NEItQjE3MjYyQUNEMURDIiwiZ3JvdXBfbGV2ZWwiOjUsInByb2ZpbGVfaW1hZ2UiOiIiLCJ1aWQiOiJCMTdBNEYzOC1FMkEyLUYwMTEtQjg0Qy1EQzIwODExODkzMUEiLCJlbWFpbCI6ImtvbmRlc2lnbi50ZWFtQGdtYWlsLmNvbSIsInVzZXJfbmFtZSI6Ilx1MGUxOVx1MGUzMlx1MGUyMlx1MGUxY1x1MGUzMlx1MGUyYVx1MGUzOFx1MGUwMiBcdTBlNDBcdTBlMjVcdTBlMzRcdTBlMjhcdTBlMWFcdTBlMzFcdTBlMjdcdTBlMWFcdTBlMzJcdTBlMTkiLCJncm91cF9uYW1lIjoiXHUwZTFjXHUwZTM5XHUwZTQ5XHUwZTE0XHUwZTM5XHUwZTQxXHUwZTI1XHUwZTIzXHUwZTMwXHUwZTFhXHUwZTFhIChTdXBlciBBZG1pbikiLCJpc19hZG1pbiI6MSwiZGVwYXJ0bWVudF9pZCI6IkY5ODNGNkVFLTYyMzItRjAxMS1CODRDLURDMjA4MTE4OTMxQSIsImRlcGFydG1lbnRfbmFtZSI6Ilx1MGU0MVx1MGUxY1x1MGUxOVx1MGUwMSBJVCBEZXZlbG9wbWVudCIsImNvbXBhbnlfaWQiOiI0MUM2MDBFQS0wOEUyLTRGQjItODcxMC1CQUU2RkVERjJGNjciLCJjb21wYW55X2NvZGUiOiJQVEciLCJwYXJ0X2lkIjoiMTEwQURDMEEtNjAzMi1GMDExLUI4NEMtREMyMDgxMTg5MzFBIiwiY29tcGFueV9uYW1lIjoiXHUwZTFhXHUwZTIzXHUwZTM0XHUwZTI5XHUwZTMxXHUwZTE3IFx1MGUxY1x1MGUzMlx1MGUxN1x1MGUyZFx1MGUwN1x1MGUxN1x1MGUzOFx1MGU0OFx1MGUwN1x1MGUyYVx1MGUwNyBcdTBlMDhcdTBlMzNcdTBlMDFcdTBlMzFcdTBlMTQiLCJpc19tYWluQ29tcGFueSI6MSwicGFyZW50X2NvbXBhbnlfaWQiOm51bGwsInBhcnRfY29kZSI6Ik9VLTAwMSIsImlzX0NvbXBhbnlCeVBURyI6IlBURyIsImlhdCI6MTc2NDk0NzczNiwiZXhwIjoxNzY0OTUxMzM2fQ.eeo-EM8CZXhKIaCsQFWgxsVSArFJS-gU09tx4S-eHcE'
+    const fetchWorkIdByServiceReqId = async (serviceReqId: string) => {
+        const response = await callApi<any>(
+            `/v1/daily-work-record/work-id-by-service-req-id/${serviceReqId}`,
+            'GET',
+        );
+        // loop response
+        // {
+        //     "1": [
+        //         {
+        //             "running_no": 5,
+        //             "work_id": "BD23489F-F7F9-4AB4-B928-CC99BD163F87",
+        //             "serviceReq_id": "AA6D510C-0605-4517-BB25-D4F91BA2D10C",
+        //             "project_id": 46,
+        //             "weather": 1,
+        //             "preOperation_image": "20251204203742-images.jpg",
+        //             "work_type": 1,
+        //             "work_date": "2025-12-03",
+        //             "work_time": null,
+        //             "supplier_id": null,
+        //             "work_status": 1,
+        //             "company_id": "41C600EA-08E2-4FB2-8710-BAE6FEDF2F67",
+        //             "create_date": "2025-12-04 20:37:42.000",
+        //             "create_by": 1769,
+        //             "update_date": "2025-12-04 20:37:42.000",
+        //             "update_by": null,
+        //             "ticket_no": "DR-6812-0002"
+        //         }
+        //     ],
+        //     "2": [
+        //         {
+        //             "running_no": 3,
+        //             "work_id": "76475A01-5DC8-477E-98C2-6E4147ABD750",
+        //             "serviceReq_id": "AA6D510C-0605-4517-BB25-D4F91BA2D10C",
+        //             "project_id": 46,
+        //             "weather": 1,
+        //             "preOperation_image": "20251204203742-images.jpg",
+        //             "work_type": 2,
+        //             "work_date": "2025-12-04",
+        //             "work_time": null,
+        //             "supplier_id": null,
+        //             "work_status": 1,
+        //             "company_id": "41C600EA-08E2-4FB2-8710-BAE6FEDF2F67",
+        //             "create_date": "2025-12-04 20:37:42.000",
+        //             "create_by": 1769,
+        //             "update_date": "2025-12-04 20:37:42.000",
+        //             "update_by": null,
+        //             "ticket_no": "DR-6812-0002"
+        //         },
+        //         {
+        //             "running_no": 4,
+        //             "work_id": "D80304A7-8322-44D2-A625-4289EFFA8E02",
+        //             "serviceReq_id": "AA6D510C-0605-4517-BB25-D4F91BA2D10C",
+        //             "project_id": 46,
+        //             "weather": 1,
+        //             "preOperation_image": "20251204203742-images.jpg",
+        //             "work_type": 2,
+        //             "work_date": "2025-12-03",
+        //             "work_time": null,
+        //             "supplier_id": null,
+        //             "work_status": 1,
+        //             "company_id": "41C600EA-08E2-4FB2-8710-BAE6FEDF2F67",
+        //             "create_date": "2025-12-04 20:37:42.000",
+        //             "create_by": 1769,
+        //             "update_date": "2025-12-04 20:37:42.000",
+        //             "update_by": null,
+        //             "ticket_no": "DR-6812-0002"
+        //         }
+        //     ]
+        // }
+        Object.keys(response).forEach((key) => {
+            const workId = response[key];
+            if (key === '1') {
+                workId.forEach((item: any) => {
+                    const dateObj = dayjs(item.work_date);
+                    setDailyWorkDataOptions(prev => [...prev, { 
+                        value: dateObj.format('YYYY-MM-DD'), 
+                        label: formatToBuddhistDate(dateObj),
+                        dateObj: dateObj,
+                        workId: item.work_id
+                    }]);
+                });
+            } else if (key === '2') {
+                workId.forEach((item: any) => {
+                    const dateObj = dayjs(item.work_date);
+                    setEngineerDataOptions(prev => [...prev, { 
+                        value: dateObj.format('YYYY-MM-DD'), 
+                        label: formatToBuddhistDate(dateObj),
+                        dateObj: dateObj,
+                        workId: item.work_id
+                    }]);
+                });
+            }   
+            
+        });
+        console.log('Work ID by Service Request ID:', response);
+    };
+
     const [equipmentType, setEquipmentType] = useState<string>('building-n-contruction');
     const [buildingType, setBuildingType] = useState<string>('work-in-progress');
     // ระยะเวลาตามจริง
@@ -1429,7 +1706,7 @@ export default function BuildingNConstructionFormPage() {
     // Store actual dayjs objects for date comparison
     const [startDateObj, setStartDateObj] = React.useState<dayjs.Dayjs | null>(null);
     const [endDateObj, setEndDateObj] = React.useState<dayjs.Dayjs | null>(null);
-    const [selectedWorkDateObj, setSelectedWorkDateObj] = React.useState<dayjs.Dayjs | null>(null);
+    const [selectedWorkDateObj, setSelectedWorkDateObj] = React.useState<any | null>(null);
 
     // Generate date options after formatToBuddhistDate is available
     useEffect(() => {
@@ -1518,23 +1795,156 @@ export default function BuildingNConstructionFormPage() {
     }, [repairRequestData]);
 
 
-    // Load mock daily work data
-    const loadDailyWorkData = useCallback(() => {
-        const mockData = [
-            { id: 1, name: 'นายวรินทร์ เมืองลาย', wageRate: 600, activities: 1, normalStart: '8.00', normalEnd: '17.00', otStart: '', otEnd: '', totalWage: 8.00, wagePerActivity: 600 },
-            { id: 2, name: 'นายธวัชชัย ทองสุข', wageRate: 550, activities: 1, normalStart: '8.00', normalEnd: '17.00', otStart: '', otEnd: '', totalWage: 8.00, wagePerActivity: 550 },
-            { id: 3, name: 'นายสำเริง ฉางวัง', wageRate: 550, activities: 1, normalStart: '8.00', normalEnd: '17.00', otStart: '', otEnd: '', totalWage: 8.00, wagePerActivity: 550 },
-            { id: 4, name: 'นายสุดใจ บัวเดช', wageRate: 440, activities: 1, normalStart: '8.00', normalEnd: '17.00', otStart: '', otEnd: '', totalWage: 8.00, wagePerActivity: 440 },
-            { id: 5, name: 'นายสมรักษ์ แก้วอุดม', wageRate: 490, activities: 1, normalStart: '8.00', normalEnd: '17.00', otStart: '', otEnd: '', totalWage: 8.00, wagePerActivity: 490 },
-            { id: 6, name: 'นายบรรจบ รอดสีแสน', wageRate: 400, activities: 1, normalStart: '8.00', normalEnd: '17.00', otStart: '', otEnd: '', totalWage: 8.00, wagePerActivity: 400 }
-        ];
-        setDailyWorkData(mockData);
-    }, []);
+    // Load daily work data from API
+    const loadDailyWorkData = useCallback(async () => {
+        if (!selectedWorkDateObj) {
+            Swal.fire({
+                icon: 'warning',
+                title: 'กรุณาเลือกวันที่',
+                text: 'กรุณาเลือกวันที่ก่อนดึงข้อมูล',
+            });
+            return;
+        }
+
+        // Use the correct options based on active tab
+        const options = activeDailyWorkTab === 'worker' ? dailyWorkDataOptions : engineerDataOptions;
+
+        // Find workId from selected date
+        const selectedOption = options.find(
+            opt => opt.dateObj.format('YYYY-MM-DD') === selectedWorkDateObj.format('YYYY-MM-DD')
+        );
+
+        if (!selectedOption || !selectedOption.workId) {
+            Swal.fire({
+                icon: 'error',
+                title: 'ไม่พบข้อมูล',
+                text: 'ไม่พบ workId สำหรับวันที่ที่เลือก',
+            });
+            return;
+        }
+
+        try {
+            const workId = selectedOption.workId;
+            // Construct API URL - API_BASE_URL already includes trailing slash
+            const apiUrl = `v1/daily-work-record/view/${workId}`;
+            
+            const response = await callApi<DailyWorkRecord>(apiUrl, 'GET');
+
+            // Store full record
+            setDailyWorkRecord(response);
+            
+            // Load work categories if serviceReq_id is available
+            if (response.serviceReq_id) {
+                try {
+                    const categories = await callApi<Array<{
+                        id: string;
+                        text: string;
+                    }>>(
+                        `v1/select/PJserviceReqBOQL2`,
+                        'POST',
+                        {
+                            search: '',
+                            serviceReq_id: response.serviceReq_id,
+                        }
+                    );
+                    setWorkCategories(categories);
+                } catch (error) {
+                    console.error('Error loading work categories:', error);
+                }
+            }
+            
+            // Set weather
+            const selectedWeather = weatherOptions.find(
+                (option) => option.value === String(response.weather)
+            );
+            setWeather(selectedWeather || null);
+
+            // Map technicians to dailyWorkData format for table display
+            const mappedData = response.technicians.map((tech, index) => {
+                // Format time strings (remove seconds if present, e.g., "08:00:00" -> "8.00")
+                const formatTime = (timeStr: string) => {
+                    if (!timeStr) return '';
+                    const parts = timeStr.split(':');
+                    if (parts.length >= 2) {
+                        const hour = parseInt(parts[0], 10);
+                        const minute = parseInt(parts[1], 10);
+                        return `${hour}.${minute.toString().padStart(2, '0')}`;
+                    }
+                    return timeStr;
+                };
+
+                // Calculate wagePerActivity (labor_costs_day / activities, default activities = 1)
+                const activities = 1; // Default to 1 if not provided
+                const wagePerActivity = activities > 0 ? tech.labor_costs_day / activities : tech.labor_costs_day;
+
+                return {
+                    id: tech.running_no || index + 1,
+                    name: tech.staff_name || '',
+                    wageRate: tech.labor_costs || 0,
+                    activities: activities,
+                    normalStart: formatTime(tech.start_time || ''),
+                    normalEnd: formatTime(tech.end_time || ''),
+                    otStart: formatTime(tech.start_ot_time || ''),
+                    otEnd: formatTime(tech.end_ot_time || ''),
+                    totalWage: tech.working_hours || 0,
+                    wagePerActivity: wagePerActivity,
+                };
+            });
+
+            setDailyWorkData(mappedData);
+
+            // Update images from API
+            const preImages = response.preOperation_image_array ?? [];
+            setDailyWorkImages(preImages);
+
+            // Collect all after-work images from all workRecordsList
+            const afterImages = response.workRecordsList
+                ? response.workRecordsList.flatMap(
+                    (record) => record.afterWork_image_array ?? []
+                  )
+                : [];
+            setDailyWorkImagesAfter(afterImages);
+
+            // Combine all images for lightbox
+            setAllDailyWorkImages([...preImages, ...afterImages]);
+
+            // Update work detail from first workRecordsList if available
+            if (response.workRecordsList && response.workRecordsList.length > 0) {
+                const firstRecord = response.workRecordsList[0];
+                if (firstRecord.description) {
+                    setWorkDetail(firstRecord.description);
+                }
+            } else {
+                setWorkDetail('');
+            }
+
+        } catch (error: any) {
+            console.error('Error loading daily work data:', error);
+            Swal.fire({
+                icon: 'error',
+                title: 'เกิดข้อผิดพลาด',
+                text: error?.response?.data?.message || error?.message || 'ไม่สามารถดึงข้อมูลได้',
+            });
+        }
+    }, [selectedWorkDateObj, dailyWorkDataOptions, engineerDataOptions, activeDailyWorkTab]);
+
+    // Clear data when switching tabs
+    useEffect(() => {
+        // Clear all daily work data when tab changes
+        setDailyWorkData([]);
+        setDailyWorkRecord(null);
+        setDailyWorkImages([]);
+        setDailyWorkImagesAfter([]);
+        setAllDailyWorkImages([]);
+        setWorkDetail('');
+        setSelectedWorkDateObj(null);
+    }, [activeDailyWorkTab]);
 
     // Auto-load daily work data when in view mode and date is selected
     useEffect(() => {
         if (isViewMode && selectedWorkDateObj) {
-            loadDailyWorkData();
+            // Don't auto-load, wait for user to click button
+            // loadDailyWorkData();
         }
     }, [isViewMode, selectedWorkDateObj, loadDailyWorkData]);
 
@@ -1542,24 +1952,7 @@ export default function BuildingNConstructionFormPage() {
     const [isLightboxOpen, setIsLightboxOpen] = useState(false);
     const [currentImageIndex, setCurrentImageIndex] = useState(0);
 
-    // Mock daily work images
-    const dailyWorkImages = [
-        '/images/dailyWorks/test/pic01.jpg',
-        '/images/dailyWorks/test/pic02.jpg',
-        '/images/dailyWorks/test/pic03.jpg',
-        '/images/dailyWorks/test/pic04.jpg',
-        '/images/dailyWorks/test/pic05.jpg',
-    ];
-    const dailyWorkImagesAfter = [
-        '/images/dailyWorks/test/pic06.jpg',
-        '/images/dailyWorks/test/pic07.jpg',
-        '/images/dailyWorks/test/pic08.jpg',
-        '/images/dailyWorks/test/pic09.jpg',
-        '/images/dailyWorks/test/pic10.jpg',
-    ];
-
-    // Combined all images for lightbox
-    const allDailyWorkImages = [...dailyWorkImages, ...dailyWorkImagesAfter];
+    // Images are now managed in state from API (see above)
 
     const openLightbox = useCallback((index: number) => {
         setCurrentImageIndex(index);
@@ -1578,7 +1971,7 @@ export default function BuildingNConstructionFormPage() {
         setCurrentImageIndex((prev) => (prev - 1 + allDailyWorkImages.length) % allDailyWorkImages.length);
     }, [allDailyWorkImages.length]);
 
-    const mockWorkDetail = `วันนี้ทีมงานได้เริ่มดำเนินการเทพื้นปูนในพื้นที่โครงการตามแผนงานที่วางไว้ โดยได้เริ่มทำการเตรียมพื้นที่ตั้งแต่เวลา 08:00 น. \n\nขั้นตอนการทำงาน:\n1. ทำความสะอาดพื้นที่และปรับระดับพื้น\n2. วางเหล็กเส้นและติดตั้งตาข่ายเหล็ก\n3. ตรวจสอบระดับความสูงก่อนเทปูน\n4. ผสมปูนตามสูตรที่กำหนด (อัตราส่วน 1:2:4)\n5. เทปูนและปาดให้เรียบ\n\nพื้นที่ที่ดำเนินการเสร็จในวันนี้ประมาณ 150 ตารางเมตร ใช้ปูนซีเมนต์ไป 45 ถุง ทราย 3 คิว และหินเล็ก 3 คิว ทีมงานทำงานด้วยความเรียบร้อย ปลอดภัย และได้มาตรฐาน คาดว่าจะทำการบ่มปูนเป็นเวลา 7 วัน ก่อนดำเนินการในขั้นตอนถัดไป`;
+    // Work detail is now managed in state from API (see above)
     // Keyboard navigation for lightbox (daily work images)
     useEffect(() => {
         if (!isLightboxOpen) return;
@@ -3038,7 +3431,7 @@ export default function BuildingNConstructionFormPage() {
                                             <select
                                                 value={selectedWorkDateObj ? selectedWorkDateObj.format('YYYY-MM-DD') : ''}
                                                 onChange={(e) => {
-                                                    const selected = dateOptions.find(opt => opt.value === e.target.value);
+                                                    const selected = dailyWorkDataOptions.find(opt => opt.value === e.target.value);
                                                     if (selected) {
                                                         setSelectedWorkDateObj(selected.dateObj);
                                                     }
@@ -3046,7 +3439,7 @@ export default function BuildingNConstructionFormPage() {
                                                 className="border border-gray-300 rounded px-3 py-2 text-sm hover:border-blue-500 bg-white cursor-pointer"
                                             >
                                                 <option value="">-- เลือกวันที่ --</option>
-                                                {dateOptions.map((option) => (
+                                                {dailyWorkDataOptions.map((option) => (
                                                     <option key={option.value} value={option.value}>
                                                         {option.label}
                                                     </option>
@@ -3062,195 +3455,34 @@ export default function BuildingNConstructionFormPage() {
 
                                         </div>
 
-                                        {/* Daily Work Table */}
-                                        {dailyWorkData.length > 0 && (
-                                            <div className="overflow-x-auto mt-4">
-                                                <table className="w-full border-collapse border border-gray-400 text-xs">
-                                                    <thead className="bg-gray-100">
-                                                        <tr>
-                                                            <th rowSpan={2} className="border border-gray-400 px-2 py-2">no.</th>
-                                                            <th rowSpan={2} className="border border-gray-400 px-2 py-2">รายชื่อ</th>
-                                                            <th rowSpan={2} className="border border-gray-400 px-2 py-2">ค่าแรง</th>
-                                                            <th colSpan={2} className="border border-gray-400 px-2 py-2">เวลาทำงานปกติ</th>
-                                                            <th colSpan={2} className="border border-gray-400 px-2 py-2">ต่อ OT</th>
-                                                            <th rowSpan={2} className="border border-gray-400 px-2 py-2">จำนวน ชม.</th>
-                                                            <th rowSpan={2} className="border border-gray-400 px-2 py-2">ค่าแรง / กิจกรรม</th>
-                                                        </tr>
-                                                        <tr>
-                                                            <th className="border border-gray-400 px-2 py-1">เวลาเริ่ม</th>
-                                                            <th className="border border-gray-400 px-2 py-1">เวลาสิ้นสุด</th>
-                                                            <th className="border border-gray-400 px-2 py-1">เวลาเริ่ม</th>
-                                                            <th className="border border-gray-400 px-2 py-1">เวลาสิ้นสุด</th>
-                                                        </tr>
-                                                    </thead>
-                                                    <tbody>
-                                                        {dailyWorkData.map((row, index) => (
-                                                            <tr key={row.id} className={index % 2 === 0 ? 'bg-white' : 'bg-gray-50'}>
-                                                                <td className="border border-gray-400 px-2 py-2 text-center">{row.id}</td>
-                                                                <td className="border border-gray-400 px-2 py-2">{row.name}</td>
-                                                                <td className="border border-gray-400 px-2 py-2 text-center">{row.wageRate}</td>
-                                                                <td className="border border-gray-400 px-2 py-2 text-center">
-                                                                    {!isViewMode ? (
-                                                                        <input
-                                                                            type="text"
-                                                                            value={row.normalStart}
-                                                                            onChange={(e) => {
-                                                                                const newData = [...dailyWorkData];
-                                                                                newData[index].normalStart = e.target.value;
-                                                                                setDailyWorkData(newData);
-                                                                            }}
-                                                                            className="w-full text-center border border-gray-300 rounded px-1 py-1"
-                                                                            placeholder="8.00"
-                                                                        />
-                                                                    ) : (
-                                                                        row.normalStart
-                                                                    )}
-                                                                </td>
-                                                                <td className="border border-gray-400 px-2 py-2 text-center">
-                                                                    {!isViewMode ? (
-                                                                        <input
-                                                                            type="text"
-                                                                            value={row.normalEnd}
-                                                                            onChange={(e) => {
-                                                                                const newData = [...dailyWorkData];
-                                                                                newData[index].normalEnd = e.target.value;
-                                                                                setDailyWorkData(newData);
-                                                                            }}
-                                                                            className="w-full text-center border border-gray-300 rounded px-1 py-1"
-                                                                            placeholder="17.00"
-                                                                        />
-                                                                    ) : (
-                                                                        row.normalEnd
-                                                                    )}
-                                                                </td>
-                                                                <td className="border border-gray-400 px-2 py-2 text-center">
-                                                                    {!isViewMode ? (
-                                                                        <input
-                                                                            type="text"
-                                                                            value={row.otStart}
-                                                                            onChange={(e) => {
-                                                                                const newData = [...dailyWorkData];
-                                                                                newData[index].otStart = e.target.value;
-                                                                                setDailyWorkData(newData);
-                                                                            }}
-                                                                            className="w-full text-center border border-gray-300 rounded px-1 py-1"
-                                                                        />
-                                                                    ) : (
-                                                                        row.otStart
-                                                                    )}
-                                                                </td>
-                                                                <td className="border border-gray-400 px-2 py-2 text-center">
-                                                                    {!isViewMode ? (
-                                                                        <input
-                                                                            type="text"
-                                                                            value={row.otEnd}
-                                                                            onChange={(e) => {
-                                                                                const newData = [...dailyWorkData];
-                                                                                newData[index].otEnd = e.target.value;
-                                                                                setDailyWorkData(newData);
-                                                                            }}
-                                                                            className="w-full text-center border border-gray-300 rounded px-1 py-1"
-                                                                        />
-                                                                    ) : (
-                                                                        row.otEnd
-                                                                    )}
-                                                                </td>
-                                                                <td className="border border-gray-400 px-2 py-2 text-center">
-                                                                    {row.totalWage.toFixed(2)}
-                                                                </td>
-                                                                <td className="border border-gray-400 px-2 py-2 text-right">
-                                                                    {row.wagePerActivity.toLocaleString('th-TH')}
-                                                                </td>
-                                                            </tr>
-                                                        ))}
-                                                        <tr className="bg-gray-200 font-semibold">
-                                                            <td colSpan={8} className="border border-gray-400 px-2 py-2 text-center">รวม</td>
-                                                            <td className="border border-gray-400 px-2 py-2 text-right">
-                                                                {dailyWorkData.reduce((sum, row) => sum + row.wagePerActivity, 0).toLocaleString('th-TH', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                                                            </td>
-                                                        </tr>
-                                                    </tbody>
-                                                </table>
-                                            </div>
+                                        {dailyWorkRecord && dailyWorkData.length > 0 && (
+                                            <DailyWorkTable
+                                                dailyWorkData={dailyWorkData}
+                                                setDailyWorkData={setDailyWorkData}
+                                                isViewMode={isViewMode}
+                                                dailyWorkImages={dailyWorkImages}
+                                                dailyWorkImagesAfter={dailyWorkImagesAfter}
+                                                openLightbox={openLightbox}
+                                                workDetail={workDetail}
+                                                workRecordsList={dailyWorkRecord.workRecordsList}
+                                                workCategories={workCategories}
+                                                units={units}
+                                                weather={weather}
+                                                preOperationImageArray={dailyWorkRecord.preOperation_image_array}
+                                            />
                                         )}
-
-                                        <div>
-                                            <h4 className="mt-4 mb-4 text-lg font-semibold">รายละเอียดการปฏิบัติงาน</h4>
-                                            {/* Image Gallery */}
-                                            <div className="mt-6">
-                                                <h5 className="text-md font-semibold mb-3">สภาพอากาศ : <span className="bg-yellow-300 rounded px-3 py-1">แจ่มใส</span></h5>
-                                                <h5 className="text-md font-semibold mb-3">รูปภาพก่อนการปฏิบัติงาน</h5>
-                                                <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3">
-                                                    {dailyWorkImages.map((image, index) => (
-                                                        <div
-                                                            key={index}
-                                                            className="relative aspect-square overflow-hidden rounded-lg border-2 border-gray-200 hover:border-blue-500 cursor-pointer transition-all hover:shadow-lg"
-                                                            onClick={() => openLightbox(index)}
-                                                        >
-                                                            <img
-                                                                src={image}
-                                                                alt={`งานประจำวัน ${index + 1}`}
-                                                                className="w-full h-full object-cover hover:scale-110 transition-transform duration-300"
-                                                            />
-                                                            <div className="absolute inset-0 transition-all flex items-center justify-center">
-                                                                <span className="text-white opacity-0 hover:opacity-100 text-2xl">🔍</span>
-                                                            </div>
-                                                        </div>
-                                                    ))}
-                                                </div>
-                                            </div>
-                                            <div className="mt-6">
-                                                <h5 className="text-md font-semibold mb-3 bg-cyan-500 text-white relative after:content-[''] after:absolute after:bottom-0 after:left-0 after:w-[10%] after:h-1.5 after:bg-amber-400">
-                                                    <div className="w-full flex justify-between items-center px-3 py-2">
-                                                        <span className="flex-1"> หมวดงาน : งานคอนกรีตผสมเสร็จ</span>
-                                                        <span>ความคืบหน้า  <span className="text-4xl relative left-2">10<span className="text-base">%</span></span></span>
-                                                    </div>
-                                                </h5>
-                                            </div>
-                                            <div className="bg-gray-50 p-4 rounded-lg">
-                                                <h4 className="text-md font-semibold mb-3">รายละเอียดงานที่ทำ</h4>
-                                                <p className="text-sm text-gray-700 whitespace-pre-line leading-relaxed">
-                                                    {mockWorkDetail}
-                                                </p>
-                                            </div>
-
-                                            {/* Image Gallery */}
-
-                                            <div className="mt-6">
-                                                <h5 className="text-md font-semibold mb-3">รูปภาพหลังการปฏิบัติงาน</h5>
-                                                <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3">
-                                                    {dailyWorkImagesAfter.map((image, index) => (
-                                                        <div
-                                                            key={index}
-                                                            className="relative aspect-square overflow-hidden rounded-lg border-2 border-gray-200 hover:border-blue-500 cursor-pointer transition-all hover:shadow-lg"
-                                                            onClick={() => openLightbox(dailyWorkImages.length + index)}
-                                                        >
-                                                            <img
-                                                                src={image}
-                                                                alt={`งานประจำวัน ${index + 1}`}
-                                                                className="w-full h-full object-cover hover:scale-110 transition-transform duration-300"
-                                                            />
-                                                            <div className="absolute inset-0 transition-all flex items-center justify-center">
-                                                                <span className="text-white opacity-0 hover:opacity-100 text-2xl">🔍</span>
-                                                            </div>
-                                                        </div>
-                                                    ))}
-                                                </div>
-                                            </div>
-                                        </div>
                                     </div>
                                 )}
 
                                 {/* Tab Content: Engineer */}
                                 {activeDailyWorkTab === 'engineer' && (
                                     <div className="mt-4 mb-4">
-
                                         <div className="flex items-center gap-4">
                                             <label className="text-sm font-medium">เลือกวันที่:</label>
                                             <select
                                                 value={selectedWorkDateObj ? selectedWorkDateObj.format('YYYY-MM-DD') : ''}
                                                 onChange={(e) => {
-                                                    const selected = dateOptions.find(opt => opt.value === e.target.value);
+                                                    const selected = engineerDataOptions.find(opt => opt.value === e.target.value);
                                                     if (selected) {
                                                         setSelectedWorkDateObj(selected.dateObj);
                                                     }
@@ -3258,7 +3490,7 @@ export default function BuildingNConstructionFormPage() {
                                                 className="border border-gray-300 rounded px-3 py-2 text-sm hover:border-blue-500 bg-white cursor-pointer"
                                             >
                                                 <option value="">-- เลือกวันที่ --</option>
-                                                {dateOptions.map((option) => (
+                                                {engineerDataOptions.map((option) => (
                                                     <option key={option.value} value={option.value}>
                                                         {option.label}
                                                     </option>
@@ -3271,80 +3503,24 @@ export default function BuildingNConstructionFormPage() {
                                             >
                                                 ดึงข้อมูล
                                             </button>
-
                                         </div>
 
-                                        <div>
-                                            <h4 className="mt-4 mb-0 text-lg font-semibold">รายละเอียดการปฏิบัติงาน</h4>
-
-                                            <div className="py-1">
-                                                <div className="px-2 py-2 bg-green-50 border border-green-300">
-                                                    <span className="text-base font-bold text-gray-700">บริษัท:</span>
-                                                    <span className="ml-2 text-base font-medium text-gray-900">บริษัท ผาทองทุ่งสง จำกัด</span>
-                                                </div>
-                                            </div>
-
-                                            {/* Image Gallery */}
-                                            <div className="mt-6">
-                                                <h5 className="text-md font-semibold mb-3">รูปภาพก่อนการปฏิบัติงาน</h5>
-                                                <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3">
-                                                    {dailyWorkImages.map((image, index) => (
-                                                        <div
-                                                            key={index}
-                                                            className="relative aspect-square overflow-hidden rounded-lg border-2 border-gray-200 hover:border-blue-500 cursor-pointer transition-all hover:shadow-lg"
-                                                            onClick={() => openLightbox(index)}
-                                                        >
-                                                            <img
-                                                                src={image}
-                                                                alt={`งานประจำวัน ${index + 1}`}
-                                                                className="w-full h-full object-cover hover:scale-110 transition-transform duration-300"
-                                                            />
-                                                            <div className="absolute inset-0 transition-all flex items-center justify-center">
-                                                                <span className="text-white opacity-0 hover:opacity-100 text-2xl">🔍</span>
-                                                            </div>
-                                                        </div>
-                                                    ))}
-                                                </div>
-                                            </div>
-                                            <div className="mt-6">
-                                                <h5 className="text-md font-semibold mb-3 bg-cyan-500 text-white relative after:content-[''] after:absolute after:bottom-0 after:left-0 after:w-[10%] after:h-1.5 after:bg-amber-400">
-                                                    <div className="w-full flex justify-between items-center px-3 py-2">
-                                                        <span className="flex-1"> หมวดงาน : งานคอนกรีตผสมเสร็จ</span>
-                                                        <span>ความคืบหน้า  <span className="text-4xl relative left-2">10<span className="text-base">%</span></span></span>
-                                                    </div>
-                                                </h5>
-                                            </div>
-                                            <div className="bg-gray-50 p-4 rounded-lg">
-                                                <h4 className="text-md font-semibold mb-3">รายละเอียดงานที่ทำ</h4>
-                                                <p className="text-sm text-gray-700 whitespace-pre-line leading-relaxed">
-                                                    {mockWorkDetail}
-                                                </p>
-                                            </div>
-
-                                            {/* Image Gallery */}
-
-                                            <div className="mt-6">
-                                                <h5 className="text-md font-semibold mb-3">รูปภาพหลังการปฏิบัติงาน</h5>
-                                                <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3">
-                                                    {dailyWorkImagesAfter.map((image, index) => (
-                                                        <div
-                                                            key={index}
-                                                            className="relative aspect-square overflow-hidden rounded-lg border-2 border-gray-200 hover:border-blue-500 cursor-pointer transition-all hover:shadow-lg"
-                                                            onClick={() => openLightbox(dailyWorkImages.length + index)}
-                                                        >
-                                                            <img
-                                                                src={image}
-                                                                alt={`งานประจำวัน ${index + 1}`}
-                                                                className="w-full h-full object-cover hover:scale-110 transition-transform duration-300"
-                                                            />
-                                                            <div className="absolute inset-0 transition-all flex items-center justify-center">
-                                                                <span className="text-white opacity-0 hover:opacity-100 text-2xl">🔍</span>
-                                                            </div>
-                                                        </div>
-                                                    ))}
-                                                </div>
-                                            </div>
-                                        </div>
+                                        {dailyWorkRecord && (
+                                            <EngineerWorkDetail
+                                                selectedWorkDateObj={selectedWorkDateObj}
+                                                setSelectedWorkDateObj={setSelectedWorkDateObj}
+                                                engineerDataOptions={engineerDataOptions}
+                                                loadDailyWorkData={loadDailyWorkData}
+                                                dailyWorkImages={dailyWorkImages}
+                                                dailyWorkImagesAfter={dailyWorkImagesAfter}
+                                                openLightbox={openLightbox}
+                                                workDetail={workDetail}
+                                                workRecordsList={dailyWorkRecord.workRecordsList}
+                                                workCategories={workCategories}
+                                                supplierName={dailyWorkRecord.supplier_name}
+                                                preOperationImageArray={dailyWorkRecord.preOperation_image_array}
+                                            />
+                                        )}
                                     </div>
                                 )}
 
@@ -3430,14 +3606,14 @@ export default function BuildingNConstructionFormPage() {
                                     <h3 className="text-md mb-2 font-semibold">
                                         ติดตามสถานะแจ้งซ่อม
                                     </h3>
-                                    {(repairRequestData?.serviceReqLog && repairRequestData.serviceReqLog.length > 0) || (ticketDetails?.reqLog && ticketDetails.reqLog.length > 0) ? (
+                                    {(repairRequestData?.serviceReqLog && repairRequestData.serviceReqLog.length > 0)  ? (
                                         <ul
                                             aria-label="Activity feed"
                                             className="relative flex flex-col gap-12 py-12 pl-8 before:absolute before:top-0 before:left-8 before:h-full before:-translate-x-1/2 before:border before:border-dashed before:border-slate-200 after:absolute after:top-6 after:left-8 after:bottom-6 after:-translate-x-1/2 after:border after:border-slate-200 "
                                         >
                                             {(repairRequestData?.serviceReqLog && repairRequestData.serviceReqLog.length > 0
                                                 ? repairRequestData.serviceReqLog
-                                                : ticketDetails?.reqLog || []
+                                                :  []
                                             ).map((log) => (
                                                 <li
                                                     key={log.serviceReqLog_id}
