@@ -408,7 +408,7 @@ export default function VehicleReceiptPage() {
                           <input
                             id="frLeftTyre"
                             type="text"
-                            className="w-full border-b border-gray-200 -mt-2 mt-2 text-center"
+                            className="w-full border-b border-gray-200 -mt-2 text-center"
                           />
                           <input
                             id="frRightTyre"
@@ -433,7 +433,7 @@ export default function VehicleReceiptPage() {
                           <input
                             id="bkRightTyre"
                             type="text"
-                            className="w-full border-b border-gray-200 -mt-2 mt-2 text-center"
+                            className="w-full border-b border-gray-200 -mt-2 text-center"
                           />
                           <input
                             id="equipTyre"
@@ -496,43 +496,38 @@ export default function VehicleReceiptPage() {
                       <div className="flex gap-1 items-end">
                         <div
                           onClick={() => setFuelLevel(1)}
-                          className={`w-32 h-1 scale-y-30 origin-bottom cursor-pointer transition-colors ${
-                            fuelLevel >= 1
-                              ? 'bg-blue-500 hover:bg-blue-600'
-                              : 'bg-gray-300 hover:bg-gray-400'
-                          }`}
+                          className={`w-32 h-1 scale-y-30 origin-bottom cursor-pointer transition-colors ${fuelLevel >= 1
+                            ? 'bg-blue-500 hover:bg-blue-600'
+                            : 'bg-gray-300 hover:bg-gray-400'
+                            }`}
                         />
                         <div
                           onClick={() => setFuelLevel(2)}
-                          className={`w-32 h-2 scale-y-75 origin-bottom cursor-pointer transition-colors ${
-                            fuelLevel >= 2
-                              ? 'bg-blue-500 hover:bg-blue-600'
-                              : 'bg-gray-300 hover:bg-gray-400'
-                          }`}
+                          className={`w-32 h-2 scale-y-75 origin-bottom cursor-pointer transition-colors ${fuelLevel >= 2
+                            ? 'bg-blue-500 hover:bg-blue-600'
+                            : 'bg-gray-300 hover:bg-gray-400'
+                            }`}
                         />
                         <div
                           onClick={() => setFuelLevel(3)}
-                          className={`w-32 h-3 scale-y-100 origin-bottom cursor-pointer transition-colors ${
-                            fuelLevel >= 3
-                              ? 'bg-blue-500 hover:bg-blue-600'
-                              : 'bg-gray-300 hover:bg-gray-400'
-                          }`}
+                          className={`w-32 h-3 scale-y-100 origin-bottom cursor-pointer transition-colors ${fuelLevel >= 3
+                            ? 'bg-blue-500 hover:bg-blue-600'
+                            : 'bg-gray-300 hover:bg-gray-400'
+                            }`}
                         />
                         <div
                           onClick={() => setFuelLevel(4)}
-                          className={`w-32 h-4 scale-y-100 origin-bottom cursor-pointer transition-colors ${
-                            fuelLevel >= 4
-                              ? 'bg-blue-500 hover:bg-blue-600'
-                              : 'bg-gray-300 hover:bg-gray-400'
-                          }`}
+                          className={`w-32 h-4 scale-y-100 origin-bottom cursor-pointer transition-colors ${fuelLevel >= 4
+                            ? 'bg-blue-500 hover:bg-blue-600'
+                            : 'bg-gray-300 hover:bg-gray-400'
+                            }`}
                         />
                         <div
                           onClick={() => setFuelLevel(5)}
-                          className={`w-32 h-5 scale-y-100 origin-bottom cursor-pointer transition-colors ${
-                            fuelLevel >= 5
-                              ? 'bg-blue-500 hover:bg-blue-600'
-                              : 'bg-gray-300 hover:bg-gray-400'
-                          }`}
+                          className={`w-32 h-5 scale-y-100 origin-bottom cursor-pointer transition-colors ${fuelLevel >= 5
+                            ? 'bg-blue-500 hover:bg-blue-600'
+                            : 'bg-gray-300 hover:bg-gray-400'
+                            }`}
                         />
                       </div>
                     </div>
