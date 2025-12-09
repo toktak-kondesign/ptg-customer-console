@@ -730,14 +730,25 @@ export default function DailyWorkRecordFormPage() {
       `${API_BASE_URL}/v1/select/PJserviceReqBOQL2`,
       "POST",
       {
-        search: "", // Empty search to get initial list
+        search: "",
         serviceReq_id: id,
       }
-    ).then((data) => {
-      setWorkCategories(data);
-    });
+    )
+      .then((data) => {
+        setWorkCategories(data);
+      })
+      // Add this catch block
+      .catch((error) => {
+        // Check how your callApi returns errors.
+        // Common patterns are error.status or error.response.status
+        if (error.status === 404 || error?.response?.status === 404) {
+          setWorkCategories([]);
+        } else {
+          // Optional: Handle other errors (e.g., console.error(error))
+          console.error("Failed to load types:", error);
+        }
+      });
   };
-
   // 1. Helper function to format input while typing (The Mask)
   const formatTimeInput = (value: string) => {
     // Remove non-numbers
