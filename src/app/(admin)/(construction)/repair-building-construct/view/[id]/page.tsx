@@ -257,7 +257,7 @@ export default function BuildingNConstructionFormPage() {
   const [employeeInfo, setEmployeeInfo] = useState({
     name: "John Doe",
     employeeId: "12345",
-    position: "Manager",
+    positions: "Manager",
     department: "IT Development",
     section: "",
     division: "กิจการ",
@@ -787,7 +787,7 @@ export default function BuildingNConstructionFormPage() {
                       ตำแหน่ง:
                     </span>
                     <span className="ml-2 text-sm text-gray-900">
-                      {employeeInfo.position}
+                      {employeeInfo.positions}
                     </span>
                   </div>
                 </div>

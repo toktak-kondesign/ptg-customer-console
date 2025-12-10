@@ -51,6 +51,7 @@ interface EmployeeInfo {
     department_id: string;
     serviceStatus_id: number;
     repair_type_id: string;
+    positions?: string | null;
     project_id: string | null;
     bill_company_id: string | null;
     estimate_start_date: string | null;
@@ -401,7 +402,7 @@ export default function BuildingNConstructionFormPage() {
     }>>([]);
     //   const [attachedFiles, setAttachedFiles] = useState<File[]>([]);
     const [isProjectModalOpen, setIsProjectModalOpen] = useState<boolean>(false);
-    const [selectedProject, setSelectedProject] = useState<string>('PTG6612-00001');
+    const [selectedProject, setSelectedProject] = useState<string>('');
 
     // State สำหรับจัดการ Parent-Child Items
     const [projectItems, setProjectItems] = useState<ParentItem[]>([
@@ -780,7 +781,14 @@ export default function BuildingNConstructionFormPage() {
                 setRepairRequestData(response);
 
                 // Update employee info with API data
-                setEmployeeInfo(response as unknown as EmployeeInfo);
+                // Set company_id from bill_company_id for the บริษัท dropdown
+                setEmployeeInfo({
+                    ...(response as unknown as EmployeeInfo),
+                    company_id: response.bill_company_id ?? response.company_id ?? '',
+                });
+
+                // Set default project from API data
+                setSelectedProject(response.project_id ?? '');
 
                 // Update formatted dates
                 if (response.create_date) {
@@ -2452,7 +2460,7 @@ export default function BuildingNConstructionFormPage() {
                             {/* Hidden inputs to store data */}
                             <input type="hidden" name="employeeName" value={employeeInfo?.create_by_name} />
                             <input type="hidden" name="employeeId" value={employeeInfo?.empCode} />
-                            <input type="hidden" name="employeePosition" value={employeeInfo?.position} />
+                            <input type="hidden" name="employeePosition" value={employeeInfo?.positions} />
                             <input type="hidden" name="employeeCompany" value={employeeInfo?.company_name} />
                             <input type="hidden" name="employeeDivision" value={employeeInfo?.part_name} />
                             <input type="hidden" name="employeeSection" value={employeeInfo?.department_name} />
@@ -2471,7 +2479,7 @@ export default function BuildingNConstructionFormPage() {
                                     </div>
                                     <div>
                                         <span className="text-sm font-medium text-gray-700">ตำแหน่ง:</span>
-                                        <span className="ml-2 text-sm text-gray-900">{employeeInfo?.position || '-'}</span>
+                                        <span className="ml-2 text-sm text-gray-900">{employeeInfo?.positions || '-'}</span>
                                     </div>
                                 </div>
                                 <div className="py-1">

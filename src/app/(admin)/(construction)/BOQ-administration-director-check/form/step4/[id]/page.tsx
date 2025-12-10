@@ -38,6 +38,7 @@ interface EmployeeInfo {
     create_by_name: string;
     employeeId: string;
     position: string;
+    positions: string | null;
     department: string;
     section: string;
     division: string;
@@ -2304,7 +2305,7 @@ export default function BuildingNConstructionFormPage() {
                             {/* Hidden inputs to store data */}
                             <input type="hidden" name="employeeName" value={employeeInfo?.create_by_name} />
                             <input type="hidden" name="employeeId" value={employeeInfo?.empCode} />
-                            <input type="hidden" name="employeePosition" value={employeeInfo?.position} />
+                            <input type="hidden" name="employeePosition" value={employeeInfo?.positions ?? ''} />
                             <input type="hidden" name="employeeCompany" value={employeeInfo?.company_name} />
                             <input type="hidden" name="employeeDivision" value={employeeInfo?.part_name} />
                             <input type="hidden" name="employeeSection" value={employeeInfo?.department_name} />
@@ -2323,7 +2324,7 @@ export default function BuildingNConstructionFormPage() {
                                     </div>
                                     <div>
                                         <span className="text-sm font-medium text-gray-700">ตำแหน่ง:</span>
-                                        <span className="ml-2 text-sm text-gray-900">{employeeInfo?.position || '-'}</span>
+                                        <span className="ml-2 text-sm text-gray-900">{employeeInfo?.positions || '-'}</span>
                                     </div>
                                 </div>
                                 <div className="py-1">
@@ -2397,6 +2398,7 @@ export default function BuildingNConstructionFormPage() {
                                             <div className="flex-1 min-w-[250px]">
                                                 <Select2
                                                     value={selectedProject}
+                                                    disabled={true}
                                                     onChange={(value) => setSelectedProject(value)}
                                                     className="w-full"
                                                     fetchOptions={fetchProjectsData}
@@ -2414,6 +2416,7 @@ export default function BuildingNConstructionFormPage() {
                                             <div className="flex-1 min-w-[250px]">
                                                 <Select2
                                                     value={employeeInfo.company_id}
+                                                    disabled={true}
                                                     onChange={(value) => {
                                                         setEmployeeInfo((prevData) => ({
                                                             ...prevData,
