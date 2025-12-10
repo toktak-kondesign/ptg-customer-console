@@ -7,9 +7,15 @@ import Select from '@/components/form/Select';
 import Label from '@/components/form/Label';
 import Input from '@/components/form/input/InputField';
 import { getServiceStatusesByRunningNos } from '@/components/pj/constant';
-import AsyncSelect from 'react-select/async';
-import { SingleValue } from 'react-select';
+import dynamic from 'next/dynamic';
+import type { SingleValue } from 'react-select';
 import callApi, { API_BASE_URL } from '@/services/api';
+
+// Dynamic import AsyncSelect with SSR disabled to fix hydration mismatch
+const AsyncSelect = dynamic(() => import('react-select/async'), {
+  ssr: false,
+  loading: () => <div className="h-[38px] border border-gray-300 rounded-md bg-gray-50 animate-pulse"></div>,
+});
 
 // Configure dayjs
 dayjs.extend(buddhistEra);

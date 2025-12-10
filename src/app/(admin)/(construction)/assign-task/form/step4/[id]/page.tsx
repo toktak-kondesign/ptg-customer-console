@@ -3,7 +3,8 @@ import * as React from 'react';
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { createPortal } from 'react-dom';
 import { useRouter, useParams, useSearchParams } from 'next/navigation';
-import Select, { MultiValue } from 'react-select';
+import dynamic from 'next/dynamic';
+import type { MultiValue, SingleValue } from 'react-select';
 import { AsyncPaginate, type LoadOptions } from 'react-select-async-paginate';
 import PageBreadCrumb from '@/components/common/PageBreadCrumb';
 import Swal from 'sweetalert2';
@@ -26,8 +27,16 @@ import { faPlus, faTrash } from '@fortawesome/free-solid-svg-icons';
 import callApi, { API_BASE_URL } from '@/services/api';
 import { formatThaiDateWithAbbreviation, formatThaiDateWithFullMonth } from '@/utils/dateTimeFormatUtils';
 import { getServiceStatusByRunningNo, REPAIR_TYPE_PJ, getRepairTypeById } from '@/components/pj/constant';
-import AsyncSelect from 'react-select/async';
-import { SingleValue } from 'react-select';
+
+// Dynamic import react-select with SSR disabled to fix hydration mismatch
+const Select = dynamic(() => import('react-select'), {
+  ssr: false,
+  loading: () => <div className="h-[38px] border border-gray-300 rounded-md bg-gray-50 animate-pulse"></div>,
+});
+const AsyncSelect = dynamic(() => import('react-select/async'), {
+  ssr: false,
+  loading: () => <div className="h-[38px] border border-gray-300 rounded-md bg-gray-50 animate-pulse"></div>,
+});
 
 // Configure dayjs
 dayjs.extend(buddhistEra);
@@ -2458,13 +2467,13 @@ export default function BuildingNConstructionFormPage() {
                         <div className="rounded-md border p-4">
                             <h2 className="mb-4 text-lg font-semibold -m-4 p-2 bg-orange-100">ข้อมูลผู้แจ้งซ่อม</h2>
                             {/* Hidden inputs to store data */}
-                            <input type="hidden" name="employeeName" value={employeeInfo?.create_by_name} />
-                            <input type="hidden" name="employeeId" value={employeeInfo?.empCode} />
-                            <input type="hidden" name="employeePosition" value={employeeInfo?.positions} />
-                            <input type="hidden" name="employeeCompany" value={employeeInfo?.company_name} />
-                            <input type="hidden" name="employeeDivision" value={employeeInfo?.part_name} />
-                            <input type="hidden" name="employeeSection" value={employeeInfo?.department_name} />
-                            <input type="hidden" name="employeeDepartmentGroup" value={employeeInfo?.departmentGroup} />
+                            <input type="hidden" name="employeeName" value={employeeInfo?.create_by_name ?? ''} />
+                            <input type="hidden" name="employeeId" value={employeeInfo?.empCode ?? ''} />
+                            <input type="hidden" name="employeePosition" value={employeeInfo?.positions ?? ''} />
+                            <input type="hidden" name="employeeCompany" value={employeeInfo?.company_name ?? ''} />
+                            <input type="hidden" name="employeeDivision" value={employeeInfo?.part_name ?? ''} />
+                            <input type="hidden" name="employeeSection" value={employeeInfo?.department_name ?? ''} />
+                            <input type="hidden" name="employeeDepartmentGroup" value={employeeInfo?.departmentGroup ?? ''} />
 
                             {/* Clean text display of user information */}
                             <div className="grid grid-cols-1 gap-2 md:grid-cols-2">
@@ -2600,7 +2609,7 @@ export default function BuildingNConstructionFormPage() {
                                                     type="text"
                                                     ref={startDateRef}
                                                     value={startDate}
-                                                    readOnly={isViewMode}
+                                                    readOnly
                                                     onClick={() => !isViewMode && openCalendar('start')}
                                                     placeholder="วัน/เดือน/ปี"
                                                     disabled={isViewMode}
@@ -2629,7 +2638,7 @@ export default function BuildingNConstructionFormPage() {
                                                     type="text"
                                                     ref={endDateRef}
                                                     value={endDate}
-                                                    readOnly={isViewMode}
+                                                    readOnly
                                                     onClick={() => !isViewMode && openCalendar('end')}
                                                     placeholder="วัน/เดือน/ปี"
                                                     disabled={isViewMode}
@@ -3168,7 +3177,7 @@ export default function BuildingNConstructionFormPage() {
                                                         isMulti
                                                         options={options}
                                                         value={selectedOptions}
-                                                        onChange={handleMultiAssignChange}
+                                                        onChange={(newValue) => handleMultiAssignChange(newValue as MultiValue<UnderTakerOption>)}
                                                         classNamePrefix="select"
                                                         placeholder="เลือกผู้รับผิดชอบ..."
                                                         noOptionsMessage={() => 'ไม่พบข้อมูลผู้รับผิดชอบ'}
