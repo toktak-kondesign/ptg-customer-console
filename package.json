@@ -24,6 +24,7 @@
     "@fullcalendar/react": "^6.1.15",
     "@fullcalendar/timegrid": "^6.1.15",
     "@heroicons/react": "^2.2.0",
+    "@hookform/resolvers": "^5.2.2",
     "@line/liff": "^2.27.1",
     "@radix-ui/react-tooltip": "^1.1.8",
     "@react-jvectormap/core": "^1.0.4",
@@ -56,6 +57,7 @@
     "react-dnd-html5-backend": "^16.0.1",
     "react-dom": "^19.0.0",
     "react-dropzone": "^14.3.5",
+    "react-hook-form": "^7.67.0",
     "react-icons": "^5.5.0",
     "react-select": "^5.10.1",
     "react-select-async-paginate": "^0.7.11",
@@ -65,7 +67,8 @@
     "swiper": "^11.2.0",
     "tailwind-merge": "^2.6.0",
     "thaidatepicker-react": "^2.1.2",
-    "xlsx": "^0.18.5"
+    "xlsx": "^0.18.5",
+    "zod": "^4.1.13"
   },
   "devDependencies": {
     "@eslint/eslintrc": "^3",
