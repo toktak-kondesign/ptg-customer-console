@@ -274,6 +274,7 @@ interface RepairRequestDetailResponse {
     repair_type_id: string;
     project_id: string | null;
     bill_company_id: string | null;
+    bill_company_name?: string | null;
     estimate_start_date: string | null;
     estimate_end_date: string | null;
     estimate_days?: number | null;
@@ -2241,7 +2242,7 @@ export default function BuildingNConstructionFormPage() {
                                         <div className="px-2 py-2 bg-green-50 border border-green-200">
                                             <span className="text-sm font-bold text-gray-700">บริษัท:</span>
                                             <span className="ml-2 text-sm text-gray-900">
-                                                {employeeInfo?.company_name || '-'}
+                                                {repairRequestData?.bill_company_name || '-'}
                                             </span>
                                         </div>
                                     </div>

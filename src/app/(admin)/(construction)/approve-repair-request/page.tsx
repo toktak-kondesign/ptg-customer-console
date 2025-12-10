@@ -349,6 +349,9 @@ export default function RepairRequestApprovePage() {
     } else {
       // For normal search, merge with existing params
       updatedParams = { ...searchParams, ...newParams, page: 1 };
+      if (newParams.status == undefined && newParams.status != 12){
+        updatedParams.status = newParams.status;
+      }
       console.log('Normal search - merged params:', updatedParams);
     }
 

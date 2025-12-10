@@ -29,10 +29,10 @@ export default function SearchForm({ onSearch }: SearchFormProps) {
   const [statusFilter, setStatusFilter] = useState<string | null | undefined>('1');
   const [searchTerm, setSearchTerm] = useState<string | null | undefined>(null);
   const [formKey, setFormKey] = useState<number>(0); // Key to force re-render
-  type ReactSelectOption = { value: string; label: string };
+  type ReactSelectOption = { value: number; label: string };
   const [selectedOptionProject, setSelectedOptionProject] = useState<SingleValue<ReactSelectOption>>(null);
   const [selectedOptionRepairStatus, setSelectedOptionRepairStatus] = useState<SingleValue<ReactSelectOption>>({
-    value: '1',
+    value: 1,
     label: getServiceStatusByRunningNo(1)?.serviceStatus_name ?? '',
   });
 
@@ -155,7 +155,10 @@ export default function SearchForm({ onSearch }: SearchFormProps) {
     if (isoEndDate) {
       searchParams.end_date = isoEndDate;
     }
-
+console.log('searchParams', searchParams);
+    if (searchParams?.status && searchParams?.status == 12){
+      delete searchParams.status;
+    }
     if (onSearch) {
       onSearch(searchParams);
     }
@@ -169,7 +172,7 @@ export default function SearchForm({ onSearch }: SearchFormProps) {
     setStatusFilter('1');
     setSelectedOptionProject(null);
     setSelectedOptionRepairStatus({
-      value: '1',
+      value: 1,
       label: getServiceStatusByRunningNo(1)?.serviceStatus_name ?? '',
     });
     setStartDate('');
@@ -273,11 +276,11 @@ export default function SearchForm({ onSearch }: SearchFormProps) {
   ) => {
     const baseOptions: ReactSelectOption[] = [
       {
-        value: '1',
+        value: 1,
         label: getServiceStatusByRunningNo(1)?.serviceStatus_name ?? '',
       },
       ...SERVICE_STATUS_PJ.map((status) => ({
-        value: status.serviceStatus_id,
+        value: status.running_no,
         label: status.serviceStatus_name,
       })),
     ];
@@ -313,7 +316,7 @@ export default function SearchForm({ onSearch }: SearchFormProps) {
               loadOptions={loadProjectOptions}
               onChange={(option) => {
                 setSelectedOptionProject(option);
-                setServiceTypeFilter(option?.value ?? null);
+                setServiceTypeFilter(option?.value.toString() ?? null);
               }}
               value={selectedOptionProject}
               placeholder="ทั้งหมด"
@@ -333,12 +336,13 @@ export default function SearchForm({ onSearch }: SearchFormProps) {
               defaultOptions
               loadOptions={loadRepairStatusOptions}
               onChange={(option) => {
+                console.log('option', option);
                 setSelectedOptionRepairStatus(option);
-                setStatusFilter(option?.value ?? null);
+                setStatusFilter(option?.value.toString() ?? null);
               }}
               value={selectedOptionRepairStatus}
               placeholder="ทั้งหมด"
-              isClearable={false}
+              isClearable={true}
               // isDisabled={true}
               menuPortalTarget={typeof window !== 'undefined' ? document.body : null}
               styles={{

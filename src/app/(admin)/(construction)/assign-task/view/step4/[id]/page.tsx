@@ -333,6 +333,7 @@ interface RepairRequestDetailResponse {
     repair_type_id: string;
     project_id: string | null;
     bill_company_id: string | null;
+    bill_company_name?: string | null;
     estimate_start_date: string | null;
     estimate_end_date: string | null;
     estimate_days?: number | null;
@@ -552,6 +553,7 @@ export default function BuildingNConstructionFormPage() {
     //   const [attachedFiles, setAttachedFiles] = useState<File[]>([]);
     const [isProjectModalOpen, setIsProjectModalOpen] = useState<boolean>(false);
     const [selectedProject, setSelectedProject] = useState<string>('PTG6612-00001');
+    const [projectName, setProjectName] = useState<string>('');
 
     // State สำหรับจัดการ Parent-Child Items (โหลดจาก API sum-all)
     const [projectItems, setProjectItems] = useState<ParentItem[]>([]);
@@ -598,6 +600,34 @@ export default function BuildingNConstructionFormPage() {
     const [error, setError] = useState<string | null>(null);
     const [repairRequestData, setRepairRequestData] = useState<RepairRequestDetailResponse | null>(null);
 
+
+     // ดึงข้อมูล project name จาก API
+     const fetchProjectName = async (projectId: string) => {
+        if (!projectId) {
+            setProjectName('');
+            return;
+        }
+
+        try {
+            const res = await callApi<any[]>(
+                `${API_BASE_URL}/v1/select/project-information`,
+                'POST',
+                { search: '' }
+            );
+
+            if (Array.isArray(res)) {
+                const project = res.find((item: any) => item.id === projectId);
+                if (project) {
+                    setProjectName(project.text || '');
+                } else {
+                    setProjectName('');
+                }
+            }
+        } catch (error) {
+            console.error('Failed to fetch project name:', error);
+            setProjectName('');
+        }
+    };
 
     // Function to fetch repair request data from API
     const fetchRepairRequestData = async (serviceReqId: string) => {
@@ -1212,6 +1242,13 @@ export default function BuildingNConstructionFormPage() {
             }
         }
     }, [repairRequestData?.foreman, options]);
+     // ดึงข้อมูล project name เมื่อมี project_id จาก repairRequestData
+     useEffect(() => {
+        if (repairRequestData?.project_id) {
+            setSelectedProject(repairRequestData.project_id);
+            fetchProjectName(repairRequestData.project_id);
+        }
+    }, [repairRequestData?.project_id]);
 
     // Auto-toggle constructionDocs checkboxes based on PJ_serviceReq_doc from API
     useEffect(() => {
@@ -2434,21 +2471,40 @@ export default function BuildingNConstructionFormPage() {
                                     <div className="py-1">
                                         <span className="text-sm font-bold text-gray-700">โครงการ:</span>
                                         <div className="mt-1">
-                                            <span className="text-sm text-amber-500">
+                                            {/* <span className="text-sm text-amber-500">
                                                 [{selectedProject ? projectOptions.find(p => p.value === selectedProject)?.label.split(',')[0] : '-'}]
                                             </span>
                                             <span className="ml-2 text-sm text-gray-900">
                                                 {selectedProject ?
                                                     projectOptions.find(p => p.value === selectedProject)?.label.split(',')[1] || '-'
                                                     : '-'}
-                                            </span>
+                                            </span> */}
+
+{projectName ? (
+                                                projectName.includes(',') ? (
+                                                    <>
+                                                        <span className="text-sm text-amber-500">
+                                                            {projectName.split(',')[0]}
+                                                        </span>
+                                                        <span className="ml-2 text-sm text-gray-900">
+                                                            [{projectName.split(',').slice(1).join(',').trim()}]
+                                                        </span>
+                                                    </>
+                                                ) : (
+                                                    <span className="text-sm text-gray-900">
+                                                        {projectName}
+                                                    </span>
+                                                )
+                                            ) : (
+                                                <span className="text-sm text-gray-500">-</span>
+                                            )}
                                         </div>
                                     </div>
 
                                     <div className="py-1">
                                         <div className="px-2 py-2 bg-green-50 border border-green-200">
                                             <span className="text-sm font-bold text-gray-700">บริษัท:</span>
-                                            <span className="ml-2 text-sm text-gray-900">บริษัท ผาทองทุ่งสง จำกัด</span>
+                                            <span className="ml-2 text-sm text-gray-900">    {repairRequestData?.bill_company_name || '-'}</span>
                                         </div>
                                     </div>
 

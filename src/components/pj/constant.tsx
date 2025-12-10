@@ -7,6 +7,12 @@ export interface ServiceStatusPJ {
 
 export const SERVICE_STATUS_PJ: ServiceStatusPJ[] = [
     {
+        running_no: 12,
+        serviceStatus_id: '00000000-0000-0000-0000-000000000000',
+        serviceStatus_name: 'ทั้งหมด',
+        serviceStatus_status: 0
+    },
+    {
         running_no: 1,
         serviceStatus_id: 'D66E88B6-8315-45FE-AD9B-BBE73DC52048',
         serviceStatus_name: 'รอผู้จัดการฝ่ายอนุมัติ',
@@ -73,12 +79,7 @@ export const SERVICE_STATUS_PJ: ServiceStatusPJ[] = [
         serviceStatus_status: 0
     },
     // all ทั้งหมด
-    {
-        running_no: 12,
-        serviceStatus_id: '00000000-0000-0000-0000-000000000000',
-        serviceStatus_name: 'ทั้งหมด',
-        serviceStatus_status: 0
-    },
+   
 ];
 
 // Helper functions for easier access

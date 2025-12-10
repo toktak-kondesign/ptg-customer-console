@@ -321,10 +321,11 @@ export default function RepairRequestApprovePage() {
   const handleSearch = (newParams: Partial<SearchParams>) => {
 
     // Check if this is a reset (has default reset params and no search filters)
+    
     const isReset = newParams.includes_list === 1 &&
       newParams.perPage === 10 &&
       newParams.page === 1 &&
-      newParams.status === 1 &&
+      (newParams.status === undefined || newParams.status === null) &&
       (newParams.ticket_no === undefined || newParams.ticket_no === '') &&
       (newParams.project_id === undefined || newParams.project_id === '') &&
       (newParams.start_date === undefined || newParams.start_date === '') &&
@@ -341,9 +342,16 @@ export default function RepairRequestApprovePage() {
     } else {
       // For normal search, merge with existing params
       updatedParams = { ...searchParams, ...newParams, page: 1 };
+      if (newParams.status == undefined && newParams.status != 12){
+        updatedParams.status = newParams.status;
+      }
       console.log('Normal search - merged params:', updatedParams);
     }
 
+    // if (updatedParams.status && updatedParams.status == 12){
+    //   delete updatedParams.status;
+    // }
+    console.log('updatedParams 2 : ', updatedParams);
     setSearchParams(updatedParams);
     fetchRepairRequestData(updatedParams);
   };

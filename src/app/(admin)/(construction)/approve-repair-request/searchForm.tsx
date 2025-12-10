@@ -276,7 +276,7 @@ export default function SearchForm({ onSearch }: SearchFormProps) {
         label: getServiceStatusByRunningNo(3)?.serviceStatus_name ?? '',
       },
       ...SERVICE_STATUS_PJ.map((status) => ({
-        value: status.serviceStatus_id,
+        value: status.running_no.toString(),
         label: status.serviceStatus_name,
       })),
     ];
@@ -336,7 +336,7 @@ export default function SearchForm({ onSearch }: SearchFormProps) {
               }}
               value={selectedOptionRepairStatus}
               placeholder="ทั้งหมด"
-              isClearable={false}
+              isClearable={true}
               // isDisabled={true}
               menuPortalTarget={typeof window !== 'undefined' ? document.body : null}
               styles={{

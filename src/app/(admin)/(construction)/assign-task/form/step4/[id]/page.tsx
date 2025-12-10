@@ -12,6 +12,8 @@ import TableActions from '@/components/ui/table/TableActions';
 import { Tooltip } from '@/components/ui/tooltip/Tooltip';
 import DynamicStepper, { StepData } from '@/components/ui/stepper/DynamicStepper';
 import Select2 from '@/components/ui/select/Select2';
+// import Select2 AS Select2Api from '@/components/ui/select/Select2Api';
+import Select2Api from '@/components/ui/select/Select2Api';
 import ProjectModal from '@/components/ui/modal/ProjectModal';
 import Star from '@/components/ui/badges/StarDisplay';
 import dayjs from 'dayjs';
@@ -274,6 +276,11 @@ interface User {
     company_name: string;
 }
 
+interface SelectOption {
+    value: string;
+    label: string;
+}
+
 // Interface สำหรับ Grandchild Item (รายการย่อยระดับที่ 3 - ไม่มี children)
 interface GrandchildItem {
     id: string;
@@ -338,6 +345,11 @@ interface TicketLogItem {
 }
 interface TicketDetails extends SearchResultItem {
     reqLog: TicketLogItem[];
+}
+
+interface CompanyApiResponseItem {
+    id: string;
+    text: string;
 }
 interface SearchResultItem {
     serviceReq_id: string;
@@ -2245,7 +2257,9 @@ export default function BuildingNConstructionFormPage() {
                     docIndex++;
                 });
             }
-
+            formData.append('project_id', selectedProject || '');
+            formData.append('bill_company_id', employeeInfo?.company_id || '');
+            
             // Call API with FormData
             await callApi('/v1/brc/assign-task-inspection', 'POST', formData);
 
@@ -2355,6 +2369,63 @@ export default function BuildingNConstructionFormPage() {
     };
 
     const serviceRequestSteps = getServiceRequestSteps();
+
+    const fetchProjectsData = async (query: string): Promise<SelectOption[]> => {
+        try {
+            const res = await callApi<any[]>(
+                `${API_BASE_URL}/v1/select/project-information`,
+                'POST',
+                { search: query }
+            );
+
+            if (!Array.isArray(res)) {
+                console.warn('Unexpected API response format.');
+                return [];
+            }
+
+            return res.map((item) => ({
+                value: item.id,
+                label: item.text,
+            }));
+        } catch (error) {
+            console.error('Failed to fetch projects:', error);
+            return [];
+        }
+    };
+
+       // Fetch companies data for Select2 component
+       const fetchCompaniesData = async (query: string): Promise<SelectOption[]> => {
+        try {
+            const res = await callApi<CompanyApiResponseItem[]>(
+                `${API_BASE_URL}/v1/select/${user?.is_admin ? 'company' : 'companysByLogin'}`,
+                'POST',
+                { length: '-1', search: query }
+            );
+
+            if (!Array.isArray(res)) {
+                console.warn('Unexpected API response format.');
+                return [];
+            }
+
+            return res.map((item) => ({
+                value: item.id,
+                label: item.text,
+            }));
+        } catch (error) {
+            if (error && typeof error === 'object' && 'response' in error) {
+                const err = error as { response?: { status?: number } };
+                if (err.response?.status === 404) {
+                    console.error('Company data not found (404).');
+                } else {
+                    console.error('Failed to fetch companies:', error);
+                }
+            } else {
+                console.error('Failed to fetch companies:', error);
+            }
+            return [];
+        }
+    };
+
 
     return (
         <div className="p-4">
@@ -2469,25 +2540,43 @@ export default function BuildingNConstructionFormPage() {
                                 {/* ฝั่งซ้าย: โครงการ */}
                                 <div>
                                     <div className="py-1">
-                                        <span className="text-sm font-bold text-gray-700">โครงการ: - </span>
-                                        {/* <div className="mt-1">
-                                            <span className="text-sm text-amber-500">
-                                                [{selectedProject ? projectOptions.find(p => p.value === selectedProject)?.label.split(',')[0] : '-'}]
-                                            </span>
-                                            <span className="ml-2 text-sm text-gray-900">
-                                                {selectedProject ?
-                                                    projectOptions.find(p => p.value === selectedProject)?.label.split(',')[1] || '-'
-                                                    : '-'}
-                                            </span>
-                                        </div> */}
+                                    <div className="px-2 py-2 bg-gray-50 border border-gray-200 flex items-center gap-2">
+                                            <span className="text-sm font-bold text-gray-700">โครงการ:</span>
+                                            <div className="flex-1 min-w-[250px]">
+                                                <Select2Api
+                                                    value={selectedProject}
+                                                    onChange={(value) => setSelectedProject(value)}
+                                                    className="w-full"
+                                                    fetchOptions={fetchProjectsData}
+                                                    isSearchable={true}
+                                                    placeholder="เลือกโครงการ"
+                                                    required={false}
+                                                />
+                                            </div>
+                                        </div>
                                     </div>
 
-                                    {/* <div className="py-1">
-                                        <div className="px-2 py-2 bg-green-50 border border-green-200">
+                                    <div className="py-1">
+                                        <div className="px-2 py-2 bg-green-50 border border-green-200 flex items-center gap-2">
                                             <span className="text-sm font-bold text-gray-700">บริษัท:</span>
-                                            <span className="ml-2 text-sm text-gray-900">บริษัท ผาทองทุ่งสง จำกัด</span>
+                                            <div className="flex-1 min-w-[250px]">
+                                                <Select2Api
+                                                    value={employeeInfo?.company_id ?? ''}
+                                                    onChange={(value) => {
+                                                        setEmployeeInfo((prevData) => ({
+                                                            ...prevData,
+                                                            company_id: value,
+                                                        }));
+                                                    }}
+                                                    className="w-full"
+                                                    fetchOptions={fetchCompaniesData}
+                                                    isSearchable={true}
+                                                    placeholder="เลือกบริษัท"
+                                                    required={false}
+                                                />
+                                            </div>
                                         </div>
-                                    </div> */}
+                                    </div>
                                 </div>
 
                                 {/* ฝั่งขวา: ประมาณการระยะเวลาทำงาน */}
