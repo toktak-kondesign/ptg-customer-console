@@ -90,7 +90,8 @@ export default function BOQAdministrationDirectorApprovePage() {
           ? `${item.serviceReqList[0].project_name || 'ไม่ระบุโครงการ'}`
           : 'ไม่ระบุโครงการ',
         price: '10,000', // This would come from API in real implementation
-        recorder: `${item.action_name || 'ไม่ระบุ'}<br/>วันที่ ${item.create_date?.split(' ')[0] || ''}<br/>${item.create_date?.split(' ')[1] || ''}`,
+        recorder: `${item.action_name || 'ไม่ระบุ'}`,
+        // create_date: `วันที่ ${item.create_date?.split(' ')[0] || ''}<br/>${item.create_date?.split(' ')[1] || ''}`,
         // status: item.serviceStatus_id === 1 ? 'รอผู้จัดการฝ่ายอำนวยการอนุมัติ BOQ' : 'อนุมัติ BOQ แล้ว',
         status: getServiceStatusByRunningNo(item.serviceStatus_id as number)?.serviceStatus_name ?? '',
         // Keep raw data for modal
@@ -367,6 +368,15 @@ export default function BOQAdministrationDirectorApprovePage() {
                 align: 'center',
                 sortable: true,
                 renderCell: (value) => <StatusServiceBadge status={value as string} />,
+                verticalAlign: 'top',
+              },
+              {
+                id: 'recorder',
+                label: 'ผู้บันทึก',
+                align: 'left',
+                nowrap: true,
+                sortable: true,
+                renderCell: (value) => <div dangerouslySetInnerHTML={{ __html: String(value) }} />,
                 verticalAlign: 'top',
               },
               {

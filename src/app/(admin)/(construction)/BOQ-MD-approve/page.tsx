@@ -389,19 +389,23 @@ export default function BOQMDApprovePage() {
                 sortable: false,
                 renderCell: (_, row) =>
                   row.status === 'รอ MD อนุมัติ BOQ' ? (
+                    <>
                     <TableActions
                       id={String(row.serviceReq_id)} // Encrypt the ID for security in URLs
                       viewHref="/BOQ-MD-approve/view/step4"
                       onPrint={(id) => handlePrint(id)}
                       approveBOQHref="/BOQ-MD-approve/form/step4"
                     />
+                    </>
                   ) : (
+                    <>
                     <TableActions
                       id={String(row.serviceReq_id)} // Encrypt the ID for security in URLs
                       viewHref="/BOQ-MD-approve/view/step4"
                       onPrint={(id) => handlePrint(id)}
-                      approveBOQHref="/BOQ-MD-approve/form/step4"
+                      // approveBOQHref="/BOQ-MD-approve/form/step4"
                     />
+                    </>
                   ),
                 verticalAlign: 'top',
               },

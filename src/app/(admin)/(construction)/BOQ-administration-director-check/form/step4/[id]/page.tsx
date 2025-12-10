@@ -2403,7 +2403,6 @@ export default function BuildingNConstructionFormPage() {
                                             <div className="flex-1 min-w-[250px]">
                                                 <Select2
                                                     value={selectedProject}
-                                                    disabled={true}
                                                     onChange={(value) => setSelectedProject(value)}
                                                     className="w-full"
                                                     fetchOptions={fetchProjectsData}
@@ -2419,7 +2418,7 @@ export default function BuildingNConstructionFormPage() {
                                         <div className="px-2 py-2 bg-green-50 border border-green-200 flex items-center gap-2">
                                             <span className="text-sm font-bold text-gray-700">บริษัท:</span>
                                             <div className="flex-1 min-w-[250px]">
-                                                <span className="ml-2 text-sm text-gray-900">{repairRequestData?.bill_company_name || '-'}</span>
+                                                {/* <span className="ml-2 text-sm text-gray-900">{repairRequestData?.bill_company_name || '-'}</span> */}
                                                 <Select2
                                                     value={employeeInfo?.company_id ?? ''}
                                                     disabled={true}

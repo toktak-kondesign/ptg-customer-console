@@ -413,6 +413,9 @@ export default function BuildingNConstructionFormPage() {
     const [isProjectModalOpen, setIsProjectModalOpen] = useState<boolean>(false);
     const [selectedProject, setSelectedProject] = useState<string>('');
 
+    // State สำหรับเก็บยอดรวมทั้งหมด
+    const [grandTotal, setGrandTotal] = useState<number>(0);
+
     // State สำหรับจัดการ Parent-Child Items
     const [projectItems, setProjectItems] = useState<ParentItem[]>([
         {
@@ -1162,11 +1165,69 @@ export default function BuildingNConstructionFormPage() {
         });
     };
 
+    const handleDeleteGrandchildItem = (parentId: string, childId: string, grandchildId: string) => {
+        const parent = projectItems.find(p => p.id === parentId);
+        const child = parent?.children.find(c => c.id === childId);
+        const grandchild = child?.children.find(g => g.id === grandchildId);
+
+        if (!grandchild) return;
+
+        Swal.fire({
+            title: 'ยืนยันการลบ',
+            html: `คุณต้องการลบรายการ "<strong>${grandchild.name}</strong>" หรือไม่?`,
+            icon: 'warning',
+            showCancelButton: true,
+            confirmButtonColor: '#d33',
+            cancelButtonColor: '#3085d6',
+            confirmButtonText: 'ใช่, ลบเลย',
+            cancelButtonText: 'ยกเลิก',
+        }).then((result) => {
+            if (result.isConfirmed) {
+                setProjectItems(prevItems =>
+                    prevItems.map(parent => {
+                        if (parent.id === parentId) {
+                            const updatedChildren = parent.children.map(child => {
+                                if (child.id === childId) {
+                                    const updatedGrandchildren = child.children.filter(g => g.id !== grandchildId);
+                                    const newChildSumAllTotal = updatedGrandchildren.reduce((sum, g) => sum + g.sumAllTotal, 0);
+                                    return {
+                                        ...child,
+                                        children: updatedGrandchildren,
+                                        sumAllTotal: newChildSumAllTotal,
+                                    };
+                                }
+                                return child;
+                            });
+                            const newParentSumAllTotal = updatedChildren.reduce((sum, child) => sum + child.sumAllTotal, 0);
+                            return {
+                                ...parent,
+                                children: updatedChildren,
+                                sumAllTotal: newParentSumAllTotal,
+                            };
+                        }
+                        return parent;
+                    })
+                );
+                Swal.fire(
+                    'ลบสำเร็จ!',
+                    'รายการถูกลบเรียบร้อยแล้ว',
+                    'success'
+                );
+            }
+        });
+    };
+
     // คำนวณยอดรวมทั้งหมด
     const calculateGrandTotal = (): number => {
         // return projectItems.reduce((sum, parent) => sum + parent.totalPrice, 0);
         return projectItems.reduce((sum, parent) => sum + parent.sumAllTotal, 0);
     };
+
+    // Update grandTotal state when projectItems changes
+    useEffect(() => {
+        const total = calculateGrandTotal();
+        setGrandTotal(total);
+    }, [projectItems]);
 
     useEffect(() => {
         const now = new Date();
@@ -2226,6 +2287,7 @@ export default function BuildingNConstructionFormPage() {
             formData.append('problem_detail', '');
             formData.append('foreman', foreman?.toString() || '');
             formData.append('status', acceptTerms ? '6' : '5');
+            formData.append('estimated_cost', grandTotal.toString() || '0');
 
             // Add construction documents to FormData
             let docIndex = 0;
@@ -2568,6 +2630,7 @@ export default function BuildingNConstructionFormPage() {
                                                     isSearchable={true}
                                                     placeholder="เลือกโครงการ"
                                                     required={false}
+                                                    disabled={true}
                                                 />
                                             </div>
                                         </div>
@@ -2609,7 +2672,7 @@ export default function BuildingNConstructionFormPage() {
                                                     type="text"
                                                     ref={startDateRef}
                                                     value={startDate}
-                                                    readOnly
+                                                    // readOnly
                                                     onClick={() => !isViewMode && openCalendar('start')}
                                                     placeholder="วัน/เดือน/ปี"
                                                     disabled={isViewMode}
@@ -2638,7 +2701,7 @@ export default function BuildingNConstructionFormPage() {
                                                     type="text"
                                                     ref={endDateRef}
                                                     value={endDate}
-                                                    readOnly
+                                                    // readOnly
                                                     onClick={() => !isViewMode && openCalendar('end')}
                                                     placeholder="วัน/เดือน/ปี"
                                                     disabled={isViewMode}
@@ -2921,7 +2984,8 @@ export default function BuildingNConstructionFormPage() {
                                             ) : constructionDocs.boq.existingFile ? (
                                                 <p className="mt-1 text-sm text-gray-600">
                                                     {/\.(xls|xlsx)$/i.test(constructionDocs.boq.existingFile.name) ? (
-                                                        <span>ไฟล์: {constructionDocs.boq.existingFile.name}</span>
+                                                         <a href={constructionDocs.boq.existingFile.url} target="_blank" rel="noopener noreferrer" className="text-blue-600 hover:underline">
+                                                         ไฟล์: {constructionDocs.boq.existingFile.name}</a>
                                                     ) : (
                                                         <a href={constructionDocs.boq.existingFile.url} target="_blank" rel="noopener noreferrer" className="text-blue-600 hover:underline">
                                                             ไฟล์: {constructionDocs.boq.existingFile.name}
@@ -3391,7 +3455,7 @@ export default function BuildingNConstructionFormPage() {
                                                                 </td>
                                                                 <td className="border border-gray-300 px-2 py-1 text-right">{grandchild.sumAllTotal > 0 ? grandchild.sumAllTotal.toLocaleString('th-TH', { minimumFractionDigits: 2 }) : ''}</td>
                                                                 <td className="border border-gray-300 px-2 py-2 text-center">{grandchild.description}</td>
-                                                                {/* {!isViewMode && (
+                                                                {!isViewMode && (
                                                                     <td className="w-[16px] px-1 py-1 text-right">
                                                                         <button
                                                                             type="button"
@@ -3402,7 +3466,7 @@ export default function BuildingNConstructionFormPage() {
                                                                             <FontAwesomeIcon icon={faTrash} className="w-4 h-4" />
                                                                         </button>
                                                                     </td>
-                                                                )} */}
+                                                                )}
 
                                                             </tr>
                                                         ))}
