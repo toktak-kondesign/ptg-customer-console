@@ -420,12 +420,13 @@ export default function BOQAdministrationDirectorCheckPage() {
                 verticalAlign: 'top',
               },
               {
-                id: 'plan',
+                id: 'estimate_days',
                 label: 'ระยะเวลาตามแผน',
                 align: 'center',
                 nowrap: true,
                 sortable: true,
                 verticalAlign: 'top',
+                renderCell: (value) => <div dangerouslySetInnerHTML={{ __html: String(value) + " วัน" }} />,
               },
               {
                 id: 'plan_real',
