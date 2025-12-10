@@ -53,6 +53,10 @@ export interface select2Props {
   value: string;
   label: string;
 }
+export interface selectProps {
+  id: string;
+  text: string;
+}
 export interface EquipmentsProps {
   EquipID?: string;
   Description?: string;
@@ -60,10 +64,57 @@ export interface EquipmentsProps {
   Brand?: string;
   xBrand_c?: string;
   equipType_code?: string;
-  xFuelType_c?: string;
+  carType_id?: [];
+  xFuelType_c?: [];
   xColor_c?: string;
   repair_type_id?: string;
-
-  fuelTypes?: string[];
-  vehicleTypes?: string[];
+}
+export interface OrderRepairInformationProps {
+  onDataChange?: (data: OrderData) => void;
+  initialData?: OrderData;
+}
+export interface OrderData {
+  tyre?: tyreDeatil; //ยาง
+  alignment?: AlignmentDetail; //ตั้งศูนย์
+  tyreInstall?: {
+    checked: boolean;
+    qty?: number;
+    price?: number;
+    total?: number;
+  }; //ถอดใส่ยาง
+  patchType?: PatchType; //ปะยาง
+}
+export interface tyreDeatil {
+  checked: boolean;
+  front: {
+    size: string;
+    brand: string;
+    model: string;
+    quantity: string;
+  };
+  rear: {
+    size: string;
+    brand: string;
+    model: string;
+    quantity: string;
+  };
+  qty?: number;
+  price?: number;
+  total?: number;
+}
+export interface AlignmentDetail {
+  checked: boolean; // เลือกตั้งศูนย์หรือไม่
+  type: '2' | '4'; // 2 = ตั้งศูนย์ล้อหน้า, 4 = ตั้งศูนย์ 4 ล้อ
+  qty?: number;
+  price?: number;
+  total?: number;
+}
+export interface PatchType {
+  checked: boolean;
+  mushroomprp: boolean; // ดอกเห็ดPRP
+  patch: boolean; // แผ่นปะ
+  fiber: boolean; // ไยไหม
+  qty?: number;
+  price?: number;
+  total?: number;
 }

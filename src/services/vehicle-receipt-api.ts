@@ -1,5 +1,5 @@
 import callApi, { API_BASE_URL } from '@/services/api';
-import { EquipmentOption, EquipmentsProps } from '@/types/vehicle-receipt';
+import { EquipmentOption, EquipmentsProps, selectProps } from '@/types/vehicle-receipt';
 export class VehicleReceiptApi {
   static async fetchEquipmentOptions(query: string): Promise<EquipmentOption[]> {
     try {
@@ -27,6 +27,46 @@ export class VehicleReceiptApi {
     try {
       const url = `${API_BASE_URL}/v1/select/equipmentsVehicleReceipt`;
       const response = await callApi<EquipmentsProps[]>(
+        url,
+        'POST',
+        {
+          search: query || '',
+          length: '',
+        },
+        {
+          'Content-Type': 'application/json',
+        },
+      );
+      return response;
+    } catch (error) {
+      console.error('Error fetching search equipment options:', error);
+      return [];
+    }
+  }
+  static async fuel_type(query: string): Promise<selectProps[]> {
+    try {
+      const url = `${API_BASE_URL}/v1/select/fuel_typeVehicleReceipt`;
+      const response = await callApi<selectProps[]>(
+        url,
+        'POST',
+        {
+          search: query || '',
+          length: '',
+        },
+        {
+          'Content-Type': 'application/json',
+        },
+      );
+      return response;
+    } catch (error) {
+      console.error('Error fetching search equipment options:', error);
+      return [];
+    }
+  }
+  static async carType(query: string): Promise<selectProps[]> {
+    try {
+      const url = `${API_BASE_URL}/v1/select/carTypeVehicleReceipt`;
+      const response = await callApi<selectProps[]>(
         url,
         'POST',
         {
