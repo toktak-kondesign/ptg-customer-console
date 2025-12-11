@@ -166,6 +166,10 @@ export default function SearchForm({ onSearch }: SearchFormProps) {
       searchParams.end_date = isoEndDate;
     }
 
+    if (searchParams?.status && searchParams?.status == 12){
+       searchParams.status = "5,6,7,8,9,10";
+    }
+
     if (onSearch) {
       onSearch(searchParams);
     }
@@ -284,8 +288,8 @@ export default function SearchForm({ onSearch }: SearchFormProps) {
     callback: (options: ReactSelectOption[]) => void
   ) => {
     const baseOptions: ReactSelectOption[] = [
-      { value: 'all', label: 'ทั้งหมด' },
-      ...getServiceStatusesByRunningNos([5, 6, 7, 8, 9, 10]).map((status) => ({
+      // { value: 'all', label: 'ทั้งหมด' },
+      ...getServiceStatusesByRunningNos([12,5, 6, 7, 8, 9, 10]).map((status) => ({
         value: status.running_no.toString(),
         label: status.serviceStatus_name,
       })),
@@ -343,7 +347,8 @@ export default function SearchForm({ onSearch }: SearchFormProps) {
               loadOptions={loadRepairStatusOptions}
               onChange={(option) => {
                 setSelectedOptionRepairStatus(option);
-                setStatusFilter(option?.value ?? null);
+                console.log('option', option?.value.toString() ?? null);
+                setStatusFilter(option?.value.toString() ?? null);
               }}
               value={selectedOptionRepairStatus}
               placeholder="ทั้งหมด"

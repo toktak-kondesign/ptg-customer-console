@@ -181,6 +181,10 @@ export default function SearchForm({ onSearch }: SearchFormProps) {
       searchParams.end_date = isoEndDate;
     }
 
+    if (searchParams?.status && searchParams?.status == 12){
+      delete searchParams.status;
+    }
+
     if (onSearch) {
       onSearch(searchParams);
     }
@@ -301,7 +305,7 @@ export default function SearchForm({ onSearch }: SearchFormProps) {
     callback: (options: ReactSelectOption[]) => void
   ) => {
     const baseOptions: ReactSelectOption[] = [
-      { value: 'all', label: 'ทั้งหมด' },
+      // { value: 'all', label: 'ทั้งหมด' },
       ...SERVICE_STATUS_PJ.filter((status) => status.serviceStatus_status === 0).map((status) => ({
         value: status.running_no.toString(),
         label: status.serviceStatus_name,

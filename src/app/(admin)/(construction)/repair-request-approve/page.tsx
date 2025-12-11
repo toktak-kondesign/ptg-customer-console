@@ -1,10 +1,10 @@
 'use client';
 import * as React from 'react';
-import { useState, useEffect } from 'react';
+import { useState, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import PageBreadCrumb from '@/components/common/PageBreadCrumb';
 import Button from '@/components/ui/button/Button';
-import DataTable, { RowData } from '@/components/ui/table/DataTable';
+import DataTable, { RowData } from '@/components/ui/table/DataTableApi';
 import TableActions from '@/components/ui/table/TableActions';
 // import { Modal } from '@/components/ui/modal';
 import StatusServiceBadge from '@/components/ui/badges/StatusServiceBadge';
@@ -57,6 +57,8 @@ export default function RepairRequestApprovePage() {
   const [isPickAssignOpen, setIsPickAssignOpen] = useState<boolean>(false);
   const [loading, setLoading] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
+  const [totalCount, setTotalCount] = useState<number>(0);
+  const [refetchTrigger, setRefetchTrigger] = useState<number>(0);
   const [searchParams, setSearchParams] = useState<SearchParams>({
     includes_list: 1,
     perPage: 10,
@@ -131,111 +133,123 @@ export default function RepairRequestApprovePage() {
   //   },
   // ];
 
-  // Function to fetch repair request data from API
-  const fetchRepairRequestData = async (params: SearchParams = searchParams) => {
-    setLoading(true);
-    setError(null);
+  // Function to fetch repair request data from API (for DataTableApi)
+  const fetchData = useCallback(
+    async ({
+      page,
+      pageSize,
+      sortColumn,
+      sortDirection,
+    }: {
+      page: number;
+      pageSize: number;
+      sortColumn: string | null;
+      sortDirection: 'asc' | 'desc';
+    }) => {
+      setLoading(true);
+      setError(null);
 
-    try {
-      const queryParams = new URLSearchParams();
+      try {
+        const queryParams = new URLSearchParams({
+          page: page.toString(),
+          perPage: pageSize.toString(),
+          order: sortColumn || '',
+          sort: sortDirection,
+          includes_list: '1',
+        });
 
-      // Add parameters to query string
-      Object.entries(params).forEach(([key, value]) => {
-        if (value !== undefined && value !== null && value !== '') {
-          queryParams.append(key, String(value));
-        }
-      });
+        // Add search params
+        if (searchParams.ticket_no) queryParams.append('ticket_no', searchParams.ticket_no);
+        if (searchParams.status) queryParams.append('status', String(searchParams.status));
+        if (searchParams.start_date) queryParams.append('start_date', searchParams.start_date);
+        if (searchParams.end_date) queryParams.append('end_date', searchParams.end_date);
+        if (searchParams.project_id) queryParams.append('project_id', searchParams.project_id);
 
-      const url = `/v1/brc/management-list?${queryParams.toString()}`;
-      const response = await callApi<RepairRequestResponse>(url, 'GET');
-      setSelectedRecord(response.data[0] || {});
-      // เก็บ raw data สำหรับ print
-      setRawData(response.data || []);
+        const url = `/v1/brc/management-list?${queryParams.toString()}`;
+        const response = await callApi<RepairRequestResponse>(url, 'GET');
 
-      // Transform API data to match table format
-      const transformedData = response.data.map((item: any, index: number) => {
-        // API ส่ง serviceStatus_id เป็น number (1, 2, 3...) ซึ่งตรงกับ running_no ใน constant
-        const serviceStatusIdFromApi = item.serviceStatus_id as number;
-        const statusData = getServiceStatusByRunningNo(serviceStatusIdFromApi);
-        const statusName = statusData?.serviceStatus_name ?? '';
+        setSelectedRecord(response.data[0] || {});
+        // เก็บ raw data สำหรับ print
+        setRawData(response.data || []);
+        setTotalCount(response.total || 0);
 
-        return {
-          id: item.id || index + 1,
-          serviceReq_id: item.serviceReq_id || '',
-          ticket_no: item.ticket_no || '',
-          ticket_no_assign: item.ticket_no_assign || '',
-          service_items: item.serviceReqList?.length || 1,
-          create_date: item.create_date || '',
-          service_contact: `
-        ${item.create_by_name ?? ''}<br/>
-        ตำแหน่ง ${item.positions ?? '-'}<br/>
-        <span style="color:#858585">แผนก ${item.department_name ?? '-'}</span><br/>
-        <span style="color:#858585">โทร. ${item.user_phone ?? '-'}</span>
-      `,
-          problem: (
-            <div className="text-start">
-              {item.serviceReqList && item.serviceReqList.length > 0 ? (
-                <>
-                  {item.serviceReqList.map((reqItem: any, idx: number) => (
-                    <div key={idx}>
-                      <span className="text-cyan-600" style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
-                        {reqItem.EquipID || ''} | {reqItem.EquipDescription || ''} {reqItem.fileData && reqItem.fileData.length > 0 && <span><FaPaperclip /></span>}
-                      </span>
-                      <div className="text-gray-700">โครงการ : {reqItem.project_name || 'ไม่ระบุโครงการ'}</div>
-                      <p className="min-w-sm max-w-sm text-sm text-gray-400 line-clamp-3 text-start overflow-hidden cursor-help" style={{ wordBreak: 'break-word' }}>
-                        {reqItem.problem_detail || 'ไม่ระบุรายละเอียดปัญหา'}
-                      </p>
-                      {/* คั่นระหว่างรายการ */}
-                      {idx < item.serviceReqList.length - 1 && (
-                        <hr className="my-2 border-t border-gray-200" />
-                      )}
-                    </div>
-                  ))}
-                </>
-              ) : (
-                <div className="text-gray-500"></div>
-              )}
-            </div>
-          ),
-          repair_location: item.serviceReqList && item.serviceReqList.length > 0 ? item.serviceReqList[0].EquipDescription || '' : '',
-          approver: item.action_name ? `${item.action_name}<br /><span style="color:#858585;font-size:12px">วันที่ ${item.create_date?.split(' ')[0] || ''}<br />${item.create_date?.split(' ')[1] || ''}<span><br />` : '',
-          // status: item.serviceStatus_id === 1 ? 'รออนุมัติเปิดใบแจ้งซ่อม' : 'รอผู้จัดการฝ่ายอนุมัติเปิดใบแจ้งซ่อม',
-          status: statusName,
-          // Keep raw data for modal
-          create_by_name: item.create_by_name || '',
-          positions: item.positions || '',
-          department_name: item.department_name || '',
-          user_phone: item.user_phone || '',
-          // เก็บ raw data สำหรับ print
-          ...item, // spread raw data เพื่อให้มีข้อมูลครบ
-        };
-      });
+        // Transform API data to match table format
+        const transformedData = response.data.map((item: any, index: number) => {
+          // API ส่ง serviceStatus_id เป็น number (1, 2, 3...) ซึ่งตรงกับ running_no ใน constant
+          const serviceStatusIdFromApi = item.serviceStatus_id as number;
+          const statusData = getServiceStatusByRunningNo(serviceStatusIdFromApi);
+          const statusName = statusData?.serviceStatus_name ?? '';
 
-      setRepairRequestData(transformedData);
-    } catch (err: any) {
-      console.error('Error fetching repair request data:', err);
-      setError(err.message || 'เกิดข้อผิดพลาดในการโหลดข้อมูล');
-      // Use fallback data on error
-      setRepairRequestData([]);
-      setSelectedRecord({} as any);
-    } finally {
-      setLoading(false);
-    }
-  };
+          return {
+            id: (page - 1) * pageSize + index + 1,
+            serviceReq_id: item.serviceReq_id || '',
+            serviceStatus_id: item.serviceStatus_id,
+            ticket_no: item.ticket_no || '',
+            ticket_no_assign: item.ticket_no_assign || '',
+            service_items: item.serviceReqList?.length || 1,
+            create_date: item.create_date || '',
+            service_contact: `
+          ${item.create_by_name ?? ''}<br/>
+          ตำแหน่ง ${item.positions ?? '-'}<br/>
+          <span style="color:#858585">แผนก ${item.department_name ?? '-'}</span><br/>
+          <span style="color:#858585">โทร. ${item.user_phone ?? '-'}</span>
+        `,
+            problem: (
+              <div className="text-start">
+                {item.serviceReqList && item.serviceReqList.length > 0 ? (
+                  <>
+                    {item.serviceReqList.map((reqItem: any, idx: number) => (
+                      <div key={idx}>
+                        <span className="text-cyan-600" style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+                          {reqItem.EquipID || ''} | {reqItem.EquipDescription || ''} {reqItem.fileData && reqItem.fileData.length > 0 && <span><FaPaperclip /></span>}
+                        </span>
+                        <div className="text-gray-700">โครงการ : {reqItem.project_name || 'ไม่ระบุโครงการ'}</div>
+                        <p className="min-w-sm max-w-sm text-sm text-gray-400 line-clamp-3 text-start overflow-hidden cursor-help" style={{ wordBreak: 'break-word' }}>
+                          {reqItem.problem_detail || 'ไม่ระบุรายละเอียดปัญหา'}
+                        </p>
+                        {/* คั่นระหว่างรายการ */}
+                        {idx < item.serviceReqList.length - 1 && (
+                          <hr className="my-2 border-t border-gray-200" />
+                        )}
+                      </div>
+                    ))}
+                  </>
+                ) : (
+                  <div className="text-gray-500"></div>
+                )}
+              </div>
+            ),
+            repair_location: item.serviceReqList && item.serviceReqList.length > 0 ? item.serviceReqList[0].EquipDescription || '' : '',
+            approver: item.action_name ? `${item.action_name}<br /><span style="color:#858585;font-size:12px">วันที่ ${item.create_date?.split(' ')[0] || ''}<br />${item.create_date?.split(' ')[1] || ''}<span><br />` : '',
+            status: statusName,
+            // Keep raw data for modal
+            create_by_name: item.create_by_name || '',
+            positions: item.positions || '',
+            department_name: item.department_name || '',
+            user_phone: item.user_phone || '',
+            // เก็บ raw data สำหรับ print
+            ...item, // spread raw data เพื่อให้มีข้อมูลครบ
+          };
+        });
 
-  // Load data on component mount
-  useEffect(() => {
-    fetchRepairRequestData();
-  }, []);
-
-  // Use API data or fallback to original data
-  const repairRequestApprove: RowData[] = repairRequestData.length > 0 ? repairRequestData : [];
+        setRepairRequestData(transformedData);
+      } catch (err: any) {
+        console.error('Error fetching repair request data:', err);
+        setError(err.message || 'เกิดข้อผิดพลาดในการโหลดข้อมูล');
+        setRepairRequestData([]);
+        setSelectedRecord({} as any);
+      } finally {
+        setLoading(false);
+      }
+    },
+    [refetchTrigger, searchParams]
+  );
 
   // Handler for print
   const handlePrint = (id: string | number) => {
     // หา record จาก raw data ก่อน (ข้อมูลจาก API โดยตรง)
     let found = rawData.find((item: any) => item.serviceReq_id === id);
-    
+
     // ถ้าไม่เจอใน raw data ลองหาใน transformed data (ซึ่งมี raw data spread ไว้แล้ว)
     if (!found) {
       const foundTransformed = repairRequestData.find((item) => item.serviceReq_id === id);
@@ -309,7 +323,7 @@ export default function RepairRequestApprovePage() {
 
       // Close modal and refresh data
       handleCloseCancelModal();
-      fetchRepairRequestData();
+      setRefetchTrigger((prev) => prev + 1);
 
     } catch (err: any) {
       console.error('Error canceling repair request:', err);
@@ -319,9 +333,7 @@ export default function RepairRequestApprovePage() {
 
   // Function to handle search with new parameters
   const handleSearch = (newParams: Partial<SearchParams>) => {
-
     // Check if this is a reset (has default reset params and no search filters)
-    
     const isReset = newParams.includes_list === 1 &&
       newParams.perPage === 10 &&
       newParams.page === 1 &&
@@ -342,28 +354,15 @@ export default function RepairRequestApprovePage() {
     } else {
       // For normal search, merge with existing params
       updatedParams = { ...searchParams, ...newParams, page: 1 };
-      if (newParams.status == undefined && newParams.status != 12){
+      if (newParams.status == undefined && newParams.status != 12) {
         updatedParams.status = newParams.status;
       }
-      console.log('Normal search - merged params:', updatedParams);
     }
 
-    // if (updatedParams.status && updatedParams.status == 12){
-    //   delete updatedParams.status;
-    // }
-    console.log('updatedParams 2 : ', updatedParams);
     setSearchParams(updatedParams);
-    fetchRepairRequestData(updatedParams);
+    // Trigger refetch for DataTableApi
+    setRefetchTrigger((prev) => prev + 1);
   };
-
-  // Function to handle pagination
-  const handlePageChange = (page: number, pageSize: number) => {
-    const updatedParams = { ...searchParams, page, perPage: pageSize };
-    setSearchParams(updatedParams);
-    fetchRepairRequestData(updatedParams);
-  };
-
-  console.log('repairRequestData :::', repairRequestData);
 
   return (
 
@@ -414,15 +413,15 @@ export default function RepairRequestApprovePage() {
               (selectedPrintRecord as any)?.serviceReq_assignList
             )
               ? (selectedPrintRecord as any).serviceReq_assignList.map((item: any) => ({
-                  ...item,
-                  xVehicleID_c: item.EquipID || item.xVehicleID_c || "",
-                }))
+                ...item,
+                xVehicleID_c: item.EquipID || item.xVehicleID_c || "",
+              }))
               : Array.isArray(selectedPrintRecord?.serviceReqList)
-              ? selectedPrintRecord.serviceReqList.map((item: any) => ({
+                ? selectedPrintRecord.serviceReqList.map((item: any) => ({
                   ...item,
                   xVehicleID_c: item.EquipID || item.xVehicleID_c || "",
                 }))
-              : [],
+                : [],
             diagnosis:
               (selectedPrintRecord as any)?.diagnosis ??
               selectedPrintRecord?.diagnosis ??
@@ -434,8 +433,8 @@ export default function RepairRequestApprovePage() {
             serviceReq_date: selectedPrintRecord?.serviceReq_date || selectedPrintRecord?.create_date || "-",
             staff_list: Array.isArray((selectedPrintRecord as any)?.staff_list)
               ? (selectedPrintRecord as any).staff_list.map(
-                  (staff: any) => `${staff.firstName_th} ${staff.lastName_th}`
-                )
+                (staff: any) => `${staff.firstName_th} ${staff.lastName_th}`
+              )
               : [],
           },
           section2: rawData.map((item: any) => ({
@@ -445,9 +444,9 @@ export default function RepairRequestApprovePage() {
             // Map serviceReqList ให้ EquipID ไปที่ xVehicleID_c
             serviceReqList: Array.isArray(item.serviceReqList)
               ? item.serviceReqList.map((reqItem: any) => ({
-                  ...reqItem,
-                  xVehicleID_c: reqItem.EquipID || reqItem.xVehicleID_c || "",
-                }))
+                ...reqItem,
+                xVehicleID_c: reqItem.EquipID || reqItem.xVehicleID_c || "",
+              }))
               : item.serviceReqList,
           })),
         }}
@@ -511,20 +510,20 @@ export default function RepairRequestApprovePage() {
         <div className="mt-3">
 
           <DataTable
+            key={`datatable-${refetchTrigger}`}
             className="w-full text-sm"
-            id="user-groups-table"
+            id={`repair-request-approve-table-${refetchTrigger}`}
             columns={[
-              { id: 'id', label: 'ลำดับ', align: 'center', sortable: true, verticalAlign: 'top', },
+              { id: 'id', label: 'ลำดับ', align: 'center', sortable: true, sortField: 'running_no' },
               {
                 id: 'ticket_no',
                 label: 'เลขที่แจ้งซ่อม',
                 align: 'left',
                 nowrap: true,
                 sortable: true,
-                verticalAlign: 'top',
                 renderCell: (value, row: RowData) => (
                   <a
-                    href={`/repair-request-approve/view/${row.serviceReq_id}?mode=view&type=undefined&no=`} // Adjust URL as needed
+                    href={`/repair-request-approve/view/${row.serviceReq_id}?mode=view&type=undefined&no=`}
                     target="_blank"
                     rel="noopener noreferrer"
                     style={{ color: '#0d6efd', textDecoration: 'underline' }}
@@ -532,11 +531,6 @@ export default function RepairRequestApprovePage() {
                     {value}
                   </a>
                 ),
-                // renderCell: (_, row) => (
-                //   <div style={{ lineHeight: '1.2', margin: 0, padding: 0 }}>
-                //     {row.ticket_no ?? '-'}
-                //   </div>
-                // )
               },
               {
                 id: 'create_date',
@@ -544,7 +538,6 @@ export default function RepairRequestApprovePage() {
                 align: 'left',
                 nowrap: true,
                 sortable: true,
-                verticalAlign: 'top',
                 renderCell: (value) => <p style={{ marginTop: 0 }}>{value && `${value} น.`}</p>,
               },
               {
@@ -553,16 +546,13 @@ export default function RepairRequestApprovePage() {
                 align: 'left',
                 nowrap: true,
                 sortable: true,
-                verticalAlign: 'top',
                 renderCell: (value) => <div dangerouslySetInnerHTML={{ __html: String(value) }} />,
-
               },
               {
                 id: 'problem',
                 label: 'ปัญหาที่แจ้งซ่อม',
                 align: 'center',
                 sortable: true,
-                verticalAlign: 'top',
               },
               {
                 id: 'approver',
@@ -570,7 +560,6 @@ export default function RepairRequestApprovePage() {
                 align: 'left',
                 nowrap: true,
                 sortable: true,
-                verticalAlign: 'top',
                 renderCell: (value) => <div dangerouslySetInnerHTML={{ __html: String(value) }} />,
               },
               {
@@ -578,7 +567,6 @@ export default function RepairRequestApprovePage() {
                 label: 'สถานะ',
                 align: 'center',
                 sortable: true,
-                verticalAlign: 'top',
                 renderCell: (value) => <StatusServiceBadge status={value as string} />,
               },
               {
@@ -587,31 +575,28 @@ export default function RepairRequestApprovePage() {
                 align: 'center',
                 nowrap: true,
                 sortable: false,
-                verticalAlign: 'top',
                 renderCell: (_, row) => (
-                  row.status === 'รอผู้จัดการฝ่ายอนุมัติเปิดใบแจ้งซ่อม' ? (
+                  <>
                     <TableActions
                       id={String(row.serviceReq_id)}
                       viewHref={`/repair-request-approve/view`}
                       onPrint={(id) => handlePrint(id)}
-                    />) :
-                    (
-                      <TableActions
-                        id={String(row.serviceReq_id)}
-                        viewHref={`/repair-request-approve/view`}
-                        onPrint={(id) => handlePrint(id)}
-                        approveHref={`/repair-request-approve/form`}
-                        onCancel={(id) => handleCancel(id)}
-                      />
-                    )
+                      approveHref={row.serviceStatus_id === 1 ? `/repair-request-approve/form` : undefined}
+                      onCancel={row.serviceStatus_id === 1 ? (id) => handleCancel(id) : undefined}
+                    />
+                  </>
                 ),
               },
             ]}
-            data={repairRequestApprove}
+            data={repairRequestData}
             hasPagination={true}
-            initialPageSize={10}
+            onFetchData={fetchData}
+            totalCount={totalCount}
+            isLoading={loading}
             pageSizeOptions={[10, 25, 50, 100]}
-            stateSave={true}
+            defaultSortColumn="running_no"
+            defaultSortDirection="desc"
+            stateSave={false}
             stateDuration={0}
           />
 

@@ -153,6 +153,9 @@ export default function SearchForm({ onSearch }: SearchFormProps) {
     if (isoEndDate) {
       searchParams.end_date = isoEndDate;
     }
+    if (searchParams?.status && searchParams?.status == 12){
+      searchParams.status = "7,8,9,10";
+    }
 
     if (onSearch) {
       onSearch(searchParams);
@@ -222,7 +225,7 @@ export default function SearchForm({ onSearch }: SearchFormProps) {
     callback: (options: ReactSelectOption[]) => void
   ) => {
     const baseOptions: ReactSelectOption[] = [
-      ...getServiceStatusesByRunningNos([7, 8, 9, 10]).map((status) => ({
+      ...getServiceStatusesByRunningNos([12,7, 8, 9, 10]).map((status) => ({
         value: status.running_no.toString(),
         label: status.serviceStatus_name,
       })),

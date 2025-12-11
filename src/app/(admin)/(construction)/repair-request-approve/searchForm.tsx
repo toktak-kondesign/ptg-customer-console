@@ -274,16 +274,10 @@ console.log('searchParams', searchParams);
     inputValue: string,
     callback: (options: ReactSelectOption[]) => void
   ) => {
-    const baseOptions: ReactSelectOption[] = [
-      {
-        value: 1,
-        label: getServiceStatusByRunningNo(1)?.serviceStatus_name ?? '',
-      },
-      ...SERVICE_STATUS_PJ.map((status) => ({
-        value: status.running_no,
-        label: status.serviceStatus_name,
-      })),
-    ];
+    const baseOptions: ReactSelectOption[] = SERVICE_STATUS_PJ.map((status) => ({
+      value: status.running_no,
+      label: status.serviceStatus_name,
+    }));
 
     const filtered = inputValue
       ? baseOptions.filter((opt) =>

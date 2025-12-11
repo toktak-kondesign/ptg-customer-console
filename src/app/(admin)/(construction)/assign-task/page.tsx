@@ -1,10 +1,10 @@
 'use client';
 import * as React from 'react';
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import PageBreadCrumb from '@/components/common/PageBreadCrumb';
 // import Button from '@/components/ui/button/Button';
-import DataTable, { RowData } from '@/components/ui/table/DataTable';
+import DataTable, { RowData } from '@/components/ui/table/DataTableApi';
 import TableActions from '@/components/ui/table/TableActions';
 // import { Modal } from '@/components/ui/modal';
 import StatusServiceBadge from '@/components/ui/badges/StatusServiceBadge';
@@ -74,6 +74,8 @@ export default function AssignTaskPage() {
   const [isPickAssignOpen, setIsPickAssignOpen] = useState<boolean>(false);
   const [loading, setLoading] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
+  const [totalCount, setTotalCount] = useState<number>(0);
+  const [refetchTrigger, setRefetchTrigger] = useState<number>(0);
   const [searchParams, setSearchParams] = useState<SearchParams>({
     includes_list: 1,
     perPage: 10,
@@ -82,93 +84,114 @@ export default function AssignTaskPage() {
   });
   const [currentUserRunningNo, setCurrentUserRunningNo] = useState<number | null>(null);
 
-  // Function to fetch assign task data from API
-  const fetchAssignTaskData = async (params: SearchParams = searchParams) => {
-    setLoading(true);
-    setError(null);
+  // Function to fetch assign task data from API (for DataTableApi)
+  const fetchData = useCallback(
+    async ({
+      page,
+      pageSize,
+      sortColumn,
+      sortDirection,
+    }: {
+      page: number;
+      pageSize: number;
+      sortColumn: string | null;
+      sortDirection: 'asc' | 'desc';
+    }) => {
+      setLoading(true);
+      setError(null);
 
-    try {
-      const queryParams = new URLSearchParams();
+      try {
+        const queryParams = new URLSearchParams({
+          page: page.toString(),
+          perPage: pageSize.toString(),
+          order: sortColumn || 'running_no',
+          sort: sortDirection || 'desc',
+          includes_list: '1',
+        });
 
-      // Add parameters to query string
-      Object.entries(params).forEach(([key, value]) => {
-        if (value !== undefined && value !== null && value !== '') {
-          queryParams.append(key, String(value));
-        }
-      });
+        // Add search params
+        if (searchParams.ticket_no) queryParams.append('ticket_no', searchParams.ticket_no);
+        if (searchParams.status) queryParams.append('status', String(searchParams.status));
+        if (searchParams.start_date) queryParams.append('start_date', searchParams.start_date);
+        if (searchParams.end_date) queryParams.append('end_date', searchParams.end_date);
+        if (searchParams.project_id) queryParams.append('project_id', searchParams.project_id);
 
-      const url = `/v1/brc/management-list?${queryParams.toString()}`;
-      const response = await callApi<AssignTaskResponse>(url, 'GET');
-      // เก็บ raw data สำหรับ print
-      setRawData(response.data || []);
+        const url = `/v1/brc/management-list?${queryParams.toString()}`;
+        const response = await callApi<AssignTaskResponse>(url, 'GET');
 
-      // Transform API data to match table format
-      const transformedData = response.data.map((item: any, index: number) => ({
-        id: item.id || index + 1,
-        serviceReq_id: item.serviceReq_id || '',
-        ticket_no: item.ticket_no || '',
-        service_items: item.serviceReqList?.length || 1,
-        create_date: item.create_date || '',
-        service_contact: `
-        ${item.create_by_name ?? ''}<br/>
-        ตำแหน่ง ${item.positions ?? '-'}<br/>
-        <span style="color:#858585">แผนก ${item.department_name ?? '-'}</span><br/>
-        <span style="color:#858585">โทร. ${item.user_phone ?? '-'}</span>
-      `,
-        problem: (
-          <div className="text-start">
-            {item.serviceReqList && item.serviceReqList.length > 0 ? (
-              <>
-                {item.serviceReqList.map((reqItem: any, idx: number) => (
-                  <div key={idx}>
-                    <span className="text-cyan-600" style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
-                      {reqItem.EquipID || ''} | {reqItem.EquipDescription || ''} {reqItem.fileData && reqItem.fileData.length > 0 && <span><FaPaperclip /></span>}
-                    </span>
-                    <div className="text-gray-700">โครงการ : {reqItem.project_name || 'ไม่ระบุโครงการ'}</div>
-                    <p className="min-w-sm max-w-sm text-sm text-gray-400 line-clamp-3 text-start overflow-hidden cursor-help" style={{ wordBreak: 'break-word' }}>
-                      {reqItem.problem_detail || 'ไม่ระบุรายละเอียดปัญหา'}
-                    </p>
-                    {/* คั่นระหว่างรายการ */}
-                    {idx < item.serviceReqList.length - 1 && (
-                      <hr className="my-2 border-t border-gray-200" />
-                    )}
-                  </div>
-                ))}
-              </>
-            ) : (
-              <div className="text-gray-500"></div>
-            )}
-          </div>
-        ),
-        status: getServiceStatusByRunningNo(item.serviceStatus_id as number)?.serviceStatus_name ?? '',
-        engineer: item.engineer_name || '',
-        // ใช้ engineer (running_no) จาก API เป็นตัวอ้างอิงหลัก ถ้าไม่มีให้ลอง engineer_id
-        engineer_id: (typeof item.engineer !== 'undefined' && item.engineer !== null)
-          ? Number(item.engineer)
-          : (typeof item.engineer_id !== 'undefined' && item.engineer_id !== null
-            ? Number(item.engineer_id)
-            : null),
-        boq_status: item.boq_status || null,
-        // Keep raw data for modal
-        create_by_name: item.create_by_name || '',
-        positions: item.positions || '',
-        department_name: item.department_name || '',
-        user_phone: item.user_phone || '',
-        serviceReqList: item.serviceReqList || [],
         // เก็บ raw data สำหรับ print
-        ...item, // spread raw data เพื่อให้มีข้อมูลครบ
-      }));
+        setRawData(response.data || []);
+        setTotalCount(response.total || 0);
 
-      setAssignTaskData(transformedData);
-    } catch (err: any) {
-      console.error('Error fetching assign task data:', err);
-      setError(err.message || 'เกิดข้อผิดพลาดในการโหลดข้อมูล');
-      // Use fallback data on error
-      setAssignTaskData([]);
-    } finally {
-      setLoading(false);
-    }
-  };
+        // Transform API data to match table format
+        const transformedData = response.data.map((item: any, index: number) => ({
+          id: (page - 1) * pageSize + index + 1,
+          serviceReq_id: item.serviceReq_id || '',
+          serviceStatus_id: item.serviceStatus_id,
+          ticket_no: item.ticket_no || '',
+          service_items: item.serviceReqList?.length || 1,
+          create_date: item.create_date || '',
+          service_contact: `
+          ${item.create_by_name ?? ''}<br/>
+          ตำแหน่ง ${item.positions ?? '-'}<br/>
+          <span style="color:#858585">แผนก ${item.department_name ?? '-'}</span><br/>
+          <span style="color:#858585">โทร. ${item.user_phone ?? '-'}</span>
+        `,
+          problem: (
+            <div className="text-start">
+              {item.serviceReqList && item.serviceReqList.length > 0 ? (
+                <>
+                  {item.serviceReqList.map((reqItem: any, idx: number) => (
+                    <div key={idx}>
+                      <span className="text-cyan-600" style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+                        {reqItem.EquipID || ''} | {reqItem.EquipDescription || ''} {reqItem.fileData && reqItem.fileData.length > 0 && <span><FaPaperclip /></span>}
+                      </span>
+                      <div className="text-gray-700">โครงการ : {reqItem.project_name || 'ไม่ระบุโครงการ'}</div>
+                      <p className="min-w-sm max-w-sm text-sm text-gray-400 line-clamp-3 text-start overflow-hidden cursor-help" style={{ wordBreak: 'break-word' }}>
+                        {reqItem.problem_detail || 'ไม่ระบุรายละเอียดปัญหา'}
+                      </p>
+                      {/* คั่นระหว่างรายการ */}
+                      {idx < item.serviceReqList.length - 1 && (
+                        <hr className="my-2 border-t border-gray-200" />
+                      )}
+                    </div>
+                  ))}
+                </>
+              ) : (
+                <div className="text-gray-500"></div>
+              )}
+            </div>
+          ),
+          status: getServiceStatusByRunningNo(item.serviceStatus_id as number)?.serviceStatus_name ?? '',
+          engineer: item.engineer_name || '',
+          // ใช้ engineer (running_no) จาก API เป็นตัวอ้างอิงหลัก ถ้าไม่มีให้ลอง engineer_id
+          engineer_id: (typeof item.engineer !== 'undefined' && item.engineer !== null)
+            ? Number(item.engineer)
+            : (typeof item.engineer_id !== 'undefined' && item.engineer_id !== null
+              ? Number(item.engineer_id)
+              : null),
+          boq_status: item.boq_status || null,
+          // Keep raw data for modal
+          create_by_name: item.create_by_name || '',
+          positions: item.positions || '',
+          department_name: item.department_name || '',
+          user_phone: item.user_phone || '',
+          serviceReqList: item.serviceReqList || [],
+          // เก็บ raw data สำหรับ print
+          ...item, // spread raw data เพื่อให้มีข้อมูลครบ
+        }));
+
+        setAssignTaskData(transformedData);
+      } catch (err: any) {
+        console.error('Error fetching assign task data:', err);
+        setError(err.message || 'เกิดข้อผิดพลาดในการโหลดข้อมูล');
+        setAssignTaskData([]);
+      } finally {
+        setLoading(false);
+      }
+    },
+    [refetchTrigger, searchParams]
+  );
 
   // Function to handle search with new parameters
   const handleSearch = (newParams: Partial<SearchParams>) => {
@@ -202,14 +225,8 @@ export default function AssignTaskPage() {
     }
 
     setSearchParams(updatedParams);
-    fetchAssignTaskData(updatedParams);
-  };
-
-  // Function to handle pagination
-  const handlePageChange = (page: number, pageSize: number) => {
-    const updatedParams = { ...searchParams, page, perPage: pageSize };
-    setSearchParams(updatedParams);
-    fetchAssignTaskData(updatedParams);
+    // Trigger refetch for DataTableApi
+    setRefetchTrigger((prev) => prev + 1);
   };
 
   // Handler for print
@@ -306,11 +323,6 @@ export default function AssignTaskPage() {
     setSelectedTask(null);
   };
 
-  // Load data on component mount
-  useEffect(() => {
-    fetchAssignTaskData();
-  }, []);
-
   // Load current user running_no from localStorage
   useEffect(() => {
     try {
@@ -325,8 +337,6 @@ export default function AssignTaskPage() {
     }
   }, []);
 
-  // Use API data or fallback to empty array
-  const assignTask: RowData[] = assignTaskData.length > 0 ? assignTaskData : [];
 
   return (
     <div className="p-4">
@@ -425,17 +435,17 @@ export default function AssignTaskPage() {
         <SearchForm onSearch={handleSearch} />
         {/* Search and Filter */}
 
-        <div className="mt-15">
+        <div className="mt-3">
           <DataTable
+            key={`datatable-${refetchTrigger}`}
             className="w-full text-sm"
-            id="user-groups-table"
+            id={`assign-task-table-${refetchTrigger}`}
             columns={[
-              { id: 'id', label: 'ลำดับ', align: 'center', sortable: true, verticalAlign: 'top' },
+              { id: 'id', label: 'ลำดับ', align: 'center', sortable: true, sortField: 'running_no' },
               {
                 id: 'ticket_no',
                 label: 'เลขที่แจ้งซ่อม',
                 align: 'left',
-                verticalAlign: 'top',
                 nowrap: true,
                 sortable: true,
                 renderCell: (value, row: RowData) => (
@@ -457,7 +467,6 @@ export default function AssignTaskPage() {
                 id: 'create_date',
                 label: 'วันที่แจ้งซ่อม',
                 align: 'left',
-                verticalAlign: 'top',
                 nowrap: true,
                 sortable: true,
                 renderCell: (value) => <p style={{ marginTop: 0 }}>{value && `${value} น.`}</p>,
@@ -466,7 +475,6 @@ export default function AssignTaskPage() {
                 id: 'service_contact',
                 label: 'ผู้ขอรับบริการ',
                 align: 'left',
-                verticalAlign: 'top',
                 nowrap: true,
                 renderCell: (value) => <div dangerouslySetInnerHTML={{ __html: String(value) }} />,
               },
@@ -475,14 +483,12 @@ export default function AssignTaskPage() {
                 label: 'ปัญหาที่แจ้งซ่อม',
                 align: 'center',
                 sortable: true,
-                verticalAlign: 'top'
               },
               {
                 id: 'status',
                 label: 'สถานะ',
                 align: 'center',
                 sortable: true,
-                verticalAlign: 'top',
                 renderCell: (value) => <StatusServiceBadge status={value as string} />,
               },
               {
@@ -491,7 +497,6 @@ export default function AssignTaskPage() {
                 align: 'left',
                 nowrap: true,
                 sortable: true,
-                verticalAlign: 'top',
                 renderCell: (value, row) => {
                   // Case 1: No engineer assigned - show accept button (but not if status is 'ยกเลิก')
                   if ((!value || value === '') && row.status !== 'ยกเลิก') {
@@ -529,11 +534,10 @@ export default function AssignTaskPage() {
                 align: 'center',
                 nowrap: true,
                 sortable: false,
-                verticalAlign: 'top',
                 renderCell: (_, row) =>
                   row.status === 'รอตรวจสอบ BOQ' ? (
                     <TableActions
-                      id={String(row.serviceReq_id)}// Encrypt the ID for security in URLs
+                      id={String(row.serviceReq_id)}
                       viewHref="/assign-task/view/step4"
                       onPrint={(id) => handlePrint(id)}
                     />
@@ -548,22 +552,26 @@ export default function AssignTaskPage() {
                       const canShowAccept = isEngineerAssigned && isCurrentUserEngineer;
 
                       return (
-                    <TableActions
-                      id={String(row.serviceReq_id)}// Encrypt the ID for security in URLs
-                      viewHref="/assign-task/view/step4"
-                      onPrint={(id) => handlePrint(id)}
+                        <TableActions
+                          id={String(row.serviceReq_id)}
+                          viewHref="/assign-task/view/step4"
+                          onPrint={(id) => handlePrint(id)}
                           acceptHref={canShowAccept ? '/assign-task/form/step4' : undefined}
-                    />
+                        />
                       );
                     })()
                   ),
               },
             ]}
-            data={assignTask}
+            data={assignTaskData}
             hasPagination={true}
-            initialPageSize={10}
+            onFetchData={fetchData}
+            totalCount={totalCount}
+            isLoading={loading}
             pageSizeOptions={[10, 25, 50, 100]}
-            stateSave={true}
+            defaultSortColumn="running_no"
+            defaultSortDirection="desc"
+            stateSave={false}
             stateDuration={0}
           />
         </div>

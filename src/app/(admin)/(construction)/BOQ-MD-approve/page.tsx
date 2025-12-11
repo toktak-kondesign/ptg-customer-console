@@ -1,10 +1,10 @@
 'use client';
 import * as React from 'react';
-import { useState, useEffect } from 'react';
+import { useState, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import PageBreadCrumb from '@/components/common/PageBreadCrumb';
 // import Button from '@/components/ui/button/Button';
-import DataTable, { RowData } from '@/components/ui/table/DataTable';
+import DataTable, { RowData } from '@/components/ui/table/DataTableApi';
 import TableActions from '@/components/ui/table/TableActions';
 // import { Modal } from '@/components/ui/modal';
 import StatusServiceBadge from '@/components/ui/badges/StatusServiceBadge';
@@ -46,6 +46,8 @@ export default function BOQMDApprovePage() {
   const [isPickAssignOpen, setIsPickAssignOpen] = useState<boolean>(false);
   const [loading, setLoading] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
+  const [totalCount, setTotalCount] = useState<number>(0);
+  const [refetchTrigger, setRefetchTrigger] = useState<number>(0);
   const [searchParams, setSearchParams] = useState<SearchParams>({
     includes_list: 1,
     perPage: 10,
@@ -53,73 +55,92 @@ export default function BOQMDApprovePage() {
     status: 8
   });
 
-  // Function to fetch BOQ data from API
-  const fetchBOQData = async (params: SearchParams = searchParams) => {
-    setLoading(true);
-    setError(null);
+  // Function to fetch BOQ data from API (for DataTableApi)
+  const fetchData = useCallback(
+    async ({
+      page,
+      pageSize,
+      sortColumn,
+      sortDirection,
+    }: {
+      page: number;
+      pageSize: number;
+      sortColumn: string | null;
+      sortDirection: 'asc' | 'desc';
+    }) => {
+      setLoading(true);
+      setError(null);
 
-    try {
-      const queryParams = new URLSearchParams();
+      try {
+        const queryParams = new URLSearchParams({
+          page: page.toString(),
+          perPage: pageSize.toString(),
+          order: sortColumn || 'running_no',
+          sort: sortDirection || 'desc',
+          includes_list: '1',
+        });
 
-      // Add parameters to query string
-      Object.entries(params).forEach(([key, value]) => {
-        if (value !== undefined && value !== null && value !== '') {
-          queryParams.append(key, String(value));
-        }
-      });
+        // Add search params
+        if (searchParams.ticket_no) queryParams.append('ticket_no', searchParams.ticket_no);
+        if (searchParams.status) queryParams.append('status', String(searchParams.status));
+        if (searchParams.start_date) queryParams.append('start_date', searchParams.start_date);
+        if (searchParams.end_date) queryParams.append('end_date', searchParams.end_date);
+        if (searchParams.project_id) queryParams.append('project_id', searchParams.project_id);
 
-      const url = `/v1/brc/management-list?${queryParams.toString()}`;
-      const response = await callApi<BOQResponse>(url, 'GET');
-      // เก็บ raw data สำหรับ print
-      setRawData(response.data || []);
+        const url = `/v1/brc/management-list?${queryParams.toString()}`;
+        const response = await callApi<BOQResponse>(url, 'GET');
 
-      // Transform API data to match table format
-      const transformedData = response.data.map((item: any, index: number) => ({
-        id: item.id || index + 1,
-        serviceReq_id: item.serviceReq_id || '',
-        ticket_no: item.ticket_no || '',
-        service_items: item.serviceReqList?.length || 1,
-        create_date: item.create_date || '',
-        service_contact: `
-        ${item.create_by_name ?? ''}<br/>
-        ตำแหน่ง ${item.positions ?? '-'}<br/>
-        <span style="color:#858585">แผนก ${item.department_name ?? '-'}</span><br/>
-        <span style="color:#858585">โทร. ${item.user_phone ?? '-'}</span>
-      `,
-        project_name: item.serviceReqList && item.serviceReqList.length > 0
-          ? `${item.serviceReqList[0].project_name || 'ไม่ระบุโครงการ'}`
-          : 'ไม่ระบุโครงการ',
-        price: '10,000', // This would come from API in real implementation
-        recorder: `${item.action_name || 'ไม่ระบุ'}<br/>วันที่ ${item.create_date?.split(' ')[0] || ''}<br/>${item.create_date?.split(' ')[1] || ''}`,
-        status: getServiceStatusByRunningNo(item.serviceStatus_id as number)?.serviceStatus_name ?? '',
-        // Keep raw data for modal
-        create_by_name: item.create_by_name || '',
-        positions: item.positions || '',
-        department_name: item.department_name || '',
-        user_phone: item.user_phone || '',
         // เก็บ raw data สำหรับ print
-        ...item, // spread raw data เพื่อให้มีข้อมูลครบ
-      }));
+        setRawData(response.data || []);
+        setTotalCount(response.total || 0);
 
-      setBoqData(transformedData);
-    } catch (err: any) {
-      console.error('Error fetching BOQ data:', err);
-      setError(err.message || 'เกิดข้อผิดพลาดในการโหลดข้อมูล');
-      // Use fallback data on error
-      setBoqData([]);
-    } finally {
-      setLoading(false);
-    }
-  };
+        // Transform API data to match table format
+        const transformedData = response.data.map((item: any, index: number) => ({
+          id: (page - 1) * pageSize + index + 1,
+          serviceReq_id: item.serviceReq_id || '',
+          serviceStatus_id: item.serviceStatus_id,
+          ticket_no: item.ticket_no || '',
+          service_items: item.serviceReqList?.length || 1,
+          create_date: item.create_date || '',
+          service_contact: `
+          ${item.create_by_name ?? ''}<br/>
+          ตำแหน่ง ${item.positions ?? '-'}<br/>
+          <span style="color:#858585">แผนก ${item.department_name ?? '-'}</span><br/>
+          <span style="color:#858585">โทร. ${item.user_phone ?? '-'}</span>
+        `,
+          project_name: item.serviceReqList && item.serviceReqList.length > 0
+            ? `${item.serviceReqList[0].project_name || 'ไม่ระบุโครงการ'}`
+            : 'ไม่ระบุโครงการ',
+          price: '10,000',
+          recorder: `${item.action_name || 'ไม่ระบุ'}<br/>วันที่ ${item.create_date?.split(' ')[0] || ''}<br/>${item.create_date?.split(' ')[1] || ''}`,
+          status: getServiceStatusByRunningNo(item.serviceStatus_id as number)?.serviceStatus_name ?? '',
+          // Keep raw data for modal
+          create_by_name: item.create_by_name || '',
+          positions: item.positions || '',
+          department_name: item.department_name || '',
+          user_phone: item.user_phone || '',
+          // เก็บ raw data สำหรับ print
+          ...item, // spread raw data เพื่อให้มีข้อมูลครบ
+        }));
+
+        setBoqData(transformedData);
+      } catch (err: any) {
+        console.error('Error fetching BOQ data:', err);
+        setError(err.message || 'เกิดข้อผิดพลาดในการโหลดข้อมูล');
+        setBoqData([]);
+      } finally {
+        setLoading(false);
+      }
+    },
+    [refetchTrigger, searchParams]
+  );
 
   // Function to handle search with new parameters
   const handleSearch = (newParams: Partial<SearchParams>) => {
     // Check if this is a reset (has default reset params and no search filters)
-    
     const isReset = newParams.includes_list === 1 &&
       newParams.perPage === 10 &&
       newParams.page === 1 &&
-      // newParams.status === 8 &&
       (newParams.status === undefined || newParams.status === null) &&
       (newParams.ticket_no === undefined || newParams.ticket_no === '') &&
       (newParams.project_id === undefined || newParams.project_id === '') &&
@@ -132,26 +153,17 @@ export default function BOQMDApprovePage() {
         includes_list: 1,
         perPage: 10,
         page: 1,
-        // status: newParams.status === undefined && newParams.status
+        status: 8
       };
     } else {
       // For normal search, merge with existing params
       updatedParams = { ...searchParams, ...newParams, page: 1 };
-    }
-    
-    if (newParams.status == undefined && newParams.status != 12) {
       updatedParams.status = newParams.status;
     }
-    
-    setSearchParams(updatedParams);
-    fetchBOQData(updatedParams);
-  };
 
-  // Function to handle pagination
-  const handlePageChange = (page: number, pageSize: number) => {
-    const updatedParams = { ...searchParams, page, perPage: pageSize };
     setSearchParams(updatedParams);
-    fetchBOQData(updatedParams);
+    // Trigger refetch for DataTableApi
+    setRefetchTrigger((prev) => prev + 1);
   };
 
   // Handler for print
@@ -186,11 +198,6 @@ export default function BOQMDApprovePage() {
       setIsPrintModalOpen(true);
     }
   };
-
-  // Load data on component mount
-  useEffect(() => {
-    fetchBOQData();
-  }, []);
 
   return (
     <div className="p-4">
@@ -289,19 +296,19 @@ export default function BOQMDApprovePage() {
         <SearchForm onSearch={handleSearch} />
         {/* Search and Filter */}
 
-        <div className="mt-15">
+        <div className="mt-3">
           <DataTable
+            key={`datatable-${refetchTrigger}`}
             className="w-full text-sm"
-            id="user-groups-table"
+            id={`boq-md-approve-table-${refetchTrigger}`}
             columns={[
-              { id: 'id', label: 'ลำดับ', align: 'center', sortable: true, verticalAlign: 'top' },
+              { id: 'id', label: 'ลำดับ', align: 'center', sortable: true, sortField: 'running_no' },
               {
                 id: 'ticket_no',
                 label: 'เลขที่แจ้งซ่อม',
                 align: 'left',
                 nowrap: true,
                 sortable: true,
-                verticalAlign: 'top',
                 renderCell: (value, row: RowData) => (
                   row.serviceReq_id ? (
                     <a
@@ -324,7 +331,6 @@ export default function BOQMDApprovePage() {
                 nowrap: true,
                 sortable: true,
                 renderCell: (value) => <p style={{ marginTop: 0 }}>{value && `${value} น.`}</p>,
-                verticalAlign: 'top',
               },
               {
                 id: 'service_contact',
@@ -333,7 +339,6 @@ export default function BOQMDApprovePage() {
                 nowrap: true,
                 sortable: true,
                 renderCell: (value) => <div dangerouslySetInnerHTML={{ __html: String(value) }} />,
-                verticalAlign: 'top',
               },
               {
                 id: 'project_name',
@@ -342,7 +347,6 @@ export default function BOQMDApprovePage() {
                 nowrap: true,
                 sortable: true,
                 renderCell: (value) => <div dangerouslySetInnerHTML={{ __html: String(value) }} />,
-                verticalAlign: 'top',
               },
               {
                 id: 'estimated_cost',
@@ -350,18 +354,16 @@ export default function BOQMDApprovePage() {
                 align: 'right',
                 nowrap: true,
                 sortable: true,
-                verticalAlign: 'top',
-                renderCell: (value, row: RowData) => 
-                {
-                  const estimated_cost = typeof row.estimated_cost === 'number' 
-                    ? row.estimated_cost 
-                    : typeof row.estimated_cost === 'string' 
-                      ? parseFloat(row.estimated_cost) || 0 
+                renderCell: (value, row: RowData) => {
+                  const estimated_cost = typeof row.estimated_cost === 'number'
+                    ? row.estimated_cost
+                    : typeof row.estimated_cost === 'string'
+                      ? parseFloat(row.estimated_cost) || 0
                       : 0;
-                  return <div dangerouslySetInnerHTML={{ __html: String(estimated_cost?.toLocaleString('th-TH', { 
-                    minimumFractionDigits: 2, 
-                    maximumFractionDigits: 2 
-                  }))}} />
+                  return <div dangerouslySetInnerHTML={{ __html: String(estimated_cost?.toLocaleString('th-TH', {
+                    minimumFractionDigits: 2,
+                    maximumFractionDigits: 2
+                  }))}} />;
                 }
               },
               {
@@ -370,7 +372,6 @@ export default function BOQMDApprovePage() {
                 align: 'center',
                 sortable: true,
                 renderCell: (value) => <StatusServiceBadge status={value as string} />,
-                verticalAlign: 'top',
               },
               {
                 id: 'recorder',
@@ -379,7 +380,6 @@ export default function BOQMDApprovePage() {
                 nowrap: true,
                 sortable: true,
                 renderCell: (value) => <div dangerouslySetInnerHTML={{ __html: String(value) }} />,
-                verticalAlign: 'top',
               },
               {
                 id: 'actions',
@@ -387,34 +387,25 @@ export default function BOQMDApprovePage() {
                 align: 'center',
                 nowrap: true,
                 sortable: false,
-                renderCell: (_, row) =>
-                  row.status === 'รอ MD อนุมัติ BOQ' ? (
-                    <>
-                    <TableActions
-                      id={String(row.serviceReq_id)} // Encrypt the ID for security in URLs
-                      viewHref="/BOQ-MD-approve/view/step4"
-                      onPrint={(id) => handlePrint(id)}
-                      approveBOQHref="/BOQ-MD-approve/form/step4"
-                    />
-                    </>
-                  ) : (
-                    <>
-                    <TableActions
-                      id={String(row.serviceReq_id)} // Encrypt the ID for security in URLs
-                      viewHref="/BOQ-MD-approve/view/step4"
-                      onPrint={(id) => handlePrint(id)}
-                      // approveBOQHref="/BOQ-MD-approve/form/step4"
-                    />
-                    </>
-                  ),
-                verticalAlign: 'top',
+                renderCell: (_, row) => (
+                  <TableActions
+                    id={String(row.serviceReq_id)}
+                    viewHref="/BOQ-MD-approve/view/step4"
+                    onPrint={(id) => handlePrint(id)}
+                    approveBOQHref={row.serviceStatus_id === 8 ? "/BOQ-MD-approve/form/step4" : undefined}
+                  />
+                ),
               },
             ]}
             data={boqData}
             hasPagination={true}
-            initialPageSize={10}
+            onFetchData={fetchData}
+            totalCount={totalCount}
+            isLoading={loading}
             pageSizeOptions={[10, 25, 50, 100]}
-            stateSave={true}
+            defaultSortColumn="running_no"
+            defaultSortDirection="desc"
+            stateSave={false}
             stateDuration={0}
           />
         </div>

@@ -114,11 +114,7 @@ export default function SearchForm({ onSearch }: SearchFormProps) {
     // console.log('selectedOptionStatus', selectedOptionStatus);
     // console.log('selectedOptionStatus.value', selectedOptionStatus?.value);
     // ส่ง status เฉพาะเมื่อเลือกสถานะที่ไม่ใช่ '12' หรือ "ทั้งหมด" (null)
-    if (selectedOptionStatus?.value && selectedOptionStatus.value !== '12') {
-      searchParams.status = parseInt(selectedOptionStatus.value);
-    }else {
-      delete searchParams.status;
-    }
+   
     console.log('selectedOptionStatus 1 : ', searchParams);
     let isoStartDate: string | null = null;
     let isoEndDate: string | null = null;
@@ -159,6 +155,15 @@ export default function SearchForm({ onSearch }: SearchFormProps) {
     if (isoEndDate) {
       searchParams.end_date = isoEndDate;
     }
+
+    // 8, 9, 10,12
+    // console.log('searchParams?.status', selectedOptionStatus?.status);
+    if (selectedOptionStatus?.value && selectedOptionStatus?.value == '12'){
+      searchParams.status = "8,9,10";
+      
+   }else {
+    searchParams.status = selectedOptionStatus?.value;
+   }
 
     if (onSearch) {
       console.log('searchParams', searchParams);
@@ -230,7 +235,7 @@ console.log('reset status=8', statusFilter);
     callback: (options: ReactSelectOption[]) => void
   ) => {
     const baseOptions: ReactSelectOption[] = [
-      ...getServiceStatusesByRunningNos([8, 9, 10,12]).map((status) => ({
+      ...getServiceStatusesByRunningNos([12,8, 9, 10]).map((status) => ({
         value: status.running_no.toString(),
         label: status.serviceStatus_name,
       })),
@@ -335,7 +340,7 @@ console.log('reset status=8', statusFilter);
                 // console.log('option', option);
                 // console.log('option.value', option?.value);
                 setSelectedOptionStatus(option);
-                setStatusFilter(option?.value ?? null);
+                setStatusFilter(option?.value.toString() ?? null);
               }}
               value={selectedOptionStatus}
               placeholder="ทั้งหมด"

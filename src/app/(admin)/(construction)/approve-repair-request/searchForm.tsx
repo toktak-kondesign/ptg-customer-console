@@ -154,6 +154,9 @@ export default function SearchForm({ onSearch }: SearchFormProps) {
     if (isoEndDate) {
       searchParams.end_date = isoEndDate;
     }
+    if (searchParams?.status && searchParams?.status == 12){
+      delete searchParams.status;
+    }
 
     if (onSearch) {
       onSearch(searchParams);
@@ -266,20 +269,15 @@ export default function SearchForm({ onSearch }: SearchFormProps) {
     });
   };
 
+  
   const loadRepairStatusOptions = (
     inputValue: string,
     callback: (options: ReactSelectOption[]) => void
   ) => {
-    const baseOptions: ReactSelectOption[] = [
-      {
-        value: '3',
-        label: getServiceStatusByRunningNo(3)?.serviceStatus_name ?? '',
-      },
-      ...SERVICE_STATUS_PJ.map((status) => ({
-        value: status.running_no.toString(),
-        label: status.serviceStatus_name,
-      })),
-    ];
+    const baseOptions: ReactSelectOption[] = SERVICE_STATUS_PJ.map((status) => ({
+      value: status.running_no.toString(),
+      label: status.serviceStatus_name,
+    }));
 
     const filtered = inputValue
       ? baseOptions.filter((opt) =>
@@ -332,7 +330,7 @@ export default function SearchForm({ onSearch }: SearchFormProps) {
               loadOptions={loadRepairStatusOptions}
               onChange={(option) => {
                 setSelectedOptionRepairStatus(option);
-                setStatusFilter(option?.value ?? null);
+                setStatusFilter(option?.value.toString() ?? null);
               }}
               value={selectedOptionRepairStatus}
               placeholder="ทั้งหมด"
