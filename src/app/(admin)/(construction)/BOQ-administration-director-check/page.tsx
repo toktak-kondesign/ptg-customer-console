@@ -120,8 +120,8 @@ export default function BOQAdministrationDirectorCheckPage() {
           <span style="color:#858585">แผนก ${item.department_name ?? '-'}</span><br/>
           <span style="color:#858585">โทร. ${item.user_phone ?? '-'}</span>
         `,
-            project_name: item.serviceReqList && item.serviceReqList.length > 0
-              ? `${item.serviceReqList[0].project_name || 'ไม่ระบุโครงการ'}`
+            project_name: item.serviceReqList && item.serviceReqList.length > 0 && item.serviceReqList[0].project_name && item.serviceReqList[0].project_name != "null"
+              ? item.serviceReqList[0].project_name
               : 'ไม่ระบุโครงการ',
             price: '10,000',
             price_real: '11,000',
@@ -372,7 +372,7 @@ export default function BOQAdministrationDirectorCheckPage() {
                 align: 'center',
                 nowrap: true,
                 sortable: true,
-                renderCell: (value) => <div dangerouslySetInnerHTML={{ __html: String(value) }} />,
+                renderCell: (value) => <div dangerouslySetInnerHTML={{ __html: String(value || '-') }} />,
               },
               {
                 id: 'estimated_cost',
@@ -380,6 +380,10 @@ export default function BOQAdministrationDirectorCheckPage() {
                 align: 'center',
                 nowrap: true,
                 sortable: true,
+                renderCell: (value) => <div dangerouslySetInnerHTML={{ __html: String(value?.toLocaleString('th-TH', {
+                  minimumFractionDigits: 2,
+                  maximumFractionDigits: 2
+                }))}} />,
               },
               {
                 id: 'actual_cost',
