@@ -75,11 +75,15 @@ export default function BOQAdministrationDirectorCheckPage() {
       setError(null);
 
       try {
+        const orderField = sortColumn || 'running_no';
+        // Force desc when sorting by running_no
+        const sortDir = orderField === 'running_no' ? 'desc' : (sortDirection || 'desc');
+        
         const queryParams = new URLSearchParams({
           page: page.toString(),
           perPage: pageSize.toString(),
-          order: sortColumn || 'running_no',
-          sort: sortDirection || 'desc',
+          order: orderField,
+          sort: sortDir,
           includes_list: '1',
         });
 
@@ -380,10 +384,19 @@ export default function BOQAdministrationDirectorCheckPage() {
                 align: 'center',
                 nowrap: true,
                 sortable: true,
-                renderCell: (value) => <div dangerouslySetInnerHTML={{ __html: String(value?.toLocaleString('th-TH', {
-                  minimumFractionDigits: 2,
-                  maximumFractionDigits: 2
-                }))}} />,
+                renderCell: (value) => {
+                  if (value === null || value === undefined) {
+                    return <div>-</div>;
+                  }
+                  const numValue = typeof value === 'number' ? value : parseFloat(String(value));
+                  if (isNaN(numValue)) {
+                    return <div>-</div>;
+                  }
+                  return <div dangerouslySetInnerHTML={{ __html: numValue.toLocaleString('th-TH', {
+                    minimumFractionDigits: 2,
+                    maximumFractionDigits: 2
+                  })}} />;
+                },
               },
               {
                 id: 'actual_cost',
@@ -455,12 +468,25 @@ export default function BOQAdministrationDirectorCheckPage() {
                 renderCell: (value) => <StatusServiceBadge status={value as string} />,
               },
               {
-                id: 'recorder',
+                id: 'reCheck_by_name',
                 label: 'ผู้บันทึก',
                 align: 'left',
                 nowrap: true,
                 sortable: true,
-                renderCell: (value) => <div dangerouslySetInnerHTML={{ __html: String(value) }} />,
+                renderCell: (value) => {
+                  if (value === null || value === undefined || value === '') {
+                    return <div>-</div>;
+                  }
+                  return <div dangerouslySetInnerHTML={{ __html: String(value) }} />;
+                },
+              },
+              {
+                id: 'reCheck_date',
+                label: 'วันที่บันทึก',
+                align: 'left',
+                nowrap: true,
+                sortable: true,
+                renderCell: (value) => <p style={{ marginTop: 0 }}>{value && `${value} น.`}</p>,
               },
               {
                 id: 'actions',

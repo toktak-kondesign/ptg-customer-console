@@ -101,11 +101,15 @@ export default function AssignTaskPage() {
       setError(null);
 
       try {
+        const orderField = sortColumn || 'running_no';
+        // Force desc when sorting by running_no
+        const sortDir = orderField === 'running_no' ? 'desc' : (sortDirection || 'desc');
+        
         const queryParams = new URLSearchParams({
           page: page.toString(),
           perPage: pageSize.toString(),
-          order: sortColumn || 'running_no',
-          sort: sortDirection || 'desc',
+          order: orderField,
+          sort: sortDir,
           includes_list: '1',
         });
 

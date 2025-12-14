@@ -72,11 +72,15 @@ export default function BOQMDApprovePage() {
       setError(null);
 
       try {
+        const orderField = sortColumn || 'running_no';
+        // Force desc when sorting by running_no
+        const sortDir = orderField === 'running_no' ? 'desc' : (sortDirection || 'desc');
+        
         const queryParams = new URLSearchParams({
           page: page.toString(),
           perPage: pageSize.toString(),
-          order: sortColumn || 'running_no',
-          sort: sortDirection || 'desc',
+          order: orderField,
+          sort: sortDir,
           includes_list: '1',
         });
 
@@ -346,7 +350,12 @@ export default function BOQMDApprovePage() {
                 align: 'center',
                 nowrap: true,
                 sortable: true,
-                renderCell: (value) => <div dangerouslySetInnerHTML={{ __html: String(value) }} />,
+                renderCell: (value) => {
+                  if (value === null || value === undefined || value === '') {
+                    return <div>-</div>;
+                  }
+                  return <div dangerouslySetInnerHTML={{ __html: String(value) }} />;
+                },
               },
               {
                 id: 'estimated_cost',
@@ -374,12 +383,30 @@ export default function BOQMDApprovePage() {
                 renderCell: (value) => <StatusServiceBadge status={value as string} />,
               },
               {
-                id: 'recorder',
+                id: 'approve_by_name_step6',
                 label: 'ผู้บันทึก',
                 align: 'left',
                 nowrap: true,
                 sortable: true,
-                renderCell: (value) => <div dangerouslySetInnerHTML={{ __html: String(value) }} />,
+                renderCell: (value) => {
+                  if (value === null || value === undefined || value === '') {
+                    return <div>-</div>;
+                  }
+                  return <div dangerouslySetInnerHTML={{ __html: String(value) }} />;
+                },
+              },
+              {
+                id: 'approve_date_step6',
+                label: 'วันที่บันทึก',
+                align: 'left',
+                nowrap: true,
+                sortable: true,
+                renderCell: (value) => {
+                  if (value === null || value === undefined || value === '') {
+                    return <div>-</div>;
+                  }
+                  return <div dangerouslySetInnerHTML={{ __html: String(value) }} />;
+                },
               },
               {
                 id: 'actions',

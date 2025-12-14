@@ -2437,7 +2437,8 @@ export default function BuildingNConstructionFormPage() {
                                                 <div className="flex items-center justify-between">
                                                     <div>
                                                         <p className="text-xs text-green-600 font-medium mb-1">คิดเป็นเปอร์เซนต์</p>
-                                                        <p className="text-xl font-bold text-green-700">{(() => {
+                                                        <p className="text-xl font-bold text-green-700">
+                                                            {(() => {
                                                                 const estimated = Number(repairRequestData?.estimated_cost) || 0;
                                                                 const actual = Number(repairRequestData?.actual_cost) || 0;
                                                                 const difference = estimated - actual;
