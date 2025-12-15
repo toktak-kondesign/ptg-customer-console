@@ -554,13 +554,13 @@ export default function AssignTaskPage() {
                         Number(row.engineer_id) === Number(currentUserRunningNo);
 
                       const canShowAccept = isEngineerAssigned && isCurrentUserEngineer;
-
+                      const isCanShowAccept = row.serviceStatus_id === 5 ? canShowAccept : undefined;
                       return (
                         <TableActions
                           id={String(row.serviceReq_id)}
                           viewHref="/assign-task/view/step4"
                           onPrint={(id) => handlePrint(id)}
-                          acceptHref={canShowAccept ? '/assign-task/form/step4' : undefined}
+                          acceptHref={isCanShowAccept ? '/assign-task/form/step4' : undefined}
                         />
                       );
                     })()
