@@ -51,6 +51,12 @@ interface WorkerApiResponse {
   end_ot_time: string;
   working_hours: string;
   labor_costs_day: string;
+  salary: string;
+  start_card_time: string;
+  end_card_time: string;
+  moneyLevel: string;
+  minInLate: string;
+  minOutBefor: string;
 }
 
 interface Search {
@@ -120,6 +126,8 @@ export default function RepairBuildingConstructPage() {
   const [inspectImages, setInspectImages] = useState<File[]>([]);
   const [detailWork, setDetailWork] = useState("");
   const [isLoading, setIsLoading] = useState<boolean>(false);
+  const [isLoadingScreen, setIsLoadingScreen] = useState<boolean>(false);
+
   const [resetKey, setResetKey] = useState(0);
   const [refetchTrigger, setRefetchTrigger] = useState<number>(0);
   const [loading, setLoading] = useState(false);
@@ -333,6 +341,28 @@ export default function RepairBuildingConstructPage() {
         formData.append(
           `technicians[${idx}][labor_costs_day]`,
           worker.labor_costs_day || ""
+        );
+
+        formData.append(`technicians[${idx}][salary]`, worker.salary || "");
+        formData.append(
+          `technicians[${idx}][start_card_time]`,
+          worker.start_card_time || ""
+        );
+        formData.append(
+          `technicians[${idx}][end_card_time]`,
+          worker.end_card_time || ""
+        );
+        formData.append(
+          `technicians[${idx}][moneyLevel]`,
+          worker.moneyLevel || ""
+        );
+        formData.append(
+          `technicians[${idx}][minInLate]`,
+          worker.minInLate || ""
+        );
+        formData.append(
+          `technicians[${idx}][minOutBefor]`,
+          worker.minOutBefor || ""
         );
       }
     });
@@ -593,11 +623,14 @@ export default function RepairBuildingConstructPage() {
   };
 
   const loadWorkers = () => {
+    setIsLoadingScreen(true);
+    const work_date = formatDateToGregorian(dayjs());
     callApi<WorkerApiResponse[]>(
-      `${API_BASE_URL}/v1/daily-work-record/technician-list`,
+      `${API_BASE_URL}/v1/daily-work-record/technician-list/${work_date}`,
       "GET"
     ).then((data) => {
       setWorkers(data);
+      setIsLoadingScreen(false);
     });
   };
 
@@ -644,6 +677,14 @@ export default function RepairBuildingConstructPage() {
     },
     [refetchTrigger]
   );
+
+  const formatTimeInput = (value: string) => {
+    const v = value.replace(/\D/g, "").slice(0, 4);
+    if (v.length >= 4) {
+      return `${v.slice(0, 2)}:${v.slice(2, 4)}`;
+    }
+    return v;
+  };
 
   const handleSearchInputChange = (e: ChangeEvent<HTMLInputElement>) => {
     const { name, value, type, checked } = e.target;
@@ -951,58 +992,68 @@ export default function RepairBuildingConstructPage() {
                   </tr>
                 </thead>
                 <tbody>
-                  {workers.map((worker, index) => (
-                    <tr
-                      key={worker.running_no}
-                      className="border-t border-gray-300 hover:bg-gray-50"
-                    >
-                      <td className="border-r border-gray-300 px-2 py-2 text-center">
-                        <input
-                          type="checkbox"
-                          checked={selectedWorkerIds.includes(
-                            worker.running_no
-                          )}
-                          onChange={() => {
-                            toggleWorkerSelection(worker.running_no);
-                            if (errors.workers) {
-                              setErrors((prev) => ({
-                                ...prev,
-                                workers: undefined,
-                              }));
-                            }
-                          }}
-                          className="h-4 w-4"
-                        />
-                      </td>
-                      <td className="border-r border-gray-300 px-2 py-2 text-center">
-                        {index + 1}
-                      </td>
-                      <td className="border-r border-gray-300 px-4 py-2">
-                        {worker.full_name}
-                      </td>
-                      <td className="border-r border-gray-300 px-2 py-2 text-center">
-                        {worker.labor_costs}
-                      </td>
-                      <td className="border-r border-gray-300 px-2 py-2 text-center">
-                        {worker.start_time}
-                      </td>
-                      <td className="border-r border-gray-300 px-2 py-2 text-center">
-                        {workRecordMode === "add" ? "" : worker.end_time}
-                      </td>
-                      <td className="border-r border-gray-300 px-2 py-2 text-center">
-                        {worker.start_ot_time}
-                      </td>
-                      <td className="border-r border-gray-300 px-2 py-2 text-center">
-                        {worker.end_ot_time}
-                      </td>
-                      <td className="border-r border-gray-300 px-2 py-2 text-center">
-                        {workRecordMode === "add" ? "" : worker.working_hours}
-                      </td>
-                      <td className="px-2 py-2 text-center">
-                        {workRecordMode === "add" ? "" : worker.labor_costs_day}
+                  {isLoadingScreen ? (
+                    <tr>
+                      <td colSpan={10} className="text-center py-4">
+                        Loading...
                       </td>
                     </tr>
-                  ))}
+                  ) : (
+                    workers.map((worker, index) => (
+                      <tr
+                        key={worker.running_no}
+                        className="border-t border-gray-300 hover:bg-gray-50"
+                      >
+                        <td className="border-r border-gray-300 px-2 py-2 text-center">
+                          <input
+                            type="checkbox"
+                            checked={selectedWorkerIds.includes(
+                              worker.running_no
+                            )}
+                            onChange={() => {
+                              toggleWorkerSelection(worker.running_no);
+                              if (errors.workers) {
+                                setErrors((prev) => ({
+                                  ...prev,
+                                  workers: undefined,
+                                }));
+                              }
+                            }}
+                            className="h-4 w-4"
+                          />
+                        </td>
+                        <td className="border-r border-gray-300 px-2 py-2 text-center">
+                          {index + 1}
+                        </td>
+                        <td className="border-r border-gray-300 px-4 py-2">
+                          {worker.full_name}
+                        </td>
+                        <td className="border-r border-gray-300 px-2 py-2 text-center">
+                          {worker.labor_costs}
+                        </td>
+                        <td className="border-r border-gray-300 px-2 py-2 text-center">
+                          {formatTimeInput(worker.start_time)}
+                        </td>
+                        <td className="border-r border-gray-300 px-2 py-2 text-center">
+                          {workRecordMode === "add" ? "" : worker.end_time}
+                        </td>
+                        <td className="border-r border-gray-300 px-2 py-2 text-center">
+                          {worker.start_ot_time}
+                        </td>
+                        <td className="border-r border-gray-300 px-2 py-2 text-center">
+                          {worker.end_ot_time}
+                        </td>
+                        <td className="border-r border-gray-300 px-2 py-2 text-center">
+                          {workRecordMode === "add" ? "" : worker.working_hours}
+                        </td>
+                        <td className="px-2 py-2 text-center">
+                          {workRecordMode === "add"
+                            ? ""
+                            : worker.labor_costs_day}
+                        </td>
+                      </tr>
+                    ))
+                  )}
                 </tbody>
               </table>
             </div>
@@ -1742,6 +1793,7 @@ export default function RepairBuildingConstructPage() {
               <Button
                 size="sm"
                 variant="secondary"
+                disabled={isLoading}
                 className="mt-0 mb-4 !bg-[#98d2ff] !border-[#333333] hover:!bg-[#16a2ff] !font-bold"
                 onClick={() => prepareModalInspectForm("add", null)}
               >
