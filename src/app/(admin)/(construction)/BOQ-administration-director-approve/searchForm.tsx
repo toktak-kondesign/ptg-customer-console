@@ -110,8 +110,17 @@ export default function SearchForm({ onSearch }: SearchFormProps) {
     if (selectedOptionProject?.value) {
       searchParams.project_id = selectedOptionProject.value;
     }
+
     if (selectedOptionStatus?.value) {
-      searchParams.status = parseInt(selectedOptionStatus.value);
+      if (selectedOptionStatus.value === 'all') {
+        // เลือก "ทั้งหมด" ใน dropdown → ส่ง 7,8,9,10
+        searchParams.status = '7,8,9,10';
+      } else {
+        searchParams.status = parseInt(selectedOptionStatus.value, 10);
+      }
+    } else {
+      // ถ้าไม่เลือกสถานะใด ๆ ให้ส่งค่าเหมือน "ทั้งหมด"
+      searchParams.status = '7,8,9,10';
     }
 
     let isoStartDate: string | null = null;
@@ -152,9 +161,6 @@ export default function SearchForm({ onSearch }: SearchFormProps) {
 
     if (isoEndDate) {
       searchParams.end_date = isoEndDate;
-    }
-    if (searchParams?.status && searchParams?.status == 12){
-      searchParams.status = "7,8,9,10";
     }
 
     if (onSearch) {
@@ -225,7 +231,8 @@ export default function SearchForm({ onSearch }: SearchFormProps) {
     callback: (options: ReactSelectOption[]) => void
   ) => {
     const baseOptions: ReactSelectOption[] = [
-      ...getServiceStatusesByRunningNos([12,7, 8, 9, 10]).map((status) => ({
+      { value: 'all', label: 'ทั้งหมด' },
+      ...getServiceStatusesByRunningNos([7, 8, 9, 10]).map((status) => ({
         value: status.running_no.toString(),
         label: status.serviceStatus_name,
       })),

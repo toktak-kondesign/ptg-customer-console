@@ -110,12 +110,19 @@ export default function SearchForm({ onSearch }: SearchFormProps) {
     if (selectedOptionProject?.value) {
       searchParams.project_id = selectedOptionProject.value;
     }
-    console.log('selectedOptionStatus', selectedOptionStatus);
-    // console.log('selectedOptionStatus', selectedOptionStatus);
-    // console.log('selectedOptionStatus.value', selectedOptionStatus?.value);
-    // ส่ง status เฉพาะเมื่อเลือกสถานะที่ไม่ใช่ '12' หรือ "ทั้งหมด" (null)
-   
-    console.log('selectedOptionStatus 1 : ', searchParams);
+
+    // จัดการสถานะจาก dropdown
+    if (selectedOptionStatus?.value) {
+      if (selectedOptionStatus.value === 'all') {
+        // เลือก "ทั้งหมด" → ส่ง 8,9,10
+        searchParams.status = '8,9,10';
+      } else {
+        searchParams.status = parseInt(selectedOptionStatus.value, 10);
+      }
+    } else {
+      // ไม่เลือกสถานะเลย → ส่งเหมือน "ทั้งหมด"
+      searchParams.status = '8,9,10';
+    }
     let isoStartDate: string | null = null;
     let isoEndDate: string | null = null;
 
@@ -156,17 +163,7 @@ export default function SearchForm({ onSearch }: SearchFormProps) {
       searchParams.end_date = isoEndDate;
     }
 
-    // 8, 9, 10,12
-    // console.log('searchParams?.status', selectedOptionStatus?.status);
-    if (selectedOptionStatus?.value && selectedOptionStatus?.value == '12'){
-      searchParams.status = "8,9,10";
-      
-   }else {
-    searchParams.status = selectedOptionStatus?.value;
-   }
-
     if (onSearch) {
-      console.log('searchParams', searchParams);
       onSearch(searchParams);
     }
   };
@@ -235,7 +232,8 @@ console.log('reset status=8', statusFilter);
     callback: (options: ReactSelectOption[]) => void
   ) => {
     const baseOptions: ReactSelectOption[] = [
-      ...getServiceStatusesByRunningNos([12,8, 9, 10]).map((status) => ({
+      { value: 'all', label: 'ทั้งหมด' },
+      ...getServiceStatusesByRunningNos([8, 9, 10]).map((status) => ({
         value: status.running_no.toString(),
         label: status.serviceStatus_name,
       })),
