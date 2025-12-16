@@ -631,7 +631,7 @@ export default function RepairBuildingConstructPage() {
     ).then((data) => {
       const processedData = data.map((worker) => ({
         ...worker,
-        start_time: worker.start_time || "08:00:00",
+        start_time: worker.start_time || "",
       }));
 
       setWorkers(processedData);
