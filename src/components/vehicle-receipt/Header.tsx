@@ -1,22 +1,19 @@
 import React from 'react';
 import Image from 'next/image';
-import DateThaiPicker from '@/components/form/input/DateThaiPicker';
-import TimeOnlyPicker from '@/components/form/input/TimeOnlyPicker';
-
+import { Control, UseFormRegister, UseFormSetValue, UseFormWatch } from 'react-hook-form';
 interface HeaderProps {
   logoUrl?: string;
-  receiptDate: string;
-  receiptTime: string;
-  onDateChange: (date: string) => void;
-  onTimeChange: (time: string) => void;
+  register: UseFormRegister<any>;
+  control: Control<any>;
+  setValue: UseFormSetValue<any>;
+  watch: UseFormWatch<any>;
 }
-
 export default function Header({
   logoUrl = '/images/logo/logo.png',
-  receiptDate,
-  receiptTime,
-  onDateChange,
-  onTimeChange,
+  register,
+  control,
+  setValue,
+  watch,
 }: HeaderProps) {
   return (
     <>
@@ -49,25 +46,25 @@ export default function Header({
               </span>
             </div>
           </div>
-          <div className="flex gap-1 mt-1 text-[10px] justify-items-end ml-auto">
-            <div className="flex items-center whitespace-nowrap justify-center">
+          <div className="flex gap-0 mt-1 text-[10px] justify-items-end ml-auto">
+            <div className="flex items-center justify-center w-[100px]">
               <label>วันที่</label>
-              <DateThaiPicker
-                selectedDate={receiptDate}
-                onDateChange={onDateChange}
-                placeholderText="เลือกวันที่"
-                defaultToCurrentDate={true}
-                customClass={'!border-0 !border-b !p-1 rounded-none !w-[70px]'}
+              <input
+                {...register('csServiceReq_date')}
+                type="text"
+                className="w-[50%] text-end border-b border-gray-200 mb-1 mt-2"
+                placeholder=""
+                aria-label="วันที่"
               />
             </div>
-            <div className="flex items-center justify-center">
+            <div className="flex items-center justify-center w-[100px]">
               <label>เวลา</label>
-              <TimeOnlyPicker
-                selectedTime={receiptTime}
-                onTimeChange={onTimeChange}
-                placeholderText="เลือกเวลา"
-                defaultToCurrentTime={true}
-                customClass={'!border-0 !border-b !p-1 rounded-none !w-[45px]'}
+              <input
+                {...register('csServiceReq_time')}
+                type="text"
+                className="w-[30%] text-end border-b border-gray-200 mb-1 mt-2"
+                placeholder=""
+                aria-label="เวลา"
               />
             </div>
           </div>

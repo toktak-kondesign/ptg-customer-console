@@ -1,10 +1,12 @@
 'use client';
-import React, { useEffect, useState, useRef, useCallback } from 'react';
+import React, { useEffect, useState, useRef } from 'react';
 import { useReactToPrint } from 'react-to-print';
 import { useAuth } from '@/context/auth/AuthContext';
 //New Import
 import { VehicleReceiptApi } from '@/services/vehicle-receipt-api';
-import { EquipmentsProps } from '@/types/vehicle-receipt';
+import { useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { checkTheCarCondition } from '@/schemas/vehicle-receipt/checkTheCarCondition';
 
 import ZoomController from '@/components/vehicle-receipt/ZoomController';
 import Header from '@/components/vehicle-receipt/Header';
@@ -13,34 +15,165 @@ import CheckTheCarCondition from '@/components/vehicle-receipt/CheckTheCarCondit
 import OrderRepairInformation from '@/components/vehicle-receipt/OrderRepairInformation';
 import CustomerInfo from '@/components/vehicle-receipt/CustomerInfo';
 import FooterSignatures from '@/components/vehicle-receipt/FooterSignatures';
+import Toast from '@/components/ui/toast/Toast';
+import { useToast } from '@/hooks/useToast';
+import { useRouter } from 'next/navigation';
 
 export default function VehicleReceiptPage() {
+  const router = useRouter();
   const { user } = useAuth();
+  const { toast, hideToast, error: showError, success: showSuccess } = useToast();
   const [scale, setScale] = useState(1.3);
   const [receiptDate, setReceiptDate] = useState<string>('');
   const [receiptTime, setReceiptTime] = useState<string>('');
   const printRef = useRef<HTMLDivElement>(null);
   const [logoUrl, setLogoUrl] = useState<string>('/images/logo/logo.png');
-
+  const [isLoading, setIsLoading] = useState(false);
   // New State
-  const [equipmentsID, setEquipmentsID] = useState<string>('');
-  const [equipmentsOptions, setEquipmentsOptions] = useState<EquipmentsProps[]>([]);
-  const [equipmentsDetail, setEquipmentsDetail] = useState<EquipmentsProps | null>(null);
-  const [serviceTypeData, setServiceTypeData] = useState({
-    brand: '',
-    model: '',
-    color: '',
-    fuelType: [] as string[],
-    vehicleType: [] as string[],
-  });
-  // End State
+  const now = new Date();
+  const formattedDate = now
+    .toLocaleDateString('th-TH', {
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+    })
+    .split('/')
+    // .reverse()
+    .join('/'); // แปลงเป็น yyyy/mm/dd
 
-  const handleServiceTypeDataChange = (field: string, value: string | string[]) => {
-    setServiceTypeData((prev) => ({
-      ...prev,
-      [field]: value,
-    }));
-  };
+  const formattedTime = now.toLocaleTimeString('th-TH', {
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: false,
+  });
+
+  const formCheckCarCondition = useForm({
+    resolver: zodResolver(checkTheCarCondition),
+    defaultValues: {
+      csServiceReq_id: '',
+      serviceHistory: '2',
+      AcceptDataInfo: false,
+      UnAcceptDataInfo: false,
+      is_consent_to_use: '0',
+      is_consent_to_check: false,
+      is_sefety_check: false,
+
+      csServiceReq_date: formattedDate,
+      csServiceReq_time: formattedTime,
+      ServiceType: {
+        Equipments_id: '',
+        equipmentsDetail: {
+          EquipID: '',
+          EquipDescription: '',
+          xVehicleID_c: '',
+          Brand: '',
+          xBrand_c: '',
+          xColor_c: '',
+          equipType_code: '',
+          xFuelType_c: [],
+          carType_id: [],
+        },
+      },
+      CustomerInfo: {
+        posCustomer_code: '',
+        posCustomer_sex: '',
+        posCustomer_name: '',
+        posCustomer_birthDate: '',
+        posAddress: '',
+        posAddress_moo: '',
+        posAddress_village: '',
+        posAddress_soi: '',
+        posAddress_road: '',
+        posAddress_tambon: '',
+        posAddress_district: '',
+        posAddress_province: '',
+        posAddress_zipcode: '',
+        posCustomer_phone: '',
+        posCustomer_email: '',
+      },
+      carCondition: {
+        Vehiclecondition: '1', //สภาพรถ
+        Wheelcover: '1', //ฝาครอบล้อ
+        Sparetire: '1', //ยางอะไหล่
+        Currentmileage: '', //เลขไมล์ปัจจุบัน
+        Nextmileagere: '', //เลขไมล์ครั้งถัดไป
+        FuelLevel: 0, //ระดับเชื้อเพลิง
+        Oldtiresize: {
+          front: '0',
+          rear: '0',
+        }, //ขนาดยางเก่าติดรถ
+        tirepressure: {
+          frontLeft: '0',
+          frontRight: '0',
+          rearLeft: '0',
+          rearRight: '0',
+          spare: '0',
+        },
+      },
+      CheckTheCarCondition: {
+        itemsNo1: { normalChecked: false, abnormalChecked: false, note: '' },
+        itemsNo2: { normalChecked: false, abnormalChecked: false, note: '' },
+        itemsNo3: { normalChecked: false, abnormalChecked: false },
+        itemsNo4: { normalChecked: false, val1: false, val2: false, val3: false },
+        itemsNo5: { normalChecked: false, val1: false, val2: false, val3: false },
+        itemsNo6: { normalChecked: false, val1: false, val2: false, val3: false },
+        itemsNo7: { normalChecked: false, val1: false, val2: false, val3: false },
+        itemsNo8: { normalChecked: false, val1: false, val2: false, val3: false },
+        itemsNo9: { normalChecked: false, val1: false, val2: false, val3: false },
+        itemsNo10: { normalChecked: false, abnormalChecked: false, radioChecked: '' },
+        itemsNo11: { normalChecked: false, val1: false, val2: false, val3: false },
+        itemsNo12: { normalChecked: false, val1: false, val2: false },
+        itemsNo13: { normalChecked: false, val1: false, val2: false },
+        itemsNo14: { normalChecked: false, abnormalChecked: false, radioChecked: '' },
+        itemsNo15: { normalChecked: false, val1: false, val2: false },
+        itemsNo16: { normalChecked: false, val1: false, val2: false, radioChecked: '' },
+        itemsNo17: { normalChecked: false, val1: false, val2: false, radioChecked: '' },
+        itemsNo18: { normalChecked: false, abnormalChecked: false, radioChecked: '' },
+        itemsNo19: { normalChecked: false, val1: false, val2: false, val3: false },
+        itemsNo20: {
+          normalChecked: false,
+          val1: false,
+          val2: false,
+          val3: false,
+          radioChecked: '',
+        },
+        itemsNo21: {
+          normalChecked: false,
+          topleft: false,
+          topright: false,
+          bottomleft: false,
+          bottomright: false,
+          val1: false,
+          radioChecked: '',
+        },
+        itemsNo22: {
+          normalChecked: false,
+          topleft: false,
+          topright: false,
+          bottomleft: false,
+          bottomright: false,
+          val1: false,
+          radioChecked: '',
+        },
+        itemsNo23: { normalChecked: false, val1: false, val2: false },
+        itemsNo24: { normalChecked: false, abnormalChecked: false, radioChecked: '' },
+        itemsNo25: { normalChecked: false, abnormalChecked: false, radioChecked: '' },
+      },
+      total_amount: 0,
+      remark: '',
+      csServiceReqStatus_id: 1, // สถานะคำขอบริการ 1=รอรับรถ 2=รับรถแล้ว 3=ยกเลิก
+    },
+  });
+  const {
+    register,
+    control,
+    handleSubmit,
+    setValue, // 👈 ต้องมี
+    watch, // (แนะนำ)
+    formState: { errors },
+  } = formCheckCarCondition;
+
+  // End State
   const handleZoomIn = () => {
     setScale((prev) => Math.min(prev + 0.1, 2));
   };
@@ -75,24 +208,85 @@ export default function VehicleReceiptPage() {
   });
 
   // เริ่มสร้างใหม่
+  // const onSave = handleSubmit(
+  //   (formData) => {
+  //     console.log('ข้อมูล CheckTheCarCondition:', formData);
+  //   },
+  //   (errors) => {
+  //     console.log('Validation errors:', errors);
 
-  const fetchEquipments = useCallback(async (query: string) => {
-    const data = await VehicleReceiptApi.fetchEquipments(query);
-    setEquipmentsOptions(data);
-    return data.map((item) => ({
-      value: item.EquipID,
-      label: `${item.xVehicleID_c} | ${item.Description}`,
-    }));
-  }, []);
+  //     // รวบรวม error messages ทั้งหมด
+  //     const errorMessages: string[] = [];
 
-  const handlEquipmentsSelect = (value: string) => {
-    console.log('Selected EquipID:', value);
-    setEquipmentsID(value);
-    const equipmentsSelect = equipmentsOptions.find((item) => item.EquipID === value);
-    console.log(`equipmentsSelect :: `, equipmentsSelect);
-    setEquipmentsDetail(equipmentsSelect || null);
+  //     // ฟังก์ชันช่วยในการ extract error messages แบบ recursive
+  //     const extractErrors = (obj: any, prefix: string = '') => {
+  //       Object.entries(obj).forEach(([key, value]: [string, any]) => {
+  //         if (value?.message) {
+  //           errorMessages.push(`${value.message}`);
+  //         } else if (typeof value === 'object' && value !== null) {
+  //           extractErrors(value, `${prefix}${key}.`);
+  //         }
+  //       });
+  //     };
+
+  //     extractErrors(errors);
+
+  //     // แสดง error ทั้งหมดในข้อความเดียว
+  //     if (errorMessages.length > 0) {
+  //       const allErrors = errorMessages.join(' • ');
+  //       showError(allErrors);
+  //     }
+  //   },
+  // );
+  const handleSubmittion = (csServiceReqStatus_id: number) => {
+    setValue('csServiceReqStatus_id', csServiceReqStatus_id);
+
+    handleSubmit(
+      async (formData) => {
+        try {
+          setIsLoading(true);
+          console.log('ข้อมูล CheckTheCarCondition:', formData);
+
+          // เรียก API
+          const response = await VehicleReceiptApi.saveApi(formData);
+          console.log('Response:', response);
+
+          showSuccess(csServiceReqStatus_id === 1 ? 'บันทึกแบบร่างสำเร็จ' : 'บันทึกข้อมูลสำเร็จ');
+
+          // Redirect หรือทำอะไรต่อหลังบันทึกสำเร็จ
+          router.push('/CustomerService/CS_historys');
+        } catch (error: any) {
+          console.error('Error saving data:', error);
+          const errorMessage = error?.message || 'เกิดข้อผิดพลาดในการบันทึกข้อมูล';
+          showError(errorMessage);
+        } finally {
+          setIsLoading(false);
+        }
+      },
+      (errors) => {
+        console.log('Validation errors:', errors);
+
+        const errorMessages: string[] = [];
+
+        const extractErrors = (obj: any, prefix: string = '') => {
+          Object.entries(obj).forEach(([key, value]: [string, any]) => {
+            if (value?.message) {
+              errorMessages.push(`${value.message}`);
+            } else if (typeof value === 'object' && value !== null) {
+              extractErrors(value, `${prefix}${key}.`);
+            }
+          });
+        };
+
+        extractErrors(errors);
+
+        if (errorMessages.length > 0) {
+          const allErrors = errorMessages.join(' • ');
+          showError(allErrors);
+        }
+      },
+    )();
   };
-
   return (
     <div className="min-h-screen bg-gray-100 py-8">
       {/* Zoom Controls */}
@@ -101,10 +295,19 @@ export default function VehicleReceiptPage() {
         onZoomIn={handleZoomIn}
         onZoomOut={handleZoomOut}
         onReset={handleReset}
-        onSave={handlePrint}
-        onSaveDraft={handlePrint}
+        onSave={() => handleSubmittion(2)}
+        onSaveDraft={() => handleSubmittion(1)}
+        isLoading={isLoading}
       />
       {/* A4 Form Container */}
+      <Toast
+        show={toast.show}
+        message={toast.message}
+        type={toast.type}
+        onClose={hideToast}
+        position="top-right"
+        duration={3000}
+      />
       <div className="flex justify-center items-start overflow-auto p-4">
         <div
           style={{
@@ -119,31 +322,30 @@ export default function VehicleReceiptPage() {
             {/* Header */}
             <Header
               logoUrl={logoUrl}
-              receiptDate={receiptDate}
-              receiptTime={receiptTime}
-              onDateChange={setReceiptDate}
-              onTimeChange={setReceiptTime}
+              register={register}
+              control={control}
+              setValue={setValue}
+              watch={watch}
             ></Header>
             {/* Service Type */}
-            <ServiceType
-              keysearch={equipmentsID}
-              // equipmentsVehicleReceiptOptions={equipmentsVehicleReceiptOptions}
-              onEquipmentsSelect={handlEquipmentsSelect}
-              onFetchEquipments={fetchEquipments}
-              equipmentsDetail={equipmentsDetail}
-              onVehicleDataChange={handleServiceTypeDataChange}
-            ></ServiceType>
+
+            <ServiceType register={register} control={control} setValue={setValue}></ServiceType>
             {/* Customer Info */}
-            <CustomerInfo isChecked={true} />
+            <CustomerInfo register={register} control={control} setValue={setValue} />
             {/* Vehicle Details */}
             <div className="grid grid-cols-12 gap-1">
               {/* Left Column - Vehicle Diagram */}
-              <CheckTheCarCondition isChecked={true} />
+              <CheckTheCarCondition
+                register={register}
+                control={control}
+                setValue={setValue}
+                watch={watch}
+              />
               {/* Right Column - Service Sections with Price Columns */}
               <OrderRepairInformation isChecked={true} />
             </div>
             {/* Footer - Signatures */}
-            <FooterSignatures isChecked={true} />
+            <FooterSignatures register={register} control={control} />
             {/* Footer - Signatures */}
           </div>
         </div>

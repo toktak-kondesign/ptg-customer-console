@@ -1,18 +1,63 @@
 import React, { useEffect, useState, useCallback } from 'react';
 import Select2 from '@/components/ui/select/Select2ApiPMCar';
-import { ServiceTypeProps, selectProps } from '@/types/vehicle-receipt';
+import { ServiceTypeProps, selectProps, EquipmentsProps } from '@/types/vehicle-receipt';
 import { VehicleReceiptApi } from '@/services/vehicle-receipt-api';
+import { useWatch } from 'react-hook-form';
+export default function ServiceType({ register, control, setValue, errors }: ServiceTypeProps) {
+  const [equipmentsOptions, setEquipmentsOptions] = useState<EquipmentsProps[]>([]);
+  const [fuelTypesOption, setFuelTypes] = useState<Array<selectProps>>([]);
+  const [carTypeOption, setCarType] = useState<Array<selectProps>>([]);
+  const serviceType = useWatch({
+    control,
+    name: 'ServiceType',
+  });
+  const xFuelType =
+    useWatch({
+      control,
+      name: 'ServiceType.equipmentsDetail.xFuelType_c',
+    }) || [];
+  const carType =
+    useWatch({
+      control,
+      name: 'ServiceType.equipmentsDetail.carType_id',
+    }) || [];
+  const Equipments_id = serviceType?.Equipments_id || '';
 
-export default function ServiceType({
-  keysearch,
-  // equipmentsVehicleReceiptOptions,
-  onEquipmentsSelect,
-  onFetchEquipments,
-  equipmentsDetail = {},
-  onVehicleDataChange,
-}: ServiceTypeProps) {
-  const [fuelTypes, setFuelTypes] = useState<Array<selectProps>>([]);
-  const [carType, setCarType] = useState<Array<selectProps>>([]);
+  const handlEquipmentsSelect = (value: string) => {
+    const equipmentsSelect = equipmentsOptions.find((item) => item.Equipments_id === value);
+    console.log('equipmentsSelect => ', equipmentsSelect);
+    setValue(
+      'ServiceType',
+      {
+        Equipments_id: value,
+        equipmentsDetail: {
+          EquipID: equipmentsSelect?.EquipID ?? '',
+          EquipDescription: equipmentsSelect?.Description ?? '',
+          xVehicleID_c: equipmentsSelect?.xVehicleID_c ?? '',
+          Brand: equipmentsSelect?.Brand ?? '',
+          xBrand_c: equipmentsSelect?.xBrand_c ?? '',
+          xColor_c: equipmentsSelect?.xColor_c ?? '',
+          equipType_code: equipmentsSelect?.equipType_code ?? '',
+          xFuelType_c: equipmentsSelect?.xFuelType_c ? [].concat(equipmentsSelect.xFuelType_c) : [],
+          carType_id: equipmentsSelect?.carType_id ? [].concat(equipmentsSelect.carType_id) : [],
+        },
+      },
+      {
+        shouldDirty: true,
+        // shouldValidate: true,
+      },
+    );
+  };
+  const fetchEquipments = useCallback(async (query: string) => {
+    const data = await VehicleReceiptApi.fetchEquipments(query);
+    setEquipmentsOptions(data);
+    return data
+      .filter((item) => !!item.Equipments_id) // กัน undefined
+      .map((item) => ({
+        value: item.Equipments_id as string, // ✅ บังคับให้เป็น string
+        label: `${item.xVehicleID_c ?? '-'} | ${item.Description ?? ''}`,
+      }));
+  }, []);
   const fetchFuelTypes = useCallback(async (query: string) => {
     const data = await VehicleReceiptApi.fuel_type(query);
     setFuelTypes(data);
@@ -21,34 +66,34 @@ export default function ServiceType({
     const data = await VehicleReceiptApi.carType(query);
     setCarType(data);
   }, []);
-
   useEffect(() => {
     // Fetch fuel types on component mount
     fetchFuelTypes('');
     fetchCarType('');
   }, [fetchFuelTypes, fetchCarType]); // ย้าย useEffect มาหลัง fetchFuelTypes
-
-  const handleCheckboxChange = (field: string, value: string, checked: boolean) => {
-    if (!onVehicleDataChange) return;
-
-    // ปรับการตรวจสอบและ type casting
-    const fieldValue = equipmentsDetail?.[field as keyof typeof equipmentsDetail];
-    const currentValues = Array.isArray(fieldValue) ? fieldValue : [];
-
-    const newValues = checked
-      ? [...currentValues, value]
-      : currentValues.filter((v) => v !== value);
-
-    onVehicleDataChange(field, newValues);
-  };
-  const handleInputChange = (field: string, value: string) => {
-    if (onVehicleDataChange) {
-      onVehicleDataChange(field, value);
-    }
-  };
+  useEffect(() => {
+    console.log('errors ServiceType => ', errors);
+  }, [errors]);
   return (
     <>
       <div className="grid grid-cols-12 gap-2 mb-2 pt-2 -mt-2 print:pt-0 print:-mt-2">
+        <div className="col-span-12 flex items-center gap-2">
+          <div className="flex col-span-8 w-[30ch]">
+            <label className="bg-green-600 text-white px-2 py-1 rounded text-[12px] font-bold whitespace-nowrap">
+              ประวัติการเข้ารับบริการ
+            </label>
+            <div className="flex items-center gap-1 text-[12px] w-full">
+              <div className="flex gap-2 px-2">
+                <label className="flex items-center gap-1">
+                  <input type="radio" value={1} {...register('serviceHistory')} /> เคย
+                </label>
+                <label className="flex items-center gap-1">
+                  <input type="radio" value={2} {...register('serviceHistory')} /> ไม่เคย
+                </label>
+              </div>
+            </div>
+          </div>
+        </div>
         <div className="col-span-12 flex items-center gap-2">
           <div className="flex col-span-8 w-[30ch]">
             <label className="bg-green-600 text-white px-2 py-1 rounded text-[12px] font-bold whitespace-nowrap">
@@ -56,10 +101,10 @@ export default function ServiceType({
             </label>
             <div className="flex items-center gap-1 text-[12px] w-full">
               <Select2
-                value={keysearch}
-                onChange={onEquipmentsSelect}
+                value={Equipments_id}
+                onChange={handlEquipmentsSelect}
                 options={[]}
-                fetchOptions={onFetchEquipments}
+                fetchOptions={fetchEquipments}
                 isSearchable={true}
                 placeholder="ค้นหาทะเบียนรถ/เบอร์รถ"
                 required={false}
@@ -73,9 +118,9 @@ export default function ServiceType({
             <div className="flex w-[50%] whitespace-nowrap">
               ยี่ห้อรถ
               <input
+                readOnly
                 type="text"
-                value={equipmentsDetail?.Brand || ''}
-                onChange={(e) => handleInputChange('brand', e.target.value)}
+                {...register('ServiceType.equipmentsDetail.Brand')}
                 className="w-full border-b border-gray-300 px-1 py-0.75 text-[10px]"
                 aria-label="ยี่ห้อรถ"
               />
@@ -83,9 +128,9 @@ export default function ServiceType({
             <div className="flex w-[35%]">
               รุ่น
               <input
+                readOnly
                 type="text"
-                value={equipmentsDetail?.xBrand_c || ''}
-                onChange={(e) => handleInputChange('model', e.target.value)}
+                {...register('ServiceType.equipmentsDetail.xBrand_c')}
                 className="w-full border-b border-gray-300 px-1 py-0.75 text-[10px]"
                 aria-label="รุ่น"
               />
@@ -93,9 +138,9 @@ export default function ServiceType({
             <div className="flex w-[20%]">
               สี
               <input
+                readOnly
                 type="text"
-                value={equipmentsDetail?.xColor_c || ''}
-                onChange={(e) => handleInputChange('color', e.target.value)}
+                {...register('ServiceType.equipmentsDetail.xColor_c')}
                 className="w-full border-b border-gray-300 px-1 py-0.75 text-[10px]"
                 aria-label="สี"
               />
@@ -107,12 +152,16 @@ export default function ServiceType({
         <div className="col-span-6 flex items-center gap-2">
           <label className="flex items-center gap-1 text-[12px]">
             ระบบรถ
-            {fuelTypes.map((row) => (
+            {fuelTypesOption.map((row) => (
               <React.Fragment key={row.id}>
                 <input
                   type="checkbox"
-                  checked={equipmentsDetail?.xFuelType_c?.includes(row.id)}
-                  onChange={(e) => handleCheckboxChange('xFuelType_c', row.id, e.target.checked)}
+                  checked={xFuelType.includes(row.id)}
+                  // onChange={(e) => handleFuelTypeChange(row.id, e.target.checked)}
+                  readOnly
+                  onClick={(e) => {
+                    e.preventDefault();
+                  }}
                 />
                 {row.text}
               </React.Fragment>
@@ -122,12 +171,16 @@ export default function ServiceType({
         <div className="col-span-6 flex items-center gap-2">
           <label className="flex items-center gap-1 text-[12px]">
             ประเภทรถ
-            {carType.map((row) => (
+            {carTypeOption.map((row) => (
               <React.Fragment key={row.id}>
                 <input
                   type="checkbox"
-                  checked={equipmentsDetail?.carType_id?.includes(row.id)}
-                  onChange={(e) => handleCheckboxChange('carType_id', row.id, e.target.checked)}
+                  checked={carType.includes(row.id)}
+                  // onChange={(e) => handleCarTypeChange(row.id, e.target.checked)}
+                  readOnly
+                  onClick={(e) => {
+                    e.preventDefault();
+                  }}
                 />
                 {row.text}
               </React.Fragment>

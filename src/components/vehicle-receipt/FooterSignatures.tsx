@@ -1,6 +1,4 @@
-import React, { useEffect, useState, useCallback } from 'react';
-import { OrderRepairInformationProps } from '@/types/vehicle-receipt';
-export default function FooterSignatures({ isChecked }: { isChecked: boolean }) {
+export default function FooterSignatures({ register, control, setValue }: any) {
   return (
     <div className="grid grid-cols-2 text-[10px]">
       <div className="flex w-full justify-center items-center p-2">
@@ -113,6 +111,7 @@ export default function FooterSignatures({ isChecked }: { isChecked: boolean }) 
       <div className="w-full text-[12px] mt-2">
         บันทึกเพิ่มเติม
         <textarea
+          {...register('remark')}
           className="w-full h-28 border border-gray-200"
           aria-label="บันทึกเพิ่มเติม"
         ></textarea>

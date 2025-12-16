@@ -1,6 +1,22 @@
 import callApi, { API_BASE_URL } from '@/services/api';
 import { EquipmentOption, EquipmentsProps, selectProps } from '@/types/vehicle-receipt';
+import { checkTheCarCondition } from '@/schemas/vehicle-receipt/checkTheCarCondition';
+import { z } from 'zod';
+type CheckTheCarConditionType = z.infer<typeof checkTheCarCondition>;
+
 export class VehicleReceiptApi {
+  static async saveApi(data: CheckTheCarConditionType): Promise<CheckTheCarConditionType> {
+    try {
+      const url = `${API_BASE_URL}/v1/CustomerService/vehicle-receipt/save`;
+      const response = await callApi<CheckTheCarConditionType>(url, 'POST', data, {
+        'Content-Type': 'application/json',
+      });
+      return response;
+    } catch (error) {
+      console.error('Error saving vehicle receipt data:', error);
+      throw error;
+    }
+  }
   static async fetchEquipmentOptions(query: string): Promise<EquipmentOption[]> {
     try {
       const url = `${API_BASE_URL}/v1/select/equipTypePM`;

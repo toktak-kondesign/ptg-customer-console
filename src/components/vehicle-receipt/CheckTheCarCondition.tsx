@@ -1,7 +1,29 @@
-import React, { useEffect, useState, useCallback } from 'react';
+import { Control, UseFormRegister, FieldErrors, useWatch, UseFormSetValue } from 'react-hook-form';
+import { z } from 'zod';
+import { checkTheCarCondition } from '@/schemas/vehicle-receipt/checkTheCarCondition';
 import Image from 'next/image';
-export default function CheckTheCarCondition({ isChecked }: { isChecked: boolean }) {
-  const [fuelLevel, setFuelLevel] = useState<number>(0);
+type FormValues = z.infer<typeof checkTheCarCondition>;
+type Props = {
+  register: UseFormRegister<FormValues>;
+  control: Control<FormValues>;
+  setValue: UseFormSetValue<FormValues>;
+  errors: FieldErrors<FormValues>;
+  isChecked?: boolean;
+};
+export default function CheckTheCarCondition({ register, control, setValue }: Props) {
+  const acceptAll = useWatch({
+    control,
+    name: 'is_consent_to_check',
+  });
+
+  const safetyCheck = useWatch({
+    control,
+    name: 'is_sefety_check',
+  });
+  const FuelLevel = useWatch({
+    control,
+    name: 'carCondition.FuelLevel',
+  });
   return (
     <div className="col-span-7 space-y-2">
       <div className="col-span-4 border border-gray-400 p-1">
@@ -14,15 +36,17 @@ export default function CheckTheCarCondition({ isChecked }: { isChecked: boolean
             <div className="flex gap-2 mb-1 items-center justify-center h-[80px]">
               <div className="flex-col gap-4 w-6/12">
                 <input
-                  id="frLeftTyre"
+                  {...register('carCondition.tirepressure.frontLeft')}
                   type="text"
                   className="w-full border-b border-gray-200 -mt-2 mt-2 text-center"
                 />
+                {''}
                 <input
-                  id="frRightTyre"
+                  {...register('carCondition.tirepressure.rearLeft')}
                   type="text"
                   className="w-full border-b border-gray-200 text-center"
                 />
+                {''}
               </div>
               <div className="flex flex-col items-center gap-0 justify-content-center -mb-4">
                 <Image
@@ -32,22 +56,25 @@ export default function CheckTheCarCondition({ isChecked }: { isChecked: boolean
                   height={32}
                 />
                 <input
-                  id="bkLeftTyre"
+                  {...register('carCondition.tirepressure.spare')}
                   type="text"
                   className="w-full border-b border-gray-200 text-center"
                 />
+                {''}
               </div>
               <div className="flex-col gap-4 w-6/12">
                 <input
-                  id="bkRightTyre"
+                  {...register('carCondition.tirepressure.frontRight')}
                   type="text"
                   className="w-full border-b border-gray-200 -mt-2 mt-2 text-center"
                 />
+                {''}
                 <input
-                  id="equipTyre"
+                  {...register('carCondition.tirepressure.rearRight')}
                   type="text"
                   className="w-full border-b border-gray-200 text-center"
                 />
+                {''}
               </div>
             </div>
           </div>
@@ -56,28 +83,29 @@ export default function CheckTheCarCondition({ isChecked }: { isChecked: boolean
             <div className="font-semibold mb-1 mt-1">สภาพรถ</div>
             <div className="flex gap-2">
               <label className="flex items-center gap-1">
-                <input type="checkbox" /> ปกติ
+                <input type="radio" value={1} {...register('carCondition.Vehiclecondition')} /> ปกติ
               </label>
               <label className="flex items-center gap-1">
-                <input type="checkbox" /> ไม่ปกติ
+                <input type="radio" value={2} {...register('carCondition.Vehiclecondition')} />{' '}
+                ไม่ปกติ
               </label>
             </div>
             <div className="font-semibold mb-1 mt-1">ฝาครอบล้อ</div>
             <div className="flex gap-2">
               <label className="flex items-center gap-1">
-                <input type="checkbox" /> ปกติ
+                <input type="radio" value={1} {...register('carCondition.Wheelcover')} /> ปกติ
               </label>
               <label className="flex items-center gap-1">
-                <input type="checkbox" /> ไม่ปกติ
+                <input type="radio" value={2} {...register('carCondition.Wheelcover')} /> ไม่ปกติ
               </label>
             </div>
             <div className="font-semibold mb-1 mt-1">ยางอะไหล่</div>
             <div className="flex gap-2">
               <label className="flex items-center gap-1">
-                <input type="checkbox" /> ปกติ
+                <input type="radio" value={1} {...register('carCondition.Sparetire')} /> ปกติ
               </label>
               <label className="flex items-center gap-1">
-                <input type="checkbox" /> ไม่ปกติ
+                <input type="radio" value={2} {...register('carCondition.Sparetire')} /> ไม่ปกติ
               </label>
             </div>
           </div>
@@ -85,45 +113,78 @@ export default function CheckTheCarCondition({ isChecked }: { isChecked: boolean
           <div>
             <div className="font-medium mb-1 mt-1">เลขไมล์ปัจจุบัน</div>
             <div className="flex gap-1">
-              <input type="text" className="w-full border-b border-gray-200 bg-gray-100" />
+              <input
+                type="text"
+                className="w-full border-b border-gray-200 bg-gray-100"
+                {...register('carCondition.Currentmileage')}
+              />
               <span className="text-[10px] whitespace-nowrap">กม.</span>
             </div>
             <div className="font-medium mb-1 mt-1">เลขไมล์ครั้งถัดไป</div>
             <div className="flex gap-1">
-              <input type="text" className="w-full border-b border-gray-200 bg-gray-100" />
+              <input
+                type="text"
+                className="w-full border-b border-gray-200 bg-gray-100"
+                {...register('carCondition.Nextmileagere')}
+              />
               <span className="text-[10px] whitespace-nowrap">กม.</span>
             </div>
             <div className="font-medium mb-1 mt-1">ระดับเชื้อเพลิง</div>
 
             <div className="flex gap-1 items-end">
               <div
-                onClick={() => setFuelLevel(1)}
+                onClick={() =>
+                  setValue('carCondition.FuelLevel', 1, {
+                    shouldDirty: true,
+                    shouldValidate: true,
+                  })
+                }
                 className={`w-32 h-1 scale-y-30 origin-bottom cursor-pointer transition-colors ${
-                  fuelLevel >= 1 ? 'bg-blue-500 hover:bg-blue-600' : 'bg-gray-300 hover:bg-gray-400'
+                  FuelLevel >= 1 ? 'bg-blue-500 hover:bg-blue-600' : 'bg-gray-300 hover:bg-gray-400'
                 }`}
               />
               <div
-                onClick={() => setFuelLevel(2)}
+                onClick={() =>
+                  setValue('carCondition.FuelLevel', 2, {
+                    shouldDirty: true,
+                    shouldValidate: true,
+                  })
+                }
                 className={`w-32 h-2 scale-y-75 origin-bottom cursor-pointer transition-colors ${
-                  fuelLevel >= 2 ? 'bg-blue-500 hover:bg-blue-600' : 'bg-gray-300 hover:bg-gray-400'
+                  FuelLevel >= 2 ? 'bg-blue-500 hover:bg-blue-600' : 'bg-gray-300 hover:bg-gray-400'
                 }`}
               />
               <div
-                onClick={() => setFuelLevel(3)}
+                onClick={() =>
+                  setValue('carCondition.FuelLevel', 3, {
+                    shouldDirty: true,
+                    shouldValidate: true,
+                  })
+                }
                 className={`w-32 h-3 scale-y-100 origin-bottom cursor-pointer transition-colors ${
-                  fuelLevel >= 3 ? 'bg-blue-500 hover:bg-blue-600' : 'bg-gray-300 hover:bg-gray-400'
+                  FuelLevel >= 3 ? 'bg-blue-500 hover:bg-blue-600' : 'bg-gray-300 hover:bg-gray-400'
                 }`}
               />
               <div
-                onClick={() => setFuelLevel(4)}
+                onClick={() =>
+                  setValue('carCondition.FuelLevel', 4, {
+                    shouldDirty: true,
+                    shouldValidate: true,
+                  })
+                }
                 className={`w-32 h-4 scale-y-100 origin-bottom cursor-pointer transition-colors ${
-                  fuelLevel >= 4 ? 'bg-blue-500 hover:bg-blue-600' : 'bg-gray-300 hover:bg-gray-400'
+                  FuelLevel >= 4 ? 'bg-blue-500 hover:bg-blue-600' : 'bg-gray-300 hover:bg-gray-400'
                 }`}
               />
               <div
-                onClick={() => setFuelLevel(5)}
+                onClick={() =>
+                  setValue('carCondition.FuelLevel', 5, {
+                    shouldDirty: true,
+                    shouldValidate: true,
+                  })
+                }
                 className={`w-32 h-5 scale-y-100 origin-bottom cursor-pointer transition-colors ${
-                  fuelLevel >= 5 ? 'bg-blue-500 hover:bg-blue-600' : 'bg-gray-300 hover:bg-gray-400'
+                  FuelLevel >= 5 ? 'bg-blue-500 hover:bg-blue-600' : 'bg-gray-300 hover:bg-gray-400'
                 }`}
               />
             </div>
@@ -145,10 +206,11 @@ export default function CheckTheCarCondition({ isChecked }: { isChecked: boolean
         </div>
       </div>
       <div className="flex items-center gap-1 text-[12px] mb-0">
-        <input type="checkbox" /> ยินยอมให้ตรวจเช็กห้องโดยสารและห้องเครื่องยนต์ (ข้อ 1-25)
+        <input type="checkbox" {...register('is_consent_to_check')} />{' '}
+        ยินยอมให้ตรวจเช็กห้องโดยสารและห้องเครื่องยนต์ (ข้อ 1-25)
       </div>
       <div className="flex items-center gap-1 text-[12px] mt-0">
-        <input type="checkbox" /> ไม่ทำ Safety Check (เฉพาะข้อ 1-9)
+        <input type="checkbox" {...register('is_sefety_check')} /> ไม่ทำ Safety Check (เฉพาะข้อ 1-9)
       </div>
       {/* Middle Column - Service List */}
       <div className="col-span-4 border border-gray-400 p-2">
@@ -177,12 +239,27 @@ export default function CheckTheCarCondition({ isChecked }: { isChecked: boolean
               ระบบไฟฟ้ารอบคัน
             </div>
             <div className="border-b border-r border-gray-200  p-1 w-[5ch]">
-              <input type="checkbox" />{' '}
+              <input
+                disabled={!acceptAll || safetyCheck}
+                type="checkbox"
+                {...register('CheckTheCarCondition.itemsNo1.normalChecked')}
+              />{' '}
             </div>
             <div className="border-b px-1 py-0.75 w-[70ch] overflow-ellipsis flex gap-1 text-[9px]">
               <label className="flex items-center gap-1">
-                <input type="checkbox" /> ไฟ{' '}
-                <input type="text" className="w-[100px] border-b border-gray-200 " /> ไม่ติด
+                <input
+                  disabled={!acceptAll || safetyCheck}
+                  type="checkbox"
+                  {...register('CheckTheCarCondition.itemsNo1.abnormalChecked')}
+                />{' '}
+                ไฟ{' '}
+                <input
+                  disabled={!acceptAll || safetyCheck}
+                  type="text"
+                  className="w-[100px] border-b border-gray-200 "
+                  {...register('CheckTheCarCondition.itemsNo1.note')}
+                />{' '}
+                ไม่ติด
               </label>
             </div>
           </div>
@@ -192,12 +269,27 @@ export default function CheckTheCarCondition({ isChecked }: { isChecked: boolean
               ระบบไฟฟ้าหน้าปัด
             </div>
             <div className="border-b border-r border-gray-200 px-1 py-0.75 w-[5ch]">
-              <input type="checkbox" />
+              <input
+                disabled={!acceptAll || safetyCheck}
+                type="checkbox"
+                {...register('CheckTheCarCondition.itemsNo2.normalChecked')}
+              />
+              {''}
             </div>
             <div className="border-b px-1 py-0.75 w-[70ch] overflow-ellipsis flex gap-1 text-[9px]">
               <label className="flex items-center gap-1">
-                <input type="checkbox" /> ไฟ{' '}
-                <input type="text" className="w-[100px] border-b border-gray-200 " />
+                <input
+                  disabled={!acceptAll || safetyCheck}
+                  type="checkbox"
+                  {...register('CheckTheCarCondition.itemsNo2.abnormalChecked')}
+                />{' '}
+                ไฟ{' '}
+                <input
+                  disabled={!acceptAll || safetyCheck}
+                  type="text"
+                  className="w-[100px] border-b border-gray-200 "
+                  {...register('CheckTheCarCondition.itemsNo2.note')}
+                />
                 ติดค้าง
               </label>
             </div>
@@ -208,11 +300,21 @@ export default function CheckTheCarCondition({ isChecked }: { isChecked: boolean
               ทดสอบปัดน้ำฝน
             </div>
             <div className="border-b border-r border-gray-200 px-1 py-0.75 w-[5ch]">
-              <input type="checkbox" />
+              <input
+                disabled={!acceptAll || safetyCheck}
+                type="checkbox"
+                {...register('CheckTheCarCondition.itemsNo3.normalChecked')}
+              />
+              {''}
             </div>
             <div className="border-b px-1 py-0.75 w-[70ch] overflow-ellipsis flex gap-1 text-[9px]">
               <label className="flex items-center gap-1">
-                <input type="checkbox" /> ปัดไม่สะอาด
+                <input
+                  disabled={!acceptAll || safetyCheck}
+                  type="checkbox"
+                  {...register('CheckTheCarCondition.itemsNo3.abnormalChecked')}
+                />{' '}
+                ปัดไม่สะอาด
               </label>
             </div>
           </div>
@@ -222,17 +324,37 @@ export default function CheckTheCarCondition({ isChecked }: { isChecked: boolean
               สภาพยางรถยนต์ คู่หน้า
             </div>
             <div className="border-b border-r border-gray-200 px-1 py-0.75 w-[5ch]">
-              <input type="checkbox" />
+              <input
+                disabled={!acceptAll || safetyCheck}
+                type="checkbox"
+                {...register('CheckTheCarCondition.itemsNo4.normalChecked')}
+              />
+              {''}
             </div>
             <div className="border-b px-1 py-0.75 w-[70ch] overflow-ellipsis flex gap-1 text-[9px]">
               <label className="flex items-center gap-1">
-                <input type="checkbox" /> แตกลายงา
+                <input
+                  disabled={!acceptAll || safetyCheck}
+                  type="checkbox"
+                  {...register('CheckTheCarCondition.itemsNo4.val1')}
+                />{' '}
+                แตกลายงา
               </label>
               <label className="flex items-center gap-1">
-                <input type="checkbox" /> สึกไม่เรียบ
+                <input
+                  disabled={!acceptAll || safetyCheck}
+                  type="checkbox"
+                  {...register('CheckTheCarCondition.itemsNo4.val2')}
+                />{' '}
+                สึกไม่เรียบ
               </label>
               <label className="flex items-center gap-1">
-                <input type="checkbox" /> บาดดำ
+                <input
+                  disabled={!acceptAll || safetyCheck}
+                  type="checkbox"
+                  {...register('CheckTheCarCondition.itemsNo4.val3')}
+                />{' '}
+                บาดดำ
               </label>
             </div>
           </div>
@@ -242,17 +364,37 @@ export default function CheckTheCarCondition({ isChecked }: { isChecked: boolean
               สภาพยางรถยนต์ คู่หลัง
             </div>
             <div className="border-b border-r border-gray-200 px-1 py-0.75 w-[5ch]">
-              <input type="checkbox" />
+              <input
+                disabled={!acceptAll || safetyCheck}
+                type="checkbox"
+                {...register('CheckTheCarCondition.itemsNo5.normalChecked')}
+              />
+              {''}
             </div>
             <div className="border-b px-1 py-0.75 w-[70ch] overflow-ellipsis flex gap-1 text-[9px]">
               <label className="flex items-center gap-1">
-                <input type="checkbox" /> แตกลายงา
+                <input
+                  disabled={!acceptAll || safetyCheck}
+                  type="checkbox"
+                  {...register('CheckTheCarCondition.itemsNo5.val1')}
+                />{' '}
+                แตกลายงา
               </label>
               <label className="flex items-center gap-1">
-                <input type="checkbox" /> สึกไม่เรียบ
+                <input
+                  disabled={!acceptAll || safetyCheck}
+                  type="checkbox"
+                  {...register('CheckTheCarCondition.itemsNo5.val2')}
+                />{' '}
+                สึกไม่เรียบ
               </label>
               <label className="flex items-center gap-1">
-                <input type="checkbox" /> บาดดำ
+                <input
+                  disabled={!acceptAll || safetyCheck}
+                  type="checkbox"
+                  {...register('CheckTheCarCondition.itemsNo5.val3')}
+                />{' '}
+                บาดดำ
               </label>
             </div>
           </div>
@@ -262,17 +404,37 @@ export default function CheckTheCarCondition({ isChecked }: { isChecked: boolean
               ผ้าเบรก คู่หน้า
             </div>
             <div className="border-b border-r border-gray-200 px-1 py-0.75 w-[5ch]">
-              <input type="checkbox" />
+              <input
+                disabled={!acceptAll || safetyCheck}
+                type="checkbox"
+                {...register('CheckTheCarCondition.itemsNo6.normalChecked')}
+              />
+              {''}
             </div>
             <div className="border-b px-1 py-0.75 w-[70ch] overflow-ellipsis flex gap-1 text-[9px]">
               <label className="flex items-center gap-1">
-                <input type="checkbox" /> ร้าว
+                <input
+                  disabled={!acceptAll || safetyCheck}
+                  type="checkbox"
+                  {...register('CheckTheCarCondition.itemsNo6.val1')}
+                />
+                {''} ร้าว
               </label>
               <label className="flex items-center gap-1">
-                <input type="checkbox" /> ลึกเอียง
+                <input
+                  disabled={!acceptAll || safetyCheck}
+                  type="checkbox"
+                  {...register('CheckTheCarCondition.itemsNo6.val2')}
+                />
+                {''} ลึกเอียง
               </label>
               <label className="flex items-center gap-1">
-                <input type="checkbox" /> บางกว่ามาตรฐาน
+                <input
+                  disabled={!acceptAll || safetyCheck}
+                  type="checkbox"
+                  {...register('CheckTheCarCondition.itemsNo6.val3')}
+                />
+                {''} บางกว่ามาตรฐาน
               </label>
             </div>
           </div>
@@ -282,17 +444,37 @@ export default function CheckTheCarCondition({ isChecked }: { isChecked: boolean
               ผ้าเบรก คู่หลัง
             </div>
             <div className="border-b border-r border-gray-200 px-1 py-0.75 w-[5ch]">
-              <input type="checkbox" />
+              <input
+                disabled={!acceptAll || safetyCheck}
+                type="checkbox"
+                {...register('CheckTheCarCondition.itemsNo7.normalChecked')}
+              />
+              {''}
             </div>
             <div className="border-b px-1 py-0.75 w-[70ch] overflow-ellipsis flex gap-1 text-[9px]">
               <label className="flex items-center gap-1">
-                <input type="checkbox" /> ร้าว
+                <input
+                  disabled={!acceptAll || safetyCheck}
+                  type="checkbox"
+                  {...register('CheckTheCarCondition.itemsNo7.val1')}
+                />
+                {''} ร้าว
               </label>
               <label className="flex items-center gap-1">
-                <input type="checkbox" /> ลึกเอียง
+                <input
+                  disabled={!acceptAll || safetyCheck}
+                  type="checkbox"
+                  {...register('CheckTheCarCondition.itemsNo7.val2')}
+                />
+                {''} ลึกเอียง
               </label>
               <label className="flex items-center gap-1">
-                <input type="checkbox" /> บางกว่ามาตรฐาน
+                <input
+                  disabled={!acceptAll || safetyCheck}
+                  type="checkbox"
+                  {...register('CheckTheCarCondition.itemsNo7.val3')}
+                />
+                {''} บางกว่ามาตรฐาน
               </label>
             </div>
           </div>
@@ -302,17 +484,37 @@ export default function CheckTheCarCondition({ isChecked }: { isChecked: boolean
               จานเบรก คู่หน้า
             </div>
             <div className="border-b border-r border-gray-200 px-1 py-0.75 w-[5ch]">
-              <input type="checkbox" />
+              <input
+                disabled={!acceptAll || safetyCheck}
+                type="checkbox"
+                {...register('CheckTheCarCondition.itemsNo8.normalChecked')}
+              />
+              {''}
             </div>
             <div className="border-b px-1 py-0.75 w-[70ch] overflow-ellipsis flex gap-1 text-[9px]">
               <label className="flex items-center gap-1">
-                <input type="checkbox" /> ร้าว
+                <input
+                  disabled={!acceptAll || safetyCheck}
+                  type="checkbox"
+                  {...register('CheckTheCarCondition.itemsNo8.val1')}
+                />
+                {''} ร้าว
               </label>
               <label className="flex items-center gap-1">
-                <input type="checkbox" /> ผิวไม่เรียบ
+                <input
+                  disabled={!acceptAll || safetyCheck}
+                  type="checkbox"
+                  {...register('CheckTheCarCondition.itemsNo8.val2')}
+                />
+                {''} ผิวไม่เรียบ
               </label>
               <label className="flex items-center gap-1">
-                <input type="checkbox" /> บางกว่ามาตรฐาน
+                <input
+                  disabled={!acceptAll || safetyCheck}
+                  type="checkbox"
+                  {...register('CheckTheCarCondition.itemsNo8.val3')}
+                />
+                {''} บางกว่ามาตรฐาน
               </label>
             </div>
           </div>
@@ -322,17 +524,37 @@ export default function CheckTheCarCondition({ isChecked }: { isChecked: boolean
               จานเบรก คู่หลัง
             </div>
             <div className="border-b border-r border-gray-200 px-1 py-0.75 w-[5ch]">
-              <input type="checkbox" />
+              <input
+                disabled={!acceptAll || safetyCheck}
+                type="checkbox"
+                {...register('CheckTheCarCondition.itemsNo9.normalChecked')}
+              />
+              {''}
             </div>
             <div className="border-b px-1 py-0.75 w-[70ch] overflow-ellipsis flex gap-1 text-[9px]">
               <label className="flex items-center gap-1">
-                <input type="checkbox" /> ร้าว
+                <input
+                  disabled={!acceptAll || safetyCheck}
+                  type="checkbox"
+                  {...register('CheckTheCarCondition.itemsNo9.val1')}
+                />
+                {''} ร้าว
               </label>
               <label className="flex items-center gap-1">
-                <input type="checkbox" /> ผิวไม่เรียบ
+                <input
+                  disabled={!acceptAll || safetyCheck}
+                  type="checkbox"
+                  {...register('CheckTheCarCondition.itemsNo9.val2')}
+                />
+                {''} ผิวไม่เรียบ
               </label>
               <label className="flex items-center gap-1">
-                <input type="checkbox" /> บางกว่ามาตรฐาน
+                <input
+                  disabled={!acceptAll || safetyCheck}
+                  type="checkbox"
+                  {...register('CheckTheCarCondition.itemsNo9.val3')}
+                />
+                {''} บางกว่ามาตรฐาน
               </label>
             </div>
           </div>
@@ -349,18 +571,40 @@ export default function CheckTheCarCondition({ isChecked }: { isChecked: boolean
               ระบบไฟฟ้ารอบคัน
             </div>
             <div className="border-b border-r border-gray-200 px-1 py-0.75 w-[5ch]">
-              <input type="checkbox" />
+              <input
+                disabled={!acceptAll}
+                type="checkbox"
+                {...register('CheckTheCarCondition.itemsNo10.normalChecked')}
+              />
+              {''}
             </div>
             <div className="border-b px-1 py-0.75 w-[70ch] overflow-ellipsis flex gap-1 text-[9px]">
               <label className="flex items-center gap-1">
-                <input type="checkbox" /> ควรเปลี่ยนเนื่องจาก
+                <input
+                  disabled={!acceptAll}
+                  type="checkbox"
+                  {...register('CheckTheCarCondition.itemsNo10.abnormalChecked')}
+                />
+                {''} ควรเปลี่ยนเนื่องจาก
               </label>
               (
               <label className="flex items-center gap-1">
-                <input type="radio" /> อุดตัน/ดำ
+                <input
+                  disabled={!acceptAll}
+                  type="radio"
+                  value={'1'}
+                  {...register('CheckTheCarCondition.itemsNo10.radioChecked')}
+                />{' '}
+                อุดตัน/ดำ
               </label>
               <label className="flex items-center gap-1">
-                <input type="radio" /> เสียรูป
+                <input
+                  disabled={!acceptAll}
+                  type="radio"
+                  value={'2'}
+                  {...register('CheckTheCarCondition.itemsNo10.radioChecked')}
+                />{' '}
+                เสียรูป
               </label>
               )
             </div>
@@ -371,18 +615,38 @@ export default function CheckTheCarCondition({ isChecked }: { isChecked: boolean
               แบตเตอรี่
             </div>
             <div className="border-b border-r border-gray-200 px-1 py-0.75 w-[5ch]">
-              <input type="checkbox" />
+              <input
+                disabled={!acceptAll}
+                type="checkbox"
+                {...register('CheckTheCarCondition.itemsNo11.normalChecked')}
+              />
+              {''}
             </div>
             <div className="border-b px-1 py-0.75 w-[70ch] overflow-ellipsis flex gap-1 text-[9px]">
               <label className="flex items-center gap-1">
-                <input type="checkbox" /> เติมน้ำกลั่น
+                <input
+                  disabled={!acceptAll}
+                  type="checkbox"
+                  {...register('CheckTheCarCondition.itemsNo11.val1')}
+                />{' '}
+                เติมน้ำกลั่น
               </label>
 
               <label className="flex items-center gap-1">
-                <input type="checkbox" /> บวม
+                <input
+                  disabled={!acceptAll}
+                  type="checkbox"
+                  {...register('CheckTheCarCondition.itemsNo11.val2')}
+                />{' '}
+                บวม
               </label>
               <label className="flex items-center gap-1">
-                <input type="checkbox" /> CCA ต่ำ
+                <input
+                  disabled={!acceptAll}
+                  type="checkbox"
+                  {...register('CheckTheCarCondition.itemsNo11.val3')}
+                />{' '}
+                CCA ต่ำ
               </label>
             </div>
           </div>
@@ -392,15 +656,30 @@ export default function CheckTheCarCondition({ isChecked }: { isChecked: boolean
               น้ำมันเบรก/คลัตซ์ (ถ้ามี)
             </div>
             <div className="border-b border-r border-gray-200 px-1 py-0.75 w-[5ch]">
-              <input type="checkbox" />
+              <input
+                disabled={!acceptAll}
+                type="checkbox"
+                {...register('CheckTheCarCondition.itemsNo12.normalChecked')}
+              />
+              {''}
             </div>
             <div className="border-b px-1 py-0.75 w-[70ch] overflow-ellipsis flex gap-1 text-[9px]">
               <label className="flex items-center gap-1">
-                <input type="checkbox" /> พร่องควรเช็กระบบ
+                <input
+                  disabled={!acceptAll}
+                  type="checkbox"
+                  {...register('CheckTheCarCondition.itemsNo12.val1')}
+                />{' '}
+                พร่องควรเช็กระบบ
               </label>
 
               <label className="flex items-center gap-1">
-                <input type="checkbox" /> ดำ ควรเปลี่ยน
+                <input
+                  disabled={!acceptAll}
+                  type="checkbox"
+                  {...register('CheckTheCarCondition.itemsNo12.val2')}
+                />{' '}
+                ดำ ควรเปลี่ยน
               </label>
             </div>
           </div>
@@ -410,15 +689,30 @@ export default function CheckTheCarCondition({ isChecked }: { isChecked: boolean
               กรองอากาศ
             </div>
             <div className="border-b border-r border-gray-200 px-1 py-0.75 w-[5ch]">
-              <input type="checkbox" />{' '}
+              <input
+                disabled={!acceptAll}
+                type="checkbox"
+                {...register('CheckTheCarCondition.itemsNo13.normalChecked')}
+              />
+              {''}
             </div>
             <div className="border-b px-1 py-0.75 w-[70ch] overflow-ellipsis flex gap-1 text-[9px]">
               <label className="flex items-center gap-1">
-                <input type="checkbox" /> สกปรก (ทำความสะอาดเรียบร้อย)
+                <input
+                  disabled={!acceptAll}
+                  type="checkbox"
+                  {...register('CheckTheCarCondition.itemsNo13.val1')}
+                />{' '}
+                สกปรก (ทำความสะอาดเรียบร้อย)
               </label>
 
               <label className="flex items-center gap-1">
-                <input type="checkbox" /> อุดตันควรเปลี่ยน
+                <input
+                  disabled={!acceptAll}
+                  type="checkbox"
+                  {...register('CheckTheCarCondition.itemsNo13.val2')}
+                />{' '}
+                อุดตันควรเปลี่ยน
               </label>
             </div>
           </div>
@@ -428,19 +722,39 @@ export default function CheckTheCarCondition({ isChecked }: { isChecked: boolean
               น้ำหล่อเย็น
             </div>
             <div className="border-b border-r border-gray-200 flex items-center px-1 py-0.75 w-[5ch]">
-              <input type="checkbox" />
+              <input
+                disabled={!acceptAll}
+                type="checkbox"
+                {...register('CheckTheCarCondition.itemsNo14.normalChecked')}
+              />
+              {''}
             </div>
             <div className="border-b px-1 py-0.75 w-[70ch] overflow-ellipsis flex gap-1 text-[9px]">
               <label className="flex gap-1">
-                <input type="checkbox" /> ควรเปลี่ยน (ทำความสะอาดเรียบร้อย)
+                <input
+                  disabled={!acceptAll}
+                  type="checkbox"
+                  {...register('CheckTheCarCondition.itemsNo14.abnormalChecked')}
+                />{' '}
+                ควรเปลี่ยน (ทำความสะอาดเรียบร้อย)
               </label>
               <div className="flex-col">
                 <label className="flex items-center gap-1 mb-1 whitespace-nowrap">
-                  <input type="radio" />
+                  <input
+                    disabled={!acceptAll}
+                    type="radio"
+                    value={'1'}
+                    {...register('CheckTheCarCondition.itemsNo14.radioChecked')}
+                  />
                   สีเปลี่ยน
                 </label>
                 <label className="flex items-center gap-1 whitespace-nowrap">
-                  <input type="radio" />
+                  <input
+                    disabled={!acceptAll}
+                    type="radio"
+                    value={'2'}
+                    {...register('CheckTheCarCondition.itemsNo14.radioChecked')}
+                  />
                   ควรตรวจสอบรอยรั่วซึม
                 </label>
               </div>
@@ -452,14 +766,28 @@ export default function CheckTheCarCondition({ isChecked }: { isChecked: boolean
               น้ำมันเครื่อง
             </div>
             <div className="border-b border-r border-gray-200 px-1 py-0.75 w-[5ch]">
-              <input type="checkbox" />
+              <input
+                disabled={!acceptAll}
+                type="checkbox"
+                {...register('CheckTheCarCondition.itemsNo15.normalChecked')}
+              />
+              {''}
             </div>
             <div className="border-b px-1 py-0.75 w-[70ch] overflow-ellipsis flex gap-1 text-[9px]">
               <label className="flex gap-1 items-center">
-                <input type="checkbox" /> รั่วซึม
+                <input
+                  disabled={!acceptAll}
+                  type="checkbox"
+                  {...register('CheckTheCarCondition.itemsNo15.val1')}
+                />{' '}
+                รั่วซึม
               </label>
               <label className="flex items-center gap-1 whitespace-nowrap">
-                <input type="checkbox" />
+                <input
+                  disabled={!acceptAll}
+                  type="checkbox"
+                  {...register('CheckTheCarCondition.itemsNo15.val2')}
+                />
                 ขาด/เกิน ควรตรวจสอบระบบ
               </label>
             </div>
@@ -470,23 +798,47 @@ export default function CheckTheCarCondition({ isChecked }: { isChecked: boolean
               น้ำมันพวงมาลัยพาวเวอร์
             </div>
             <div className="border-b border-r border-gray-200 px-1 py-0.75 w-[5ch]">
-              <input type="checkbox" />
+              <input
+                disabled={!acceptAll}
+                type="checkbox"
+                {...register('CheckTheCarCondition.itemsNo16.normalChecked')}
+              />
+              {''}
             </div>
             <div className="border-b px-1 py-0.75 w-[70ch] overflow-ellipsis flex gap-1 text-[9px]">
               <label className="flex gap-1 items-center">
-                <input type="checkbox" /> รั่วซึม
+                <input
+                  disabled={!acceptAll}
+                  type="checkbox"
+                  {...register('CheckTheCarCondition.itemsNo16.val1')}
+                />{' '}
+                รั่วซึม
               </label>
               <label className="flex items-center gap-1 whitespace-nowrap">
-                <input type="checkbox" />
+                <input
+                  disabled={!acceptAll}
+                  type="checkbox"
+                  {...register('CheckTheCarCondition.itemsNo16.val2')}
+                />
                 ควรเปลี่ยน
               </label>
               (
               <label className="flex items-center gap-1 mb-1 whitespace-nowrap">
-                <input type="radio" />
+                <input
+                  disabled={!acceptAll}
+                  type="radio"
+                  value={'1'}
+                  {...register('CheckTheCarCondition.itemsNo16.radioChecked')}
+                />
                 สีเปลี่ยน
               </label>
               <label className="flex items-center gap-1 whitespace-nowrap">
-                <input type="radio" />
+                <input
+                  disabled={!acceptAll}
+                  type="radio"
+                  value={'2'}
+                  {...register('CheckTheCarCondition.itemsNo16.radioChecked')}
+                />
                 ขาดควรตรวจ
               </label>
               )
@@ -498,23 +850,47 @@ export default function CheckTheCarCondition({ isChecked }: { isChecked: boolean
               น้ำมันเกียร์อัตโนมัติ (ถ้ามี)
             </div>
             <div className="border-b border-r border-gray-200 px-1 py-0.75 w-[5ch]">
-              <input type="checkbox" />
+              <input
+                disabled={!acceptAll}
+                type="checkbox"
+                {...register('CheckTheCarCondition.itemsNo17.normalChecked')}
+              />
+              {''}
             </div>
             <div className="border-b px-1 py-0.75 w-[70ch] overflow-ellipsis flex gap-1 text-[9px]">
               <label className="flex gap-1 items-center">
-                <input type="checkbox" /> รั่วซึม
+                <input
+                  disabled={!acceptAll}
+                  type="checkbox"
+                  {...register('CheckTheCarCondition.itemsNo17.val1')}
+                />{' '}
+                รั่วซึม
               </label>
               <label className="flex items-center gap-1 whitespace-nowrap">
-                <input type="checkbox" />
+                <input
+                  disabled={!acceptAll}
+                  type="checkbox"
+                  {...register('CheckTheCarCondition.itemsNo17.val2')}
+                />
                 ควรเปลี่ยน
               </label>
               (
               <label className="flex items-center gap-1 mb-1 whitespace-nowrap">
-                <input type="radio" />
+                <input
+                  disabled={!acceptAll}
+                  type="radio"
+                  value={'1'}
+                  {...register('CheckTheCarCondition.itemsNo17.radioChecked')}
+                />
                 สีเปลี่ยน
               </label>
               <label className="flex items-center gap-1 whitespace-nowrap">
-                <input type="radio" />
+                <input
+                  disabled={!acceptAll}
+                  type="radio"
+                  value={'2'}
+                  {...register('CheckTheCarCondition.itemsNo17.radioChecked')}
+                />
                 ขาดควรตรวจ
               </label>
               )
@@ -526,23 +902,48 @@ export default function CheckTheCarCondition({ isChecked }: { isChecked: boolean
               สายพานหน้าเครื่อง/ลูกรอก
             </div>
             <div className="border-b border-r border-gray-200 px-1 py-0.75 w-[5ch]">
-              <input type="checkbox" />
+              <input
+                disabled={!acceptAll}
+                type="checkbox"
+                {...register('CheckTheCarCondition.itemsNo18.normalChecked')}
+              />
+              {''}
             </div>
             <div className="border-b px-1 py-0.75 w-[70ch] overflow-ellipsis flex gap-1 text-[9px]">
               <label className="flex gap-1 items-center">
-                <input type="checkbox" /> ควรเปลี่ยน
+                <input
+                  disabled={!acceptAll}
+                  type="checkbox"
+                  {...register('CheckTheCarCondition.itemsNo18.abnormalChecked')}
+                />{' '}
+                ควรเปลี่ยน
               </label>
               (
               <label className="flex items-center gap-1 mb-1 whitespace-nowrap">
-                <input type="radio" />
+                <input
+                  disabled={!acceptAll}
+                  type="radio"
+                  value={'1'}
+                  {...register('CheckTheCarCondition.itemsNo18.radioChecked')}
+                />
                 แตกลายงา/ขาด
               </label>
               <label className="flex items-center gap-1 whitespace-nowrap">
-                <input type="radio" />
+                <input
+                  disabled={!acceptAll}
+                  type="radio"
+                  value={'2'}
+                  {...register('CheckTheCarCondition.itemsNo18.radioChecked')}
+                />
                 จมร่อง
               </label>
               <label className="flex items-center gap-1 whitespace-nowrap">
-                <input type="radio" />
+                <input
+                  disabled={!acceptAll}
+                  type="radio"
+                  value={'3'}
+                  {...register('CheckTheCarCondition.itemsNo18.radioChecked')}
+                />
                 เสียงดัง
               </label>
               )
@@ -562,17 +963,37 @@ export default function CheckTheCarCondition({ isChecked }: { isChecked: boolean
               ลูกปืนล้อ
             </div>
             <div className="border-b border-r border-gray-200 px-1 py-0.75 w-[5ch]">
-              <input type="checkbox" />
+              <input
+                disabled={!acceptAll}
+                type="checkbox"
+                {...register('CheckTheCarCondition.itemsNo19.normalChecked')}
+              />
+              {''}
             </div>
             <div className="border-b px-1 py-0.75 w-[70ch] overflow-ellipsis flex gap-1 text-[9px]">
               <label className="flex items-center gap-1">
-                <input type="checkbox" /> คู่หน้า
+                <input
+                  disabled={!acceptAll}
+                  type="checkbox"
+                  {...register('CheckTheCarCondition.itemsNo19.val1')}
+                />{' '}
+                คู่หน้า
               </label>
               <label className="flex items-center gap-1">
-                <input type="checkbox" /> คู่หลัง
+                <input
+                  disabled={!acceptAll}
+                  type="checkbox"
+                  {...register('CheckTheCarCondition.itemsNo19.val2')}
+                />{' '}
+                คู่หลัง
               </label>
               <label className="flex items-center gap-1">
-                <input type="checkbox" /> ควรเปลี่ยน
+                <input
+                  disabled={!acceptAll}
+                  type="checkbox"
+                  {...register('CheckTheCarCondition.itemsNo19.val3')}
+                />{' '}
+                ควรเปลี่ยน
               </label>
             </div>
           </div>
@@ -582,25 +1003,55 @@ export default function CheckTheCarCondition({ isChecked }: { isChecked: boolean
               โช๊คอัพ
             </div>
             <div className="border-b border-r border-gray-200 px-1 py-0.75 w-[5ch]">
-              <input type="checkbox" />
+              <input
+                disabled={!acceptAll}
+                type="checkbox"
+                {...register('CheckTheCarCondition.itemsNo20.normalChecked')}
+              />
+              {''}
             </div>
             <div className="border-b px-1 py-0.75 w-[70ch] overflow-ellipsis flex gap-1 text-[9px]">
               <label className="flex items-center gap-1">
-                <input type="checkbox" /> คู่หน้า
+                <input
+                  disabled={!acceptAll}
+                  type="checkbox"
+                  {...register('CheckTheCarCondition.itemsNo20.val1')}
+                />{' '}
+                คู่หน้า
               </label>
               <label className="flex items-center gap-1">
-                <input type="checkbox" /> คู่หลัง
+                <input
+                  disabled={!acceptAll}
+                  type="checkbox"
+                  {...register('CheckTheCarCondition.itemsNo20.val2')}
+                />{' '}
+                คู่หลัง
               </label>
               <label className="flex items-center gap-1">
-                <input type="checkbox" /> ควรเปลี่ยน
+                <input
+                  disabled={!acceptAll}
+                  type="checkbox"
+                  {...register('CheckTheCarCondition.itemsNo20.val3')}
+                />{' '}
+                ควรเปลี่ยน
               </label>
               (
               <label className="flex items-center gap-1 whitespace-nowrap">
-                <input type="radio" />
+                <input
+                  disabled={!acceptAll}
+                  type="radio"
+                  value={'1'}
+                  {...register('CheckTheCarCondition.itemsNo20.radioChecked')}
+                />
                 รั่วซึม
               </label>
               <label className="flex items-center gap-1 whitespace-nowrap">
-                <input type="radio" />
+                <input
+                  disabled={!acceptAll}
+                  type="radio"
+                  value={'2'}
+                  {...register('CheckTheCarCondition.itemsNo20.radioChecked')}
+                />
                 อื่นๆ
               </label>
               )
@@ -612,37 +1063,77 @@ export default function CheckTheCarCondition({ isChecked }: { isChecked: boolean
               ลูกหมากปีกนก
             </div>
             <div className="border-b border-r border-gray-200 px-1 py-0.75 w-[5ch]">
-              <input type="checkbox" />
+              <input
+                disabled={!acceptAll}
+                type="checkbox"
+                {...register('CheckTheCarCondition.itemsNo21.normalChecked')}
+              />
+              {''}
             </div>
             <div className="border-b px-1 py-0.75 w-[70ch] overflow-ellipsis flex gap-1 text-[9px]">
               <div className="flex-col">
                 <div className="flex gap-1">
                   <label className="flex items-center gap-1 mb-1">
-                    <input type="checkbox" /> บนซ้าย
+                    <input
+                      disabled={!acceptAll}
+                      type="checkbox"
+                      {...register('CheckTheCarCondition.itemsNo21.topleft')}
+                    />{' '}
+                    บนซ้าย
                   </label>
                   <label className="flex items-center gap-1">
-                    <input type="checkbox" /> บนขวา
+                    <input
+                      disabled={!acceptAll}
+                      type="checkbox"
+                      {...register('CheckTheCarCondition.itemsNo21.topright')}
+                    />{' '}
+                    บนขวา
                   </label>
                 </div>
                 <div className="flex gap-1">
                   <label className="flex items-center gap-1 mb-1">
-                    <input type="checkbox" /> ล่างซ้าย
+                    <input
+                      disabled={!acceptAll}
+                      type="checkbox"
+                      {...register('CheckTheCarCondition.itemsNo21.bottomleft')}
+                    />{' '}
+                    ล่างซ้าย
                   </label>
                   <label className="flex items-center gap-1">
-                    <input type="checkbox" /> ล่างขวา
+                    <input
+                      disabled={!acceptAll}
+                      type="checkbox"
+                      {...register('CheckTheCarCondition.itemsNo21.bottomright')}
+                    />{' '}
+                    ล่างขวา
                   </label>
                 </div>
               </div>
               <label className="flex items-center gap-1 mx-1">
-                <input type="checkbox" /> ควรเปลี่ยน
+                <input
+                  disabled={!acceptAll}
+                  type="checkbox"
+                  {...register('CheckTheCarCondition.itemsNo21.val1')}
+                />{' '}
+                ควรเปลี่ยน
               </label>
               <div className="flex-col">
                 <label className="flex items-center gap-1 whitespace-nowrap mb-1">
-                  <input type="radio" />
+                  <input
+                    disabled={!acceptAll}
+                    type="radio"
+                    value={'1'}
+                    {...register('CheckTheCarCondition.itemsNo21.radioChecked')}
+                  />
                   หลวม
                 </label>
                 <label className="flex items-center gap-1 whitespace-nowrap">
-                  <input type="radio" />
+                  <input
+                    disabled={!acceptAll}
+                    type="radio"
+                    value={'2'}
+                    {...register('CheckTheCarCondition.itemsNo21.radioChecked')}
+                  />
                   ยางกันหุ้มขาด
                 </label>
               </div>
@@ -654,37 +1145,77 @@ export default function CheckTheCarCondition({ isChecked }: { isChecked: boolean
               ลูกหมากบังคับเลี้ยว
             </div>
             <div className="border-b border-r border-gray-200 px-1 py-0.75 w-[5ch]">
-              <input type="checkbox" />
+              <input
+                disabled={!acceptAll}
+                type="checkbox"
+                {...register('CheckTheCarCondition.itemsNo22.normalChecked')}
+              />
+              {''}
             </div>
             <div className="border-b px-1 py-0.75 w-[70ch] overflow-ellipsis flex gap-1 text-[9px]">
               <div className="flex-col">
                 <div className="flex gap-1">
                   <label className="flex items-center gap-1 mb-1">
-                    <input type="checkbox" /> บนซ้าย
+                    <input
+                      disabled={!acceptAll}
+                      type="checkbox"
+                      {...register('CheckTheCarCondition.itemsNo22.topleft')}
+                    />{' '}
+                    บนซ้าย
                   </label>
                   <label className="flex items-center gap-1">
-                    <input type="checkbox" /> บนขวา
+                    <input
+                      disabled={!acceptAll}
+                      type="checkbox"
+                      {...register('CheckTheCarCondition.itemsNo22.topright')}
+                    />{' '}
+                    บนขวา
                   </label>
                 </div>
                 <div className="flex gap-1">
                   <label className="flex items-center gap-1 mb-1">
-                    <input type="checkbox" /> ล่างซ้าย
+                    <input
+                      disabled={!acceptAll}
+                      type="checkbox"
+                      {...register('CheckTheCarCondition.itemsNo22.bottomleft')}
+                    />{' '}
+                    ล่างซ้าย
                   </label>
                   <label className="flex items-center gap-1">
-                    <input type="checkbox" /> ล่างขวา
+                    <input
+                      disabled={!acceptAll}
+                      type="checkbox"
+                      {...register('CheckTheCarCondition.itemsNo22.bottomright')}
+                    />{' '}
+                    ล่างขวา
                   </label>
                 </div>
               </div>
               <label className="flex items-center gap-1 mx-1">
-                <input type="checkbox" /> ควรเปลี่ยน
+                <input
+                  disabled={!acceptAll}
+                  type="checkbox"
+                  {...register('CheckTheCarCondition.itemsNo22.val1')}
+                />{' '}
+                ควรเปลี่ยน
               </label>
               <div className="flex-col">
                 <label className="flex items-center gap-1 whitespace-nowrap mb-1">
-                  <input type="radio" />
+                  <input
+                    disabled={!acceptAll}
+                    type="radio"
+                    value={'1'}
+                    {...register('CheckTheCarCondition.itemsNo22.radioChecked')}
+                  />
                   หลวม
                 </label>
                 <label className="flex items-center gap-1 whitespace-nowrap">
-                  <input type="radio" />
+                  <input
+                    disabled={!acceptAll}
+                    type="radio"
+                    value={'2'}
+                    {...register('CheckTheCarCondition.itemsNo22.radioChecked')}
+                  />
                   ยางกันหุ้มขาด
                 </label>
               </div>
@@ -696,14 +1227,29 @@ export default function CheckTheCarCondition({ isChecked }: { isChecked: boolean
               เพลาขับ/หน้า/หลัง(ถ้ามี)
             </div>
             <div className="border-b border-r border-gray-200 px-1 py-0.75 w-[5ch]">
-              <input type="checkbox" />
+              <input
+                disabled={!acceptAll}
+                type="checkbox"
+                {...register('CheckTheCarCondition.itemsNo23.normalChecked')}
+              />
+              {''}
             </div>
             <div className="border-b px-1 py-0.75 w-[70ch] overflow-ellipsis flex gap-1 text-[9px]">
               <label className="flex items-center gap-1 mx-1">
-                <input type="checkbox" /> ควรเปลี่ยน ยางกันฝุ่นขาด
+                <input
+                  disabled={!acceptAll}
+                  type="checkbox"
+                  {...register('CheckTheCarCondition.itemsNo23.val1')}
+                />{' '}
+                ควรเปลี่ยน ยางกันฝุ่นขาด
               </label>
               <label className="flex items-center gap-1 mx-1">
-                <input type="checkbox" /> ควรซ่อม เนื่องจากเสียงดัง
+                <input
+                  disabled={!acceptAll}
+                  type="checkbox"
+                  {...register('CheckTheCarCondition.itemsNo23.val2')}
+                />{' '}
+                ควรซ่อม เนื่องจากเสียงดัง
               </label>
             </div>
           </div>
@@ -713,23 +1259,48 @@ export default function CheckTheCarCondition({ isChecked }: { isChecked: boolean
               กากบาทเพลากลาง/ลูกปืน
             </div>
             <div className="border-b border-r border-gray-200 px-1 py-0.75 w-[5ch]">
-              <input type="checkbox" />
+              <input
+                disabled={!acceptAll}
+                type="checkbox"
+                {...register('CheckTheCarCondition.itemsNo24.normalChecked')}
+              />
+              {''}
             </div>
             <div className="border-b px-1 py-0.75 w-[70ch] overflow-ellipsis flex gap-1 text-[9px]">
               <label className="flex items-center gap-1 mx-1">
-                <input type="checkbox" /> ควรเปลี่ยน
+                <input
+                  disabled={!acceptAll}
+                  type="checkbox"
+                  {...register('CheckTheCarCondition.itemsNo24.abnormalChecked')}
+                />{' '}
+                ควรเปลี่ยน
               </label>
               (
               <label className="flex items-center gap-1 whitespace-nowrap mb-sm-n1">
-                <input type="radio" />
+                <input
+                  disabled={!acceptAll}
+                  type="radio"
+                  value={'1'}
+                  {...register('CheckTheCarCondition.itemsNo24.radioChecked')}
+                />
                 หลวม
               </label>
               <label className="flex items-center gap-1 whitespace-nowrap">
-                <input type="radio" />
+                <input
+                  disabled={!acceptAll}
+                  type="radio"
+                  value={'2'}
+                  {...register('CheckTheCarCondition.itemsNo24.radioChecked')}
+                />
                 เสียรูป
               </label>
               <label className="flex items-center gap-1 whitespace-nowrap">
-                <input type="radio" />
+                <input
+                  disabled={!acceptAll}
+                  type="radio"
+                  value={'3'}
+                  {...register('CheckTheCarCondition.itemsNo24.radioChecked')}
+                />
                 ดัง
               </label>
               )
@@ -741,23 +1312,48 @@ export default function CheckTheCarCondition({ isChecked }: { isChecked: boolean
               บูชต่างๆ
             </div>
             <div className="border-b border-r border-gray-200 px-1 py-0.75 w-[5ch]">
-              <input type="checkbox" />
+              <input
+                disabled={!acceptAll}
+                type="checkbox"
+                {...register('CheckTheCarCondition.itemsNo25.normalChecked')}
+              />
+              {''}
             </div>
             <div className="border-b px-1 py-0.75 w-[70ch] overflow-ellipsis flex gap-1 text-[9px]">
               <label className="flex items-center gap-1 mx-1">
-                <input type="checkbox" /> ควรเปลี่ยน
+                <input
+                  disabled={!acceptAll}
+                  type="checkbox"
+                  {...register('CheckTheCarCondition.itemsNo25.abnormalChecked')}
+                />{' '}
+                ควรเปลี่ยน
               </label>
               (
               <label className="flex items-center gap-1 whitespace-nowrap mb-sm-n1">
-                <input type="radio" />
+                <input
+                  disabled={!acceptAll}
+                  type="radio"
+                  value={'1'}
+                  {...register('CheckTheCarCondition.itemsNo25.radioChecked')}
+                />
                 หลวม
               </label>
               <label className="flex items-center gap-1 whitespace-nowrap">
-                <input type="radio" />
+                <input
+                  disabled={!acceptAll}
+                  type="radio"
+                  value={'2'}
+                  {...register('CheckTheCarCondition.itemsNo25.radioChecked')}
+                />
                 เสียรูป
               </label>
               <label className="flex items-center gap-1 whitespace-nowrap">
-                <input type="radio" />
+                <input
+                  disabled={!acceptAll}
+                  type="radio"
+                  value={'3'}
+                  {...register('CheckTheCarCondition.itemsNo25.radioChecked')}
+                />
                 ดัง
               </label>
               )
@@ -769,11 +1365,12 @@ export default function CheckTheCarCondition({ isChecked }: { isChecked: boolean
       <div className="-mt-2 bg-green-600 text-white p-2 text-[10px]">
         <div className="flex items-start gap-2">
           <label className="flex items-center gap-1 mx-1">
-            <input type="checkbox" /> ยินยอมให้ใช้ข้อมูลส่วนบุคคลของท่านเพื่อประโยชน์
+            <input type="radio" value={1} {...register('is_consent_to_use')} />{' '}
+            ยินยอมให้ใช้ข้อมูลส่วนบุคคลของท่านเพื่อประโยชน์
             ต่อการรับประกันการบริการและสิทธิประโยชน์ทางการตลาด
           </label>
           <label className="flex items-center gap-1 mx-1 whitespace-nowrap">
-            <input type="checkbox" /> ไม่ยินยอม
+            <input type="radio" value={2} {...register('is_consent_to_use')} /> ไม่ยินยอม
           </label>
         </div>
       </div>

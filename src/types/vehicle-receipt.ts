@@ -1,3 +1,7 @@
+import { Control, UseFormRegister, FieldErrors, useWatch, UseFormSetValue } from 'react-hook-form';
+import { z } from 'zod';
+import { checkTheCarCondition } from '@/schemas/vehicle-receipt/checkTheCarCondition';
+type FormValues = z.infer<typeof checkTheCarCondition>;
 export interface VehicleDetail {
   equipType_code: string;
   id: number;
@@ -37,8 +41,15 @@ export interface ZoomProps {
   onReset: () => void;
   onSave: () => void;
   onSaveDraft: () => void;
+  isLoading: boolean;
 }
 
+export interface CustomerInfoProps {
+  register: UseFormRegister<FormValues>;
+  control: Control<FormValues>;
+  setValue: UseFormSetValue<FormValues>;
+  errors: FieldErrors<FormValues>;
+}
 export interface ServiceTypeProps {
   keysearch: string;
   // equipmentsVehicleReceiptOptions: Array<{ value: string; label: string }>;
@@ -46,6 +57,10 @@ export interface ServiceTypeProps {
   onFetchEquipments: (query: string) => Promise<select2Props[]>;
   equipmentsDetail?: EquipmentsProps;
   onVehicleDataChange?: (field: string, value: string | string[]) => void;
+  register: UseFormRegister<FormValues>;
+  control: Control<FormValues>;
+  setValue: UseFormSetValue<FormValues>;
+  errors: FieldErrors<FormValues>;
 }
 
 // เริ่มสร้างข้อมูลใหม่
@@ -59,6 +74,7 @@ export interface selectProps {
 }
 export interface EquipmentsProps {
   EquipID?: string;
+  Equipments_id?: string;
   Description?: string;
   xVehicleID_c?: string;
   Brand?: string;

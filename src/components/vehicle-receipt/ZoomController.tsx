@@ -6,6 +6,7 @@ export default function ZoomController({
   onReset,
   onSave,
   onSaveDraft,
+  isLoading,
 }: ZoomProps) {
   return (
     <>

@@ -1,8 +1,11 @@
-import React, { useEffect, useState, useCallback } from 'react';
-import DateThaiPicker from '@/components/form/input/DateThaiPicker';
-import { OrderRepairInformationProps } from '@/types/vehicle-receipt';
-export default function CustomerInfo({ isChecked }: { isChecked: boolean }) {
-  const [customerBirthDate, setCustomerBirthDate] = useState<string>('');
+import Select2 from '@/components/ui/select/Select2Api';
+import { useWatch } from 'react-hook-form';
+import { CustomerInfoProps } from '@/types/vehicle-receipt';
+export default function CustomerInfo({ register, control, setValue }: CustomerInfoProps) {
+  const serviceHistory = useWatch({
+    control,
+    name: 'serviceHistory',
+  });
   return (
     <div className="border border-gray-400 mb-1">
       <div className="grid grid-cols-12 gap-1 p-2 text-[12px]">
@@ -17,33 +20,49 @@ export default function CustomerInfo({ isChecked }: { isChecked: boolean }) {
           {/* เนื้อหา */}
           <div className="col-span-6 flex flex-wrap items-center gap-3 -mt-2 ml-2">
             <label className="flex items-center gap-1">
-              <input type="checkbox" /> ชาย
+              <input disabled={serviceHistory == '2'} readOnly type="radio" /> ชาย
             </label>
 
             <label className="flex items-center gap-1">
-              <input type="checkbox" /> หญิง
+              <input disabled={serviceHistory == '2'} readOnly type="radio" /> หญิง
             </label>
 
             <label className="flex items-center gap-1">
-              <input type="checkbox" /> ไม่ระบุ
+              <input disabled={serviceHistory == '2'} readOnly type="radio" /> ไม่ระบุ
             </label>
 
             <span>ชื่อ - นามสกุล:</span>
-            <input
+            {/* <input
+              disabled={serviceHistory == '2'}
               type="text"
               className="flex-1 border-b border-gray-200 min-w-[120px]"
               aria-label="ชื่อ - นามสกุล"
+            /> */}
+            <Select2
+              // disabled={serviceHistory == '2'}
+              value=""
+              onChange={() => {}}
+              options={[]}
+              fetchOptions={() => {
+                return Promise.resolve([]);
+              }}
+              isSearchable={true}
+              placeholder="ค้นหาลูกค้า"
+              required={false}
+              className="flex-1 border-b border-gray-200 min-w-[120px]"
+              classNameSelect="!h-8 !py-1 !text-[12px] !border-b  w-[100px]"
+              boxDecorationClass="!h-8 !py-1 !text-[12px] !border-0 !pb-0  w-[100px]"
             />
           </div>
           <div className="col-span-4">
             <div className="flex w-[50%] whitespace-nowrap items-center">
               วันเกิด
-              <DateThaiPicker
-                selectedDate={customerBirthDate}
-                onDateChange={setCustomerBirthDate}
-                placeholderText="เลือกวันที่"
-                defaultToCurrentDate={true}
-                customClass={'!border-0 !border-b !p-0 rounded-none ml-2'}
+              <input
+                disabled={serviceHistory == '2'}
+                readOnly
+                type="text"
+                className="w-full border-b border-gray-200"
+                aria-label="วันเกิด"
               />
             </div>
           </div>
@@ -52,6 +71,8 @@ export default function CustomerInfo({ isChecked }: { isChecked: boolean }) {
         <div className="col-span-3">
           <label className="font-semibold text-[10px]">หมู่/บ้านเลขที่:</label>
           <input
+            disabled={serviceHistory == '2'}
+            readOnly
             type="text"
             className="w-full border-b border-gray-200"
             aria-label="หมู่/บ้านเลขที่"
@@ -59,23 +80,49 @@ export default function CustomerInfo({ isChecked }: { isChecked: boolean }) {
         </div>
         <div className="col-span-4">
           <label className="font-semibold text-[10px]">ตรอก/ซอย:</label>
-          <input type="text" className="w-full border-b border-gray-200" aria-label="ตรอก/ซอย" />
+          <input
+            disabled={serviceHistory == '2'}
+            readOnly
+            type="text"
+            className="w-full border-b border-gray-200"
+            aria-label="ตรอก/ซอย"
+          />
         </div>
         <div className="col-span-3">
           <label className="font-semibold text-[10px]">ถนน/ตำบล:</label>
-          <input type="text" className="w-full border-b border-gray-200" aria-label="ถนน/ตำบล" />
+          <input
+            disabled={serviceHistory == '2'}
+            readOnly
+            type="text"
+            className="w-full border-b border-gray-200"
+            aria-label="ถนน/ตำบล"
+          />
         </div>
         <div className="col-span-2">
           <label className="font-semibold text-[10px]">อำเภอ/เขต:</label>
-          <input type="text" className="w-full border-b border-gray-200" aria-label="อำเภอ/เขต" />
+          <input
+            disabled={serviceHistory == '2'}
+            readOnly
+            type="text"
+            className="w-full border-b border-gray-200"
+            aria-label="อำเภอ/เขต"
+          />
         </div>
         <div className="col-span-2">
           <label className="font-semibold text-[10px]">จังหวัด:</label>
-          <input type="text" className="w-full border-b border-gray-200" aria-label="จังหวัด" />
+          <input
+            disabled={serviceHistory == '2'}
+            readOnly
+            type="text"
+            className="w-full border-b border-gray-200"
+            aria-label="จังหวัด"
+          />
         </div>
         <div className="col-span-2">
           <label className="font-semibold text-[10px]">รหัสไปรษณีย์:</label>
           <input
+            disabled={serviceHistory == '2'}
+            readOnly
             type="text"
             className="w-full border-b border-gray-200"
             aria-label="รหัสไปรษณีย์"
@@ -83,23 +130,35 @@ export default function CustomerInfo({ isChecked }: { isChecked: boolean }) {
         </div>
         <div className="col-span-2">
           <label className="font-semibold text-[10px]">โทรศัพท์:</label>
-          <input type="text" className="w-full border-b border-gray-200" aria-label="โทรศัพท์" />
+          <input
+            disabled={serviceHistory == '2'}
+            readOnly
+            type="text"
+            className="w-full border-b border-gray-200"
+            aria-label="โทรศัพท์"
+          />
         </div>
         <div className="col-span-2">
           <label className="font-semibold text-[10px]">อีเมล:</label>
-          <input type="text" className="w-full border-b border-gray-200" aria-label="อีเมล" />
+          <input
+            disabled={serviceHistory == '2'}
+            readOnly
+            type="text"
+            className="w-full border-b border-gray-200"
+            aria-label="อีเมล"
+          />
         </div>
-        <div className="col-span-4">
+        {/* <div className="col-span-4">
           <label className="font-semibold text-[10px]">ประวัติการเข้ารับบริการ</label>
           <div className="flex w-full items-center gap-2">
             <label className="flex items-center gap-1 mr-2">
-              <input type="checkbox" /> เคย
+              <input disabled={serviceHistory=='2'} type="checkbox" /> เคย
             </label>
             <label className="flex items-center gap-1">
-              <input type="checkbox" /> ไม่เคย
+              <input disabled={serviceHistory=='2'} type="checkbox" /> ไม่เคย
             </label>
           </div>
-        </div>
+        </div> */}
       </div>
     </div>
   );
