@@ -28,6 +28,7 @@ import AsyncSelect from 'react-select/async';
 import { SingleValue } from 'react-select';
 import DailyWorkTable from './DailyWorkTable';
 import EngineerWorkDetail from './EngineerWorkDetail';
+import DailyWorkSection from '@/components/pj/DailyWorkSection';
 
 // Import interfaces from daily-work-record
 export interface DailyWorkRecord {
@@ -3304,7 +3305,9 @@ export default function BuildingNConstructionFormPage() {
                                                                 <td className="border border-gray-300 px-2 py-1"></td>
                                                                 <td className="border border-gray-300 px-2 py-1 pl-6 text-gray-500">
                                                                     - {grandchild.name}
-                                                                    <div className="text-orange-500 text-xs ml-1.5">({grandchild.partNo})</div>
+                                                                    {grandchild.partNo && (
+                                                                        <div className="text-orange-500 text-xs ml-1.5">({grandchild.partNo})</div>
+                                                                    )}
                                                                 </td>
                                                                 <td className="border border-gray-300 px-2 py-1 text-right">
                                                                     {grandchild.quantity > 0 ? grandchild.quantity.toFixed(2) : ''}
@@ -3439,157 +3442,180 @@ export default function BuildingNConstructionFormPage() {
                         </div>
 
                         {isViewMode && (
-                            <div className="rounded-md border p-4">
-                                <h2 className="mb-4 text-lg font-semibold -m-4 p-2 bg-gray-200 flex justify-between">
-                                    <span>ส่วนที่ 5 : การปฏิบัติงานประจำวัน</span>
-                                </h2>
+                        //     <div className="rounded-md border p-4">
+                        //     <h2 className="mb-4 text-lg font-semibold -m-4 p-2 bg-gray-200 flex justify-between">
+                        //         <span>ส่วนที่ 5 : การปฏิบัติงานประจำวัน</span>
+                        //     </h2>
 
-                                {/* Tab Navigation */}
-                                <div className="mt-4 border-b border-gray-200">
-                                    <nav className="flex space-x-4" aria-label="Tabs">
-                                        <button
-                                            type="button"
-                                            onClick={() => setActiveDailyWorkTab('worker')}
-                                            className={`px-4 py-2 text-sm font-medium border-b-2 transition-colors ${activeDailyWorkTab === 'worker'
-                                                ? 'border-blue-500 text-blue-600'
-                                                : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
-                                                }`}
-                                        >
-                                            การปฏิบัติงานของช่าง
-                                        </button>
-                                        <button
-                                            type="button"
-                                            onClick={() => setActiveDailyWorkTab('engineer')}
-                                            className={`px-4 py-2 text-sm font-medium border-b-2 transition-colors ${activeDailyWorkTab === 'engineer'
-                                                ? 'border-blue-500 text-blue-600'
-                                                : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
-                                                }`}
-                                        >
-                                            วิศวกรตรวจงานผู้รับเหมา
-                                        </button>
-                                        <button
-                                            type="button"
-                                            onClick={() => setActiveDailyWorkTab('safety')}
-                                            className={`px-4 py-2 text-sm font-medium border-b-2 transition-colors ${activeDailyWorkTab === 'safety'
-                                                ? 'border-blue-500 text-blue-600'
-                                                : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
-                                                }`}
-                                        >
-                                            จป. บันทึกตรวจงาน
-                                        </button>
-                                    </nav>
-                                </div>
+                        //     {/* Tab Navigation */}
+                        //     <div className="mt-4 border-b border-gray-200">
+                        //         <nav className="flex space-x-4" aria-label="Tabs">
+                        //             <button
+                        //                 type="button"
+                        //                 onClick={() => setActiveDailyWorkTab('worker')}
+                        //                 className={`px-4 py-2 text-sm font-medium border-b-2 transition-colors ${activeDailyWorkTab === 'worker'
+                        //                     ? 'border-blue-500 text-blue-600'
+                        //                     : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
+                        //                     }`}
+                        //             >
+                        //                 การปฏิบัติงานของช่าง
+                        //             </button>
+                        //             <button
+                        //                 type="button"
+                        //                 onClick={() => setActiveDailyWorkTab('engineer')}
+                        //                 className={`px-4 py-2 text-sm font-medium border-b-2 transition-colors ${activeDailyWorkTab === 'engineer'
+                        //                     ? 'border-blue-500 text-blue-600'
+                        //                     : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
+                        //                     }`}
+                        //             >
+                        //                 วิศวกรตรวจงานผู้รับเหมา
+                        //             </button>
+                        //             <button
+                        //                 type="button"
+                        //                 onClick={() => setActiveDailyWorkTab('safety')}
+                        //                 className={`px-4 py-2 text-sm font-medium border-b-2 transition-colors ${activeDailyWorkTab === 'safety'
+                        //                     ? 'border-blue-500 text-blue-600'
+                        //                     : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
+                        //                     }`}
+                        //             >
+                        //                 จป. บันทึกตรวจงาน
+                        //             </button>
+                        //         </nav>
+                        //     </div>
 
-                                {/* Tab Content: Worker */}
-                                {activeDailyWorkTab === 'worker' && (
-                                    <div className="mt-4 mb-4">
-                                        <div className="flex items-center gap-4">
-                                            <label className="text-sm font-medium">เลือกวันที่:</label>
-                                            <select
-                                                value={selectedWorkDateObj ? selectedWorkDateObj.format('YYYY-MM-DD') : ''}
-                                                onChange={(e) => {
-                                                    const selected = dailyWorkDataOptions.find(opt => opt.value === e.target.value);
-                                                    if (selected) {
-                                                        setSelectedWorkDateObj(selected.dateObj);
-                                                    }
-                                                }}
-                                                className="border border-gray-300 rounded px-3 py-2 text-sm hover:border-blue-500 bg-white cursor-pointer"
-                                            >
-                                                <option value="">-- เลือกวันที่ --</option>
-                                                {dailyWorkDataOptions.map((option) => (
-                                                    <option key={option.value} value={option.value}>
-                                                        {option.label}
-                                                    </option>
-                                                ))}
-                                            </select>
-                                            <button
-                                                type="button"
-                                                onClick={loadDailyWorkData}
-                                                className="bg-blue-500 text-white px-4 py-2 rounded hover:bg-blue-600 text-sm"
-                                            >
-                                                ดึงข้อมูล
-                                            </button>
+                        //     {/* Tab Content: Worker */}
+                        //     {activeDailyWorkTab === 'worker' && (
+                        //         <div className="mt-4 mb-4">
+                        //             <div className="flex items-center gap-4">
+                        //                 <label className="text-sm font-medium">เลือกวันที่:</label>
+                        //                 <select
+                        //                     value={selectedWorkDateObj ? selectedWorkDateObj.format('YYYY-MM-DD') : ''}
+                        //                     onChange={(e) => {
+                        //                         const selected = dailyWorkDataOptions.find(opt => opt.value === e.target.value);
+                        //                         if (selected) {
+                        //                             setSelectedWorkDateObj(selected.dateObj);
+                        //                         }
+                        //                     }}
+                        //                     className="border border-gray-300 rounded px-3 py-2 text-sm hover:border-blue-500 bg-white cursor-pointer"
+                        //                 >
+                        //                     <option value="">-- เลือกวันที่ --</option>
+                        //                     {dailyWorkDataOptions.map((option) => (
+                        //                         <option key={option.value} value={option.value}>
+                        //                             {option.label}
+                        //                         </option>
+                        //                     ))}
+                        //                 </select>
+                        //                 <button
+                        //                     type="button"
+                        //                     onClick={loadDailyWorkData}
+                        //                     className="bg-blue-500 text-white px-4 py-2 rounded hover:bg-blue-600 text-sm"
+                        //                 >
+                        //                     ดึงข้อมูล
+                        //                 </button>
 
-                                        </div>
+                        //             </div>
 
-                                        {dailyWorkRecord && dailyWorkData.length > 0 && (
-                                            <DailyWorkTable
-                                                dailyWorkData={dailyWorkData}
-                                                setDailyWorkData={setDailyWorkData}
-                                                isViewMode={isViewMode}
-                                                dailyWorkImages={dailyWorkImages}
-                                                dailyWorkImagesAfter={dailyWorkImagesAfter}
-                                                openLightbox={openLightbox}
-                                                workDetail={workDetail}
-                                                workRecordsList={dailyWorkRecord.workRecordsList}
-                                                workCategories={workCategories}
-                                                units={units}
-                                                weather={weather}
-                                                preOperationImageArray={dailyWorkRecord.preOperation_image_array}
-                                            />
-                                        )}
-                                    </div>
-                                )}
+                        //             {dailyWorkRecord && dailyWorkData.length > 0 && (
+                        //                 <DailyWorkTable
+                        //                     dailyWorkData={dailyWorkData}
+                        //                     setDailyWorkData={setDailyWorkData}
+                        //                     isViewMode={isViewMode}
+                        //                     dailyWorkImages={dailyWorkImages}
+                        //                     dailyWorkImagesAfter={dailyWorkImagesAfter}
+                        //                     openLightbox={openLightbox}
+                        //                     workDetail={workDetail}
+                        //                     workRecordsList={dailyWorkRecord.workRecordsList}
+                        //                     workCategories={workCategories}
+                        //                     units={units}
+                        //                     weather={weather}
+                        //                     preOperationImageArray={dailyWorkRecord.preOperation_image_array}
+                        //                 />
+                        //             )}
+                        //         </div>
+                        //     )}
 
-                                {/* Tab Content: Engineer */}
-                                {activeDailyWorkTab === 'engineer' && (
-                                    <div className="mt-4 mb-4">
-                                        <div className="flex items-center gap-4">
-                                            <label className="text-sm font-medium">เลือกวันที่:</label>
-                                            <select
-                                                value={selectedWorkDateObj ? selectedWorkDateObj.format('YYYY-MM-DD') : ''}
-                                                onChange={(e) => {
-                                                    const selected = engineerDataOptions.find(opt => opt.value === e.target.value);
-                                                    if (selected) {
-                                                        setSelectedWorkDateObj(selected.dateObj);
-                                                    }
-                                                }}
-                                                className="border border-gray-300 rounded px-3 py-2 text-sm hover:border-blue-500 bg-white cursor-pointer"
-                                            >
-                                                <option value="">-- เลือกวันที่ --</option>
-                                                {engineerDataOptions.map((option) => (
-                                                    <option key={option.value} value={option.value}>
-                                                        {option.label}
-                                                    </option>
-                                                ))}
-                                            </select>
-                                            <button
-                                                type="button"
-                                                onClick={loadDailyWorkData}
-                                                className="bg-blue-500 text-white px-4 py-2 rounded hover:bg-blue-600 text-sm"
-                                            >
-                                                ดึงข้อมูล
-                                            </button>
-                                        </div>
+                        //     {/* Tab Content: Engineer */}
+                        //     {activeDailyWorkTab === 'engineer' && (
+                        //         <div className="mt-4 mb-4">
+                        //             <div className="flex items-center gap-4">
+                        //                 <label className="text-sm font-medium">เลือกวันที่:</label>
+                        //                 <select
+                        //                     value={selectedWorkDateObj ? selectedWorkDateObj.format('YYYY-MM-DD') : ''}
+                        //                     onChange={(e) => {
+                        //                         const selected = engineerDataOptions.find(opt => opt.value === e.target.value);
+                        //                         if (selected) {
+                        //                             setSelectedWorkDateObj(selected.dateObj);
+                        //                         }
+                        //                     }}
+                        //                     className="border border-gray-300 rounded px-3 py-2 text-sm hover:border-blue-500 bg-white cursor-pointer"
+                        //                 >
+                        //                     <option value="">-- เลือกวันที่ --</option>
+                        //                     {engineerDataOptions.map((option) => (
+                        //                         <option key={option.value} value={option.value}>
+                        //                             {option.label}
+                        //                         </option>
+                        //                     ))}
+                        //                 </select>
+                        //                 <button
+                        //                     type="button"
+                        //                     onClick={loadDailyWorkData}
+                        //                     className="bg-blue-500 text-white px-4 py-2 rounded hover:bg-blue-600 text-sm"
+                        //                 >
+                        //                     ดึงข้อมูล
+                        //                 </button>
+                        //             </div>
 
-                                        {dailyWorkRecord && (
-                                            <EngineerWorkDetail
-                                                selectedWorkDateObj={selectedWorkDateObj}
-                                                setSelectedWorkDateObj={setSelectedWorkDateObj}
-                                                engineerDataOptions={engineerDataOptions}
-                                                loadDailyWorkData={loadDailyWorkData}
-                                                dailyWorkImages={dailyWorkImages}
-                                                dailyWorkImagesAfter={dailyWorkImagesAfter}
-                                                openLightbox={openLightbox}
-                                                workDetail={workDetail}
-                                                workRecordsList={dailyWorkRecord.workRecordsList}
-                                                workCategories={workCategories}
-                                                supplierName={dailyWorkRecord.supplier_name}
-                                                preOperationImageArray={dailyWorkRecord.preOperation_image_array}
-                                            />
-                                        )}
-                                    </div>
-                                )}
+                        //             {dailyWorkRecord && (
+                        //                 <EngineerWorkDetail
+                        //                     selectedWorkDateObj={selectedWorkDateObj}
+                        //                     setSelectedWorkDateObj={setSelectedWorkDateObj}
+                        //                     engineerDataOptions={engineerDataOptions}
+                        //                     loadDailyWorkData={loadDailyWorkData}
+                        //                     dailyWorkImages={dailyWorkImages}
+                        //                     dailyWorkImagesAfter={dailyWorkImagesAfter}
+                        //                     openLightbox={openLightbox}
+                        //                     workDetail={workDetail}
+                        //                     workRecordsList={dailyWorkRecord.workRecordsList}
+                        //                     workCategories={workCategories}
+                        //                     supplierName={dailyWorkRecord.supplier_name}
+                        //                     preOperationImageArray={dailyWorkRecord.preOperation_image_array}
+                        //                 />
+                        //             )}
+                        //         </div>
+                        //     )}
 
-                                {/* Tab Content: Safety */}
-                                {activeDailyWorkTab === 'safety' && (
-                                    <div className="mt-4 mb-4">
-                                        <div className="bg-gray-50 p-8 rounded-lg text-center">
-                                            <p className="text-gray-500">เนื้อหาส่วน &ldquo;จป. บันทึกตรวจงาน&rdquo; จะแสดงที่นี่</p>
-                                        </div>
-                                    </div>
-                                )}
-                            </div>
+                        //     {/* Tab Content: Safety */}
+                        //     {activeDailyWorkTab === 'safety' && (
+                        //         <div className="mt-4 mb-4">
+                        //             <div className="bg-gray-50 p-8 rounded-lg text-center">
+                        //                 <p className="text-gray-500">เนื้อหาส่วน &ldquo;จป. บันทึกตรวจงาน&rdquo; จะแสดงที่นี่</p>
+                        //             </div>
+                        //         </div>
+                        //     )}
+                        // </div>
+                            <DailyWorkSection
+                                activeDailyWorkTab={activeDailyWorkTab}
+                                onTabChange={setActiveDailyWorkTab}
+                                selectedWorkDateObj={selectedWorkDateObj}
+                                setSelectedWorkDateObj={setSelectedWorkDateObj}
+                                dailyWorkDataOptions={dailyWorkDataOptions}
+                                engineerDataOptions={engineerDataOptions}
+                                loadDailyWorkData={loadDailyWorkData}
+                                dailyWorkRecord={dailyWorkRecord}
+                                dailyWorkData={dailyWorkData}
+                                setDailyWorkData={setDailyWorkData}
+                                isViewMode={isViewMode}
+                                dailyWorkImages={dailyWorkImages}
+                                dailyWorkImagesAfter={dailyWorkImagesAfter}
+                                openLightbox={openLightbox}
+                                workDetail={workDetail}
+                                workRecordsList={dailyWorkRecord?.workRecordsList || []}
+                                workCategories={workCategories}
+                                units={units}
+                                weather={weather}
+                                preOperationImageArray={dailyWorkRecord?.preOperation_image_array}
+                                supplierName={dailyWorkRecord?.supplier_name}
+                            />
                         )}
                         {/* {!isViewMode && (
                             <div className="rounded-md border p-4">

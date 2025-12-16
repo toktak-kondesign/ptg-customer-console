@@ -3288,7 +3288,9 @@ export default function BuildingNConstructionFormPage() {
                                                                     <td className="border border-gray-300 px-2 py-1"></td>
                                                                     <td className="border border-gray-300 px-2 py-1 pl-6 text-gray-500">
                                                                         - {grandchild.name}
-                                                                        <div className="text-orange-500 text-xs ml-1.5">({grandchild.partNo})</div>
+                                                                        {grandchild.partNo && (
+                                                                            <div className="text-orange-500 text-xs ml-1.5">({grandchild.partNo})</div>
+                                                                        )}
                                                                     </td>
                                                                     <td className="border border-gray-300 px-2 py-1 text-right">
                                                                         {grandchild.quantity > 0 ? grandchild.quantity.toFixed(2) : ''}

@@ -118,12 +118,11 @@ export default function SearchForm({ onSearch }: SearchFormProps) {
     }
 
     if (selectedOptionRepairStatus?.value) {
-      if (selectedOptionRepairStatus.value === 'all') {
-        // Explicitly set to undefined to remove status filter
-        searchParams.status = undefined;
-      } else {
-        searchParams.status = parseInt(selectedOptionRepairStatus.value);
-      }
+      // ถ้าเลือกสถานะเดี่ยว ส่งค่าเป็นตัวเลขสถานะนั้น
+      searchParams.status = parseInt(selectedOptionRepairStatus.value, 10);
+    } else {
+      // ถ้าไม่เลือกสถานะใด ๆ ให้ส่งเหมือนเลือก "ทั้งหมด" คือ [5, 6, 7, 8, 9, 10]
+      searchParams.status = '5,6,7,8,9,10';
     }
 
     let isoStartDate: string | null = null;
@@ -164,10 +163,6 @@ export default function SearchForm({ onSearch }: SearchFormProps) {
 
     if (isoEndDate) {
       searchParams.end_date = isoEndDate;
-    }
-
-    if (searchParams?.status && searchParams?.status == 12){
-       searchParams.status = "5,6,7,8,9,10";
     }
 
     if (onSearch) {
