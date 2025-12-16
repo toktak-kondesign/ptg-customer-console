@@ -8,6 +8,7 @@ import { FiPlus, FiX } from "react-icons/fi";
 import callApi, { API_BASE_URL } from "@/services/api";
 import Swal from "sweetalert2";
 import { showApiErrorAlert } from "@/utils/errorHandler";
+import LoadingScreen from "@/components/common/LoadingScreen";
 interface WorkItem {
   id: string;
   categoryId: string;
@@ -452,10 +453,12 @@ export default function DailyWorkRecordFormPage() {
     const fetchEditData = async () => {
       if (!recordId) return;
       try {
+        setIsLoading(true);
         const data = await callApi<DailyWorkRecord>(
           `${API_BASE_URL}/v1/daily-work-record/dataEdit/${recordId}`,
           "GET"
         );
+        setIsLoading(false);
         console.log("Edit Data:", data);
         if (data) {
           setSelectedProjectId(data.Projectinformation.project_id);
@@ -467,12 +470,15 @@ export default function DailyWorkRecordFormPage() {
           setSelectedWeather(String(data.weather));
           if (data.technicians && Array.isArray(data.technicians)) {
             const calculatedWorkers = data.technicians.map((tech) => {
-              const safeEndTime = tech.end_time ? tech.end_time : "";
+              const safeEndTime = tech.end_time ? tech.end_time : "17:00";
+              const safeStartTime = tech.start_time ? tech.start_time : "08:00";
+
               const techWithClone = {
                 ...tech,
                 actual_work_hours:
                   tech.calculateLaborHours?.actual_work_hours || 0,
                 end_time: safeEndTime, // ค่าที่จะถูกใช้ใน Input และการคำนวณ
+                start_time: safeStartTime,
                 old_end_time: safeEndTime, // ค่าสำรอง (เผื่อต้องการ Revert หรือเช็คว่าเดิมมีค่าไหม)
               };
               if (tech.selected) {
@@ -496,6 +502,7 @@ export default function DailyWorkRecordFormPage() {
           }
         }
       } catch (error) {
+        setIsLoading(false);
         console.error("Error loading edit data:", error);
       }
     };
@@ -601,12 +608,12 @@ export default function DailyWorkRecordFormPage() {
     const hourlyRate = worker.calculateLaborCosts?.hourly_rate || 0;
 
     // 2. Prepare Time Data ⏰
-
-    const standardStartMin = timeToMinutes(worker.start_time); // <--- บรรทัดปัญหา 1
-    const standardEndMin = timeToMinutes(worker.end_time);
+    const standardStartMin = timeToMinutes(worker.start_time || "08:00");
+    const standardEndMin = timeToMinutes("17:00");
     const actualStartMin = timeToMinutes(worker.start_time);
     const actualEndMin = timeToMinutes(targetEndTime);
 
+    let earlyMinutes = 0;
     // --- ส่วนที่แก้ไข: คำนวณชั่วโมงจาก เวลาออก - เวลาเข้า โดยตรง ---
     let totalWorkedHours = 0;
 
@@ -631,7 +638,6 @@ export default function DailyWorkRecordFormPage() {
       // totalWorkedHours = rawHours;              // ใช้ทศนิยมจริง (1.33 ชม.)
       totalWorkedHours = Math.floor(rawHours); // ปัดเศษทิ้งเอาแค่ชั่วโมงเต็ม (1 ชม.)
     }
-
     // ✅ แก้ไข: เพิ่มเช็คว่าถ้าเวลาเริ่ม เท่ากับ หรือมากกว่า เวลาจบ ให้เป็น 0 เลย
     else if (actualStartMin >= actualEndMin) {
       totalWorkedHours = 0;
@@ -642,7 +648,6 @@ export default function DailyWorkRecordFormPage() {
         lateMinutes = actualStartMin - standardStartMin;
       }
 
-      let earlyMinutes = 0;
       if (standardEndMin && actualEndMin < standardEndMin - 10) {
         earlyMinutes = standardEndMin - actualEndMin;
       }
@@ -678,7 +683,6 @@ export default function DailyWorkRecordFormPage() {
     // ตรวจสอบว่าไม่เกินค่าแรงรายวัน
     if (newTotalCost > dailyWage) newTotalCost = Math.round(dailyWage); // กันไว้เผื่อ worker.salary เป็น undefined
 
-
     newTotalCost += parseInt(worker.salary);
     // 4. Format Display (H.MM) ⏳
     const displayHours = `${totalWorkedHours}.00`;
@@ -688,6 +692,7 @@ export default function DailyWorkRecordFormPage() {
       end_time: targetEndTime,
       actual_work_hours: parseFloat(displayHours),
       labor_costs_day: newTotalCost,
+      minOutBefor: earlyMinutes.toString(),
     };
   };
 
@@ -765,6 +770,10 @@ export default function DailyWorkRecordFormPage() {
     // Return formatted HH:mm
     return `${h.toString().padStart(2, "0")}:${m.toString().padStart(2, "0")}`;
   };
+
+  if (isLoading) {
+    return <LoadingScreen />;
+  }
 
   return (
     <div className="p-4">

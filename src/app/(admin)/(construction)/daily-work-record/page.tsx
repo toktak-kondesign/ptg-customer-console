@@ -629,7 +629,12 @@ export default function RepairBuildingConstructPage() {
       `${API_BASE_URL}/v1/daily-work-record/technician-list/${work_date}`,
       "GET"
     ).then((data) => {
-      setWorkers(data);
+      const processedData = data.map((worker) => ({
+        ...worker,
+        start_time: worker.start_time || "08:00:00",
+      }));
+
+      setWorkers(processedData);
       setIsLoadingScreen(false);
     });
   };
