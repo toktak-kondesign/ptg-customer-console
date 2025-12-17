@@ -27,6 +27,7 @@ import { faPlus, faTrash } from '@fortawesome/free-solid-svg-icons';
 import callApi, { API_BASE_URL } from '@/services/api';
 import { formatThaiDateWithAbbreviation, formatThaiDateWithFullMonth } from '@/utils/dateTimeFormatUtils';
 import { getServiceStatusByRunningNo, REPAIR_TYPE_PJ, getRepairTypeById } from '@/components/pj/constant';
+import { encrypt } from '@/lib/encryption';
 
 // Dynamic import react-select with SSR disabled to fix hydration mismatch
 const Select = dynamic(() => import('react-select'), {
@@ -141,6 +142,26 @@ export interface EquipmentOption {
     equipType_name: string;
     empPhone: string;
     empName: string;
+}
+
+// ข้อมูลอะไหล่จาก ERP สำหรับใช้ใน dropdown รหัสสินค้า
+interface PartItem {
+    partNo?: string;
+    code?: string;
+    itemCode?: string;
+    partName?: string;
+    name?: string;
+    itemName?: string;
+}
+
+// ข้อมูลอะไหล่จาก ERP สำหรับใช้ใน dropdown รหัสสินค้า
+interface PartItem {
+    partNo?: string;
+    code?: string;
+    itemCode?: string;
+    partName?: string;
+    name?: string;
+    itemName?: string;
 }
 
 export interface Equipment {
@@ -360,6 +381,7 @@ interface TicketDetails extends SearchResultItem {
 interface CompanyApiResponseItem {
     id: string;
     text: string;
+    code?: string;
 }
 interface SearchResultItem {
     serviceReq_id: string;
@@ -575,6 +597,94 @@ export default function BuildingNConstructionFormPage() {
             ],
         },
     ]);
+
+    // เก็บรายการอะไหล่จาก ERP สำหรับ dropdown รหัสสินค้า (โหลดตอนเข้าหน้า)
+    const [partItems, setPartItems] = useState<PartItem[]>([]);
+    const [isLoadingParts, setIsLoadingParts] = useState<boolean>(false);
+    const [companyCode, setCompanyCode] = useState<string>('PTG24'); // Default เป็น PTG24
+    const companiesMapRef = useRef<Map<string, string>>(new Map()); // Map company_id -> code (ใช้ ref เพื่อไม่ให้ trigger re-render)
+
+    // โหลดรายการอะไหล่ทันทีเมื่อเข้าหน้า
+    useEffect(() => {
+        // ป้องกันการเรียก API ถ้าไม่มี user หรือ companyCode
+        if (!user || !companyCode) {
+            return;
+        }
+
+        const loadParts = async () => {
+            setIsLoadingParts(true);
+            try {
+                const username = user?.username || user?.user_name || '';
+                if (!username) {
+                    setIsLoadingParts(false);
+                    return;
+                }
+                
+                const tokenVal = encrypt(username);
+                console.log(tokenVal,"tokenVal");
+                
+                // เรียก API เพื่อแปลง tokenVal เป็น token จริง
+                const authResponse = await fetch(
+                    `https://depwn2021.ptg.co.th/approvalapiex/v1/auth/employee/encuserlogin/${tokenVal}`,
+                    {
+                        method: 'POST',
+                        headers: {
+                            accept: '*/*',
+                        },
+                    }
+                );
+
+                if (!authResponse.ok) {
+                    throw new Error(`Failed to get auth token: ${authResponse.status}`);
+                }
+
+                // ดึง token จาก response structure: { status: "true", results: { token: "..." } }
+                const authData = await authResponse.json();
+                const actualToken = authData?.results?.token;
+                
+                if (!actualToken) {
+                    throw new Error('Token not found in auth response');
+                }
+                
+                console.log(actualToken, "actualToken");
+
+                const response = await fetch(
+                    `https://depwn2021.ptg.co.th/approvalapiex/v1/erp/getParts/${companyCode}`,
+                    {
+                        method: 'POST',
+                        headers: {
+                            accept: '*/*',
+                            'Content-Type': 'application/json',
+                            Authorization: `Bearer ${actualToken}`,
+                        },
+                        body: JSON.stringify({
+                            searchTerm: '',
+                        }),
+                    }
+                );
+
+                if (!response.ok) {
+                    throw new Error(`Failed to load parts: ${response.status}`);
+                }
+
+                const parts: PartItem[] = await response.json();
+
+                if (Array.isArray(parts)) {
+                    setPartItems(parts);
+                } else {
+                    setPartItems([]);
+                }
+            } catch (error) {
+                console.error('Error loading parts for dropdown:', error);
+                setPartItems([]);
+            } finally {
+                setIsLoadingParts(false);
+            }
+        };
+
+        loadParts();
+    }, [user, companyCode]);
+
     // State สำหรับ inline editing (สำหรับอนาคต)
     const [editingItemId, setEditingItemId] = useState<string | null>(null);
     const [editingChildId, setEditingChildId] = useState<string | null>(null);
@@ -886,6 +996,18 @@ export default function BuildingNConstructionFormPage() {
 
     // เพิ่ม Grandchild Item ใหม่ (Level 3)
     const handleAddChildItem = async (parent: ParentItem, child: ChildItem) => {
+        // แปลง partItems ใน state ให้เป็น HTML options สำหรับ dropdown
+        const partOptionsHtml = partItems
+            .map((p: PartItem) => {
+                const code = p.partNo ?? p.code ?? p.itemCode ?? '';
+                const name = p.partName ?? p.name ?? p.itemName ?? '';
+                if (!code) return '';
+                const label = name ? `${code} - ${name}` : code;
+                return `<option value="${code}">${label}</option>`;
+            })
+            .filter(Boolean)
+            .join('');
+
         const { value: formValues } = await Swal.fire({
             title: `เพิ่มรายการ - ${child.name}`,
             html: `
@@ -898,7 +1020,10 @@ export default function BuildingNConstructionFormPage() {
                     <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px;">
                        <div class="form-group">
                             <label class="form-label">รหัสสินค้า <span style="color: #ef4444;">*</span></label>
-                            <input id="child-code" class="compact-input" placeholder="ระบุรหัสสินค้า" />
+                            <select id="child-code" class="compact-input">
+                                <option value="">เลือก รหัสสินค้า</option>
+                                ${partOptionsHtml}
+                            </select>
                        </div>
                         <div class="form-group">
                             <label class="form-label">ปริมาณ</label>
@@ -2473,7 +2598,7 @@ export default function BuildingNConstructionFormPage() {
     };
 
        // Fetch companies data for Select2 component
-       const fetchCompaniesData = async (query: string): Promise<SelectOption[]> => {
+       const fetchCompaniesData = useCallback(async (query: string): Promise<SelectOption[]> => {
         try {
             const res = await callApi<CompanyApiResponseItem[]>(
                 `${API_BASE_URL}/v1/select/${user?.is_admin ? 'company' : 'companysByLogin'}`,
@@ -2485,6 +2610,13 @@ export default function BuildingNConstructionFormPage() {
                 console.warn('Unexpected API response format.');
                 return [];
             }
+
+            // เก็บ code ไว้ใน ref map สำหรับใช้ภายหลัง (ไม่ trigger re-render)
+            res.forEach((item) => {
+                if (item.code) {
+                    companiesMapRef.current.set(item.id, item.code);
+                }
+            });
 
             return res.map((item) => ({
                 value: item.id,
@@ -2503,7 +2635,7 @@ export default function BuildingNConstructionFormPage() {
             }
             return [];
         }
-    };
+    }, [user]);
 
 
     return (
@@ -2647,6 +2779,10 @@ export default function BuildingNConstructionFormPage() {
                                                             ...prevData,
                                                             company_id: value,
                                                         }));
+                                                        
+                                                        // หา code จาก companiesMapRef และ set companyCode
+                                                        const code = companiesMapRef.current.get(value) || 'PTG24';
+                                                        setCompanyCode(code);
                                                     }}
                                                     className="w-full"
                                                     fetchOptions={fetchCompaniesData}

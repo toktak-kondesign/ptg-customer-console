@@ -117,7 +117,10 @@ export default function SearchForm({ onSearch }: SearchFormProps) {
       searchParams.project_id = selectedOptionProject.value;
     }
 
-    if (selectedOptionRepairStatus?.value) {
+    if (selectedOptionRepairStatus?.value === 'all') {
+      // ถ้าเลือก "ทั้งหมด" ให้ส่ง [5, 6, 7, 8, 9, 10]
+      searchParams.status = '5,6,7,8,9,10';
+    } else if (selectedOptionRepairStatus?.value) {
       // ถ้าเลือกสถานะเดี่ยว ส่งค่าเป็นตัวเลขสถานะนั้น
       searchParams.status = parseInt(selectedOptionRepairStatus.value, 10);
     } else {
@@ -283,8 +286,8 @@ export default function SearchForm({ onSearch }: SearchFormProps) {
     callback: (options: ReactSelectOption[]) => void
   ) => {
     const baseOptions: ReactSelectOption[] = [
-      // { value: 'all', label: 'ทั้งหมด' },
-      ...getServiceStatusesByRunningNos([12,5, 6, 7, 8, 9, 10]).map((status) => ({
+      { value: 'all', label: 'ทั้งหมด' },
+      ...getServiceStatusesByRunningNos([5, 6, 7, 8, 9, 10]).map((status) => ({
         value: status.running_no.toString(),
         label: status.serviceStatus_name,
       })),
@@ -314,14 +317,15 @@ export default function SearchForm({ onSearch }: SearchFormProps) {
           </div>
           <div>
             <Label>โครงการ</Label>
-            <AsyncSelect<ReactSelectOption, false>
+            <AsyncSelect
               instanceId="project-select"
               cacheOptions
               defaultOptions
               loadOptions={loadProjectOptions}
               onChange={(option) => {
-                setSelectedOptionProject(option);
-                setServiceTypeFilter(option?.value ?? null);
+                const selectedOption = option as SingleValue<ReactSelectOption>;
+                setSelectedOptionProject(selectedOption);
+                setServiceTypeFilter(selectedOption?.value ?? null);
               }}
               value={selectedOptionProject}
               placeholder="ทั้งหมด"
@@ -335,15 +339,16 @@ export default function SearchForm({ onSearch }: SearchFormProps) {
           </div>
           <div>
             <Label>สถานะ</Label>
-            <AsyncSelect<ReactSelectOption, false>
+            <AsyncSelect
               instanceId="status-select"
               cacheOptions
               defaultOptions
               loadOptions={loadRepairStatusOptions}
               onChange={(option) => {
-                setSelectedOptionRepairStatus(option);
-                console.log('option', option?.value.toString() ?? null);
-                setStatusFilter(option?.value.toString() ?? null);
+                const selectedOption = option as SingleValue<ReactSelectOption>;
+                setSelectedOptionRepairStatus(selectedOption);
+                console.log('option', selectedOption?.value.toString() ?? null);
+                setStatusFilter(selectedOption?.value.toString() ?? null);
               }}
               value={selectedOptionRepairStatus}
               placeholder="ทั้งหมด"
