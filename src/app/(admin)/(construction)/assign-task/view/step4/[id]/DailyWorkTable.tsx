@@ -104,7 +104,7 @@ export default function DailyWorkTable({
                         <tbody>
                             {dailyWorkData.map((row, index) => (
                                 <tr key={row.id} className={index % 2 === 0 ? 'bg-white' : 'bg-gray-50'}>
-                                    <td className="border border-gray-400 px-2 py-2 text-center">{row.id}</td>
+                                    <td className="border border-gray-400 px-2 py-2 text-center">{index + 1}</td>
                                     <td className="border border-gray-400 px-2 py-2">{row.name}</td>
                                     <td className="border border-gray-400 px-2 py-2 text-center">{row.wageRate}</td>
                                     <td className="border border-gray-400 px-2 py-2 text-center">

@@ -52,6 +52,9 @@ interface InspectionItem {
     abnormalAction: string;
     priority: string;
     inspectionType: string;
+    // ค่าต่ำสุด/ค่าสูงสุด สำหรับกรณีผลการตรวจสอบเป็น "ระบุค่า"
+    min_value?: string;
+    max_value?: string;
     photo: ImageBlob | null;
     photoRequired: string;
     measurementRequired: string;
@@ -218,6 +221,8 @@ export default function PMPCheckSheetPage() {
             abnormalAction: '',
             priority: '',
             inspectionType: '',
+            min_value: '',
+            max_value: '',
             photo: null,
             photoRequired: 'ไม่บังคับ',
             measurementRequired: 'บังคับ'
@@ -790,6 +795,8 @@ export default function PMPCheckSheetPage() {
                 abnormalAction: '',
                 priority: '',
                 inspectionType: '',
+                min_value: '',
+                max_value: '',
                 photo: null,
                 photoRequired: 'ไม่บังคับ',
                 measurementRequired: 'บังคับ'
@@ -879,6 +886,8 @@ export default function PMPCheckSheetPage() {
                 abnormalAction: item.abnormal_behavior || '',
                 priority: '', // ไม่มีข้อมูลใน API
                 inspectionType: item.check_results === 1 ? 'choice' : item.check_results === 2 ? 'textNote' : 'choice',
+                min_value: item.min_value ?? '',
+                max_value: item.max_value ?? '',
                 photo: photoBlob,
                 photoRequired: item.is_require_images === 1 ? 'ไม่บังคับ' :
                     item.is_require_images === 2 ? 'บังคับเฉพาะกรณีไม่ผ่าน' :
@@ -1042,6 +1051,8 @@ export default function PMPCheckSheetPage() {
             abnormalAction: '',
             priority: '',
             inspectionType: '',
+            min_value: '',
+            max_value: '',
             photo: null,
             photoRequired: 'ไม่บังคับ',
             measurementRequired: 'บังคับ'
@@ -1123,6 +1134,73 @@ export default function PMPCheckSheetPage() {
         }));
     };
 
+    // จัดการค่าช่วง min / max ให้สวยงาม + ป้องกันค่าติดลบ + auto swap ถ้า max < min
+    const handleMinMaxChange = (
+        id: string,
+        field: 'min_value' | 'max_value',
+        rawValue: string,
+    ) => {
+        // อนุญาตเฉพาะตัวเลขกับจุดทศนิยม
+        const cleaned = rawValue.replace(/[^0-9.]/g, '');
+
+        // ถ้าลบค่าทิ้งหมด ให้เป็นค่าว่าง
+        if (cleaned === '') {
+            updateInspectionItem(id, field, '');
+            return;
+        }
+
+        let num = Number(cleaned);
+
+        if (Number.isNaN(num)) {
+            // ถ้าพิมพ์อะไรแปลก ๆ ให้ไม่อัปเดต
+            return;
+        }
+
+        // ไม่อนุญาตค่าติดลบ
+        if (num < 0) {
+            num = 0;
+        }
+
+        setFormData(prev => {
+            const items = prev.inspectionItems.map(item => {
+                if (item.id !== id) return item;
+
+                const currentMin = item.min_value ?? '';
+                const currentMax = item.max_value ?? '';
+
+                let newMin = currentMin;
+                let newMax = currentMax;
+
+                if (field === 'min_value') {
+                    newMin = String(num);
+                    // ถ้ามี max อยู่แล้ว และ max < min → สลับค่า
+                    if (currentMax !== '' && Number(currentMax) < num) {
+                        newMax = String(num);
+                        newMin = currentMax;
+                    }
+                } else {
+                    newMax = String(num);
+                    // ถ้ามี min อยู่แล้ว และ max < min → สลับค่า
+                    if (currentMin !== '' && num < Number(currentMin)) {
+                        newMin = String(num);
+                        newMax = currentMin;
+                    }
+                }
+
+                return {
+                    ...item,
+                    min_value: newMin,
+                    max_value: newMax,
+                };
+            });
+
+            return {
+                ...prev,
+                inspectionItems: items,
+            };
+        });
+    };
+
     // Functions for managing spare parts
     const addSparePart = () => {
         const newPart: SparePart = {
@@ -1171,6 +1249,8 @@ export default function PMPCheckSheetPage() {
                 abnormalAction: item.abnormalAction,
                 priority: item.priority,
                 inspectionType: item.inspectionType,
+                min_value: item.min_value,
+                max_value: item.max_value,
                 photo: item.photo ? {
                     blob: item.photo.blob,
                     fileName: item.photo.fileName,
@@ -1203,6 +1283,14 @@ export default function PMPCheckSheetPage() {
                 // !item.abnormalAction.trim() ||
                 !item.inspectionType.trim()) {
                 return false;
+            }
+            
+            // ถ้าเลือก "ระบุค่า" ต้องกรอก min_value และ max_value
+            if (item.inspectionType === 'textNote') {
+                if (!item.min_value || !item.min_value.trim() || 
+                    !item.max_value || !item.max_value.trim()) {
+                    return false;
+                }
             }
         }
         return true;
@@ -1239,6 +1327,8 @@ export default function PMPCheckSheetPage() {
                 current.standard !== original.standard ||
                 current.method !== original.method ||
                 current.abnormalAction !== original.abnormalAction ||
+                current.min_value !== original.min_value ||
+                current.max_value !== original.max_value ||
                 current.inspectionType !== original.inspectionType ||
                 current.photoRequired !== original.photoRequired) {
                 return true;
@@ -1362,6 +1452,58 @@ export default function PMPCheckSheetPage() {
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
 
+        // Validate min/max สำหรับรายการที่เป็น "ระบุค่า"
+        for (let i = 0; i < formData.inspectionItems.length; i++) {
+            const item = formData.inspectionItems[i];
+            if (item.inspectionType === 'textNote') {
+                const minRaw = item.min_value ?? '';
+                const maxRaw = item.max_value ?? '';
+
+                if (minRaw === '' || maxRaw === '') {
+                    await Swal.fire({
+                        icon: 'error',
+                        title: 'กรุณากรอกช่วงค่าให้ครบ',
+                        text: `แถวที่ ${i + 1} (${item.point || 'รายการตรวจสอบ'}) ต้องระบุทั้งค่า min และ max`,
+                        confirmButtonText: 'ตกลง',
+                    });
+                    return;
+                }
+
+                const min = Number(minRaw);
+                const max = Number(maxRaw);
+
+                if (Number.isNaN(min) || Number.isNaN(max)) {
+                    await Swal.fire({
+                        icon: 'error',
+                        title: 'รูปแบบค่าตัวเลขไม่ถูกต้อง',
+                        text: `แถวที่ ${i + 1} (${item.point || 'รายการตรวจสอบ'}) กรุณากรอก min / max เป็นตัวเลข`,
+                        confirmButtonText: 'ตกลง',
+                    });
+                    return;
+                }
+
+                if (min < 0 || max < 0) {
+                    await Swal.fire({
+                        icon: 'error',
+                        title: 'ค่าติดลบไม่อนุญาต',
+                        text: `แถวที่ ${i + 1} (${item.point || 'รายการตรวจสอบ'}) ค่า min และ max ห้ามติดลบ`,
+                        confirmButtonText: 'ตกลง',
+                    });
+                    return;
+                }
+
+                if (max < min) {
+                    await Swal.fire({
+                        icon: 'error',
+                        title: 'max ต้องไม่น้อยกว่า min',
+                        text: `แถวที่ ${i + 1} (${item.point || 'รายการตรวจสอบ'}) ค่า max ต้องมากกว่าหรือเท่ากับค่า min`,
+                        confirmButtonText: 'ตกลง',
+                    });
+                    return;
+                }
+            }
+        }
+
         try {
             if (editingChecksheetId) {
                 // TODO: Call API to update checksheet
@@ -1426,6 +1568,12 @@ export default function PMPCheckSheetPage() {
                         abnormal_behavior: item.abnormalAction,
                         check_results: convertInspectionTypeToCheckResults(item.inspectionType),
                         is_require_images: convertPhotoRequiredToNumber(item.photoRequired),
+                ...(item.inspectionType === 'textNote'
+                    ? {
+                        min_value: item.min_value ?? '',
+                        max_value: item.max_value ?? '',
+                    }
+                    : {}),
                         ...(images !== undefined && { images }) // ส่ง images เฉพาะเมื่อต้องการลบรูปภาพ
                     };
                 });
@@ -1599,7 +1747,13 @@ export default function PMPCheckSheetPage() {
                         abnormal_behavior: item.abnormalAction,
                         check_results: convertInspectionTypeToCheckResults(item.inspectionType),
                         is_require_images: convertPhotoRequiredToNumber(item.photoRequired),
-                        inspection_methods: item.method
+                        inspection_methods: item.method,
+                        ...(item.inspectionType === 'textNote'
+                            ? {
+                                min_value: item.min_value ?? '',
+                                max_value: item.max_value ?? '',
+                            }
+                            : {}),
                     };
                 });
 
@@ -3173,15 +3327,46 @@ export default function PMPCheckSheetPage() {
                                                         />
                                                     </td> */}
                                                     <td className="border border-gray-300 dark:border-gray-600 px-3 py-2">
-                                                        <select
-                                                            className="w-full px-2 py-1.5 text-sm border border-gray-300 rounded dark:bg-gray-700 dark:border-gray-600 dark:text-white"
-                                                            value={item.inspectionType}
-                                                            onChange={(e) => updateInspectionItem(item.id, 'inspectionType', e.target.value)}
-                                                        >
-                                                            <option value="">เลือก</option>
-                                                            <option value="choice">ปกติ/ไม่ปกติ</option>
-                                                            <option value="textNote">ระบุค่า</option>
-                                                        </select>
+                                                        <div className="space-y-2">
+                                                            <select
+                                                                className="w-full px-2 py-1.5 text-sm border border-gray-300 rounded dark:bg-gray-700 dark:border-gray-600 dark:text-white"
+                                                                value={item.inspectionType}
+                                                                onChange={(e) => updateInspectionItem(item.id, 'inspectionType', e.target.value)}
+                                                            >
+                                                                <option value="">เลือก</option>
+                                                                <option value="choice">ปกติ/ไม่ปกติ</option>
+                                                                <option value="textNote">ระบุค่า</option>
+                                                            </select>
+
+                                                            {item.inspectionType === 'textNote' && (
+                                                                <div className="flex gap-2 pt-1 w-full">
+                                                                    <div className="flex flex-col gap-1 flex-1">
+                                                                        <span className="text-[10px] text-gray-500 dark:text-gray-400">
+                                                                            min <span className="text-red-500">*</span>
+                                                                        </span>
+                                                                        <input
+                                                                            type="number"
+                                                                            className="w-full px-2 py-1.5 text-xs border border-gray-300 rounded dark:bg-gray-700 dark:border-gray-600 dark:text-white"
+                                                                            placeholder="0"
+                                                                            value={item.min_value ?? ''}
+                                                                            onChange={(e) => handleMinMaxChange(item.id, 'min_value', e.target.value)}
+                                                                        />
+                                                                    </div>
+                                                                    <div className="flex flex-col gap-1 flex-1">
+                                                                        <span className="text-[10px] text-gray-500 dark:text-gray-400">
+                                                                            max <span className="text-red-500">*</span>
+                                                                        </span>
+                                                                        <input
+                                                                            type="number"
+                                                                            className="w-full px-2 py-1.5 text-xs border border-gray-300 rounded dark:bg-gray-700 dark:border-gray-600 dark:text-white"
+                                                                            placeholder="0"
+                                                                            value={item.max_value ?? ''}
+                                                                            onChange={(e) => handleMinMaxChange(item.id, 'max_value', e.target.value)}
+                                                                        />
+                                                                    </div>
+                                                                </div>
+                                                            )}
+                                                        </div>
                                                     </td>
                                                     <td className="border border-gray-300 dark:border-gray-600 px-3 py-2">
                                                         {item.photo ? (

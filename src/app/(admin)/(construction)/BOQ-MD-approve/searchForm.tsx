@@ -161,7 +161,7 @@ export default function SearchForm({ onSearch }: SearchFormProps) {
 
     if (isoEndDate) {
       searchParams.end_date = isoEndDate;
-    }
+   }
 
     if (onSearch) {
       onSearch(searchParams);

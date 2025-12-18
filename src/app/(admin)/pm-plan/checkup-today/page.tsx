@@ -49,9 +49,18 @@ interface InspectionItem {
   abnormalAction: string;
   imgEquip: string;
   images: string[]; // Array of image URLs
+  comment?: string; // ข้อความ comment ต่อข้อ
 }
 
-export default function PMCheckupToday() {
+export type PMPlanCheckupPageProps = {
+  pageTitle?: string;
+  pageSlug?: string;
+};
+
+export function PMPlanCheckupPage({
+  pageTitle = 'งานตรวจเช็ควันนี้',
+  pageSlug = 'checkup-today',
+}: PMPlanCheckupPageProps) {
   const router = useRouter();
   // View mode state
   const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
@@ -61,6 +70,7 @@ export default function PMCheckupToday() {
   const [selectedTask, setSelectedTask] = useState<CheckupTask | null>(null);
   const [modalStep, setModalStep] = useState<'inspection' | 'summary'>('inspection');
   const [summaryText, setSummaryText] = useState('');
+  const [additionalPdfFile, setAdditionalPdfFile] = useState<File | null>(null);
 
   // Lightbox state
   const [lightboxOpen, setLightboxOpen] = useState(false);
@@ -293,7 +303,7 @@ export default function PMCheckupToday() {
       // Show error message to user
       Swal.fire({
         title: 'เกิดข้อผิดพลาด',
-        text: 'ไม่สามารถโหลดข้อมูลงานตรวจเช็ควันนี้ได้',
+        text: `ไม่สามารถโหลดข้อมูล${pageTitle}ได้`,
         icon: 'error',
         confirmButtonText: 'ตกลง',
       });
@@ -650,6 +660,7 @@ export default function PMCheckupToday() {
     setSelectedTask(null);
     setModalStep('inspection');
     setSummaryText('');
+    setAdditionalPdfFile(null);
 
     // Refresh API เพื่อดึงข้อมูลใหม่หลังจากปิด modal
     fetchTodayTasks();
@@ -709,6 +720,28 @@ export default function PMCheckupToday() {
 
   const handleBackToInspection = () => {
     setModalStep('inspection');
+  };
+
+  const handleAdditionalPdfChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0] || null;
+    if (!file) {
+      setAdditionalPdfFile(null);
+      return;
+    }
+    const isPdf =
+      file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf');
+    if (!isPdf) {
+      setAdditionalPdfFile(null);
+      e.target.value = '';
+      Swal.fire({
+        title: 'ไฟล์ไม่ถูกต้อง',
+        text: 'กรุณาเลือกไฟล์ PDF เท่านั้น',
+        icon: 'warning',
+        confirmButtonText: 'ตกลง',
+      });
+      return;
+    }
+    setAdditionalPdfFile(file);
   };
 
   // Helper function to convert image URL to File
@@ -832,6 +865,9 @@ export default function PMCheckupToday() {
         formData.append('qty_na', summary.na.toString());
         formData.append('qty_all', summary.total.toString());
         formData.append('qty_abnormal', summary.fail.toString());
+        if (additionalPdfFile) {
+          formData.append('additional_pdf', additionalPdfFile);
+        }
 
         console.log('[บันทึก] FormData basic fields:', {
           plan_id: selectedTask.planId,
@@ -1145,6 +1181,7 @@ export default function PMCheckupToday() {
   ]);
 
   const [expandedItems, setExpandedItems] = useState<number[]>([]);
+  const [commentExpandedItems, setCommentExpandedItems] = useState<number[]>([]);
 
   const toggleItemStatus = (itemId: number, newStatus: 'pass' | 'fail') => {
     setInspectionItems((items) =>
@@ -1160,6 +1197,16 @@ export default function PMCheckupToday() {
     setExpandedItems((prev) =>
       prev.includes(itemId) ? prev.filter((id) => id !== itemId) : [...prev, itemId],
     );
+  };
+
+  const toggleItemComment = (itemId: number) => {
+    setCommentExpandedItems((prev) =>
+      prev.includes(itemId) ? prev.filter((id) => id !== itemId) : [...prev, itemId],
+    );
+  };
+
+  const handleItemCommentChange = (itemId: number, comment: string) => {
+    setInspectionItems((items) => items.map((it) => (it.id === itemId ? { ...it, comment } : it)));
   };
 
   const handlePassAll = () => {
@@ -1242,9 +1289,9 @@ export default function PMCheckupToday() {
   return (
     <div>
       <PageBreadCrumb
-        pageTitle="งานตรวจเช็ควันนี้"
-        pageName={['วางแผนการบำรุงรักษา', 'งานตรวจเช็ควันนี้']}
-        paths={['', '/pm-plan', '/pm-plan/checkup-today']}
+        pageTitle={pageTitle}
+        pageName={['วางแผนการบำรุงรักษา', pageTitle]}
+        paths={['', '/pm-plan', `/pm-plan/${pageSlug}`]}
       />
 
       {/* View Toggle Buttons */}
@@ -1936,6 +1983,17 @@ export default function PMCheckupToday() {
                               )}
 
                               <button
+                                onClick={() => toggleItemComment(item.id)}
+                                className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors ${
+                                  commentExpandedItems.includes(item.id)
+                                    ? 'bg-blue-600 text-white'
+                                    : 'bg-gray-200 dark:bg-gray-600 text-gray-700 dark:text-gray-300 hover:bg-gray-300 dark:hover:bg-gray-500'
+                                }`}
+                              >
+                                comment
+                              </button>
+
+                              <button
                                 onClick={() => toggleItemInfo(item.id)}
                                 className="px-4 py-2 border-2 border-blue-500 text-blue-500 rounded-lg text-sm font-medium hover:bg-blue-50 dark:hover:bg-blue-900"
                               >
@@ -2022,6 +2080,24 @@ export default function PMCheckupToday() {
                               </div>
                             </div>
                           )}
+
+                          {/* Expandable Comment Section */}
+                          {commentExpandedItems.includes(item.id) && (
+                            <div className="m-2 p-4 bg-white dark:bg-gray-700 rounded-lg border border-gray-200 dark:border-gray-600">
+                              <div className="flex flex-col gap-2">
+                                <label className="text-sm font-semibold text-gray-700 dark:text-gray-200">
+                                  Comment
+                                </label>
+                                <TextArea
+                                  value={item.comment || ''}
+                                  onChange={(e) => handleItemCommentChange(item.id, e.target.value)}
+                                  rows={2}
+                                  placeholder="กรอกข้อความ..."
+                                  className="w-full"
+                                />
+                              </div>
+                            </div>
+                          )}
                         </div>
                       </div>
                     );
@@ -2039,6 +2115,36 @@ export default function PMCheckupToday() {
                   className="w-full h-40 p-3 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 dark:bg-gray-700 dark:text-gray-200 resize-none"
                   placeholder="กรุณากรอกผลการสรุปงานและข้อเสนอแนะ..."
                 />
+
+                {/* Additional PDF */}
+                <div className="mt-4">
+                  <label className="block text-sm font-medium text-red-600 dark:text-red-400 mb-2">
+                    เอกสารเพิ่มเติม
+                  </label>
+                  <div className="flex items-center gap-3">
+                    <input
+                      type="file"
+                      accept="application/pdf,.pdf"
+                      onChange={handleAdditionalPdfChange}
+                      className="block w-full text-sm text-gray-700 dark:text-gray-200 file:mr-3 file:rounded-md file:border-0 file:bg-gray-100 file:px-4 file:py-2 file:text-sm file:font-medium file:text-gray-700 hover:file:bg-gray-200 dark:file:bg-gray-600 dark:file:text-gray-100 dark:hover:file:bg-gray-500"
+                    />
+                    {additionalPdfFile && (
+                      <button
+                        type="button"
+                        onClick={() => setAdditionalPdfFile(null)}
+                        className="px-3 py-2 rounded-md border border-gray-300 dark:border-gray-600 text-sm text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-600"
+                        title="ลบไฟล์"
+                      >
+                        ลบ
+                      </button>
+                    )}
+                  </div>
+                  {additionalPdfFile && (
+                    <p className="mt-1 text-xs text-gray-500 dark:text-gray-400 truncate">
+                      เลือกไฟล์: {additionalPdfFile.name}
+                    </p>
+                  )}
+                </div>
 
                 {/* Summary Statistics */}
                 <div className="mt-6 bg-gray-50 dark:bg-gray-700 p-4 rounded-lg border border-gray-200 dark:border-gray-600">
@@ -2360,4 +2466,8 @@ export default function PMCheckupToday() {
       )}
     </div>
   );
+}
+
+export default function PMCheckupTodayPage() {
+  return <PMPlanCheckupPage />;
 }

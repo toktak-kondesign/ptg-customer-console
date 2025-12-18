@@ -23,7 +23,7 @@ import 'dayjs/locale/th';
 import { useAuth } from '@/context/auth/AuthContext';
 import Checkbox from '@/components/form/input/Checkbox';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faPlus, faTrash } from '@fortawesome/free-solid-svg-icons';
+import { faPlus, faTrash, faPenToSquare } from '@fortawesome/free-solid-svg-icons';
 import callApi, { API_BASE_URL } from '@/services/api';
 import { formatThaiDateWithAbbreviation, formatThaiDateWithFullMonth } from '@/utils/dateTimeFormatUtils';
 import { getServiceStatusByRunningNo, REPAIR_TYPE_PJ, getRepairTypeById } from '@/components/pj/constant';
@@ -146,16 +146,13 @@ export interface EquipmentOption {
 
 // ข้อมูลอะไหล่จาก ERP สำหรับใช้ใน dropdown รหัสสินค้า
 interface PartItem {
-    partNo?: string;
-    code?: string;
-    itemCode?: string;
-    partName?: string;
-    name?: string;
-    itemName?: string;
-}
-
-// ข้อมูลอะไหล่จาก ERP สำหรับใช้ใน dropdown รหัสสินค้า
-interface PartItem {
+    company?: string;
+    partNum?: string;
+    partDescription?: string;
+    uom?: string;
+    uomDesc?: string;
+    ium?: string;
+    // สำหรับ backward compatibility
     partNo?: string;
     code?: string;
     itemCode?: string;
@@ -667,9 +664,12 @@ export default function BuildingNConstructionFormPage() {
                     throw new Error(`Failed to load parts: ${response.status}`);
                 }
 
-                const parts: PartItem[] = await response.json();
+                const apiResponse = await response.json();
+                
+                // อ่าน results จาก response structure: { status: "200", results: [...] }
+                const parts: PartItem[] = apiResponse?.results || (Array.isArray(apiResponse) ? apiResponse : []);
 
-                if (Array.isArray(parts)) {
+                if (Array.isArray(parts) && parts.length > 0) {
                     setPartItems(parts);
                 } else {
                     setPartItems([]);
@@ -739,6 +739,140 @@ export default function BuildingNConstructionFormPage() {
 
     // ==================== Functions สำหรับจัดการ Parent Items ====================
 
+    // เพิ่มหมวดหลักใหม่ (Level 1)
+    const handleAddNewParentItem = async () => {
+        const { value: formValues } = await Swal.fire({
+            title: 'เพิ่มหมวดหลักใหม่',
+            html: `
+                <div style="text-align: left; padding: 0 10px;">
+                    <div class="form-group flex grid-cols-2 gap-4 mt-4">
+                        <div class="flex flex-col gap-1" style="width: 30%;">
+                            <label class="form-label">หมวดเลข <span style="color: #ef4444;">*</span></label>
+                            <input id="parent-no" type="number" min="1" class="compact-input" placeholder="เช่น 01" />
+                        </div>
+                        <div class="flex flex-col gap-1" style="width: 70%;">
+                            <label class="form-label">ชื่อหมวดหลัก <span style="color: #ef4444;">*</span></label>
+                            <input id="parent-item-name" class="compact-input" placeholder="ระบุชื่อหมวดหลัก" />
+                        </div>
+                    </div>
+                </div>
+            `,
+            width: '500px',
+            focusConfirm: false,
+            showCancelButton: true,
+            confirmButtonText: 'เพิ่มหมวด',
+            cancelButtonText: 'ยกเลิก',
+            confirmButtonColor: '#3085d6',
+            allowOutsideClick: false,
+            allowEscapeKey: false,
+            customClass: {
+                popup: 'compact-modal',
+                title: 'compact-title'
+            },
+            preConfirm: () => {
+                const no = (document.getElementById('parent-no') as HTMLInputElement)?.value;
+                const itemName = (document.getElementById('parent-item-name') as HTMLInputElement)?.value;
+
+                if (!no || !itemName) {
+                    Swal.showValidationMessage('กรุณาระบุหมวดเลขและชื่อหมวดหลัก');
+                    return false;
+                }
+
+                // ตรวจสอบว่าเป็นตัวเลขบวกเท่านั้น
+                const numNo = Number(no);
+                if (isNaN(numNo) || numNo <= 0 || !Number.isInteger(numNo)) {
+                    Swal.showValidationMessage('หมวดเลขต้องเป็นตัวเลขจำนวนเต็มบวกเท่านั้น');
+                    return false;
+                }
+
+                // ตรวจสอบว่าซ้ำกับที่มีอยู่หรือไม่
+                const existingNos = projectItems.map(item => String(item.itemNo));
+                if (existingNos.includes(no) || existingNos.includes(String(numNo))) {
+                    Swal.showValidationMessage(`หมวดเลข ${no} มีอยู่แล้ว กรุณาใช้หมายเลขอื่น`);
+                    return false;
+                }
+
+                return { no, itemName };
+            },
+        });
+
+        if (formValues) {
+            const serviceReqId = repairRequestData?.serviceReq_id || id;
+
+            if (!serviceReqId) {
+                // Fallback: เพิ่มเฉพาะใน UI
+                const newParentItem: ParentItem = {
+                    id: `parent-${Date.now()}`,
+                    itemNo: formValues.no,
+                    name: formValues.itemName,
+                    quantity: 0,
+                    unit: '',
+                    pricePerUnit: 0,
+                    total: 0,
+                    laborPricePerUnit: 0,
+                    laborTotal: 0,
+                    sumAllTotal: 0,
+                    description: '',
+                    children: [],
+                };
+
+                setProjectItems(prevItems => [...prevItems, newParentItem]);
+
+                Swal.fire({
+                    title: 'เพิ่มหมวดหลักสำเร็จ (เฉพาะในหน้าเว็บ)',
+                    text: 'ไม่พบข้อมูลอ้างอิง serviceReq_id',
+                    icon: 'warning',
+                    timer: 2500,
+                    showConfirmButton: false,
+                });
+                return;
+            }
+
+            try {
+                // ยิง API เพิ่มหมวดหลัก (Level 1)
+                await callApi<any>(
+                    '/v1/read-excel/add-boq-l1',
+                    'POST',
+                    {
+                        serviceReq_id: serviceReqId,
+                        mainCate_no: formValues.no,
+                        mainCate_name: formValues.itemName,
+                    },
+                );
+
+                // ดึงข้อมูล BOQ ทั้งชุดใหม่จาก API เพื่ออัปเดตตาราง
+                try {
+                    const res = await callApi<any>(
+                        `/v1/read-excel/sum-all?serviceReq_id=${encodeURIComponent(serviceReqId)}`,
+                        'GET',
+                    );
+                    if (res?.data) {
+                        const mappedItems = mapBoqApiToProjectItems(res.data);
+                        if (mappedItems.length > 0) {
+                            setProjectItems(mappedItems);
+                        }
+                    }
+                } catch (refreshErr) {
+                    console.error('Error refreshing BOQ after add-boq-l1:', refreshErr);
+                }
+
+                Swal.fire({
+                    title: 'เพิ่มหมวดหลักสำเร็จ!',
+                    icon: 'success',
+                    timer: 1500,
+                    showConfirmButton: false,
+                });
+            } catch (err: any) {
+                console.error('Error calling add-boq-l1:', err);
+                Swal.fire({
+                    title: 'เพิ่มหมวดหลักไม่สำเร็จ',
+                    text: err?.message || 'ไม่สามารถบันทึกหมวดหลักใหม่ได้',
+                    icon: 'error',
+                });
+            }
+        }
+    };
+
     // เพิ่ม Parent Item ใหม่ (Level 2 - หมวดงานภายใต้หมวดหลัก) และยิง API บันทึกลงฐานข้อมูล
     const handleAddParentItem = async (parent: ParentItem) => {
         const { value: formValues } = await Swal.fire({
@@ -749,7 +883,7 @@ export default function BuildingNConstructionFormPage() {
                     <div class="form-group flex grid-cols-2 gap-4 mt-4">
                         <div class="flex flex-col gap-1" style="width: 30%;">
                             <label class="form-label">หมวดเลขย่อย <span style="color: #ef4444;">*</span></label>
-                            <input id="parent-no" class="compact-input" placeholder="No." />
+                            <input id="parent-no" type="number" min="1" class="compact-input" placeholder="No." />
                         </div>
                         <div class="flex flex-col gap-1" style="width: 70%;">
                             <label class="form-label">ชื่อรายการ <span style="color: #ef4444;">*</span></label>
@@ -792,6 +926,21 @@ export default function BuildingNConstructionFormPage() {
 
                 if (!no || !itemName) {
                     Swal.showValidationMessage('กรุณาระบุหมวดเลขย่อยและชื่อรายการ');
+                    return false;
+                }
+
+                // ตรวจสอบว่าเป็นตัวเลขบวกเท่านั้น
+                const numNo = Number(no);
+                if (isNaN(numNo) || numNo <= 0 || !Number.isInteger(numNo)) {
+                    Swal.showValidationMessage('หมวดเลขย่อยต้องเป็นตัวเลขจำนวนเต็มบวกเท่านั้น');
+                    return false;
+                }
+
+                // ตรวจสอบว่าซ้ำกับ children ที่มีอยู่หรือไม่
+                const expectedItemNo = `${parent.itemNo}.${no}`;
+                const existingChildNos = parent.children.map(child => String(child.itemNo));
+                if (existingChildNos.includes(expectedItemNo)) {
+                    Swal.showValidationMessage(`หมวดเลขย่อย ${expectedItemNo} มีอยู่แล้ว กรุณาใช้หมายเลขอื่น`);
                     return false;
                 }
 
@@ -958,12 +1107,12 @@ export default function BuildingNConstructionFormPage() {
     // };
 
 
-    // ลบ Parent Item (พร้อม Children)
-    const handleDeleteParentItem = (itemId: string) => {
-        const item = projectItems.find(p => p.id === itemId);
+    // ลบ Parent Item (Level 1) (พร้อม Children) + ยิง API delete-boq-l1
+    const handleDeleteParentItem = async (itemId: string) => {
+        const item = projectItems.find((p) => p.id === itemId);
         if (!item) return;
 
-        Swal.fire({
+        const result = await Swal.fire({
             title: 'ยืนยันการลบ',
             html: `
                 <p>คุณต้องการลบรายการ "<strong>${item.name}</strong>" หรือไม่?</p>
@@ -975,16 +1124,30 @@ export default function BuildingNConstructionFormPage() {
             cancelButtonColor: '#3085d6',
             confirmButtonText: 'ใช่, ลบเลย',
             cancelButtonText: 'ยกเลิก',
-        }).then((result) => {
-            if (result.isConfirmed) {
-                setProjectItems(prevItems => prevItems.filter(p => p.id !== itemId));
-                Swal.fire(
-                    'ลบสำเร็จ!',
-                    'รายการถูกลบเรียบร้อยแล้ว',
-                    'success'
-                );
-            }
         });
+        if (!result.isConfirmed) return;
+
+        const serviceReqId = repairRequestData?.serviceReq_id || id;
+        const mainCateId = extractNumericIdFromPrefixedId(itemId, 'parent-');
+
+        if (!serviceReqId || !mainCateId) {
+            setProjectItems((prev) => prev.filter((p) => p.id !== itemId));
+            await Swal.fire('ลบสำเร็จ!', 'ลบเฉพาะในหน้าเว็บ (ไม่พบ id สำหรับยิง API)', 'warning');
+            return;
+        }
+
+        try {
+            await callApi<any>(
+                `/v1/read-excel/delete-boq-l1/${mainCateId}`,
+                'DELETE',
+                { id: mainCateId },
+            );
+            await refreshBoqByServiceReqId(serviceReqId);
+            Swal.fire('ลบสำเร็จ!', 'รายการถูกลบเรียบร้อยแล้ว', 'success');
+        } catch (err: any) {
+            console.error('Error calling delete-boq-l1:', err);
+            Swal.fire('ลบไม่สำเร็จ', err?.message || 'ไม่สามารถลบรายการได้', 'error');
+        }
     };
 
     // คำนวณยอดรวมของ Parent Item จาก Children
@@ -992,21 +1155,52 @@ export default function BuildingNConstructionFormPage() {
         return parentItem.children.reduce((sum, child) => sum + child.total, 0);
     };
 
+    const extractNumericIdFromPrefixedId = (value: string, prefix: string): number | null => {
+        if (!value?.startsWith(prefix)) return null;
+        const raw = value.slice(prefix.length);
+        const n = Number.parseInt(raw, 10);
+        return Number.isFinite(n) ? n : null;
+    };
+
+    const refreshBoqByServiceReqId = async (serviceReqId: string) => {
+        try {
+            const res = await callApi<any>(
+                `/v1/read-excel/sum-all?serviceReq_id=${encodeURIComponent(serviceReqId)}`,
+                'GET',
+            );
+            if (Array.isArray(res?.data) && res.data.length > 0) {
+                const mappedItems = mapBoqApiToProjectItems(res.data);
+                setProjectItems(mappedItems);
+            } else {
+                setProjectItems([]);
+            }
+        } catch (err) {
+            console.error('Error refreshing BOQ sum-all:', err);
+        }
+    };
+
+    const normalizeNoWithTrailingDot = (no: string): string => {
+        const trimmed = String(no ?? '').trim();
+        if (!trimmed) return '';
+        const withoutTrailingDots = trimmed.replace(/\.+$/, '');
+        return `${withoutTrailingDots}.`;
+    };
+
     // ==================== Functions สำหรับจัดการ Child Items ====================
 
     // เพิ่ม Grandchild Item ใหม่ (Level 3)
     const handleAddChildItem = async (parent: ParentItem, child: ChildItem) => {
-        // แปลง partItems ใน state ให้เป็น HTML options สำหรับ dropdown
-        const partOptionsHtml = partItems
+        // เตรียมข้อมูล options สำหรับ dropdown
+        const partOptions = partItems
             .map((p: PartItem) => {
-                const code = p.partNo ?? p.code ?? p.itemCode ?? '';
-                const name = p.partName ?? p.name ?? p.itemName ?? '';
-                if (!code) return '';
+                const code = p.partNum?.trim() ?? p.partNo ?? p.code ?? p.itemCode ?? '';
+                const name = p.partDescription?.trim() ?? p.partName ?? p.name ?? p.itemName ?? '';
+                if (!code) return null;
                 const label = name ? `${code} - ${name}` : code;
-                return `<option value="${code}">${label}</option>`;
+                const unitText = (p.uomDesc ?? p.ium ?? p.uom ?? '').trim();
+                return { value: code, label, unitText };
             })
-            .filter(Boolean)
-            .join('');
+            .filter((item): item is { value: string; label: string; unitText: string } => item !== null);
 
         const { value: formValues } = await Swal.fire({
             title: `เพิ่มรายการ - ${child.name}`,
@@ -1020,10 +1214,88 @@ export default function BuildingNConstructionFormPage() {
                     <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px;">
                        <div class="form-group">
                             <label class="form-label">รหัสสินค้า <span style="color: #ef4444;">*</span></label>
-                            <select id="child-code" class="compact-input">
-                                <option value="">เลือก รหัสสินค้า</option>
-                                ${partOptionsHtml}
-                            </select>
+                            <div id="child-part-select" style="position: relative; min-width: 0; max-width: 100%;">
+                                <input type="hidden" id="child-code" value="" />
+                                <div
+                                    id="child-code-selected"
+                                    style="
+                                        width: 100%;
+                                        max-width: 100%;
+                                        padding: 3px 12px;
+                                        border: 2px solid #d1d5db;
+                                        border-radius: 0.75rem;
+                                        background: #ffffff;
+                                        min-height: 44px;
+                                        display: flex;
+                                        align-items: center;
+                                        justify-content: space-between;
+                                        color: #6b7280;
+                                        cursor: pointer;
+                                        box-sizing: border-box;
+                                        font-size: 14px;
+                                        line-height: 1.25;
+                                        overflow: hidden;
+                                        white-space: nowrap;
+                                        flex-wrap: nowrap;
+                                    "
+                                >
+                                    <span id="child-code-selected-label" style="flex: 1; min-width: 0; display: inline-block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding-right: 10px;">เลือก รหัสสินค้า</span>
+                                    <span style="display:flex; align-items:center; gap:12px; flex-shrink: 0;">
+                                        <button
+                                            type="button"
+                                            id="child-code-clear"
+                                            aria-label="clear"
+                                            style="
+                                                width: 28px;
+                                                height: 28px;
+                                                border-radius: 9999px;
+                                                border: none;
+                                                background: transparent;
+                                                color: #9ca3af;
+                                                cursor: pointer;
+                                                display: none;
+                                                font-size: 16px;
+                                                line-height: 28px;
+                                            "
+                                        >×</button>
+                                        <span id="child-code-arrow" style="color:#111827; font-size:16px; line-height: 1;">▾</span>
+                                    </span>
+                                </div>
+                                <div
+                                    id="child-code-dropdown"
+                                    style="
+                                        position: absolute;
+                                        top: calc(100% + 6px);
+                                        left: 0;
+                                        right: 0;
+                                        background: #ffffff;
+                                        border: 1px solid #e5e7eb;
+                                        border-radius: 0.75rem;
+                                        box-shadow: 0 12px 28px rgba(0,0,0,0.12);
+                                        z-index: 1000;
+                                        display: none;
+                                        overflow: hidden;
+                                    "
+                                >
+                                    <div style="padding: 10px;">
+                                        <input
+                                            id="child-code-search"
+                                            placeholder="ค้นหา..."
+                                            style="
+                                                width: 100%;
+                                                padding: 10px 12px;
+                                                border: 2px solid #3b82f6;
+                                                border-radius: 0.75rem;
+                                                outline: none;
+                                                box-sizing: border-box;
+                                                font-size: 14px;
+                                                line-height: 1.25;
+                                            "
+                                        />
+                                    </div>
+                                    <div id="child-code-list" style="max-height: 260px; overflow-y: auto; padding: 6px 0;"></div>
+                                </div>
+                            </div>
                        </div>
                         <div class="form-group">
                             <label class="form-label">ปริมาณ</label>
@@ -1062,6 +1334,257 @@ export default function BuildingNConstructionFormPage() {
             allowEscapeKey: false,
             customClass: {
                 popup: 'compact-modal'
+            },
+            willClose: (popupEl) => {
+                // cleanup event listeners ที่ผูกกับ document ตอนเปิด modal
+                const p = popupEl as any;
+                if (p?._onOutsidePointerDown) {
+                    document.removeEventListener('pointerdown', p._onOutsidePointerDown, true);
+                }
+                if (p?._onResize) {
+                    window.removeEventListener('resize', p._onResize);
+                }
+                if (p?._onScroll) {
+                    window.removeEventListener('scroll', p._onScroll, true);
+                }
+                if (p?._detachDropdown) {
+                    p._detachDropdown();
+                }
+            },
+            didOpen: (popup) => {
+                const searchInput = popup.querySelector('#child-code-search') as HTMLInputElement | null;
+                const listContainer = popup.querySelector('#child-code-list') as HTMLDivElement | null;
+                const dropdown = popup.querySelector('#child-code-dropdown') as HTMLDivElement | null;
+                const hiddenInput = popup.querySelector('#child-code') as HTMLInputElement | null;
+                const selectedDisplay = popup.querySelector('#child-code-selected') as HTMLDivElement | null;
+                const selectedLabelEl = popup.querySelector('#child-code-selected-label') as HTMLSpanElement | null;
+                const clearBtn = popup.querySelector('#child-code-clear') as HTMLButtonElement | null;
+                const arrowEl = popup.querySelector('#child-code-arrow') as HTMLSpanElement | null;
+                const unitInput = popup.querySelector('#child-unit') as HTMLInputElement | null;
+                const qtyInput = popup.querySelector('#child-quantity') as HTMLInputElement | null;
+                const priceInput = popup.querySelector('#child-price') as HTMLInputElement | null;
+                const laborInput = popup.querySelector('#child-labor') as HTMLInputElement | null;
+                
+                if (!searchInput || !listContainer || !dropdown || !hiddenInput || !selectedDisplay || !selectedLabelEl || !clearBtn || !arrowEl) return;
+
+                // กันกรอกค่าติดลบในช่องตัวเลข
+                const preventNegative = (el: HTMLInputElement | null) => {
+                    if (!el) return;
+                    el.setAttribute('min', '0');
+                    el.addEventListener('keydown', (ev: KeyboardEvent) => {
+                        if (ev.key === '-' || ev.key === 'Minus') {
+                            ev.preventDefault();
+                        }
+                    });
+                    el.addEventListener('input', () => {
+                        // ลบเครื่องหมายลบออก และ clamp ค่า < 0 เป็น 0
+                        if (el.value.includes('-')) {
+                            el.value = el.value.replace(/-/g, '');
+                        }
+                        const n = parseFloat(el.value);
+                        if (!Number.isNaN(n) && n < 0) {
+                            el.value = '0';
+                        }
+                    });
+                };
+                preventNegative(qtyInput);
+                preventNegative(priceInput);
+                preventNegative(laborInput);
+
+                let selectedValue = '';
+                let selectedLabel = 'เลือก รหัสสินค้า';
+                let filteredOptions = [...partOptions];
+                let isOpen = false;
+
+                const shortenSelectedLabel = (fullLabel: string): string => {
+                    const full = (fullLabel ?? '').trim();
+                    if (!full) return 'เลือก รหัสสินค้า';
+
+                    // ต้องการให้สั้นมาก เช่น "4370(E307..."
+                    // เลือกใช้ partNum (ก่อน " - ") ถ้ามี ไม่งั้นใช้ทั้ง string
+                    const firstPart = full.split(' - ')[0]?.trim() || full;
+                    const maxChars = 10;
+                    if (firstPart.length <= maxChars) return firstPart;
+                    return `${firstPart.slice(0, maxChars).trim()}...`;
+                };
+
+                const setSelected = (value: string, label: string, unitText?: string) => {
+                    selectedValue = value;
+                    selectedLabel = label || 'เลือก รหัสสินค้า';
+                    hiddenInput.value = selectedValue;
+                    // แสดงแบบย่อ + ... ตามตัวอย่าง แต่ hover ยังเห็นชื่อเต็ม
+                    selectedLabelEl.textContent = selectedValue ? shortenSelectedLabel(selectedLabel) : 'เลือก รหัสสินค้า';
+                    selectedLabelEl.style.color = selectedValue ? '#111827' : '#6b7280';
+                    clearBtn.style.display = selectedValue ? 'inline-block' : 'none';
+                    // tooltip เวลา hover (ให้เห็นชื่อเต็ม)
+                    const titleVal = selectedValue ? selectedLabel : '';
+                    selectedLabelEl.title = titleVal;
+                    selectedDisplay.title = titleVal;
+
+                    // เติมหน่วยให้อัตโนมัติถ้ามี
+                    if (unitInput) {
+                        unitInput.value = selectedValue ? (unitText || '') : '';
+                    }
+                };
+
+                // ทำให้ dropdown ไม่โดนทับ/ไม่ถูก clip: ตอนเปิดย้าย dropdown ไปอยู่ที่ body + position fixed
+                const originalDropdownParent = dropdown.parentElement;
+                const originalDropdownNextSibling = dropdown.nextSibling;
+                const positionDropdown = () => {
+                    const rect = selectedDisplay.getBoundingClientRect();
+                    dropdown.style.position = 'fixed';
+                    dropdown.style.top = `${rect.bottom + 6}px`;
+                    dropdown.style.left = `${rect.left}px`;
+                    dropdown.style.width = `${rect.width}px`;
+                    dropdown.style.zIndex = '20000';
+                };
+                const attachDropdownToBody = () => {
+                    if (dropdown.parentElement !== document.body) {
+                        document.body.appendChild(dropdown);
+                    }
+                    positionDropdown();
+                };
+                const detachDropdown = () => {
+                    // คืน dropdown กลับที่เดิม เพื่อไม่ให้ DOM เพี้ยนเมื่อปิด modal
+                    if (originalDropdownParent && dropdown.parentElement === document.body) {
+                        if (originalDropdownNextSibling && originalDropdownParent.contains(originalDropdownNextSibling)) {
+                            originalDropdownParent.insertBefore(dropdown, originalDropdownNextSibling);
+                        } else {
+                            originalDropdownParent.appendChild(dropdown);
+                        }
+                    }
+                    dropdown.style.position = 'absolute';
+                    dropdown.style.top = 'calc(100% + 6px)';
+                    dropdown.style.left = '0';
+                    dropdown.style.right = '0';
+                    dropdown.style.width = '';
+                    dropdown.style.zIndex = '1000';
+                };
+
+                const handleWindowReposition = () => {
+                    if (isOpen) positionDropdown();
+                };
+                // expose cleanup hooks
+                (popup as any)._detachDropdown = detachDropdown;
+                (popup as any)._onResize = handleWindowReposition;
+                (popup as any)._onScroll = handleWindowReposition;
+
+                const setOpen = (open: boolean) => {
+                    isOpen = open;
+                    dropdown.style.display = open ? 'block' : 'none';
+                    selectedDisplay.style.borderColor = open ? '#3b82f6' : '#d1d5db';
+                    arrowEl.textContent = open ? '▴' : '▾';
+                    if (open) {
+                        attachDropdownToBody();
+                        window.addEventListener('resize', handleWindowReposition);
+                        window.addEventListener('scroll', handleWindowReposition, true);
+                        searchInput.focus();
+                    } else {
+                        window.removeEventListener('resize', handleWindowReposition);
+                        window.removeEventListener('scroll', handleWindowReposition, true);
+                        detachDropdown();
+                    }
+                };
+
+                // ฟังก์ชัน render list
+                const renderList = () => {
+                    listContainer.innerHTML = '';
+                    
+                    if (filteredOptions.length === 0) {
+                        const noResult = document.createElement('div');
+                        noResult.style.padding = '10px 14px';
+                        noResult.style.color = '#6b7280';
+                        noResult.style.fontSize = '14px';
+                        noResult.style.lineHeight = '1.25';
+                        noResult.textContent = 'ไม่พบข้อมูล';
+                        listContainer.appendChild(noResult);
+                        return;
+                    }
+
+                    filteredOptions.forEach((option) => {
+                        const item = document.createElement('div');
+                        item.style.padding = '8px 12px';
+                        item.style.cursor = 'pointer';
+                        item.style.borderRadius = '10px';
+                        item.style.margin = '0 10px';
+                        item.style.fontSize = '14px';
+                        item.style.lineHeight = '1.25';
+                        item.textContent = option.label;
+                        
+                        if (option.value === selectedValue) {
+                            item.style.backgroundColor = '#3b82f6';
+                            item.style.color = 'white';
+                        } else {
+                            item.style.backgroundColor = 'white';
+                            item.style.color = '#111827';
+                        }
+
+                        item.addEventListener('mouseenter', () => {
+                            if (option.value !== selectedValue) {
+                                item.style.backgroundColor = '#eff6ff';
+                            }
+                        });
+
+                        item.addEventListener('mouseleave', () => {
+                            if (option.value !== selectedValue) {
+                                item.style.backgroundColor = 'white';
+                            }
+                        });
+
+                        item.addEventListener('click', () => {
+                            setSelected(option.value, option.label, option.unitText);
+                            setOpen(false);
+                        });
+
+                        listContainer.appendChild(item);
+                    });
+                };
+
+                // เปิด/ปิด dropdown เมื่อคลิกที่ selected display
+                selectedDisplay.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    setOpen(!isOpen);
+                });
+
+                // Search functionality
+                searchInput.addEventListener('input', () => {
+                    const term = searchInput.value.trim().toLowerCase();
+                    filteredOptions = partOptions.filter(opt =>
+                        opt.label.toLowerCase().includes(term) || opt.value.toLowerCase().includes(term)
+                    );
+                    renderList();
+                    setOpen(true);
+                });
+
+                // clear selected
+                clearBtn.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    setSelected('', 'เลือก รหัสสินค้า', '');
+                    searchInput.value = '';
+                    filteredOptions = [...partOptions];
+                    renderList();
+                    setOpen(true);
+                });
+
+                // ปิด dropdown เมื่อคลิก "นอก dropdown" (แม้จะยังอยู่ใน modal)
+                // ใช้ pointerdown + capture เพื่อให้ทำงานแม้ element อื่น stopPropagation
+                const onOutsidePointerDown = (e: Event) => {
+                    if (!isOpen) return;
+                    const target = e.target as Node | null;
+                    if (!target) return;
+                    // ถ้าคลิกบนกล่องเลือก หรือใน dropdown panel ให้ถือว่าไม่ใช่นอก
+                    if (selectedDisplay.contains(target) || dropdown.contains(target)) {
+                        return;
+                    }
+                    setOpen(false);
+                };
+                document.addEventListener('pointerdown', onOutsidePointerDown, true);
+                (popup as any)._onOutsidePointerDown = onOutsidePointerDown;
+
+                // Initial render
+                renderList();
+                setSelected('', 'เลือก รหัสสินค้า', '');
+                setOpen(false);
             },
             preConfirm: () => {
                 const name = (document.getElementById('child-name') as HTMLInputElement)?.value;
@@ -1206,6 +1729,415 @@ export default function BuildingNConstructionFormPage() {
         }
     };
 
+    // แก้ไข Grandchild Item (Level 3) - เปิด modal เหมือนปุ่มเพิ่ม แต่ prefill ข้อมูลเดิม
+    const handleEditGrandchildItem = async (parent: ParentItem, child: ChildItem, grandchild: GrandchildItem) => {
+        // เตรียม options
+        const partOptions = partItems
+            .map((p: PartItem) => {
+                const code = p.partNum?.trim() ?? p.partNo ?? p.code ?? p.itemCode ?? '';
+                const name = p.partDescription?.trim() ?? p.partName ?? p.name ?? p.itemName ?? '';
+                if (!code) return null;
+                const label = name ? `${code} - ${name}` : code;
+                const unitText = (p.uomDesc ?? p.ium ?? p.uom ?? '').trim();
+                return { value: code, label, unitText };
+            })
+            .filter((item): item is { value: string; label: string; unitText: string } => item !== null);
+
+        const initialPart = partOptions.find(o => o.value === grandchild.partNo);
+        const initialUnit = grandchild.unit || initialPart?.unitText || '';
+
+        const { value: formValues } = await Swal.fire({
+            title: `แก้ไขรายการ - ${child.name}`,
+            html: `
+                <div class="scroll-container" style="text-align: left;">
+                    <h2 style="color: #059669; margin-bottom: 16px;">${child.itemNo} ${child.name}</h2>
+                    <div class="form-group">
+                        <label class="form-label">ชื่อรายการย่อย <span style="color: #ef4444;">*</span></label>
+                        <input id="child-name" class="compact-input" placeholder="ระบุชื่อรายการย่อย" value="${String(grandchild.name ?? '').replace(/"/g, '&quot;')}" />
+                    </div>
+                    <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px;">
+                       <div class="form-group">
+                            <label class="form-label">รหัสสินค้า <span style="color: #ef4444;">*</span></label>
+                            <div id="child-part-select" style="position: relative; min-width: 0; max-width: 100%;">
+                                <input type="hidden" id="child-code" value="" />
+                                <div
+                                    id="child-code-selected"
+                                    style="
+                                        width: 100%;
+                                        max-width: 100%;
+                                        padding: 3px 12px;
+                                        border: 2px solid #d1d5db;
+                                        border-radius: 0.75rem;
+                                        background: #ffffff;
+                                        min-height: 44px;
+                                        display: flex;
+                                        align-items: center;
+                                        justify-content: space-between;
+                                        color: #6b7280;
+                                        cursor: pointer;
+                                        box-sizing: border-box;
+                                        font-size: 14px;
+                                        line-height: 1.25;
+                                        overflow: hidden;
+                                        white-space: nowrap;
+                                        flex-wrap: nowrap;
+                                    "
+                                >
+                                    <span id="child-code-selected-label" style="flex: 1; min-width: 0; display: inline-block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding-right: 10px;">เลือก รหัสสินค้า</span>
+                                    <span style="display:flex; align-items:center; gap:12px; flex-shrink: 0;">
+                                        <button
+                                            type="button"
+                                            id="child-code-clear"
+                                            aria-label="clear"
+                                            style="
+                                                width: 28px;
+                                                height: 28px;
+                                                border-radius: 9999px;
+                                                border: none;
+                                                background: transparent;
+                                                color: #9ca3af;
+                                                cursor: pointer;
+                                                display: none;
+                                                font-size: 16px;
+                                                line-height: 28px;
+                                            "
+                                        >×</button>
+                                        <span id="child-code-arrow" style="color:#111827; font-size:16px; line-height: 1;">▾</span>
+                                    </span>
+                                </div>
+                                <div
+                                    id="child-code-dropdown"
+                                    style="
+                                        position: absolute;
+                                        top: calc(100% + 6px);
+                                        left: 0;
+                                        right: 0;
+                                        background: #ffffff;
+                                        border: 1px solid #e5e7eb;
+                                        border-radius: 0.75rem;
+                                        box-shadow: 0 12px 28px rgba(0,0,0,0.12);
+                                        z-index: 1000;
+                                        display: none;
+                                        overflow: hidden;
+                                    "
+                                >
+                                    <div style="padding: 10px;">
+                                        <input
+                                            id="child-code-search"
+                                            placeholder="ค้นหา..."
+                                            style="
+                                                width: 100%;
+                                                padding: 10px 12px;
+                                                border: 2px solid #3b82f6;
+                                                border-radius: 0.75rem;
+                                                outline: none;
+                                                box-sizing: border-box;
+                                                font-size: 14px;
+                                                line-height: 1.25;
+                                            "
+                                        />
+                                    </div>
+                                    <div id="child-code-list" style="max-height: 260px; overflow-y: auto; padding: 6px 0;"></div>
+                                </div>
+                            </div>
+                       </div>
+                        <div class="form-group">
+                            <label class="form-label">ปริมาณ</label>
+                            <input id="child-quantity" type="number" class="compact-input" placeholder="0" step="0.01" value="${Number(grandchild.quantity ?? 0) || 0}" />
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">หน่วย</label>
+                            <input id="child-unit" class="compact-input" placeholder="เช่น ตร.ว, ตร.ม" value="${String(initialUnit ?? '').replace(/"/g, '&quot;')}" />
+                        </div>
+                    </div>
+
+                    <div class="section-divider">
+                        <div class="section-title text-base">ค่าวัสดุ</div>
+                        <div class="form-group">
+                            <label class="form-label">ราคาต่อหน่วย (บาท)</label>
+                            <input id="child-price" type="number" class="compact-input" placeholder="0.00" step="0.01" value="${Number(grandchild.pricePerUnit ?? 0) || 0}" />
+                        </div>
+                    </div>
+
+                    <div class="section-divider">
+                        <div class="section-title text-base">ราคาค่าแรง</div>
+                        <div class="form-group">
+                            <label class="form-label">ราคาต่อหน่วย (บาท)</label>
+                            <input id="child-labor" type="number" class="compact-input" placeholder="0.00" step="0.01" value="${Number(grandchild.laborPricePerUnit ?? 0) || 0}" />
+                        </div>
+                    </div>
+                </div>
+            `,
+            width: '550px',
+            focusConfirm: false,
+            showCancelButton: true,
+            confirmButtonText: 'บันทึกการแก้ไข',
+            cancelButtonText: 'ยกเลิก',
+            confirmButtonColor: '#3085d6',
+            allowOutsideClick: false,
+            allowEscapeKey: false,
+            customClass: { popup: 'compact-modal' },
+            willClose: (popupEl) => {
+                const p = popupEl as any;
+                if (p?._onOutsidePointerDown) document.removeEventListener('pointerdown', p._onOutsidePointerDown, true);
+                if (p?._onResize) window.removeEventListener('resize', p._onResize);
+                if (p?._onScroll) window.removeEventListener('scroll', p._onScroll, true);
+                if (p?._detachDropdown) p._detachDropdown();
+            },
+            didOpen: (popup) => {
+                // reuse logic โดยการ copy ส่วนสำคัญจาก add (dropdown + validations)
+                const searchInput = popup.querySelector('#child-code-search') as HTMLInputElement | null;
+                const listContainer = popup.querySelector('#child-code-list') as HTMLDivElement | null;
+                const dropdown = popup.querySelector('#child-code-dropdown') as HTMLDivElement | null;
+                const hiddenInput = popup.querySelector('#child-code') as HTMLInputElement | null;
+                const selectedDisplay = popup.querySelector('#child-code-selected') as HTMLDivElement | null;
+                const selectedLabelEl = popup.querySelector('#child-code-selected-label') as HTMLSpanElement | null;
+                const clearBtn = popup.querySelector('#child-code-clear') as HTMLButtonElement | null;
+                const arrowEl = popup.querySelector('#child-code-arrow') as HTMLSpanElement | null;
+                const unitInput = popup.querySelector('#child-unit') as HTMLInputElement | null;
+                const qtyInput = popup.querySelector('#child-quantity') as HTMLInputElement | null;
+                const priceInput = popup.querySelector('#child-price') as HTMLInputElement | null;
+                const laborInput = popup.querySelector('#child-labor') as HTMLInputElement | null;
+                if (!searchInput || !listContainer || !dropdown || !hiddenInput || !selectedDisplay || !selectedLabelEl || !clearBtn || !arrowEl) return;
+
+                const preventNegative = (el: HTMLInputElement | null) => {
+                    if (!el) return;
+                    el.setAttribute('min', '0');
+                    el.addEventListener('keydown', (ev: KeyboardEvent) => {
+                        if (ev.key === '-' || ev.key === 'Minus') ev.preventDefault();
+                    });
+                    el.addEventListener('input', () => {
+                        if (el.value.includes('-')) el.value = el.value.replace(/-/g, '');
+                        const n = parseFloat(el.value);
+                        if (!Number.isNaN(n) && n < 0) el.value = '0';
+                    });
+                };
+                preventNegative(qtyInput);
+                preventNegative(priceInput);
+                preventNegative(laborInput);
+
+                let selectedValue = '';
+                let selectedLabel = 'เลือก รหัสสินค้า';
+                let filteredOptions = [...partOptions];
+                let isOpen = false;
+
+                const shortenSelectedLabel = (fullLabel: string): string => {
+                    const full = (fullLabel ?? '').trim();
+                    if (!full) return 'เลือก รหัสสินค้า';
+                    const firstPart = full.split(' - ')[0]?.trim() || full;
+                    const maxChars = 10;
+                    if (firstPart.length <= maxChars) return firstPart;
+                    return `${firstPart.slice(0, maxChars).trim()}...`;
+                };
+
+                const setSelected = (value: string, label: string, unitText?: string) => {
+                    selectedValue = value;
+                    selectedLabel = label || 'เลือก รหัสสินค้า';
+                    hiddenInput.value = selectedValue;
+                    selectedLabelEl.textContent = selectedValue ? shortenSelectedLabel(selectedLabel) : 'เลือก รหัสสินค้า';
+                    selectedLabelEl.style.color = selectedValue ? '#111827' : '#6b7280';
+                    clearBtn.style.display = selectedValue ? 'inline-block' : 'none';
+                    const titleVal = selectedValue ? selectedLabel : '';
+                    selectedLabelEl.title = titleVal;
+                    selectedDisplay.title = titleVal;
+                    if (unitInput) {
+                        // ถ้ามี unit เดิมอยู่ ให้คงไว้ก่อน (แต่ถ้าไม่มีค่อยเติมจาก ERP)
+                        if (!unitInput.value) unitInput.value = unitText || '';
+                    }
+                };
+
+                // positioning + body portal
+                const originalDropdownParent = dropdown.parentElement;
+                const originalDropdownNextSibling = dropdown.nextSibling;
+                const positionDropdown = () => {
+                    const rect = selectedDisplay.getBoundingClientRect();
+                    dropdown.style.position = 'fixed';
+                    dropdown.style.top = `${rect.bottom + 6}px`;
+                    dropdown.style.left = `${rect.left}px`;
+                    dropdown.style.width = `${rect.width}px`;
+                    dropdown.style.zIndex = '20000';
+                };
+                const attachDropdownToBody = () => {
+                    if (dropdown.parentElement !== document.body) document.body.appendChild(dropdown);
+                    positionDropdown();
+                };
+                const detachDropdown = () => {
+                    if (originalDropdownParent && dropdown.parentElement === document.body) {
+                        if (originalDropdownNextSibling && originalDropdownParent.contains(originalDropdownNextSibling)) {
+                            originalDropdownParent.insertBefore(dropdown, originalDropdownNextSibling);
+                        } else {
+                            originalDropdownParent.appendChild(dropdown);
+                        }
+                    }
+                    dropdown.style.position = 'absolute';
+                    dropdown.style.top = 'calc(100% + 6px)';
+                    dropdown.style.left = '0';
+                    dropdown.style.right = '0';
+                    dropdown.style.width = '';
+                    dropdown.style.zIndex = '1000';
+                };
+                const handleWindowReposition = () => {
+                    if (isOpen) positionDropdown();
+                };
+                (popup as any)._detachDropdown = detachDropdown;
+                (popup as any)._onResize = handleWindowReposition;
+                (popup as any)._onScroll = handleWindowReposition;
+
+                const setOpen = (open: boolean) => {
+                    isOpen = open;
+                    dropdown.style.display = open ? 'block' : 'none';
+                    selectedDisplay.style.borderColor = open ? '#3b82f6' : '#d1d5db';
+                    arrowEl.textContent = open ? '▴' : '▾';
+                    if (open) {
+                        attachDropdownToBody();
+                        window.addEventListener('resize', handleWindowReposition);
+                        window.addEventListener('scroll', handleWindowReposition, true);
+                        searchInput.focus();
+                    } else {
+                        window.removeEventListener('resize', handleWindowReposition);
+                        window.removeEventListener('scroll', handleWindowReposition, true);
+                        detachDropdown();
+                    }
+                };
+
+                const renderList = () => {
+                    listContainer.innerHTML = '';
+                    if (filteredOptions.length === 0) {
+                        const noResult = document.createElement('div');
+                        noResult.style.padding = '10px 14px';
+                        noResult.style.color = '#6b7280';
+                        noResult.style.fontSize = '14px';
+                        noResult.style.lineHeight = '1.25';
+                        noResult.textContent = 'ไม่พบข้อมูล';
+                        listContainer.appendChild(noResult);
+                        return;
+                    }
+                    filteredOptions.forEach((option) => {
+                        const item = document.createElement('div');
+                        item.style.padding = '8px 12px';
+                        item.style.cursor = 'pointer';
+                        item.style.borderRadius = '10px';
+                        item.style.margin = '0 10px';
+                        item.style.fontSize = '14px';
+                        item.style.lineHeight = '1.25';
+                        item.textContent = option.label;
+                        if (option.value === selectedValue) {
+                            item.style.backgroundColor = '#3b82f6';
+                            item.style.color = 'white';
+                        } else {
+                            item.style.backgroundColor = 'white';
+                            item.style.color = '#111827';
+                        }
+                        item.addEventListener('mouseenter', () => {
+                            if (option.value !== selectedValue) item.style.backgroundColor = '#eff6ff';
+                        });
+                        item.addEventListener('mouseleave', () => {
+                            if (option.value !== selectedValue) item.style.backgroundColor = 'white';
+                        });
+                        item.addEventListener('click', () => {
+                            setSelected(option.value, option.label, option.unitText);
+                            // ถ้ามี unit เดิมจากข้อมูล ให้คงไว้ (แต่ถ้า unit เดิมว่างให้เติมจาก ERP)
+                            if (unitInput) unitInput.value = initialUnit || unitInput.value;
+                            setOpen(false);
+                        });
+                        listContainer.appendChild(item);
+                    });
+                };
+
+                selectedDisplay.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    setOpen(!isOpen);
+                });
+                searchInput.addEventListener('input', () => {
+                    const term = searchInput.value.trim().toLowerCase();
+                    filteredOptions = partOptions.filter(opt => opt.label.toLowerCase().includes(term) || opt.value.toLowerCase().includes(term));
+                    renderList();
+                    setOpen(true);
+                });
+                clearBtn.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    setSelected('', 'เลือก รหัสสินค้า', '');
+                    if (unitInput) unitInput.value = '';
+                    searchInput.value = '';
+                    filteredOptions = [...partOptions];
+                    renderList();
+                    setOpen(true);
+                });
+                const onOutsidePointerDown = (e: Event) => {
+                    if (!isOpen) return;
+                    const target = e.target as Node | null;
+                    if (!target) return;
+                    if (selectedDisplay.contains(target) || dropdown.contains(target)) return;
+                    setOpen(false);
+                };
+                document.addEventListener('pointerdown', onOutsidePointerDown, true);
+                (popup as any)._onOutsidePointerDown = onOutsidePointerDown;
+
+                renderList();
+                // preselect ค่าเดิม
+                if (initialPart) {
+                    setSelected(initialPart.value, initialPart.label, initialPart.unitText);
+                    if (unitInput) unitInput.value = initialUnit;
+                } else if (grandchild.partNo) {
+                    setSelected(grandchild.partNo, grandchild.partNo, initialUnit);
+                    if (unitInput) unitInput.value = initialUnit;
+                } else {
+                    setSelected('', 'เลือก รหัสสินค้า', '');
+                }
+                setOpen(false);
+            },
+            preConfirm: () => {
+                const name = (document.getElementById('child-name') as HTMLInputElement)?.value;
+                const partNo = (document.getElementById('child-code') as HTMLInputElement)?.value;
+                const quantity = parseFloat((document.getElementById('child-quantity') as HTMLInputElement)?.value || '0');
+                const unit = (document.getElementById('child-unit') as HTMLInputElement)?.value;
+                const pricePerUnit = parseFloat((document.getElementById('child-price') as HTMLInputElement)?.value || '0');
+                const laborPricePerUnit = parseFloat((document.getElementById('child-labor') as HTMLInputElement)?.value || '0');
+
+                if (!name || !partNo) {
+                    Swal.showValidationMessage('กรุณาระบุชื่อรายการและรหัสสินค้า');
+                    return false;
+                }
+                return { name, partNo, quantity, unit, pricePerUnit, laborPricePerUnit };
+            },
+        });
+
+        if (!formValues) return;
+        const serviceReqId = repairRequestData?.serviceReq_id || id;
+        const listId = extractNumericIdFromPrefixedId(grandchild.id, 'grandchild-');
+        const mainCateId = parent.mainCateId;
+
+        if (!serviceReqId || !listId || !mainCateId) {
+            Swal.fire('บันทึกไม่สำเร็จ', 'ไม่พบ id สำหรับแก้ไข (listId/mainCateId)', 'error');
+            return;
+        }
+
+        Swal.fire({
+            title: 'กำลังบันทึก...',
+            allowOutsideClick: false,
+            didOpen: () => Swal.showLoading(),
+        });
+
+        try {
+            await callApi<any>('/v1/read-excel/edit-boq-l3', 'POST', {
+                id: listId,
+                mainCate_id: mainCateId,
+                list_name: formValues.name,
+                ref_productCode: formValues.partNo,
+                quantity: formValues.quantity,
+                units: formValues.unit || '',
+                material_price_per_unit: formValues.pricePerUnit,
+                labor_price_per_unit: formValues.laborPricePerUnit,
+            });
+
+            await refreshBoqByServiceReqId(serviceReqId);
+            Swal.fire({ title: 'บันทึกสำเร็จ!', icon: 'success', timer: 1200, showConfirmButton: false });
+        } catch (err: any) {
+            console.error('Error calling edit-boq-l3:', err);
+            Swal.fire('บันทึกไม่สำเร็จ', err?.message || 'ไม่สามารถแก้ไขรายการได้', 'error');
+        }
+    };
+
     // แก้ไข Child Item
     // const handleUpdateChildItem = (parentId: string, childId: string, field: keyof ChildItem, value: any) => {
     //     setProjectItems(prevItems =>
@@ -1249,55 +2181,53 @@ export default function BuildingNConstructionFormPage() {
     //     );
     // };
 
-    // ลบ Child Item
-    const handleDeleteChildItem = (parentId: string, childId: string) => {
-        const parent = projectItems.find(p => p.id === parentId);
-        const child = parent?.children.find(c => c.id === childId);
-
+    // ลบ Child Item (Level 2) + ยิง API delete-boq-l2
+    const handleDeleteChildItem = async (parentId: string, childId: string) => {
+        const parent = projectItems.find((p) => p.id === parentId);
+        const child = parent?.children.find((c) => c.id === childId);
         if (!child) return;
 
-        Swal.fire({
+        const result = await Swal.fire({
             title: 'ยืนยันการลบ',
-            html: `คุณต้องการลบรายการ "<strong>${child.name}</strong>" หรือไม่?`,
+            html: `คุณต้องการลบรายการ "<strong>${child.name}</strong>" หรือไม่?<br/><span class="text-red-600">รายการย่อยระดับ 3 ภายในจะถูกลบไปด้วย</span>`,
             icon: 'warning',
             showCancelButton: true,
             confirmButtonColor: '#d33',
             cancelButtonColor: '#3085d6',
             confirmButtonText: 'ใช่, ลบเลย',
             cancelButtonText: 'ยกเลิก',
-        }).then((result) => {
-            if (result.isConfirmed) {
-                setProjectItems(prevItems =>
-                    prevItems.map(parent => {
-                        if (parent.id === parentId) {
-                            const updatedChildren = parent.children.filter(c => c.id !== childId);
-                            const newTotalPrice = updatedChildren.reduce((sum, child) => sum + child.total, 0);
-                            return {
-                                ...parent,
-                                children: updatedChildren,
-                                totalPrice: newTotalPrice,
-                            };
-                        }
-                        return parent;
-                    })
-                );
-                Swal.fire(
-                    'ลบสำเร็จ!',
-                    'รายการถูกลบเรียบร้อยแล้ว',
-                    'success'
-                );
-            }
         });
+        if (!result.isConfirmed) return;
+
+        const serviceReqId = repairRequestData?.serviceReq_id || id;
+        const cateId = extractNumericIdFromPrefixedId(childId, 'child-');
+
+        if (!serviceReqId || !cateId) {
+            setProjectItems((prev) =>
+                prev.map((p) => (p.id === parentId ? { ...p, children: p.children.filter((c) => c.id !== childId) } : p)),
+            );
+            await Swal.fire('ลบสำเร็จ!', 'ลบเฉพาะในหน้าเว็บ (ไม่พบ id สำหรับยิง API)', 'warning');
+            return;
+        }
+
+        try {
+            await callApi<any>(`/v1/read-excel/delete-boq-l2/${cateId}`, 'DELETE', { id: cateId });
+            await refreshBoqByServiceReqId(serviceReqId);
+            Swal.fire('ลบสำเร็จ!', 'รายการถูกลบเรียบร้อยแล้ว', 'success');
+        } catch (err: any) {
+            console.error('Error calling delete-boq-l2:', err);
+            Swal.fire('ลบไม่สำเร็จ', err?.message || 'ไม่สามารถลบรายการได้', 'error');
+        }
     };
 
-    const handleDeleteGrandchildItem = (parentId: string, childId: string, grandchildId: string) => {
-        const parent = projectItems.find(p => p.id === parentId);
-        const child = parent?.children.find(c => c.id === childId);
-        const grandchild = child?.children.find(g => g.id === grandchildId);
-
+    // ลบ Grandchild Item (Level 3) + ยิง API delete-boq-l3
+    const handleDeleteGrandchildItem = async (parentId: string, childId: string, grandchildId: string) => {
+        const parent = projectItems.find((p) => p.id === parentId);
+        const child = parent?.children.find((c) => c.id === childId);
+        const grandchild = child?.children.find((g) => g.id === grandchildId);
         if (!grandchild) return;
 
-        Swal.fire({
+        const result = await Swal.fire({
             title: 'ยืนยันการลบ',
             html: `คุณต้องการลบรายการ "<strong>${grandchild.name}</strong>" หรือไม่?`,
             icon: 'warning',
@@ -1306,40 +2236,187 @@ export default function BuildingNConstructionFormPage() {
             cancelButtonColor: '#3085d6',
             confirmButtonText: 'ใช่, ลบเลย',
             cancelButtonText: 'ยกเลิก',
-        }).then((result) => {
-            if (result.isConfirmed) {
-                setProjectItems(prevItems =>
-                    prevItems.map(parent => {
-                        if (parent.id === parentId) {
-                            const updatedChildren = parent.children.map(child => {
-                                if (child.id === childId) {
-                                    const updatedGrandchildren = child.children.filter(g => g.id !== grandchildId);
-                                    const newChildSumAllTotal = updatedGrandchildren.reduce((sum, g) => sum + g.sumAllTotal, 0);
-                                    return {
-                                        ...child,
-                                        children: updatedGrandchildren,
-                                        sumAllTotal: newChildSumAllTotal,
-                                    };
-                                }
-                                return child;
-                            });
-                            const newParentSumAllTotal = updatedChildren.reduce((sum, child) => sum + child.sumAllTotal, 0);
-                            return {
-                                ...parent,
-                                children: updatedChildren,
-                                sumAllTotal: newParentSumAllTotal,
-                            };
-                        }
-                        return parent;
-                    })
-                );
-                Swal.fire(
-                    'ลบสำเร็จ!',
-                    'รายการถูกลบเรียบร้อยแล้ว',
-                    'success'
-                );
-            }
         });
+        if (!result.isConfirmed) return;
+
+        const serviceReqId = repairRequestData?.serviceReq_id || id;
+        const listId = extractNumericIdFromPrefixedId(grandchildId, 'grandchild-');
+
+        if (!serviceReqId || !listId) {
+            setProjectItems((prev) =>
+                prev.map((p) => {
+                    if (p.id !== parentId) return p;
+                    const updatedChildren = p.children.map((c) =>
+                        c.id === childId ? { ...c, children: c.children.filter((g) => g.id !== grandchildId) } : c,
+                    );
+                    return { ...p, children: updatedChildren };
+                }),
+            );
+            await Swal.fire('ลบสำเร็จ!', 'ลบเฉพาะในหน้าเว็บ (ไม่พบ id สำหรับยิง API)', 'warning');
+            return;
+        }
+
+        try {
+            await callApi<any>(`/v1/read-excel/delete-boq-l3/${listId}`, 'DELETE', { id: listId });
+            await refreshBoqByServiceReqId(serviceReqId);
+            Swal.fire('ลบสำเร็จ!', 'รายการถูกลบเรียบร้อยแล้ว', 'success');
+        } catch (err: any) {
+            console.error('Error calling delete-boq-l3:', err);
+            Swal.fire('ลบไม่สำเร็จ', err?.message || 'ไม่สามารถลบรายการได้', 'error');
+        }
+    };
+
+    const handleEditParentItem = async (parent: ParentItem) => {
+        const { value: formValues } = await Swal.fire({
+            title: `แก้ไขหมวดงาน`,
+            html: `
+                <div style="text-align: left; padding: 0 10px;">
+                    <div class="form-group flex grid-cols-2 gap-4 mt-4">
+                        <div class="flex flex-col gap-1" style="width: 30%;">
+                            <label class="form-label">No. <span style="color: #ef4444;">*</span></label>
+                            <input id="edit-parent-no" class="compact-input" placeholder="No." value="${String(parent.itemNo ?? '').replace(/"/g, '&quot;')}" />
+                        </div>
+                        <div class="flex flex-col gap-1" style="width: 70%;">
+                            <label class="form-label">ชื่อรายการ <span style="color: #ef4444;">*</span></label>
+                            <input id="edit-parent-name" class="compact-input" placeholder="ระบุชื่อรายการ" value="${String(parent.name ?? '').replace(/"/g, '&quot;')}" />
+                        </div>
+                    </div>
+                </div>
+            `,
+            width: '500px',
+            focusConfirm: false,
+            showCancelButton: true,
+            confirmButtonText: 'บันทึกการแก้ไข',
+            cancelButtonText: 'ยกเลิก',
+            confirmButtonColor: '#3085d6',
+            allowOutsideClick: false,
+            allowEscapeKey: false,
+            customClass: { popup: 'compact-modal' },
+            preConfirm: () => {
+                const no = (document.getElementById('edit-parent-no') as HTMLInputElement)?.value?.trim();
+                const name = (document.getElementById('edit-parent-name') as HTMLInputElement)?.value?.trim();
+                if (!no || !name) {
+                    Swal.showValidationMessage('กรุณาระบุ No. และชื่อรายการ');
+                    return false;
+                }
+                return { no, name };
+            },
+        });
+
+        if (!formValues) return;
+        const serviceReqId = repairRequestData?.serviceReq_id || id;
+        if (!serviceReqId) {
+            Swal.fire('บันทึกไม่สำเร็จ', 'ไม่พบ serviceReq_id', 'error');
+            return;
+        }
+
+        Swal.fire({
+            title: 'กำลังบันทึก...',
+            allowOutsideClick: false,
+            didOpen: () => Swal.showLoading(),
+        });
+
+        try {
+            await callApi<any>('/v1/read-excel/edit-boq-l1', 'POST', {
+                serviceReq_id: serviceReqId,
+                mainCate_no: normalizeNoWithTrailingDot(formValues.no),
+                mainCate_name: formValues.name,
+            });
+            await refreshBoqByServiceReqId(serviceReqId);
+            Swal.fire({ title: 'บันทึกสำเร็จ!', icon: 'success', timer: 1200, showConfirmButton: false });
+        } catch (err: any) {
+            console.error('Error calling edit-boq-l1:', err);
+            Swal.fire('บันทึกไม่สำเร็จ', err?.message || 'ไม่สามารถแก้ไขหมวดงานได้', 'error');
+        }
+    };
+
+    const handleEditChildItem = async (parent: ParentItem, child: ChildItem) => {
+        const currentNo = String(child.itemNo ?? '');
+        const currentName = String(child.name ?? '');
+        const desc = String(child.description ?? '');
+        const isPtg = desc.includes('PTG') || desc.includes('ใช้พนักงาน');
+        const isSupplier = desc.includes('ผู้รับเหมา');
+
+        const { value: formValues } = await Swal.fire({
+            title: `แก้ไขรายการย่อย`,
+            html: `
+                <div style="text-align: left; padding: 0 10px;">
+                    <div class="form-group flex grid-cols-2 gap-4 mt-4">
+                        <div class="flex flex-col gap-1" style="width: 30%;">
+                            <label class="form-label">No. <span style="color: #ef4444;">*</span></label>
+                            <input id="edit-child-no" class="compact-input" placeholder="เช่น 01.02." value="${currentNo.replace(/"/g, '&quot;')}" />
+                        </div>
+                        <div class="flex flex-col gap-1" style="width: 70%;">
+                            <label class="form-label">ชื่อรายการ <span style="color: #ef4444;">*</span></label>
+                            <input id="edit-child-name" class="compact-input" placeholder="ระบุชื่อรายการ" value="${currentName.replace(/"/g, '&quot;')}" />
+                        </div>
+                    </div>
+
+                    <div class="form-group text-sm" style="margin-top: 12px;">
+                        <label class="form-label" style="margin-bottom: 8px; display: block;">ประเภทผู้รับผิดชอบ</label>
+                        <div style="display: flex; flex-direction: column; gap: 8px;">
+                            <label style="display: flex; align-items: center; gap: 8px; cursor: pointer;">
+                                <input type="checkbox" id="edit-worker-ptg" ${isPtg ? 'checked' : ''} style="width: 16px; height: 16px; cursor: pointer;" />
+                                <span class="text-sm">ใช้คนงานของ PTG</span>
+                            </label>
+                            <label style="display: flex; align-items: center; gap: 8px; cursor: pointer;">
+                                <input type="checkbox" id="edit-worker-contractor" ${isSupplier ? 'checked' : ''} style="width: 16px; height: 16px; cursor: pointer;" />
+                                <span class="text-sm">บริษัทผู้รับเหมา</span>
+                            </label>
+                        </div>
+                    </div>
+                </div>
+            `,
+            width: '550px',
+            focusConfirm: false,
+            showCancelButton: true,
+            confirmButtonText: 'บันทึกการแก้ไข',
+            cancelButtonText: 'ยกเลิก',
+            confirmButtonColor: '#3085d6',
+            allowOutsideClick: false,
+            allowEscapeKey: false,
+            customClass: { popup: 'compact-modal' },
+            preConfirm: () => {
+                const no = (document.getElementById('edit-child-no') as HTMLInputElement)?.value?.trim();
+                const name = (document.getElementById('edit-child-name') as HTMLInputElement)?.value?.trim();
+                const workerPtg = (document.getElementById('edit-worker-ptg') as HTMLInputElement)?.checked;
+                const workerContractor = (document.getElementById('edit-worker-contractor') as HTMLInputElement)?.checked;
+                if (!no || !name) {
+                    Swal.showValidationMessage('กรุณาระบุ No. และชื่อรายการ');
+                    return false;
+                }
+                return { no, name, workerPtg, workerContractor };
+            },
+        });
+
+        if (!formValues) return;
+        const serviceReqId = repairRequestData?.serviceReq_id || id;
+        const cateId = child.cateId ?? extractNumericIdFromPrefixedId(child.id, 'child-');
+        if (!serviceReqId || !cateId) {
+            Swal.fire('บันทึกไม่สำเร็จ', 'ไม่พบ cateId/serviceReq_id', 'error');
+            return;
+        }
+
+        Swal.fire({
+            title: 'กำลังบันทึก...',
+            allowOutsideClick: false,
+            didOpen: () => Swal.showLoading(),
+        });
+
+        try {
+            await callApi<any>('/v1/read-excel/edit-boq-l2', 'POST', {
+                id: cateId,
+                cate_name: formValues.name,
+                mainCate_no: normalizeNoWithTrailingDot(formValues.no),
+                is_responsible_ptg: formValues.workerPtg ? 1 : 0,
+                is_responsible_supplier: formValues.workerContractor ? 1 : 0,
+            });
+            await refreshBoqByServiceReqId(serviceReqId);
+            Swal.fire({ title: 'บันทึกสำเร็จ!', icon: 'success', timer: 1200, showConfirmButton: false });
+        } catch (err: any) {
+            console.error('Error calling edit-boq-l2:', err);
+            Swal.fire('บันทึกไม่สำเร็จ', err?.message || 'ไม่สามารถแก้ไขรายการย่อยได้', 'error');
+        }
     };
 
     // คำนวณยอดรวมทั้งหมด
@@ -3422,7 +4499,21 @@ export default function BuildingNConstructionFormPage() {
                                     <thead className="bg-gray-100">
                                         <tr>
                                             <th rowSpan={3} className="border border-gray-300 px-2 py-2 text-center w-12">No.</th>
-                                            <th rowSpan={3} className="border border-gray-300 px-2 py-2 text-center min-w-[200px]">รายการ</th>
+                                            <th rowSpan={3} className="border border-gray-300 px-2 py-2 text-center min-w-[200px]">
+                                                <div className="flex items-center justify-between">
+                                                    <span className="flex-1">รายการ</span>
+                                                    {!isViewMode && (
+                                                        <button
+                                                            type="button"
+                                                            className="text-white hover:text-blue-700 transition-colors !bg-green-600 px-1.5 py-1 rounded-full"
+                                                            onClick={() => handleAddNewParentItem()}
+                                                            title="เพิ่มรายการหัวข้อ"
+                                                        >
+                                                            <FontAwesomeIcon icon={faPlus} className="w-4 h-4" />
+                                                        </button>
+                                                    )}
+                                                </div>
+                                            </th>
                                             <th rowSpan={3} className="border border-gray-300 px-2 py-2 text-center w-20">ปริมาณ</th>
                                             <th rowSpan={3} className="border border-gray-300 px-2 py-2 text-center w-16">หน่วย</th>
 
@@ -3499,6 +4590,14 @@ export default function BuildingNConstructionFormPage() {
                                                             <div className="flex items-center gap-2 justify-end">
                                                                 <button
                                                                     type="button"
+                                                                    className="text-blue-600 hover:text-blue-800 transition-colors"
+                                                                    onClick={() => handleEditParentItem(parent)}
+                                                                    title="แก้ไขรายการ"
+                                                                >
+                                                                    <FontAwesomeIcon icon={faPenToSquare} className="w-4 h-4" />
+                                                                </button>
+                                                                <button
+                                                                    type="button"
                                                                     className="text-red-500 hover:text-red-700 transition-colors"
                                                                     onClick={() => handleDeleteParentItem(parent.id)}
                                                                     title="ลบรายการ"
@@ -3552,14 +4651,24 @@ export default function BuildingNConstructionFormPage() {
                                                             <td className="border border-gray-300 px-2 py-2 text-center whitespace-nowrap">{child.description}</td>
                                                             {!isViewMode && (
                                                                 <td className="w-[16px] px-1 py-1 text-right">
-                                                                    <button
-                                                                        type="button"
-                                                                        className="text-red-500 hover:text-red-700 transition-colors"
-                                                                        onClick={() => handleDeleteChildItem(parent.id, child.id)}
-                                                                        title="ลบรายการย่อย"
-                                                                    >
-                                                                        <FontAwesomeIcon icon={faTrash} className="w-4 h-4" />
-                                                                    </button>
+                                                                    <div className="flex items-center justify-end gap-2">
+                                                                        <button
+                                                                            type="button"
+                                                                            className="text-blue-600 hover:text-blue-800 transition-colors"
+                                                                            onClick={() => handleEditChildItem(parent, child)}
+                                                                            title="แก้ไขรายการย่อย"
+                                                                        >
+                                                                            <FontAwesomeIcon icon={faPenToSquare} className="w-4 h-4" />
+                                                                        </button>
+                                                                        <button
+                                                                            type="button"
+                                                                            className="text-red-500 hover:text-red-700 transition-colors"
+                                                                            onClick={() => handleDeleteChildItem(parent.id, child.id)}
+                                                                            title="ลบรายการย่อย"
+                                                                        >
+                                                                            <FontAwesomeIcon icon={faTrash} className="w-4 h-4" />
+                                                                        </button>
+                                                                    </div>
                                                                 </td>
                                                             )}
 
@@ -3595,14 +4704,24 @@ export default function BuildingNConstructionFormPage() {
                                                                 <td className="border border-gray-300 px-2 py-2 text-center">{grandchild.description}</td>
                                                                 {!isViewMode && (
                                                                     <td className="w-[16px] px-1 py-1 text-right">
-                                                                        <button
-                                                                            type="button"
-                                                                            className="text-red-500 hover:text-red-700 transition-colors"
-                                                                            onClick={() => handleDeleteGrandchildItem(parent.id, child.id, grandchild.id)}
-                                                                            title="ลบรายการย่อยระดับ 3"
-                                                                        >
-                                                                            <FontAwesomeIcon icon={faTrash} className="w-4 h-4" />
-                                                                        </button>
+                                                                        <div className="flex items-center justify-end gap-2">
+                                                                            <button
+                                                                                type="button"
+                                                                                className="text-blue-600 hover:text-blue-800 transition-colors"
+                                                                                onClick={() => handleEditGrandchildItem(parent, child, grandchild)}
+                                                                                title="แก้ไขรายการ"
+                                                                            >
+                                                                                <FontAwesomeIcon icon={faPenToSquare} className="w-4 h-4" />
+                                                                            </button>
+                                                                            <button
+                                                                                type="button"
+                                                                                className="text-red-500 hover:text-red-700 transition-colors"
+                                                                                onClick={() => handleDeleteGrandchildItem(parent.id, child.id, grandchild.id)}
+                                                                                title="ลบรายการย่อยระดับ 3"
+                                                                            >
+                                                                                <FontAwesomeIcon icon={faTrash} className="w-4 h-4" />
+                                                                            </button>
+                                                                        </div>
                                                                     </td>
                                                                 )}
 
