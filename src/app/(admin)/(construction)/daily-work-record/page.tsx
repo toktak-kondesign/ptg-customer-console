@@ -19,6 +19,10 @@ import DailyWorkPrintModal from "@/components/pdf/DailyWorkPrintModal";
 import dayjs from "dayjs";
 import Select from "react-select";
 import { usePermissions } from "@/context/PermissionContext";
+
+const formatDateToGregorian = (date: dayjs.Dayjs) => {
+  return date.format("YYYY-MM-DD");
+};
 interface ReactSelectOption {
   value: string;
   label: string;
@@ -95,7 +99,7 @@ interface SelectOption {
 
 export default function RepairBuildingConstructPage() {
   console.log("RepairBuildingConstructPage Rendered");
-  const { read_p, add_p, update_p } = usePermissions();
+  const { add_p } = usePermissions();
   const router = useRouter();
   const [isOpenAddWork, setIsOpenAddWork] = useState<boolean>(false);
   const [isOpenInspect, setIsOpenInspect] = useState<boolean>(false);
@@ -104,6 +108,9 @@ export default function RepairBuildingConstructPage() {
     null
   );
 
+  const [workDate, setWorkDate] = useState<string>(
+    formatDateToGregorian(dayjs())
+  );
   // Form states for Add Work Modal
   const [projects, setProjects] = useState<ProjectApiResponse[]>([]);
   const [contractors, setContractors] = useState<SelectOption[]>([]);
@@ -297,18 +304,11 @@ export default function RepairBuildingConstructPage() {
     const ok = await validateWorkBeforeSubmit();
     if (!ok) return;
     setIsLoading(true);
-    const todayLocalISO = (() => {
-      const d = new Date();
-      const y = d.getFullYear();
-      const m = String(d.getMonth() + 1).padStart(2, "0");
-      const day = String(d.getDate()).padStart(2, "0");
-      return `${y}-${m}-${day}`;
-    })();
 
     const method = "POST";
     const url = `${API_BASE_URL}/v1/daily-work-record/insert`;
     const formData = new FormData();
-    formData.append("work_date", todayLocalISO);
+    formData.append("work_date", workDate);
     formData.append("project_id", selectedProjectId);
     formData.append("serviceReq_id", selectedRepairId);
     formData.append("weather", selectedWeather);
@@ -562,7 +562,7 @@ export default function RepairBuildingConstructPage() {
     setWorkRecordMode(mode);
     setIsOpenAddWork(true);
     loadProjectOptions();
-    loadWorkers();
+    loadWorkers(workDate);
   };
 
   const prepareModalInspectForm = (
@@ -622,11 +622,11 @@ export default function RepairBuildingConstructPage() {
       });
   };
 
-  const loadWorkers = () => {
+  const loadWorkers = (date: string) => {
+    if (!date) return;
     setIsLoadingScreen(true);
-    const work_date = formatDateToGregorian(dayjs());
     callApi<WorkerApiResponse[]>(
-      `${API_BASE_URL}/v1/daily-work-record/technician-list/${work_date}`,
+      `${API_BASE_URL}/v1/daily-work-record/technician-list/${date}`,
       "GET"
     ).then((data) => {
       const processedData = data.map((worker) => ({
@@ -725,10 +725,6 @@ export default function RepairBuildingConstructPage() {
     });
   };
 
-  const formatDateToGregorian = (date: dayjs.Dayjs) => {
-    return date.format("YYYY-MM-DD");
-  };
-
   return (
     <div className="p-4">
       <DailyWorkPrintModal
@@ -762,14 +758,20 @@ export default function RepairBuildingConstructPage() {
           {/* 1. วันที่และเวลา */}
           <div className={`grid grid-cols-1 gap-4`}>
             <div>
-              <label className="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300">
+              {/* <label className="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300">
                 วันที่
-              </label>
-              <input
-                type="text"
-                value={getCurrentDate()}
-                readOnly
-                className="w-full rounded-md border border-gray-300 bg-gray-100 px-3 py-2 text-2xl"
+              </label> */}
+              {/* <input type="text" value={getCurrentDate()} readOnly /> */}
+              <DatepickerSearch
+                key={`end-${resetKey}`}
+                label="วันที่"
+                // className="w-full rounded-md border border-gray-300 bg-gray-100 px-3 py-2 text-2xl"
+                defaultDate={workDate}
+                formatCallback={formatDateToGregorian}
+                onDateChange={(date) => {
+                  setWorkDate(date);
+                  loadWorkers(date);
+                }}
               />
             </div>
           </div>
