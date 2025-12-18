@@ -301,7 +301,7 @@ export default function RepairBuildingConstructPage() {
 
   const handleSubmitWorkRecord = async (e: React.FormEvent) => {
     e.preventDefault();
-    const ok = await validateWorkBeforeSubmit();
+    const ok = validateWorkBeforeSubmit();
     if (!ok) return;
     setIsLoading(true);
 
