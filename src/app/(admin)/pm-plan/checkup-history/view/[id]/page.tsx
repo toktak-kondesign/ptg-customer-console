@@ -46,6 +46,7 @@ interface CheckupReportData {
     calculatedTime: string;
     inspectionItems: InspectionItem[];
     signature: string;
+    signature_img_url: string | null;
     doc_no: string | null;
 }
 
@@ -112,6 +113,7 @@ interface PMPlanResultApiData {
     recorder_name: string | null;
     operator_name: string | null;
     doc_no: string | null;
+    signature_img_url: string | null;
     planByEquipmentList: PlanByEquipmentListItem[];
 }
 
@@ -162,6 +164,7 @@ export default function PMCheckupReportView() {
             { no: 12, item: 'ลูกปืนตุ๊กตา', standard: 'มีจารบีหล่อลื่น', method: 'อัดจารบี', resultName: '', resultValue: '', minValue: '', maxValue: '', result: '', note: '', img: '' }
         ],
         signature: '',
+        signature_img_url: null,
         doc_no: null
     });
 
@@ -217,6 +220,7 @@ export default function PMCheckupReportView() {
             calculatedTime: '- minute',
             inspectionItems: inspectionItems,
             signature: '',
+            signature_img_url: apiData.signature_img_url || null,
             doc_no: apiData.doc_no || null
         };
     };
@@ -486,7 +490,20 @@ export default function PMCheckupReportView() {
                     {/* Signature Section */}
                     <div className="mt-12 text-right text-sm">
                         <div className="inline-block">
-                            <div className="mb-16">ลายชื่อผู้บันทึก</div>
+                            <div className={reportData.signature_img_url ? 'mb-2' : 'mb-16'}>
+                                <div className="mb-2">ลายชื่อผู้บันทึก</div>
+                                {reportData.signature_img_url && (
+                                    <div className="flex justify-end">
+                                        <Image
+                                            src={reportData.signature_img_url}
+                                            alt="ลายชื่อ"
+                                            width={120}
+                                            height={60}
+                                            className="object-contain max-w-[120px] max-h-[60px]"
+                                        />
+                                    </div>
+                                )}
+                            </div>
                             <div style={{ justifySelf: 'center' }}>
                                 {reportData.operatedBy && (
                                     <div className="mb-2">{reportData.operatedBy}</div>
