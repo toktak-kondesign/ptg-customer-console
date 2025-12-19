@@ -253,7 +253,10 @@ export default function RepairBuildingConstructPage() {
       setSelectedWorkerIds([]);
       setSelectAllWorkers(false);
     } else {
-      setSelectedWorkerIds(workers.map((w) => w.running_no));
+      const activeIds = workers.flatMap((w) =>
+        w.start_time ? [w.running_no] : []
+      );
+      setSelectedWorkerIds(activeIds);
       setSelectAllWorkers(true);
     }
   };
@@ -398,6 +401,7 @@ export default function RepairBuildingConstructPage() {
       setUploadedImages([]);
       setCurrentEditId(null);
       setIsOpenAddWork(false);
+      setSelectAllWorkers(false);
       setDetailWork("");
       setRefetchTrigger((prev) => prev + 1);
     }
@@ -410,6 +414,7 @@ export default function RepairBuildingConstructPage() {
     setSelectedWeather("1");
     setSelectedWorkerIds([]);
     setUploadedImages([]);
+    setSelectAllWorkers(false);
     setCurrentEditId(null);
     setIsOpenAddWork(false);
     setDetailWork("");
@@ -1026,6 +1031,7 @@ export default function RepairBuildingConstructPage() {
                                 }));
                               }
                             }}
+                            disabled={!worker.start_time}
                             className="h-4 w-4"
                           />
                         </td>
