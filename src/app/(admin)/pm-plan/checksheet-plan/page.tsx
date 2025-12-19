@@ -23,6 +23,7 @@ import Calendar from "@/components/calendar/Calendar";
 import { Select as SelectAntd } from "antd";
 import { useRouter } from "next/navigation";
 import DatePickerCalendarComponent from '@/components/calendar/DatePickerCalendar';
+import { useAuth } from "@/context/auth/AuthContext";
 
 // Configure dayjs
 dayjs.extend(buddhistEra);
@@ -130,6 +131,7 @@ export interface Option {
 
 export default function PMPCheckSheetPage() {
     const router = useRouter();
+    const { user } = useAuth();
     // State for active tab
     const [activeTab, setActiveTab] = useState<'checksheet' | 'pmplan'>('pmplan');
 
@@ -1678,44 +1680,44 @@ export default function PMPCheckSheetPage() {
 
     useEffect(() => {
         const handleClickOutside = (event: MouseEvent) => {
-          // Check if the click was on a calendar button
-          const target = event.target as HTMLElement;
-          const isPrevNextBtn = target.closest('button[data-calendar-nav]');
-    
-          if (isPrevNextBtn) {
-            // Don't close if clicking on prev/next/today buttons
-            return;
-          }
-    
-          // Check for start calendar
-          if (startCalendarOpen) {
-            const clickedOnCalendar = startCalendarRef.current?.contains(event.target as Node);
-            const clickedOnInput = startDateInputRef.current?.contains(event.target as Node);
-    
-            if (!clickedOnCalendar && !clickedOnInput) {
-              setStartCalendarOpen(false);
+            // Check if the click was on a calendar button
+            const target = event.target as HTMLElement;
+            const isPrevNextBtn = target.closest('button[data-calendar-nav]');
+
+            if (isPrevNextBtn) {
+                // Don't close if clicking on prev/next/today buttons
+                return;
             }
-          }
-    
-          // Check for end calendar
-          if (individualCalendarOpen) {
-            const clickedOnCalendar = individualCalendarRef.current?.contains(event.target as Node);
-            const clickedOnInput = individualInputRef.current?.contains(event.target as Node);
-    
-            if (!clickedOnCalendar && !clickedOnInput) {
-              setIndividualCalendarOpen(false);
+
+            // Check for start calendar
+            if (startCalendarOpen) {
+                const clickedOnCalendar = startCalendarRef.current?.contains(event.target as Node);
+                const clickedOnInput = startDateInputRef.current?.contains(event.target as Node);
+
+                if (!clickedOnCalendar && !clickedOnInput) {
+                    setStartCalendarOpen(false);
+                }
             }
-          }
+
+            // Check for end calendar
+            if (individualCalendarOpen) {
+                const clickedOnCalendar = individualCalendarRef.current?.contains(event.target as Node);
+                const clickedOnInput = individualInputRef.current?.contains(event.target as Node);
+
+                if (!clickedOnCalendar && !clickedOnInput) {
+                    setIndividualCalendarOpen(false);
+                }
+            }
         };
-    
+
         if (startCalendarOpen || individualCalendarOpen) {
-          document.addEventListener('mousedown', handleClickOutside);
+            document.addEventListener('mousedown', handleClickOutside);
         }
-    
+
         return () => {
-          document.removeEventListener('mousedown', handleClickOutside);
+            document.removeEventListener('mousedown', handleClickOutside);
         };
-      }, [individualCalendarOpen]);
+    }, [individualCalendarOpen]);
 
     useEffect(() => {
         if (!unboundCalendarOpen) return;
@@ -1825,21 +1827,23 @@ export default function PMPCheckSheetPage() {
             return;
         }
 
-        if (!individualFormData.selectedCompany) {
-            Swal.fire({
-                icon: 'error',
-                title: 'เกิดข้อผิดพลาด!',
-                text: 'กรุณาเลือกบริษัท',
-            });
-            return;
-        }
-        if (!individualFormData.selectedPart) {
-            Swal.fire({
-                icon: 'error',
-                title: 'เกิดข้อผิดพลาด!',
-                text: 'กรุณาเลือกฝ่าย',
-            });
-            return;
+        if (user?.group_level === 5) {
+            if (!individualFormData.selectedCompany) {
+                Swal.fire({
+                    icon: 'error',
+                    title: 'เกิดข้อผิดพลาด!',
+                    text: 'กรุณาเลือกบริษัท',
+                });
+                return;
+            }
+            if (!individualFormData.selectedPart) {
+                Swal.fire({
+                    icon: 'error',
+                    title: 'เกิดข้อผิดพลาด!',
+                    text: 'กรุณาเลือกฝ่าย',
+                });
+                return;
+            }
         }
 
         if (individualFormData.enableSchedule) {
@@ -1886,10 +1890,19 @@ export default function PMPCheckSheetPage() {
         }
 
         setDisabledBtnSaveIndividual(true);
+        let companyId = individualFormData?.selectedCompany;
+        let partId = individualFormData?.selectedPart;
+        let departmentId = individualFormData?.selectedDepartment;
+
+        if (user?.group_level !== 5) {
+            companyId = user?.company_id || "";
+            partId = user?.part_id || "";
+        }
+
         const response = await callApi<any>('/v1/maintenance-plan/create-plan-pm', 'POST', {
-            company_id: individualFormData?.selectedCompany,
-            part_id: individualFormData?.selectedPart,
-            department_id: individualFormData?.selectedDepartment || null,
+            company_id: companyId,
+            part_id: partId,
+            department_id: departmentId || null,
             data: [dataReq],
         });
 
@@ -1899,7 +1912,7 @@ export default function PMPCheckSheetPage() {
                 title: 'บันทึกสำเร็จ!',
                 text: 'สร้างเช็คชีท/สร้างแผน PM สำเร็จ',
             }).then(() => {
-                fetchCheckSheetPlan({page: 1, pageSize: perPage, sortColumn: 'running_no', sortDirection: 'desc'});
+                fetchCheckSheetPlan({ page: 1, pageSize: perPage, sortColumn: 'running_no', sortDirection: 'desc' });
             });
         }
 
@@ -1937,13 +1950,16 @@ export default function PMPCheckSheetPage() {
             Swal.fire({ icon: 'error', title: 'เกิดข้อผิดพลาด!', text: 'กรุณาเลือกชื่อเช็คชีท' });
             return;
         }
-        if (!unboundFormData.selectedCompany) {
-            Swal.fire({ icon: 'error', title: 'เกิดข้อผิดพลาด!', text: 'กรุณาเลือกบริษัท' });
-            return;
-        }
-        if (!unboundFormData.selectedPart) {
-            Swal.fire({ icon: 'error', title: 'เกิดข้อผิดพลาด!', text: 'กรุณาเลือกฝ่าย' });
-            return;
+
+        if (user?.group_level === 5) {
+            if (!unboundFormData.selectedCompany) {
+                Swal.fire({ icon: 'error', title: 'เกิดข้อผิดพลาด!', text: 'กรุณาเลือกบริษัท' });
+                return;
+            }
+            if (!unboundFormData.selectedPart) {
+                Swal.fire({ icon: 'error', title: 'เกิดข้อผิดพลาด!', text: 'กรุณาเลือกฝ่าย' });
+                return;
+            }
         }
 
         if (unboundFormData.enableSchedule) {
@@ -1985,11 +2001,20 @@ export default function PMPCheckSheetPage() {
         };
 
         setDisabledBtnSaveUnbound(true);
+        let companyId = unboundFormData.selectedCompany;
+        let partId = unboundFormData.selectedPart;
+        let departmentId = unboundFormData.selectedDepartment;
+
+        if (user?.group_level !== 5) {
+            companyId = user?.company_id || "";
+            partId = user?.part_id || "";
+        }
+
         try {
             const response = await callApi<any>('/v1/maintenance-plan/create-plan-pm', 'POST', {
-                company_id: unboundFormData.selectedCompany,
-                part_id: unboundFormData.selectedPart,
-                department_id: unboundFormData.selectedDepartment || null,
+                company_id: companyId,
+                part_id: partId,
+                department_id: departmentId || null,
                 data: [dataReq],
             });
 
@@ -2477,6 +2502,10 @@ export default function PMPCheckSheetPage() {
         if (selectedPart != null) {
             fetchSelectDepartment(selectedPart);
         }
+
+        if (user?.group_level !== 5) {
+            fetchSelectDepartment(user?.part_id || "");
+        }
     }, [selectedPart]);
 
     const fetchSelectDepartment = async (partId: string) => {
@@ -2507,20 +2536,22 @@ export default function PMPCheckSheetPage() {
     };
 
     const handleSavePlanEquipment = async () => {
-        if (selectedCompany == null) {
-            Swal.fire({
-                icon: 'error',
-                title: 'เกิดข้อผิดพลาด',
-                text: 'กรุณาเลือกบริษัท',
-            });
-            return;
-        } else if (selectedPart == null) {
-            Swal.fire({
-                icon: 'error',
-                title: 'เกิดข้อผิดพลาด',
-                text: 'กรุณาเลือกฝ่าย',
-            });
-            return;
+        if (user?.group_level === 5) {
+            if (selectedCompany == null) {
+                Swal.fire({
+                    icon: 'error',
+                    title: 'เกิดข้อผิดพลาด',
+                    text: 'กรุณาเลือกบริษัท',
+                });
+                return;
+            } else if (selectedPart == null) {
+                Swal.fire({
+                    icon: 'error',
+                    title: 'เกิดข้อผิดพลาด',
+                    text: 'กรุณาเลือกฝ่าย',
+                });
+                return;
+            }
         }
 
         let dataReq = equipmentSchedules.map((item: any) => {
@@ -2557,11 +2588,19 @@ export default function PMPCheckSheetPage() {
         })
 
         setDisabledBtnSaveGroup(true);
+        let companyId = selectedCompany;
+        let partId = selectedPart;
+        let departmentId = selectedDepartment;
+
+        if (user?.group_level != 5) {
+            companyId = user?.company_id || "";
+            partId = user?.part_id || "";
+        }
 
         const response = await callApi<any>('/v1/maintenance-plan/create-plan-pm', 'POST', {
-            company_id: selectedCompany,
-            part_id: selectedPart,
-            department_id: selectedDepartment,
+            company_id: companyId,
+            part_id: partId,
+            department_id: departmentId,
             data: dataReq,
         });
 
@@ -2575,7 +2614,7 @@ export default function PMPCheckSheetPage() {
                 setChecksheetConfigs([])
                 setSelectedEquipmentCategory('')
                 setSelectedChecksheets([])
-                fetchCheckSheetPlan({page: 1, pageSize: perPage, sortColumn: 'running_no', sortDirection: 'desc'});
+                fetchCheckSheetPlan({ page: 1, pageSize: perPage, sortColumn: 'running_no', sortDirection: 'desc' });
             });
             setDisabledBtnSaveGroup(false);
         }
@@ -2862,31 +2901,39 @@ export default function PMPCheckSheetPage() {
                                     </div>
 
                                     <div className="flex items-center justify-between mb-4 grid grid-cols-1 md:grid-cols-12 gap-4">
-                                        <div className="md:col-span-4">
-                                            <Label className="block text-sm font-medium mb-2">บริษัท <span className="text-red-500">*</span></Label>
-                                            <Select2
-                                                options={selectOptionsCompany}
-                                                value={selectedCompany}
-                                                onChange={(value) => {
-                                                    setSelectedCompany(value);
-                                                }}
-                                                placeholder="เลือกบริษัท"
-                                                isSearchable={true}
-                                            />
-                                        </div>
+                                        {
+                                            user?.group_level === 5 ? (
+                                                <>
+                                                    <div className="md:col-span-4">
+                                                        <Label className="block text-sm font-medium mb-2">บริษัท <span className="text-red-500">*</span></Label>
+                                                        <Select2
+                                                            options={selectOptionsCompany}
+                                                            value={selectedCompany}
+                                                            onChange={(value) => {
+                                                                setSelectedCompany(value);
+                                                            }}
+                                                            placeholder="เลือกบริษัท"
+                                                            isSearchable={true}
+                                                        />
+                                                    </div>
 
-                                        <div className="md:col-span-4">
-                                            <Label className="block text-sm font-medium mb-2">ฝ่าย <span className="text-red-500">*</span></Label>
-                                            <Select2
-                                                options={selectOptionsPart}
-                                                value={selectedPart}
-                                                onChange={(value) => {
-                                                    setSelectedPart(value);
-                                                }}
-                                                placeholder="เลือกฝ่าย"
-                                                isSearchable={true}
-                                            />
-                                        </div>
+                                                    <div className="md:col-span-4">
+                                                        <Label className="block text-sm font-medium mb-2">ฝ่าย <span className="text-red-500">*</span></Label>
+                                                        <Select2
+                                                            options={selectOptionsPart}
+                                                            value={selectedPart}
+                                                            onChange={(value) => {
+                                                                setSelectedPart(value);
+                                                            }}
+                                                            placeholder="เลือกฝ่าย"
+                                                            isSearchable={true}
+                                                        />
+                                                    </div>
+                                                </>
+                                            ) : (
+                                                <></>
+                                            )
+                                        }
 
                                         <div className="md:col-span-4">
                                             <Label className="block text-sm font-medium mb-2">แผนก</Label>
@@ -3234,33 +3281,41 @@ export default function PMPCheckSheetPage() {
                                     {/* )} */}
 
                                     <div className="flex items-center justify-between mb-4 grid grid-cols-1 md:grid-cols-12 gap-4">
-                                        <div className="md:col-span-3">
-                                            <Label className="block text-sm font-medium mb-2">บริษัท <span className="text-red-500">*</span></Label>
-                                            <Select2
-                                                options={selectOptionsCompany}
-                                                value={individualFormData.selectedCompany}
-                                                onChange={(value) => {
-                                                    setIndividualFormData(prev => ({ ...prev, selectedCompany: value }))
-                                                    setSelectedCompany(value)
-                                                }}
-                                                placeholder="เลือกบริษัท"
-                                                isSearchable={true}
-                                            />
-                                        </div>
+                                        {
+                                            user?.group_level === 5 ? (
+                                                <>
+                                                    <div className="md:col-span-3">
+                                                        <Label className="block text-sm font-medium mb-2">บริษัท <span className="text-red-500">*</span></Label>
+                                                        <Select2
+                                                            options={selectOptionsCompany}
+                                                            value={individualFormData.selectedCompany}
+                                                            onChange={(value) => {
+                                                                setIndividualFormData(prev => ({ ...prev, selectedCompany: value }))
+                                                                setSelectedCompany(value)
+                                                            }}
+                                                            placeholder="เลือกบริษัท"
+                                                            isSearchable={true}
+                                                        />
+                                                    </div>
 
-                                        <div className="md:col-span-3">
-                                            <Label className="block text-sm font-medium mb-2">ฝ่าย <span className="text-red-500">*</span></Label>
-                                            <Select2
-                                                options={selectOptionsPart}
-                                                value={individualFormData.selectedPart}
-                                                onChange={(value) => {
-                                                    setIndividualFormData(prev => ({ ...prev, selectedPart: value }))
-                                                    setSelectedPart(value)
-                                                }}
-                                                placeholder="เลือกฝ่าย"
-                                                isSearchable={true}
-                                            />
-                                        </div>
+                                                    <div className="md:col-span-3">
+                                                        <Label className="block text-sm font-medium mb-2">ฝ่าย <span className="text-red-500">*</span></Label>
+                                                        <Select2
+                                                            options={selectOptionsPart}
+                                                            value={individualFormData.selectedPart}
+                                                            onChange={(value) => {
+                                                                setIndividualFormData(prev => ({ ...prev, selectedPart: value }))
+                                                                setSelectedPart(value)
+                                                            }}
+                                                            placeholder="เลือกฝ่าย"
+                                                            isSearchable={true}
+                                                        />
+                                                    </div>
+                                                </>
+                                            ) : (
+                                                <></>
+                                            )
+                                        }
 
                                         <div className="md:col-span-3">
                                             <Label className="block text-sm font-medium mb-2">แผนก</Label>
@@ -3586,33 +3641,41 @@ export default function PMPCheckSheetPage() {
 
 
                                     <div className="flex items-center justify-between mb-4 grid grid-cols-1 md:grid-cols-12 gap-4">
-                                        <div className="md:col-span-3">
-                                            <Label className="block text-sm font-medium mb-2">บริษัท <span className="text-red-500">*</span></Label>
-                                            <Select2
-                                                options={selectOptionsCompany}
-                                                value={unboundFormData.selectedCompany}
-                                                onChange={(value) => {
-                                                    setUnboundFormData(prev => ({ ...prev, selectedCompany: value }))
-                                                    setSelectedCompany(value)
-                                                }}
-                                                placeholder="เลือกบริษัท"
-                                                isSearchable={true}
-                                            />
-                                        </div>
+                                        {
+                                            user?.group_level === 5 ? (
+                                                <>
+                                                    <div className="md:col-span-3">
+                                                        <Label className="block text-sm font-medium mb-2">บริษัท <span className="text-red-500">*</span></Label>
+                                                        <Select2
+                                                            options={selectOptionsCompany}
+                                                            value={unboundFormData.selectedCompany}
+                                                            onChange={(value) => {
+                                                                setUnboundFormData(prev => ({ ...prev, selectedCompany: value }))
+                                                                setSelectedCompany(value)
+                                                            }}
+                                                            placeholder="เลือกบริษัท"
+                                                            isSearchable={true}
+                                                        />
+                                                    </div>
 
-                                        <div className="md:col-span-3">
-                                            <Label className="block text-sm font-medium mb-2">ฝ่าย <span className="text-red-500">*</span></Label>
-                                            <Select2
-                                                options={selectOptionsPart}
-                                                value={unboundFormData.selectedPart}
-                                                onChange={(value) => {
-                                                    setUnboundFormData(prev => ({ ...prev, selectedPart: value }))
-                                                    setSelectedPart(value)
-                                                }}
-                                                placeholder="เลือกฝ่าย"
-                                                isSearchable={true}
-                                            />
-                                        </div>
+                                                    <div className="md:col-span-3">
+                                                        <Label className="block text-sm font-medium mb-2">ฝ่าย <span className="text-red-500">*</span></Label>
+                                                        <Select2
+                                                            options={selectOptionsPart}
+                                                            value={unboundFormData.selectedPart}
+                                                            onChange={(value) => {
+                                                                setUnboundFormData(prev => ({ ...prev, selectedPart: value }))
+                                                                setSelectedPart(value)
+                                                            }}
+                                                            placeholder="เลือกฝ่าย"
+                                                            isSearchable={true}
+                                                        />
+                                                    </div>
+                                                </>
+                                            ) : (
+                                                <></>
+                                            )
+                                        }
 
                                         <div className="md:col-span-3">
                                             <Label className="block text-sm font-medium mb-2">แผนก</Label>

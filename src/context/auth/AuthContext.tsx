@@ -27,6 +27,7 @@ type User = {
   email: string;
   user_name: string;
   group_id: string;
+  group_level: number;
   group_name: string;
   department_id: any;
   department_name: any;
@@ -37,6 +38,7 @@ type User = {
   is_CompanyByPTG?: string;
   logo?: string;
   company_code: string;
+  part_id: string;
 };
 
 type AuthContextType = {
@@ -76,6 +78,7 @@ interface UserData {
   email: string;
   user_name: string;
   group_id: string;
+  group_level: number;
   group_name: string;
   department_id: any;
   is_admin: number;
@@ -83,6 +86,7 @@ interface UserData {
   company_id: string;
   company_name: string;
   profile_image?: string;
+  part_id: string;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
