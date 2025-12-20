@@ -16,6 +16,7 @@ export default function DatePicker({ minDate, onSelect, value, label, id }: Date
     const calendarInputRef = useRef<HTMLInputElement>(null);
     const calendarRef = useRef<HTMLDivElement>(null);
     const [calendarOpen, setCalendarOpen] = useState<boolean>(false);
+    const [dayShow, setDayShow] = useState<string>('');
 
     useEffect(() => {
         if (!calendarOpen) return;
@@ -58,7 +59,15 @@ export default function DatePicker({ minDate, onSelect, value, label, id }: Date
         };
     }, []);
 
+    useEffect(() => {
+        if (value) {
+            const dayBB = dayjs(value).format('DD/MM/BBBB');
+            setDayShow(dayBB);
+        }
+    }, [value]);
+
     const handleDateSelect = (dateString: string) => {
+        console.log("dateString ---> ", dateString);
         onSelect(dateString);
         setCalendarOpen(false);
     };
@@ -71,7 +80,7 @@ export default function DatePicker({ minDate, onSelect, value, label, id }: Date
                     id={id}
                     ref={calendarInputRef}
                     type="text"
-                    value={value}
+                    value={dayShow}
                     readOnly
                     onClick={() => setCalendarOpen(true)}
                     placeholder="เลือกวันที่"
@@ -104,8 +113,8 @@ export default function DatePicker({ minDate, onSelect, value, label, id }: Date
 }
 
 function DatePickerCalendar({ onSelect, minDate, initialValue }: { onSelect: (date: string) => void; minDate?: dayjs.Dayjs; initialValue?: string }) {
-    const [currentMonth, setCurrentMonth] = React.useState<dayjs.Dayjs>(initialValue && dayjs(initialValue, 'DD/MM/YYYY').isValid() ? dayjs(initialValue, 'DD/MM/YYYY') : dayjs());
-    const [selectedDate, setSelectedDate] = React.useState<dayjs.Dayjs | null>(initialValue && dayjs(initialValue, 'DD/MM/YYYY').isValid() ? dayjs(initialValue, 'DD/MM/YYYY') : null);
+    const [currentMonth, setCurrentMonth] = React.useState<dayjs.Dayjs>(initialValue && dayjs(initialValue, 'YYYY-MM-DD').isValid() ? dayjs(initialValue, 'YYYY-MM-DD') : dayjs());
+    const [selectedDate, setSelectedDate] = React.useState<dayjs.Dayjs | null>(initialValue && dayjs(initialValue, 'YYYY-MM-DD').isValid() ? dayjs(initialValue, 'YYYY-MM-DD') : null);
 
     dayjs.locale('th');
 
@@ -132,7 +141,7 @@ function DatePickerCalendar({ onSelect, minDate, initialValue }: { onSelect: (da
                     className={`flex items-center justify-center h-8 w-8 rounded-full ${isDisabled ? 'text-gray-300 cursor-not-allowed' : 'cursor-pointer'} ${isToday && !isDisabled ? 'bg-blue-100 dark:bg-blue-900 text-blue-600 dark:text-blue-300' : ''} ${isSelected && !isDisabled ? 'bg-blue-500 text-white' : !isDisabled ? 'hover:bg-gray-100 dark:hover:bg-gray-700' : ''}`}
                     onClick={() => {
                         if (!isDisabled) {
-                            onSelect(date.format('DD/MM/YYYY'));
+                            onSelect(date.format('YYYY-MM-DD'));
                         }
                     }}
                 >
@@ -166,7 +175,7 @@ function DatePickerCalendar({ onSelect, minDate, initialValue }: { onSelect: (da
                 <button
                     onClick={(e) => {
                         e.stopPropagation();
-                        onSelect(dayjs().format('DD/MM/YYYY'));
+                        onSelect(dayjs().format('YYYY-MM-DD'));
                     }}
                     className="px-3 py-1 text-xs rounded bg-gray-100 hover:bg-gray-200 dark:bg-gray-700 dark:hover:bg-gray-600"
                 >
