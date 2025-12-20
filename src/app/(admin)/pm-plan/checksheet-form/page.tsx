@@ -1134,7 +1134,7 @@ export default function PMPCheckSheetPage() {
         }));
     };
 
-    // จัดการค่าช่วง min / max ให้สวยงาม + ป้องกันค่าติดลบ + auto swap ถ้า max < min
+    // จัดการค่าช่วง min / max ให้สวยงาม + ป้องกันค่าติดลบ (ไม่สลับค่าอัตโนมัติ)
     const handleMinMaxChange = (
         id: string,
         field: 'min_value' | 'max_value',
@@ -1161,44 +1161,20 @@ export default function PMPCheckSheetPage() {
             num = 0;
         }
 
-        setFormData(prev => {
-            const items = prev.inspectionItems.map(item => {
-                if (item.id !== id) return item;
+        // อัปเดตค่าโดยไม่สลับอัตโนมัติ
+        updateInspectionItem(id, field, String(num));
+    };
 
-                const currentMin = item.min_value ?? '';
-                const currentMax = item.max_value ?? '';
-
-                let newMin = currentMin;
-                let newMax = currentMax;
-
-                if (field === 'min_value') {
-                    newMin = String(num);
-                    // ถ้ามี max อยู่แล้ว และ max < min → สลับค่า
-                    if (currentMax !== '' && Number(currentMax) < num) {
-                        newMax = String(num);
-                        newMin = currentMax;
-                    }
-                } else {
-                    newMax = String(num);
-                    // ถ้ามี min อยู่แล้ว และ max < min → สลับค่า
-                    if (currentMin !== '' && num < Number(currentMin)) {
-                        newMin = String(num);
-                        newMax = currentMin;
-                    }
-                }
-
-                return {
-                    ...item,
-                    min_value: newMin,
-                    max_value: newMax,
-                };
-            });
-
-            return {
-                ...prev,
-                inspectionItems: items,
-            };
-        });
+    // ตรวจสอบว่า min > max (ค่าสลับกัน)
+    const hasMinMaxError = (item: InspectionItem): boolean => {
+        if (item.inspectionType !== 'textNote') return false;
+        const minValue = item.min_value ? Number(item.min_value) : null;
+        const maxValue = item.max_value ? Number(item.max_value) : null;
+        
+        if (minValue !== null && maxValue !== null) {
+            return minValue > maxValue;
+        }
+        return false;
     };
 
     // Functions for managing spare parts
@@ -1285,10 +1261,17 @@ export default function PMPCheckSheetPage() {
                 return false;
             }
             
-            // ถ้าเลือก "ระบุค่า" ต้องกรอก min_value และ max_value
+            // ถ้าเลือก "ระบุค่า" ต้องกรอก min_value และ max_value และ min <= max
             if (item.inspectionType === 'textNote') {
-                if (!item.min_value || !item.min_value.trim() || 
-                    !item.max_value || !item.max_value.trim()) {
+                const minValue = item.min_value ? String(item.min_value).trim() : '';
+                const maxValue = item.max_value ? String(item.max_value).trim() : '';
+                if (!minValue || !maxValue) {
+                    return false;
+                }
+                // ตรวจสอบว่า min <= max (ไม่ให้ค่าสลับกัน)
+                const minNum = Number(minValue);
+                const maxNum = Number(maxValue);
+                if (!Number.isNaN(minNum) && !Number.isNaN(maxNum) && minNum > maxNum) {
                     return false;
                 }
             }
@@ -3339,31 +3322,46 @@ export default function PMPCheckSheetPage() {
                                                             </select>
 
                                                             {item.inspectionType === 'textNote' && (
-                                                                <div className="flex gap-2 pt-1 w-full">
-                                                                    <div className="flex flex-col gap-1 flex-1">
-                                                                        <span className="text-[10px] text-gray-500 dark:text-gray-400">
-                                                                            min <span className="text-red-500">*</span>
-                                                                        </span>
-                                                                        <input
-                                                                            type="number"
-                                                                            className="w-full px-2 py-1.5 text-xs border border-gray-300 rounded dark:bg-gray-700 dark:border-gray-600 dark:text-white"
-                                                                            placeholder="0"
-                                                                            value={item.min_value ?? ''}
-                                                                            onChange={(e) => handleMinMaxChange(item.id, 'min_value', e.target.value)}
-                                                                        />
+                                                                <div className="flex flex-col gap-1 pt-1 w-full">
+                                                                    <div className="flex gap-2 w-full">
+                                                                        <div className="flex flex-col gap-1 flex-1">
+                                                                            <span className="text-[10px] text-gray-500 dark:text-gray-400">
+                                                                                min <span className="text-red-500">*</span>
+                                                                            </span>
+                                                                            <input
+                                                                                type="number"
+                                                                                className={`w-full px-2 py-1.5 text-xs border rounded dark:bg-gray-700 dark:text-white ${
+                                                                                    hasMinMaxError(item)
+                                                                                        ? 'border-red-500 focus:ring-red-500 focus:border-red-500'
+                                                                                        : 'border-gray-300 dark:border-gray-600'
+                                                                                }`}
+                                                                                placeholder="0"
+                                                                                value={item.min_value ?? ''}
+                                                                                onChange={(e) => handleMinMaxChange(item.id, 'min_value', e.target.value)}
+                                                                            />
+                                                                        </div>
+                                                                        <div className="flex flex-col gap-1 flex-1">
+                                                                            <span className="text-[10px] text-gray-500 dark:text-gray-400">
+                                                                                max <span className="text-red-500">*</span>
+                                                                            </span>
+                                                                            <input
+                                                                                type="number"
+                                                                                className={`w-full px-2 py-1.5 text-xs border rounded dark:bg-gray-700 dark:text-white ${
+                                                                                    hasMinMaxError(item)
+                                                                                        ? 'border-red-500 focus:ring-red-500 focus:border-red-500'
+                                                                                        : 'border-gray-300 dark:border-gray-600'
+                                                                                }`}
+                                                                                placeholder="0"
+                                                                                value={item.max_value ?? ''}
+                                                                                onChange={(e) => handleMinMaxChange(item.id, 'max_value', e.target.value)}
+                                                                            />
+                                                                        </div>
                                                                     </div>
-                                                                    <div className="flex flex-col gap-1 flex-1">
-                                                                        <span className="text-[10px] text-gray-500 dark:text-gray-400">
-                                                                            max <span className="text-red-500">*</span>
-                                                                        </span>
-                                                                        <input
-                                                                            type="number"
-                                                                            className="w-full px-2 py-1.5 text-xs border border-gray-300 rounded dark:bg-gray-700 dark:border-gray-600 dark:text-white"
-                                                                            placeholder="0"
-                                                                            value={item.max_value ?? ''}
-                                                                            onChange={(e) => handleMinMaxChange(item.id, 'max_value', e.target.value)}
-                                                                        />
-                                                                    </div>
+                                                                    {hasMinMaxError(item) && (
+                                                                        <p className="text-xs text-red-500 dark:text-red-400">
+                                                                            ค่า min ต้องไม่มากกว่าค่า max
+                                                                        </p>
+                                                                    )}
                                                                 </div>
                                                             )}
                                                         </div>

@@ -170,6 +170,11 @@ export function PMPlanCheckupPage({
         plan_date: currentDate,
       });
 
+      // Add assign_status=1 for waiting-assign page
+      if (pageSlug === 'waiting-assign') {
+        queryParams.append('assign_status', '1');
+      }
+
       const response = await callApi<{
         total?: number;
         perPage?: number | null;
@@ -699,11 +704,12 @@ export function PMPlanCheckupPage({
       const hasImages = item.images && item.images.length > 0;
 
       // เงื่อนไขการบังคับเพิ่มรูป:
+      // is_require_images = 1: ไม่บังคับ
+      // is_require_images = 2: บังคับเมื่อ status = 'fail' (ทั้ง check_results = 1 และ 2)
       // is_require_images = 3: บังคับเสมอ
-      // is_require_images = 2: บังคับเมื่อ check_results = 1 และ status = 'fail'
       const isRequired =
         isRequireImages === 3 ||
-        (isRequireImages === 2 && checkResults === 1 && item.status === 'fail');
+        (isRequireImages === 2 && item.status === 'fail');
 
       if (isRequired && !hasImages) {
         return true; // มีรายการที่ต้องบังคับเพิ่มรูปแต่ยังไม่มีรูป
@@ -813,12 +819,16 @@ export function PMPlanCheckupPage({
     }
 
     const summary = calculateSummary();
+    // คำนวณ qty_na จาก checksheetList_info สำหรับส่ง API
+    const qtyNa =
+      recordingData?.checksheetList_info?.filter((item: any) => item.check_results === 2).length ||
+      0;
     console.log('[บันทึก] Summary:', summary);
     console.log('[บันทึก] Summary details:', {
       total: summary.total,
       pass: summary.pass,
       fail: summary.fail,
-      na: summary.na,
+      na: qtyNa,
     });
 
     console.log('[บันทึก] Selected Task:', selectedTask);
@@ -862,18 +872,18 @@ export function PMPlanCheckupPage({
         formData.append('plan_id', selectedTask.planId || '');
         formData.append('remark', summaryText || '');
         formData.append('qty_normal', summary.pass.toString());
-        formData.append('qty_na', summary.na.toString());
+        formData.append('qty_na', qtyNa.toString());
         formData.append('qty_all', summary.total.toString());
         formData.append('qty_abnormal', summary.fail.toString());
         if (additionalPdfFile) {
-          formData.append('additional_pdf', additionalPdfFile);
+          formData.append('pdf_file', additionalPdfFile);
         }
 
         console.log('[บันทึก] FormData basic fields:', {
           plan_id: selectedTask.planId,
           remark: summaryText || '',
           qty_normal: summary.pass,
-          qty_na: summary.na,
+          qty_na: qtyNa,
           qty_all: summary.total,
           qty_abnormal: summary.fail,
         });
@@ -911,15 +921,22 @@ export function PMPlanCheckupPage({
                 ? item.value
                 : '0';
 
+            // Get comment (ถ้ามี)
+            const comment = item.comment || '';
+
             // Add checksheetList fields
             formData.append(`checksheetList_id[${i}][checksheetList_id]`, checksheetListId);
             formData.append(`checksheetList_id[${i}][data_results]`, dataResults);
             formData.append(`checksheetList_id[${i}][data_values]`, dataValues);
+            if (comment) {
+              formData.append(`checksheetList_id[${i}][comments]`, comment);
+            }
 
             console.log(`[บันทึก] Item ${i + 1} mapping:`, {
               checksheetList_id: checksheetListId,
               data_results: dataResults,
               data_values: dataValues,
+              comment: comment,
               status: item.status,
               images: item.images,
             });
@@ -1117,11 +1134,7 @@ export function PMPlanCheckupPage({
     const total = inspectionItems.length;
     const pass = inspectionItems.filter((item) => item.status === 'pass').length;
     const fail = inspectionItems.filter((item) => item.status === 'fail').length;
-    // "ระบุค่า" หมายถึงรายการที่ check_results === 2 (textNote)
-    const na =
-      recordingData?.checksheetList_info?.filter((item: any) => item.check_results === 2).length ||
-      0;
-    return { total, pass, fail, na };
+    return { total, pass, fail };
   };
 
   // Mock inspection items with additional info
@@ -1230,9 +1243,51 @@ export function PMPlanCheckupPage({
 
     // ถ้า value เป็นค่าว่างหรือตรงกับ pattern ให้อัพเดท
     if (value === '' || numericPattern.test(value)) {
-      setInspectionItems((items) =>
-        items.map((item) => (item.id === itemId ? { ...item, value } : item)),
+      setInspectionItems((items) => {
+        const item = items.find((it) => it.id === itemId);
+        if (!item) return items;
+
+        // หา apiItem ที่ตรงกับ itemId (index = itemId - 1)
+        const itemIndex = itemId - 1;
+        const apiItem = recordingData?.checksheetList_info?.[itemIndex];
+
+        // ถ้าเป็น check_results = 2 (textNote) และมี min_value/max_value ให้ตรวจสอบค่า
+        let newStatus: 'pass' | 'fail' | null = item.status;
+        if (
+          apiItem?.check_results === 2 &&
+          value !== '' &&
+          value.trim() !== '' &&
+          !isNaN(parseFloat(value))
+        ) {
+          const numValue = parseFloat(value);
+          const minValue = apiItem.min_value !== null && apiItem.min_value !== undefined 
+            ? parseFloat(String(apiItem.min_value)) 
+            : null;
+          const maxValue = apiItem.max_value !== null && apiItem.max_value !== undefined 
+            ? parseFloat(String(apiItem.max_value)) 
+            : null;
+
+          // ตรวจสอบว่าค่าอยู่ในช่วงหรือไม่
+          if (minValue !== null && maxValue !== null) {
+            // มีทั้ง min และ max
+            newStatus = numValue >= minValue && numValue <= maxValue ? 'pass' : 'fail';
+          } else if (minValue !== null) {
+            // มีเฉพาะ min
+            newStatus = numValue >= minValue ? 'pass' : 'fail';
+          } else if (maxValue !== null) {
+            // มีเฉพาะ max
+            newStatus = numValue <= maxValue ? 'pass' : 'fail';
+          }
+          // ถ้าไม่มี min และ max ไม่ต้องอัพเดท status
+        } else if (value === '' || value.trim() === '') {
+          // ถ้าลบค่าว่าง ให้ reset status
+          newStatus = null;
+        }
+
+        return items.map((it) =>
+          it.id === itemId ? { ...it, value, status: newStatus } : it,
       );
+      });
     }
   };
 
@@ -1845,11 +1900,11 @@ export function PMPlanCheckupPage({
 
                     // เงื่อนไขการบังคับเพิ่มรูป:
                     // is_require_images = 1: ไม่บังคับ
-                    // is_require_images = 2: บังคับเมื่อ check_results = 1 และ status = 'fail'
+                    // is_require_images = 2: บังคับเมื่อ status = 'fail' (ทั้ง check_results = 1 และ 2)
                     // is_require_images = 3: บังคับเสมอ
                     const isRequired =
                       isRequireImages === 3 ||
-                      (isRequireImages === 2 && checkResults === 1 && item.status === 'fail');
+                      (isRequireImages === 2 && item.status === 'fail');
                     const hasImages = item.images && item.images.length > 0;
                     const showWarning = isRequired && !hasImages;
 
@@ -1969,28 +2024,39 @@ export function PMPlanCheckupPage({
                               {(apiItem
                                 ? apiItem.check_results === 2
                                 : item.optionType === 'textNote') && (
-                                <>
                                   <Input
                                     type="text"
                                     inputMode="decimal"
                                     value={item.value}
                                     onChange={(e) => handleItemValueChange(item.id, e.target.value)}
-                                    className="!w-18"
+                                  className="!w-24"
                                     placeholder="0.00"
                                     pattern="[0-9]*\.?[0-9]*"
                                   />
-                                </>
                               )}
 
                               <button
                                 onClick={() => toggleItemComment(item.id)}
-                                className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors ${
+                                className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors flex items-center justify-center ${
                                   commentExpandedItems.includes(item.id)
                                     ? 'bg-blue-600 text-white'
                                     : 'bg-gray-200 dark:bg-gray-600 text-gray-700 dark:text-gray-300 hover:bg-gray-300 dark:hover:bg-gray-500'
                                 }`}
+                                title="Comment"
                               >
-                                comment
+                                <svg
+                                  className="w-5 h-5"
+                                  fill="none"
+                                  stroke="currentColor"
+                                  viewBox="0 0 24 24"
+                                >
+                                  <path
+                                    strokeLinecap="round"
+                                    strokeLinejoin="round"
+                                    strokeWidth={2}
+                                    d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"
+                                  />
+                                </svg>
                               </button>
 
                               <button
@@ -2118,31 +2184,43 @@ export function PMPlanCheckupPage({
 
                 {/* Additional PDF */}
                 <div className="mt-4">
-                  <label className="block text-sm font-medium text-red-600 dark:text-red-400 mb-2">
+                  <label className="block text-sm font-medium mb-2">
                     เอกสารเพิ่มเติม
                   </label>
+                  <p className="text-xs text-gray-500 dark:text-gray-400 mb-2">
+                    (รองรับเอกสาร .pdf file เท่านั้น)
+                  </p>
+                  {!additionalPdfFile ? (
                   <div className="flex items-center gap-3">
                     <input
                       type="file"
                       accept="application/pdf,.pdf"
                       onChange={handleAdditionalPdfChange}
-                      className="block w-full text-sm text-gray-700 dark:text-gray-200 file:mr-3 file:rounded-md file:border-0 file:bg-gray-100 file:px-4 file:py-2 file:text-sm file:font-medium file:text-gray-700 hover:file:bg-gray-200 dark:file:bg-gray-600 dark:file:text-gray-100 dark:hover:file:bg-gray-500"
-                    />
-                    {additionalPdfFile && (
+                        id="pdf-file-input"
+                        className="hidden"
+                      />
+                      <label
+                        htmlFor="pdf-file-input"
+                        className="cursor-pointer px-4 py-2 rounded-md border border-gray-300 dark:border-gray-600 bg-gray-100 dark:bg-gray-700 text-sm font-medium text-gray-700 dark:text-gray-200 hover:bg-gray-200 dark:hover:bg-gray-600"
+                      >
+                        Choose File
+                      </label>
+                      <span className="text-sm text-gray-500 dark:text-gray-400">No file chosen</span>
+                    </div>
+                  ) : (
+                    <div className="flex items-center gap-3">
+                      <p className="flex-1 text-sm text-gray-700 dark:text-gray-200 truncate">
+                        {additionalPdfFile.name}
+                      </p>
                       <button
                         type="button"
                         onClick={() => setAdditionalPdfFile(null)}
-                        className="px-3 py-2 rounded-md border border-gray-300 dark:border-gray-600 text-sm text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-600"
+                        className="px-3 py-2 rounded-md border border-red-300 dark:border-red-600 text-sm text-red-700 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20"
                         title="ลบไฟล์"
                       >
-                        ลบ
+                        ลบไฟล์
                       </button>
-                    )}
                   </div>
-                  {additionalPdfFile && (
-                    <p className="mt-1 text-xs text-gray-500 dark:text-gray-400 truncate">
-                      เลือกไฟล์: {additionalPdfFile.name}
-                    </p>
                   )}
                 </div>
 
@@ -2151,7 +2229,7 @@ export function PMPlanCheckupPage({
                   <h4 className="text-sm font-semibold text-gray-700 dark:text-gray-300 mb-3">
                     สรุปผลการตรวจสอบ
                   </h4>
-                  <div className="grid grid-cols-4 gap-4 text-center">
+                  <div className="grid grid-cols-3 gap-4 text-center">
                     <div>
                       <div className="text-3xl font-bold text-blue-600 dark:text-blue-400">
                         {calculateSummary().total}
@@ -2169,12 +2247,6 @@ export function PMPlanCheckupPage({
                         {calculateSummary().fail}
                       </div>
                       <div className="text-sm text-gray-600 dark:text-gray-400 mt-1">ไม่ปกติ</div>
-                    </div>
-                    <div>
-                      <div className="text-3xl font-bold text-gray-600 dark:text-gray-400">
-                        {calculateSummary().na}
-                      </div>
-                      <div className="text-sm text-gray-600 dark:text-gray-400 mt-1">ระบุค่า</div>
                     </div>
                   </div>
                 </div>

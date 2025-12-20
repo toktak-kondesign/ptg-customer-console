@@ -15,6 +15,7 @@ import dayjs from 'dayjs';
 import buddhistEra from 'dayjs/plugin/buddhistEra';
 import 'dayjs/locale/th';
 import callApi from '@/services/api';
+import { FaPaperclip } from 'react-icons/fa';
 
 // Configure dayjs
 dayjs.extend(buddhistEra);
@@ -42,6 +43,8 @@ interface CheckupHistoryApiItem {
   qty_all: number;
   pm_status_id: number;
   remark: string;
+  pdf_file: string;
+  pdf_file_url: string;
   recorder: string | null;
   operator: string | null;
   plan_date: string;
@@ -65,6 +68,9 @@ interface CheckupHistoryData extends RowData {
   equipmentType: string;
   location: string;
   checksheetName: string;
+  remark: string;
+  pdf_file: string;
+  pdf_file_url: string;
   passedItems: number;
   totalItems: number;
   status: string;
@@ -112,12 +118,16 @@ export default function PMPCheckupHistory() {
       equipmentType: `${item.equipType_code || ''} - ${item.equipType_name || ''}`.trim(),
       location: item.locName || '-',
       checksheetName: item.checksheet_name || '',
-      passedItems: (item.qty_normal || 0) + (item.qty_na || 0),
+      remark: item.remark || '',
+      // passedItems = จำนวน "ปกติ" เท่านั้น (ไม่รวมระบุค่า)
+      passedItems: item.qty_normal || 0,
       totalItems: item.qty_all || 0,
       status: String(item.pm_status_id || 1), // 1=รอดำเนินการตามแผน, 2=ดำเนินการเรียบร้อย, 3=ไม่ได้ดำเนินการ
       performedBy: item.recorder_name || item.operator_name || '-',
       serviceReqRunning_no: item.serviceReqRunning_no || 0,
       ticket_no: item.ticket_no || '',
+      pdf_file: item.pdf_file || '',
+      pdf_file_url: item.pdf_file_url || '',
     }));
   };
 
@@ -546,6 +556,31 @@ export default function PMPCheckupHistory() {
           {value}
         </div>
       ),
+    },
+    {
+      id: 'remark',
+      label:'ผลการปฏิบัติงาน/เสนอแนะ',
+      align: 'left',
+      verticalAlign: 'top',
+      renderCell: (value, row) => (
+        <div className="flex items-center gap-2 whitespace-nowrap">
+          <span>{value}</span>
+          {row.pdf_file_url ? (
+            <a
+              href={String(row.pdf_file_url)}
+              download={typeof row.pdf_file === 'string' && row.pdf_file ? row.pdf_file : undefined}
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={(e) => e.stopPropagation()}
+              title="เอกสารแนบ"
+              className="text-gray-600 hover:text-blue-600 dark:text-gray-300 dark:hover:text-blue-400"
+            >
+              <FaPaperclip />
+            </a>
+          ) : null}
+        </div>
+      ),
+      minWidth: '200px',
     },
     {
       id: 'passedItems',
