@@ -1178,24 +1178,25 @@ export default function PMPCheckSheetPage() {
     // Validation function for individual form
     const isIndividualFormValid = () => {
         // Check required fields
-        if (!individualFormData.selectedEquipment || !individualFormData.selectedChecksheet) {
-            return false;
+        console.log("individualFormData ====> ", individualFormData)
+        if (!individualFormData.selectedEquipment || individualFormData.selectedChecksheet.length === 0 || parseInt(individualFormData.selectedScore) === 0) {
+            return true;
         }
         // Schedule fields are always required (always shown)
         if (!individualFormData.startDate || !individualFormData.frequency || !individualFormData.notification) {
-            return false;
+            return true;
         }
         // If frequency is specify_weekday, weekdays must have at least one selected
-        if (individualFormData.frequency === 'specify_weekday' && individualFormData.weekdays.length === 0) {
-            return false;
-        }
-        return true;
+        // if (individualFormData.frequency === 'specify_weekday' && individualFormData.weekdays.length === 0) {
+        //     return true;
+        // }
+        return false;
     };
 
     // Validation function for individual form
     const isUnboundFormValid = () => {
         // Check required fields
-        if (!unboundFormData.selectedChecksheet) {
+        if (unboundFormData.selectedChecksheet.length === 0 || parseInt(unboundFormData.selectedScore) === 0) {
             return false;
         }
         // Schedule fields are always required (always shown)
@@ -3388,7 +3389,7 @@ export default function PMPCheckSheetPage() {
                                             type="button"
                                             variant="primary"
                                             onClick={handleSubmitIndividualForm}
-                                            disabled={!isIndividualFormValid() || disabledBtnSaveIndividual}
+                                            disabled={isIndividualFormValid() || disabledBtnSaveIndividual}
                                             className="primary-root text-white px-6 py-2.5 disabled:opacity-50 disabled:cursor-not-allowed"
                                         >
                                             บันทึก
