@@ -609,6 +609,7 @@ export default function PMPCheckSheetPage() {
             alert_id: parseInt(editFormData.notification),
             start_plan_date: editFormData.newStartDate,
             pm_score: parseInt(editFormData.pm_score),
+            assignee: editFormData.assignee,
         }
 
         const response: any = await callApi(`/v1/maintenance-plan/update-plan-pm`, 'POST', reqBody);

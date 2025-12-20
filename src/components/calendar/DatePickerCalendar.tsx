@@ -67,7 +67,6 @@ export default function DatePicker({ minDate, onSelect, value, label, id }: Date
     }, [value]);
 
     const handleDateSelect = (dateString: string) => {
-        console.log("dateString ---> ", dateString);
         onSelect(dateString);
         setCalendarOpen(false);
     };
