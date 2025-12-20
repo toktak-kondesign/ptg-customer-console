@@ -1286,7 +1286,7 @@ export function PMPlanCheckupPage({
 
         return items.map((it) =>
           it.id === itemId ? { ...it, value, status: newStatus } : it,
-        );
+      );
       });
     }
   };
@@ -2024,15 +2024,15 @@ export function PMPlanCheckupPage({
                               {(apiItem
                                 ? apiItem.check_results === 2
                                 : item.optionType === 'textNote') && (
-                                <Input
-                                  type="text"
-                                  inputMode="decimal"
-                                  value={item.value}
-                                  onChange={(e) => handleItemValueChange(item.id, e.target.value)}
+                                  <Input
+                                    type="text"
+                                    inputMode="decimal"
+                                    value={item.value}
+                                    onChange={(e) => handleItemValueChange(item.id, e.target.value)}
                                   className="!w-24"
-                                  placeholder="0.00"
-                                  pattern="[0-9]*\.?[0-9]*"
-                                />
+                                    placeholder="0.00"
+                                    pattern="[0-9]*\.?[0-9]*"
+                                  />
                               )}
 
                               <button
@@ -2191,11 +2191,11 @@ export function PMPlanCheckupPage({
                     (รองรับเอกสาร .pdf file เท่านั้น)
                   </p>
                   {!additionalPdfFile ? (
-                    <div className="flex items-center gap-3">
-                      <input
-                        type="file"
-                        accept="application/pdf,.pdf"
-                        onChange={handleAdditionalPdfChange}
+                  <div className="flex items-center gap-3">
+                    <input
+                      type="file"
+                      accept="application/pdf,.pdf"
+                      onChange={handleAdditionalPdfChange}
                         id="pdf-file-input"
                         className="hidden"
                       />
@@ -2220,7 +2220,7 @@ export function PMPlanCheckupPage({
                       >
                         ลบไฟล์
                       </button>
-                    </div>
+                  </div>
                   )}
                 </div>
 

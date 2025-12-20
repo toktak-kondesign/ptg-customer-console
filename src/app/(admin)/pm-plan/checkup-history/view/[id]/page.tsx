@@ -25,6 +25,7 @@ interface InspectionItem {
     result: string;
     note: string;
     img: string;
+    comments: string;
 }
 
 interface CheckupReportData {
@@ -48,6 +49,10 @@ interface CheckupReportData {
     signature: string;
     signature_img_url: string | null;
     doc_no: string | null;
+    qty_normal: number;
+    qty_abnormal: number;
+    qty_na: number;
+    qty_all: number;
 }
 
 // API Response Interfaces
@@ -63,6 +68,7 @@ interface PlanByEquipmentListItem {
     data_results: number; // 0 = not selected, 1 = pass, 2 = fail
     data_values: number | string;
     data_images: string | null;
+    comments: string | null;
     create_date: string;
     create_by: number;
     update_date: string;
@@ -149,23 +155,27 @@ export default function PMCheckupReportView() {
         calculatedTime: '- minute',
         inspectionItems: [
             {
-                no: 1, item: 'สายพานลำเลียง', standard: 'ไม่มีรอยฉีกขาด', method: 'ดูด้วยตา', resultName: '', resultValue: '', minValue: '', maxValue: '', result: 'pass', note: '', img: ''
+                no: 1, item: 'สายพานลำเลียง', standard: 'ไม่มีรอยฉีกขาด', method: 'ดูด้วยตา', resultName: '', resultValue: '', minValue: '', maxValue: '', result: 'pass', note: '', img: '', comments: ''
             },
-            { no: 2, item: 'เรือ', standard: 'ไม่มีรอยฉีกขาด', method: 'ดูด้วยตา', resultName: '', resultValue: '', minValue: '', maxValue: '', result: 'pass', note: '', img: '/images/pm-plan/images/img_test001.jpg' },
-            { no: 3, item: 'มอเตอร์', standard: 'ไม่มีรอยร้าว', method: 'ดูด้วยตา', resultName: '', resultValue: '', minValue: '', maxValue: '', result: 'pass', note: '', img: '/images/pm-plan/images/img_test002.jpg' },
-            { no: 4, item: 'มูเล่ย์หัวคอนเวย์', standard: 'ไม่มีรอยร้าว', method: 'ดูด้วยตา', resultName: '', resultValue: '', minValue: '', maxValue: '', result: 'fail', note: '', img: '' },
-            { no: 5, item: 'สายพานร่อง', standard: 'ต้องตึงไม่ฉีกขาด', method: 'ดูด้วยตา', resultName: '', resultValue: '', minValue: '', maxValue: '', result: 'pass', note: '', img: '' },
-            { no: 6, item: 'เกียร์ทด', standard: 'ไม่มีรอยรั่วซึม', method: 'ดูด้วยตา', resultName: '', resultValue: '', minValue: '', maxValue: '', result: 'pass', note: '', img: '' },
-            { no: 7, item: 'ลูกกลิ้งกลับ', standard: 'ไม่มีแตกชำรุด', method: 'ดูด้วยตา', resultName: '', resultValue: '', minValue: '', maxValue: '', result: 'pass', note: '', img: '' },
-            { no: 8, item: 'ลูกกลิ้งลำเลียงบนคอนเวย์', standard: 'ไม่มีแตกชำรุด', method: 'ดูด้วยตา', resultName: '', resultValue: '', minValue: '', maxValue: '', result: 'pass', note: '', img: '' },
-            { no: 9, item: 'ขารับลูกกลิ้ง', standard: 'ไม่รั่วซึม', method: 'ดูด้วยตา', resultName: '', resultValue: '', minValue: '', maxValue: '', result: 'fail', note: '', img: '' },
-            { no: 10, item: 'ลูกกลิ้งลำเลียงบนสวมยาง', standard: 'ไม่มีแตกชำรุด', method: 'ดูด้วยตา', resultName: '', resultValue: '', minValue: '', maxValue: '', result: 'pass', note: '', img: '' },
-            { no: 11, item: 'มูเล่ย์ท้ายคอนเวย์', standard: 'ไม่มีแตกชำรุด', method: 'ดูด้วยตา', resultName: '', resultValue: '', minValue: '', maxValue: '', result: 'pass', note: '', img: '' },
-            { no: 12, item: 'ลูกปืนตุ๊กตา', standard: 'มีจารบีหล่อลื่น', method: 'อัดจารบี', resultName: '', resultValue: '', minValue: '', maxValue: '', result: '', note: '', img: '' }
+            { no: 2, item: 'เรือ', standard: 'ไม่มีรอยฉีกขาด', method: 'ดูด้วยตา', resultName: '', resultValue: '', minValue: '', maxValue: '', result: 'pass', note: '', img: '/images/pm-plan/images/img_test001.jpg', comments: '' },
+            { no: 3, item: 'มอเตอร์', standard: 'ไม่มีรอยร้าว', method: 'ดูด้วยตา', resultName: '', resultValue: '', minValue: '', maxValue: '', result: 'pass', note: '', img: '/images/pm-plan/images/img_test002.jpg', comments: '' },
+            { no: 4, item: 'มูเล่ย์หัวคอนเวย์', standard: 'ไม่มีรอยร้าว', method: 'ดูด้วยตา', resultName: '', resultValue: '', minValue: '', maxValue: '', result: 'fail', note: '', img: '', comments: '' },
+            { no: 5, item: 'สายพานร่อง', standard: 'ต้องตึงไม่ฉีกขาด', method: 'ดูด้วยตา', resultName: '', resultValue: '', minValue: '', maxValue: '', result: 'pass', note: '', img: '', comments: '' },
+            { no: 6, item: 'เกียร์ทด', standard: 'ไม่มีรอยรั่วซึม', method: 'ดูด้วยตา', resultName: '', resultValue: '', minValue: '', maxValue: '', result: 'pass', note: '', img: '', comments: '' },
+            { no: 7, item: 'ลูกกลิ้งกลับ', standard: 'ไม่มีแตกชำรุด', method: 'ดูด้วยตา', resultName: '', resultValue: '', minValue: '', maxValue: '', result: 'pass', note: '', img: '', comments: '' },
+            { no: 8, item: 'ลูกกลิ้งลำเลียงบนคอนเวย์', standard: 'ไม่มีแตกชำรุด', method: 'ดูด้วยตา', resultName: '', resultValue: '', minValue: '', maxValue: '', result: 'pass', note: '', img: '', comments: '' },
+            { no: 9, item: 'ขารับลูกกลิ้ง', standard: 'ไม่รั่วซึม', method: 'ดูด้วยตา', resultName: '', resultValue: '', minValue: '', maxValue: '', result: 'fail', note: '', img: '', comments: '' },
+            { no: 10, item: 'ลูกกลิ้งลำเลียงบนสวมยาง', standard: 'ไม่มีแตกชำรุด', method: 'ดูด้วยตา', resultName: '', resultValue: '', minValue: '', maxValue: '', result: 'pass', note: '', img: '', comments: '' },
+            { no: 11, item: 'มูเล่ย์ท้ายคอนเวย์', standard: 'ไม่มีแตกชำรุด', method: 'ดูด้วยตา', resultName: '', resultValue: '', minValue: '', maxValue: '', result: 'pass', note: '', img: '', comments: '' },
+            { no: 12, item: 'ลูกปืนตุ๊กตา', standard: 'มีจารบีหล่อลื่น', method: 'อัดจารบี', resultName: '', resultValue: '', minValue: '', maxValue: '', result: '', note: '', img: '', comments: '' }
         ],
         signature: '',
         signature_img_url: null,
-        doc_no: null
+        doc_no: null,
+        qty_normal: 0,
+        qty_abnormal: 0,
+        qty_na: 0,
+        qty_all: 0
     });
 
     const [isLoading, setIsLoading] = React.useState(false);
@@ -193,7 +203,8 @@ export default function PMCheckupReportView() {
                 maxValue: '',
                 result: result,
                 note: item.abnormal_behavior || '',
-                img: item.data_images || item.checkpoint_images || ''
+                img: item.data_images || item.checkpoint_images || '',
+                comments: item.comments || ''
             };
         });
 
@@ -221,7 +232,11 @@ export default function PMCheckupReportView() {
             inspectionItems: inspectionItems,
             signature: '',
             signature_img_url: apiData.signature_img_url || null,
-            doc_no: apiData.doc_no || null
+            doc_no: apiData.doc_no || null,
+            qty_normal: apiData.qty_normal || 0,
+            qty_abnormal: apiData.qty_abnormal || 0,
+            qty_na: apiData.qty_na || 0,
+            qty_all: apiData.qty_all || 0
         };
     };
 
@@ -475,6 +490,11 @@ export default function PMCheckupReportView() {
                                                         height={100}
                                                         className="max-w-full max-h-24 object-contain mt-2"
                                                     />
+                                                </div>
+                                            )}
+                                            {item.comments && (
+                                                <div className="flex justify-start">
+                                                    <span className="text-gray-600">comments: {item.comments??'-'}</span>
                                                 </div>
                                             )}
                                         </td>
