@@ -1170,13 +1170,15 @@ export default function UserGroupFormPage() {
             </div>
           </div>
           <div className="flex justify-end space-x-4 border-t pt-6">
-            <button
-              type="submit"
-              disabled={isLoading}
-              className="primary-root flex items-center rounded-lg px-3 py-2 text-sm font-medium text-white transition hover:bg-blue-700 focus:ring-4 focus:ring-blue-300 focus:outline-none disabled:bg-gray-400 disabled:cursor-not-allowed"
-            >
-              {isLoading ? 'กำลังบันทึก...' : isEditMode ? 'บันทึกการเปลี่ยนแปลง' : 'บันทึก'}
-            </button>
+            {problemDetails.length > 0 && (
+              <button
+                type="submit"
+                disabled={isLoading}
+                className="primary-root flex items-center rounded-lg px-3 py-2 text-sm font-medium text-white transition hover:bg-blue-700 focus:ring-4 focus:ring-blue-300 focus:outline-none disabled:bg-gray-400 disabled:cursor-not-allowed"
+              >
+                {isLoading ? 'กำลังบันทึก...' : isEditMode ? 'บันทึกการเปลี่ยนแปลง' : 'บันทึก'}
+              </button>
+            )}
             {/* <button
               type="button"
               onClick={handleCancel}
