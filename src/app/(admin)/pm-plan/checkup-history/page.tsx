@@ -559,7 +559,7 @@ export default function PMPCheckupHistory() {
     },
     {
       id: 'remark',
-      label:'ผลการปฏิบัติงาน/เสนอแนะ',
+      label: 'ผลการปฏิบัติงาน/เสนอแนะ',
       align: 'left',
       verticalAlign: 'top',
       renderCell: (value, row) => (
@@ -626,13 +626,17 @@ export default function PMPCheckupHistory() {
           ) : row.passedItems == row.totalItems ? (
             <div></div>
           ) : (
-            <button
-              // onClick={() => handleOpenRepairRequest(Number(row.id))}
-              onClick={() => router.push(`/repair-service-records/formPlan/${row.planId}`)}
-              className="px-3 py-1.5 text-xs font-medium text-white primary-root rounded-md transition-colors"
-            >
-              เปิดใบแจ้งซ่อม
-            </button>
+            <>
+              {row.equipType_id != '' && (
+                <button
+                  // onClick={() => handleOpenRepairRequest(Number(row.id))}
+                  onClick={() => router.push(`/repair-service-records/formPlan/${row.planId}`)}
+                  className="px-3 py-1.5 text-xs font-medium text-white primary-root rounded-md transition-colors"
+                >
+                  เปิดใบแจ้งซ่อม
+                </button>
+              )}
+            </>
           )}
         </div>
       ),
