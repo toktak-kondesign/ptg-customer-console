@@ -186,7 +186,7 @@ export default function ListCheckPage() {
         if (viewMode === 'list') {
             setCurrentPage(1); // Reset to first page when searching
             // เรียก fetchListData ด้วย searchParams ที่ผู้ใช้เลือก
-            fetchListData({ page: 1, pageSize: pageSize, dataSearch: searchParams});
+            fetchListData({ page: 1, pageSize: pageSize, dataSearch: searchParams });
         } else {
             // For calendar view, use the dates from searchParams
             if (startDateISO && endDateISO) {
@@ -1542,9 +1542,14 @@ export default function ListCheckPage() {
                 }
 
                 return (
-                    <span className={`px-2 py-1 rounded-full text-xs font-medium whitespace-nowrap ${config.className}`}>
-                        {config.label}
-                    </span>
+                    <>
+                        <span className={`px-2 py-1 rounded-full text-xs font-medium whitespace-nowrap ${config.className}`}>
+                            {config.label}
+                        </span>
+                        <div className="text-xs mt-2 text-gray-400 dark:text-gray-400">
+                            <div>ผู้รับผิดชอบ: <br />{row?.assignee_name || '-'}</div>
+                        </div>
+                    </>
                 );
             }
         }
