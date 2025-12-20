@@ -161,13 +161,6 @@ export default function PMPCheckSheetPage() {
     const [showScheduleTable, setShowScheduleTable] = useState(false);
     const [equipmentSchedules, setEquipmentSchedules] = useState<EquipmentSchedule[]>([]);
 
-    // State for calendar
-    const [calendarOpen, setCalendarOpen] = useState<boolean>(false);
-    const [activeCalendarCell, setActiveCalendarCell] = useState<{ equipmentIndex: string; configId: string } | null>(null);
-    const [editModalCalendarOpen, setEditModalCalendarOpen] = useState<boolean>(false);
-    const calendarRef = useRef<HTMLDivElement>(null);
-    const editModalCalendarRef = useRef<HTMLDivElement>(null);
-
     // State for modal
     const [showModal, setShowModal] = useState(false);
     const [editingChecksheetId, setEditingChecksheetId] = useState<number | null>(null);
@@ -186,37 +179,6 @@ export default function PMPCheckSheetPage() {
     const [selectOptionsAlertFormEdit, setSelectOptionsAlertFormEdit] = useState<any[]>([]);
     const [selectOptionsAlertFormIndividual, setSelectOptionsAlertFormIndividual] = useState<any[]>([]);
     const [selectOptionsEquipmentsSearch, setSelectOptionsEquipmentsSearch] = useState<any[]>([]);
-    const [startCalendarOpen, setStartCalendarOpen] = useState(false);
-    const startCalendarRef = useRef<HTMLDivElement>(null);
-    const startDateInputRef = useRef<HTMLInputElement>(null);
-
-
-    useEffect(() => {
-        if (!startCalendarOpen) return;
-
-        const positionCalendar = () => {
-            const calendarElement = startCalendarRef.current;
-            const inputElement = startDateInputRef.current;
-
-            if (calendarElement && inputElement) {
-                const inputRect = inputElement.getBoundingClientRect();
-                // Use fixed positioning relative to viewport (no need for scrollY/scrollX)
-                calendarElement.style.top = `${inputRect.bottom}px`;
-                calendarElement.style.left = `${inputRect.left}px`;
-                calendarElement.style.width = `${Math.max(280, inputRect.width)}px`;
-            }
-        };
-
-        positionCalendar();
-        window.addEventListener('resize', positionCalendar);
-        window.addEventListener('scroll', positionCalendar, true); // Use capture phase to catch all scroll events
-
-        return () => {
-            window.removeEventListener('resize', positionCalendar);
-            window.removeEventListener('scroll', positionCalendar, true);
-        };
-    }, [startCalendarOpen]);
-
     const [selectOptionsCompany, setSelectOptionsCompany] = useState<any[]>([]);
     const [selectOptionsPart, setSelectOptionsPart] = useState<any[]>([]);
     const [selectOptionsDepartment, setSelectOptionsDepartment] = useState<any[]>([]);
@@ -273,12 +235,6 @@ export default function PMPCheckSheetPage() {
         assignee: '',
         weekdays: [] as string[]
     });
-    const [individualCalendarOpen, setIndividualCalendarOpen] = useState(false);
-    const individualCalendarRef = useRef<HTMLDivElement>(null);
-    const editFormInputCalendarRef = useRef<HTMLInputElement>(null);
-    const unboundFormInputCalendarRef = useRef<HTMLInputElement>(null);
-    const individualInputRef = useRef<HTMLInputElement>(null);
-
 
     // State for unbound PM plan setup form
     const [unboundFormData, setUnboundFormData] = useState({
@@ -294,8 +250,7 @@ export default function PMPCheckSheetPage() {
         assignee: '',
         weekdays: [] as string[]
     });
-    const [unboundCalendarOpen, setUnboundCalendarOpen] = useState(false);
-    const unboundCalendarRef = useRef<HTMLDivElement>(null);
+
     const [disabledBtnSaveUnbound, setDisabledBtnSaveUnbound] = useState<boolean>(false);
 
     // State for image previews
@@ -335,7 +290,6 @@ export default function PMPCheckSheetPage() {
 
     // Sample data for checksheet list
     const [checkSheets, setCheckSheets] = useState<CheckSheetData[]>([]);
-    const [selectedAssignee, setSelectedAssignee] = useState<string | number>('');
     const [isLoadingAssignees, setIsLoadingAssignees] = useState(false);
     const [assignees, setAssignees] = useState<Array<{ id: string; name: string; running_no: number }>>([]);
     const [searchFormData, setSearchFormData] = useState({
@@ -511,7 +465,7 @@ export default function PMPCheckSheetPage() {
                         machineType: !item.equipType_code && !item.equipType_name ? 'ไม่ระบุ' : `${item.equipType_code} - ${item.equipType_name}`,
                         machineName: !item.EquipID && !item.EquipDescription ? 'ไม่ระบุ' : `${item.EquipID} | ${item.EquipDescription}`,
                         machineLocation: item.location_name || 'ไม่ระบุ',
-                        startDate: item.start_plan_date ? dayjs(item.start_plan_date).format('DD/MM/BBBB') : '-',
+                        startDate: item.start_plan_date || '-',
                         checksheetName: item.checksheet_name,
                         frequency: item.frequency_name,
                         alertBefore: item.alert_name,
@@ -555,121 +509,6 @@ export default function PMPCheckSheetPage() {
         setOptionsScore();
         fetchAssignees();
     }, []);
-
-    // Define columns for DataTable
-    const columns: Column[] = [
-        {
-            id: 'index',
-            label: 'ลำดับ',
-            align: 'center',
-            width: '80px',
-            renderCell: (value, row) => {
-                const index = checkSheets.findIndex(item => item.id === row.id);
-                return <div className="whitespace-nowrap">{index + 1}</div>;
-            }
-        },
-        {
-            id: 'name',
-            label: 'ชื่อเช็คชีท',
-            align: 'left',
-            width: '300px',
-            sortable: true,
-            renderCell: (value) => (
-                <div className="whitespace-nowrap">{value}</div>
-            )
-        },
-        {
-            id: 'itemCount',
-            label: 'จำนวนรายการ',
-            align: 'center',
-            width: '150px',
-            sortable: true,
-            renderCell: (value, row) => {
-                const checksheet = checkSheets.find(item => item.id === row.id);
-                return (
-                    <button
-                        onClick={() => checksheet && handleViewDetails(checksheet)}
-                        className="text-blue-600 hover:text-blue-700 underline font-medium whitespace-nowrap"
-                    >
-                        {value}
-                    </button>
-                );
-            }
-        },
-        {
-            id: 'useSpareParts',
-            label: 'ใช้อะไหล่หรือไม่',
-            align: 'center',
-            renderCell: (value) => (
-                <span className={`px-2 py-1 rounded-full text-xs whitespace-nowrap ${value ? 'bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-300' : 'bg-gray-100 text-gray-800 dark:bg-gray-700 dark:text-gray-300'
-                    }`}>
-                    {value ? 'ใช้อะไหล่' : 'ไม่ใช้อะไหล่'}
-                </span>
-            )
-        },
-        {
-            id: 'createdDate',
-            label: 'วันที่บันทึก',
-            align: 'center',
-            sortable: true,
-            renderCell: (value) => {
-                // ถ้าเป็น format จาก API (DD/MM/BBBB HH:mm) แล้ว ให้ใช้ตรงๆ
-                if (typeof value === 'string' && value.match(/^\d{2}\/\d{2}\/\d{4} \d{2}:\d{2}$/)) {
-                    return <div className="whitespace-nowrap">{value}</div>;
-                }
-                // ถ้าไม่ใช่ ให้แปลงด้วย dayjs
-                try {
-                    // ลอง parse วันที่จาก format ต่างๆ
-                    let parsedDate = dayjs(value as string, 'DD/MM/BBBB HH:mm', true);
-                    if (!parsedDate.isValid()) {
-                        parsedDate = dayjs(value as string);
-                    }
-                    if (parsedDate.isValid()) {
-                        return <div className="whitespace-nowrap">{parsedDate.format('DD/MM/BBBB HH:mm')}</div>;
-                    }
-                } catch (error) {
-                    console.error('Error parsing date:', error);
-                }
-                return <div className="whitespace-nowrap">{String(value)}</div>;
-            }
-        },
-        {
-            id: 'createdBy',
-            label: 'ผู้บันทึก',
-            align: 'center',
-            renderCell: (value) => (
-                <div className="whitespace-nowrap">{value}</div>
-            )
-        },
-        {
-            id: 'actions',
-            label: 'ดำเนินการ',
-            align: 'center',
-            renderCell: (value, row) => (
-                <div className="bg-white dark:bg-gray-800 flex justify-center">
-                    <TableActions
-                        id={row.id}
-                        onEdit={(id) => handleEditChecksheet(Number(id), row?.checksheetId as string)}
-                        onDelete={(id) => handleDelete(id)}
-                        onView={(id) => handleView(row.checksheetId as string)}
-                        onCopCheckSheet={(id) => handleCopCheckSheet(row?.checksheetId as string)}
-                    />
-                </div>
-            )
-        }
-    ];
-
-    // Convert data for DataTable
-    const tableData: RowData[] = checkSheets.map(sheet => ({
-        id: sheet.id,
-        checksheetId: sheet.checksheetId,
-        name: sheet.name,
-        itemCount: sheet.itemCount,
-        useSpareParts: sheet.useSpareParts,
-        createdDate: sheet.createdDate,
-        createdBy: sheet.createdBy,
-        actions: ''
-    }));
 
     // Fetch assignees from API
     const fetchAssignees = async () => {
@@ -768,7 +607,7 @@ export default function PMPCheckSheetPage() {
             ckByEquipments_id: editFormData.ckByEquipments_id,
             frequency_id: parseInt(editFormData.frequency),
             alert_id: parseInt(editFormData.notification),
-            start_plan_date: dayjs(editFormData.newStartDate, 'DD/MM/YYYY', 'th').format('YYYY-MM-DD'),
+            start_plan_date: editFormData.newStartDate,
             pm_score: parseInt(editFormData.pm_score),
         }
 
@@ -1178,7 +1017,6 @@ export default function PMPCheckSheetPage() {
     // Validation function for individual form
     const isIndividualFormValid = () => {
         // Check required fields
-        console.log("individualFormData ====> ", individualFormData)
         if (!individualFormData.selectedEquipment || individualFormData.selectedChecksheet.length === 0 || parseInt(individualFormData.selectedScore) === 0) {
             return true;
         }
@@ -1501,13 +1339,6 @@ export default function PMPCheckSheetPage() {
         );
     };
 
-    // Open calendar for specific cell
-    const openCalendar = (equipmentIndex: any, configId: string) => {
-        console.log(" equipmentIndex => ", equipmentIndex);
-        setActiveCalendarCell({ equipmentIndex, configId });
-        setCalendarOpen(true);
-    };
-
     // Handle date select from calendar
     const handleDateSelect = (date: string, equipmentIndex: any, configId: string) => {
         // if (!activeCalendarCell) return;
@@ -1523,8 +1354,6 @@ export default function PMPCheckSheetPage() {
         }
 
         setEquipmentSchedules(updated);
-        setCalendarOpen(false);
-        setActiveCalendarCell(null);
     };
 
     const handleAssigneeSelect = (value: string, equipmentIndex: any, configId: string) => {
@@ -1537,215 +1366,7 @@ export default function PMPCheckSheetPage() {
         }
 
         setEquipmentSchedules(updated);
-        setCalendarOpen(false);
-        setActiveCalendarCell(null);
     };
-
-    // Handle date select from edit modal calendar
-    const handleEditModalDateSelect = (date: dayjs.Dayjs) => {
-        setEditFormData(prev => ({
-            ...prev,
-            newStartDate: date.format('DD/MM/YYYY')
-        }));
-        setEditModalCalendarOpen(false);
-    };
-
-    // Handle Escape key to close calendar
-    useEffect(() => {
-        if (!calendarOpen && !editModalCalendarOpen && !individualCalendarOpen && !unboundCalendarOpen) return;
-
-        const handleEscapeKey = (event: KeyboardEvent) => {
-            if (event.key === 'Escape') {
-                setCalendarOpen(false);
-                setActiveCalendarCell(null);
-                setEditModalCalendarOpen(false);
-                setIndividualCalendarOpen(false);
-                setUnboundCalendarOpen(false);
-            }
-        };
-
-        document.addEventListener('keydown', handleEscapeKey);
-
-        return () => {
-            document.removeEventListener('keydown', handleEscapeKey);
-        };
-    }, [calendarOpen, editModalCalendarOpen, individualCalendarOpen, unboundCalendarOpen]);
-
-    // Position the calendar popup at center of viewport
-    useEffect(() => {
-        if (!calendarOpen || !activeCalendarCell) return;
-
-        const positionCalendar = () => {
-            if (!calendarRef.current) return;
-
-            const viewportWidth = window.innerWidth;
-            const viewportHeight = window.innerHeight;
-            const calendarWidth = calendarRef.current.offsetWidth;
-            const calendarHeight = calendarRef.current.offsetHeight;
-
-            const left = (viewportWidth - calendarWidth) / 2;
-            const top = (viewportHeight - calendarHeight) / 2;
-
-            calendarRef.current.style.left = `${Math.max(10, left)}px`;
-            calendarRef.current.style.top = `${Math.max(10, top)}px`;
-        };
-
-        positionCalendar();
-        window.addEventListener('resize', positionCalendar);
-
-        return () => {
-            window.removeEventListener('resize', positionCalendar);
-        };
-    }, [calendarOpen, activeCalendarCell]);
-
-    // Position the edit modal calendar popup at center of viewport
-    useEffect(() => {
-        if (!editModalCalendarOpen) return;
-
-        const positionCalendar = () => {
-            if (!editModalCalendarRef.current) return;
-
-            const viewportWidth = window.innerWidth;
-            const viewportHeight = window.innerHeight;
-            const calendarWidth = editModalCalendarRef.current.offsetWidth;
-            const calendarHeight = editModalCalendarRef.current.offsetHeight;
-
-            const left = (viewportWidth - calendarWidth) / 2;
-            const top = (viewportHeight - calendarHeight) / 2;
-
-            editModalCalendarRef.current.style.left = `${Math.max(10, left)}px`;
-            editModalCalendarRef.current.style.top = `${Math.max(10, top)}px`;
-        };
-
-        positionCalendar();
-        window.addEventListener('resize', positionCalendar);
-
-        return () => {
-            window.removeEventListener('resize', positionCalendar);
-        };
-    }, [editModalCalendarOpen]);
-
-    // Position the individual form calendar popup at center of viewport
-    // useEffect(() => {
-    //     if (!individualCalendarOpen) return;
-
-    //     const positionCalendar = () => {
-    //         if (!individualCalendarRef.current) return;
-
-    //         const viewportWidth = window.innerWidth;
-    //         const viewportHeight = window.innerHeight;
-    //         const calendarWidth = individualCalendarRef.current.offsetWidth;
-    //         const calendarHeight = individualCalendarRef.current.offsetHeight;
-
-    //         const left = (viewportWidth - calendarWidth) / 2;
-    //         const top = (viewportHeight - calendarHeight) / 2;
-
-    //         individualCalendarRef.current.style.left = `${Math.max(10, left)}px`;
-    //         individualCalendarRef.current.style.top = `${Math.max(10, top)}px`;
-    //     };
-
-    //     positionCalendar();
-    //     window.addEventListener('resize', positionCalendar);
-
-    //     return () => {
-    //         window.removeEventListener('resize', positionCalendar);
-    //     };
-    // }, [individualCalendarOpen]);
-
-    // Position end calendar
-    useEffect(() => {
-        if (!individualCalendarOpen) return;
-
-        const positionCalendar = () => {
-            const calendarElement = individualCalendarRef.current;
-            const inputElement = individualInputRef.current;
-
-            if (calendarElement && inputElement) {
-                const inputRect = inputElement.getBoundingClientRect();
-                // Use fixed positioning relative to viewport (no need for scrollY/scrollX)
-                calendarElement.style.top = `${inputRect.bottom}px`;
-                calendarElement.style.left = `${inputRect.left}px`;
-                calendarElement.style.width = `${Math.max(280, inputRect.width)}px`;
-            }
-        };
-
-        positionCalendar();
-        window.addEventListener('resize', positionCalendar);
-        window.addEventListener('scroll', positionCalendar, true); // Use capture phase to catch all scroll events
-
-        return () => {
-            window.removeEventListener('resize', positionCalendar);
-            window.removeEventListener('scroll', positionCalendar, true);
-        };
-    }, [individualCalendarOpen]);
-
-    useEffect(() => {
-        const handleClickOutside = (event: MouseEvent) => {
-            // Check if the click was on a calendar button
-            const target = event.target as HTMLElement;
-            const isPrevNextBtn = target.closest('button[data-calendar-nav]');
-
-            if (isPrevNextBtn) {
-                // Don't close if clicking on prev/next/today buttons
-                return;
-            }
-
-            // Check for start calendar
-            if (startCalendarOpen) {
-                const clickedOnCalendar = startCalendarRef.current?.contains(event.target as Node);
-                const clickedOnInput = startDateInputRef.current?.contains(event.target as Node);
-
-                if (!clickedOnCalendar && !clickedOnInput) {
-                    setStartCalendarOpen(false);
-                }
-            }
-
-            // Check for end calendar
-            if (individualCalendarOpen) {
-                const clickedOnCalendar = individualCalendarRef.current?.contains(event.target as Node);
-                const clickedOnInput = individualInputRef.current?.contains(event.target as Node);
-
-                if (!clickedOnCalendar && !clickedOnInput) {
-                    setIndividualCalendarOpen(false);
-                }
-            }
-        };
-
-        if (startCalendarOpen || individualCalendarOpen) {
-            document.addEventListener('mousedown', handleClickOutside);
-        }
-
-        return () => {
-            document.removeEventListener('mousedown', handleClickOutside);
-        };
-    }, [individualCalendarOpen]);
-
-    useEffect(() => {
-        if (!unboundCalendarOpen) return;
-        console.log('unboundCalendarOpen: ', unboundCalendarOpen);
-
-        const positionCalendar = () => {
-            if (!unboundCalendarRef.current) return;
-
-            const viewportWidth = window.innerWidth;
-            const viewportHeight = window.innerHeight;
-            const calendarWidth = unboundCalendarRef.current.offsetWidth;
-            const calendarHeight = unboundCalendarRef.current.offsetHeight;
-
-            const left = (viewportWidth - calendarWidth) / 2;
-            const top = (viewportHeight - calendarHeight) / 2;
-
-            unboundCalendarRef.current.style.left = `${Math.max(10, left)}px`;
-            unboundCalendarRef.current.style.top = `${Math.max(10, top)}px`;
-        };
-
-        positionCalendar();
-        window.addEventListener('resize', positionCalendar);
-
-        return () => {
-            window.removeEventListener('resize', positionCalendar);
-        };
-    }, [unboundCalendarOpen]);
 
     // Handle toggle weekday in edit form
     const handleToggleEditWeekday = (day: string) => {
@@ -1796,14 +1417,6 @@ export default function PMPCheckSheetPage() {
         });
     };
 
-    // Handle individual form date select from calendar
-    const handleIndividualDateSelect = (date: dayjs.Dayjs) => {
-        setIndividualFormData(prev => ({
-            ...prev,
-            startDate: date.format('DD/MM/YYYY')
-        }));
-        setIndividualCalendarOpen(false);
-    };
 
     // Handle toggle weekday in individual form
     const handleToggleIndividualWeekday = (day: string) => {
@@ -1864,7 +1477,7 @@ export default function PMPCheckSheetPage() {
 
         // TODO: Call API to save
         const equipmentSelected = dataEquipments.find((equipment) => equipment.id === individualFormData.selectedEquipment);
-        const startPlanDate = dayjs(individualFormData.startDate, 'DD/MM/YYYY', 'th').format('YYYY-MM-DD');
+        const startPlanDate = individualFormData.startDate;
         const frequencySelected = dataFrequency.find((frequency) => frequency.frequency_id == individualFormData.frequency);
         const alertSelected = dataAlert.find((alert) => alert.alert_id == individualFormData.notification);
 
@@ -1936,15 +1549,6 @@ export default function PMPCheckSheetPage() {
         });
     };
 
-    // Handle unbound form date select from calendar
-    const handleUnboundDateSelect = (date: dayjs.Dayjs) => {
-        setUnboundFormData(prev => ({
-            ...prev,
-            startDate: date.format('DD/MM/YYYY')
-        }));
-        setUnboundCalendarOpen(false);
-    };
-
     // Handle submit unbound form
     const handleSubmitUnboundForm = async () => {
         if (unboundFormData.selectedChecksheet.length === 0) {
@@ -1978,7 +1582,7 @@ export default function PMPCheckSheetPage() {
             }
         }
 
-        const startPlanDate = unboundFormData.startDate ? dayjs(unboundFormData.startDate, 'DD/MM/YYYY', 'th').format('YYYY-MM-DD') : null;
+        const startPlanDate = unboundFormData.startDate || null;
         const frequencySelected = dataFrequency.find((frequency) => frequency.frequency_id == unboundFormData.frequency);
         const alertSelected = dataAlert.find((alert) => alert.alert_id == unboundFormData.notification);
 
@@ -2260,7 +1864,7 @@ export default function PMPCheckSheetPage() {
             id: 'startDate',
             label: 'เริ่มต้นตั้งแต่วันที่',
             renderCell: (value: string | number) => {
-                const date = dayjs(value as string, 'DD/MM/BBBB', true);
+                const date = dayjs(value);
                 return (
                     <div className="whitespace-nowrap">
                         {date.isValid() ? date.format('DD/MM/BBBB') : value}
@@ -2570,7 +2174,7 @@ export default function PMPCheckSheetPage() {
                     frequency_num_days: frequencySelected?.num_days,
                     alert_id: alertSelected?.alert_id,
                     alert_num_days: alertSelected?.alert_num_days,
-                    start_plan_date: dayjs(startPlanDate, 'DD/MM/BBBB', 'th').format('YYYY-MM-DD'),
+                    start_plan_date: startPlanDate,
                     pm_score: config.pmScore * 1,
                     assignee: assinee,
                 }
@@ -2738,7 +2342,6 @@ export default function PMPCheckSheetPage() {
                                         assignee: '',
                                         weekdays: []
                                     });
-                                    setIndividualCalendarOpen(false);
                                 }
                                 // ล้างข้อมูลแบบกลุ่มเพื่อเริ่มต้นใหม่
                                 setChecksheetConfigs([]);
@@ -4806,7 +4409,7 @@ export default function PMPCheckSheetPage() {
                                         ผู้รับผิดชอบ
                                     </label>
                                     <SelectAntd
-                                        value={editFormData.assignee || undefined}
+                                        value={editFormData.assignee}
                                         onChange={(value: string) => setEditFormData(prev => ({ ...prev, assignee: value }))}
                                         placeholder={isLoadingAssignees ? "กำลังโหลด..." : "กรุณาเลือกผู้รับผิดชอบ"}
                                         className="w-full"
