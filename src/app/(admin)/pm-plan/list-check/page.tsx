@@ -20,7 +20,8 @@ import buddhistEra from 'dayjs/plugin/buddhistEra';
 import 'dayjs/locale/th';
 import callApi from "@/services/api";
 import Swal from "sweetalert2";
-import { Select } from "antd";
+import { Select, Input } from "antd";
+const { TextArea } = Input;
 
 // Configure dayjs
 dayjs.extend(buddhistEra);
@@ -41,6 +42,7 @@ interface CheckListData extends RowData {
     performedDate?: string;
     planId?: string;
     assignee_name?: string | null;
+    assign_status?: number;
     pmNo?: string;
     part_name?: string | null;
     department_name?: string | null;
@@ -63,6 +65,7 @@ interface CalendarPlanEquipmentItem {
     frequency_name?: string;
     pm_status_id: number;
     assignee_name?: string | null;
+    assign_status?: number;
 }
 
 interface CalendarPlanEquipmentData {
@@ -95,6 +98,7 @@ interface ListPlanEquipmentItem {
     checkup_date: string | null;
     status_label: string;
     assignee_name?: string | null;
+    assign_status?: number;
 }
 
 interface ListPlanEquipmentsApiResponse {
@@ -132,6 +136,11 @@ export default function ListCheckPage() {
     const [isAssignModalOpen, setIsAssignModalOpen] = useState(false);
     const [selectedTaskForAssign, setSelectedTaskForAssign] = useState<CheckListData | null>(null);
     const [selectedAssignee, setSelectedAssignee] = useState<string | number>('');
+
+    // Return work modal state (เหมือนหน้า checkup-today)
+    const [isReturnModalOpen, setIsReturnModalOpen] = useState(false);
+    const [selectedTaskForReturn, setSelectedTaskForReturn] = useState<CheckListData | null>(null);
+    const [returnReason, setReturnReason] = useState<string>('');
 
     // Assignees data from API
     const [assignees, setAssignees] = useState<Array<{ id: string; name: string; running_no: number }>>([]);
@@ -186,7 +195,7 @@ export default function ListCheckPage() {
         if (viewMode === 'list') {
             setCurrentPage(1); // Reset to first page when searching
             // เรียก fetchListData ด้วย searchParams ที่ผู้ใช้เลือก
-            fetchListData({ page: 1, pageSize: pageSize, dataSearch: searchParams });
+            fetchListData({ page: 1, pageSize: pageSize, dataSearch: searchParams});
         } else {
             // For calendar view, use the dates from searchParams
             if (startDateISO && endDateISO) {
@@ -542,6 +551,7 @@ export default function ListCheckPage() {
                                 status: status,
                                 planId: item.plan_id || '',
                                 assignee_name: item.assignee_name || null,
+                                assign_status: item.assign_status || 0,
                                 pmNo: item.pm_no || ''
                             });
                         });
@@ -772,6 +782,7 @@ export default function ListCheckPage() {
                             performedDate: formattedCheckupDate || undefined,
                             planId: item.plan_id || '',
                             assignee_name: item.assignee_name || null,
+                            assign_status: item.assign_status || 0,
                             pmNo: item.pm_no || '',
                             part_name: item?.part_name || null,
                             department_name: item?.department_name || null,
@@ -1048,6 +1059,78 @@ export default function ListCheckPage() {
             Swal.fire({
                 title: 'เกิดข้อผิดพลาด',
                 text: 'ไม่สามารถมอบหมายงานได้',
+                icon: 'error',
+                confirmButtonText: 'ตกลง'
+            });
+        }
+    };
+
+    const handleReturnWork = (task: CheckListData) => {
+        setSelectedTaskForReturn(task);
+        setReturnReason('');
+        setIsReturnModalOpen(true);
+    };
+
+    const handleCloseReturnModal = () => {
+        setIsReturnModalOpen(false);
+        setSelectedTaskForReturn(null);
+        setReturnReason('');
+    };
+
+    const handleConfirmReturn = async () => {
+        if (!returnReason.trim()) {
+            Swal.fire({
+                title: 'กรุณากรอกเหตุผล',
+                text: 'โปรดกรอกเหตุผลในการคืนงานก่อนบันทึก',
+                icon: 'warning',
+                confirmButtonText: 'ตกลง'
+            });
+            return;
+        }
+
+        if (!selectedTaskForReturn?.planId) {
+            Swal.fire({
+                title: 'เกิดข้อผิดพลาด',
+                text: 'ไม่พบข้อมูล plan_id',
+                icon: 'error',
+                confirmButtonText: 'ตกลง'
+            });
+            return;
+        }
+
+        try {
+            await callApi('/v1/maintenance-plan/return-task-today', 'POST', {
+                plan_id: selectedTaskForReturn.planId,
+                remark: returnReason
+            });
+
+            // Close return modal first
+            handleCloseReturnModal();
+
+            // Refresh the data and wait for it to complete
+            let updatedData: CheckListData[] = [];
+            if (viewMode === 'calendar') {
+                if (calendarDateRange) {
+                    updatedData = await fetchCalendarData(calendarDateRange.startDate, calendarDateRange.endDate, searchParams);
+                }
+            } else {
+                updatedData = await fetchListData({ page: currentPage, pageSize: pageSize, dataSearch: searchParams });
+            }
+
+            // Update selectedEvent with fresh data if modal is still open
+            if (modalOpen && selectedEvent && selectedTaskForReturn.planId) {
+                const updatedEvent = updatedData.find(item => item.planId === selectedTaskForReturn.planId);
+                if (updatedEvent) {
+                    setSelectedEvent(updatedEvent);
+                }
+            }
+
+            Swal.fire('คืนงานสำเร็จ!', 'งานถูกคืนเรียบร้อยแล้ว', 'success');
+        } catch (error: any) {
+            console.error('Error returning task:', error);
+            Swal.fire({
+                title: 'เกิดข้อผิดพลาด',
+                text: 'ไม่สามารถคืนงานได้',
                 icon: 'error',
                 confirmButtonText: 'ตกลง'
             });
@@ -1542,14 +1625,9 @@ export default function ListCheckPage() {
                 }
 
                 return (
-                    <>
-                        <span className={`px-2 py-1 rounded-full text-xs font-medium whitespace-nowrap ${config.className}`}>
-                            {config.label}
-                        </span>
-                        <div className="text-xs mt-2 text-gray-400 dark:text-gray-400">
-                            <div>ผู้รับผิดชอบ: <br />{row?.assignee_name || '-'}</div>
-                        </div>
-                    </>
+                    <span className={`px-2 py-1 rounded-full text-xs font-medium whitespace-nowrap ${config.className}`}>
+                        {config.label}
+                    </span>
                 );
             }
         }
@@ -2084,16 +2162,33 @@ export default function ListCheckPage() {
                                             {selectedEvent.pmNo || '-'}
                                         </a>
                                     </span>
-                                    {selectedEvent.status === 'pending' && shouldShowAssignButton() && !selectedEvent.assignee_name && (
-                                        <Button
-                                            type="button"
-                                            variant="primary"
-                                            onClick={() => handleAssignWork(selectedEvent)}
-                                            className="primary-root text-white px-4 py-2"
-                                        >
-                                            มอบหมายงาน
-                                        </Button>
-                                    )}
+                                    {/* ปุ่มมอบหมายงาน / รอมอบหมายงานใหม่ (ตำแหน่งเดียวกัน) */}
+                                    {selectedEvent.status === 'pending' &&
+                                        shouldShowAssignButton() &&
+                                        parseDateAndCheckFuture(selectedEvent.scheduledDate).isFuture &&
+                                        Number(selectedEvent.assign_status || 0) === 1 && (
+                                            <Button
+                                                type="button"
+                                                variant="outline"
+                                                onClick={() => handleAssignWork(selectedEvent)}
+                                                className="!bg-red-600 !text-white hover:!bg-red-700 !border-red-600 px-4 py-2"
+                                            >
+                                                รอมอบหมายงานใหม่
+                                            </Button>
+                                        )}
+                                    {selectedEvent.status === 'pending' &&
+                                        shouldShowAssignButton() &&
+                                        !selectedEvent.assignee_name &&
+                                        (Number(selectedEvent.assign_status || 0) !== 1) && (
+                                            <Button
+                                                type="button"
+                                                variant="primary"
+                                                onClick={() => handleAssignWork(selectedEvent)}
+                                                className="primary-root text-white px-4 py-2"
+                                            >
+                                                มอบหมายงาน
+                                            </Button>
+                                        )}
                                 </div>
                             </div>
 
@@ -2115,7 +2210,33 @@ export default function ListCheckPage() {
                                 <div className="font-medium text-gray-700 dark:text-gray-300">ผู้รับผิดชอบ:</div>
                                 <div className="col-span-2 text-gray-900 dark:text-white">
                                     {selectedEvent.assignee_name ? (
-                                        selectedEvent.assignee_name
+                                        <div className="flex items-center gap-2">
+                                            <span>{selectedEvent.assignee_name}</span>
+                                            {parseDateAndCheckFuture(selectedEvent.scheduledDate).isFuture &&
+                                                Number(selectedEvent.assign_status || 0) === 1 &&
+                                                shouldShowAssignButton() && (
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => handleAssignWork(selectedEvent)}
+                                                        className="text-blue-600 hover:text-blue-800 dark:text-blue-400 dark:hover:text-blue-300 transition-colors"
+                                                        title="มอบหมายงานใหม่"
+                                                    >
+                                                        <svg
+                                                            className="w-4 h-4"
+                                                            fill="none"
+                                                            stroke="currentColor"
+                                                            viewBox="0 0 24 24"
+                                                        >
+                                                            <path
+                                                                strokeLinecap="round"
+                                                                strokeLinejoin="round"
+                                                                strokeWidth={2}
+                                                                d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"
+                                                            />
+                                                        </svg>
+                                                    </button>
+                                                )}
+                                        </div>
                                     ) : selectedEvent.status === 'pending' ? (
                                         'รอมอบหมายงาน'
                                     ) : selectedEvent.status === 'completed' ? (
@@ -2218,6 +2339,32 @@ export default function ListCheckPage() {
                             >
                                 ดูรายละเอียดเพิ่มเติม
                             </Button>
+                            {selectedEvent.status === 'pending' &&
+                                selectedEvent.assignee_name &&
+                                parseDateAndCheckFuture(selectedEvent.scheduledDate).isFuture &&
+                                Number(selectedEvent.assign_status || 0) !== 1 && (
+                                <Button
+                                    type="button"
+                                    variant="outline"
+                                    onClick={() => handleReturnWork(selectedEvent)}
+                                    className="flex items-center gap-2 !border-orange-500 !text-orange-600 hover:!bg-orange-50 dark:hover:!bg-orange-900/20 px-6 py-2.5"
+                                >
+                                    <svg
+                                        className="w-4 h-4"
+                                        fill="none"
+                                        stroke="currentColor"
+                                        viewBox="0 0 24 24"
+                                    >
+                                        <path
+                                            strokeLinecap="round"
+                                            strokeLinejoin="round"
+                                            strokeWidth={2}
+                                            d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"
+                                        />
+                                    </svg>
+                                    คืนงาน
+                                </Button>
+                            )}
                         </div>
                     </div>
                 </div>
@@ -2330,6 +2477,76 @@ export default function ListCheckPage() {
                                 onClick={handleConfirmAssign}
                                 className="primary-root text-white"
                                 disabled={!selectedAssignee}
+                            >
+                                บันทึก
+                            </Button>
+                        </div>
+                    </div>
+                </div>
+            )}
+
+            {/* Return Work Modal */}
+            {isReturnModalOpen && selectedTaskForReturn && (
+                <div
+                    className="fixed inset-0 z-[1060] flex items-center justify-center overflow-y-auto p-4"
+                    style={{ backgroundColor: 'color-mix(in oklab, var(--color-gray-800) 50%, transparent)' }}
+                >
+                    <div className="bg-white dark:bg-gray-800 rounded-lg shadow-xl w-full max-w-md">
+                        {/* Modal Header */}
+                        <div className="p-6 border-b border-gray-200 dark:border-gray-700">
+                            <div className="flex justify-between items-center">
+                                <h2 className="text-xl font-semibold text-gray-800 dark:text-gray-200">คืนงาน</h2>
+                                <button
+                                    onClick={handleCloseReturnModal}
+                                    className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200"
+                                >
+                                    <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                                    </svg>
+                                </button>
+                            </div>
+                        </div>
+
+                        {/* Modal Body */}
+                        <div className="p-6">
+                            {/* Task Information */}
+                            <div className="mb-6">
+                                <h3 className="text-lg font-bold text-blue-600 dark:text-blue-400 mb-2">
+                                    {selectedTaskForReturn.checksheetName}
+                                </h3>
+                                <p className="text-sm text-gray-600 dark:text-gray-400 mb-1">
+                                    <span className="font-medium">เลขที่ใบงาน PM:</span> {selectedTaskForReturn.pmNo || '-'}
+                                </p>
+                                <p className="text-sm text-gray-600 dark:text-gray-400">
+                                    <span className="font-medium">อุปกรณ์:</span> {selectedTaskForReturn.equipmentCode} - {selectedTaskForReturn.equipmentName}
+                                </p>
+                            </div>
+
+                            {/* Return Reason TextArea */}
+                            <div className="mb-2">
+                                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                                    เหตุผลในการคืนงาน <span className="text-red-500">*</span>
+                                </label>
+                                <TextArea
+                                    value={returnReason}
+                                    onChange={(e) => setReturnReason(e.target.value)}
+                                    placeholder="กรุณากรอกเหตุผลในการคืนงาน..."
+                                    rows={4}
+                                    className="w-full"
+                                />
+                            </div>
+                        </div>
+
+                        {/* Modal Footer */}
+                        <div className="p-6 border-t border-gray-200 dark:border-gray-700 flex justify-end gap-3">
+                            <Button variant="outline" onClick={handleCloseReturnModal}>
+                                ยกเลิก
+                            </Button>
+                            <Button
+                                variant="primary"
+                                onClick={handleConfirmReturn}
+                                className="primary-root text-white"
+                                disabled={!returnReason.trim()}
                             >
                                 บันทึก
                             </Button>
