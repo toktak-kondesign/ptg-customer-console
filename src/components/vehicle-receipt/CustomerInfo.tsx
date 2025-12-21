@@ -1,7 +1,19 @@
+import React, { useEffect, useState, useCallback } from 'react';
 import Select2 from '@/components/ui/select/Select2Api';
 import { useWatch } from 'react-hook-form';
 import { CustomerInfoProps } from '@/types/vehicle-receipt';
+import { VehicleReceiptApi } from '@/services/vehicle-receipt-api';
 export default function CustomerInfo({ register, control, setValue }: CustomerInfoProps) {
+  const fetchCustomer = useCallback(async (query: string) => {
+    const data = await VehicleReceiptApi.fetchCustomer(query);
+    // setEquipmentsOptions(data);
+    return data
+      .filter((item) => !!item.value) // กัน undefined
+      .map((item) => ({
+        value: item.value as string, // ✅ บังคับให้เป็น string
+        label: item.label || '',
+      }));
+  }, []);
   const serviceHistory = useWatch({
     control,
     name: 'serviceHistory',
@@ -43,9 +55,7 @@ export default function CustomerInfo({ register, control, setValue }: CustomerIn
               value=""
               onChange={() => {}}
               options={[]}
-              fetchOptions={() => {
-                return Promise.resolve([]);
-              }}
+              fetchOptions={fetchCustomer}
               isSearchable={true}
               placeholder="ค้นหาลูกค้า"
               required={false}

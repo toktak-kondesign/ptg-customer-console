@@ -99,4 +99,24 @@ export class VehicleReceiptApi {
       return [];
     }
   }
+  static async fetchCustomer(query: string): Promise<selectProps[]> {
+    try {
+      const url = `${API_BASE_URL}/v1/select/posCustomers`;
+      const response = await callApi<selectProps[]>(
+        url,
+        'POST',
+        {
+          search: query || '',
+          length: '',
+        },
+        {
+          'Content-Type': 'application/json',
+        },
+      );
+      return response;
+    } catch (error) {
+      console.error('Error fetching search customer options:', error);
+      return [];
+    }
+  }
 }
