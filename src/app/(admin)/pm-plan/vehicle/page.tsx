@@ -98,6 +98,20 @@ const handleNumericInput = (e: React.KeyboardEvent<HTMLInputElement>) => {
 };
 
 export default function PMPlistPage() {
+    const [isAdmin, setIsAdmin] = useState<boolean>(false);
+
+    useEffect(() => {
+        const userInfo = localStorage.getItem('user');
+        if (userInfo) {
+            try {
+                const user = JSON.parse(userInfo);
+                setIsAdmin(user.is_admin === 1);
+            } catch (error) {
+                console.error('Error parsing user info:', error);
+            }
+        }
+    }, []);
+
     const [showGroupModal, setShowGroupModal] = useState(false);
     const [showItemModal, setShowItemModal] = useState(false);
     const [animateGroupModal, setAnimateGroupModal] = useState(false);
@@ -111,6 +125,9 @@ export default function PMPlistPage() {
     const [equipmentListOptions, setEquipmentListOptions] = useState<Array<{ value: string; label: string }>>([]);
     const [lastestByDistance, setLastestByDistance] = useState<string>('-');
     const [latestServiceDate, setLatestServiceDate] = useState<string>('');
+    const [editableLatestDistance, setEditableLatestDistance] = useState<string>('');
+    const [editableLatestDate, setEditableLatestDate] = useState<string>('');
+    const [isEditingLatest, setIsEditingLatest] = useState<boolean>(false);
     const [byDistanceValue, setByDistanceValue] = useState<number>(0);
     const [byTimePeriodDaysValue, setByTimePeriodDaysValue] = useState<number>(0);
     const [serviceLogDisplayMap, setServiceLogDisplayMap] = useState<Record<number, {
@@ -802,6 +819,9 @@ export default function PMPlistPage() {
         setByTimePeriodDaysValue(0);
         setIsEditMode(false);
         setEditingRecordId(null);
+        setEditableLatestDistance('');
+        setEditableLatestDate('');
+        setIsEditingLatest(false);
     }
     const handleVehicleClick = (e: React.MouseEvent) => {
         router.push(`/pm-plan/vehicle`);
@@ -997,9 +1017,20 @@ export default function PMPlistPage() {
                     throw new Error('Missing editing record ID');
                 }
 
+                const latestMileage = lastestByDistance !== '-' ? parseInt(lastestByDistance) : null;
+                const latestDate = latestServiceDate || null;
+
                 const updatePayload = {
                     by_distance: byDistanceValue || 0,
-                    by_timePeriodDays: byTimePeriodDaysValue || 0
+                    by_timePeriodDays: byTimePeriodDaysValue || 0,
+                    latest_mileage: latestMileage,
+                    latest_serviceDate: latestDate,
+                    next_appointment_mileage: latestMileage ? latestMileage + byDistanceValue : null,
+                    next_appointmentDate: latestDate ? (() => {
+                        const date = new Date(latestDate);
+                        date.setDate(date.getDate() + byTimePeriodDaysValue);
+                        return date.toISOString().split('T')[0];
+                    })() : null
                 };
 
                 const updateUrl = `${API_BASE_URL}/v1/pm-plan-vehicle/update/${editingRecordId}`;
@@ -1020,12 +1051,23 @@ export default function PMPlistPage() {
                 });
             } else {
                 const selectedVehicle = carListData.find((vehicle) => vehicle.EquipID === selectedEquipmentId);
+                const latestMileage = lastestByDistance !== '-' ? parseInt(lastestByDistance) : null;
+                const latestDate = latestServiceDate || null;
+
                 const payload = {
                     equipments_id: selectedVehicle?.id || '',
                     EquipID: selectedEquipmentId,
                     repair_list_id: selectedMaintenanceType,
                     by_distance: byDistanceValue || 0,
-                    by_timePeriodDays: byTimePeriodDaysValue || 0
+                    by_timePeriodDays: byTimePeriodDaysValue || 0,
+                    latest_mileage: latestMileage,
+                    latest_serviceDate: latestDate,
+                    next_appointment_mileage: latestMileage ? latestMileage + byDistanceValue : null,
+                    next_appointmentDate: latestDate ? (() => {
+                        const date = new Date(latestDate);
+                        date.setDate(date.getDate() + byTimePeriodDaysValue);
+                        return date.toISOString().split('T')[0];
+                    })() : null
                 };
 
                 await callApi(
@@ -1409,26 +1451,95 @@ export default function PMPlistPage() {
                                     </div>
                                 </div>
                                 <div className="mb-4 mt-4 rounded-md border shadow-sm bg-amber-50 border-amber-100 dark:bg-yellow-600">
-                                    <label className="block text-sm font-medium text-white px-3 py-1 dark:text-gray-300 mb-1 bg-amber-900">
-                                        เปลี่ยนถ่ายครั้งล่าสุด:
+                                    <label className="block text-sm font-medium text-white px-3 py-1 dark:text-gray-300 mb-1 bg-amber-900 flex justify-between items-center">
+                                        <span>เปลี่ยนถ่ายครั้งล่าสุด:</span>
+                                        {isAdmin && !isEditingLatest && (
+                                            <button
+                                                type="button"
+                                                onClick={() => {
+                                                    setIsEditingLatest(true);
+                                                    setEditableLatestDistance(lastestByDistance === '-' ? '' : lastestByDistance);
+                                                    setEditableLatestDate(latestServiceDate || '');
+                                                }}
+                                                className="text-xs px-2 py-1 bg-white text-amber-900 rounded hover:bg-gray-100 transition"
+                                            >
+                                                แก้ไข
+                                            </button>
+                                        )}
+                                        {isAdmin && isEditingLatest && (
+                                            <div className="flex gap-2">
+                                                <button
+                                                    type="button"
+                                                    onClick={() => {
+                                                        setLastestByDistance(editableLatestDistance || '-');
+                                                        setLatestServiceDate(editableLatestDate);
+                                                        setIsEditingLatest(false);
+                                                        setEditableLatestDistance('');
+                                                        setEditableLatestDate('');
+                                                    }}
+                                                    className="text-xs px-2 py-1 bg-green-600 text-white rounded hover:bg-green-700 transition"
+                                                >
+                                                    บันทึก
+                                                </button>
+                                                <button
+                                                    type="button"
+                                                    onClick={() => {
+                                                        setIsEditingLatest(false);
+                                                        setEditableLatestDistance('');
+                                                        setEditableLatestDate('');
+                                                    }}
+                                                    className="text-xs px-2 py-1 bg-gray-600 text-white rounded hover:bg-gray-700 transition"
+                                                >
+                                                    ยกเลิก
+                                                </button>
+                                            </div>
+                                        )}
                                     </label>
                                     <div className="grid grid-cols-2 gap-4">
                                         <div className="flex items-center w-full justify-center">
-                                            <div className="text-gray-700 dark:text-gray-300 text-sm p-2 rounded-sm dark:bg-gray-800 flex">
-                                                <span className="items-center text-sm font-medium flex">
-                                                    ระยะเวลา/กม.
-                                                    <span className="ml-2 text-emerald-600 text-2xl">{formatNumThousand(parseInt(lastestByDistance) || 0)}</span>
-                                                    <Image src="/images/miles_icon.svg" alt="miles" width={32} height={32} className="ml-2" />
-                                                </span>
+                                            <div className="text-gray-700 dark:text-gray-300 text-sm p-2 rounded-sm dark:bg-gray-800 flex w-full">
+                                                {isAdmin && isEditingLatest ? (
+                                                    <div className="flex items-center w-full">
+                                                        <span className="text-sm font-medium mr-2">ระยะเวลา/กม.</span>
+                                                        <input
+                                                            type="text"
+                                                            value={editableLatestDistance ? formatNumThousand(parseInt(editableLatestDistance)) : '0'}
+                                                            onChange={(e) => setEditableLatestDistance(String(removeComma(e.target.value)))}
+                                                            onKeyDown={handleNumericInput}
+                                                            className="flex-1 px-2 py-1 text-emerald-600 text-2xl w-[200px] border rounded focus:outline-none focus:border-blue-500 dark:bg-gray-700 dark:border-gray-600"
+                                                            placeholder="0"
+                                                        />
+                                                        <Image src="/images/miles_icon.svg" alt="miles" width={32} height={32} className="ml-2" />
+                                                    </div>
+                                                ) : (
+                                                    <span className="items-center text-sm font-medium flex">
+                                                        ระยะเวลา/กม.
+                                                        <span className="ml-2 text-emerald-600 text-2xl">{formatNumThousand(parseInt(lastestByDistance) || 0)}</span>
+                                                        <Image src="/images/miles_icon.svg" alt="miles" width={32} height={32} className="ml-2" />
+                                                    </span>
+                                                )}
                                             </div>
                                         </div>
                                         <div className="flex items-center w-full justify-center">
-                                            <div className="text-gray-700 dark:text-gray-300 text-sm p-2 rounded-sm dark:bg-gray-800 flex">
-                                                <span className="items-center text-sm font-medium flex">
-                                                    วันที่ :
-                                                    <span className="ml-2 text-emerald-600 text-2xl">{(latestServiceDate !== null) ? formatDateThai(latestServiceDate) : '-'}</span>
-                                                    <Image src="/images/calendar_icon.svg" alt="calendar" width={32} height={32} className="ml-2" />
-                                                </span>
+                                            <div className="text-gray-700 dark:text-gray-300 text-sm p-2 rounded-sm dark:bg-gray-800 flex w-full">
+                                                {isAdmin && isEditingLatest ? (
+                                                    <div className="flex items-center w-full">
+                                                        <span className="text-sm font-medium mr-2">วันที่ :</span>
+                                                        <input
+                                                            type="date"
+                                                            value={editableLatestDate}
+                                                            onChange={(e) => setEditableLatestDate(e.target.value)}
+                                                            className="flex-1 px-2 py-1 text-emerald-600 text-xl w-[200px] border rounded focus:outline-none focus:border-blue-500 dark:bg-gray-700 dark:border-gray-600"
+                                                        />
+                                                        <Image src="/images/calendar_icon.svg" alt="calendar" width={32} height={32} className="ml-2" />
+                                                    </div>
+                                                ) : (
+                                                    <span className="items-center text-sm font-medium flex">
+                                                        วันที่ :
+                                                        <span className="ml-2 text-emerald-600 text-2xl">{(latestServiceDate !== null) ? formatDateThai(latestServiceDate) : '-'}</span>
+                                                        <Image src="/images/calendar_icon.svg" alt="calendar" width={32} height={32} className="ml-2" />
+                                                    </span>
+                                                )}
                                             </div>
                                         </div>
                                     </div>
