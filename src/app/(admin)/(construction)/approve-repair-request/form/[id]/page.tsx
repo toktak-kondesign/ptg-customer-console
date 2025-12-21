@@ -13,6 +13,7 @@ import Select2 from '@/components/ui/select/Select2';
 import ProjectModal from '@/components/ui/modal/ProjectModal';
 import Radio from '@/components/form/input/Radio';
 import TextArea from '@/components/form/input/TextArea';
+import Star from '@/components/ui/badges/StarDisplay';
 import callApi, { API_BASE_URL } from '@/services/api';
 import { formatThaiDateWithAbbreviation } from '@/utils/dateTimeFormatUtils';
 import { getServiceStatusByRunningNo, REPAIR_TYPE_PJ } from '@/components/pj/constant';
@@ -51,6 +52,9 @@ interface EmployeeInfo {
   user_firstName_th: string;
   user_lastName_th: string;
   empCode: string;
+  ticket_no: string;
+  assessment_star: string | number | null;
+  assessment_remark: string | null;
 }
 
 interface EquipmentData {
@@ -192,7 +196,7 @@ interface RepairRequestDetailResponse {
   engineer: string | null;
   part_name_engineer: string | null;
   engineer_name: string | null;
-  serviceReqLog?: any[];
+  serviceReqLog?: TicketLogItem[];
   serviceReqList: Array<{
     running_no: number;
     serviceReqList_id: string;
@@ -223,6 +227,29 @@ interface RepairRequestDetailResponse {
     }>;
   }>;
 }
+
+interface TicketLogItem {
+  running_no: number;
+  serviceReqLog_id: string;
+  serviceReq_id: string;
+  log_date: string;
+  log_by: number;
+  log_by_name: string;
+  log_title: string;
+  log_description: string;
+}
+
+interface TicketDetails extends SearchResultItem {
+  reqLog: TicketLogItem[];
+}
+
+interface SearchResultItem {
+  serviceReq_id: string;
+  ticket_no: string;
+  type_name: string | null;
+  equipInfo: string | null;
+}
+
 export default function BuildingNConstructionFormPage() {
   const router = useRouter();
   const params = useParams();
@@ -249,6 +276,7 @@ export default function BuildingNConstructionFormPage() {
   const [repairRequestData, setRepairRequestData] = useState<RepairRequestDetailResponse | null>(null);
   const [loading, setLoading] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
+  const [ticketDetails, setTicketDetails] = useState<TicketDetails | null>(null);
 
   // Lightbox state for image attachments
   const [isImageLightboxOpen, setIsImageLightboxOpen] = useState(false);
@@ -263,6 +291,18 @@ export default function BuildingNConstructionFormPage() {
     { value: 'project5', label: 'project5, โครงการปรับปรุงภูมิทัศน์' },
   ]);
 
+
+  const handleSelectResult = async (ticket_no: string) => {
+    try {
+      const data = await callApi<TicketDetails>(
+        `${API_BASE_URL}/v1/brc/track-repair-status/view/${ticket_no}`,
+        'GET',
+      );
+      setTicketDetails(data);
+    } catch (err: any) {
+      setTicketDetails(null);
+    }
+  };
 
   const fetchRepairRequestData = async (serviceReqId: string) => {
     if (!serviceReqId || serviceReqId === 'new' || serviceReqId === 'view') {
@@ -287,6 +327,11 @@ export default function BuildingNConstructionFormPage() {
         // Update formatted dates
         if (response.create_date) {
           setFormattedRequestDate(response.create_date);
+        }
+
+        // Fetch ticket details for tracking status
+        if (response.ticket_no) {
+          handleSelectResult(response.ticket_no);
         }
       }
     } catch (err: any) {
@@ -1161,6 +1206,89 @@ export default function BuildingNConstructionFormPage() {
             >
               ยกเลิก
             </button>
+          </div>
+
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2 mt-6">
+            <div className="rounded-md border p-4">
+              <div className="mt-4">
+                <h3 className="text-md mb-2 font-semibold">
+                  ติดตามสถานะแจ้งซ่อม
+                </h3>
+                {(repairRequestData?.serviceReqLog && repairRequestData.serviceReqLog.length > 0) || (ticketDetails?.reqLog && ticketDetails.reqLog.length > 0) ? (
+                  <ul
+                    aria-label="Activity feed"
+                    className="relative flex flex-col gap-12 py-12 pl-8 before:absolute before:top-0 before:left-8 before:h-full before:-translate-x-1/2 before:border before:border-dashed before:border-slate-200 after:absolute after:top-6 after:left-8 after:bottom-6 after:-translate-x-1/2 after:border after:border-slate-200 "
+                  >
+                    {(repairRequestData?.serviceReqLog && repairRequestData.serviceReqLog.length > 0
+                      ? repairRequestData.serviceReqLog
+                      : ticketDetails?.reqLog || []
+                    ).map((log) => (
+                      <li
+                        key={log.serviceReqLog_id}
+                        className="relative pl-8"
+                      >
+                        <span className="absolute left-0 z-10 flex items-center justify-center w-10 h-10 -translate-x-1/2 rounded-full bg-slate-200 text-blue-500 ring-2 ring-white">
+                          <svg
+                            xmlns="http://www.w3.org/2000/svg"
+                            fill="none"
+                            viewBox="0 0 24 24"
+                            strokeWidth="1.5"
+                            stroke="currentColor"
+                            className="w-5 h-5"
+                            role="presentation"
+                          >
+                            <path
+                              strokeLinecap="round"
+                              strokeLinejoin="round"
+                              d="M3.75 13.5l10.5-11.25L12 10.5h8.25L9.75 21.75 12 13.5H3.75z"
+                            />
+                          </svg>
+                        </span>
+                        <div className="flex flex-col flex-1 gap-0">
+                          <h4 className="text-base font-medium text-blue-500">
+                            {log.log_title}
+                            <span className="text-base text-green-500 ms-2">
+                              {new Date(log.log_date).toLocaleDateString(
+                                "th-TH",
+                                {
+                                  year: "numeric",
+                                  month: "2-digit",
+                                  day: "2-digit",
+                                  hour: "2-digit",
+                                  minute: "2-digit",
+                                }
+                              )}
+                            </span>
+                          </h4>
+                          <p className="text-sm text-slate-500">
+                            โดย: {log.log_by_name}
+                          </p>
+                          <p className="text-sm mt-1 text-slate-600 break-words whitespace-pre-line">
+                            {log.log_description}
+                          </p>
+                        </div>
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  <div className="py-12 text-center text-gray-500">
+                    ไม่พบข้อมูลการดำเนินการ
+                  </div>
+                )}
+              </div>
+            </div>
+
+            <div className="rounded-md border p-4">
+              <div className="mt-4">
+                <h3 className="text-md mb-2 font-semibold">
+                  การประเมินความพึงพอใจ
+                </h3>
+                <Star rating={employeeInfo?.assessment_star ?? 0} />
+                <p>
+                  ความเห็นของผู้รับบริการ : {employeeInfo?.assessment_remark ?? '-'}
+                </p>
+              </div>
+            </div>
           </div>
         </form>
       </div >

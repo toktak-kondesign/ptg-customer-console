@@ -281,6 +281,7 @@ interface RepairRequestDetailResponse {
     estimate_days?: number | null;
     actual_start_date: string | null;
     actual_end_date: string | null;
+    actual_days?: number | null;
     estimated_cost: number;
     actual_cost: number;
     step_done: number;
@@ -361,7 +362,7 @@ export default function BuildingNConstructionFormPage() {
     const id = params?.id as string;
     const mode = searchParams?.get('mode');
     const isEditMode = id !== 'new';
-    const isViewMode = 'view';
+    const isViewMode = true;
     const { user } = useAuth();
 
     // Fix hydration error - only render select components on client
@@ -829,6 +830,12 @@ export default function BuildingNConstructionFormPage() {
                 name: formValues.name,
                 quantity: formValues.quantity,
                 unit: formValues.unit || '',
+                pricePerUnit: 0,
+                total: 0,
+                laborPricePerUnit: 0,
+                laborTotal: 0,
+                sumAllTotal: 0,
+                description: '',
                 totalPrice: 0,
                 children: [],
             };
@@ -992,19 +999,17 @@ export default function BuildingNConstructionFormPage() {
         if (formValues) {
             const newChildItem: ChildItem = {
                 id: `child-${Date.now()}`,
+                itemNo: '',
                 name: formValues.name,
                 quantity: formValues.quantity,
                 unit: formValues.unit || '',
                 pricePerUnit: formValues.pricePerUnit,
                 total: formValues.quantity * formValues.pricePerUnit,
-                materialPricePerUnit: formValues.pricePerUnit,
-                materialTotal: formValues.quantity * formValues.pricePerUnit,
                 laborPricePerUnit: formValues.laborPricePerUnit,
                 laborTotal: formValues.quantity * formValues.laborPricePerUnit,
-                laborExternalPricePerUnit: formValues.equipmentPricePerUnit,
-                laborExternalTotal: formValues.quantity * formValues.equipmentPricePerUnit,
-                otherPricePerUnit: formValues.otherPricePerUnit,
-                otherTotal: formValues.quantity * formValues.otherPricePerUnit,
+                sumAllTotal: (formValues.quantity * formValues.pricePerUnit) + (formValues.quantity * formValues.laborPricePerUnit),
+                description: '',
+                children: [],
             };
 
             setProjectItems(prevItems =>
@@ -1032,47 +1037,47 @@ export default function BuildingNConstructionFormPage() {
     };
 
     // แก้ไข Child Item
-    const handleUpdateChildItem = (parentId: string, childId: string, field: keyof ChildItem, value: any) => {
-        setProjectItems(prevItems =>
-            prevItems.map(parent => {
-                if (parent.id === parentId) {
-                    const updatedChildren = parent.children.map(child => {
-                        if (child.id === childId) {
-                            const updatedChild = { ...child, [field]: value };
-                            // คำนวณยอดรวมอัตโนมัติ
-                            if (field === 'quantity' || field === 'pricePerUnit') {
-                                updatedChild.total = updatedChild.quantity * updatedChild.pricePerUnit;
-                            }
-                            if (field === 'quantity' || field === 'materialPricePerUnit') {
-                                updatedChild.materialTotal = updatedChild.quantity * updatedChild.materialPricePerUnit;
-                            }
-                            if (field === 'quantity' || field === 'laborPricePerUnit') {
-                                updatedChild.laborTotal = updatedChild.quantity * updatedChild.laborPricePerUnit;
-                            }
-                            if (field === 'quantity' || field === 'laborExternalPricePerUnit') {
-                                updatedChild.laborExternalTotal = updatedChild.quantity * updatedChild.laborExternalPricePerUnit;
-                            }
-                            if (field === 'quantity' || field === 'otherPricePerUnit') {
-                                updatedChild.otherTotal = updatedChild.quantity * updatedChild.otherPricePerUnit;
-                            }
-                            return updatedChild;
-                        }
-                        return child;
-                    });
+    // const handleUpdateChildItem = (parentId: string, childId: string, field: keyof ChildItem, value: any) => {
+    //     setProjectItems(prevItems =>
+    //         prevItems.map(parent => {
+    //             if (parent.id === parentId) {
+    //                 const updatedChildren = parent.children.map(child => {
+    //                     if (child.id === childId) {
+    //                         const updatedChild = { ...child, [field]: value };
+    //                         // คำนวณยอดรวมอัตโนมัติ
+    //                         if (field === 'quantity' || field === 'pricePerUnit') {
+    //                             updatedChild.total = updatedChild.quantity * updatedChild.pricePerUnit;
+    //                         }
+    //                         if (field === 'quantity' || field === 'materialPricePerUnit') {
+    //                             updatedChild.materialTotal = updatedChild.quantity * updatedChild.materialPricePerUnit;
+    //                         }
+    //                         if (field === 'quantity' || field === 'laborPricePerUnit') {
+    //                             updatedChild.laborTotal = updatedChild.quantity * updatedChild.laborPricePerUnit;
+    //                         }
+    //                         if (field === 'quantity' || field === 'laborExternalPricePerUnit') {
+    //                             updatedChild.laborExternalTotal = updatedChild.quantity * updatedChild.laborExternalPricePerUnit;
+    //                         }
+    //                         if (field === 'quantity' || field === 'otherPricePerUnit') {
+    //                             updatedChild.otherTotal = updatedChild.quantity * updatedChild.otherPricePerUnit;
+    //                         }
+    //                         return updatedChild;
+    //                     }
+    //                     return child;
+    //                 });
 
-                    // อัปเดต totalPrice ของ parent
-                    const newTotalPrice = updatedChildren.reduce((sum, child) => sum + child.total, 0);
+    //                 // อัปเดต totalPrice ของ parent
+    //                 const newTotalPrice = updatedChildren.reduce((sum, child) => sum + child.total, 0);
 
-                    return {
-                        ...parent,
-                        children: updatedChildren,
-                        totalPrice: newTotalPrice,
-                    };
-                }
-                return parent;
-            })
-        );
-    };
+    //                 return {
+    //                     ...parent,
+    //                     children: updatedChildren,
+    //                     totalPrice: newTotalPrice,
+    //                 };
+    //             }
+    //             return parent;
+    //         })
+    //     );
+    // };
 
     // ลบ Child Item
     const handleDeleteChildItem = (parentId: string, childId: string) => {
@@ -1096,6 +1101,59 @@ export default function BuildingNConstructionFormPage() {
                     prevItems.map(parent => {
                         if (parent.id === parentId) {
                             const updatedChildren = parent.children.filter(c => c.id !== childId);
+                            const newTotalPrice = updatedChildren.reduce((sum, child) => sum + child.total, 0);
+                            return {
+                                ...parent,
+                                children: updatedChildren,
+                                totalPrice: newTotalPrice,
+                            };
+                        }
+                        return parent;
+                    })
+                );
+                Swal.fire(
+                    'ลบสำเร็จ!',
+                    'รายการถูกลบเรียบร้อยแล้ว',
+                    'success'
+                );
+            }
+        });
+    };
+
+    // ลบ Grandchild Item
+    const handleDeleteGrandchildItem = (parentId: string, childId: string, grandchildId: string) => {
+        const parent = projectItems.find(p => p.id === parentId);
+        const child = parent?.children.find(c => c.id === childId);
+        const grandchild = child?.children.find(g => g.id === grandchildId);
+
+        if (!grandchild) return;
+
+        Swal.fire({
+            title: 'ยืนยันการลบ',
+            html: `คุณต้องการลบรายการ "<strong>${grandchild.name}</strong>" หรือไม่?`,
+            icon: 'warning',
+            showCancelButton: true,
+            confirmButtonColor: '#d33',
+            cancelButtonColor: '#3085d6',
+            confirmButtonText: 'ใช่, ลบเลย',
+            cancelButtonText: 'ยกเลิก',
+        }).then((result) => {
+            if (result.isConfirmed) {
+                setProjectItems(prevItems =>
+                    prevItems.map(parent => {
+                        if (parent.id === parentId) {
+                            const updatedChildren = parent.children.map(child => {
+                                if (child.id === childId) {
+                                    const updatedGrandchildren = child.children.filter(g => g.id !== grandchildId);
+                                    const newChildTotal = updatedGrandchildren.reduce((sum, gc) => sum + gc.total, 0);
+                                    return {
+                                        ...child,
+                                        children: updatedGrandchildren,
+                                        total: newChildTotal,
+                                    };
+                                }
+                                return child;
+                            });
                             const newTotalPrice = updatedChildren.reduce((sum, child) => sum + child.total, 0);
                             return {
                                 ...parent,
@@ -1454,6 +1512,20 @@ export default function BuildingNConstructionFormPage() {
             fetchWorkIdByServiceReqId(id);
         }
     }, [isEditMode, id]);
+
+    // Set first date as default when data is available
+    useEffect(() => {
+        if (!selectedWorkDateObj) {
+            const options = activeDailyWorkTab === 'worker' ? dailyWorkDataOptions : engineerDataOptions;
+            if (options.length > 0) {
+                // Sort by date to get the first one (oldest or newest)
+                const sortedOptions = [...options].sort((a, b) => {
+                    return a.dateObj.isBefore(b.dateObj) ? -1 : 1;
+                });
+                setSelectedWorkDateObj(sortedOptions[0].dateObj);
+            }
+        }
+    }, [dailyWorkDataOptions, engineerDataOptions, activeDailyWorkTab, selectedWorkDateObj]);
 
     // โหลด BOQ จาก API sum-all มาแสดง (อ่านอย่างเดียว)
     useEffect(() => {
@@ -3147,7 +3219,7 @@ export default function BuildingNConstructionFormPage() {
                                                                     <button
                                                                         type="button"
                                                                         className="flex items-center gap-1 text-cyan-800 hover:text-blue-900 transition-colors text-sm"
-                                                                        onClick={() => handleAddParentItem(parent)}
+                                                                        onClick={() => handleAddParentItem()}
                                                                     >
                                                                         <FontAwesomeIcon icon={faPlus} className="w-4 h-4" />
                                                                         <span>เพิ่มรายการ</span>
@@ -3197,7 +3269,7 @@ export default function BuildingNConstructionFormPage() {
                                                                             <button
                                                                                 type="button"
                                                                                 className="text-white hover:text-blue-700 transition-colors !bg-green-600 px-1.5 py-1 rounded-full"
-                                                                                onClick={() => handleAddChildItem(parent, child)}
+                                                                                onClick={() => handleAddChildItem(parent.id)}
                                                                                 title="เพิ่มรายการย่อย"
                                                                             >
                                                                                 <FontAwesomeIcon icon={faPlus} className="w-4 h-4" />
@@ -3429,10 +3501,10 @@ export default function BuildingNConstructionFormPage() {
                                                         <td className="border border-gray-300 px-2 py-2 text-right">{parent.total > 0 ? parent.total.toLocaleString('th-TH', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : ''}</td>
                                                         <td className="border border-gray-300 px-2 py-2 text-right">{parent.laborPricePerUnit > 0 ? parent.laborPricePerUnit.toLocaleString('th-TH', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : ''}</td>
                                                         <td className="border border-gray-300 px-2 py-2 text-right">{parent.laborTotal > 0 ? parent.laborTotal.toLocaleString('th-TH', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : ''}</td>
-                                                        <td className="border border-gray-300 px-2 py-2 text-right">{parent.laborExternalPricePerUnit > 0 ? parent.laborExternalPricePerUnit.toLocaleString('th-TH', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : ''}</td>
-                                                        <td className="border border-gray-300 px-2 py-2 text-right">{parent.laborExternalTotal > 0 ? parent.laborExternalTotal.toLocaleString('th-TH', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : ''}</td>
-                                                        <td className="border border-gray-300 px-2 py-2 text-right">{parent.materialPricePerUnit > 0 ? parent.materialPricePerUnit.toLocaleString('th-TH', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : ''}</td>
-                                                        <td className="border border-gray-300 px-2 py-2 text-right">{parent.materialTotal > 0 ? parent.materialTotal.toLocaleString('th-TH', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : ''}</td>
+                                                        <td className="border border-gray-300 px-2 py-2 text-right"></td>
+                                                        <td className="border border-gray-300 px-2 py-2 text-right"></td>
+                                                        <td className="border border-gray-300 px-2 py-2 text-right"></td>
+                                                        <td className="border border-gray-300 px-2 py-2 text-right"></td>
                                                         <td className="border border-gray-300 px-2 py-2 text-right bg-yellow-50 font-semibold">
                                                             {parent.totalPrice > 0 ? parent.totalPrice.toLocaleString('th-TH', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : ''}
                                                         </td>
@@ -3482,16 +3554,12 @@ export default function BuildingNConstructionFormPage() {
                                                                 {child.laborTotal > 0 ? child.laborTotal.toLocaleString('th-TH', { minimumFractionDigits: 2 }) : ''}
                                                             </td>
                                                             <td className="border border-gray-300 px-2 py-1 text-right">
-                                                                {child.laborExternalPricePerUnit > 0 ? child.laborExternalPricePerUnit.toLocaleString('th-TH', { minimumFractionDigits: 2 }) : ''}
                                                             </td>
                                                             <td className="border border-gray-300 px-2 py-1 text-right">
-                                                                {child.laborExternalTotal > 0 ? child.laborExternalTotal.toLocaleString('th-TH', { minimumFractionDigits: 2 }) : ''}
                                                             </td>
                                                             <td className="border border-gray-300 px-2 py-1 text-right">
-                                                                {child.materialPricePerUnit > 0 ? child.materialPricePerUnit.toLocaleString('th-TH', { minimumFractionDigits: 2 }) : ''}
                                                             </td>
                                                             <td className="border border-gray-300 px-2 py-1 text-right">
-                                                                {child.materialTotal > 0 ? child.materialTotal.toLocaleString('th-TH', { minimumFractionDigits: 2 }) : ''}
                                                             </td>
                                                             <td className="border border-gray-300 px-2 py-1 text-right">{child.total > 0 ? child.total.toLocaleString('th-TH', { minimumFractionDigits: 2 }) : ''}</td>
                                                             {!isViewMode && (
