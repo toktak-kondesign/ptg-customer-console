@@ -32,10 +32,8 @@ export default function NoPermissionPage() {
         </div>
 
         <div className="mt-8">
-          <Link href="/" legacyBehavior>
-            <a className="group relative w-full flex justify-center py-2 px-4 border border-transparent text-sm font-medium rounded-md text-white bg-gray-600 hover:bg-gray-700 dark:bg-gray-700 dark:hover:bg-gray-600 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-gray-500 dark:focus:ring-offset-gray-900 transition duration-150 ease-in-out">
+          <Link href="/" className="group relative w-full flex justify-center py-2 px-4 border border-transparent text-sm font-medium rounded-md text-white bg-gray-600 hover:bg-gray-700 dark:bg-gray-700 dark:hover:bg-gray-600 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-gray-500 dark:focus:ring-offset-gray-900 transition duration-150 ease-in-out">
               กลับสู่หน้าหลัก
-            </a>
           </Link>
         </div>
       </div>
