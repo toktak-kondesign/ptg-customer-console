@@ -54,6 +54,7 @@ interface EmployeeInfo {
     repair_type_id: string;
     project_id: string | null;
     bill_company_id: string | null;
+    bill_company_name: string | null;
     estimate_start_date: string | null;
     estimate_end_date: string | null;
     estimate_days?: number | null;
@@ -276,6 +277,7 @@ interface RepairRequestDetailResponse {
     repair_type_id: string;
     project_id: string | null;
     bill_company_id: string | null;
+    bill_company_name: string | null;
     estimate_start_date: string | null;
     estimate_end_date: string | null;
     estimate_days?: number | null;
@@ -2348,7 +2350,7 @@ export default function BuildingNConstructionFormPage() {
                                 </div>
                                 <div className="py-1">
                                     <span className="text-sm font-medium text-gray-700">บริษัท:</span>
-                                    <span className="ml-2 text-sm text-gray-900">{employeeInfo?.company_name || '-'}</span>
+                                    <span className="ml-2 text-sm text-gray-900">{employeeInfo?.bill_company_name || '-'}</span>
                                 </div>
                                 <div className="py-1">
                                     <span className="text-sm font-medium text-gray-700">ฝ่าย:</span>
@@ -2436,7 +2438,7 @@ export default function BuildingNConstructionFormPage() {
                                         <div className="px-2 py-2 bg-green-50 border border-green-200">
                                             <span className="text-sm font-bold text-gray-700">บริษัท:</span>
                                             <span className="ml-2 text-sm text-gray-900">
-                                                {employeeInfo?.company_name || '-'}
+                                                {employeeInfo?.bill_company_name || '-'}
                                             </span>
                                         </div>
                                     </div>
@@ -2530,32 +2532,32 @@ export default function BuildingNConstructionFormPage() {
                                             <span className="text-sm font-bold text-orange-500">ระยะเวลาตามจริง</span>
                                         </div>
                                         <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-                                        <div>
-                                            <label className="text-sm font-medium text-gray-700">เริ่มวันที่</label>
-                                            <div className="relative mt-1">
-                                                <input
-                                                    type="text"
-                                                    value={actualStartDate}
-                                                    readOnly
-                                                    disabled={true}
-                                                    placeholder="วัน/เดือน/ปี"
-                                                    className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm bg-gray-100 cursor-not-allowed"
-                                                />
+                                            <div>
+                                                <label className="text-sm font-medium text-gray-700">เริ่มวันที่</label>
+                                                <div className="relative mt-1">
+                                                    <input
+                                                        type="text"
+                                                        value={actualStartDate}
+                                                        readOnly
+                                                        disabled={true}
+                                                        placeholder="วัน/เดือน/ปี"
+                                                        className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm bg-gray-100 cursor-not-allowed"
+                                                    />
+                                                </div>
                                             </div>
-                                        </div>
-                                        <div>
-                                            <label className="text-sm font-medium text-gray-700">สิ้นสุดวันที่</label>
-                                            <div className="relative mt-1">
-                                                <input
-                                                    type="text"
-                                                    value={actualEndDate}
-                                                    readOnly
-                                                    disabled={true}
-                                                    placeholder="วัน/เดือน/ปี"
-                                                    className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm bg-gray-100 cursor-not-allowed"
-                                                />
+                                            <div>
+                                                <label className="text-sm font-medium text-gray-700">สิ้นสุดวันที่</label>
+                                                <div className="relative mt-1">
+                                                    <input
+                                                        type="text"
+                                                        value={actualEndDate}
+                                                        readOnly
+                                                        disabled={true}
+                                                        placeholder="วัน/เดือน/ปี"
+                                                        className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm bg-gray-100 cursor-not-allowed"
+                                                    />
+                                                </div>
                                             </div>
-                                        </div>
                                             <div>
                                                 <label className="text-sm font-medium text-gray-700">จำนวน (วัน)</label>
                                                 <input
@@ -2608,13 +2610,13 @@ export default function BuildingNConstructionFormPage() {
                                                     <div>
                                                         <p className="text-xs text-green-600 font-medium mb-1">กำไร/ขาดทุน</p>
                                                         <p className="text-xl font-bold text-green-700">
-                                                        ฿{(() => {
+                                                            ฿{(() => {
                                                                 const estimated = Number(repairRequestData?.estimated_cost) || 0;
                                                                 const actual = Number(repairRequestData?.actual_cost) || 0;
                                                                 const difference = estimated - actual;
-                                                                return difference.toLocaleString('th-TH', { 
-                                                                    minimumFractionDigits: 2, 
-                                                                    maximumFractionDigits: 2 
+                                                                return difference.toLocaleString('th-TH', {
+                                                                    minimumFractionDigits: 2,
+                                                                    maximumFractionDigits: 2
                                                                 });
                                                             })()}
                                                         </p>
@@ -2636,8 +2638,8 @@ export default function BuildingNConstructionFormPage() {
                                                                 const estimated = Number(repairRequestData?.estimated_cost) || 0;
                                                                 const actual = Number(repairRequestData?.actual_cost) || 0;
                                                                 const difference = estimated - actual;
-                                                                const percentage = estimated !== 0 
-                                                                    ? (difference / estimated) * 100 
+                                                                const percentage = estimated !== 0
+                                                                    ? (difference / estimated) * 100
                                                                     : 0;
                                                                 return percentage.toFixed(2) + ' %';
                                                             })()}
@@ -3039,10 +3041,10 @@ export default function BuildingNConstructionFormPage() {
                                                                         target="_blank"
                                                                         rel="noopener noreferrer"
                                                                         className="text-sm text-blue-600 hover:underline truncate"
-                                                            >
+                                                                    >
                                                                         {cleanName} {doc.description ? `(${doc.description})` : ''}
                                                                     </a>
-                                                        </div>
+                                                                </div>
                                                             );
                                                         })}
                                                 </div>
@@ -3100,8 +3102,8 @@ export default function BuildingNConstructionFormPage() {
                                                                 key={idx}
                                                                 className="inline-block bg-blue-100 text-blue-800 text-xs px-2 py-1 rounded mr-2 mb-1"
                                                             >
-                                                            {option.label}
-                                                        </span>
+                                                                {option.label}
+                                                            </span>
                                                         ))
                                                     ) : (
                                                         <span className="text-xs text-gray-400">
