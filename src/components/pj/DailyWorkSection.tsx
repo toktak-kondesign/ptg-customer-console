@@ -1,5 +1,5 @@
 'use client';
-import React, { useState } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import dayjs from 'dayjs';
 import DailyWorkTable from '@/app/(admin)/(construction)/assign-task/view/step4/[id]/DailyWorkTable';
 import EngineerWorkDetail from '@/app/(admin)/(construction)/assign-task/view/step4/[id]/EngineerWorkDetail';
@@ -135,29 +135,29 @@ interface DailyWorkSectionProps {
     // Tab state
     activeDailyWorkTab?: 'worker' | 'engineer' | 'safety';
     onTabChange?: (tab: 'worker' | 'engineer' | 'safety') => void;
-    
+
     // Date selection
     selectedWorkDateObj: dayjs.Dayjs | null;
     setSelectedWorkDateObj: (date: dayjs.Dayjs | null) => void;
     dailyWorkDataOptions: DailyWorkDataOption[];
     engineerDataOptions: DailyWorkDataOption[];
-    
+
     // Data loading
     loadDailyWorkData: () => void;
-    
+
     // Daily work data
     dailyWorkRecord: DailyWorkRecord | null;
     dailyWorkData: DailyWorkDataItem[];
     setDailyWorkData: React.Dispatch<React.SetStateAction<DailyWorkDataItem[]>>;
-    
+
     // View mode
     isViewMode?: boolean;
-    
+
     // Images
     dailyWorkImages: string[];
     dailyWorkImagesAfter: string[];
     openLightbox: (index: number) => void;
-    
+
     // Work details
     workDetail: string;
     workRecordsList: WorkRecordsList[];
@@ -193,12 +193,67 @@ const DailyWorkSection: React.FC<DailyWorkSectionProps> = ({
 }) => {
     // Internal state for tab if not controlled
     const [internalTab, setInternalTab] = useState<'worker' | 'engineer' | 'safety'>('worker');
-    
+
     const currentTab = onTabChange ? activeDailyWorkTab : internalTab;
     const setCurrentTab = onTabChange || ((tab: 'worker' | 'engineer' | 'safety') => setInternalTab(tab));
-    
+
     // Get the appropriate date options based on current tab
     const currentDateOptions = currentTab === 'worker' ? dailyWorkDataOptions : engineerDataOptions;
+
+    // Track if we've already auto-loaded data for each tab (using ref to persist across renders)
+    const hasAutoLoadedRef = useRef<{ worker: boolean; engineer: boolean }>({
+        worker: false,
+        engineer: false,
+    });
+
+    // Auto-select first option when component mounts or options change
+    useEffect(() => {
+        // Get the appropriate options based on current tab
+        const options = currentTab === 'worker' ? dailyWorkDataOptions : engineerDataOptions;
+
+        // Check if selectedWorkDateObj matches any option in current tab
+        const isSelectedDateInCurrentOptions = selectedWorkDateObj && options.some(
+            opt => opt.dateObj.format('YYYY-MM-DD') === selectedWorkDateObj.format('YYYY-MM-DD')
+        );
+
+        // Only auto-select if:
+        // 1. selectedWorkDateObj is null, OR
+        // 2. selectedWorkDateObj doesn't match any option in current tab
+        if (selectedWorkDateObj !== null && isSelectedDateInCurrentOptions) {
+            return;
+        }
+
+        // If there are options available, select the first one
+        if (options && options.length > 0) {
+            const firstOption = options[0];
+            setSelectedWorkDateObj(firstOption.dateObj);
+        }
+    }, [dailyWorkDataOptions, engineerDataOptions, currentTab, selectedWorkDateObj, setSelectedWorkDateObj]);
+
+    // Auto-load data when selectedWorkDateObj is set and matches an option
+    useEffect(() => {
+        // Get the appropriate options based on current tab
+        const options = currentTab === 'worker' ? dailyWorkDataOptions : engineerDataOptions;
+        const tabKey = currentTab === 'worker' ? 'worker' : 'engineer';
+
+        // Only auto-load if:
+        // 1. selectedWorkDateObj is set
+        // 2. selectedWorkDateObj matches an option in current tab
+        // 3. We haven't already auto-loaded for this tab
+        // 4. There are options available
+        if (
+            selectedWorkDateObj &&
+            options &&
+            options.length > 0 &&
+            options.some(opt => opt.dateObj.format('YYYY-MM-DD') === selectedWorkDateObj.format('YYYY-MM-DD')) &&
+            !hasAutoLoadedRef.current[tabKey]
+        ) {
+            // Mark as auto-loaded for this tab
+            hasAutoLoadedRef.current[tabKey] = true;
+            // Load data
+            loadDailyWorkData();
+        }
+    }, [selectedWorkDateObj, currentTab, dailyWorkDataOptions, engineerDataOptions, loadDailyWorkData]);
 
     return (
         <div className="rounded-md border p-4">
@@ -212,33 +267,30 @@ const DailyWorkSection: React.FC<DailyWorkSectionProps> = ({
                     <button
                         type="button"
                         onClick={() => setCurrentTab('worker')}
-                        className={`px-4 py-2 text-sm font-medium border-b-2 transition-colors ${
-                            currentTab === 'worker'
-                                ? 'border-blue-500 text-blue-600'
-                                : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
-                        }`}
+                        className={`px-4 py-2 text-sm font-medium border-b-2 transition-colors ${currentTab === 'worker'
+                            ? 'border-blue-500 text-blue-600'
+                            : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
+                            }`}
                     >
                         การปฏิบัติงานของช่าง
                     </button>
                     <button
                         type="button"
                         onClick={() => setCurrentTab('engineer')}
-                        className={`px-4 py-2 text-sm font-medium border-b-2 transition-colors ${
-                            currentTab === 'engineer'
-                                ? 'border-blue-500 text-blue-600'
-                                : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
-                        }`}
+                        className={`px-4 py-2 text-sm font-medium border-b-2 transition-colors ${currentTab === 'engineer'
+                            ? 'border-blue-500 text-blue-600'
+                            : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
+                            }`}
                     >
                         วิศวกรตรวจงานผู้รับเหมา
                     </button>
                     <button
                         type="button"
                         onClick={() => setCurrentTab('safety')}
-                        className={`px-4 py-2 text-sm font-medium border-b-2 transition-colors ${
-                            currentTab === 'safety'
-                                ? 'border-blue-500 text-blue-600'
-                                : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
-                        }`}
+                        className={`px-4 py-2 text-sm font-medium border-b-2 transition-colors ${currentTab === 'safety'
+                            ? 'border-blue-500 text-blue-600'
+                            : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
+                            }`}
                     >
                         จป. บันทึกตรวจงาน
                     </button>

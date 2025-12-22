@@ -215,8 +215,14 @@ interface ChildItem {
     unit: string;
     pricePerUnit: number;
     total: number;
+    materialPricePerUnit: number;
+    materialTotal: number;
     laborPricePerUnit: number;
     laborTotal: number;
+    laborExternalPricePerUnit: number;
+    laborExternalTotal: number;
+    otherPricePerUnit: number;
+    otherTotal: number;
     sumAllTotal: number;
     description: string;
     children: GrandchildItem[];
@@ -233,9 +239,16 @@ interface ParentItem {
     unit: string;
     pricePerUnit: number;
     total: number;
+    materialPricePerUnit: number;
+    materialTotal: number;
     laborPricePerUnit: number;
     laborTotal: number;
+    laborExternalPricePerUnit: number;
+    laborExternalTotal: number;
+    otherPricePerUnit: number;
+    otherTotal: number;
     sumAllTotal: number;
+    totalPrice: number;
     description: string;
     children: ChildItem[];
     isEditing?: boolean;
@@ -422,9 +435,16 @@ export default function BuildingNConstructionFormPage() {
             unit: '',
             pricePerUnit: 0,
             total: 0,
+            materialPricePerUnit: 0,
+            materialTotal: 0,
             laborPricePerUnit: 0,
             laborTotal: 0,
+            laborExternalPricePerUnit: 0,
+            laborExternalTotal: 0,
+            otherPricePerUnit: 0,
+            otherTotal: 0,
             sumAllTotal: 0,
+            totalPrice: 0,
             description: '',
             children: [
                 {
@@ -435,8 +455,14 @@ export default function BuildingNConstructionFormPage() {
                     unit: '',
                     pricePerUnit: 0,
                     total: 0,
+                    materialPricePerUnit: 0,
+                    materialTotal: 0,
                     laborPricePerUnit: 0,
                     laborTotal: 0,
+                    laborExternalPricePerUnit: 0,
+                    laborExternalTotal: 0,
+                    otherPricePerUnit: 0,
+                    otherTotal: 0,
                     sumAllTotal: 0,
                     description: 'ใช้พนักงาน PTG',
                     children: [
@@ -463,8 +489,14 @@ export default function BuildingNConstructionFormPage() {
                     unit: '',
                     pricePerUnit: 0,
                     total: 0,
+                    materialPricePerUnit: 0,
+                    materialTotal: 0,
                     laborPricePerUnit: 0,
                     laborTotal: 0,
+                    laborExternalPricePerUnit: 0,
+                    laborExternalTotal: 0,
+                    otherPricePerUnit: 0,
+                    otherTotal: 0,
                     sumAllTotal: 0,
                     description: 'บริษัทผู้รับเหมา',
                     children: [
@@ -504,8 +536,14 @@ export default function BuildingNConstructionFormPage() {
                     unit: '',
                     pricePerUnit: 0,
                     total: 0,
+                    materialPricePerUnit: 0,
+                    materialTotal: 0,
                     laborPricePerUnit: 0,
                     laborTotal: 0,
+                    laborExternalPricePerUnit: 0,
+                    laborExternalTotal: 0,
+                    otherPricePerUnit: 0,
+                    otherTotal: 0,
                     sumAllTotal: 0,
                     description: 'ใช้พนักงาน PTG',
                     children: [
@@ -535,9 +573,16 @@ export default function BuildingNConstructionFormPage() {
             unit: '',
             pricePerUnit: 0,
             total: 0,
+            materialPricePerUnit: 0,
+            materialTotal: 0,
             laborPricePerUnit: 0,
             laborTotal: 0,
+            laborExternalPricePerUnit: 0,
+            laborExternalTotal: 0,
+            otherPricePerUnit: 0,
+            otherTotal: 0,
             sumAllTotal: 0,
+            totalPrice: 0,
             description: '',
             children: [
                 {
@@ -548,8 +593,14 @@ export default function BuildingNConstructionFormPage() {
                     unit: '',
                     pricePerUnit: 0,
                     total: 0,
+                    materialPricePerUnit: 0,
+                    materialTotal: 0,
                     laborPricePerUnit: 0,
                     laborTotal: 0,
+                    laborExternalPricePerUnit: 0,
+                    laborExternalTotal: 0,
+                    otherPricePerUnit: 0,
+                    otherTotal: 0,
                     sumAllTotal: 0,
                     description: 'ใช้พนักงาน PTG',
                     children: [
@@ -619,7 +670,7 @@ export default function BuildingNConstructionFormPage() {
                 if (response.create_date) {
                     setFormattedRequestDate(response.create_date);
                 }
-                
+
                 // Set default building type from projectStatus_id
                 if (response.projectStatus_id) {
                     setBuildingType(response.projectStatus_id);
@@ -628,7 +679,7 @@ export default function BuildingNConstructionFormPage() {
                 if (response.project_id) {
                     setSelectedProject(response.project_id);
                 }
-                
+
                 // Populate Estimated Work Duration from API
                 if (response.estimate_start_date) {
                     // Format expected: "DD/MM/YYYY HH:mm" (Buddhist Year)
@@ -671,7 +722,7 @@ export default function BuildingNConstructionFormPage() {
                 if (response.estimate_days) {
                     setWorkDays(response.estimate_days.toString());
                 }
-                
+
                 handleSelectResult(response.ticket_no);
             }
         } catch (err: any) {
@@ -754,9 +805,16 @@ export default function BuildingNConstructionFormPage() {
                 unit: formValues.unit || '',
                 pricePerUnit: 0,
                 total: 0,
+                materialPricePerUnit: 0,
+                materialTotal: 0,
                 laborPricePerUnit: 0,
                 laborTotal: 0,
+                laborExternalPricePerUnit: 0,
+                laborExternalTotal: 0,
+                otherPricePerUnit: 0,
+                otherTotal: 0,
                 sumAllTotal: 0,
+                totalPrice: 0,
                 description: '',
                 children: [],
             };
@@ -918,21 +976,31 @@ export default function BuildingNConstructionFormPage() {
         });
 
         if (formValues) {
+            const materialTotal = formValues.quantity * formValues.pricePerUnit;
+            const laborTotal = formValues.quantity * formValues.laborPricePerUnit;
+            const laborExternalTotal = formValues.quantity * formValues.equipmentPricePerUnit;
+            const otherTotal = formValues.quantity * formValues.otherPricePerUnit;
+            const sumAllTotal = materialTotal + laborTotal + laborExternalTotal + otherTotal;
+
             const newChildItem: ChildItem = {
                 id: `child-${Date.now()}`,
+                itemNo: '',
                 name: formValues.name,
                 quantity: formValues.quantity,
                 unit: formValues.unit || '',
                 pricePerUnit: formValues.pricePerUnit,
-                total: formValues.quantity * formValues.pricePerUnit,
+                total: materialTotal,
                 materialPricePerUnit: formValues.pricePerUnit,
-                materialTotal: formValues.quantity * formValues.pricePerUnit,
+                materialTotal: materialTotal,
                 laborPricePerUnit: formValues.laborPricePerUnit,
-                laborTotal: formValues.quantity * formValues.laborPricePerUnit,
+                laborTotal: laborTotal,
                 laborExternalPricePerUnit: formValues.equipmentPricePerUnit,
-                laborExternalTotal: formValues.quantity * formValues.equipmentPricePerUnit,
+                laborExternalTotal: laborExternalTotal,
                 otherPricePerUnit: formValues.otherPricePerUnit,
-                otherTotal: formValues.quantity * formValues.otherPricePerUnit,
+                otherTotal: otherTotal,
+                sumAllTotal: sumAllTotal,
+                description: '',
+                children: [],
             };
 
             setProjectItems(prevItems =>
@@ -960,47 +1028,47 @@ export default function BuildingNConstructionFormPage() {
     };
 
     // แก้ไข Child Item
-    const handleUpdateChildItem = (parentId: string, childId: string, field: keyof ChildItem, value: any) => {
-        setProjectItems(prevItems =>
-            prevItems.map(parent => {
-                if (parent.id === parentId) {
-                    const updatedChildren = parent.children.map(child => {
-                        if (child.id === childId) {
-                            const updatedChild = { ...child, [field]: value };
-                            // คำนวณยอดรวมอัตโนมัติ
-                            if (field === 'quantity' || field === 'pricePerUnit') {
-                                updatedChild.total = updatedChild.quantity * updatedChild.pricePerUnit;
-                            }
-                            if (field === 'quantity' || field === 'materialPricePerUnit') {
-                                updatedChild.materialTotal = updatedChild.quantity * updatedChild.materialPricePerUnit;
-                            }
-                            if (field === 'quantity' || field === 'laborPricePerUnit') {
-                                updatedChild.laborTotal = updatedChild.quantity * updatedChild.laborPricePerUnit;
-                            }
-                            if (field === 'quantity' || field === 'laborExternalPricePerUnit') {
-                                updatedChild.laborExternalTotal = updatedChild.quantity * updatedChild.laborExternalPricePerUnit;
-                            }
-                            if (field === 'quantity' || field === 'otherPricePerUnit') {
-                                updatedChild.otherTotal = updatedChild.quantity * updatedChild.otherPricePerUnit;
-                            }
-                            return updatedChild;
-                        }
-                        return child;
-                    });
+    // const handleUpdateChildItem = (parentId: string, childId: string, field: keyof ChildItem, value: any) => {
+    //     setProjectItems(prevItems =>
+    //         prevItems.map(parent => {
+    //             if (parent.id === parentId) {
+    //                 const updatedChildren = parent.children.map(child => {
+    //                     if (child.id === childId) {
+    //                         const updatedChild = { ...child, [field]: value };
+    //                         // คำนวณยอดรวมอัตโนมัติ
+    //                         if (field === 'quantity' || field === 'pricePerUnit') {
+    //                             updatedChild.total = updatedChild.quantity * updatedChild.pricePerUnit;
+    //                         }
+    //                         if (field === 'quantity' || field === 'materialPricePerUnit') {
+    //                             updatedChild.materialTotal = updatedChild.quantity * updatedChild.materialPricePerUnit;
+    //                         }
+    //                         if (field === 'quantity' || field === 'laborPricePerUnit') {
+    //                             updatedChild.laborTotal = updatedChild.quantity * updatedChild.laborPricePerUnit;
+    //                         }
+    //                         if (field === 'quantity' || field === 'laborExternalPricePerUnit') {
+    //                             updatedChild.laborExternalTotal = updatedChild.quantity * updatedChild.laborExternalPricePerUnit;
+    //                         }
+    //                         if (field === 'quantity' || field === 'otherPricePerUnit') {
+    //                             updatedChild.otherTotal = updatedChild.quantity * updatedChild.otherPricePerUnit;
+    //                         }
+    //                         return updatedChild;
+    //                     }
+    //                     return child;
+    //                 });
 
-                    // อัปเดต totalPrice ของ parent
-                    const newTotalPrice = updatedChildren.reduce((sum, child) => sum + child.total, 0);
+    //                 // อัปเดต totalPrice ของ parent
+    //                 const newTotalPrice = updatedChildren.reduce((sum, child) => sum + child.total, 0);
 
-                    return {
-                        ...parent,
-                        children: updatedChildren,
-                        totalPrice: newTotalPrice,
-                    };
-                }
-                return parent;
-            })
-        );
-    };
+    //                 return {
+    //                     ...parent,
+    //                     children: updatedChildren,
+    //                     totalPrice: newTotalPrice,
+    //                 };
+    //             }
+    //             return parent;
+    //         })
+    //     );
+    // };
 
     // ลบ Child Item
     const handleDeleteChildItem = (parentId: string, childId: string) => {
@@ -1105,8 +1173,14 @@ export default function BuildingNConstructionFormPage() {
                     unit: '',
                     pricePerUnit: 0,
                     total,
+                    materialPricePerUnit: 0,
+                    materialTotal: total,
                     laborPricePerUnit: 0,
                     laborTotal,
+                    laborExternalPricePerUnit: 0,
+                    laborExternalTotal: 0,
+                    otherPricePerUnit: 0,
+                    otherTotal: 0,
                     sumAllTotal,
                     description,
                     children: grandChildren,
@@ -1129,9 +1203,16 @@ export default function BuildingNConstructionFormPage() {
                 unit: '',
                 pricePerUnit: 0,
                 total: parentTotal,
+                materialPricePerUnit: 0,
+                materialTotal: parentTotal,
                 laborPricePerUnit: 0,
                 laborTotal: parentLaborTotal,
+                laborExternalPricePerUnit: 0,
+                laborExternalTotal: 0,
+                otherPricePerUnit: 0,
+                otherTotal: 0,
                 sumAllTotal: parentSumAllTotal,
+                totalPrice: parentSumAllTotal,
                 description: '',
                 children: childItems,
             };
@@ -2126,8 +2207,8 @@ export default function BuildingNConstructionFormPage() {
             // if (acceptTerms) {
             const actualStartDateFormatted = actualStartDateObj && actualStartDateObj.format('YYYY-MM-DD');
             const actualEndDateFormatted = actualEndDateObj && actualEndDateObj.format('YYYY-MM-DD');
-           
-            let reqBoyApprove:any = {
+
+            let reqBoyApprove: any = {
                 serviceReq_id: serviceReqId,
                 ticket_no: ticketNo,
                 project_id: selectedProject || '',
@@ -2399,7 +2480,7 @@ export default function BuildingNConstructionFormPage() {
                                 <div>
                                     <div className="py-1">
                                         <div className="px-2 py-2 bg-gray-50 border border-gray-200 flex items-center gap-2">
-                                            <span className="text-sm font-bold text-gray-700">โครงการ:</span>
+                                            <span className="text-sm font-bold text-gray-700">โครงการ:<span className="text-red-500">*</span></span>
                                             <div className="flex-1 min-w-[250px]">
                                                 <Select2
                                                     value={selectedProject}
@@ -2651,9 +2732,9 @@ export default function BuildingNConstructionFormPage() {
                                                     <div>
                                                         <p className="text-xs text-blue-600 font-medium mb-1">มูลค่าประมาณการ</p>
                                                         <p className="text-xl font-bold text-blue-700">
-                                                            ฿{repairRequestData?.estimated_cost?.toLocaleString('th-TH', { 
-                                                                minimumFractionDigits: 2, 
-                                                                maximumFractionDigits: 2 
+                                                            ฿{repairRequestData?.estimated_cost?.toLocaleString('th-TH', {
+                                                                minimumFractionDigits: 2,
+                                                                maximumFractionDigits: 2
                                                             })}
                                                         </p>
                                                     </div>
@@ -2671,9 +2752,9 @@ export default function BuildingNConstructionFormPage() {
                                                     <div>
                                                         <p className="text-xs text-purple-600 font-medium mb-1">ค่าใช้จ่ายจริง</p>
                                                         <p className="text-xl font-bold text-purple-700">
-                                                            ฿{repairRequestData?.actual_cost?.toLocaleString('th-TH', { 
-                                                                minimumFractionDigits: 2, 
-                                                                maximumFractionDigits: 2 
+                                                            ฿{repairRequestData?.actual_cost?.toLocaleString('th-TH', {
+                                                                minimumFractionDigits: 2,
+                                                                maximumFractionDigits: 2
                                                             })}
                                                         </p>
                                                     </div>
@@ -2695,9 +2776,9 @@ export default function BuildingNConstructionFormPage() {
                                                                 const estimated = Number(repairRequestData?.estimated_cost) || 0;
                                                                 const actual = Number(repairRequestData?.actual_cost) || 0;
                                                                 const difference = estimated - actual;
-                                                                return difference.toLocaleString('th-TH', { 
-                                                                    minimumFractionDigits: 2, 
-                                                                    maximumFractionDigits: 2 
+                                                                return difference.toLocaleString('th-TH', {
+                                                                    minimumFractionDigits: 2,
+                                                                    maximumFractionDigits: 2
                                                                 });
                                                             })()}
                                                         </p>
@@ -2719,8 +2800,8 @@ export default function BuildingNConstructionFormPage() {
                                                                 const estimated = Number(repairRequestData?.estimated_cost) || 0;
                                                                 const actual = Number(repairRequestData?.actual_cost) || 0;
                                                                 const difference = estimated - actual;
-                                                                const percentage = estimated !== 0 
-                                                                    ? (difference / estimated) * 100 
+                                                                const percentage = estimated !== 0
+                                                                    ? (difference / estimated) * 100
                                                                     : 0;
                                                                 return percentage.toFixed(2) + ' %';
                                                             })()}
@@ -3702,12 +3783,12 @@ export default function BuildingNConstructionFormPage() {
                                             onClick={() => {
                                                 // TODO: Fetch data for selected date
                                                 const mockData = [
-                                                    { id: 1, name: 'นายวรินทร์ เมืองลาย', wageRate: 600, normalStart: '8.00', normalEnd: '17.00', otStart: '', otEnd: '', totalWage: 1.00, wagePerActivity: 600 },
-                                                    { id: 2, name: 'นายธวัชชัย ทองสุข', wageRate: 550, normalStart: '8.00', normalEnd: '17.00', otStart: '', otEnd: '', totalWage: 1.00, wagePerActivity: 550 },
-                                                    { id: 3, name: 'นายสำเริง ฉางวัง', wageRate: 550, normalStart: '8.00', normalEnd: '17.00', otStart: '', otEnd: '', totalWage: 1.00, wagePerActivity: 550 },
-                                                    { id: 4, name: 'นายสุดใจ บัวเดช', wageRate: 440, normalStart: '8.00', normalEnd: '17.00', otStart: '', otEnd: '', totalWage: 1.00, wagePerActivity: 440 },
-                                                    { id: 5, name: 'นายสมรักษ์ แก้วอุดม', wageRate: 490, normalStart: '8.00', normalEnd: '17.00', otStart: '', otEnd: '', totalWage: 1.00, wagePerActivity: 490 },
-                                                    { id: 6, name: 'นายบรรจบ รอดสีแสน', wageRate: 400, normalStart: '8.00', normalEnd: '17.00', otStart: '', otEnd: '', totalWage: 1.00, wagePerActivity: 400 }
+                                                    { id: 1, name: 'นายวรินทร์ เมืองลาย', activities: 1, wageRate: 600, normalStart: '8.00', normalEnd: '17.00', otStart: '', otEnd: '', totalWage: 1.00, wagePerActivity: 600 },
+                                                    { id: 2, name: 'นายธวัชชัย ทองสุข', activities: 1, wageRate: 550, normalStart: '8.00', normalEnd: '17.00', otStart: '', otEnd: '', totalWage: 1.00, wagePerActivity: 550 },
+                                                    { id: 3, name: 'นายสำเริง ฉางวัง', activities: 1, wageRate: 550, normalStart: '8.00', normalEnd: '17.00', otStart: '', otEnd: '', totalWage: 1.00, wagePerActivity: 550 },
+                                                    { id: 4, name: 'นายสุดใจ บัวเดช', activities: 1, wageRate: 440, normalStart: '8.00', normalEnd: '17.00', otStart: '', otEnd: '', totalWage: 1.00, wagePerActivity: 440 },
+                                                    { id: 5, name: 'นายสมรักษ์ แก้วอุดม', activities: 1, wageRate: 490, normalStart: '8.00', normalEnd: '17.00', otStart: '', otEnd: '', totalWage: 1.00, wagePerActivity: 490 },
+                                                    { id: 6, name: 'นายบรรจบ รอดสีแสน', activities: 1, wageRate: 400, normalStart: '8.00', normalEnd: '17.00', otStart: '', otEnd: '', totalWage: 1.00, wagePerActivity: 400 }
                                                 ];
                                                 setDailyWorkData(mockData);
                                             }}
@@ -3941,7 +4022,11 @@ export default function BuildingNConstructionFormPage() {
                                     />
                                     <button
                                         type="submit"
-                                        disabled={(acceptTermsEdit && editReason.trim() === '') || (!acceptTermsEdit && (!selectedProject || !employeeInfo?.company_id))}
+                                        disabled={
+                                            (acceptTermsEdit && editReason.trim() === '') ||
+                                            (acceptTerms && !selectedProject) ||
+                                            (!acceptTerms && !acceptTermsEdit && (!selectedProject || !employeeInfo?.company_id))
+                                        }
                                         className="primary-root ml-4 flex items-center rounded-lg px-6 py-2 text-sm font-medium text-white transition hover:bg-blue-700 focus:ring-4 focus:ring-blue-300 focus:outline-none disabled:cursor-not-allowed disabled:opacity-50"
                                     >
                                         บันทึก

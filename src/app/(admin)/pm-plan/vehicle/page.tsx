@@ -509,6 +509,9 @@ export default function PMPlistPage() {
                     String(maintenanceRow.by_distance ?? "0"),
                     10
                 );
+                const lastestMileage = maintenanceRow.PMServiceLog?.latest_mileage !== undefined 
+                    ? Number.parseInt(String(maintenanceRow.PMServiceLog.latest_mileage), 10)
+                    : null;
                 const latestServiceDateDisplay = serviceLogDisplay?.latestServiceDate
                     ?? (maintenanceRow.latest_serviceDate || '');
                 const nextAppointmentDateDisplay = serviceLogDisplay?.nextAppointmentDate
@@ -523,11 +526,11 @@ export default function PMPlistPage() {
                                 <span className="px-2 -py-1 rounded-lg bg-cyan-500 text-white me-2">{formatNumThousand(byDistanceNumber)} กม.</span>
                             </div>
                             <div className="text-xs text-blue-500 mt-2">
-                                บริการล่าสุด : {latestServiceDateDisplay ? latestServiceDateDisplay : ' - '}
+                                บริการล่าสุด : {latestServiceDateDisplay ? latestServiceDateDisplay : ' - '} <span className="text-emerald-600">{lastestMileage !== null ? '| ' + formatNumThousand(lastestMileage) +' กม.': ''}</span>
                             </div>
                             <div className="text-xs text-yellow-600">
                                 นัดหมายครั้งถัดไป : {nextAppointmentDateDisplay ? nextAppointmentDateDisplay : ' - '}
-                                <span className="text-xs text-gray-500 ">{nextAppointmentMileageNumber !== null ? ` | ${formatNumThousand(nextAppointmentMileageNumber)} กม.` : ''}</span>
+                                <span className="text-xs text-gray-500 ">{nextAppointmentMileageNumber !== null ? ` | ${formatNumThousand(Number(nextAppointmentMileageNumber))} กม.` : ''}</span>
                             </div>
                         </div>
                     </div>
@@ -1011,6 +1014,20 @@ export default function PMPlistPage() {
             return;
         }
 
+        // Apply edited latest values if in editing mode
+        if (isEditingLatest && editableLatestDistance) {
+            setLastestByDistance(editableLatestDistance);
+        }
+        if (isEditingLatest && editableLatestDate) {
+            // Convert dd/mm/yyyy to yyyy-mm-dd for API
+            const parts = editableLatestDate.split('/');
+            if (parts.length === 3) {
+                const [day, month, year] = parts;
+                const convertedDate = `${year}-${month.padStart(2, '0')}-${day.padStart(2, '0')}`;
+                setLatestServiceDate(convertedDate);
+            }
+        }
+
         setIsSaving(true); // Disable button
         try {
             if (isEditMode) {
@@ -1018,8 +1035,18 @@ export default function PMPlistPage() {
                     throw new Error('Missing editing record ID');
                 }
 
-                const latestMileage = lastestByDistance !== '-' ? parseInt(lastestByDistance) : null;
-                const latestDate = latestServiceDate || null;
+                const latestMileage = (isEditingLatest && editableLatestDistance) 
+                    ? parseInt(editableLatestDistance) 
+                    : (lastestByDistance !== '-' ? parseInt(lastestByDistance) : null);
+                
+                let latestDate = latestServiceDate || null;
+                if (isEditingLatest && editableLatestDate) {
+                    const parts = editableLatestDate.split('/');
+                    if (parts.length === 3) {
+                        const [day, month, year] = parts;
+                        latestDate = `${year}-${month.padStart(2, '0')}-${day.padStart(2, '0')}`;
+                    }
+                }
 
                 const updatePayload = {
                     by_distance: byDistanceValue || 0,
@@ -1052,8 +1079,18 @@ export default function PMPlistPage() {
                 });
             } else {
                 const selectedVehicle = carListData.find((vehicle) => vehicle.EquipID === selectedEquipmentId);
-                const latestMileage = lastestByDistance !== '-' ? parseInt(lastestByDistance) : null;
-                const latestDate = latestServiceDate || null;
+                const latestMileage = (isEditingLatest && editableLatestDistance) 
+                    ? parseInt(editableLatestDistance) 
+                    : (lastestByDistance !== '-' ? parseInt(lastestByDistance) : null);
+                
+                let latestDate = latestServiceDate || null;
+                if (isEditingLatest && editableLatestDate) {
+                    const parts = editableLatestDate.split('/');
+                    if (parts.length === 3) {
+                        const [day, month, year] = parts;
+                        latestDate = `${year}-${month.padStart(2, '0')}-${day.padStart(2, '0')}`;
+                    }
+                }
 
                 const payload = {
                     equipments_id: selectedVehicle?.id || '',
@@ -1451,15 +1488,24 @@ export default function PMPlistPage() {
                                     </div>
                                 </div>
                                 <div className="mb-4 mt-4 rounded-md border shadow-sm bg-amber-50 border-amber-100 dark:bg-yellow-600">
-                                    <label className="block text-sm font-medium text-white px-3 py-1 dark:text-gray-300 mb-1 bg-amber-900 flex justify-between items-center">
+                                    <div className="block text-sm font-medium text-white px-3 py-1 dark:text-gray-300 mb-1 bg-amber-900 flex justify-between items-center">
                                         <span>เปลี่ยนถ่ายครั้งล่าสุด:</span>
                                         {isAdmin && !isEditingLatest && (
                                             <button
                                                 type="button"
-                                                onClick={() => {
+                                                onClick={(e) => {
+                                                    e.preventDefault();
+                                                    e.stopPropagation();
                                                     setIsEditingLatest(true);
                                                     setEditableLatestDistance(lastestByDistance === '-' ? '' : lastestByDistance);
-                                                    setEditableLatestDate(latestServiceDate || '');
+                                                    const dateValue = latestServiceDate ? (() => {
+                                                        const d = new Date(latestServiceDate);
+                                                        const day = String(d.getDate()).padStart(2, '0');
+                                                        const month = String(d.getMonth() + 1).padStart(2, '0');
+                                                        const year = d.getFullYear();
+                                                        return `${day}/${month}/${year}`;
+                                                    })() : '';
+                                                    setEditableLatestDate(dateValue);
                                                 }}
                                                 className="text-xs px-2 py-1 bg-white text-amber-900 rounded hover:bg-gray-100 transition"
                                             >
@@ -1467,34 +1513,21 @@ export default function PMPlistPage() {
                                             </button>
                                         )}
                                         {isAdmin && isEditingLatest && (
-                                            <div className="flex gap-2">
-                                                <button
-                                                    type="button"
-                                                    onClick={() => {
-                                                        setLastestByDistance(editableLatestDistance || '-');
-                                                        setLatestServiceDate(editableLatestDate);
-                                                        setIsEditingLatest(false);
-                                                        setEditableLatestDistance('');
-                                                        setEditableLatestDate('');
-                                                    }}
-                                                    className="text-xs px-2 py-1 bg-green-600 text-white rounded hover:bg-green-700 transition"
-                                                >
-                                                    บันทึก
-                                                </button>
-                                                <button
-                                                    type="button"
-                                                    onClick={() => {
-                                                        setIsEditingLatest(false);
-                                                        setEditableLatestDistance('');
-                                                        setEditableLatestDate('');
-                                                    }}
-                                                    className="text-xs px-2 py-1 bg-gray-600 text-white rounded hover:bg-gray-700 transition"
-                                                >
-                                                    ยกเลิก
-                                                </button>
-                                            </div>
+                                            <button
+                                                type="button"
+                                                onClick={(e) => {
+                                                    e.preventDefault();
+                                                    e.stopPropagation();
+                                                    setIsEditingLatest(false);
+                                                    setEditableLatestDistance('');
+                                                    setEditableLatestDate('');
+                                                }}
+                                                className="text-xs px-2 py-1 bg-gray-600 text-white rounded hover:bg-gray-700 transition"
+                                            >
+                                                ยกเลิก
+                                            </button>
                                         )}
-                                    </label>
+                                    </div>
                                     <div className="grid grid-cols-2 gap-4">
                                         <div className="flex items-center w-full justify-center">
                                             <div className="text-gray-700 dark:text-gray-300 text-sm p-2 rounded-sm dark:bg-gray-800 flex w-full">
@@ -1526,9 +1559,25 @@ export default function PMPlistPage() {
                                                     <div className="flex items-center w-full">
                                                         <span className="text-sm font-medium mr-2">วันที่ :</span>
                                                         <input
-                                                            type="date"
+                                                            type="text"
                                                             value={editableLatestDate}
-                                                            onChange={(e) => setEditableLatestDate(e.target.value)}
+                                                            onChange={(e) => {
+                                                                const value = e.target.value;
+                                                                // Allow only numbers and /
+                                                                if (/^[0-9/]*$/.test(value)) {
+                                                                    // Auto-format as dd/mm/yyyy
+                                                                    let formatted = value.replace(/\//g, '');
+                                                                    if (formatted.length >= 2) {
+                                                                        formatted = formatted.slice(0, 2) + '/' + formatted.slice(2);
+                                                                    }
+                                                                    if (formatted.length >= 5) {
+                                                                        formatted = formatted.slice(0, 5) + '/' + formatted.slice(5, 9);
+                                                                    }
+                                                                    setEditableLatestDate(formatted);
+                                                                }
+                                                            }}
+                                                            placeholder="dd/mm/yyyy"
+                                                            maxLength={10}
                                                             className="flex-1 px-2 py-1 text-emerald-600 text-xl w-[200px] border rounded focus:outline-none focus:border-blue-500 dark:bg-gray-700 dark:border-gray-600"
                                                         />
                                                         <Image src="/images/calendar_icon.svg" alt="calendar" width={32} height={32} className="ml-2" />

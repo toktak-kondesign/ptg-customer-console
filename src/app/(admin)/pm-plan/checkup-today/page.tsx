@@ -341,6 +341,16 @@ export function PMPlanCheckupPage({
       setIsLoadingAssignees(true);
       const response = await callApi<
         | Array<{
+          id?: string;
+          text?: string;
+          running_no?: number;
+          user_id?: string;
+          user_name?: string;
+          name?: string;
+          [key: string]: any;
+        }>
+        | {
+          data?: Array<{
             id?: string;
             text?: string;
             running_no?: number;
@@ -348,18 +358,8 @@ export function PMPlanCheckupPage({
             user_name?: string;
             name?: string;
             [key: string]: any;
-          }>
-        | {
-            data?: Array<{
-              id?: string;
-              text?: string;
-              running_no?: number;
-              user_id?: string;
-              user_name?: string;
-              name?: string;
-              [key: string]: any;
-            }>;
-          }
+          }>;
+        }
       >(`/v1/select/userCompanyLoginByPartId?part_id=${partId}`, 'GET');
 
       // Handle both array response and object with data property
@@ -410,6 +410,11 @@ export function PMPlanCheckupPage({
       // ไม่ต้องเช็ค group_level
       if (userRunningNo !== undefined && userRunningNo !== null && task.assigneeId && String(userRunningNo) === String(task.assigneeId)) {
         return true; // ได้รับมอบหมายแล้ว แสดงปุ่ม
+      }
+
+      // เงื่อนไขพิเศษ: ถ้ายังไม่มีผู้รับผิดชอบ ให้แสดงปุ่มเริ่มบันทึก (ตามที่ขอ)
+      if (!task.hasAssignee) {
+        return true;
       }
 
       // เงื่อนไข 3: ดูว่า part_id จาก localStorage ถ้าตรงกับ card แล้ว ยังไม่ได้รับมอบหมาย
@@ -502,8 +507,8 @@ export function PMPlanCheckupPage({
                 item.check_results === 1
                   ? 'choice'
                   : item.check_results === 2
-                  ? 'textNote'
-                  : 'choice';
+                    ? 'textNote'
+                    : 'choice';
 
               return {
                 id: index + 1,
@@ -1260,11 +1265,11 @@ export function PMPlanCheckupPage({
           !isNaN(parseFloat(value))
         ) {
           const numValue = parseFloat(value);
-          const minValue = apiItem.min_value !== null && apiItem.min_value !== undefined 
-            ? parseFloat(String(apiItem.min_value)) 
+          const minValue = apiItem.min_value !== null && apiItem.min_value !== undefined
+            ? parseFloat(String(apiItem.min_value))
             : null;
-          const maxValue = apiItem.max_value !== null && apiItem.max_value !== undefined 
-            ? parseFloat(String(apiItem.max_value)) 
+          const maxValue = apiItem.max_value !== null && apiItem.max_value !== undefined
+            ? parseFloat(String(apiItem.max_value))
             : null;
 
           // ตรวจสอบว่าค่าอยู่ในช่วงหรือไม่
@@ -1286,7 +1291,7 @@ export function PMPlanCheckupPage({
 
         return items.map((it) =>
           it.id === itemId ? { ...it, value, status: newStatus } : it,
-      );
+        );
       });
     }
   };
@@ -1353,11 +1358,10 @@ export function PMPlanCheckupPage({
       <div className="flex justify-end gap-2 mt-6 mb-4">
         <button
           onClick={() => setViewMode('grid')}
-          className={`px-4 py-2 rounded-lg transition-colors ${
-            viewMode === 'grid'
-              ? 'bg-blue-600 text-white'
-              : 'bg-gray-200 dark:bg-gray-700 text-gray-700 dark:text-gray-300 hover:bg-gray-300 dark:hover:bg-gray-600'
-          }`}
+          className={`px-4 py-2 rounded-lg transition-colors ${viewMode === 'grid'
+            ? 'bg-blue-600 text-white'
+            : 'bg-gray-200 dark:bg-gray-700 text-gray-700 dark:text-gray-300 hover:bg-gray-300 dark:hover:bg-gray-600'
+            }`}
           title="แสดงแบบ Grid"
         >
           <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -1371,11 +1375,10 @@ export function PMPlanCheckupPage({
         </button>
         <button
           onClick={() => setViewMode('list')}
-          className={`px-4 py-2 rounded-lg transition-colors ${
-            viewMode === 'list'
-              ? 'bg-blue-600 text-white'
-              : 'bg-gray-200 dark:bg-gray-700 text-gray-700 dark:text-gray-300 hover:bg-gray-300 dark:hover:bg-gray-600'
-          }`}
+          className={`px-4 py-2 rounded-lg transition-colors ${viewMode === 'list'
+            ? 'bg-blue-600 text-white'
+            : 'bg-gray-200 dark:bg-gray-700 text-gray-700 dark:text-gray-300 hover:bg-gray-300 dark:hover:bg-gray-600'
+            }`}
           title="แสดงแบบ List"
         >
           <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -1997,29 +2000,27 @@ export function PMPlanCheckupPage({
                               {(apiItem
                                 ? apiItem.check_results === 1
                                 : item.optionType === 'choice') && (
-                                <>
-                                  <button
-                                    onClick={() => toggleItemStatus(item.id, 'pass')}
-                                    className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors ${
-                                      item.status === 'pass'
+                                  <>
+                                    <button
+                                      onClick={() => toggleItemStatus(item.id, 'pass')}
+                                      className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors ${item.status === 'pass'
                                         ? 'bg-green-500 text-white'
                                         : 'bg-gray-200 dark:bg-gray-600 text-gray-700 dark:text-gray-300 hover:bg-gray-300 dark:hover:bg-gray-500'
-                                    }`}
-                                  >
-                                    ปกติ
-                                  </button>
-                                  <button
-                                    onClick={() => toggleItemStatus(item.id, 'fail')}
-                                    className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors ${
-                                      item.status === 'fail'
+                                        }`}
+                                    >
+                                      ปกติ
+                                    </button>
+                                    <button
+                                      onClick={() => toggleItemStatus(item.id, 'fail')}
+                                      className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors ${item.status === 'fail'
                                         ? 'bg-red-500 text-white'
                                         : 'bg-gray-200 dark:bg-gray-600 text-gray-700 dark:text-gray-300 hover:bg-gray-300 dark:hover:bg-gray-500'
-                                    }`}
-                                  >
-                                    ไม่ปกติ
-                                  </button>
-                                </>
-                              )}
+                                        }`}
+                                    >
+                                      ไม่ปกติ
+                                    </button>
+                                  </>
+                                )}
                               {/* Input สำหรับกรอกตัวเลข: แสดงเมื่อ check_results เป็น 2 */}
                               {(apiItem
                                 ? apiItem.check_results === 2
@@ -2029,19 +2030,18 @@ export function PMPlanCheckupPage({
                                     inputMode="decimal"
                                     value={item.value}
                                     onChange={(e) => handleItemValueChange(item.id, e.target.value)}
-                                  className="!w-24"
+                                    className="!w-24"
                                     placeholder="0.00"
                                     pattern="[0-9]*\.?[0-9]*"
                                   />
-                              )}
+                                )}
 
                               <button
                                 onClick={() => toggleItemComment(item.id)}
-                                className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors flex items-center justify-center ${
-                                  commentExpandedItems.includes(item.id)
-                                    ? 'bg-blue-600 text-white'
-                                    : 'bg-gray-200 dark:bg-gray-600 text-gray-700 dark:text-gray-300 hover:bg-gray-300 dark:hover:bg-gray-500'
-                                }`}
+                                className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors flex items-center justify-center ${commentExpandedItems.includes(item.id)
+                                  ? 'bg-blue-600 text-white'
+                                  : 'bg-gray-200 dark:bg-gray-600 text-gray-700 dark:text-gray-300 hover:bg-gray-300 dark:hover:bg-gray-500'
+                                  }`}
                                 title="Comment"
                               >
                                 <svg
@@ -2191,11 +2191,11 @@ export function PMPlanCheckupPage({
                     (รองรับเอกสาร .pdf file เท่านั้น)
                   </p>
                   {!additionalPdfFile ? (
-                  <div className="flex items-center gap-3">
-                    <input
-                      type="file"
-                      accept="application/pdf,.pdf"
-                      onChange={handleAdditionalPdfChange}
+                    <div className="flex items-center gap-3">
+                      <input
+                        type="file"
+                        accept="application/pdf,.pdf"
+                        onChange={handleAdditionalPdfChange}
                         id="pdf-file-input"
                         className="hidden"
                       />
@@ -2220,7 +2220,7 @@ export function PMPlanCheckupPage({
                       >
                         ลบไฟล์
                       </button>
-                  </div>
+                    </div>
                   )}
                 </div>
 
