@@ -1,5 +1,10 @@
 import callApi, { API_BASE_URL } from '@/services/api';
-import { EquipmentOption, EquipmentsProps, selectProps } from '@/types/vehicle-receipt';
+import {
+  EquipmentOption,
+  EquipmentsProps,
+  selectProps,
+  CustomerOption,
+} from '@/types/vehicle-receipt';
 import { checkTheCarCondition } from '@/schemas/vehicle-receipt/checkTheCarCondition';
 import { z } from 'zod';
 type CheckTheCarConditionType = z.infer<typeof checkTheCarCondition>;
@@ -99,7 +104,7 @@ export class VehicleReceiptApi {
       return [];
     }
   }
-  static async fetchCustomer(query: string): Promise<selectProps[]> {
+  static async fetchCustomer(query: string): Promise<CustomerOption[]> {
     try {
       const url = `${API_BASE_URL}/v1/select/posCustomers`;
       const response = await callApi<selectProps[]>(
@@ -117,6 +122,18 @@ export class VehicleReceiptApi {
     } catch (error) {
       console.error('Error fetching search customer options:', error);
       return [];
+    }
+  }
+  static async getById(id: string): Promise<CheckTheCarConditionType> {
+    try {
+      const url = `${API_BASE_URL}/v1/CustomerService/vehicle-receipt/view/${id}`;
+      const response = await callApi<CheckTheCarConditionType>(url, 'GET', null, {
+        'Content-Type': 'application/json',
+      });
+      return response;
+    } catch (error) {
+      console.error('Error fetching vehicle receipt by ID:', error);
+      throw error;
     }
   }
 }

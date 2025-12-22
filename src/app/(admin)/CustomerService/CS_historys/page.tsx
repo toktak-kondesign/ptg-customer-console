@@ -224,7 +224,7 @@ export default function CS_historysPage() {
 
   const handleEditHistory = useCallback(
     (id: string | number) => {
-      router.push(`/CustomerService/vehicle-receipt/form?id=${id}`);
+      router.push(`/CustomerService/vehicle-receipt/form/${id}`);
     },
     [router],
   );
@@ -560,7 +560,7 @@ export default function CS_historysPage() {
       <div className="flex justify-end mt-4">
         <div className="w-3/12 gap-6 md:grid-cols-2 flex justify-end -mb-4">
           <button
-            onClick={() => router.push('/CustomerService/vehicle-receipt/form')}
+            onClick={() => router.push('/CustomerService/vehicle-receipt/form/create')}
             className="inline-flex items-center justify-between w-full px-5 py-2 text-gray-500 bg-gray-200 border border-gray-200 rounded-lg cursor-pointer hover:text-gray-600 hover:bg-gray-100 hover:border-blue-600 dark:text-gray-400 dark:bg-gray-800 dark:border-gray-700 dark:hover:text-gray-300 dark:hover:bg-gray-700 dark:hover:border-blue-600"
           >
             <div className="block">

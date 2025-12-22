@@ -17,18 +17,22 @@ import CustomerInfo from '@/components/vehicle-receipt/CustomerInfo';
 import FooterSignatures from '@/components/vehicle-receipt/FooterSignatures';
 import Toast from '@/components/ui/toast/Toast';
 import { useToast } from '@/hooks/useToast';
-import { useRouter } from 'next/navigation';
+import { useParams, useRouter } from 'next/navigation';
 
 export default function VehicleReceiptPage() {
+  const params = useParams();
   const router = useRouter();
   const { user } = useAuth();
   const { toast, hideToast, error: showError, success: showSuccess } = useToast();
   const [scale, setScale] = useState(1.3);
-  const [receiptDate, setReceiptDate] = useState<string>('');
-  const [receiptTime, setReceiptTime] = useState<string>('');
+  // const [receiptDate, setReceiptDate] = useState<string>('');
+  // const [receiptTime, setReceiptTime] = useState<string>('');
   const printRef = useRef<HTMLDivElement>(null);
   const [logoUrl, setLogoUrl] = useState<string>('/images/logo/logo.png');
   const [isLoading, setIsLoading] = useState(false);
+  const [editMode, setEditMode] = useState(false);
+  const id = params?.id as string;
+  // const isEditMode = id !== 'new';
   // New State
   const now = new Date();
   const formattedDate = now
@@ -75,21 +79,20 @@ export default function VehicleReceiptPage() {
         },
       },
       CustomerInfo: {
-        posCustomer_code: '',
-        posCustomer_sex: '',
-        posCustomer_name: '',
-        posCustomer_birthDate: '',
-        posAddress: '',
-        posAddress_moo: '',
-        posAddress_village: '',
-        posAddress_soi: '',
-        posAddress_road: '',
-        posAddress_tambon: '',
-        posAddress_district: '',
-        posAddress_province: '',
-        posAddress_zipcode: '',
-        posCustomer_phone: '',
-        posCustomer_email: '',
+        value: '',
+        label: '',
+        details: {
+          code: '',
+          firstname: '',
+          lastname: '',
+          sex: '',
+          address: '',
+          district: '',
+          province: '',
+          zipcode: '',
+          phonenumber: '',
+          email: '',
+        },
       },
       carCondition: {
         Vehiclecondition: '1', //สภาพรถ
@@ -181,7 +184,31 @@ export default function VehicleReceiptPage() {
   useEffect(() => {
     setLogoUrl(user?.logo || '/images/logo/logo.png');
   }, [user]);
+  useEffect(() => {
+    if (id && id !== 'create') {
+      setEditMode(true);
 
+      // Fetch data from API and populate the form
+      const fetchData = async () => {
+        try {
+          setIsLoading(true);
+          const data = await VehicleReceiptApi.getById(id);
+          Object.entries(data).forEach(([key, value]) => {
+            setValue(key as any, value);
+          });
+        } catch (error) {
+          console.error('Error fetching vehicle receipt data:', error);
+          showError('เกิดข้อผิดพลาดในการดึงข้อมูล');
+        } finally {
+          setIsLoading(false);
+        }
+      };
+
+      fetchData();
+    } else {
+      setEditMode(false);
+    }
+  }, [id]);
   const handleZoomOut = () => {
     setScale((prev) => Math.max(prev - 0.1, 0.5));
   };
@@ -331,7 +358,7 @@ export default function VehicleReceiptPage() {
 
             <ServiceType register={register} control={control} setValue={setValue}></ServiceType>
             {/* Customer Info */}
-            <CustomerInfo register={register} control={control} setValue={setValue} />
+            <CustomerInfo register={register} control={control} setValue={setValue}></CustomerInfo>
             {/* Vehicle Details */}
             <div className="grid grid-cols-12 gap-1">
               {/* Left Column - Vehicle Diagram */}

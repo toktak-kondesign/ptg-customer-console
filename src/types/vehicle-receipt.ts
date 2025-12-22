@@ -25,6 +25,22 @@ export interface EquipmentOption {
     repair_list_name: string;
   }>;
 }
+export interface CustomerOption {
+  value: string;
+  label: string;
+  details: {
+    code: string;
+    firstname: string;
+    lastname: string;
+    sex: string;
+    address: string;
+    district: string;
+    province: string;
+    zipcode: string;
+    phonenumber: string;
+    email: string;
+  };
+}
 
 export interface CarEquipment {
   id: string;
