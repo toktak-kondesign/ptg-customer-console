@@ -1,6 +1,6 @@
 'use client';
 import * as React from 'react';
-import { useState, useCallback } from 'react';
+import { useState, useEffect,useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import Label from '@/components/form/Label';
 import Input from '@/components/form/input/InputField';
@@ -10,6 +10,12 @@ import DataTable, { RowData } from '@/components/ui/table/DataTableApi';
 import Select2 from '@/components/ui/select/Select2Api';
 import callApi, { API_BASE_URL } from '@/services/api';
 
+interface CategoryOption {
+  company_id: string;
+  typeCode: string;
+  label: string;
+  value: number;
+}
 export interface ResponseDataTable {
   data: [];
   total: number;
@@ -46,7 +52,37 @@ export default function RepairServiceWaitingPage() {
     Array<{ value: string; label: string }>
   >([]);
   const [selectedCategoryFilter, setSelectedCategoryFilter] = useState<string>('');
+  const [categories, setCategories] = useState<CategoryOption[]>([]);
+  const [loadingCategories, setLoadingCategories] = useState(false);
 
+  const fetchCategories = useCallback(async () => {
+    try {
+      setLoadingCategories(true);
+      const response = await callApi<Array<{
+        company_id: string;
+        image_name: string;
+        repair_type_id: string;
+        type_name: string;
+        count: number;
+      }>>(`${API_BASE_URL}/v1/pm-plan-setting/dashboard`);
+
+      const transformedData = response.map((item) => ({
+        company_id: item.company_id,
+        typeCode: item.repair_type_id,
+        label: item.type_name,
+        value: item.count,
+      }));
+      setCategories(transformedData);
+    } catch (error) {
+      console.error('Error fetching categories:', error);
+    } finally {
+      setLoadingCategories(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    fetchCategories();
+  }, [fetchCategories]);
   const fetchData = useCallback(
     async ({
       page,
@@ -120,6 +156,12 @@ export default function RepairServiceWaitingPage() {
     }
   }, []);
 
+
+    const handleCategoryClick = (selectedOption: SingleValue<{ value: string; label: string }>) => {
+      if (selectedOption) {
+        router.push(`/pm-plan/setting/listByClassified/${selectedOption.value}?label=${encodeURIComponent(selectedOption.label)}`);
+      }
+    };
   const handleEquipmentSelect = (value: string) => {
     setSelectedEquipmentType(value);
 
@@ -165,14 +207,51 @@ export default function RepairServiceWaitingPage() {
         paths={['', '']}
       />
       <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
+         <div className="grid w-10/12 gap-6 md:grid-cols-3">
+                        <button onClick={() => router.push('/repair-service-waiting')}
+                            className={`inline-flex items-center justify-between w-full px-5 py-2 border rounded-lg cursor-pointer transition-all 
+                              text-white bg-blue-600 border-blue-600 hover:bg-blue-700 dark:bg-blue-600 dark:border-blue-600`} >
+                            <div className="block">
+                                <div className={`w-full text-[11px] text-blue-100`}>
+                                    คลิกเพื่อเลือก
+                                </div>
+                                <div className="w-full text-base">ดูรายการรอเปิดใบแจ้งซ่อม</div>
+                            </div>
+                            <svg className="w-8 h-8 ms-3 rtl:rotate-180" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor">
+                                <path strokeLinecap="round" strokeLinejoin="round" d="M9 12.75 11.25 15 15 9.75M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" />
+                            </svg>
+                        </button>
+
+                        <button 
+                            onClick={() => {
+                                const firstCategory = categories[0];
+                                if (firstCategory) {
+                                    handleCategoryClick({ value: firstCategory.typeCode, label: firstCategory.label });
+                                }
+                            }} 
+                            className="inline-flex items-center justify-between w-full px-5 py-2 border rounded-lg cursor-pointer transition-all bg-grey-600 border-grey-600 hover:border-blue-500 hover:bg-white-700 dark:bg-grey-600 dark:border-grey-600"
+                            disabled={loadingCategories || categories.length === 0}
+                        >
+                            <div className="block">
+                                <div className={`w-full text-[11px] text-grey-100`}>
+                                    คลิกเพื่อเลือก
+                                </div>
+                                <div className="w-full text-base">ดูรายการตามกำหนดบำรุงรักษา</div>
+                            </div>
+                            <svg className="w-8 h-8 ms-3 rtl:rotate-180" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor">
+                                <path strokeLinecap="round" strokeLinejoin="round" d="M9 12.75 11.25 15 15 9.75M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" />
+                            </svg>
+                        </button>
+        </div>
         <div className=" p-4 ">
-          <div className="grid grid-cols-1 md:grid-cols-12 gap-4">
+          <div className="grid grid-cols-1 md:grid-cols-12 gap-4 p-4 -mx-4 bg-green-50 border-green-200">
             <div className="md:col-span-3">
               <Label>คำค้น</Label>
               <Input
                 placeholder="ระบุเลขที่/ชื่ออุปกรณ์"
                 type="text"
                 onChange={(e) => setSearchTerm(e.target.value)}
+                className='bg-white dark:bg-gray-700 !h-11'
                 value={searchTerm}
               />
             </div>

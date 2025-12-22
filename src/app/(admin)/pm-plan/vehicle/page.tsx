@@ -14,6 +14,7 @@ import Label from "@/components/form/Label";
 import PMPlanCard from '@/components/pmplan/PMPlanCard';
 import callApi, { API_BASE_URL } from "@/services/api";
 import Swal from 'sweetalert2';
+import Link from "next/link";
 
 // Define data interface for the vehicle maintenance records
 interface MaintenanceRecord {
@@ -1241,7 +1242,6 @@ export default function PMPlistPage() {
                             <div className="card-body text-sm">
                                 <h5 className="flex justify-between card-title text-base mb-2 items-end">
                                     <span className="flex-1">รายการตั้งค่าการแจ้งเตือนล่าสุด</span>
-
                                     <button
                                         type="button"
                                         onClick={() => history.back()}

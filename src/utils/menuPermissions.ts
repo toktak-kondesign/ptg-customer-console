@@ -58,8 +58,8 @@ export function checkPermissions(
     };
   }
 
-    // PM Plan Machine and Vehicle
-  if (normalizedPathname.startsWith('/pm-plan/machine') || normalizedPathname.startsWith('/pm-plan/vehicle')) {
+    // PM Plan Machine, Vehicle and Setting
+  if (normalizedPathname.startsWith('/pm-plan/machine') || normalizedPathname.startsWith('/pm-plan/vehicle') || normalizedPathname.startsWith('/pm-plan/setting')) {
     return {
       read_p: 1,
       add_p: 1,

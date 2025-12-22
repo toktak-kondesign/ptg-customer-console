@@ -38,11 +38,18 @@ export interface dataApi {
   pm_status: number;
   pm_status_name: number;
 }
+interface CategoryOption {
+  company_id: string;
+  typeCode: string;
+  label: string;
+  value: number;
+}
+
 export default function ListByClassified() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const params = useParams();
-  const label = searchParams.get('label') || 'รายการ';
+  const label = searchParams?.get('label') || 'รายการ';
   const repair_type_id = (params?.id as string) || '';
   // console.log(`params repair_type_id: ${repair_type_id}`);
   const [refetchTrigger, setRefetchTrigger] = useState<number>(0);
@@ -52,6 +59,8 @@ export default function ListByClassified() {
   const [search, setSearch] = useState<string>('');
   const [pmstatus, setPmstatus] = useState<string>('');
   const [selectedRepairList, setSelectedRepairList] = useState<string>('');
+  const [categories, setCategories] = useState<CategoryOption[]>([]);
+  const [loadingCategories, setLoadingCategories] = useState(false);
   const handleHistoryBack = () => {
     router.back();
   };
@@ -60,6 +69,41 @@ export default function ListByClassified() {
     setPmstatus('');
     setSearch('');
     setRefetchTrigger((prev) => prev + 1);
+  };
+
+  const fetchCategories = useCallback(async () => {
+    try {
+      setLoadingCategories(true);
+      const response = await callApi<Array<{
+        company_id: string;
+        image_name: string;
+        repair_type_id: string;
+        type_name: string;
+        count: number;
+      }>>(`${API_BASE_URL}/v1/pm-plan-setting/dashboard`);
+
+      const transformedData = response.map((item) => ({
+        company_id: item.company_id,
+        typeCode: item.repair_type_id,
+        label: item.type_name,
+        value: item.count,
+      }));
+      setCategories(transformedData);
+    } catch (error) {
+      console.error('Error fetching categories:', error);
+    } finally {
+      setLoadingCategories(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    fetchCategories();
+  }, [fetchCategories]);
+
+  const handleCategoryChange = (selectedOption: SingleValue<{ value: string; label: string }>) => {
+    if (selectedOption) {
+      router.push(`/pm-plan/setting/listByClassified/${selectedOption.value}?label=${encodeURIComponent(selectedOption.label)}`);
+    }
   };
   const fetchData = useCallback(
     async ({
@@ -98,7 +142,7 @@ export default function ListByClassified() {
       setTotalCount(response.total);
       setLoading(false);
     },
-    [refetchTrigger],
+    [refetchTrigger, search, pmstatus, repair_type_id, selectedRepairList],
   );
   const fetchRepairList = async (query: string) => {
     const response = await callApi<{ id: string; text: string }[]>(
@@ -215,10 +259,38 @@ export default function ListByClassified() {
 
       <div className="mt-6">
         <div className="bg-white p-8 rounded-xl shadow-lg hover:shadow-sm dark:border-gray-800 dark:bg-white/[0.03]">
-          <h1 className="flex text-lg dark:text-white/90 border-b">
-            <div className="flex-1">
-              <span className="font-medium">รายการ </span>::{' '}
-              <span className="text-blue-500">{label}</span>
+          <h1 className="flex items-center text-lg dark:text-white/90 border-b pb-4">
+            <div className="flex-1 flex items-center gap-4">
+              <span className="font-medium">รายการ ::</span>
+              <div className="min-w-[300px]">
+                <Select
+                  value={categories.find(cat => cat.typeCode === repair_type_id) ? {
+                    value: repair_type_id,
+                    label: label
+                  } : null}
+                  onChange={handleCategoryChange}
+                  options={categories.map(cat => ({
+                    value: cat.typeCode,
+                    label: `${cat.label} (${cat.value})`
+                  }))}
+                  isLoading={loadingCategories}
+                  placeholder="เลือกหมวดหมู่..."
+                  classNamePrefix="select"
+                  className="text-sm"
+                  styles={{
+                    control: (base) => ({
+                      ...base,
+                      minHeight: '38px',
+                      borderColor: '#3b82f6',
+                    }),
+                    singleValue: (base) => ({
+                      ...base,
+                      color: '#3b82f6',
+                      fontWeight: '500',
+                    }),
+                  }}
+                />
+              </div>
             </div>
             <Button
               className="ml-2 -mt-4 mb-2"
