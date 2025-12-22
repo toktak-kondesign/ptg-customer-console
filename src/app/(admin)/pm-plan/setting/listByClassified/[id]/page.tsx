@@ -251,9 +251,9 @@ export default function ListByClassified() {
     <>
       <div>
         <PageBreadCrumb
-          pageTitle="ตั้งค่าข้อมูล"
-          pageName={['วางแผนการบำรุงรักษา', 'ตั้งค่าข้อมูล']}
-          paths={['', '']}
+          pageTitle="รายการตามกำหนดบำรุงรักษา"
+          pageName={['วางแผนการบำรุงรักษา', 'รายการรอเปิดใบแจ้งซ่อม', 'รายการตามกำหนดบำรุงรักษา']}
+          paths={['', '', '']}
         />
       </div>
 
