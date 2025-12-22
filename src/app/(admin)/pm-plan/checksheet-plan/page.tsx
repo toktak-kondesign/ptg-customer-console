@@ -549,7 +549,7 @@ export default function PMPCheckSheetPage() {
                     name?: string;
                     [key: string]: any;
                 }>;
-            }>(`/v1/select/userCompanyLoginByPartId?part_id=${partId}`, 'GET');
+            }>(`/v1/select/userCompanyLoginByPartId?getAll=true`, 'GET');
 
             // Handle both array response and object with data property
             let dataArray: Array<any> = [];
