@@ -64,6 +64,9 @@ export default function ListByClassified() {
   const handleHistoryBack = () => {
     router.back();
   };
+  const handleGoBackToList = () => {
+    router.push('/repair-service-waiting/');
+  };
   const handleResetFormSearch = () => {
     setSelectedRepairList('');
     setPmstatus('');
@@ -296,7 +299,7 @@ export default function ListByClassified() {
               className="ml-2 -mt-4 mb-2"
               variant="outline"
               size="sm"
-              onClick={handleHistoryBack}
+              onClick={handleGoBackToList}
             >
               <svg
                 xmlns="http://www.w3.org/2000/svg"
