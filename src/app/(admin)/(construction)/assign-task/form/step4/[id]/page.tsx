@@ -315,6 +315,7 @@ interface GrandchildItem {
     name: string;
     partNo: string;
     supplierId?: string;
+    supplierName?: string;
     quantity: number;
     unit: string;
     pricePerUnit: number;
@@ -2141,6 +2142,7 @@ export default function BuildingNConstructionFormPage() {
         const initialPart = partOptions.find(o => o.value === grandchild.partNo);
         const initialUnit = grandchild.unit || initialPart?.unitText || '';
         const initialSupplierId = grandchild.supplierId || '';
+        const initialSupplierName = grandchild.supplierName || '';
 
         const { value: formValues } = await Swal.fire({
             title: `แก้ไขรายการ - ${child.name}`,
@@ -2654,7 +2656,7 @@ export default function BuildingNConstructionFormPage() {
                     };
 
                     let supplierSelectedValue = initialSupplierId || '';
-                    let supplierSelectedLabel = 'เลือก Supplier';
+                    let supplierSelectedLabel = initialSupplierName || 'เลือก Supplier';
                     let supplierOptions: Array<{ value: string; label: string; tier: string }> = [];
                     let supplierFilteredOptions: Array<{ value: string; label: string; tier: string }> = [];
                     let isSupplierOpen = false;
@@ -2850,8 +2852,14 @@ export default function BuildingNConstructionFormPage() {
                     (popup as any)._onSupplierOutsidePointerDown = supplierOnOutsidePointerDown;
 
                     // Initialize supplier dropdown
-                    if (initialSupplierId) {
-                        // Load suppliers และเลือก supplier ที่มีอยู่
+                    if (initialSupplierId && initialSupplierName) {
+                        // Set supplier จากข้อมูลเดิมทันที (ไม่ต้องรอ load)
+                        supplierSetSelected(initialSupplierId, initialSupplierName);
+                        supplierSetOpen(false);
+                        // Load suppliers เพื่อให้สามารถค้นหาและเปลี่ยนได้
+                        loadSuppliers();
+                    } else if (initialSupplierId) {
+                        // ถ้ามีแค่ supplierId ให้ load suppliers และหา supplier ที่ตรงกัน
                         loadSuppliers();
                     } else {
                         supplierSetSelected('', 'เลือก Supplier');
@@ -3338,6 +3346,8 @@ export default function BuildingNConstructionFormPage() {
                         id: `grandchild-${item?.list_id ?? `${main?.mainCate_id}-${cate?.cate_id}-${item?.list_name}`}`,
                         name: String(item?.list_name ?? ''),
                         partNo: String(item?.ref_productCode ?? ''),
+                        supplierId: item?.supplierId ? String(item.supplierId) : undefined,
+                        supplierName: item?.supplierName ? String(item.supplierName) : undefined,
                         quantity,
                         unit: String(item?.units ?? ''),
                         pricePerUnit: materialPricePerUnit,
