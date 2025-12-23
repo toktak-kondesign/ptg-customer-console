@@ -627,13 +627,55 @@ export default function BuildingNConstructionFormPage() {
         { id: '15', name: 'งาน', abbr: 'งาน', type: 'task' },
     ];
 
-    // Simple weather display for DailyWorkSection (ใช้ค่าคงที่เดิม: แจ่มใส)
-    const weather = {
-        value: '1',
-        label: 'แจ่มใส',
-        bgColor: 'bg-yellow-300',
-        textColor: 'text-gray-900',
-    };
+    // Daily work record from API
+    const [dailyWorkRecord, setDailyWorkRecord] = useState<any>(null);
+
+    // Daily work images from API
+    const [dailyWorkImages, setDailyWorkImages] = useState<string[]>([]);
+    const [dailyWorkImagesAfter, setDailyWorkImagesAfter] = useState<string[]>([]);
+
+    // Work detail from API
+    const [workDetail, setWorkDetail] = useState<string>('');
+
+    // Work categories and weather
+    const [workCategories, setWorkCategories] = useState<Array<{
+        id: string;
+        text: string;
+    }>>([]);
+
+    const weatherOptions = [
+        {
+            value: "1",
+            label: "แจ่มใส",
+            bgColor: "bg-yellow-300",
+            textColor: "text-gray-900",
+        },
+        {
+            value: "2",
+            label: "มีเมฆเล็กน้อย",
+            bgColor: "bg-gray-400",
+            textColor: "text-white",
+        },
+        {
+            value: "3",
+            label: "ฝนตกน้อย",
+            bgColor: "bg-blue-400",
+            textColor: "text-white",
+        },
+        {
+            value: "4",
+            label: "ฝนตกหนัก",
+            bgColor: "bg-red-500",
+            textColor: "text-white",
+        },
+    ];
+
+    const [weather, setWeather] = useState<{
+        value: string;
+        label: string;
+        bgColor: string;
+        textColor: string;
+    } | null>(null);
 
     const fetchRepairRequestData = async (serviceReqId: string) => {
         if (!serviceReqId || serviceReqId === 'new' || serviceReqId === 'view') {
@@ -1748,6 +1790,35 @@ export default function BuildingNConstructionFormPage() {
 
             const response = await callApi<any>(apiUrl, 'GET');
 
+            // Store full record
+            setDailyWorkRecord(response);
+
+            // Load work categories if serviceReq_id is available
+            if (response.serviceReq_id) {
+                try {
+                    const categories = await callApi<Array<{
+                        id: string;
+                        text: string;
+                    }>>(
+                        `v1/select/PJserviceReqBOQL2`,
+                        'POST',
+                        {
+                            search: '',
+                            serviceReq_id: response.serviceReq_id,
+                        }
+                    );
+                    setWorkCategories(categories);
+                } catch (error) {
+                    console.error('Error loading work categories:', error);
+                }
+            }
+
+            // Set weather
+            const selectedWeather = weatherOptions.find(
+                (option) => option.value === String(response.weather)
+            );
+            setWeather(selectedWeather || null);
+
             // Map technicians to dailyWorkData format (ตารางด้านล่างยังใช้โครงสร้างเดิม)
             const mappedData = (response.technicians || []).map(
                 (tech: any, index: number) => {
@@ -1784,6 +1855,31 @@ export default function BuildingNConstructionFormPage() {
             );
 
             setDailyWorkData(mappedData);
+
+            // Update images from API
+            const preImages = response.preOperation_image_array ?? [];
+            setDailyWorkImages(preImages);
+
+            // Collect all after-work images from all workRecordsList
+            const afterImages = response.workRecordsList
+                ? response.workRecordsList.flatMap(
+                    (record: any) => record.afterWork_image_array ?? []
+                )
+                : [];
+            setDailyWorkImagesAfter(afterImages);
+
+            // Combine all images for lightbox
+            setAllDailyWorkImages([...preImages, ...afterImages]);
+
+            // Update work detail from first workRecordsList if available
+            if (response.workRecordsList && response.workRecordsList.length > 0) {
+                const firstRecord = response.workRecordsList[0];
+                if (firstRecord.description) {
+                    setWorkDetail(firstRecord.description);
+                }
+            } else {
+                setWorkDetail('');
+            }
         } catch (error: any) {
             console.error('Error loading daily work data:', error);
             Swal.fire({
@@ -1800,25 +1896,7 @@ export default function BuildingNConstructionFormPage() {
     // Lightbox state for daily work images
     const [isLightboxOpen, setIsLightboxOpen] = useState(false);
     const [currentImageIndex, setCurrentImageIndex] = useState(0);
-
-    // For nowยังใช้ mock images; ภายหลังสามารถเปลี่ยนให้มาจาก API ได้
-    const dailyWorkImages = [
-        '/images/dailyWorks/test/pic01.jpg',
-        '/images/dailyWorks/test/pic02.jpg',
-        '/images/dailyWorks/test/pic03.jpg',
-        '/images/dailyWorks/test/pic04.jpg',
-        '/images/dailyWorks/test/pic05.jpg',
-    ];
-    const dailyWorkImagesAfter = [
-        '/images/dailyWorks/test/pic06.jpg',
-        '/images/dailyWorks/test/pic07.jpg',
-        '/images/dailyWorks/test/pic08.jpg',
-        '/images/dailyWorks/test/pic09.jpg',
-        '/images/dailyWorks/test/pic10.jpg',
-    ];
-
-    // Combined all images for lightbox
-    const allDailyWorkImages = [...dailyWorkImages, ...dailyWorkImagesAfter];
+    const [allDailyWorkImages, setAllDailyWorkImages] = useState<string[]>([]);
 
     const openLightbox = useCallback((index: number) => {
         setCurrentImageIndex(index);
@@ -1837,7 +1915,10 @@ export default function BuildingNConstructionFormPage() {
         setCurrentImageIndex((prev) => (prev - 1 + allDailyWorkImages.length) % allDailyWorkImages.length);
     }, [allDailyWorkImages.length]);
 
-    const mockWorkDetail = `วันนี้ทีมงานได้เริ่มดำเนินการเทพื้นปูนในพื้นที่โครงการตามแผนงานที่วางไว้ โดยได้เริ่มทำการเตรียมพื้นที่ตั้งแต่เวลา 08:00 น. \n\nขั้นตอนการทำงาน:\n1. ทำความสะอาดพื้นที่และปรับระดับพื้น\n2. วางเหล็กเส้นและติดตั้งตาข่ายเหล็ก\n3. ตรวจสอบระดับความสูงก่อนเทปูน\n4. ผสมปูนตามสูตรที่กำหนด (อัตราส่วน 1:2:4)\n5. เทปูนและปาดให้เรียบ\n\nพื้นที่ที่ดำเนินการเสร็จในวันนี้ประมาณ 150 ตารางเมตร ใช้ปูนซีเมนต์ไป 45 ถุง ทราย 3 คิว และหินเล็ก 3 คิว ทีมงานทำงานด้วยความเรียบร้อย ปลอดภัย และได้มาตรฐาน คาดว่าจะทำการบ่มปูนเป็นเวลา 7 วัน ก่อนดำเนินการในขั้นตอนถัดไป`;
+    // Update allDailyWorkImages when dailyWorkImages or dailyWorkImagesAfter change
+    useEffect(() => {
+        setAllDailyWorkImages([...dailyWorkImages, ...dailyWorkImagesAfter]);
+    }, [dailyWorkImages, dailyWorkImagesAfter]);
 
     // Keyboard navigation for lightbox (daily work images)
     useEffect(() => {
@@ -3584,20 +3665,20 @@ export default function BuildingNConstructionFormPage() {
                                 dailyWorkDataOptions={dailyWorkDataOptions}
                                 engineerDataOptions={engineerDataOptions}
                                 loadDailyWorkData={loadDailyWorkData}
-                                dailyWorkRecord={null}
+                                dailyWorkRecord={dailyWorkRecord}
                                 dailyWorkData={dailyWorkData}
                                 setDailyWorkData={setDailyWorkData}
                                 isViewMode={isViewMode}
                                 dailyWorkImages={dailyWorkImages}
                                 dailyWorkImagesAfter={dailyWorkImagesAfter}
                                 openLightbox={openLightbox}
-                                workDetail={mockWorkDetail}
-                                workRecordsList={[]}
-                                workCategories={[]}
+                                workDetail={workDetail}
+                                workRecordsList={dailyWorkRecord?.workRecordsList || []}
+                                workCategories={workCategories}
                                 units={units}
                                 weather={weather}
-                                preOperationImageArray={dailyWorkImages}
-                                supplierName={repairRequestData?.bill_company_name || undefined}
+                                preOperationImageArray={dailyWorkRecord?.preOperation_image_array}
+                                supplierName={dailyWorkRecord?.supplier_name || repairRequestData?.bill_company_name || undefined}
                             />
                         )}
 

@@ -1217,8 +1217,9 @@ export default function BuildingNConstructionFormPage() {
                         <label class="form-label">ชื่อรายการย่อย <span style="color: #ef4444;">*</span></label>
                         <input id="child-name" class="compact-input" placeholder="ระบุชื่อรายการย่อย" />
                     </div>
-                    <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px;">
-                       <div class="form-group">
+
+                    <div class="form-group">
+            <div class="form-group">
                             <label class="form-label">รหัสสินค้า <span style="color: #ef4444;">*</span></label>
                             <div id="child-part-select" style="position: relative; min-width: 0; max-width: 100%;">
                                 <input type="hidden" id="child-code" value="" />
@@ -1240,12 +1241,9 @@ export default function BuildingNConstructionFormPage() {
                                         box-sizing: border-box;
                                         font-size: 14px;
                                         line-height: 1.25;
-                                        overflow: hidden;
-                                        white-space: nowrap;
-                                        flex-wrap: nowrap;
                                     "
                                 >
-                                    <span id="child-code-selected-label" style="flex: 1; min-width: 0; display: inline-block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding-right: 10px;">เลือก รหัสสินค้า</span>
+                                    <span id="child-code-selected-label" style="flex: 1; min-width: 0; display: inline-block; padding-right: 10px; word-wrap: break-word; overflow-wrap: break-word;">เลือก รหัสสินค้า</span>
                                     <span style="display:flex; align-items:center; gap:12px; flex-shrink: 0;">
                                         <button
                                             type="button"
@@ -1303,6 +1301,10 @@ export default function BuildingNConstructionFormPage() {
                                 </div>
                             </div>
                        </div>
+                    </div>
+
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+                       
                         <div class="form-group">
                             <label class="form-label">ปริมาณ</label>
                             <input id="child-quantity" type="number" class="compact-input" placeholder="0" step="0.01" value="0" />
@@ -1504,12 +1506,13 @@ export default function BuildingNConstructionFormPage() {
                     selectedValue = value;
                     selectedLabel = label || 'เลือก รหัสสินค้า';
                     hiddenInput.value = selectedValue;
-                    // แสดงแบบย่อ + ... ตามตัวอย่าง แต่ hover ยังเห็นชื่อเต็ม
-                    selectedLabelEl.textContent = selectedValue ? shortenSelectedLabel(selectedLabel) : 'เลือก รหัสสินค้า';
+                    // แสดงข้อความทั้งหมดไม่ตัดทอน
+                    selectedLabelEl.textContent = selectedValue ? selectedLabel : 'เลือก รหัสสินค้า';
                     selectedLabelEl.style.color = selectedValue ? '#111827' : '#6b7280';
                     clearBtn.style.display = selectedValue ? 'inline-block' : 'none';
                     // tooltip เวลา hover (ให้เห็นชื่อเต็ม)
                     const titleVal = selectedValue ? selectedLabel : '';
+                    console.log('titleVal => ', titleVal);
                     selectedLabelEl.title = titleVal;
                     selectedDisplay.title = titleVal;
 
@@ -1752,7 +1755,7 @@ export default function BuildingNConstructionFormPage() {
                             if (data.status === 'success' && Array.isArray(data.results)) {
                                 return data.results.map((item: any) => ({
                                     value: item.vendorID || '',
-                                    label: item.name || '',
+                                    label: item.vendorID + ' | ' + item.name || '',
                                     tier: item.xGroup_c || ''
                                 })).filter((item: any) => item.value && item.label);
                             }
@@ -2132,7 +2135,7 @@ export default function BuildingNConstructionFormPage() {
                 const code = p.partNum?.trim() ?? p.partNo ?? p.code ?? p.itemCode ?? '';
                 const name = p.partDescription?.trim() ?? p.partName ?? p.name ?? p.itemName ?? '';
                 if (!code) return null;
-                const label = name ? `${code} - ${name}` : code;
+                const label = name ? `${code} | ${name}` : code;
                 const displayLabel = name ? `${code} | ${name}` : code;
                 const unitText = (p.uomDesc ?? p.ium ?? p.uom ?? '').trim();
                 return { value: code, label, displayLabel, unitText };
@@ -2153,8 +2156,7 @@ export default function BuildingNConstructionFormPage() {
                         <label class="form-label">ชื่อรายการย่อย <span style="color: #ef4444;">*</span></label>
                         <input id="child-name" class="compact-input" placeholder="ระบุชื่อรายการย่อย" value="${String(grandchild.name ?? '').replace(/"/g, '&quot;')}" />
                     </div>
-                    <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px;">
-                       <div class="form-group">
+                    <div class="form-group">
                             <label class="form-label">รหัสสินค้า <span style="color: #ef4444;">*</span></label>
                             <div id="child-part-select" style="position: relative; min-width: 0; max-width: 100%;">
                                 <input type="hidden" id="child-code" value="" />
@@ -2239,6 +2241,8 @@ export default function BuildingNConstructionFormPage() {
                                 </div>
                             </div>
                        </div>
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+                       
                         <div class="form-group">
                             <label class="form-label">ปริมาณ</label>
                             <input id="child-quantity" type="number" class="compact-input" placeholder="0" step="0.01" value="${Number(grandchild.quantity ?? 0) || 0}" />
@@ -2418,7 +2422,8 @@ export default function BuildingNConstructionFormPage() {
                     selectedValue = value;
                     selectedLabel = label || 'เลือก รหัสสินค้า';
                     hiddenInput.value = selectedValue;
-                    selectedLabelEl.textContent = selectedValue ? shortenSelectedLabel(selectedLabel) : 'เลือก รหัสสินค้า';
+                    // แสดงข้อความทั้งหมดไม่ตัดทอน
+                    selectedLabelEl.textContent = selectedValue ? selectedLabel : 'เลือก รหัสสินค้า';
                     selectedLabelEl.style.color = selectedValue ? '#111827' : '#6b7280';
                     clearBtn.style.display = selectedValue ? 'inline-block' : 'none';
                     const titleVal = selectedValue ? selectedLabel : '';
@@ -2644,7 +2649,7 @@ export default function BuildingNConstructionFormPage() {
                             if (data.status === 'success' && Array.isArray(data.results)) {
                                 return data.results.map((item: any) => ({
                                     value: item.vendorID || '',
-                                    label: item.name || '',
+                                    label: item.vendorID + ' | ' + item.name || '',
                                     tier: item.xGroup_c || ''
                                 })).filter((item: any) => item.value && item.label);
                             }
@@ -3078,6 +3083,7 @@ export default function BuildingNConstructionFormPage() {
     };
 
     const handleEditParentItem = async (parent: ParentItem) => {
+        console.log('parent => ', parent?.mainCateId);
         const { value: formValues } = await Swal.fire({
             title: `แก้ไขหมวดงาน`,
             html: `
@@ -3130,6 +3136,7 @@ export default function BuildingNConstructionFormPage() {
         try {
             await callApi<any>('/v1/read-excel/edit-boq-l1', 'POST', {
                 serviceReq_id: serviceReqId,
+                mainCate_id: parent.mainCateId,
                 mainCate_no: normalizeNoWithTrailingDot(formValues.no),
                 mainCate_name: formValues.name,
             });

@@ -405,6 +405,54 @@ export default function BuildingNConstructionFormPage() {
     const [dailyWorkRecord, setDailyWorkRecord] = useState<any>(null);
     const [dailyWorkLoading, setDailyWorkLoading] = useState<boolean>(false);
 
+    // Daily work images from API
+    const [dailyWorkImages, setDailyWorkImages] = useState<string[]>([]);
+    const [dailyWorkImagesAfter, setDailyWorkImagesAfter] = useState<string[]>([]);
+    const [allDailyWorkImages, setAllDailyWorkImages] = useState<string[]>([]);
+
+    // Work detail from API
+    const [workDetail, setWorkDetail] = useState<string>('');
+
+    // Work categories and weather
+    const [workCategories, setWorkCategories] = useState<Array<{
+        id: string;
+        text: string;
+    }>>([]);
+
+    const weatherOptions = [
+        {
+            value: "1",
+            label: "แจ่มใส",
+            bgColor: "bg-yellow-300",
+            textColor: "text-gray-900",
+        },
+        {
+            value: "2",
+            label: "มีเมฆเล็กน้อย",
+            bgColor: "bg-gray-400",
+            textColor: "text-white",
+        },
+        {
+            value: "3",
+            label: "ฝนตกน้อย",
+            bgColor: "bg-blue-400",
+            textColor: "text-white",
+        },
+        {
+            value: "4",
+            label: "ฝนตกหนัก",
+            bgColor: "bg-red-500",
+            textColor: "text-white",
+        },
+    ];
+
+    const [weather, setWeather] = useState<{
+        value: string;
+        label: string;
+        bgColor: string;
+        textColor: string;
+    } | null>(null);
+
     // Store actual dayjs objects for date comparison (used for calendars + daily work)
     const [startDateObj, setStartDateObj] = React.useState<dayjs.Dayjs | null>(null);
     const [endDateObj, setEndDateObj] = React.useState<dayjs.Dayjs | null>(null);
@@ -1436,25 +1484,92 @@ export default function BuildingNConstructionFormPage() {
             if (response) {
                 setDailyWorkRecord(response);
 
-                // Transform technicians data to dailyWorkData format
-                if (response.technicians && Array.isArray(response.technicians)) {
-                    const transformedData = response.technicians.map(
-                        (tech: any, index: number) => ({
+                // Load work categories if serviceReq_id is available
+                if (response.serviceReq_id) {
+                    try {
+                        const categories = await callApi<Array<{
+                            id: string;
+                            text: string;
+                        }>>(
+                            `v1/select/PJserviceReqBOQL2`,
+                            'POST',
+                            {
+                                search: '',
+                                serviceReq_id: response.serviceReq_id,
+                            }
+                        );
+                        setWorkCategories(categories);
+                    } catch (error) {
+                        console.error('Error loading work categories:', error);
+                    }
+                }
+
+                // Set weather
+                const selectedWeather = weatherOptions.find(
+                    (option) => option.value === String(response.weather)
+                );
+                setWeather(selectedWeather || null);
+
+                // Map technicians to dailyWorkData format
+                const formatTime = (timeStr: string) => {
+                    if (!timeStr) return '';
+                    const parts = timeStr.split(':');
+                    if (parts.length >= 2) {
+                        const hour = parseInt(parts[0], 10);
+                        const minute = parseInt(parts[1], 10);
+                        return `${hour}.${minute.toString().padStart(2, '0')}`;
+                    }
+                    return timeStr;
+                };
+
+                const mappedData = (response.technicians || []).map(
+                    (tech: any, index: number) => {
+                        const activities = 1;
+                        const wagePerActivity =
+                            activities > 0
+                                ? tech.labor_costs_day / activities
+                                : tech.labor_costs_day;
+
+                        return {
                             id: tech.running_no || index + 1,
-                            name: tech.staff_name || tech.action_name || '',
+                            name: tech.staff_name || '',
                             wageRate: tech.labor_costs || 0,
-                            activities: 1,
-                            normalStart: tech.start_time || '',
-                            normalEnd: tech.end_time || '',
-                            otStart: tech.start_ot_time || '',
-                            otEnd: tech.end_ot_time || '',
+                            activities,
+                            normalStart: formatTime(tech.start_time || ''),
+                            normalEnd: formatTime(tech.end_time || ''),
+                            otStart: formatTime(tech.start_ot_time || ''),
+                            otEnd: formatTime(tech.end_ot_time || ''),
                             totalWage: tech.working_hours || 0,
-                            wagePerActivity: tech.labor_costs_day || 0,
-                        }),
-                    );
-                    setDailyWorkData(transformedData);
+                            wagePerActivity,
+                        };
+                    },
+                );
+
+                setDailyWorkData(mappedData);
+
+                // Update images from API
+                const preImages = response.preOperation_image_array ?? [];
+                setDailyWorkImages(preImages);
+
+                // Collect all after-work images from all workRecordsList
+                const afterImages = response.workRecordsList
+                    ? response.workRecordsList.flatMap(
+                        (record: any) => record.afterWork_image_array ?? []
+                    )
+                    : [];
+                setDailyWorkImagesAfter(afterImages);
+
+                // Combine all images for lightbox
+                setAllDailyWorkImages([...preImages, ...afterImages]);
+
+                // Update work detail from first workRecordsList if available
+                if (response.workRecordsList && response.workRecordsList.length > 0) {
+                    const firstRecord = response.workRecordsList[0];
+                    if (firstRecord.description) {
+                        setWorkDetail(firstRecord.description);
+                    }
                 } else {
-                    setDailyWorkData([]);
+                    setWorkDetail('');
                 }
             }
         } catch (err: any) {
@@ -1876,24 +1991,10 @@ export default function BuildingNConstructionFormPage() {
     const [isAttachmentLightboxOpen, setIsAttachmentLightboxOpen] = useState(false);
     const [currentAttachmentIndex, setCurrentAttachmentIndex] = useState(0);
 
-    // Mock daily work images (สามารถเปลี่ยนเป็นรูปจาก API ได้ภายหลัง)
-    const dailyWorkImages = [
-        '/images/dailyWorks/test/pic01.jpg',
-        '/images/dailyWorks/test/pic02.jpg',
-        '/images/dailyWorks/test/pic03.jpg',
-        '/images/dailyWorks/test/pic04.jpg',
-        '/images/dailyWorks/test/pic05.jpg',
-    ];
-    const dailyWorkImagesAfter = [
-        '/images/dailyWorks/test/pic06.jpg',
-        '/images/dailyWorks/test/pic07.jpg',
-        '/images/dailyWorks/test/pic08.jpg',
-        '/images/dailyWorks/test/pic09.jpg',
-        '/images/dailyWorks/test/pic10.jpg',
-    ];
-
-    // Combined all images for lightbox
-    const allDailyWorkImages = [...dailyWorkImages, ...dailyWorkImagesAfter];
+    // Update allDailyWorkImages when dailyWorkImages or dailyWorkImagesAfter change
+    useEffect(() => {
+        setAllDailyWorkImages([...dailyWorkImages, ...dailyWorkImagesAfter]);
+    }, [dailyWorkImages, dailyWorkImagesAfter]);
 
     // Attachment image list (from fileData with linkFile)
     const attachmentImageFiles = React.useMemo(() => {
@@ -1952,7 +2053,6 @@ export default function BuildingNConstructionFormPage() {
         );
     }, [attachmentImageFiles.length]);
 
-    const mockWorkDetail = `วันนี้ทีมงานได้เริ่มดำเนินการเทพื้นปูนในพื้นที่โครงการตามแผนงานที่วางไว้ โดยได้เริ่มทำการเตรียมพื้นที่ตั้งแต่เวลา 08:00 น. \n\nขั้นตอนการทำงาน:\n1. ทำความสะอาดพื้นที่และปรับระดับพื้น\n2. วางเหล็กเส้นและติดตั้งตาข่ายเหล็ก\n3. ตรวจสอบระดับความสูงก่อนเทปูน\n4. ผสมปูนตามสูตรที่กำหนด (อัตราส่วน 1:2:4)\n5. เทปูนและปาดให้เรียบ\n\nพื้นที่ที่ดำเนินการเสร็จในวันนี้ประมาณ 150 ตารางเมตร ใช้ปูนซีเมนต์ไป 45 ถุง ทราย 3 คิว และหินเล็ก 3 คิว ทีมงานทำงานด้วยความเรียบร้อย ปลอดภัย และได้มาตรฐาน คาดว่าจะทำการบ่มปูนเป็นเวลา 7 วัน ก่อนดำเนินการในขั้นตอนถัดไป`;
 
     // Keyboard navigation for lightbox
     useEffect(() => {
@@ -3637,13 +3737,13 @@ export default function BuildingNConstructionFormPage() {
                                 dailyWorkImages={dailyWorkImages}
                                 dailyWorkImagesAfter={dailyWorkImagesAfter}
                                 openLightbox={openLightbox}
-                                workDetail={mockWorkDetail}
+                                workDetail={workDetail}
                                 workRecordsList={dailyWorkRecord?.workRecordsList || []}
-                                workCategories={[]}
+                                workCategories={workCategories}
                                 units={[]}
-                                weather={null}
-                                preOperationImageArray={dailyWorkRecord?.preOperation_image_array || []}
-                                supplierName={dailyWorkRecord?.supplier_name || ''}
+                                weather={weather}
+                                preOperationImageArray={dailyWorkRecord?.preOperation_image_array}
+                                supplierName={dailyWorkRecord?.supplier_name || repairRequestData?.bill_company_name || undefined}
                             />
                         )}
 

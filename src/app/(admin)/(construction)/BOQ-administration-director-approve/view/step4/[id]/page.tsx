@@ -3574,9 +3574,10 @@ export default function BuildingNConstructionFormPage() {
                                 dailyWorkDataOptions={dailyWorkDataOptions}
                                 engineerDataOptions={engineerDataOptions}
                                 loadDailyWorkData={loadDailyWorkData}
+                                dailyWorkRecord={dailyWorkRecord}
                                 dailyWorkData={dailyWorkData}
                                 setDailyWorkData={setDailyWorkData}
-                                dailyWorkRecord={dailyWorkRecord}
+                                isViewMode={isViewMode}
                                 dailyWorkImages={dailyWorkImages}
                                 dailyWorkImagesAfter={dailyWorkImagesAfter}
                                 openLightbox={openLightbox}
@@ -3586,8 +3587,7 @@ export default function BuildingNConstructionFormPage() {
                                 units={units}
                                 weather={weather}
                                 preOperationImageArray={dailyWorkRecord?.preOperation_image_array}
-                                supplierName={dailyWorkRecord?.supplier_name}
-                                isViewMode={isViewMode}
+                                supplierName={dailyWorkRecord?.supplier_name || repairRequestData?.bill_company_name || undefined}
                             />
                         )}
 

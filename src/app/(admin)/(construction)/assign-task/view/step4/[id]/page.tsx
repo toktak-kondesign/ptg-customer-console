@@ -3614,7 +3614,7 @@ export default function BuildingNConstructionFormPage() {
                                 units={units}
                                 weather={weather}
                                 preOperationImageArray={dailyWorkRecord?.preOperation_image_array}
-                                supplierName={dailyWorkRecord?.supplier_name}
+                                supplierName={dailyWorkRecord?.supplier_name || repairRequestData?.bill_company_name || undefined}
                             />
                         )}
                         {/* {!isViewMode && (
