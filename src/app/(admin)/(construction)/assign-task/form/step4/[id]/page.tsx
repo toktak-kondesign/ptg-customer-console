@@ -4376,12 +4376,23 @@ export default function BuildingNConstructionFormPage() {
             });
         } catch (err: any) {
             console.error('Error submitting form:', err);
-            Swal.fire({
-                title: 'เกิดข้อผิดพลาด!',
-                text: err.message || 'ไม่สามารถบันทึกข้อมูลได้',
-                icon: 'error',
-                confirmButtonText: 'ตกลง',
-            });
+            const {error,message} = err.response?.data || {};
+            if(error == 422 ){
+                Swal.fire({
+                    title: 'เกิดข้อผิดพลาด!',
+                    text: message || 'ไม่สามารถบันทึกข้อมูลได้',
+                    icon: 'error',
+                    confirmButtonText: 'ตกลง',
+                });
+            }else {
+                Swal.fire({
+                    title: 'เกิดข้อผิดพลาด!',
+                    text: err.message || 'ไม่สามารถบันทึกข้อมูลได้',
+                    icon: 'error',
+                    confirmButtonText: 'ตกลง',
+                });
+
+            }
         }
     };
 
