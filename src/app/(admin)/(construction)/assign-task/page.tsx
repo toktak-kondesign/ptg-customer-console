@@ -150,7 +150,7 @@ export default function AssignTaskPage() {
                       <span className="text-cyan-600" style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
                         {reqItem.EquipID || ''} | {reqItem.EquipDescription || ''} {reqItem.fileData && reqItem.fileData.length > 0 && <span><FaPaperclip /></span>}
                       </span>
-                      <div className="text-gray-700">โครงการ : {reqItem.project_name || 'ไม่ระบุโครงการ'}</div>
+                      <div className="text-gray-700">โครงการ : {item.project_name || 'ไม่ระบุโครงการ'}</div>
                       <p className="min-w-sm max-w-sm text-sm text-gray-400 line-clamp-3 text-start overflow-hidden cursor-help" style={{ wordBreak: 'break-word' }}>
                         {reqItem.problem_detail || 'ไม่ระบุรายละเอียดปัญหา'}
                       </p>
