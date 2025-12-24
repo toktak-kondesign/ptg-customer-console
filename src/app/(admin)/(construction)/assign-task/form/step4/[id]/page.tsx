@@ -322,8 +322,10 @@ interface GrandchildItem {
     total: number;
     laborPricePerUnit: number;
     laborTotal: number;
+    margin: number; // เงินไข
     sumAllTotal: number;
     description: string;
+    tier?: string; // สำหรับเก็บ tier จาก supplier
 }
 
 // Interface สำหรับ Child Item (รายการย่อยระดับที่ 2)
@@ -475,6 +477,7 @@ export default function BuildingNConstructionFormPage() {
                             total: 120960.00,
                             laborPricePerUnit: 300.00,
                             laborTotal: 181440.00,
+                            margin: 0,
                             sumAllTotal: 302400.00,
                             description: '',
                         }
@@ -503,6 +506,7 @@ export default function BuildingNConstructionFormPage() {
                             total: 109946.85,
                             laborPricePerUnit: 550.00,
                             laborTotal: 31010.65,
+                            margin: 0,
                             sumAllTotal: 140957.50,
                             description: '',
                         },
@@ -516,6 +520,7 @@ export default function BuildingNConstructionFormPage() {
                             total: 15866.40,
                             laborPricePerUnit: 550.00,
                             laborTotal: 4958.25,
+                            margin: 0,
                             sumAllTotal: 20824.65,
                             description: '',
                         }
@@ -544,6 +549,7 @@ export default function BuildingNConstructionFormPage() {
                             total: 0,
                             laborPricePerUnit: 0,
                             laborTotal: 0,
+                            margin: 0,
                             sumAllTotal: 0,
                             description: '',
                         },
@@ -588,6 +594,7 @@ export default function BuildingNConstructionFormPage() {
                             total: 9133.00,
                             laborPricePerUnit: 50.00,
                             laborTotal: 2283.25,
+                            margin: 0,
                             sumAllTotal: 11416.25,
                             description: '',
                         }
@@ -1416,6 +1423,14 @@ export default function BuildingNConstructionFormPage() {
                             <input id="child-labor" type="number" class="compact-input" placeholder="0.00" step="0.01" value="0" />
                         </div>
                     </div>
+
+                    <div class="section-divider">
+                        <div class="section-title text-base">เงินไข</div>
+                        <div class="form-group">
+                            <label class="form-label">เงินไข (บาท)</label>
+                            <input id="child-margin" type="number" class="compact-input" placeholder="0.00" step="0.01" value="0" />
+                        </div>
+                    </div>
                 </div>
             `,
             width: '700px',
@@ -1458,6 +1473,7 @@ export default function BuildingNConstructionFormPage() {
                 const qtyInput = popup.querySelector('#child-quantity') as HTMLInputElement | null;
                 const priceInput = popup.querySelector('#child-price') as HTMLInputElement | null;
                 const laborInput = popup.querySelector('#child-labor') as HTMLInputElement | null;
+                const marginInput = popup.querySelector('#child-margin') as HTMLInputElement | null;
                 
                 if (!searchInput || !listContainer || !dropdown || !hiddenInput || !selectedDisplay || !selectedLabelEl || !clearBtn || !arrowEl) return;
 
@@ -1484,6 +1500,7 @@ export default function BuildingNConstructionFormPage() {
                 preventNegative(qtyInput);
                 preventNegative(priceInput);
                 preventNegative(laborInput);
+                preventNegative(marginInput);
 
                 let selectedValue = '';
                 let selectedLabel = 'เลือก รหัสสินค้า';
@@ -1968,6 +1985,7 @@ export default function BuildingNConstructionFormPage() {
                 const unit = (document.getElementById('child-unit') as HTMLInputElement)?.value;
                 const pricePerUnit = parseFloat((document.getElementById('child-price') as HTMLInputElement)?.value || '0');
                 const laborPricePerUnit = parseFloat((document.getElementById('child-labor') as HTMLInputElement)?.value || '0');
+                const margin = parseFloat((document.getElementById('child-margin') as HTMLInputElement)?.value || '0');
 
                 if (!name || !partNo) {
                     Swal.showValidationMessage('กรุณาระบุชื่อรายการและรหัสสินค้า');
@@ -1997,6 +2015,7 @@ export default function BuildingNConstructionFormPage() {
                     ium: ium || unit || '', // ium สำหรับ API
                     pricePerUnit,
                     laborPricePerUnit,
+                    margin,
                 };
             },
         });
@@ -2023,7 +2042,8 @@ export default function BuildingNConstructionFormPage() {
                     total: materialTotal,
                     laborPricePerUnit: formValues.laborPricePerUnit,
                     laborTotal: laborTotal,
-                    sumAllTotal: sumAllTotal,
+                    margin: formValues.margin || 0,
+                    sumAllTotal: sumAllTotal + (formValues.margin || 0),
                     description: '',
                 };
 
@@ -2088,6 +2108,7 @@ export default function BuildingNConstructionFormPage() {
                         supplierName: formValues.supplierName,
                         material_price_per_unit: formValues.pricePerUnit,
                         labor_price_per_unit: formValues.laborPricePerUnit,
+                        margin: formValues.margin || 0,
                     },
                 );
 
@@ -2354,6 +2375,14 @@ export default function BuildingNConstructionFormPage() {
                             <input id="child-labor" type="number" class="compact-input" placeholder="0.00" step="0.01" value="${Number(grandchild.laborPricePerUnit ?? 0) || 0}" />
                         </div>
                     </div>
+
+                    <div class="section-divider">
+                        <div class="section-title text-base">เงินไข</div>
+                        <div class="form-group">
+                            <label class="form-label">เงินไข (บาท)</label>
+                            <input id="child-margin" type="number" class="compact-input" placeholder="0.00" step="0.01" value="${Number(grandchild.margin ?? 0) || 0}" />
+                        </div>
+                    </div>
                 </div>
             `,
             width: '700px',
@@ -2386,6 +2415,7 @@ export default function BuildingNConstructionFormPage() {
                 const qtyInput = popup.querySelector('#child-quantity') as HTMLInputElement | null;
                 const priceInput = popup.querySelector('#child-price') as HTMLInputElement | null;
                 const laborInput = popup.querySelector('#child-labor') as HTMLInputElement | null;
+                const marginInput = popup.querySelector('#child-margin') as HTMLInputElement | null;
                 if (!searchInput || !listContainer || !dropdown || !hiddenInput || !selectedDisplay || !selectedLabelEl || !clearBtn || !arrowEl) return;
 
                 const preventNegative = (el: HTMLInputElement | null) => {
@@ -2403,6 +2433,7 @@ export default function BuildingNConstructionFormPage() {
                 preventNegative(qtyInput);
                 preventNegative(priceInput);
                 preventNegative(laborInput);
+                preventNegative(marginInput);
 
                 let selectedValue = '';
                 let selectedLabel = 'เลือก รหัสสินค้า';
@@ -2882,6 +2913,7 @@ export default function BuildingNConstructionFormPage() {
                 const unit = (document.getElementById('child-unit') as HTMLInputElement)?.value;
                 const pricePerUnit = parseFloat((document.getElementById('child-price') as HTMLInputElement)?.value || '0');
                 const laborPricePerUnit = parseFloat((document.getElementById('child-labor') as HTMLInputElement)?.value || '0');
+                const margin = parseFloat((document.getElementById('child-margin') as HTMLInputElement)?.value || '0');
 
                 if (!name || !partNo) {
                     Swal.showValidationMessage('กรุณาระบุชื่อรายการและรหัสสินค้า');
@@ -2911,6 +2943,7 @@ export default function BuildingNConstructionFormPage() {
                     ium: ium || unit || '',
                     pricePerUnit,
                     laborPricePerUnit,
+                    margin,
                 };
             },
         });
@@ -2944,6 +2977,7 @@ export default function BuildingNConstructionFormPage() {
                 supplierName: formValues.supplierName,
                 material_price_per_unit: formValues.pricePerUnit,
                 labor_price_per_unit: formValues.laborPricePerUnit,
+                margin: formValues.margin || 0,
             });
 
             await refreshBoqByServiceReqId(serviceReqId);
@@ -3346,8 +3380,9 @@ export default function BuildingNConstructionFormPage() {
                     const laborTotal =
                         Number(item?.labor_price_total ?? 0) ||
                         quantity * laborPricePerUnit;
+                    const margin = Number(item?.margin ?? 0) || 0;
                     const sumAllTotal =
-                        Number(item?.total_all ?? 0) || materialTotal + laborTotal;
+                        Number(item?.total_all ?? 0) || materialTotal + laborTotal + margin;
 
                     return {
                         id: `grandchild-${item?.list_id ?? `${main?.mainCate_id}-${cate?.cate_id}-${item?.list_name}`}`,
@@ -3361,8 +3396,10 @@ export default function BuildingNConstructionFormPage() {
                         total: materialTotal,
                         laborPricePerUnit,
                         laborTotal,
+                        margin,
                         sumAllTotal,
                         description: '',
+                        tier: item?.tier ? String(item.tier) : undefined,
                     };
                 });
 
@@ -4683,6 +4720,8 @@ export default function BuildingNConstructionFormPage() {
                                                 <Select2Api
                                                     value={employeeInfo?.company_id ?? ''}
                                                     onChange={(value) => {
+                                                        const prevCompanyId = employeeInfo?.company_id;
+                                                        
                                                         setEmployeeInfo((prevData) => ({
                                                             ...prevData,
                                                             company_id: value,
@@ -4691,6 +4730,27 @@ export default function BuildingNConstructionFormPage() {
                                                         // หา code จาก companiesMapRef และ set companyCode
                                                         const code = companiesMapRef.current.get(value) || 'PTG24';
                                                         setCompanyCode(code);
+                                                        
+                                                        // ถ้าเปลี่ยนบริษัท ให้เคลียร์ฟิลด์ที่เกี่ยวข้องใน projectItems
+                                                        if (prevCompanyId && prevCompanyId !== value) {
+                                                            setProjectItems((prevItems) =>
+                                                                prevItems.map((parent) => ({
+                                                                    ...parent,
+                                                                    children: parent.children.map((child) => ({
+                                                                        ...child,
+                                                                        children: child.children.map((grandchild) => ({
+                                                                            ...grandchild,
+                                                                            partNo: '', // ref_productCode
+                                                                            name: grandchild.name.includes(' - ') ? grandchild.name.split(' - ')[0] : grandchild.name, // ref_productDescription - เก็บเฉพาะส่วนแรก
+                                                                            unit: '', // units
+                                                                            supplierId: undefined,
+                                                                            supplierName: undefined,
+                                                                            tier: undefined,
+                                                                        })),
+                                                                    })),
+                                                                }))
+                                                            );
+                                                        }
                                                     }}
                                                     className="w-full"
                                                     fetchOptions={fetchCompaniesData}
