@@ -13,8 +13,10 @@ import Label from '@/components/form/Label';
 import callApi, { API_BASE_URL } from '@/services/api';
 import { numberFormat } from 'highcharts';
 import Select2 from '@/components/ui/select/Select2Api';
+import { set } from 'zod';
 export interface ResponseDataTable {
   data: dataApi[];
+  statusCount: datastatusCount[];
   total: number;
   perPage: number;
   page: string;
@@ -44,6 +46,11 @@ interface CategoryOption {
   label: string;
   value: number;
 }
+export interface datastatusCount {
+  pm_status: number;
+  pm_status_name: string;
+  count: number;
+}
 
 export default function ListByClassified() {
   const router = useRouter();
@@ -56,6 +63,7 @@ export default function ListByClassified() {
   const [totalCount, setTotalCount] = useState<number>(0);
   const [loading, setLoading] = useState(false);
   const [dataList, setdataList] = useState<dataApi[]>([]);
+  const [statusCount, setstatusCount] = useState<datastatusCount[]>([]);
   const [search, setSearch] = useState<string>('');
   const [pmstatus, setPmstatus] = useState<string>('');
   const [selectedRepairList, setSelectedRepairList] = useState<string>('');
@@ -77,13 +85,15 @@ export default function ListByClassified() {
   const fetchCategories = useCallback(async () => {
     try {
       setLoadingCategories(true);
-      const response = await callApi<Array<{
-        company_id: string;
-        image_name: string;
-        repair_type_id: string;
-        type_name: string;
-        count: number;
-      }>>(`${API_BASE_URL}/v1/pm-plan-setting/dashboard`);
+      const response = await callApi<
+        Array<{
+          company_id: string;
+          image_name: string;
+          repair_type_id: string;
+          type_name: string;
+          count: number;
+        }>
+      >(`${API_BASE_URL}/v1/pm-plan-setting/dashboard`);
 
       const transformedData = response.map((item) => ({
         company_id: item.company_id,
@@ -105,7 +115,11 @@ export default function ListByClassified() {
 
   const handleCategoryChange = (selectedOption: SingleValue<{ value: string; label: string }>) => {
     if (selectedOption) {
-      router.push(`/pm-plan/setting/listByClassified/${selectedOption.value}?label=${encodeURIComponent(selectedOption.label)}`);
+      router.push(
+        `/pm-plan/setting/listByClassified/${selectedOption.value}?label=${encodeURIComponent(
+          selectedOption.label,
+        )}`,
+      );
     }
   };
   const fetchData = useCallback(
@@ -143,6 +157,7 @@ export default function ListByClassified() {
       }));
       setdataList(enrichedData);
       setTotalCount(response.total);
+      setstatusCount(response.statusCount);
       setLoading(false);
     },
     [refetchTrigger, search, pmstatus, repair_type_id, selectedRepairList],
@@ -163,6 +178,36 @@ export default function ListByClassified() {
     }));
   };
   // repairListByRepairType
+  const getStatusConfig = (pmStatus: number) => {
+    const configs: Record<
+      number,
+      { bgColor: string; borderColor: string; textColor: string; icon: string; label: string }
+    > = {
+      1: {
+        bgColor: 'bg-emerald-50',
+        borderColor: 'border-emerald-300',
+        textColor: 'text-emerald-700',
+        icon: '✓',
+        label: 'ปกติ',
+      },
+      2: {
+        bgColor: 'bg-amber-50',
+        borderColor: 'border-amber-300',
+        textColor: 'text-amber-700',
+        icon: '⚠',
+        label: 'เตือน',
+      },
+      3: {
+        bgColor: 'bg-red-50',
+        borderColor: 'border-red-300',
+        textColor: 'text-red-700',
+        icon: '!',
+        label: 'ฉุกเฉิน',
+      },
+    };
+    return configs[pmStatus] || configs[1];
+  };
+
   const columns: Column[] = [
     { id: 'id', label: 'ลำดับ', align: 'center', width: '70px', sortable: true },
     {
@@ -267,14 +312,18 @@ export default function ListByClassified() {
               <span className="font-medium">รายการ ::</span>
               <div className="min-w-[300px]">
                 <Select
-                  value={categories.find(cat => cat.typeCode === repair_type_id) ? {
-                    value: repair_type_id,
-                    label: label
-                  } : null}
+                  value={
+                    categories.find((cat) => cat.typeCode === repair_type_id)
+                      ? {
+                          value: repair_type_id,
+                          label: label,
+                        }
+                      : null
+                  }
                   onChange={handleCategoryChange}
-                  options={categories.map(cat => ({
+                  options={categories.map((cat) => ({
                     value: cat.typeCode,
-                    label: `${cat.label} (${cat.value})`
+                    label: `${cat.label} (${cat.value})`,
                   }))}
                   isLoading={loadingCategories}
                   placeholder="เลือกหมวดหมู่..."
@@ -423,6 +472,31 @@ export default function ListByClassified() {
               </div>
             </div>
           </div>
+          {/* statusCount */}
+          {statusCount.length > 0 && (
+            <div className="mt-6 flex flex-wrap gap-2 justify-end">
+              {statusCount.map((status) => {
+                const config = getStatusConfig(status.pm_status);
+                return (
+                  <div
+                    key={status.pm_status}
+                    className={`${config.bgColor} ${config.borderColor} border-2 rounded-lg px-3 py-2 shadow-md hover:shadow-lg transition-all duration-300 flex items-center gap-2 cursor-pointer group`}
+                  >
+                    <div
+                      className={`${config.textColor} text-xl font-bold group-hover:scale-110 transition-transform duration-300`}
+                    >
+                      {config.icon}
+                    </div>
+                    <div className={`${config.textColor} text-xs font-medium`}>
+                      {status.pm_status_name}
+                    </div>
+                    <div className={`${config.textColor} text-lg font-bold`}>{status.count}</div>
+                    <div className={`${config.textColor} text-xs opacity-70`}>รายการ</div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
 
           <div className="mt-6">
             {/* ตารางรายการ */}
