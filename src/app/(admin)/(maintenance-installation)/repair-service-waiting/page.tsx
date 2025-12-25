@@ -9,6 +9,7 @@ import Button from '@/components/ui/button/Button';
 import DataTable, { RowData } from '@/components/ui/table/DataTableApi';
 import Select2 from '@/components/ui/select/Select2Api';
 import callApi, { API_BASE_URL } from '@/services/api';
+import { formatNumThousand } from '@/utils/numberUtils';
 
 interface CategoryOption {
   company_id: string;
@@ -354,16 +355,38 @@ export default function RepairServiceWaitingPage() {
                 align: 'left',
                 nowrap: true,
                 sortable: true,
-                renderCell: (value) => (
-                  <div
-                    dangerouslySetInnerHTML={{
-                      __html: value
-                        .replace(/&lt;/g, '<')
-                        .replace(/&gt;/g, '>')
-                        .replace(/###/g, '<br/>'),
-                    }}
-                  />
-                ),
+                renderCell: (value, row) => {
+                  let pm_status_name = "";
+                  let latestInfo = "";
+                  let nextInfo = "";
+                  if (row.pm_status == 1) {
+                    pm_status_name = "<span class='px-2 -py-1 rounded-lg bg-gray-500 text-white me-1'>ยังไม่มีรายการเปลี่ยน</span>";
+                  } else if (row.pm_status == 2) {
+                    pm_status_name = "<span class='px-2 -py-1 rounded-lg bg-orange-500 text-white me-1'>ใกล้ถึงกำหนดเปลี่ยน</span>";
+                  } else if (row.pm_status == 3) {
+                    pm_status_name = "<span class='px-2 -py-1 rounded-lg bg-red-500 text-white me-1'>ถึงกำหนดเปลี่ยน</span>";
+                  }
+ if(row.latest_mileage!==null){
+  latestInfo = `<div class="text-xs text-blue-500">บริการล่าสุด : ${row.latest_serviceDate} <span class="text-emerald-600">| ${formatNumThousand(row.latest_mileage)} กม.</span></div>`;
+}else if(row.latest_working_hours){
+  latestInfo = `<div class="text-xs text-blue-500">บริการล่าสุด : ${row.latest_serviceDate} <span class="text-emerald-600">| ${formatNumThousand(row.latest_working_hours)} ชั่วโมง.</span></div>`;
+ }
+ if(row.next_appointment_mileage!==null){
+  nextInfo = `<div class="text-xs text-yellow-600">นัดหมายครั้งถัดไป : ${row.next_appointmentDate}<span class="text-xs text-gray-500 "> | ${formatNumThousand(row.next_appointment_mileage)} กม.</span></div>`;
+}else if(row.next_appointment_hours){
+  nextInfo = `<div class="text-xs text-yellow-600">นัดหมายครั้งถัดไป : ${row.next_appointmentDate}<span class="text-xs text-gray-500 "> | ${formatNumThousand(row.next_appointment_hours)} ชั่วโมง.</span></div>`;
+ }
+                  return (
+                    <div className="flex items-start">
+                      <div>
+                        <div className="font-semibold">{row.repair_list_name}</div>
+                        <div className="text-md mt-1" dangerouslySetInnerHTML={{ __html: pm_status_name }}></div>
+                        <div className="text-md mt-1" dangerouslySetInnerHTML={{ __html:latestInfo }}></div>
+                        <div className="text-md mt-1" dangerouslySetInnerHTML={{ __html:nextInfo }}></div>
+                      </div>
+                    </div>
+                  );
+                },
               },
               {
                 id: 'actions',
