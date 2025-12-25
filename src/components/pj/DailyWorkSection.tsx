@@ -230,6 +230,13 @@ const DailyWorkSection: React.FC<DailyWorkSectionProps> = ({
         }
     }, [dailyWorkDataOptions, engineerDataOptions, currentTab, selectedWorkDateObj, setSelectedWorkDateObj]);
 
+    // Reset auto-loaded flag when tab changes
+    useEffect(() => {
+        const tabKey = currentTab === 'worker' ? 'worker' : 'engineer';
+        // Reset auto-loaded flag when switching tabs to allow auto-load for new tab
+        hasAutoLoadedRef.current[tabKey] = false;
+    }, [currentTab]);
+
     // Auto-load data when selectedWorkDateObj is set and matches an option
     useEffect(() => {
         // Get the appropriate options based on current tab
