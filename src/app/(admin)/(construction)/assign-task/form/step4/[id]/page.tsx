@@ -43,6 +43,9 @@ const AsyncSelect = dynamic(() => import('react-select/async'), {
 dayjs.extend(buddhistEra);
 dayjs.locale('th');
 
+// API Base URL for approvalapiex
+const APPROVAL_API_BASE_URL = process.env.NEXT_PUBLIC_API_APPROVALAPIEX || 'https://depwn2021.ptg.co.th/approvalapiex';
+
 interface EmployeeInfo {
     name: string;
     create_by_name: string;
@@ -625,7 +628,7 @@ export default function BuildingNConstructionFormPage() {
                 
                 // เรียก API เพื่อแปลง tokenVal เป็น token จริง
                 const authResponse = await fetch(
-                    `https://depwn2021.ptg.co.th/approvalapiex/v1/auth/employee/encuserlogin/${tokenVal}`,
+                    `${APPROVAL_API_BASE_URL}/v1/auth/employee/encuserlogin/${tokenVal}`,
                     {
                         method: 'POST',
                         headers: {
@@ -649,7 +652,7 @@ export default function BuildingNConstructionFormPage() {
                 console.log(actualToken, "actualToken");
 
                 const response = await fetch(
-                    `https://depwn2021.ptg.co.th/approvalapiex/v1/erp/getParts/${companyCode}`,
+                    `${APPROVAL_API_BASE_URL}/v1/erp/getParts/${companyCode}`,
                     {
                         method: 'POST',
                         headers: {
@@ -1708,7 +1711,7 @@ export default function BuildingNConstructionFormPage() {
                             
                             // เรียก API เพื่อแปลง tokenVal เป็น token จริง
                             const authResponse = await fetch(
-                                `https://depwn2021.ptg.co.th/approvalapiex/v1/auth/employee/encuserlogin/${tokenVal}`,
+                                `${APPROVAL_API_BASE_URL}/v1/auth/employee/encuserlogin/${tokenVal}`,
                                 {
                                     method: 'POST',
                                     headers: {
@@ -1729,7 +1732,7 @@ export default function BuildingNConstructionFormPage() {
                             }
 
                             const currentCompanyCode = companyCode || 'PTG24';
-                            const url = `https://depwn2021.ptg.co.th/approvalapiex/v1/supplier/supplierActive/${currentCompanyCode}`;
+                            const url = `${APPROVAL_API_BASE_URL}/v1/supplier/supplierActive/${currentCompanyCode}`;
                             
                             const response = await fetch(url, {
                                 method: 'POST',
@@ -2604,7 +2607,7 @@ export default function BuildingNConstructionFormPage() {
                             
                             // เรียก API เพื่อแปลง tokenVal เป็น token จริง
                             const authResponse = await fetch(
-                                `https://depwn2021.ptg.co.th/approvalapiex/v1/auth/employee/encuserlogin/${tokenVal}`,
+                                `${APPROVAL_API_BASE_URL}/v1/auth/employee/encuserlogin/${tokenVal}`,
                                 {
                                     method: 'POST',
                                     headers: {
@@ -2625,7 +2628,7 @@ export default function BuildingNConstructionFormPage() {
                             }
 
                             const currentCompanyCode = companyCode || 'PTG24';
-                            const url = `https://depwn2021.ptg.co.th/approvalapiex/v1/supplier/supplierActive/${currentCompanyCode}`;
+                            const url = `${APPROVAL_API_BASE_URL}/v1/supplier/supplierActive/${currentCompanyCode}`;
                             
                             const response = await fetch(url, {
                                 method: 'POST',
