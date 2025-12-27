@@ -2079,7 +2079,7 @@ export default function BuildingNConstructionFormPage() {
             // Case 2: อนุมัติ (checked === 1)
             if (checked === 1) {
                 // await callApi('/v1/brc/boq-md-approve', 'POST', {
-                await callApi('/v1/brc/boq-approve-operation-approve', 'POST', {
+                let response = await callApi<{ status: number; message?: string }>('/v1/brc/boq-approve-operation-approve', 'POST', {
                     serviceReq_id: serviceReqId,
                     // estimate_days: Number(workDays),
                     // estimated_cost: repairRequestData.estimated_cost != 0 ? Number(repairRequestData.estimated_cost) : 999,
@@ -2088,14 +2088,23 @@ export default function BuildingNConstructionFormPage() {
                     // approve_remark: approveRemark.trim() || '',
                 });
 
-                Swal.fire({
-                    title: 'บันทึกสำเร็จ!',
-                    text: 'อนุมัติ BOQ เรียบร้อยแล้ว',
-                    icon: 'success',
-                    confirmButtonText: 'ตกลง',
-                }).then(() => {
-                    router.push('/BOQ-administration-director-approve');
-                });
+                if(response.status === 200) {
+                    Swal.fire({
+                        title: 'บันทึกสำเร็จ!',
+                        text: 'อนุมัติ BOQ เรียบร้อยแล้ว',
+                        icon: 'success',
+                        confirmButtonText: 'ตกลง',
+                    }).then(() => {
+                        router.push('/BOQ-administration-director-approve');
+                    });
+                } else {
+                    Swal.fire({
+                        title: 'เกิดข้อผิดพลาด!',
+                        text: response.message || 'ไม่สามารถอนุมัติ BOQ ได้',
+                        icon: 'error',
+                        confirmButtonText: 'ตกลง',
+                    });
+                }
                 return;
             }
 

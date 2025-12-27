@@ -2094,21 +2094,29 @@ export default function BuildingNConstructionFormPage() {
                 //     return;
                 // }
 
-                await callApi('/v1/brc/boq-md-approve', 'POST', {
+                let response = await callApi<{ status: number; message?: string }>('/v1/brc/boq-md-approve', 'POST', {
                     serviceReq_id: serviceReqId,
                     status: 9,
                     ticket_no: ticketNo,
                     approve_remark: approveRemark.trim() || null,
                 });
-
-                Swal.fire({
-                    title: 'บันทึกสำเร็จ!',
-                    text: 'อนุมัติ BOQ เรียบร้อยแล้ว',
-                    icon: 'success',
-                    confirmButtonText: 'ตกลง',
-                }).then(() => {
-                    router.push('/BOQ-MD-approve');
-                });
+                if(response.status === 200) {
+                    Swal.fire({
+                        title: 'บันทึกสำเร็จ!',
+                        text: 'อนุมัติ BOQ เรียบร้อยแล้ว',
+                        icon: 'success',
+                        confirmButtonText: 'ตกลง',
+                    }).then(() => {
+                        router.push('/BOQ-MD-approve');
+                    });
+                } else {
+                    Swal.fire({
+                        title: 'เกิดข้อผิดพลาด!',
+                        text: response.message || 'ไม่สามารถอนุมัติ BOQ ได้',
+                        icon: 'error',
+                        confirmButtonText: 'ตกลง',
+                    });
+                }
                 return;
             }
 
