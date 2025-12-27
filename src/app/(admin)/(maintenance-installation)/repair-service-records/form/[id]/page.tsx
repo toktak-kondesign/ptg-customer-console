@@ -1,21 +1,21 @@
-'use client';
-import * as React from 'react';
-import { useState, useEffect, useRef } from 'react';
-import { useRouter, useParams } from 'next/navigation';
-import PageBreadCrumb from '@/components/common/PageBreadCrumb';
-import Swal from 'sweetalert2';
-import { formatDateTime } from '@/utils/dateUtils'; // นำเข้าฟังก์ชัน
-import TableActions from '@/components/ui/table/TableActions';
-import { Tooltip } from '@/components/ui/tooltip/Tooltip';
-import Datepicker from '@/components/form/Datepicker';
-import callApi, { API_BASE_URL } from '@/services/api';
-import dayjs from 'dayjs';
-import { useAuth } from '@/context/auth/AuthContext';
-import AsyncSelect from 'react-select/async';
-import { SingleValue } from 'react-select';
-import TextArea from '@/components/form/input/TextArea';
-import { showApiErrorAlert } from '@/utils/errorHandler';
-import Input from '@/components/form/input/InputField';
+"use client";
+import * as React from "react";
+import { useState, useEffect, useRef } from "react";
+import { useRouter, useParams } from "next/navigation";
+import PageBreadCrumb from "@/components/common/PageBreadCrumb";
+import Swal from "sweetalert2";
+import { formatDateTime } from "@/utils/dateUtils"; // นำเข้าฟังก์ชัน
+import TableActions from "@/components/ui/table/TableActions";
+import { Tooltip } from "@/components/ui/tooltip/Tooltip";
+import Datepicker from "@/components/form/Datepicker";
+import callApi, { API_BASE_URL } from "@/services/api";
+import dayjs from "dayjs";
+import { useAuth } from "@/context/auth/AuthContext";
+import AsyncSelect from "react-select/async";
+import { SingleValue } from "react-select";
+import TextArea from "@/components/form/input/TextArea";
+import { showApiErrorAlert } from "@/utils/errorHandler";
+import Input from "@/components/form/input/InputField";
 
 interface ServiceReqData {
   running_no: number;
@@ -196,27 +196,32 @@ export default function UserGroupFormPage() {
   const router = useRouter();
   const params = useParams();
   const id = params?.id as string;
-  const isEditMode = id !== 'new';
+  const isEditMode = id !== "new";
   const [createdDate, setCreatedDate] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState<boolean>(false);
-  const [fileError, setFileError] = useState('');
+  const [fileError, setFileError] = useState("");
   const [currentTime, setCurrentTime] = useState<Date>(new Date());
   const [repairItems, setRepairItems] = useState<Option[]>([]);
   const [repairOptions, setRepairOptions] = useState<Option[]>([]);
   const [userData, setUserData] = useState<User>();
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const [isFlagtype, setIsFlagType] = useState('');
-  const [latestMileage, setLatestMileage] = useState('');
-  const [actualMileage, setActualMileage] = useState('');
-  const [workingHours, setWorkingHours] = useState('');
-  const [requestDate, setRequestDate] = useState<string>(dayjs().format('YYYY-MM-DD'));
+  const [isFlagtype, setIsFlagType] = useState("");
+  const [latestMileage, setLatestMileage] = useState("");
+  const [actualMileage, setActualMileage] = useState("");
+  const [workingHours, setWorkingHours] = useState("");
+  const [requestDate, setRequestDate] = useState<string>(
+    dayjs().format("YYYY-MM-DD")
+  );
   const [deletedProblemIds, setDeletedProblemIds] = useState<string[]>([]);
 
   const [attachedFiles, setAttachedFiles] = useState<File[]>([]);
   const [selectedOptionRepairType, setSelectedOptionRepairType] =
     useState<SingleValue<ReactSelectOption>>(null);
-  const [equipmentDetail, setEquipmentDetail] = useState<SingleValue<Equipment>>(null);
-  const [problemDetails, setProblemDetails] = useState<ServiceReqListData[]>([]);
+  const [equipmentDetail, setEquipmentDetail] =
+    useState<SingleValue<Equipment>>(null);
+  const [problemDetails, setProblemDetails] = useState<ServiceReqListData[]>(
+    []
+  );
   const [description, setDescription] = useState<string>();
 
   // ดึงข้อมูล USER
@@ -226,16 +231,16 @@ export default function UserGroupFormPage() {
       try {
         const responseEditData = await callApi<User>(
           `${API_BASE_URL}/v1/users/view/${user.user_id}`,
-          'GET',
+          "GET"
         );
         setUserData({
           ...responseEditData,
-          password: '',
-          department_id: responseEditData.department_id ?? '',
-          subdepartment_id: responseEditData.subdepartment_id ?? '',
+          password: "",
+          department_id: responseEditData.department_id ?? "",
+          subdepartment_id: responseEditData.subdepartment_id ?? "",
         });
       } catch (error) {
-        console.error('Error loading user data:', error);
+        console.error("Error loading user data:", error);
       }
     };
     fetchUserData();
@@ -243,18 +248,18 @@ export default function UserGroupFormPage() {
 
   useEffect(() => {
     const fetchEditData = async () => {
-      if (isEditMode && id !== 'new') {
+      if (isEditMode && id !== "new") {
         try {
           const responseEditData = await callApi<ServiceReqData>(
             `${API_BASE_URL}/v1/repair-service-records/view/${id}`,
-            'GET',
+            "GET"
           );
-          console.log('EDIT :: ', responseEditData);
+          console.log("EDIT :: ", responseEditData);
           setCreatedDate(responseEditData.create_date);
           setRequestDate(responseEditData.serviceReq_date);
           setProblemDetails(responseEditData.serviceReqListData);
         } catch (error) {
-          console.error('Error loading user data:', error);
+          console.error("Error loading user data:", error);
         }
       }
     };
@@ -263,7 +268,7 @@ export default function UserGroupFormPage() {
 
   // Handle cancel
   const handleCancel = () => {
-    router.push('/repair-service-records');
+    router.push("/repair-service-records");
   };
 
   /* ปิดการเรียกใช้งาน API เลขไมล์ชั่วคราว รอทำ Job update*/
@@ -276,32 +281,32 @@ export default function UserGroupFormPage() {
     const carRegister = equipmentDetail?.option?.xVehicleID_c;
 
     // ไม่เรียก API ถ้า xVehicleID_c เป็น null, undefined, หรือ empty string
-    if (!carRegister || carRegister.trim() === '') {
-      console.log('Skip API call: xVehicleID_c is empty');
+    if (!carRegister || carRegister.trim() === "") {
+      console.log("Skip API call: xVehicleID_c is empty");
       return;
     }
 
-    console.log('EQUIPMENT DETAIL 👷', equipmentDetail);
+    console.log("EQUIPMENT DETAIL 👷", equipmentDetail);
     const body = {
       carRegister: carRegister,
     };
     try {
       // เรียกผ่าน backend proxy แทนการเรียก external API โดยตรง เพื่อหลีกเลี่ยงปัญหา CORS
-      const res = await callApi<any>('v1/equip/meterLogs', 'POST', body);
+      const res = await callApi<any>("v1/equip/meterLogs", "POST", body);
 
-      console.log('CALL API ACTUAL MILEAGE :: 🛻 ::', res);
-      const ok = res?.status === 'success';
+      console.log("CALL API ACTUAL MILEAGE :: 🛻 ::", res);
+      const ok = res?.status === "success";
 
       if (!ok) {
-        const apiMsg = res?.message ?? 'Unknown API error';
+        const apiMsg = res?.message ?? "Unknown API error";
         throw new Error(`Request failed: ${apiMsg}`);
       }
 
       const logs = res?.results?.meterLogs;
       const hasLogs = Array.isArray(logs) && logs.length > 0;
 
-      const meterInput = hasLogs ? logs[0].meterInput : ''; // <— ได้ค่า หรือ null ถ้าไม่มีข้อมูล
-      console.log('meterInput:', meterInput);
+      const meterInput = hasLogs ? logs[0].meterInput : ""; // <— ได้ค่า หรือ null ถ้าไม่มีข้อมูล
+      console.log("meterInput:", meterInput);
       setActualMileage(meterInput);
     } catch (err) {
       console.error(err);
@@ -311,7 +316,9 @@ export default function UserGroupFormPage() {
   const getNextRunningNo = () => {
     if (problemDetails.length === 0) return 1;
 
-    const maxRunningNo = Math.max(...problemDetails.map((item) => item.running_no ?? 0));
+    const maxRunningNo = Math.max(
+      ...problemDetails.map((item) => item.running_no ?? 0)
+    );
 
     return maxRunningNo + 1;
   };
@@ -319,45 +326,51 @@ export default function UserGroupFormPage() {
   const handleAddProblem = () => {
     if (!selectedOptionRepairType) {
       Swal.fire({
-        icon: 'warning',
-        title: 'กรุณาเลือกประเภท',
-        text: 'โปรดเลือกประเภทก่อนเพิ่มรายการ',
+        icon: "warning",
+        title: "กรุณาเลือกประเภท",
+        text: "โปรดเลือกประเภทก่อนเพิ่มรายการ",
       });
       return;
     }
 
     if (!equipmentDetail) {
       Swal.fire({
-        icon: 'warning',
-        title: 'กรุณาเลือกเลขทะเบียน/เลขเครื่องยนต์',
-        text: 'โปรดเลือกอุปกรณ์ก่อนเพิ่มรายการ',
+        icon: "warning",
+        title: "กรุณาเลือกเลขทะเบียน/เลขเครื่องยนต์",
+        text: "โปรดเลือกอุปกรณ์ก่อนเพิ่มรายการ",
       });
       return;
     }
 
-    if (String(isFlagtype) === '1' && (!actualMileage || parseInt(actualMileage) <= 0)) {
+    if (
+      String(isFlagtype) === "1" &&
+      (!actualMileage || parseInt(actualMileage) <= 0)
+    ) {
       Swal.fire({
-        icon: 'warning',
-        title: 'กรุณาระบุเลขไมล์ปัจจุบัน',
-        text: 'โปรดระบุเลขไมล์ปัจจุบันก่อนเพิ่มรายการ',
+        icon: "warning",
+        title: "กรุณาระบุเลขไมล์ปัจจุบัน",
+        text: "โปรดระบุเลขไมล์ปัจจุบันก่อนเพิ่มรายการ",
       });
       return;
     }
 
-    if (String(isFlagtype) === '2' && !workingHours) {
+    if (String(isFlagtype) === "2" && !workingHours) {
       Swal.fire({
-        icon: 'warning',
-        title: 'กรุณาระบุชั่วโมงการทำงาน',
-        text: 'โปรดระบุชั่วโมงการทำงานก่อนเพิ่มรายการ',
+        icon: "warning",
+        title: "กรุณาระบุชั่วโมงการทำงาน",
+        text: "โปรดระบุชั่วโมงการทำงานก่อนเพิ่มรายการ",
       });
       return;
     }
 
-    if ((!repairItems || repairItems.length === 0) && (!description || description.trim() === '')) {
+    if (
+      (!repairItems || repairItems.length === 0) &&
+      (!description || description.trim() === "")
+    ) {
       Swal.fire({
-        icon: 'warning',
-        title: 'กรุณาใส่รายละเอียด',
-        text: 'โปรดเลือกรายการหรือกรอกรายละเอียดของปัญหาที่ต้องการแจ้งก่อนเพิ่มรายการ',
+        icon: "warning",
+        title: "กรุณาใส่รายละเอียด",
+        text: "โปรดเลือกรายการหรือกรอกรายละเอียดของปัญหาที่ต้องการแจ้งก่อนเพิ่มรายการ",
       });
       return;
     }
@@ -371,46 +384,52 @@ export default function UserGroupFormPage() {
       const eq = equipmentDetail.option;
       const newServiceReqList: ServiceReqListData = {
         running_no: getNextRunningNo(),
-        serviceReqList_id: '',
+        serviceReqList_id: "",
         EquipID: eq.EquipID,
         EquipDescription: eq.Description,
         xVehicleID_c: eq.xVehicleID_c,
-        EquipEmpCode: eq.empCode ?? '',
-        empName: eq.empName ?? '',
-        problem_detail: description ?? '',
-        repair_type_id: selectedOptionRepairType?.value || '',
-        serviceReq_id: '', // to be set later
+        EquipEmpCode: eq.empCode ?? "",
+        empName: eq.empName ?? "",
+        problem_detail: description ?? "",
+        repair_type_id: selectedOptionRepairType?.value || "",
+        serviceReq_id: "", // to be set later
         is_assign: 0,
         FileData: attachedFiles,
         repair_list: repairList,
-        repair_list_id: '',
-        create_date: '',
+        repair_list_id: "",
+        create_date: "",
         create_by: 0,
-        update_date: '',
+        update_date: "",
         update_by: undefined,
-        latest_mileage: isNaN(parseInt(latestMileage)) ? 0 : parseInt(latestMileage),
-        actual_mileage: isNaN(parseInt(actualMileage)) ? 0 : parseInt(actualMileage),
-        working_hours: isNaN(parseInt(workingHours)) ? 0 : parseInt(workingHours),
+        latest_mileage: isNaN(parseInt(latestMileage))
+          ? 0
+          : parseInt(latestMileage),
+        actual_mileage: isNaN(parseInt(actualMileage))
+          ? 0
+          : parseInt(actualMileage),
+        working_hours: isNaN(parseInt(workingHours))
+          ? 0
+          : parseInt(workingHours),
       };
 
       setProblemDetails([...problemDetails, newServiceReqList]);
-      setDescription('');
+      setDescription("");
       setAttachedFiles([]);
       setEquipmentDetail(null);
       setSelectedOptionRepairType(null);
       setRepairItems([]);
       setRepairOptions([]);
-      setIsFlagType('');
-      setWorkingHours('');
-      setActualMileage('');
-      setLatestMileage('');
+      setIsFlagType("");
+      setWorkingHours("");
+      setActualMileage("");
+      setLatestMileage("");
     }
   };
 
   const handleDeleteProblem = (id: number | string) => {
     const deletedItem = problemDetails.find((item) => item.running_no === id);
     if (
-      deletedItem?.serviceReqList_id !== '' &&
+      deletedItem?.serviceReqList_id !== "" &&
       deletedItem?.serviceReqList_id !== undefined &&
       deletedItem?.serviceReqList_id !== null
     ) {
@@ -429,17 +448,17 @@ export default function UserGroupFormPage() {
     const file = fileList[0];
 
     const allowedTypes = [
-      'application/pdf',
-      'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', // .xlsx
-      'application/vnd.openxmlformats-officedocument.wordprocessingml.document', // .docx
-      'image/png',
-      'image/jpeg',
+      "application/pdf",
+      "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", // .xlsx
+      "application/vnd.openxmlformats-officedocument.wordprocessingml.document", // .docx
+      "image/png",
+      "image/jpeg",
     ];
 
     const maxSizeMB = 25;
 
     if (!allowedTypes.includes(file.type)) {
-      setFileError('ไฟล์ไม่รองรับ กรุณาเลือก .PDF .XLSX .DOCX .PNG .JPG');
+      setFileError("ไฟล์ไม่รองรับ กรุณาเลือก .PDF .XLSX .DOCX .PNG .JPG");
       return;
     }
 
@@ -448,12 +467,12 @@ export default function UserGroupFormPage() {
       return;
     }
 
-    setFileError('');
+    setFileError("");
     if (event.target.files) {
       setAttachedFiles([...attachedFiles, ...Array.from(event.target.files)]);
     }
     if (fileInputRef.current) {
-      fileInputRef.current.value = '';
+      fileInputRef.current.value = "";
     }
   };
 
@@ -477,16 +496,20 @@ export default function UserGroupFormPage() {
   }, [isEditMode, createdDate]);
 
   const formatDateToGregorian = (date: dayjs.Dayjs) => {
-    return date.format('YYYY-MM-DD');
+    return date.format("YYYY-MM-DD");
   };
 
   const loadRepairTypeOptions = (
     inputValue: string,
-    callback: (options: ReactSelectOption[]) => void,
+    callback: (options: ReactSelectOption[]) => void
   ) => {
-    callApi<ReactSelectOption[]>(`${API_BASE_URL}/v1/select/repair_type`, 'POST', {
-      search: inputValue,
-    }).then((data) => {
+    callApi<ReactSelectOption[]>(
+      `${API_BASE_URL}/v1/select/repair_type`,
+      "POST",
+      {
+        search: inputValue,
+      }
+    ).then((data) => {
       const options = data.map((item: any) => ({
         value: item.id,
         label: item.text,
@@ -498,13 +521,13 @@ export default function UserGroupFormPage() {
 
   const loadEquipmentOptions = async (
     inputValue: string,
-    repairTypeId: string,
+    repairTypeId: string
   ): Promise<Equipment[]> => {
     if (!repairTypeId) return [];
     const data = await callApi<Equipment[]>(
       `${API_BASE_URL}/v1/select/EquipmentsByRepair_list/${repairTypeId}`,
-      'POST',
-      { search: inputValue, length: '-1' },
+      "POST",
+      { search: inputValue, length: "-1" }
     );
     return data.map((item: Equipment) => ({
       ...item,
@@ -517,7 +540,7 @@ export default function UserGroupFormPage() {
     if (!repairTypeId) return [];
     const data = await callApi<any[]>(
       `${API_BASE_URL}/v1/select/repairListByRepairType/${repairTypeId}`,
-      'POST',
+      "POST"
     );
     setRepairOptions(data);
   };
@@ -526,14 +549,14 @@ export default function UserGroupFormPage() {
     e.preventDefault();
     if (problemDetails.length === 0) {
       Swal.fire({
-        icon: 'warning',
-        title: 'ยังไม่มีรายการที่แจ้งซ่อม',
-        text: 'กรุณาเพิ่มรายการแจ้งซ่อมก่อนส่งคำขอซ่อม',
+        icon: "warning",
+        title: "ยังไม่มีรายการที่แจ้งซ่อม",
+        text: "กรุณาเพิ่มรายการแจ้งซ่อมก่อนส่งคำขอซ่อม",
       });
       return;
     }
     setIsLoading(true);
-    const method = 'POST';
+    const method = "POST";
     const url = isEditMode
       ? `${API_BASE_URL}/v1/repair-service-records/update/${id}`
       : `${API_BASE_URL}/v1/repair-service-records/insert`;
@@ -544,27 +567,43 @@ export default function UserGroupFormPage() {
     const uniqueRepairTypeIds = new Set(repairTypeIds.filter(Boolean)); // กรองค่าที่ไม่ใช่ null/undefined/"" ก่อน
 
     if (uniqueRepairTypeIds.size <= 1) {
-      formData.append('isMutipleService', '0'); // ทุกแถวมีประเภทเดียวกัน
+      formData.append("isMutipleService", "0"); // ทุกแถวมีประเภทเดียวกัน
     } else {
-      formData.append('isMutipleService', '1'); // มีหลายประเภท
+      formData.append("isMutipleService", "1"); // มีหลายประเภท
     }
 
     if (isEditMode) {
-      formData.append('serviceReqList_delete_id', deletedProblemIds.join(','));
+      formData.append("serviceReqList_delete_id", deletedProblemIds.join(","));
     }
 
-    formData.append('serviceReq_date', requestDate.toString());
+    formData.append("serviceReq_date", requestDate.toString());
     problemDetails.forEach((problem, index) => {
-      if (problem.serviceReqList_id && problem.serviceReqList_id.length > 0) return;
+      if (problem.serviceReqList_id && problem.serviceReqList_id.length > 0)
+        return;
       formData.append(`list[${index}][problem_detail]`, problem.problem_detail);
-      formData.append(`list[${index}][actual_mileage]`, String(problem.actual_mileage));
-      formData.append(`list[${index}][latest_mileage]`, String(problem.latest_mileage));
-      formData.append(`list[${index}][working_hours]`, String(problem.working_hours));
-      formData.append(`list[${index}][EquipID]`, problem.EquipID ?? '');
-      formData.append(`list[${index}][repair_type_id]`, problem.repair_type_id ?? '');
+      formData.append(
+        `list[${index}][actual_mileage]`,
+        String(problem.actual_mileage)
+      );
+      formData.append(
+        `list[${index}][latest_mileage]`,
+        String(problem.latest_mileage)
+      );
+      formData.append(
+        `list[${index}][working_hours]`,
+        String(problem.working_hours)
+      );
+      formData.append(`list[${index}][EquipID]`, problem.EquipID ?? "");
+      formData.append(
+        `list[${index}][repair_type_id]`,
+        problem.repair_type_id ?? ""
+      );
 
       problem.repair_list.forEach((item: RepairList, itemIdx: number) => {
-        formData.append(`list[${index}][repair_list_id][${itemIdx}]`, item.repair_list_id);
+        formData.append(
+          `list[${index}][repair_list_id][${itemIdx}]`,
+          item.repair_list_id
+        );
       });
       problem.FileData?.forEach((file: File) => {
         formData.append(`file-${problem.EquipID}[]`, file);
@@ -575,13 +614,13 @@ export default function UserGroupFormPage() {
       const response = await callApi<any>(url, method, formData);
       if (response) {
         Swal.fire({
-          title: 'สำเร็จ!',
-          text: `${isEditMode ? 'แก้ไข' : 'เพิ่ม'}รายการแจ้งซ่อมเรียบร้อยแล้ว`,
-          icon: 'success',
+          title: "สำเร็จ!",
+          text: `${isEditMode ? "แก้ไข" : "เพิ่ม"}รายการแจ้งซ่อมเรียบร้อยแล้ว`,
+          icon: "success",
           showConfirmButton: false,
           timer: 1500,
           timerProgressBar: true,
-        }).then(() => router.push('/repair-service-records'));
+        }).then(() => router.push("/repair-service-records"));
       }
     } catch (error: any) {
       setIsLoading(false);
@@ -591,18 +630,20 @@ export default function UserGroupFormPage() {
     }
   };
 
-  console.log('isFlagtype', isFlagtype);
+  console.log("isFlagtype", isFlagtype);
 
   return (
     <div className="p-6">
       <PageBreadCrumb
         pageTitle="บันทึกรายการแจ้งซ่อม"
         pageName={[
-          'แจ้งซ่อมบำรุงรักษา/ติดตั้งอุปกรณ์',
-          'บันทึกรายการแจ้งซ่อม',
-          isEditMode ? 'แก้ไขบันทึกรายการแจ้งซ่อม' : 'เพิ่มบันทึกรายการแจ้งซ่อม',
+          "แจ้งซ่อมบำรุงรักษา/ติดตั้งอุปกรณ์",
+          "บันทึกรายการแจ้งซ่อม",
+          isEditMode
+            ? "แก้ไขบันทึกรายการแจ้งซ่อม"
+            : "เพิ่มบันทึกรายการแจ้งซ่อม",
         ]}
-        paths={['', '/repair-service-records']}
+        paths={["", "/repair-service-records"]}
       />
       <div className="rounded-lg bg-white p-8 shadow dark:bg-gray-800">
         <form onSubmit={handleSubmit}>
@@ -611,7 +652,9 @@ export default function UserGroupFormPage() {
             <div className="rounded-md border p-4">
               <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
                 <div className="mb-2">
-                  <label className="mb-1 block text-sm font-medium">วันที่แจ้งซ่อม:</label>
+                  <label className="mb-1 block text-sm font-medium">
+                    วันที่แจ้งซ่อม:
+                  </label>
                   <input
                     type="text"
                     value={formatDateTime(currentTime)}
@@ -625,66 +668,80 @@ export default function UserGroupFormPage() {
               <h2 className="mb-4 text-lg font-semibold">ข้อมูลผู้แจ้งซ่อม</h2>
               <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
                 <div className="mb-2">
-                  <label className="mb-1 block text-sm font-medium">ชื่อผู้แจ้งซ่อม:</label>
+                  <label className="mb-1 block text-sm font-medium">
+                    ชื่อผู้แจ้งซ่อม:
+                  </label>
                   <input
                     type="text"
-                    value={user?.user_name ?? ''}
+                    value={user?.user_name ?? ""}
                     disabled
                     className="w-full rounded-md border border-gray-300 px-3 py-2"
                   />
                 </div>
                 <div className="mb-2 flex gap-4 grid-cols-2">
                   <div>
-                    <label className="mb-1 block text-sm font-medium">รหัสพนักงาน:</label>
+                    <label className="mb-1 block text-sm font-medium">
+                      รหัสพนักงาน:
+                    </label>
                     <input
                       type="text"
-                      value={userData?.empCode ?? ''}
+                      value={userData?.empCode ?? ""}
                       disabled
                       className="w-full rounded-md border border-gray-300 px-3 py-2"
                     />
                   </div>
                   <div className="flex-1">
-                    <label className="mb-1 block text-sm font-medium">ตำแหน่ง :</label>
+                    <label className="mb-1 block text-sm font-medium">
+                      ตำแหน่ง :
+                    </label>
                     <input
                       type="text"
-                      value={userData?.positions ?? ''}
+                      value={userData?.positions ?? ""}
                       disabled
                       className="w-full rounded-md border border-gray-300 px-3 py-2"
                     />
                   </div>
                 </div>
                 <div className="mb-2">
-                  <label className="mb-1 block text-sm font-medium">บริษัท:</label>
+                  <label className="mb-1 block text-sm font-medium">
+                    บริษัท:
+                  </label>
                   <input
                     type="text"
-                    value={userData?.company_name ?? ''}
+                    value={userData?.company_name ?? ""}
                     disabled
                     className="w-full rounded-md border border-gray-300 px-3 py-2"
                   />
                 </div>
                 <div className="mb-2">
-                  <label className="mb-1 block text-sm font-medium">ฝ่าย:</label>
+                  <label className="mb-1 block text-sm font-medium">
+                    ฝ่าย:
+                  </label>
                   <input
                     type="text"
-                    value={userData?.part_name ?? ''}
+                    value={userData?.part_name ?? ""}
                     disabled
                     className="w-full rounded-md border border-gray-300 px-3 py-2"
                   />
                 </div>
                 <div className="mb-2">
-                  <label className="mb-1 block text-sm font-medium">แผนก:</label>
+                  <label className="mb-1 block text-sm font-medium">
+                    แผนก:
+                  </label>
                   <input
                     type="text"
-                    value={userData?.department_name ?? ''}
+                    value={userData?.department_name ?? ""}
                     disabled
                     className="w-full rounded-md border border-gray-300 px-3 py-2"
                   />
                 </div>
                 <div className="mb-2">
-                  <label className="mb-1 block text-sm font-medium">หน่วยงาน:</label>
+                  <label className="mb-1 block text-sm font-medium">
+                    หน่วยงาน:
+                  </label>
                   <input
                     type="text"
-                    value={userData?.subdepartment_name ?? ''}
+                    value={userData?.subdepartment_name ?? ""}
                     disabled
                     className="w-full rounded-md border border-gray-300 px-3 py-2"
                   />
@@ -709,7 +766,9 @@ export default function UserGroupFormPage() {
             </div>
 
             <div className="rounded-md border p-4">
-              <h2 className="mb-4 text-lg font-semibold">รายละเอียดการแจ้งซ่อม</h2>
+              <h2 className="mb-4 text-lg font-semibold">
+                รายละเอียดการแจ้งซ่อม
+              </h2>
               <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
                 <div className="mb-2">
                   <label className="mb-1 block text-sm font-medium">
@@ -723,8 +782,8 @@ export default function UserGroupFormPage() {
                     onChange={(option) => {
                       setSelectedOptionRepairType(option);
                       setEquipmentDetail(null);
-                      loadRepairItemOptions(option?.value || '');
-                      setIsFlagType(option?.is_flagtype || '');
+                      loadRepairItemOptions(option?.value || "");
+                      setIsFlagType(option?.is_flagtype || "");
                     }}
                     value={selectedOptionRepairType}
                     placeholder="กรุณาพิมพ์คำค้น"
@@ -736,11 +795,14 @@ export default function UserGroupFormPage() {
                   </label>
                   <AsyncSelect
                     instanceId="repair-item-select"
-                    key={selectedOptionRepairType?.value || 'no-type'}
+                    key={selectedOptionRepairType?.value || "no-type"}
                     cacheOptions
                     defaultOptions={!!selectedOptionRepairType}
                     loadOptions={(inputValue) =>
-                      loadEquipmentOptions(inputValue, selectedOptionRepairType?.value || '')
+                      loadEquipmentOptions(
+                        inputValue,
+                        selectedOptionRepairType?.value || ""
+                      )
                     }
                     onChange={setEquipmentDetail}
                     value={equipmentDetail}
@@ -756,83 +818,110 @@ export default function UserGroupFormPage() {
                   <h3 className="text-md mb-2 font-semibold">ข้อมูลอุปกรณ์</h3>
                   <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
                     <div className="mb-2">
-                      <label className="mb-1 block text-sm font-medium">เลขทะเบียน:</label>
+                      <label className="mb-1 block text-sm font-medium">
+                        เลขทะเบียน:
+                      </label>
                       <input
                         type="text"
-                        value={equipmentDetail.option.xVehicleID_c ?? ''}
+                        value={equipmentDetail.option.xVehicleID_c ?? ""}
                         disabled
                         className="w-full rounded-md border border-gray-300 px-3 py-2"
                       />
                     </div>
                     <div className="mb-2">
-                      <label className="mb-1 block text-sm font-medium">เลขเครื่องยนต์:</label>
+                      <label className="mb-1 block text-sm font-medium">
+                        เลขเครื่องยนต์:
+                      </label>
                       <input
                         type="text"
-                        value={equipmentDetail.option.Model ?? ''}
+                        value={equipmentDetail.option.Model ?? ""}
                         disabled
                         className="w-full rounded-md border border-gray-300 px-3 py-2"
                       />
                     </div>
                     <div className="mb-2">
-                      <label className="mb-1 block text-sm font-medium">ประเภทอุปกรณ์:</label>
+                      <label className="mb-1 block text-sm font-medium">
+                        ประเภทอุปกรณ์:
+                      </label>
                       <input
                         type="text"
-                        value={equipmentDetail.option.equipType_name ?? ''}
+                        value={equipmentDetail.option.equipType_name ?? ""}
                         disabled
                         className="w-full rounded-md border border-gray-300 px-3 py-2"
                       />
                     </div>
                     <div className="mb-2">
-                      <label className="mb-1 block text-sm font-medium">เบอร์:</label>
+                      <label className="mb-1 block text-sm font-medium">
+                        เบอร์:
+                      </label>
                       <input
                         type="text"
-                        value={equipmentDetail.option.XEquipTD_c ?? ''}
+                        value={equipmentDetail.option.XEquipTD_c ?? ""}
                         disabled
                         className="w-full rounded-md border border-gray-300 px-3 py-2"
                       />
                     </div>
                     <div className="mb-2">
-                      <label className="mb-1 block text-sm font-medium">ยี่ห้อ:</label>
+                      <label className="mb-1 block text-sm font-medium">
+                        ยี่ห้อ:
+                      </label>
                       <input
                         type="text"
-                        value={equipmentDetail.option.Brand ?? ''}
+                        value={equipmentDetail.option.Brand ?? ""}
                         disabled
                         className="w-full rounded-md border border-gray-300 px-3 py-2"
                       />
                     </div>
                     <div className="mb-2">
-                      <label className="mb-1 block text-sm font-medium">รุ่น:</label>
+                      <label className="mb-1 block text-sm font-medium">
+                        รุ่น:
+                      </label>
                       <input
                         type="text"
-                        value={equipmentDetail.option.xBrand_c ?? ''}
+                        value={equipmentDetail.option.xBrand_c ?? ""}
                         disabled
                         className="w-full rounded-md border border-gray-300 px-3 py-2"
                       />
                     </div>
-                  </div>
+                    <div className="mt-4 mb-2">
+                      <label className="mb-1 block text-sm font-medium">
+                        เลขที่ Equipment:
+                      </label>
+                      <input
+                        type="text"
+                        value={equipmentDetail.option.EquipID ?? ""}
+                        disabled
+                        className="w-full rounded-md border border-gray-300 px-3 py-2"
+                      />
+                    </div>
 
-                  {/* ผู้ครอบครอง */}
-                  <div className="mt-4 mb-2">
-                    <label className="mb-1 block text-sm font-medium">ผู้ครอบครอง:</label>
-                    <input
-                      type="text"
-                      value={equipmentDetail.option.empName ?? ''}
-                      disabled
-                      className="w-full rounded-md border border-gray-300 px-3 py-2"
-                    />
+                    {/* ผู้ครอบครอง */}
+                    <div className="mt-4 mb-2">
+                      <label className="mb-1 block text-sm font-medium">
+                        ผู้ครอบครอง:
+                      </label>
+                      <input
+                        type="text"
+                        value={equipmentDetail.option.empName ?? ""}
+                        disabled
+                        className="w-full rounded-md border border-gray-300 px-3 py-2"
+                      />
+                    </div>
                   </div>
 
                   {isFlagtype && parseInt(isFlagtype) === 1 ? (
                     <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
                       <div className="mb-2">
-                        <label className="mb-1 block text-sm font-medium">เลขไมล์ก่อนหน้า:</label>
+                        <label className="mb-1 block text-sm font-medium">
+                          เลขไมล์ก่อนหน้า:
+                        </label>
                         <Input
                           type="number"
-                          value={latestMileage || ''}
+                          value={latestMileage || ""}
                           disabled
                           onChange={(e) => {
                             const val = e.target.value;
-                            if (val === '' || /^[0-9]*$/.test(val)) {
+                            if (val === "" || /^[0-9]*$/.test(val)) {
                               setLatestMileage(val);
                             }
                           }}
@@ -841,14 +930,15 @@ export default function UserGroupFormPage() {
                       </div>
                       <div className="mb-2">
                         <label className="mb-1 block text-sm font-medium">
-                          เลขไมล์ปัจจุบัน: <span className="text-red-500"> *</span>
+                          เลขไมล์ปัจจุบัน:{" "}
+                          <span className="text-red-500"> *</span>
                         </label>
                         <Input
                           type="text"
-                          value={actualMileage || ''}
+                          value={actualMileage || ""}
                           onChange={(e) => {
                             const val = e.target.value;
-                            if (val === '' || /^[0-9]*$/.test(val)) {
+                            if (val === "" || /^[0-9]*$/.test(val)) {
                               setActualMileage(val);
                             }
                           }}
@@ -860,14 +950,15 @@ export default function UserGroupFormPage() {
                     <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
                       <div className="mb-2">
                         <label className="mb-1 block text-sm font-medium">
-                          ชั่วโมงการทำงาน: <span className="text-red-500"> *</span>
+                          ชั่วโมงการทำงาน:{" "}
+                          <span className="text-red-500"> *</span>
                         </label>
                         <Input
                           type="text"
-                          value={workingHours || ''}
+                          value={workingHours || ""}
                           onChange={(e) => {
                             const val = e.target.value;
-                            if (val === '' || /^[0-9]*$/.test(val)) {
+                            if (val === "" || /^[0-9]*$/.test(val)) {
                               setWorkingHours(val);
                             }
                           }}
@@ -882,7 +973,8 @@ export default function UserGroupFormPage() {
 
               <div className="mt-4">
                 <h2 className="mb-4 text-lg font-semibold">
-                  รายละเอียดของปัญหาที่แจ้งซ่อม <span className="text-red-500"> *</span>
+                  รายละเอียดของปัญหาที่แจ้งซ่อม{" "}
+                  <span className="text-red-500"> *</span>
                 </h2>
                 {repairOptions.map((item) => {
                   const isChecked = repairItems.some((i) => i.id === item.id);
@@ -895,7 +987,9 @@ export default function UserGroupFormPage() {
                           if (e.target.checked) {
                             setRepairItems([...repairItems, item]);
                           } else {
-                            setRepairItems(repairItems.filter((i) => i.id !== item.id));
+                            setRepairItems(
+                              repairItems.filter((i) => i.id !== item.id)
+                            );
                           }
                         }}
                       />
@@ -922,14 +1016,21 @@ export default function UserGroupFormPage() {
                       className="w-full rounded-md border p-2"
                     />
                     <p className="text-xs text-grey-200">
-                      ** เอกสารแนบต้องเป็นไฟล์ .PDF .XLSX .DOCX .PNG .JPG ขนาดไม่เกิน 25MB
+                      ** เอกสารแนบต้องเป็นไฟล์ .PDF .XLSX .DOCX .PNG .JPG
+                      ขนาดไม่เกิน 25MB
                     </p>
-                    {fileError && <p className="text-xs text-red-600 font-medium">{fileError}</p>}
+                    {fileError && (
+                      <p className="text-xs text-red-600 font-medium">
+                        {fileError}
+                      </p>
+                    )}
                   </div>
                   <table className="mt-2 w-6/12 table-auto border-collapse">
                     <thead>
                       <tr className="text-left text-sm font-semibold text-gray-600">
-                        <th className="border bg-gray-200 p-2 text-center">#</th>
+                        <th className="border bg-gray-200 p-2 text-center">
+                          #
+                        </th>
                         <th className="border bg-gray-200 p-2">ชื่อไฟล์</th>
                         <th className="border bg-gray-200 p-2 text-center"></th>
                       </tr>
@@ -940,7 +1041,9 @@ export default function UserGroupFormPage() {
                           <td className="border p-2 text-sm text-gray-700 text-center">
                             {index + 1}
                           </td>
-                          <td className="border p-2 text-sm text-gray-700 truncate">{file.name}</td>
+                          <td className="border p-2 text-sm text-gray-700 truncate">
+                            {file.name}
+                          </td>
                           <td className="border p-2 text-center">
                             <Tooltip content="ลบ">
                               <button
@@ -983,19 +1086,27 @@ export default function UserGroupFormPage() {
 
               <hr className="my-4" />
               <div className="mt-4">
-                <h3 className="text-md mb-2 font-semibold">รายการที่แจ้งซ่อม</h3>
+                <h3 className="text-md mb-2 font-semibold">
+                  รายการที่แจ้งซ่อม
+                </h3>
                 <table className="w-full text-sm border-collapse  table-fixed">
                   <thead>
                     <tr>
-                      <th className="border bg-gray-200 p-2 text-center w-[5%]">ลำดับ</th>
+                      <th className="border bg-gray-200 p-2 text-center w-[5%]">
+                        ลำดับ
+                      </th>
                       <th className="border bg-gray-200 p-2 text-center w-[20%]">
                         เลขทะเบียนรถ / รายละเอียดอุปกรณ์
                       </th>
                       <th className="border bg-gray-200 p-2 text-center w-[55%]">
                         รายละเอียดของปัญหาที่แจ้งซ่อม
                       </th>
-                      <th className="border bg-gray-200 p-2 text-center w-[15%]">เอกสารแนบ</th>
-                      <th className="border bg-gray-200 p-2 text-center w-[10%]">ดำเนินการ</th>
+                      <th className="border bg-gray-200 p-2 text-center w-[15%]">
+                        เอกสารแนบ
+                      </th>
+                      <th className="border bg-gray-200 p-2 text-center w-[10%]">
+                        ดำเนินการ
+                      </th>
                     </tr>
                   </thead>
                   <tbody>
@@ -1004,69 +1115,86 @@ export default function UserGroupFormPage() {
                         const item = problem.repair_list; // เพราะเป็น array
                         return (
                           <tr key={problem.running_no}>
-                            <td className="border p-2 text-center">{index + 1}</td>
+                            <td className="border p-2 text-center">
+                              {index + 1}
+                            </td>
                             <td className="border p-2">
-                              <strong>ทะเบียน:</strong> {problem?.xVehicleID_c ?? '-'}
+                              <strong>ทะเบียน:</strong>{" "}
+                              {problem?.xVehicleID_c ?? "-"}
                               <br />
-                              <strong>อุปกรณ์:</strong> {problem?.EquipDescription ?? '-'}
+                              <strong>อุปกรณ์:</strong>{" "}
+                              {problem?.EquipDescription ?? "-"}
                               <br />
-                              {typeof problem?.latest_mileage === 'number' &&
+                              {typeof problem?.latest_mileage === "number" &&
                                 problem.latest_mileage !== 0 && (
                                   <>
-                                    <strong>เลขไมล์ก่อนหน้า:</strong> {problem.latest_mileage}
+                                    <strong>เลขไมล์ก่อนหน้า:</strong>{" "}
+                                    {problem.latest_mileage}
                                     <br />
                                   </>
                                 )}
-                              {typeof problem?.latest_mileage === 'number' &&
+                              {typeof problem?.latest_mileage === "number" &&
                                 problem.actual_mileage !== 0 && (
                                   <>
-                                    <strong>เลขไมล์ปัจจุบัน:</strong> {problem.actual_mileage}
+                                    <strong>เลขไมล์ปัจจุบัน:</strong>{" "}
+                                    {problem.actual_mileage}
                                     <br />
                                   </>
                                 )}
-                              {typeof problem?.latest_mileage === 'number' &&
+                              {typeof problem?.latest_mileage === "number" &&
                                 problem.working_hours !== 0 && (
                                   <>
-                                    <strong>ชั่วโมงการทำงาน:</strong> {problem.working_hours}
+                                    <strong>ชั่วโมงการทำงาน:</strong>{" "}
+                                    {problem.working_hours}
                                     <br />
                                   </>
                                 )}
-                              <strong>ผู้รับผิดชอบ:</strong> {problem?.empName || '-'}
+                              <strong>ผู้รับผิดชอบ:</strong>{" "}
+                              {problem?.empName || "-"}
                             </td>
                             <td className="border p-2 break-words whitespace-pre-wrap">
                               {item?.length > 0 ? (
                                 <ul className="list-disc pl-4">
                                   {item.map((repair) => (
-                                    <li key={repair.repair_list_id}>{repair.repair_list_name}</li>
+                                    <li key={repair.repair_list_id}>
+                                      {repair.repair_list_name}
+                                    </li>
                                   ))}
                                 </ul>
                               ) : (
                                 <span>-</span>
                               )}
                               <div className="break-words whitespace-pre-line">
-                                <strong>รายละเอียดเพิ่มเติม:</strong>{' '}
-                                {problem?.problem_detail || '-'}
+                                <strong>รายละเอียดเพิ่มเติม:</strong>{" "}
+                                {problem?.problem_detail || "-"}
                               </div>
                             </td>
                             <td className="border p-2 max-w-xs overflow-x-auto break-words whitespace-pre-line">
-                              {problem.FileData && problem.FileData.length > 0 ? (
+                              {problem.FileData &&
+                              problem.FileData.length > 0 ? (
                                 <ul className="list-disc pl-4">
                                   {problem.FileData.map((file, fileIndex) => {
                                     const isFileObject =
-                                      typeof file === 'object' && file instanceof File;
-                                    const isURLString = typeof file === 'string';
+                                      typeof file === "object" &&
+                                      file instanceof File;
+                                    const isURLString =
+                                      typeof file === "string";
 
                                     return (
                                       <li key={fileIndex}>
                                         <a
                                           href={
-                                            isFileObject ? URL.createObjectURL(file) : file.linkFile
+                                            isFileObject
+                                              ? URL.createObjectURL(file)
+                                              : file.linkFile
                                           }
                                           target="_blank"
                                           rel="noopener noreferrer"
                                           className="ms-2 text-blue-600 underline break-all"
                                         >
-                                          {isFileObject ? file.name : file.file_name}
+                                          {isFileObject
+                                            ? file.name
+                                            : file.file_name}
                                         </a>
                                       </li>
                                     );
@@ -1087,7 +1215,10 @@ export default function UserGroupFormPage() {
                       })
                     ) : (
                       <tr>
-                        <td colSpan={4} className="border p-4 text-center text-gray-500">
+                        <td
+                          colSpan={4}
+                          className="border p-4 text-center text-gray-500"
+                        >
                           ไม่พบรายการ
                         </td>
                       </tr>
@@ -1104,7 +1235,11 @@ export default function UserGroupFormPage() {
                 disabled={isLoading}
                 className="primary-root flex items-center rounded-lg px-3 py-2 text-sm font-medium text-white transition hover:bg-blue-700 focus:ring-4 focus:ring-blue-300 focus:outline-none disabled:bg-gray-400 disabled:cursor-not-allowed"
               >
-                {isLoading ? 'กำลังบันทึก...' : isEditMode ? 'บันทึกการเปลี่ยนแปลง' : 'บันทึก'}
+                {isLoading
+                  ? "กำลังบันทึก..."
+                  : isEditMode
+                  ? "บันทึกการเปลี่ยนแปลง"
+                  : "บันทึก"}
               </button>
             )}
             {/* <button
