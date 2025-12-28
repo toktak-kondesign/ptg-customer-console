@@ -598,6 +598,88 @@ export default function DailyWorkRecordFormPage() {
   //   };
   // };
 
+  // const calculateWorkerMetrics = (worker: Technician, newEndTime?: string) => {
+  //   // ใช้งาน worker.end_time เดิม หากไม่มี newEndTime ระบุมา
+  //   const targetEndTime =
+  //     newEndTime !== undefined ? newEndTime : worker.end_time;
+
+  //   // 1. Hourly Rate 💰
+  //   const dailyWage = parseFloat(worker.labor_costs) || 0;
+  //   const hourlyRate = worker.calculateLaborCosts?.hourly_rate || 0;
+
+  //   // 2. Prepare Time Data ⏰
+  //   // หมายเหตุ: ตรงนี้ไม่ต้องใส่ default "08:00" ใน timeToMinutes แล้ว
+  //   // เพราะเราต้องการรู้ว่ามันเป็น null จริงๆ เพื่อเข้าเงื่อนไข 4 ชม.
+  //   const actualStartMin = timeToMinutes(worker.start_time);
+  //   const actualEndMin = timeToMinutes(targetEndTime);
+
+  //   // ตัวแปรสำหรับเก็บค่า earlyMinutes (ถ้ายังต้องการใช้แสดงผล)
+  //   let earlyMinutes = 0;
+  //   // คำนวณหา standardEndMin เพื่อใช้หา earlyMinutes (ถ้าจำเป็น)
+  //   const standardEndMin = timeToMinutes("17:00");
+
+  //   let totalWorkedHours = 0;
+
+  //   // --- Logic Conditions ---
+
+  //   // 1️⃣ กรณี: ไม่มีเวลาเข้า หรือ ไม่มีเวลาออก (ค่าเป็น null) -> ให้ 4 ชั่วโมง
+  //   if (actualStartMin === 0 && actualEndMin === 0) {
+  //     totalWorkedHours = 0;
+  //   } else if (actualStartMin === 0 || actualEndMin === 0) {
+  //     totalWorkedHours = 0;
+  //   }
+  //   // 2️⃣ กรณี: เวลาผิดปกติ (เวลาเข้า มากกว่า เวลาออก) -> ให้ 0 ชั่วโมง
+  //   else if (actualStartMin > actualEndMin) {
+  //     totalWorkedHours = 0;
+  //   }
+  //   // 3️⃣ กรณี: มีเวลาครบถ้วน -> คำนวณตามจริง (เวลาออก - เวลาเข้า)
+  //   else {
+  //     // หาผลต่างเป็นนาที
+  //     const workedMinutes = actualEndMin - actualStartMin;
+
+  //     // แปลงเป็นชั่วโมง
+  //     let rawHours = workedMinutes / 60;
+
+  //     // หักเวลาพัก 1 ชม. (ถ้าทำเกินหรือเท่ากับ 5 ชม.)
+  //     if (rawHours >= 5) {
+  //       rawHours -= 1;
+  //     }
+
+  //     // ปัดเศษทิ้งให้เหลือจำนวนเต็ม
+  //     totalWorkedHours = Math.floor(rawHours);
+
+  //     // (Optional) คำนวณ earlyMinutes สำหรับแสดงผล minOutBefor
+  //     if (standardEndMin && actualEndMin < standardEndMin - 10) {
+  //       earlyMinutes = standardEndMin - actualEndMin;
+  //     }
+  //   }
+
+  //   // ป้องกันค่าติดลบ (กันเหนียว)
+  //   if (totalWorkedHours < 0) totalWorkedHours = 0;
+
+  //   // 3. Calculate Cost 💵
+  //   let newTotalCost = Math.round(totalWorkedHours * hourlyRate);
+
+  //   // ตรวจสอบว่าไม่เกินค่าแรงรายวัน
+  //   if (newTotalCost > dailyWage) newTotalCost = Math.round(dailyWage);
+
+  //   // บวกเงินเดือน (Base Salary)
+  //   if (newTotalCost > 0) {
+  //     newTotalCost += parseInt(worker.salary || "0");
+  //   }
+
+  //   // 4. Format Display (H.MM) ⏳
+  //   const displayHours = `${totalWorkedHours}.00`;
+
+  //   return {
+  //     ...worker,
+  //     end_time: targetEndTime,
+  //     actual_work_hours: parseFloat(displayHours),
+  //     labor_costs_day: newTotalCost,
+  //     minOutBefor: earlyMinutes.toString(),
+  //   };
+  // };
+
   const calculateWorkerMetrics = (worker: Technician, newEndTime?: string) => {
     // ใช้งาน worker.end_time เดิม หากไม่มี newEndTime ระบุมา
     const targetEndTime =
@@ -608,36 +690,26 @@ export default function DailyWorkRecordFormPage() {
     const hourlyRate = worker.calculateLaborCosts?.hourly_rate || 0;
 
     // 2. Prepare Time Data ⏰
-    // หมายเหตุ: ตรงนี้ไม่ต้องใส่ default "08:00" ใน timeToMinutes แล้ว
-    // เพราะเราต้องการรู้ว่ามันเป็น null จริงๆ เพื่อเข้าเงื่อนไข 4 ชม.
     const actualStartMin = timeToMinutes(worker.start_time);
     const actualEndMin = timeToMinutes(targetEndTime);
-
-    // ตัวแปรสำหรับเก็บค่า earlyMinutes (ถ้ายังต้องการใช้แสดงผล)
-    let earlyMinutes = 0;
-    // คำนวณหา standardEndMin เพื่อใช้หา earlyMinutes (ถ้าจำเป็น)
     const standardEndMin = timeToMinutes("17:00");
 
+    let earlyMinutes = 0;
     let totalWorkedHours = 0;
 
     // --- Logic Conditions ---
 
-    // 1️⃣ กรณี: ไม่มีเวลาเข้า หรือ ไม่มีเวลาออก (ค่าเป็น null) -> ให้ 4 ชั่วโมง
-    if (actualStartMin === 0 && actualEndMin === 0) {
-      totalWorkedHours = 0;
-    } else if (actualStartMin === 0 || actualEndMin === 0) {
+    // 1️⃣ กรณี: ไม่มีเวลาเข้า หรือ ไม่มีเวลาออก (ค่าเป็น null)
+    if (actualStartMin === 0 || actualEndMin === 0) {
       totalWorkedHours = 0;
     }
-    // 2️⃣ กรณี: เวลาผิดปกติ (เวลาเข้า มากกว่า เวลาออก) -> ให้ 0 ชั่วโมง
+    // 2️⃣ กรณี: เวลาผิดปกติ (เวลาเข้า มากกว่า เวลาออก)
     else if (actualStartMin > actualEndMin) {
       totalWorkedHours = 0;
     }
-    // 3️⃣ กรณี: มีเวลาครบถ้วน -> คำนวณตามจริง (เวลาออก - เวลาเข้า)
+    // 3️⃣ กรณี: มีเวลาครบถ้วน
     else {
-      // หาผลต่างเป็นนาที
       const workedMinutes = actualEndMin - actualStartMin;
-
-      // แปลงเป็นชั่วโมง
       let rawHours = workedMinutes / 60;
 
       // หักเวลาพัก 1 ชม. (ถ้าทำเกินหรือเท่ากับ 5 ชม.)
@@ -648,16 +720,22 @@ export default function DailyWorkRecordFormPage() {
       // ปัดเศษทิ้งให้เหลือจำนวนเต็ม
       totalWorkedHours = Math.floor(rawHours);
 
-      // (Optional) คำนวณ earlyMinutes สำหรับแสดงผล minOutBefor
+      // ✨ [ปรับปรุง] จำกัดชั่วโมงทำงานสูงสุดที่ 8 ชั่วโมง
+      if (totalWorkedHours > 8) {
+        totalWorkedHours = 8;
+      }
+
+      // (Optional) คำนวณ earlyMinutes สำหรับแสดงผล
       if (standardEndMin && actualEndMin < standardEndMin - 10) {
         earlyMinutes = standardEndMin - actualEndMin;
       }
     }
 
-    // ป้องกันค่าติดลบ (กันเหนียว)
+    // ป้องกันค่าติดลบ
     if (totalWorkedHours < 0) totalWorkedHours = 0;
 
     // 3. Calculate Cost 💵
+    // คำนวณเงินจาก totalWorkedHours ที่ถูก limit ไว้ไม่เกิน 8 แล้ว
     let newTotalCost = Math.round(totalWorkedHours * hourlyRate);
 
     // ตรวจสอบว่าไม่เกินค่าแรงรายวัน
@@ -679,6 +757,7 @@ export default function DailyWorkRecordFormPage() {
       minOutBefor: earlyMinutes.toString(),
     };
   };
+
   const handleWorkerTimeChange = (workerId: number, newEndTime: string) => {
     setWorkers((prevWorkers) =>
       prevWorkers.map((worker) => {
@@ -1041,7 +1120,7 @@ export default function DailyWorkRecordFormPage() {
                             className="mx-auto block w-[110px] rounded border border-blue-400 bg-white px-1 py-1 text-center text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
                           />
                         ) : (
-                          <span>{worker.end_time}</span>
+                          <span>{formatTimeInput(worker.end_time)}</span>
                         )}
                       </td>
                       <td className="border-r border-gray-300 px-2 py-2 text-center">
