@@ -4,7 +4,7 @@ import { repairServiceWaitingController } from '@/services/repairServiceWaitingC
 /**
  * API Route สำหรับ Cron Job - ส่ง Line Notification รายการรอเปิดใบแจ้งซ่อม
  * 
- * Endpoint: /api/cron/repair-service-notification
+ * Endpoint: /nextapi/cron/repair-service-notification
  * Method: GET, POST
  * 
  * Query Parameters:
@@ -13,8 +13,8 @@ import { repairServiceWaitingController } from '@/services/repairServiceWaitingC
  * - lineToken: Line Notify Token (optional, ใช้จาก env ถ้าไม่ส่งมา)
  * 
  * Example:
- * GET /api/cron/repair-service-notification?token=YOUR_SECRET_TOKEN
- * GET /api/cron/repair-service-notification?token=YOUR_SECRET_TOKEN&perPage=500
+ * GET /nextapi/cron/repair-service-notification?token=YOUR_SECRET_TOKEN
+ * GET /nextapi/cron/repair-service-notification?token=YOUR_SECRET_TOKEN&perPage=500
  */
 
 export async function GET(request: NextRequest) {

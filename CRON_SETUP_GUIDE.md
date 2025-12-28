@@ -4,13 +4,15 @@
 
 ### Development
 ```
-https://www.kdsdev.ptgpms.com/api/cron/repair-service-notification?token=YOUR_SECRET_TOKEN
+https://www.kdsdev.ptgpms.com/nextapi/cron/repair-service-notification?token=YOUR_SECRET_TOKEN
 ```
 
 ### Production
 ```
-https://www.ptgpms.com/api/cron/repair-service-notification?token=YOUR_SECRET_TOKEN
+https://www.ptgpms.com/nextapi/cron/repair-service-notification?token=YOUR_SECRET_TOKEN
 ```
+
+**หมายเหตุ:** ใช้ `/nextapi/` แทน `/api/` เนื่องจาก `/api/` ถูก proxy pass ไปที่ CodeIgniter แล้ว
 
 ## 🔐 Environment Variables
 
@@ -38,13 +40,13 @@ LINE_NOTIFY_TOKEN=your-line-notify-token-here
 
 ```bash
 # Basic request
-curl "https://www.kdsdev.ptgpms.com/api/cron/repair-service-notification?token=YOUR_SECRET_TOKEN"
+curl "https://www.kdsdev.ptgpms.com/nextapi/cron/repair-service-notification?token=YOUR_SECRET_TOKEN"
 
 # With custom perPage
-curl "https://www.kdsdev.ptgpms.com/api/cron/repair-service-notification?token=YOUR_SECRET_TOKEN&perPage=500"
+curl "https://www.kdsdev.ptgpms.com/nextapi/cron/repair-service-notification?token=YOUR_SECRET_TOKEN&perPage=500"
 
 # With custom Line token
-curl "https://www.kdsdev.ptgpms.com/api/cron/repair-service-notification?token=YOUR_SECRET_TOKEN&lineToken=YOUR_LINE_TOKEN"
+curl "https://www.kdsdev.ptgpms.com/nextapi/cron/repair-service-notification?token=YOUR_SECRET_TOKEN&lineToken=YOUR_LINE_TOKEN"
 ```
 
 ### 2. ตั้งค่า Cron Job บน Linux/Unix Server
@@ -57,20 +59,20 @@ crontab -e
 เพิ่ม cron job (ตัวอย่าง: ทุกวันเวลา 08:00 น.):
 ```bash
 # ส่ง notification ทุกวันเวลา 08:00 น.
-0 8 * * * curl -s "https://www.kdsdev.ptgpms.com/api/cron/repair-service-notification?token=YOUR_SECRET_TOKEN" >> /var/log/repair-notification.log 2>&1
+0 8 * * * curl -s "https://www.kdsdev.ptgpms.com/nextapi/cron/repair-service-notification?token=YOUR_SECRET_TOKEN" >> /var/log/repair-notification.log 2>&1
 
 # ส่ง notification ทุกวันจันทร์-ศุกร์ เวลา 08:00 น.
-0 8 * * 1-5 curl -s "https://www.kdsdev.ptgpms.com/api/cron/repair-service-notification?token=YOUR_SECRET_TOKEN" >> /var/log/repair-notification.log 2>&1
+0 8 * * 1-5 curl -s "https://www.kdsdev.ptgpms.com/nextapi/cron/repair-service-notification?token=YOUR_SECRET_TOKEN" >> /var/log/repair-notification.log 2>&1
 
 # ส่ง notification ทุกวันเวลา 08:00 และ 16:00 น.
-0 8,16 * * * curl -s "https://www.kdsdev.ptgpms.com/api/cron/repair-service-notification?token=YOUR_SECRET_TOKEN" >> /var/log/repair-notification.log 2>&1
+0 8,16 * * * curl -s "https://www.kdsdev.ptgpms.com/nextapi/cron/repair-service-notification?token=YOUR_SECRET_TOKEN" >> /var/log/repair-notification.log 2>&1
 ```
 
 ### 3. ตั้งค่าด้วย Cron Service (เช่น cron-job.org)
 
 1. ไปที่ https://cron-job.org หรือ service อื่นๆ
 2. สร้าง job ใหม่
-3. ใส่ URL: `https://www.kdsdev.ptgpms.com/api/cron/repair-service-notification?token=YOUR_SECRET_TOKEN`
+3. ใส่ URL: `https://www.kdsdev.ptgpms.com/nextapi/cron/repair-service-notification?token=YOUR_SECRET_TOKEN`
 4. ตั้งเวลา: เช่น ทุกวัน 08:00 น.
 5. เลือก HTTP Method: GET
 6. บันทึก
@@ -94,7 +96,7 @@ jobs:
     steps:
       - name: Send Repair Service Notification
         run: |
-          curl -f "https://www.kdsdev.ptgpms.com/api/cron/repair-service-notification?token=${{ secrets.CRON_SECRET_TOKEN }}"
+          curl -f "https://www.kdsdev.ptgpms.com/nextapi/cron/repair-service-notification?token=${{ secrets.CRON_SECRET_TOKEN }}"
 ```
 
 ### 5. ตั้งค่าด้วย Vercel Cron (ถ้า deploy บน Vercel)
@@ -105,7 +107,7 @@ jobs:
 {
   "crons": [
     {
-      "path": "/api/cron/repair-service-notification?token=YOUR_SECRET_TOKEN",
+      "path": "/nextapi/cron/repair-service-notification?token=YOUR_SECRET_TOKEN",
       "schedule": "0 8 * * *"
     }
   ]
@@ -220,17 +222,17 @@ export LINE_NOTIFY_TOKEN="your-line-token"
 npm run dev
 
 # เรียก API
-curl "http://localhost:3000/api/cron/repair-service-notification?token=test-token-123"
+curl "http://localhost:3000/nextapi/cron/repair-service-notification?token=test-token-123"
 ```
 
 ### ทดสอบบน Production
 
 ```bash
 # ทดสอบด้วย curl
-curl -v "https://www.kdsdev.ptgpms.com/api/cron/repair-service-notification?token=YOUR_SECRET_TOKEN"
+curl -v "https://www.kdsdev.ptgpms.com/nextapi/cron/repair-service-notification?token=YOUR_SECRET_TOKEN"
 
 # ทดสอบด้วย Postman หรือ Insomnia
-GET https://www.kdsdev.ptgpms.com/api/cron/repair-service-notification?token=YOUR_SECRET_TOKEN
+GET https://www.kdsdev.ptgpms.com/nextapi/cron/repair-service-notification?token=YOUR_SECRET_TOKEN
 ```
 
 ## 📞 Troubleshooting
@@ -270,7 +272,7 @@ crontab -l
 
 ## 🔗 Related Files
 
-- `/src/app/api/cron/repair-service-notification/route.ts` - API endpoint
+- `/src/app/nextapi/cron/repair-service-notification/route.ts` - API endpoint
 - `/src/services/repairServiceWaitingController.ts` - Controller logic
 - `/src/services/repairServiceWaitingService.ts` - Service layer
 - `/src/services/README_REPAIR_SERVICE.md` - System documentation
