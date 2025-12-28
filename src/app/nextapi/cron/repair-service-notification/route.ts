@@ -96,12 +96,25 @@ export async function GET(request: NextRequest) {
   } catch (error) {
     console.error('[Cron] Error in repair service notification:', error);
     
-    const errorMessage = error instanceof Error ? error.message : 'Internal server error';
+    let errorMessage = 'Internal server error';
+    let errorDetails = null;
+    
+    if (error instanceof Error) {
+      errorMessage = error.message;
+      errorDetails = {
+        name: error.name,
+        message: error.message,
+        stack: error.stack,
+      };
+    }
+    
+    console.error('[Cron] Error details:', errorDetails);
     
     return NextResponse.json(
       {
         success: false,
         error: errorMessage,
+        details: errorDetails,
         timestamp: new Date().toISOString(),
       },
       { status: 500 }
