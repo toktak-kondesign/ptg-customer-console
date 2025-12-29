@@ -34,7 +34,7 @@ const SearchParamsHandler = ({
   onFiltersChange: (filters: FilterData) => void;
 }) => {
   const searchParams = useSearchParams();
-
+  const [isReady, setIsReady] = useState(false);
   useEffect(() => {
     const urlStatus = searchParams?.get('status');
     const urlserviceTypeFilter = searchParams?.get('serviceType');
@@ -65,6 +65,7 @@ export default function ServiceTypePage() {
   const [isPickAssignOpen, setIsPickAssignOpen] = useState<boolean>(false);
   const [pendingRecord, setPendingRecord] = useState<RowData | null>(null);
   const [isPrintModalOpen, setIsPrintModalOpen] = useState(false);
+  const [searchParamsReady, setSearchParamsReady] = useState(false);
 
   // Callback function to handle filter changes from URL params
   const handleFiltersChange = useCallback((newFilters: FilterData) => {
@@ -72,6 +73,7 @@ export default function ServiceTypePage() {
       ...prev,
       ...newFilters,
     }));
+    setSearchParamsReady(true);
   }, []);
 
   const formatDateThai = (dateString?: string) => {
@@ -172,10 +174,10 @@ export default function ServiceTypePage() {
 
   // Load data when filters change from URL
   useEffect(() => {
-    if (Object.keys(filters).length > 0) {
+    if (searchParamsReady && Object.keys(filters).length > 0) {
       fetchServiceList({ page: 1, pageSize: 10, ...filters });
     }
-  }, [filters, fetchServiceList]);
+  }, [filters, fetchServiceList, searchParamsReady]);
 
   const handleSearch = useCallback(
     (newFilters: FilterData) => {
