@@ -318,8 +318,8 @@ export default function BOQAdministrationDirectorCheckPage() {
       />
 
       <PageBreadCrumb
-        pageTitle="ตรวจสอบ BOQ (ผจก.ฝ่ายอำนวยการ)"
-        pageName={['งานซ่อมอาคารและก่อสร้าง', 'ตรวจสอบ BOQ (ผจก.ฝ่ายอำนวยการ)']}
+        pageTitle="ตรวจสอบ BOQ (ฝ่ายอำนวยการ)"
+        pageName={['งานซ่อมอาคารและก่อสร้าง', 'ตรวจสอบ BOQ (ฝ่ายอำนวยการ)']}
         paths={['', '']}
       />
       <div className="rounded-lg bg-white p-6 shadow dark:bg-gray-800">
