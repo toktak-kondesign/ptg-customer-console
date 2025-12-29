@@ -133,12 +133,31 @@ export default function SearchForm({ onSearch }: SearchFormProps) {
       searchParams.engineer = selectedOptionSupervisor.value;
     }
 
-    if (priceStart) {
-      searchParams.price_start = priceStart;
+    // Handle price range swap if end price is less than start price
+    let effectivePriceStart = priceStart;
+    let effectivePriceEnd = priceEnd;
+
+    if (effectivePriceStart && effectivePriceEnd) {
+      const startVal = parseFloat(effectivePriceStart.replace(/,/g, ''));
+      const endVal = parseFloat(effectivePriceEnd.replace(/,/g, ''));
+
+      if (!isNaN(startVal) && !isNaN(endVal) && endVal < startVal) {
+        const temp = effectivePriceStart;
+        effectivePriceStart = effectivePriceEnd;
+        effectivePriceEnd = temp;
+
+        // Also swap the display values in the UI
+        setPriceStart(effectivePriceStart);
+        setPriceEnd(effectivePriceEnd);
+      }
     }
 
-    if (priceEnd) {
-      searchParams.price_end = priceEnd;
+    if (effectivePriceStart) {
+      searchParams.price_start = effectivePriceStart;
+    }
+
+    if (effectivePriceEnd) {
+      searchParams.price_end = effectivePriceEnd;
     }
 
     let isoStartDate: string | null = null;
@@ -548,14 +567,20 @@ export default function SearchForm({ onSearch }: SearchFormProps) {
                 placeholder="เริ่มต้น"
                 type="text"
                 value={priceStart || ''}
-                onChange={(e) => setPriceStart(e.target.value)}
+                onChange={(e) => {
+                  const value = e.target.value.replace(/[^0-9]/g, '').replace(/^0+/, '');
+                  setPriceStart(value);
+                }}
                 className="w-1/2 me-2 !h-10"
               />
               <Input
                 placeholder="สิ้นสุด"
                 type="text"
                 value={priceEnd || ''}
-                onChange={(e) => setPriceEnd(e.target.value)}
+                onChange={(e) => {
+                  const value = e.target.value.replace(/[^0-9]/g, '').replace(/^0+/, '');
+                  setPriceEnd(value);
+                }}
                 className="w-1/2 !h-10"
               />
             </div>
