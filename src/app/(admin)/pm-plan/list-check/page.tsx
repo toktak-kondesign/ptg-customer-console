@@ -28,7 +28,7 @@ dayjs.extend(buddhistEra);
 dayjs.locale('th');
 
 interface CheckListData extends RowData {
-    id: number;
+    id: number | string;
     workOrderNo: string;
     scheduledDate: string;
     equipmentCode: string;
@@ -46,6 +46,7 @@ interface CheckListData extends RowData {
     pmNo?: string;
     part_name?: string | null;
     department_name?: string | null;
+    isLoadingMore?: boolean;
 }
 
 // API Response Interface
@@ -149,6 +150,19 @@ export default function ListCheckPage() {
     const [isLoadingCalendar, setIsLoadingCalendar] = useState(false);
     const calendarApiCalledRef = useRef(false);
     const lastCalendarViewTypeRef = useRef<string | null>(null);
+
+    // Pagination state per date for calendar view
+    const [datePagination, setDatePagination] = useState<Record<string, {
+        page: number;
+        lastPage: number;
+        loading: boolean;
+        hasMore: boolean;
+    }>>({});
+    // Use ref to avoid stale closures in event listeners
+    const datePaginationRef = useRef(datePagination);
+    useEffect(() => {
+        datePaginationRef.current = datePagination;
+    }, [datePagination]);
 
     // List view states
     const [listData, setListData] = useState<CheckListData[]>([]);
@@ -559,6 +573,22 @@ export default function ListCheckPage() {
                 });
 
                 setCheckListData(mappedData);
+
+                // Initialize pagination state for each date that has data
+                const initialPagination: Record<string, any> = {};
+                Object.keys(response.data).forEach(date => {
+                    // Start at page 1 for initial data. 
+                    // Note: We don't have lastPage info here, so we'll assume there's more 
+                    // and let the loadMore API tell us the real lastPage.
+                    initialPagination[date] = {
+                        page: 1,
+                        lastPage: 999, // Placeholder until first loadMore call
+                        loading: false,
+                        hasMore: true
+                    };
+                });
+                setDatePagination(initialPagination);
+
                 return mappedData;
             } else {
                 setCheckListData([]);
@@ -570,6 +600,103 @@ export default function ListCheckPage() {
             return [];
         } finally {
             setIsLoadingCalendar(false);
+        }
+    };
+
+    const loadMoreForDate = async (date: string) => {
+        // Use ref to get the latest pagination state
+        const currentPagination = datePaginationRef.current[date] || { page: 1, lastPage: 1, loading: false, hasMore: true };
+
+        // Prevent multiple simultaneous loads or loading beyond last page
+        if (currentPagination.loading || (!currentPagination.hasMore && currentPagination.page !== 1)) {
+            return;
+        }
+
+        const nextPage = currentPagination.page + 1;
+
+        // Update state to loading
+        setDatePagination(prev => ({
+            ...prev,
+            [date]: { ...currentPagination, loading: true }
+        }));
+
+        // Add a temporary loading item
+        const loadingId = `loading-${date}-${Date.now()}`;
+        const loadingItem: CheckListData = {
+            id: loadingId,
+            workOrderNo: 'กำลังโหลด...',
+            scheduledDate: date,
+            equipmentCode: '',
+            equipmentName: '',
+            equipmentType: '',
+            location: '',
+            checksheetName: '',
+            frequency: '',
+            status: 'pending',
+            isLoadingMore: true
+        };
+        setCheckListData(prev => [...prev, loadingItem]);
+
+        try {
+            const response = await callApi<any>(
+                `/v1/maintenance-plan/calendar-plan-equipments-for-load-more?date=${date}&page=${nextPage}&per_page=10`,
+                'GET'
+            );
+
+            // Remove loading item
+            setCheckListData(prev => prev.filter(item => item.id !== loadingId));
+
+            if (response && response.status && Array.isArray(response.data)) {
+                // Map new items to CheckListData format
+                const newItems: CheckListData[] = response.data.map((item: any) => {
+                    let status: 'completed' | 'pending' | 'not_performed' = 'pending';
+                    if (item.pm_status_id === 2) status = 'completed';
+                    else if (item.pm_status_id === 3) status = 'not_performed';
+
+                    return {
+                        id: item.plan_id || `${date}-${Math.random()}`,
+                        workOrderNo: item.EquipDescription || item.checksheet_name || '',
+                        scheduledDate: item.plan_date || date,
+                        equipmentCode: item.EquipID || '',
+                        equipmentName: item.EquipDescription || '',
+                        equipmentType: item.equipType_name || '-',
+                        location: item.locName || '',
+                        checksheetName: item.checksheet_name || '',
+                        frequency: item.frequency_name || '',
+                        status: status,
+                        planId: item.plan_id || '',
+                        assignee_name: item.assignee_name || null,
+                        assign_status: item.assign_status || 0,
+                        pmNo: item.pm_no || ''
+                    };
+                });
+
+                // Append new items
+                setCheckListData(prev => [...prev, ...newItems]);
+
+                // Update pagination state
+                setDatePagination(prev => ({
+                    ...prev,
+                    [date]: {
+                        page: Number(response.page),
+                        lastPage: Number(response.lastPage),
+                        loading: false,
+                        hasMore: Number(response.page) < Number(response.lastPage)
+                    }
+                }));
+            } else {
+                setDatePagination(prev => ({
+                    ...prev,
+                    [date]: { ...currentPagination, loading: false, hasMore: false }
+                }));
+            }
+        } catch (error) {
+            console.error(`Error loading more data for ${date}:`, error);
+            setCheckListData(prev => prev.filter(item => item.id !== loadingId));
+            setDatePagination(prev => ({
+                ...prev,
+                [date]: { ...currentPagination, loading: false }
+            }));
         }
     };
 
@@ -1184,6 +1311,26 @@ export default function ListCheckPage() {
                 max-height: calc(2.25rem * 5) !important; /* ความสูงของ 5 event (แต่ละ event ≈ 2.25rem) */
                 overflow-y: auto !important;
                 overflow-x: hidden !important;
+                scroll-behavior: smooth;
+            }
+
+            /* แสดง Loading spinner ในช่องวันที่เมื่อมีการโหลดข้อมูลเพิ่ม */
+            .day-loading-spinner {
+                display: flex;
+                justify-content: center;
+                padding: 4px;
+            }
+            .day-loading-spinner::after {
+                content: "";
+                width: 12px;
+                height: 12px;
+                border: 2px solid #ffffff;
+                border-top-color: transparent;
+                border-radius: 50%;
+                animation: day-spinner 0.6s linear infinite;
+            }
+            @keyframes day-spinner {
+                to {transform: rotate(360deg);}
             }
             
             /* ปรับ scrollbar ให้ดูดีขึ้น */
@@ -1980,11 +2127,35 @@ export default function ListCheckPage() {
                                 alert(`ย้ายงาน ${info.event.title} ไปวันที่ ${dayjs(newDate).format('DD/MM/BBBB')}`);
                             }}
                             eventContent={(arg) => {
+                                const isLoadMore = arg.event.extendedProps.isLoadingMore;
+                                if (isLoadMore) {
+                                    return (
+                                        <div className="p-1 text-xs flex items-center justify-center gap-2 text-white font-medium">
+                                            <div className="day-loading-spinner"></div>
+                                            <div className="truncate">{arg.event.title}</div>
+                                        </div>
+                                    );
+                                }
                                 return (
                                     <div className="p-1 text-xs">
                                         <div className="font-semibold truncate">{arg.event.title}</div>
                                     </div>
                                 );
+                            }}
+                            dayCellDidMount={(arg) => {
+                                // Find the events container in this day cell
+                                const dateStr = dayjs(arg.date).format('YYYY-MM-DD');
+                                const eventsContainer = arg.el.querySelector('.fc-daygrid-day-events');
+                                
+                                if (eventsContainer) {
+                                    eventsContainer.addEventListener('scroll', (e) => {
+                                        const target = e.target as HTMLElement;
+                                        // Check if scrolled to bottom (with 10px threshold)
+                                        if (target.scrollHeight - target.scrollTop <= target.clientHeight + 10) {
+                                            loadMoreForDate(dateStr);
+                                        }
+                                    });
+                                }
                             }}
                         />
                         {/* Legend */}
