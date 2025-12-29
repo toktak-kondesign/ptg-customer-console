@@ -742,9 +742,9 @@ export default function DailyWorkRecordFormPage() {
     if (newTotalCost > dailyWage) newTotalCost = Math.round(dailyWage);
 
     // บวกเงินเดือน (Base Salary)
-    if (newTotalCost > 0) {
-      newTotalCost += parseInt(worker.salary || "0");
-    }
+    // if (newTotalCost > 0) {
+    //   newTotalCost += parseInt(worker.salary || "0");
+    // }
 
     // 4. Format Display (H.MM) ⏳
     const displayHours = `${totalWorkedHours}.00`;
