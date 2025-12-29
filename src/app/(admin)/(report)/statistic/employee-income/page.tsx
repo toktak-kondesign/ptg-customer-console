@@ -1,126 +1,328 @@
 "use client";
 import * as React from "react";
-import { useState } from "react";
-import { useRouter } from "next/navigation";
+import { useState, useEffect } from "react";
 import PageBreadCrumb from "@/components/common/PageBreadCrumb";
-// import Button from '@/components/ui/button/Button';
-import DataTable, { RowData } from "@/components/ui/table/DataTable";
-import TableActions from "@/components/ui/table/TableActions";
-// import { Modal } from '@/components/ui/modal';
-import StatusServiceBadge from "@/components/ui/badges/StatusServiceBadge";
-import { encryptId, decryptId } from "@/utils/idEncryption";
-import SearchForm from "./searchForm";
+import callApi, { API_BASE_URL } from "@/services/api";
+import AsyncSelect from "react-select/async";
+import { SingleValue } from "react-select";
+import Label from "@/components/form/Label";
+import Input from "@/components/form/input/InputField";
+import Select from "react-select";
+import Swal from "sweetalert2";
+import ExcelJS from "exceljs";
+
+const customStyles = {
+  control: (base: any) => ({
+    ...base,
+    minHeight: "44px",
+    borderRadius: "0.375rem", // rounded-md
+    borderColor: "#d1d5db", // gray-300
+  }),
+  menuPortal: (base: any) => ({ ...base, zIndex: 9999 }),
+};
+// ... (Interface คงเดิมตามที่คุณให้มา) ...
+export interface Data {
+  month: string;
+  year: string;
+  days_in_month: number;
+  dates: string[];
+  employees: Employee[];
+}
+
+export interface Employee {
+  staff_id: number;
+  full_name: string;
+  labor_costs: number;
+  days: Days;
+  total_days: number;
+  total_cost: number;
+  no: number;
+}
+
+export interface Days {
+  [key: string]: number; // ปรับให้เข้าถึงผ่าน key string ได้ง่ายขึ้น
+}
+
+interface ReactSelectOption {
+  value: string;
+  label: string;
+}
+
+const MONTHS = [
+  { value: "01", label: "มกราคม" },
+  { value: "02", label: "กุมภาพันธ์" },
+  { value: "03", label: "มีนาคม" },
+  { value: "04", label: "เมษายน" },
+  { value: "05", label: "พฤษภาคม" },
+  { value: "06", label: "มิถุนายน" },
+  { value: "07", label: "กรกฎาคม" },
+  { value: "08", label: "สิงหาคม" },
+  { value: "09", label: "กันยายน" },
+  { value: "10", label: "ตุลาคม" },
+  { value: "11", label: "พฤศจิกายน" },
+  { value: "12", label: "ธันวาคม" },
+];
 
 export default function RepairRequestApprovePage() {
-  const router = useRouter();
   const [loading, setLoading] = useState(false);
-  const exportToExcel = () => {
-    setLoading(true);
-    // จำลองดีเลย์ 2 วินาที
-    setTimeout(() => {
-      alert("📁 ฟังก์ชันดาวน์โหลด Excel ยังไม่เปิดใช้งาน (Mockup)");
-      setLoading(false);
-    }, 2000);
-  };
-  const hasNoData = () => false;
-  // Original data from API (with numeric IDs)
-  const data = [
-    {
-      id: 1,
-      name: "นายประวิทย์",
-      rate: 500,
-      days: Array(31).fill(1),
-      total: 15500,
-    },
-    {
-      id: 2,
-      name: "นายชัยพฤกษ์",
-      rate: 550,
-      days: Array(31).fill(1),
-      total: 17050,
-    },
-    {
-      id: 3,
-      name: "นายภัทร",
-      rate: 450,
-      days: Array(31).fill(1),
-      total: 13950,
-    },
-    {
-      id: 4,
-      name: "สมชาย เนียมดี",
-      rate: 500,
-      days: Array(31).fill(1),
-      total: 15500,
-    },
-    {
-      id: 5,
-      name: "สมหมาย ม่วงบุญ",
-      rate: 550,
-      days: Array(31).fill(1),
-      total: 17050,
-    },
-    {
-      id: 6,
-      name: "สำเนียง สุขศรี",
-      rate: 500,
-      days: Array(31).fill(1),
-      total: 15500,
-    },
-    {
-      id: 7,
-      name: "สำรวย ทานอุดม",
-      rate: 550,
-      days: Array(31).fill(1),
-      total: 17050,
-    },
-    {
-      id: 8,
-      name: "สุเทพ ใจบุญ",
-      rate: 500,
-      days: Array(31).fill(1),
-      total: 15500,
-    },
-    {
-      id: 9,
-      name: "สุรพล วัฒนานุกูล",
-      rate: 450,
-      days: Array(31).fill(1),
-      total: 13950,
-    },
-    {
-      id: 10,
-      name: "สุวรรณ นามบุญ",
-      rate: 450,
-      days: Array(31).fill(1),
-      total: 13950,
-    },
-  ];
+  const [data, setData] = useState<Data | null>(null);
+  const [projectId, setProjectId] = useState<string>("");
+  const [ticketNo, setTicketNo] = useState<string>("");
 
-  // Use original data with numeric IDs for display
-  const repairRequestApprove: RowData[] = data;
+  // กำหนดค่าเริ่มต้นเป็นเดือน/ปี ปัจจุบัน
+  const [month, setMonth] = useState<string | undefined>(
+    String(new Date().getMonth() + 1).padStart(2, "0")
+  );
 
-  // Handler for print
-  const handlePrint = (id: string | number) => {
-    if (typeof window !== "undefined") {
-      window.print();
-    } else {
-      console.error("window is undefined, cannot print.");
+  const [year, setYear] = useState<string | undefined>(
+    String(new Date().getFullYear())
+  );
+
+  const [selectedOptionProject, setSelectedOptionProject] =
+    useState<SingleValue<ReactSelectOption>>(null);
+
+  const fetchData = async () => {
+    if (!projectId) {
+      Swal.fire({
+        title: "แจ้งเตือน",
+        text: "กรุณาเลือกโครงการ",
+        icon: "warning",
+        confirmButtonText: "ตกลง",
+        confirmButtonColor: "#3085d6", // Optional: Custom button color
+      });
+      return false;
     }
-    console.log("HANDLE PRINT CLICKED :::", id);
+    try {
+      setLoading(true);
+      const res = await callApi<any>(
+        `${API_BASE_URL}/v1/statistic/employee-income?project_id=${projectId}&ticket_no=${ticketNo}&month=${month}&year=${year}`,
+        "GET"
+      );
+      if (res) {
+        setData(res);
+      }
+    } catch (error) {
+      console.error("Error loading data:", error);
+    } finally {
+      setLoading(false);
+    }
   };
 
-  const onView = (id: string | number) => {
-    console.log(id);
-    // If id is an encrypted string, decrypt it to get the original numeric ID
-    router.push("/approve-repair-request/form/view");
+  const loadProjectOptions = (
+    inputValue: string,
+    callback: (options: ReactSelectOption[]) => void
+  ) => {
+    callApi<any>(`${API_BASE_URL}/v1/select/project-information`, "POST", {
+      search: inputValue,
+    }).then((res) => {
+      const options = res.map((item: any) => ({
+        value: item.id,
+        label: item.text,
+      }));
+      callback(options);
+    });
   };
-  const onApprove = (id: string | number) => {
-    console.log(id);
-    // If id is an encrypted string, decrypt it to get the original numeric ID
-    router.push("/");
+
+  // คำนวณยอดรวมสุทธิจากพนักงานทุกคน
+  const totalAll =
+    data?.employees.reduce((sum, emp) => sum + emp.total_cost, 0) || 0;
+
+  const handleResetForm = () => {
+    // หาค่าเดือนและปีปัจจุบัน
+    const currentMonth = String(new Date().getMonth() + 1).padStart(2, "0");
+    const currentYear = String(new Date().getFullYear());
+
+    // ล้างค่า Filter ต่างๆ
+    setProjectId("");
+    setTicketNo("");
+    setSelectedOptionProject(null);
+
+    // รีเซ็ตกลับเป็นเดือน/ปี ปัจจุบัน
+    setMonth(currentMonth);
+    setYear(currentYear);
+
+    // (Optional) หากต้องการให้โหลดข้อมูลใหม่ทันทีหลังจากล้างค่า
+    // สามารถเรียก fetchData() ต่อท้ายได้ หรือจะรอให้ผู้ใช้กด "ค้นหา" เองก็ได้
+    setData(null);
   };
-  const totalAll = data.reduce((acc, row) => acc + row.total, 0);
+
+  const currentYearAD = new Date().getFullYear();
+
+  // สร้าง Options: value เป็น ค.ศ. (string), label เป็น พ.ศ. (string)
+  const YEAR_OPTIONS = Array.from({ length: 15 }, (_, i) => {
+    const yearAD = currentYearAD - i;
+    const yearBE = yearAD + 543;
+    return {
+      value: yearAD.toString(),
+      label: yearBE.toString(),
+    };
+  });
+
+  const exportToExcel = async () => {
+    if (!data || data.employees.length === 0) {
+      Swal.fire("แจ้งเตือน", "ไม่มีข้อมูลสำหรับส่งออก", "warning");
+      return;
+    }
+
+    try {
+      setLoading(true);
+
+      const workbook = new ExcelJS.Workbook();
+      const worksheet = workbook.addWorksheet("รายได้พนักงาน");
+
+      // 1. เตรียมข้อมูลพื้นฐาน
+      const monthLabel =
+        MONTHS.find((m) => m.value === data.month)?.label || "";
+      const yearBE = parseInt(data.year) + 543;
+      const projectLabel = selectedOptionProject?.label || "ทุกโครงการ";
+      const displayTicketNo = ticketNo || "-";
+
+      // 2. ส่วนหัวข้อรายงาน (Row 1-3)
+      worksheet.mergeCells("A1:G1");
+      worksheet.getCell("A1").value = `รายงาน: รายได้พนักงาน`;
+      worksheet.getCell("A1").font = { bold: true, size: 14 };
+
+      // แสดง เลขที่แจ้งซ่อม ต่อจากโครงการ
+      worksheet.mergeCells("A2:G2");
+      worksheet.getCell(
+        "A2"
+      ).value = `โครงการ: ${projectLabel}  |  เลขที่แจ้งซ่อม: ${displayTicketNo}`;
+      worksheet.getCell("A2").font = { size: 11 };
+
+      worksheet.mergeCells("A3:G3");
+      worksheet.getCell("A3").value = `ประจำเดือน: ${monthLabel} ${yearBE}`;
+      worksheet.getCell("A3").font = { size: 11 };
+
+      // 3. กำหนดโครงสร้างคอลัมน์ (กำหนดเฉพาะ Key และ Width เพื่อป้องกันการเขียนทับ Row 1)
+      const columnDefinitions = [
+        { headerName: "ลำดับ", key: "no", width: 8 },
+        { headerName: "รายชื่อพนักงาน", key: "full_name", width: 25 },
+        { headerName: "ค่าแรง/วัน", key: "labor_costs", width: 12 },
+      ];
+
+      // เพิ่มวันที่ 1 - N
+      for (let i = 1; i <= data.days_in_month; i++) {
+        columnDefinitions.push({
+          headerName: i.toString(),
+          key: `day_${i}`,
+          width: 7.5,
+        });
+      }
+
+      columnDefinitions.push(
+        { headerName: "รวมแรง", key: "total_days", width: 10 },
+        { headerName: "รวมเงิน", key: "total_cost", width: 15 }
+      );
+
+      // สำคัญ: กำหนด worksheet.columns โดย "ไม่ใส่ header" ใน Object เพื่อไม่ให้มันไปเขียนที่ Row 1
+      worksheet.columns = columnDefinitions.map((col) => ({
+        key: col.key,
+        width: col.width,
+      }));
+
+      // 4. เขียน Header จริงๆ ที่ Row 5
+      const headerRow = worksheet.getRow(5);
+      headerRow.values = columnDefinitions.map((col) => col.headerName);
+      headerRow.height = 25;
+
+      // ตกแต่ง Header Row 5
+      headerRow.eachCell((cell) => {
+        cell.fill = {
+          type: "pattern",
+          pattern: "solid",
+          fgColor: { argb: "FFE0E0E0" },
+        };
+        cell.font = { bold: true };
+        cell.alignment = { horizontal: "center", vertical: "middle" };
+        cell.border = {
+          top: { style: "thin" },
+          left: { style: "thin" },
+          bottom: { style: "thin" },
+          right: { style: "thin" },
+        };
+      });
+
+      // 5. ใส่ข้อมูลพนักงาน (เริ่มที่ Row 6)
+      data.employees.forEach((emp, index) => {
+        const rowData: any = {
+          no: index + 1,
+          full_name: emp.full_name,
+          labor_costs: emp.labor_costs,
+          total_days: emp.total_days,
+          total_cost: emp.total_cost,
+        };
+
+        for (let i = 1; i <= data.days_in_month; i++) {
+          rowData[`day_${i}`] = emp.days[i.toString()] || 0;
+        }
+
+        const row = worksheet.addRow(rowData);
+
+        // จัดรูปแบบตัวเลขและเส้นขอบ
+        row.getCell("no").alignment = { horizontal: "center" };
+        row.getCell("labor_costs").numFmt = "#,##0";
+        row.getCell("total_cost").numFmt = "#,##0";
+
+        for (let i = 1; i <= data.days_in_month; i++) {
+          const dayCell = row.getCell(`day_${i}`);
+          dayCell.numFmt = "#,##0"; // ใส่ comma ให้ตัวเลขรายวัน
+          dayCell.alignment = { horizontal: "right" }; // จัดกึ่งกลางให้ดูง่าย
+        }
+
+        row.eachCell((cell) => {
+          cell.border = {
+            top: { style: "thin" },
+            left: { style: "thin" },
+            bottom: { style: "thin" },
+            right: { style: "thin" },
+          };
+          cell.alignment = cell.alignment || { vertical: "middle" };
+        });
+      });
+
+      // 6. แถวสรุปผลรวม (Footer)
+      const totalRowIndex = worksheet.rowCount + 1;
+      const lastColBeforeTotal = 3 + data.days_in_month + 1; // ลำดับ(1)+ชื่อ(1)+เลขแจ้ง(1)+ค่าแรง(1) + วันที่ + รวมแรง(1)
+
+      worksheet.mergeCells(totalRowIndex, 1, totalRowIndex, lastColBeforeTotal);
+      const footerRow = worksheet.getRow(totalRowIndex);
+
+      footerRow.getCell(1).value = "รวมเป็นเงินทั้งสิ้น";
+      footerRow.getCell(1).alignment = { horizontal: "right" };
+      footerRow.getCell(1).font = { bold: true };
+
+      const totalSum = data.employees.reduce((sum, e) => sum + e.total_cost, 0);
+      const totalCell = footerRow.getCell(lastColBeforeTotal + 1);
+      totalCell.value = totalSum;
+      totalCell.numFmt = "#,##0";
+      totalCell.font = { bold: true };
+      totalCell.border = {
+        top: { style: "thin" },
+        left: { style: "thin" },
+        bottom: { style: "thin" },
+        right: { style: "thin" },
+      };
+
+      // 7. ดาวน์โหลดไฟล์
+      const buffer = await workbook.xlsx.writeBuffer();
+      const blob = new Blob([buffer], {
+        type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+      });
+      const url = window.URL.createObjectURL(blob);
+      const anchor = document.createElement("a");
+      anchor.href = url;
+      anchor.download = `รายได้พนักงาน_${projectLabel}_${monthLabel}_${yearBE}.xlsx`;
+      anchor.click();
+      window.URL.revokeObjectURL(url);
+    } catch (error) {
+      console.error("Export error:", error);
+      Swal.fire("เกิดข้อผิดพลาด", "ไม่สามารถส่งออกไฟล์ได้", "error");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  console.log("DATA ::: ", data);
   return (
     <div className="p-4">
       <PageBreadCrumb
@@ -128,72 +330,230 @@ export default function RepairRequestApprovePage() {
         pageName={["รายงานงานซ่อมอาคารและก่อสร้าง", "รายได้พนักงาน"]}
         paths={["", ""]}
       />
+
       <div className="rounded-lg bg-white p-6 shadow dark:bg-gray-800">
-        {/* Search and Filter */}
-        <SearchForm />
-        {/* Search and Filter */}
-        <div className="flex justify-end mt-5">
-          <button
-            onClick={exportToExcel}
-            disabled={loading || hasNoData()}
-            className={`rounded px-4 py-2 text-sm font-medium text-white transition
-        ${
-          loading || hasNoData()
-            ? "bg-gray-400 cursor-not-allowed"
-            : "bg-green-600 hover:bg-green-700"
-        }`}
+        {/* Search and Filter Form */}
+        <div className="px-6 py-4 rounded-lg border shadow-sm bg-gray-50 border-gray-100 dark:bg-gray-800 text-sm">
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              fetchData();
+            }}
           >
-            {loading ? "กำลังดาวน์โหลด..." : "Download Excel"}
-          </button>
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+              {/* โครงการ */}
+              <div>
+                <Label>โครงการ</Label>
+                <AsyncSelect<ReactSelectOption, false>
+                  cacheOptions
+                  defaultOptions
+                  loadOptions={loadProjectOptions}
+                  onChange={(option) => {
+                    setProjectId(option?.value ?? "");
+                    setSelectedOptionProject(option);
+                  }}
+                  value={selectedOptionProject}
+                  placeholder="ทั้งหมด"
+                  isClearable
+                  styles={customStyles}
+                  menuPortalTarget={
+                    typeof window !== "undefined" ? document.body : null
+                  }
+                />
+              </div>
+
+              {/* เลขที่แจ้งซ่อม */}
+              <div>
+                <Label>เลขที่แจ้งซ่อม</Label>
+                <Input
+                  placeholder="ระบุเลขที่แจ้งซ่อม"
+                  value={ticketNo}
+                  onChange={(e) => setTicketNo(e.target.value)}
+                />
+              </div>
+
+              {/* เดือน */}
+              <div>
+                <Label>เดือน</Label>
+                <Select
+                  instanceId="month-select"
+                  options={MONTHS}
+                  placeholder="เลือกเดือน"
+                  value={MONTHS.find((m) => m.value === month)}
+                  onChange={(opt) => setMonth(opt?.value || "")}
+                  className="react-select-container"
+                  classNamePrefix="react-select"
+                  styles={customStyles}
+                  menuPortalTarget={
+                    typeof window !== "undefined" ? document.body : null
+                  }
+                />
+              </div>
+              {/* ปี */}
+              <div>
+                <Label>ปี (พ.ศ.)</Label>
+                <Select
+                  instanceId="year-select"
+                  options={YEAR_OPTIONS}
+                  placeholder="เลือกปี"
+                  // ค้นหา option ที่มี value (ค.ศ.) ตรงกับใน state
+                  value={YEAR_OPTIONS.find((y) => y.value === year)}
+                  onChange={(opt) => setYear(opt?.value || "")}
+                  menuPortalTarget={
+                    typeof window !== "undefined" ? document.body : null
+                  }
+                  styles={customStyles}
+                />
+              </div>
+            </div>
+
+            <div className="flex items-center justify-end pt-4 gap-2">
+              <button
+                type="submit"
+                className="flex items-center justify-center gap-2 bg-blue-600 text-white px-6 py-2 rounded-md hover:bg-blue-700 transition"
+              >
+                <svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  fill="none"
+                  viewBox="0 0 24 24"
+                  strokeWidth={1.5}
+                  stroke="currentColor"
+                  className="w-4 h-4"
+                >
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z"
+                  />
+                </svg>
+                ค้นหา
+              </button>
+              <button
+                type="button"
+                onClick={handleResetForm}
+                className="flex items-center justify-center gap-2 w-fit bg-orange-500 text-white px-4 py-2 rounded-md hover:bg-orange-600 transition"
+              >
+                <svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  className="w-5 h-5"
+                  fill="none"
+                  viewBox="0 0 24 24"
+                  stroke="currentColor"
+                >
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth={1.5}
+                    d="M6 18L18 6M6 6l12 12"
+                  />
+                </svg>
+                <span className="text-sm whitespace-nowrap">ล้างค่า</span>
+              </button>
+            </div>
+          </form>
         </div>
-        <div className="pt-4">
-          <h2 className="text-xl font-semibold mb-4">
-            สรุปค่าแรงโครงการ ประจำเดือน มีนาคม 2568
-          </h2>
+
+        {/* Data Display */}
+        <div className="pt-8">
+          <div className="flex justify-between items-end mb-4">
+            <h2 className="text-xl font-semibold">
+              สรุปค่าแรงโครงการ ประจำเดือน{" "}
+              {MONTHS.find((m) => m.value === data?.month)?.label || ""}{" "}
+              {data?.year ? parseInt(data.year) + 543 : ""}
+            </h2>
+            <button
+              onClick={exportToExcel}
+              disabled={loading || !data?.employees.length}
+              className="bg-green-600 text-white px-4 py-2 rounded text-sm hover:bg-green-700 disabled:bg-gray-400"
+            >
+              Download Excel
+            </button>
+          </div>
+
           <div className="overflow-x-auto border rounded-lg shadow-sm">
-            <table className="min-w-full border-collapse text-sm">
+            <table className="min-w-full border-collapse text-xs">
               <thead className="bg-gray-100">
                 <tr>
-                  <th className="border px-2 py-1 text-center">ลำดับ</th>
-                  <th className="border px-2 py-1 text-center whitespace-nowrap ">
+                  <th className="border px-2 py-2 text-center">ลำดับ</th>
+                  <th className="border px-2 py-2 text-center whitespace-nowrap">
                     รายชื่อพนักงาน
                   </th>
-                  <th className="border px-2 py-1 text-center">ค่าแรง/วัน</th>
-                  {Array.from({ length: 31 }, (_, i) => (
-                    <th key={i} className="border px-1 text-center w-8">
+                  <th className="border px-2 py-2 text-center whitespace-nowrap">
+                    ค่าแรง/วัน
+                  </th>
+
+                  {/* Render หัวตารางตามจำนวนวันในเดือนนั้นๆ */}
+                  {Array.from({ length: data?.days_in_month || 0 }, (_, i) => (
+                    <th
+                      key={i}
+                      className="border px-1 text-center min-w-[30px]"
+                    >
                       {i + 1}
                     </th>
                   ))}
-                  <th className="border px-2 py-1 text-center">รวมแรง</th>
-                  <th className="border px-2 py-1 text-center">รวมเงิน</th>
+
+                  <th className="border px-2 py-2 text-center">
+                    รวมแรง
+                  </th>
+                  <th className="border px-2 py-2 text-center">
+                    รวมเงิน
+                  </th>
                 </tr>
               </thead>
               <tbody>
-                {data.map((row, idx) => (
-                  <tr key={row.id} className="hover:bg-gray-50">
-                    <td className="border nowrap text-center">{idx + 1}</td>
-                    <td className="border px-2">{row.name}</td>
-                    <td className="border text-center">{row.rate}</td>
-                    {row.days.map((d, i) => (
-                      <td key={i} className="border text-center">
-                        {d}
-                      </td>
-                    ))}
-                    <td className="border text-center">
-                      {row.days.reduce((a, b) => a + b, 0)}
+                {data?.employees.map((emp, idx) => (
+                  <tr key={emp.staff_id} className="hover:bg-gray-50">
+                    <td className="border text-center py-2">{idx + 1}</td>
+                    <td className="border px-2 whitespace-nowrap">
+                      {emp.full_name}
                     </td>
-                    <td className="border text-right px-2">
-                      {row.total.toLocaleString()}
+                    <td className="border text-center">
+                      {emp.labor_costs.toLocaleString()}
+                    </td>
+
+                    {/* Render ข้อมูลรายวัน */}
+                    {Array.from({ length: data.days_in_month }, (_, i) => {
+                      const dayKey = (i + 1).toString();
+                      const value = emp.days[dayKey as keyof Days];
+                      return (
+                        <td key={i} className={`border text-center`}>
+                          {value.toLocaleString() || "-"}
+                        </td>
+                      );
+                    })}
+
+                    <td className="border text-center font-semibold">
+                      {emp.total_days}
+                    </td>
+                    <td className="border text-right px-2 font-semibold">
+                      {emp.total_cost.toLocaleString()}
                     </td>
                   </tr>
                 ))}
+
+                {(!data || data.employees.length === 0) && !loading && (
+                  <tr>
+                    <td
+                      colSpan={50}
+                      className="text-center py-10 text-gray-500"
+                    >
+                      ไม่พบข้อมูลรายได้พนักงาน
+                    </td>
+                  </tr>
+                )}
               </tbody>
-              <tfoot>
-                <tr className="bg-gray-100 font-semibold">
-                  <td colSpan={35} className="border text-right px-2">
+              <tfoot className="bg-gray-100 font-bold">
+                <tr>
+                  <td
+                    colSpan={(data?.days_in_month || 0) + 3}
+                    className="border text-right px-4 py-2"
+                  >
                     รวมเป็นเงินทั้งสิ้น
                   </td>
-                  <td colSpan={2} className="border text-right px-2">
+                  <td
+                    colSpan={2}
+                    className="border text-right px-4 py-2 text-blue-700 text-lg"
+                  >
                     {totalAll.toLocaleString()} บาท
                   </td>
                 </tr>
