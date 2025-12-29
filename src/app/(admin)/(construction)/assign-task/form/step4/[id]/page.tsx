@@ -2253,7 +2253,7 @@ export default function BuildingNConstructionFormPage() {
                         </div>
                         <div class="form-group">
                             <label class="form-label">หน่วย</label>
-                            <input id="child-unit" class="compact-input" placeholder="เช่น ตร.ว, ตร.ม" value="${String(initialUnit ?? '').replace(/"/g, '&quot;')}" />
+                            <input id="child-unit" class="compact-input" placeholder="เช่น ตร.ว, ตร.ม" value="${String(initialUnit ?? '').replace(/"/g, '&quot;')}" disabled />
                         </div>
                     </div>
 
