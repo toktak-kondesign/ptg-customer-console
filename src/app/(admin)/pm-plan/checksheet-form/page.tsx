@@ -921,7 +921,7 @@ export default function PMPCheckSheetPage() {
 
         const newFormData: CheckSheetFormData = {
             name: checksheetToEdit.name || '',
-            checksheet_score: rawData.checksheet_score || '',
+            checksheet_score: rawData.checksheet_score != null ? String(rawData.checksheet_score) : '',
             revisionNo: checksheetToEdit.revisionNo || rawData.revision_no || '', // ใช้จาก API
             documentNo: checksheetToEdit.docNo || rawData.doc_no || '', // ใช้จาก API
             checksheet_description: rawData.checksheet_description || '',
@@ -3146,8 +3146,8 @@ export default function PMPCheckSheetPage() {
 
                         {/* Form */}
                         <form onSubmit={handleSubmit} className="space-y-6">
-                            {/* Row 1: Name and Revision No */}
-                            <div className="grid grid-cols-3 gap-4">
+                            {/* Row 1: Name, Revision No, Document No, Score */}
+                            <div className="grid grid-cols-4 gap-4">
                                 <div>
                                     <label className="block text-sm font-medium mb-2 text-gray-700 dark:text-gray-300">
                                         ชื่อเช็คชีท <span className="text-red-500">*</span>
@@ -3161,79 +3161,6 @@ export default function PMPCheckSheetPage() {
                                         required
                                         placeholder="ระบุชื่อเช็คชีท"
                                     />
-                                    <div className="mt-2">
-                                        <label className="block text-sm font-medium mb-2 text-gray-700 dark:text-gray-300">
-                                            คะแนน
-                                        </label>
-                                        <input
-                                            type="text"
-                                            inputMode="numeric"
-                                            className="w-full px-4 py-2.5 border border-gray-300 rounded-lg dark:bg-gray-700 dark:border-gray-600 dark:text-white focus:ring-2 focus:ring-blue-500"
-                                            value={formData.checksheet_score}
-                                            onKeyDown={(e) => {
-                                                // อนุญาตเฉพาะ: ตัวเลข (0-9), Backspace, Delete, Tab, Arrow keys, Home, End
-                                                const allowedKeys = [
-                                                    'Backspace', 'Delete', 'Tab', 'Escape', 'Enter',
-                                                    'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown',
-                                                    'Home', 'End'
-                                                ];
-
-                                                // ตรวจสอบว่ากดปุ่มที่อนุญาตหรือไม่
-                                                if (allowedKeys.includes(e.key)) {
-                                                    return; // อนุญาต
-                                                }
-
-                                                // ตรวจสอบว่ากดตัวเลข (0-9) หรือไม่
-                                                if (e.key >= '0' && e.key <= '9') {
-                                                    return; // อนุญาต
-                                                }
-
-                                                // ป้องกันการกดปุ่มอื่นๆ ทั้งหมด (รวมถึง -, +, e, E, .)
-                                                e.preventDefault();
-                                            }}
-                                            onChange={(e) => {
-                                                let value = e.target.value;
-
-                                                // รับเฉพาะตัวเลข (0-9)
-                                                value = value.replace(/[^0-9]/g, '');
-
-                                                // ถ้าเป็นค่าว่าง ให้ตั้งเป็นค่าว่าง
-                                                if (value === '') {
-                                                    setFormData(prev => ({ ...prev, checksheet_score: '' }));
-                                                    return;
-                                                }
-
-                                                // ลบ 0 นำหน้าถ้ามีเลขอื่นตาม (เช่น 01 -> 1, 012 -> 12)
-                                                value = value.replace(/^0+/, '') || '0';
-
-                                                // ตรวจสอบว่าไม่เกิน 100
-                                                const numValue = Number(value);
-                                                if (numValue >= 0 && numValue <= 100) {
-                                                    setFormData(prev => ({ ...prev, checksheet_score: value }));
-                                                } else if (numValue > 100) {
-                                                    // ถ้าเกิน 100 ให้ตั้งเป็น 100
-                                                    setFormData(prev => ({ ...prev, checksheet_score: '100' }));
-                                                }
-                                            }}
-                                            onPaste={(e) => {
-                                                // ป้องกันการ paste ข้อความที่ไม่ใช่ตัวเลข
-                                                e.preventDefault();
-                                                const pastedText = e.clipboardData.getData('text');
-                                                const numericOnly = pastedText.replace(/[^0-9]/g, '');
-
-                                                if (numericOnly) {
-                                                    let value = numericOnly.replace(/^0+/, '') || '0';
-                                                    const numValue = Number(value);
-                                                    if (numValue >= 0 && numValue <= 100) {
-                                                        setFormData(prev => ({ ...prev, checksheet_score: value }));
-                                                    } else if (numValue > 100) {
-                                                        setFormData(prev => ({ ...prev, checksheet_score: '100' }));
-                                                    }
-                                                }
-                                            }}
-                                            placeholder="0-100"
-                                        />
-                                    </div>
                                 </div>
                                 <div>
                                     <label className="block text-sm font-medium mb-2 text-gray-700 dark:text-gray-300">
@@ -3261,6 +3188,22 @@ export default function PMPCheckSheetPage() {
                                         onBlur={(e) => setFormData(prev => ({ ...prev, documentNo: e.target.value.trim() }))}
                                         required
                                         placeholder="ระบุ เลขที่ควบคุมเอกสาร"
+                                    />
+                                </div>
+                                <div>
+                                    <label className="block text-sm font-medium mb-2 text-gray-700 dark:text-gray-300">
+                                        คะแนน
+                                    </label>
+                                    <Select2
+                                        options={Array.from({ length: 101 }, (_, i) => ({
+                                            value: i.toString(),
+                                            label: i.toString()
+                                        }))}
+                                        value={formData.checksheet_score || ''}
+                                        onChange={(value) => setFormData(prev => ({ ...prev, checksheet_score: value || '' }))}
+                                        placeholder="เลือกคะแนน"
+                                        isSearchable={true}
+                                        isClearable={true}
                                     />
                                 </div>
                             </div>

@@ -157,6 +157,7 @@ interface Select2Props {
   isSearchable?: boolean;
   required?: boolean;
   hint?: string; // Optional feedback/hint
+  isClearable?: boolean; // Optional clear button
 }
 
 const Select2: React.FC<Select2Props> = ({
@@ -169,6 +170,7 @@ const Select2: React.FC<Select2Props> = ({
   isSearchable = true,
   required = false,
   hint,
+  isClearable = false,
 }) => {
   const [isOpen, setIsOpen] = useState(false);
   const [searchValue, setSearchValue] = useState('');
@@ -220,16 +222,23 @@ const Select2: React.FC<Select2Props> = ({
     }
   };
 
+  const clearSelection = (e: React.MouseEvent) => {
+    e.stopPropagation(); // Prevent dropdown toggle
+    onChange('');
+    setSearchValue('');
+    setTouched(true);
+  };
+
   return (
     <div className={`relative ${className}`} ref={selectRef}>
       <div
-        className={`flex items-center w-full rounded-md border px-3 py-2 text-sm cursor-pointer transition-all
+        className={`flex items-center w-full rounded-lg border px-4 py-3 text-sm cursor-pointer transition-all
           ${
             disabled
               ? 'bg-gray-100 cursor-not-allowed text-gray-400 border-gray-300'
               : showRequiredError
               ? 'border-error-500 text-error-700 bg-white'
-              : 'border-gray-300 text-gray-800 bg-white hover:border-brand-500'
+              : 'border-gray-300 text-gray-800 bg-white hover:border-brand-500 dark:bg-gray-700 dark:border-gray-600 dark:text-white'
           }
         `}
         onClick={toggleDropdown}
@@ -237,6 +246,19 @@ const Select2: React.FC<Select2Props> = ({
         <div className="flex-grow truncate">
           {value ? displayValue : <span className="text-gray-400">{placeholder}</span>}
         </div>
+
+        {/* Clear button */}
+        {!disabled && value && isClearable && (
+          <button
+            type="button"
+            onClick={clearSelection}
+            className="text-gray-400 hover:text-gray-700 focus:outline-none mr-2"
+            aria-label="Clear selection"
+          >
+            &#x2715;
+          </button>
+        )}
+
         <div className="ml-2">
           <svg
             className={`h-4 w-4 transition-transform duration-200 ${isOpen ? 'rotate-180' : ''}`}
