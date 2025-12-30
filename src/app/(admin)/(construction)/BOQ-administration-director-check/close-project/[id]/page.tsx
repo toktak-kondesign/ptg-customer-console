@@ -1373,6 +1373,7 @@ export default function BuildingNConstructionFormPage() {
     const [actualEndDate, setActualEndDate] = useState<string>('');
     const [workDays, setWorkDays] = useState<string>('');
     const [actualWorkDays, setActualWorkDays] = useState<string>('');
+    const [closeRemark, setCloseRemark] = useState<string>('');
     const [calendarOpen, setCalendarOpen] = useState<boolean>(false);
     const [activeCalendar, setActiveCalendar] = useState<'start' | 'end' | 'actual-start' | 'actual-end' | 'work' | null>(null);
     const [selectedEquipment, setSelectedEquipment] = useState<string>('');
@@ -2184,34 +2185,44 @@ export default function BuildingNConstructionFormPage() {
                     });
                     return;
                 }
+
+                // Save project close data (เฉพาะเมื่อสถานะโครงการ = ดำเนินการแล้วเสร็จ)
+                // Format: YYYY-MM-DD HH:mm:ss
+                const actualStartDateFormatted = actualStartDateObj.format('YYYY-MM-DD HH:mm:ss');
+                const actualEndDateFormatted = actualEndDateObj.format('YYYY-MM-DD HH:mm:ss');
+
+                let reqCloseServiceReq: any = {
+                    serviceReq_id: serviceReqId,
+                    projectStatus_id: buildingType,
+                    close_remark: closeRemark || '',
+                    actual_start_date: actualStartDateFormatted,
+                    actual_end_date: actualEndDateFormatted,
+                    actual_days: Number(actualWorkDays) || 0,
+                };
+
+                await callApi('/v1/brc/close-servicereq', 'POST', reqCloseServiceReq);
+
+                Swal.fire({
+                    title: 'บันทึกสำเร็จ!',
+                    text: 'บันทึกข้อมูลปิดโครงการเรียบร้อยแล้ว',
+                    icon: 'success',
+                    confirmButtonText: 'ตกลง',
+                }).then(() => {
+                    router.push('/BOQ-administration-director-check');
+                });
+                return;
+            } else {
+                // สำหรับสถานะอื่นๆ (ไม่ใช่ "ดำเนินการแล้วเสร็จ")
+                Swal.fire({
+                    title: 'บันทึกสำเร็จ!',
+                    text: 'บันทึกข้อมูลเรียบร้อยแล้ว',
+                    icon: 'success',
+                    confirmButtonText: 'ตกลง',
+                }).then(() => {
+                    router.push('/BOQ-administration-director-check');
+                });
+                return;
             }
-
-            // Save project close data
-            const actualStartDateFormatted = actualStartDateObj && actualStartDateObj.format('YYYY-MM-DD');
-            const actualEndDateFormatted = actualEndDateObj && actualEndDateObj.format('YYYY-MM-DD');
-
-            let reqBoyApprove: any = {
-                serviceReq_id: serviceReqId,
-                ticket_no: ticketNo,
-                project_id: selectedProject || '',
-                bill_company_id: employeeInfo?.company_id || '',
-                projectStatus_id: buildingType || 1,
-                actual_start_date: actualStartDateFormatted || '',
-                actual_end_date: actualEndDateFormatted || '',
-                actual_days: Number(actualWorkDays),
-            };
-
-            await callApi('/v1/brc/assign-task-request-approve', 'POST', reqBoyApprove);
-
-            Swal.fire({
-                title: 'บันทึกสำเร็จ!',
-                text: 'บันทึกข้อมูลปิดโครงการเรียบร้อยแล้ว',
-                icon: 'success',
-                confirmButtonText: 'ตกลง',
-            }).then(() => {
-                router.push('/BOQ-administration-director-check');
-            });
-            return;
         } catch (error: any) {
             console.error('Error saving data:', error);
             Swal.fire({
@@ -2542,6 +2553,9 @@ export default function BuildingNConstructionFormPage() {
                                                 <textarea
                                                     placeholder="ระบุข้อความหมายเหตุ"
                                                     rows={4}
+                                                    value={closeRemark}
+                                                    onChange={(e) => setCloseRemark(e.target.value)}
+                                                    disabled={isViewMode}
                                                     className="mt-2 w-full rounded-md border border-gray-300 px-3 py-2"
                                                 ></textarea>
                                             </div>

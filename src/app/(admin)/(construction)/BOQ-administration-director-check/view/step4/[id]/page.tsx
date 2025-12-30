@@ -277,6 +277,7 @@ interface RepairRequestDetailResponse {
     project_id: string | null;
     bill_company_id: string | null;
     bill_company_name?: string | null;
+    projectStatus_id?: number | null;
     estimate_start_date: string | null;
     estimate_end_date: string | null;
     estimate_days?: number | null;
@@ -574,10 +575,10 @@ export default function BuildingNConstructionFormPage() {
 
     // ข้อมูล options สำหรับ ประเภทอาคาร
     const buildingTypeOptions = [
-        { value: 'work-in-progress', label: 'รออนุมัติโครงการ' },
-        { value: 'in-progress', label: 'อยู่ระหว่างดำเนินการ' },
-        { value: 'completed', label: 'แล้วเสร็จ' },
-        { value: 'cancelled', label: 'ยกเลิก' },
+        { value: '1', label: 'รออนุมัติโครงการ' },
+        { value: '2', label: 'อยู่ระหว่างดำเนินงาน' },
+        { value: '3', label: 'ดำเนินการแล้วเสร็จ' },
+        { value: '4', label: 'ยกเลิก' },
     ];
 
     // ข้อมูล options สำหรับ โครงการ
@@ -699,6 +700,12 @@ export default function BuildingNConstructionFormPage() {
                 if (response.create_date) {
                     setFormattedRequestDate(response.create_date);
                 }
+
+                // Set building type from projectStatus_id
+                if (response.projectStatus_id) {
+                    setBuildingType(response.projectStatus_id);
+                }
+
                 handleSelectResult(response.ticket_no);
             }
         } catch (err: any) {
@@ -1302,7 +1309,7 @@ export default function BuildingNConstructionFormPage() {
     }, [repairRequestData?.PJ_serviceReq_doc]);
 
     const [equipmentType, setEquipmentType] = useState<string>('building-n-contruction');
-    const [buildingType, setBuildingType] = useState<string>('work-in-progress');
+    const [buildingType, setBuildingType] = useState<number>(1);
     const [startDate, setStartDate] = useState<string>(''); // ใช้กับส่วนอื่นได้ถ้าต้องการ
     const [endDate, setEndDate] = useState<string>(''); // ใช้กับส่วนอื่นได้ถ้าต้องการ
     const [workDays, setWorkDays] = useState<string>(''); // ใช้กับส่วนอื่นได้ถ้าต้องการ
@@ -2354,7 +2361,7 @@ export default function BuildingNConstructionFormPage() {
                             {/* Hidden inputs to store data */}
                             <input type="hidden" name="employeeName" value={employeeInfo?.create_by_name} />
                             <input type="hidden" name="employeeId" value={employeeInfo?.empCode} />
-                            <input type="hidden" name="employeePosition" value={employeeInfo?.positions} />
+                            <input type="hidden" name="employeePosition" value={employeeInfo?.positions ?? ''} />
                             <input type="hidden" name="employeeCompany" value={employeeInfo?.company_name} />
                             <input type="hidden" name="employeeDivision" value={employeeInfo?.part_name} />
                             <input type="hidden" name="employeeSection" value={employeeInfo?.department_name} />
@@ -2428,8 +2435,8 @@ export default function BuildingNConstructionFormPage() {
                                     <div className="ml-2 inline-block" style={{ minWidth: '150px' }}>
                                         <Select2
                                             options={buildingTypeOptions}
-                                            value={buildingType}
-                                            onChange={(value) => setBuildingType(value)}
+                                            value={buildingType.toString()}
+                                            onChange={(value) => setBuildingType(Number(value))}
                                             disabled={isViewMode}
                                         />
                                     </div>
@@ -3534,10 +3541,10 @@ export default function BuildingNConstructionFormPage() {
                                                         <td className="border border-gray-300 px-2 py-2 text-right">{parent.total > 0 ? parent.total.toLocaleString('th-TH', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : ''}</td>
                                                         <td className="border border-gray-300 px-2 py-2 text-right">{parent.laborPricePerUnit > 0 ? parent.laborPricePerUnit.toLocaleString('th-TH', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : ''}</td>
                                                         <td className="border border-gray-300 px-2 py-2 text-right">{parent.laborTotal > 0 ? parent.laborTotal.toLocaleString('th-TH', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : ''}</td>
-                                                        <td className="border border-gray-300 px-2 py-2 text-right">{parent.laborExternalPricePerUnit > 0 ? parent.laborExternalPricePerUnit.toLocaleString('th-TH', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : ''}</td>
-                                                        <td className="border border-gray-300 px-2 py-2 text-right">{parent.laborExternalTotal > 0 ? parent.laborExternalTotal.toLocaleString('th-TH', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : ''}</td>
-                                                        <td className="border border-gray-300 px-2 py-2 text-right">{parent.materialPricePerUnit > 0 ? parent.materialPricePerUnit.toLocaleString('th-TH', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : ''}</td>
-                                                        <td className="border border-gray-300 px-2 py-2 text-right">{parent.materialTotal > 0 ? parent.materialTotal.toLocaleString('th-TH', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : ''}</td>
+                                                        <td className="border border-gray-300 px-2 py-2 text-right">{(parent.laborExternalPricePerUnit ?? 0) > 0 ? (parent.laborExternalPricePerUnit ?? 0).toLocaleString('th-TH', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : ''}</td>
+                                                        <td className="border border-gray-300 px-2 py-2 text-right">{(parent.laborExternalTotal ?? 0) > 0 ? (parent.laborExternalTotal ?? 0).toLocaleString('th-TH', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : ''}</td>
+                                                        <td className="border border-gray-300 px-2 py-2 text-right">{(parent.materialPricePerUnit ?? 0) > 0 ? (parent.materialPricePerUnit ?? 0).toLocaleString('th-TH', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : ''}</td>
+                                                        <td className="border border-gray-300 px-2 py-2 text-right">{(parent.materialTotal ?? 0) > 0 ? (parent.materialTotal ?? 0).toLocaleString('th-TH', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : ''}</td>
                                                         <td className="border border-gray-300 px-2 py-2 text-right bg-yellow-50 font-semibold">
                                                             {parent.sumAllTotal > 0 ? parent.sumAllTotal.toLocaleString('th-TH', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : ''}
                                                         </td>
@@ -3587,16 +3594,16 @@ export default function BuildingNConstructionFormPage() {
                                                                 {child.laborTotal > 0 ? child.laborTotal.toLocaleString('th-TH', { minimumFractionDigits: 2 }) : ''}
                                                             </td>
                                                             <td className="border border-gray-300 px-2 py-1 text-right">
-                                                                {child.laborExternalPricePerUnit > 0 ? child.laborExternalPricePerUnit.toLocaleString('th-TH', { minimumFractionDigits: 2 }) : ''}
+                                                                {(child.laborExternalPricePerUnit ?? 0) > 0 ? (child.laborExternalPricePerUnit ?? 0).toLocaleString('th-TH', { minimumFractionDigits: 2 }) : ''}
                                                             </td>
                                                             <td className="border border-gray-300 px-2 py-1 text-right">
-                                                                {child.laborExternalTotal > 0 ? child.laborExternalTotal.toLocaleString('th-TH', { minimumFractionDigits: 2 }) : ''}
+                                                                {(child.laborExternalTotal ?? 0) > 0 ? (child.laborExternalTotal ?? 0).toLocaleString('th-TH', { minimumFractionDigits: 2 }) : ''}
                                                             </td>
                                                             <td className="border border-gray-300 px-2 py-1 text-right">
-                                                                {child.materialPricePerUnit > 0 ? child.materialPricePerUnit.toLocaleString('th-TH', { minimumFractionDigits: 2 }) : ''}
+                                                                {(child.materialPricePerUnit ?? 0) > 0 ? (child.materialPricePerUnit ?? 0).toLocaleString('th-TH', { minimumFractionDigits: 2 }) : ''}
                                                             </td>
                                                             <td className="border border-gray-300 px-2 py-1 text-right">
-                                                                {child.materialTotal > 0 ? child.materialTotal.toLocaleString('th-TH', { minimumFractionDigits: 2 }) : ''}
+                                                                {(child.materialTotal ?? 0) > 0 ? (child.materialTotal ?? 0).toLocaleString('th-TH', { minimumFractionDigits: 2 }) : ''}
                                                             </td>
                                                             <td className="border border-gray-300 px-2 py-1 text-right">{child.total > 0 ? child.total.toLocaleString('th-TH', { minimumFractionDigits: 2 }) : ''}</td>
                                                             {!isViewMode && (

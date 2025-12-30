@@ -71,7 +71,7 @@ export default function ConstructPrintModal({
       }
 
       const res = await callApi<any>(
-        `${API_BASE_URL}/v1/repair-building-construct/list?search=${section1?.ticket_no}`,
+        `${API_BASE_URL}/v1/repair-building-construct/list?search=${section1?.ticket_no}&is_all=1`,
         "GET"
       );
 
