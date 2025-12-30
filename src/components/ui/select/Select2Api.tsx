@@ -18,6 +18,7 @@ interface Select2Props {
   required?: boolean;
   hint?: string;
   fetchOptions?: (query: string) => Promise<Option[]>;
+  isClearable?: boolean;
 }
 
 const Select2: React.FC<Select2Props> = ({
@@ -33,6 +34,7 @@ const Select2: React.FC<Select2Props> = ({
   required = false,
   hint,
   fetchOptions,
+  isClearable = true,
 }) => {
   const [isOpen, setIsOpen] = useState(false);
   const [searchValue, setSearchValue] = useState("");
@@ -151,7 +153,7 @@ const Select2: React.FC<Select2Props> = ({
         </div>
 
         {/* Clear button */}
-        {!disabled && value && (
+        {!disabled && value && isClearable && (
           <button
             type="button"
             onClick={clearSelection}

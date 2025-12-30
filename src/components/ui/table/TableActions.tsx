@@ -33,6 +33,7 @@ interface TableActionProps {
   onCheck?: (id: string | number) => void;
   onRequestSpareParts?: (id: string | number) => void;
   onCopCheckSheet?: (id: string | number) => void;
+  onCloseProject?: (id: string | number) => void;
   isShowRequestSparePart?: boolean; // เพิ่ม prop สำหรับควบคุมการแสดงปุ่มเบิกอะไหล่
   editHref?: string;
   permissionsHref?: string;
@@ -92,6 +93,7 @@ const TableActions: React.FC<TableActionProps> = ({
   onCheck,
   onRequestSpareParts,
   onCopCheckSheet,
+  onCloseProject,
   isShowRequestSparePart,
   editHref,
   permissionsHref,
@@ -302,6 +304,13 @@ const TableActions: React.FC<TableActionProps> = ({
     e.preventDefault();
     if (onCopCheckSheet) {
       onCopCheckSheet(id);
+    }
+  };
+
+  const handleCloseProjectClick = (e: React.MouseEvent) => {
+    e.preventDefault();
+    if (onCloseProject) {
+      onCloseProject(id);
     }
   };
 
@@ -666,7 +675,7 @@ const TableActions: React.FC<TableActionProps> = ({
               onClick={handleApproveBOQClick}
               className="mb-2 inline-flex items-center justify-center rounded-lg p-1 font-medium transition hover:bg-blue-600 hover:text-white dark:bg-blue-600 dark:hover:bg-blue-700"
             >
-               <svg
+              <svg
                 xmlns="http://www.w3.org/2000/svg"
                 fill="none"
                 viewBox="0 0 24 24"
@@ -1126,6 +1135,31 @@ const TableActions: React.FC<TableActionProps> = ({
             </button>
           </Tooltip>
         ))}
+
+      {/* Close Project Button */}
+      {onCloseProject && (
+        <Tooltip content="ปิดโครงการ">
+          <button
+            onClick={handleCloseProjectClick}
+            className="mb-2 inline-flex items-center justify-center rounded-lg p-1 font-medium transition hover:bg-red-600 hover:text-white dark:bg-red-600 dark:hover:bg-red-700"
+          >
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              fill="none"
+              viewBox="0 0 24 24"
+              strokeWidth={1.5}
+              stroke="currentColor"
+              className="h-5 w-5"
+            >
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                d="M19.5 14.25v-2.625a3.375 3.375 0 0 0-3.375-3.375h-1.5A1.125 1.125 0 0 1 13.5 7.125v-1.5a3.375 3.375 0 0 0-3.375-3.375H8.25m0 12.75h7.5m-7.5 3H12M10.5 2.25H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 0 0-9-9Z"
+              />
+            </svg>
+          </button>
+        </Tooltip>
+      )}
 
       {/* Print Button */}
       {(onPrint || printHref) &&

@@ -78,7 +78,7 @@ export default function BOQAdministrationDirectorCheckPage() {
         const orderField = sortColumn || 'running_no';
         // Force desc when sorting by running_no
         const sortDir = orderField === 'running_no' ? 'desc' : (sortDirection || 'desc');
-        
+
         const queryParams = new URLSearchParams({
           page: page.toString(),
           perPage: pageSize.toString(),
@@ -392,10 +392,12 @@ export default function BOQAdministrationDirectorCheckPage() {
                   if (isNaN(numValue)) {
                     return <div>-</div>;
                   }
-                  return <div dangerouslySetInnerHTML={{ __html: numValue.toLocaleString('th-TH', {
-                    minimumFractionDigits: 2,
-                    maximumFractionDigits: 2
-                  })}} />;
+                  return <div dangerouslySetInnerHTML={{
+                    __html: numValue.toLocaleString('th-TH', {
+                      minimumFractionDigits: 2,
+                      maximumFractionDigits: 2
+                    })
+                  }} />;
                 },
               },
               {
@@ -499,6 +501,7 @@ export default function BOQAdministrationDirectorCheckPage() {
                     id={String(row.serviceReq_id)}
                     viewHref="/BOQ-administration-director-check/view/step4/"
                     onCheck={row.serviceStatus_id === 6 ? (id) => router.push(`/BOQ-administration-director-check/form/step4/${id}`) : undefined}
+                    onCloseProject={row.serviceStatus_id === 9 ? (id) => router.push(`/BOQ-administration-director-check/close-project/${id}`) : undefined}
                     onPrint={(id) => handlePrint(id)}
                   />
                 ),

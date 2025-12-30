@@ -21,6 +21,7 @@ interface CheckupTask {
   type: string;
   date: string;
   checksheetName: string;
+  checksheetDescription: string;
   equipmentName: string;
   companyName: string;
   qrCode: string;
@@ -192,6 +193,7 @@ export function PMPlanCheckupPage({
           plan_date?: string;
           checksheet_id?: string;
           checksheet_name?: string;
+          checksheet_description?: string;
           frequency_id?: number;
           frequency_num_days?: number;
           department_id?: string | null;
@@ -282,6 +284,7 @@ export function PMPlanCheckupPage({
             type: 'PM',
             date: formattedDate,
             checksheetName: item.checksheet_name || '-',
+            checksheetDescription: item.checksheet_description || '-',
             equipmentName: equipmentName,
             companyName: hasAssignee ? item.assignee_name || 'รอมอบหมาย' : 'รอมอบหมาย',
             qrCode: item.EquipID || '-',
@@ -1508,6 +1511,12 @@ export function PMPlanCheckupPage({
                     <span className="text-gray-600 dark:text-gray-400 min-w-[100px]">แผนก</span>
                     <span className="text-gray-800 dark:text-gray-200">: {task.department}</span>
                   </div>
+                  <div className="flex flex-wrap">
+                    <span className="text-gray-600 dark:text-gray-400 min-w-[100px]">คำอธิบาย</span>
+                    <span className="text-gray-800 dark:text-gray-200">
+                      : {task.checksheetDescription}
+                    </span>
+                  </div>
                 </div>
 
                 {/* Location */}
@@ -1717,6 +1726,12 @@ export function PMPlanCheckupPage({
                       <span className="text-gray-600 dark:text-gray-400 min-w-[120px]">แผนก</span>
                       <span className="text-gray-800 dark:text-gray-200">: {task.department}</span>
                     </div>
+                    <div className="flex">
+                      <span className="text-gray-600 dark:text-gray-400 min-w-[120px]">คำอธิบาย</span>
+                      <span className="text-gray-800 dark:text-gray-200">
+                        : {task.checksheetDescription}
+                      </span>
+                    </div>
 
                     {/* Action Buttons */}
                     <div className="flex gap-2 mt-4" onClick={(e) => e.stopPropagation()}>
@@ -1862,6 +1877,12 @@ export function PMPlanCheckupPage({
                       <span className="text-gray-600 dark:text-gray-400 min-w-[120px]">แผนก</span>
                       <span className="text-gray-800 dark:text-gray-200">
                         : {selectedTask.department}
+                      </span>
+                    </div>
+                    <div className="flex">
+                      <span className="text-gray-600 dark:text-gray-400 min-w-[120px]">คำอธิบาย</span>
+                      <span className="text-gray-800 dark:text-gray-200">
+                        : {selectedTask.checksheetDescription}
                       </span>
                     </div>
                   </div>

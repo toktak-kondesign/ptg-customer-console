@@ -68,8 +68,10 @@ interface SparePart {
 
 interface CheckSheetFormData {
     name: string;
+    checksheet_score: string;
     revisionNo: string;
     documentNo: string;
+    checksheet_description: string;
     inspectionImage: ImageBlob | null;
     inspectionItems: InspectionItem[];
     spareParts: SparePart[];
@@ -210,8 +212,10 @@ export default function PMPCheckSheetPage() {
     // State for form data
     const [formData, setFormData] = useState<CheckSheetFormData>({
         name: '',
+        checksheet_score: '',
         revisionNo: '',
         documentNo: '',
+        checksheet_description: '',
         inspectionImage: null,
         inspectionItems: [{
             id: '1',
@@ -346,6 +350,8 @@ export default function PMPCheckSheetPage() {
                     checksheet_name: string;
                     revision_no: string;
                     doc_no: string;
+                    checksheet_score: string | null;
+                    checksheet_description: string | null;
                     checkpoint_image: string;
                     is_use_spare_parts: number; // 0 or 1
                     create_date: string;
@@ -784,8 +790,10 @@ export default function PMPCheckSheetPage() {
         // Reset form data
         setFormData({
             name: '',
+            checksheet_score: '',
             revisionNo: '',
             documentNo: '',
+            checksheet_description: '',
             inspectionImage: null,
             inspectionItems: [{
                 id: '1',
@@ -913,8 +921,10 @@ export default function PMPCheckSheetPage() {
 
         const newFormData: CheckSheetFormData = {
             name: checksheetToEdit.name || '',
+            checksheet_score: rawData.checksheet_score || '',
             revisionNo: checksheetToEdit.revisionNo || rawData.revision_no || '', // ใช้จาก API
             documentNo: checksheetToEdit.docNo || rawData.doc_no || '', // ใช้จาก API
+            checksheet_description: rawData.checksheet_description || '',
             inspectionImage: inspectionImageBlob,
             inspectionItems: inspectionItems.length > 0 ? inspectionItems : [{
                 id: '1',
@@ -1170,7 +1180,7 @@ export default function PMPCheckSheetPage() {
         if (item.inspectionType !== 'textNote') return false;
         const minValue = item.min_value ? Number(item.min_value) : null;
         const maxValue = item.max_value ? Number(item.max_value) : null;
-        
+
         if (minValue !== null && maxValue !== null) {
             return minValue > maxValue;
         }
@@ -1210,8 +1220,10 @@ export default function PMPCheckSheetPage() {
     const deepCopyFormData = (data: CheckSheetFormData): CheckSheetFormData => {
         return {
             name: data.name,
+            checksheet_score: data.checksheet_score,
             revisionNo: data.revisionNo,
             documentNo: data.documentNo,
+            checksheet_description: data.checksheet_description,
             inspectionImage: data.inspectionImage ? {
                 blob: data.inspectionImage.blob,
                 fileName: data.inspectionImage.fileName,
@@ -1260,7 +1272,7 @@ export default function PMPCheckSheetPage() {
                 !item.inspectionType.trim()) {
                 return false;
             }
-            
+
             // ถ้าเลือก "ระบุค่า" ต้องกรอก min_value และ max_value และ min <= max
             if (item.inspectionType === 'textNote') {
                 const minValue = item.min_value ? String(item.min_value).trim() : '';
@@ -1288,7 +1300,9 @@ export default function PMPCheckSheetPage() {
         // Compare basic fields
         if (formData.name !== originalFormData.name ||
             formData.revisionNo !== originalFormData.revisionNo ||
-            formData.documentNo !== originalFormData.documentNo) {
+            formData.documentNo !== originalFormData.documentNo ||
+            formData.checksheet_score !== originalFormData.checksheet_score ||
+            formData.checksheet_description !== originalFormData.checksheet_description) {
             return true;
         }
 
@@ -1551,12 +1565,12 @@ export default function PMPCheckSheetPage() {
                         abnormal_behavior: item.abnormalAction,
                         check_results: convertInspectionTypeToCheckResults(item.inspectionType),
                         is_require_images: convertPhotoRequiredToNumber(item.photoRequired),
-                ...(item.inspectionType === 'textNote'
-                    ? {
-                        min_value: item.min_value ?? '',
-                        max_value: item.max_value ?? '',
-                    }
-                    : {}),
+                        ...(item.inspectionType === 'textNote'
+                            ? {
+                                min_value: item.min_value ?? '',
+                                max_value: item.max_value ?? '',
+                            }
+                            : {}),
                         ...(images !== undefined && { images }) // ส่ง images เฉพาะเมื่อต้องการลบรูปภาพ
                     };
                 });
@@ -1567,6 +1581,8 @@ export default function PMPCheckSheetPage() {
                 formDataToSend.append('checksheet_name', formData.name);
                 formDataToSend.append('revision_no', formData.revisionNo);
                 formDataToSend.append('doc_no', formData.documentNo);
+                formDataToSend.append('checksheet_score', formData.checksheet_score || '');
+                formDataToSend.append('checksheet_description', formData.checksheet_description || '');
                 formDataToSend.append('is_use_spare_parts', hasSpareParts ? '1' : '0');
 
                 // Append part_id if available
@@ -1663,8 +1679,10 @@ export default function PMPCheckSheetPage() {
                 // Reset form data
                 setFormData({
                     name: '',
+                    checksheet_score: '',
                     revisionNo: '',
                     documentNo: '',
+                    checksheet_description: '',
                     inspectionImage: null,
                     inspectionItems: [{
                         id: '1',
@@ -1745,6 +1763,8 @@ export default function PMPCheckSheetPage() {
                 formDataToSend.append('checksheet_name', formData.name);
                 formDataToSend.append('revision_no', formData.revisionNo);
                 formDataToSend.append('doc_no', formData.documentNo);
+                formDataToSend.append('checksheet_score', formData.checksheet_score || '');
+                formDataToSend.append('checksheet_description', formData.checksheet_description || '');
                 formDataToSend.append('is_use_spare_parts', hasSpareParts ? '1' : '0');
 
                 // Append part_id if available
@@ -1835,8 +1855,10 @@ export default function PMPCheckSheetPage() {
         setInspectionImagePreview(null);
         setFormData({
             name: '',
+            checksheet_score: '',
             revisionNo: '',
             documentNo: '',
+            checksheet_description: '',
             inspectionImage: null,
             inspectionItems: [{
                 id: '1',
@@ -3139,6 +3161,79 @@ export default function PMPCheckSheetPage() {
                                         required
                                         placeholder="ระบุชื่อเช็คชีท"
                                     />
+                                    <div className="mt-2">
+                                        <label className="block text-sm font-medium mb-2 text-gray-700 dark:text-gray-300">
+                                            คะแนน
+                                        </label>
+                                        <input
+                                            type="text"
+                                            inputMode="numeric"
+                                            className="w-full px-4 py-2.5 border border-gray-300 rounded-lg dark:bg-gray-700 dark:border-gray-600 dark:text-white focus:ring-2 focus:ring-blue-500"
+                                            value={formData.checksheet_score}
+                                            onKeyDown={(e) => {
+                                                // อนุญาตเฉพาะ: ตัวเลข (0-9), Backspace, Delete, Tab, Arrow keys, Home, End
+                                                const allowedKeys = [
+                                                    'Backspace', 'Delete', 'Tab', 'Escape', 'Enter',
+                                                    'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown',
+                                                    'Home', 'End'
+                                                ];
+
+                                                // ตรวจสอบว่ากดปุ่มที่อนุญาตหรือไม่
+                                                if (allowedKeys.includes(e.key)) {
+                                                    return; // อนุญาต
+                                                }
+
+                                                // ตรวจสอบว่ากดตัวเลข (0-9) หรือไม่
+                                                if (e.key >= '0' && e.key <= '9') {
+                                                    return; // อนุญาต
+                                                }
+
+                                                // ป้องกันการกดปุ่มอื่นๆ ทั้งหมด (รวมถึง -, +, e, E, .)
+                                                e.preventDefault();
+                                            }}
+                                            onChange={(e) => {
+                                                let value = e.target.value;
+
+                                                // รับเฉพาะตัวเลข (0-9)
+                                                value = value.replace(/[^0-9]/g, '');
+
+                                                // ถ้าเป็นค่าว่าง ให้ตั้งเป็นค่าว่าง
+                                                if (value === '') {
+                                                    setFormData(prev => ({ ...prev, checksheet_score: '' }));
+                                                    return;
+                                                }
+
+                                                // ลบ 0 นำหน้าถ้ามีเลขอื่นตาม (เช่น 01 -> 1, 012 -> 12)
+                                                value = value.replace(/^0+/, '') || '0';
+
+                                                // ตรวจสอบว่าไม่เกิน 100
+                                                const numValue = Number(value);
+                                                if (numValue >= 0 && numValue <= 100) {
+                                                    setFormData(prev => ({ ...prev, checksheet_score: value }));
+                                                } else if (numValue > 100) {
+                                                    // ถ้าเกิน 100 ให้ตั้งเป็น 100
+                                                    setFormData(prev => ({ ...prev, checksheet_score: '100' }));
+                                                }
+                                            }}
+                                            onPaste={(e) => {
+                                                // ป้องกันการ paste ข้อความที่ไม่ใช่ตัวเลข
+                                                e.preventDefault();
+                                                const pastedText = e.clipboardData.getData('text');
+                                                const numericOnly = pastedText.replace(/[^0-9]/g, '');
+
+                                                if (numericOnly) {
+                                                    let value = numericOnly.replace(/^0+/, '') || '0';
+                                                    const numValue = Number(value);
+                                                    if (numValue >= 0 && numValue <= 100) {
+                                                        setFormData(prev => ({ ...prev, checksheet_score: value }));
+                                                    } else if (numValue > 100) {
+                                                        setFormData(prev => ({ ...prev, checksheet_score: '100' }));
+                                                    }
+                                                }
+                                            }}
+                                            placeholder="0-100"
+                                        />
+                                    </div>
                                 </div>
                                 <div>
                                     <label className="block text-sm font-medium mb-2 text-gray-700 dark:text-gray-300">
@@ -3217,6 +3312,20 @@ export default function PMPCheckSheetPage() {
                                         <p className="text-xs text-gray-500 mt-1">รองรับเฉพาะไฟล์รูปภาพ (JPG, PNG, GIF)</p>
                                     </>
                                 )}
+                            </div>
+
+                            {/* Row 2.5: Description */}
+                            <div>
+                                <label className="block text-sm font-medium mb-2 text-gray-700 dark:text-gray-300">
+                                    คำอธิบาย
+                                </label>
+                                <textarea
+                                    className="w-full px-4 py-2.5 border border-gray-300 rounded-lg dark:bg-gray-700 dark:border-gray-600 dark:text-white focus:ring-2 focus:ring-blue-500 resize-y"
+                                    value={formData.checksheet_description}
+                                    onChange={(e) => setFormData(prev => ({ ...prev, checksheet_description: e.target.value }))}
+                                    rows={4}
+                                    placeholder="ระบุคำอธิบาย"
+                                />
                             </div>
 
                             {/* Row 3: Inspection Items */}
@@ -3330,11 +3439,10 @@ export default function PMPCheckSheetPage() {
                                                                             </span>
                                                                             <input
                                                                                 type="number"
-                                                                                className={`w-full px-2 py-1.5 text-xs border rounded dark:bg-gray-700 dark:text-white ${
-                                                                                    hasMinMaxError(item)
-                                                                                        ? 'border-red-500 focus:ring-red-500 focus:border-red-500'
-                                                                                        : 'border-gray-300 dark:border-gray-600'
-                                                                                }`}
+                                                                                className={`w-full px-2 py-1.5 text-xs border rounded dark:bg-gray-700 dark:text-white ${hasMinMaxError(item)
+                                                                                    ? 'border-red-500 focus:ring-red-500 focus:border-red-500'
+                                                                                    : 'border-gray-300 dark:border-gray-600'
+                                                                                    }`}
                                                                                 placeholder="0"
                                                                                 value={item.min_value ?? ''}
                                                                                 onChange={(e) => handleMinMaxChange(item.id, 'min_value', e.target.value)}
@@ -3346,11 +3454,10 @@ export default function PMPCheckSheetPage() {
                                                                             </span>
                                                                             <input
                                                                                 type="number"
-                                                                                className={`w-full px-2 py-1.5 text-xs border rounded dark:bg-gray-700 dark:text-white ${
-                                                                                    hasMinMaxError(item)
-                                                                                        ? 'border-red-500 focus:ring-red-500 focus:border-red-500'
-                                                                                        : 'border-gray-300 dark:border-gray-600'
-                                                                                }`}
+                                                                                className={`w-full px-2 py-1.5 text-xs border rounded dark:bg-gray-700 dark:text-white ${hasMinMaxError(item)
+                                                                                    ? 'border-red-500 focus:ring-red-500 focus:border-red-500'
+                                                                                    : 'border-gray-300 dark:border-gray-600'
+                                                                                    }`}
                                                                                 placeholder="0"
                                                                                 value={item.max_value ?? ''}
                                                                                 onChange={(e) => handleMinMaxChange(item.id, 'max_value', e.target.value)}

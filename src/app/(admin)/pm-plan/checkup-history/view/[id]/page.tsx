@@ -37,6 +37,7 @@ interface CheckupReportData {
     location: string;
     department: string;
     checksheetName: string;
+    checksheetDescription: string;
     operatedBy: string;
     employee: string;
     performedBy: string;
@@ -116,6 +117,7 @@ interface PMPlanResultApiData {
     EquipID_value: string;
     locName: string | null;
     checksheet_name: string;
+    checksheet_description: string | null;
     recorder_name: string | null;
     operator_name: string | null;
     doc_no: string | null;
@@ -145,6 +147,7 @@ export default function PMCheckupReportView() {
         location: 'Example : โรงงานผลิต',
         department: 'แผนก',
         checksheetName: 'FM-MT-04 Rev.01 โซ่ไม่ 1 (รายวัน)',
+        checksheetDescription: '-',
         operatedBy: '',
         employee: 'No operator',
         performedBy: '',
@@ -221,6 +224,7 @@ export default function PMCheckupReportView() {
             location: apiData.locName || '-',
             department: '', // Not available in API response
             checksheetName: apiData.checksheet_name || '',
+            checksheetDescription: apiData.checksheet_description || '-',
             operatedBy: apiData.recorder_name || '', // บันทึกผลโดย = recorder_name
             employee: apiData.assign_by ? String(apiData.assign_by) : '-', // มอบหมายโดย = assign_by
             performedBy: apiData.remark || '',
@@ -440,7 +444,7 @@ export default function PMCheckupReportView() {
                     </div>
 
                     {/* Inspection Table */}
-                    <div className="mb-8 text-xs">
+                    <div className="mb-6 text-xs">
                         <table className="w-full border-collapse border border-gray-300 text-xs">
                             <thead>
                                 <tr className="bg-gray-100">
@@ -494,7 +498,7 @@ export default function PMCheckupReportView() {
                                             )}
                                             {item.comments && (
                                                 <div className="flex justify-start">
-                                                    <span className="text-gray-600">comments: {item.comments??'-'}</span>
+                                                    <span className="text-gray-600">comments: {item.comments ?? '-'}</span>
                                                 </div>
                                             )}
                                         </td>
@@ -505,6 +509,12 @@ export default function PMCheckupReportView() {
                                 ))}
                             </tbody>
                         </table>
+                    </div>
+
+                    {/* Description Section */}
+                    <div className="mb-8 text-xs">
+                        <div className="font-medium text-cyan-600 mb-1">คำอธิบาย</div>
+                        <div className="text-gray-800">{reportData.checksheetDescription}</div>
                     </div>
 
                     {/* Signature Section */}
