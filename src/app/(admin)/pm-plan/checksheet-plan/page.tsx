@@ -680,14 +680,9 @@ export default function PMPCheckSheetPage() {
         }
     };
 
-    const handleView = (id: string | number) => {
-        window.open(`/pm-plan/checksheet-form/view-checksheet/${id}`, '_blank');
-        // TODO: Implement view functionality
-    };
-
-    const handleDelete = async (id: string | number) => {
+    const handleDeletePMCkPlan = async (ckByEquipments_id: string) => {
         const result = await Swal.fire({
-            title: 'ยืนยันการลบ',
+            title: 'ยืนยันการลบแผน PM',
             text: 'คุณแน่ใจหรือไม่ที่ต้องการลบรายการนี้?',
             icon: 'warning',
             showCancelButton: true,
@@ -702,9 +697,34 @@ export default function PMPCheckSheetPage() {
         });
 
         if (result.isConfirmed) {
-            setDeletingChecksheetId(Number(id));
-            setDeleteReason('');
-            // setShowDeleteChecksheetModal(true); //กรณีให้กรอกเหตุผล
+            try {
+                const response: any = await callApi(`/v1/maintenance-plan/delete-plan-pm/${ckByEquipments_id}`, 'DELETE', { reason: deleteReason });
+                if (response.status) {
+                    Swal.fire({
+                        title: 'ลบสำเร็จ!',
+                        icon: 'success',
+                        showConfirmButton: false,
+                        timer: 1500
+                    }).then(() => {
+                        fetchCheckSheetPlan({ page: page, pageSize: perPage, sortColumn: 'running_no', sortDirection: 'desc' });
+                    });
+                } else {
+                    Swal.fire({
+                        title: 'ลบไม่สำเร็จ!',
+                        icon: 'error',
+                        showConfirmButton: false,
+                        timer: 1500
+                    });
+                }
+            } catch (error) {
+                console.error('Error deleting checksheet:', error);
+                Swal.fire({
+                    title: 'เกิดข้อผิดพลาด!',
+                    text: 'เกิดข้อผิดพลาดในการลบรายการ',
+                    icon: 'error',
+                    confirmButtonText: 'ตกลง',
+                });
+            }
         }
     };
 
@@ -734,160 +754,6 @@ export default function PMPCheckSheetPage() {
         setShowDeleteChecksheetModal(false);
         setDeletingChecksheetId(null);
         setDeleteReason('');
-    };
-
-    const handleViewDetails = (checksheet: CheckSheetData) => {
-        setSelectedCheckSheet(checksheet);
-        setShowDetailsModal(true);
-    };
-
-    const handleCopCheckSheet = async (id: string | number) => {
-        try {
-            // Swal loading
-            Swal.fire({
-                title: 'กำลังคัดลอกรายการ...',
-                text: 'กรุณารอสักครู่',
-                icon: 'info',
-                showConfirmButton: false,
-                showCancelButton: false,
-                allowOutsideClick: false,
-            });
-            const response = await callApi('/v1/maintenance-plan/copy-check-sheet', 'POST', {
-                checksheet_id: id
-            })
-
-            if (response) {
-                // alert('คัดลอกรายการสำเร็จ');
-                Swal.fire({
-                    title: 'สำเร็จ!',
-                    text: 'คัดลอกรายการสำเร็จ',
-                    icon: 'success',
-                    confirmButtonText: 'ตกลง',
-                });
-
-            } else {
-                // alert('เกิดข้อผิดพลาดในการคัดลอกรายการ');
-                Swal.fire({
-                    title: 'เกิดข้อผิดพลาด!',
-                    text: 'เกิดข้อผิดพลาดในการคัดลอกรายการ',
-                    icon: 'error',
-                    confirmButtonText: 'ตกลง',
-                });
-            }
-            setTimeout(async () => {
-                await fetchChecksheetList();
-            }, 1000);
-        } catch (error) {
-            console.error('Error copying checksheet:', error);
-            Swal.fire({
-                title: 'เกิดข้อผิดพลาด!',
-                text: 'เกิดข้อผิดพลาดในการคัดลอกรายการ',
-                icon: 'error',
-                confirmButtonText: 'ตกลง',
-            });
-        }
-    };
-
-    const handleAddChecksheet = () => {
-        setEditingChecksheetId(null);
-        // Reset form data
-        setFormData({
-            name: '',
-            revisionNo: '',
-            documentNo: '',
-            inspectionImage: null,
-            inspectionItems: [{
-                id: '1',
-                point: '',
-                standard: '',
-                method: '',
-                abnormalAction: '',
-                priority: '',
-                inspectionType: '',
-                photo: null,
-                photoRequired: 'ไม่บังคับ',
-                measurementRequired: 'บังคับ'
-            }],
-            spareParts: [{
-                id: '1',
-                name: '',
-                quantity: 0
-            }],
-            estimatedTime: {
-                hours: '0',
-                minutes: '0'
-            }
-        });
-        setInspectionImagePreview(null);
-        setShowModal(true);
-    };
-
-    // Handle edit checksheet
-    const handleEditChecksheet = (id: number, checksheetId: string) => {
-        const checksheetToEdit = checkSheets.find(sheet => sheet.id === id);
-        if (!checksheetToEdit || !checksheetToEdit.rawData) return;
-
-        // Set editing mode
-        setEditingChecksheetId(id);
-        setEditingChecksheetIdString(checksheetId);
-
-        // ใช้ข้อมูลจริงจาก API
-        const rawData = checksheetToEdit.rawData;
-
-        // แปลง inspection items จาก checksheetList
-        const inspectionItems: InspectionItem[] = rawData.checksheetList?.map((item: any, index: number) => ({
-            id: item.checksheetList_id || (index + 1).toString(),
-            point: item.checkpoint_name || '',
-            standard: item.standards || '',
-            method: item.inspection_methods || '',
-            abnormalAction: item.abnormal_behavior || '',
-            priority: '', // ไม่มีข้อมูลใน API
-            inspectionType: item.check_results === 1 ? 'choice' : item.check_results === 2 ? 'textNote' : 'choice',
-            photo: null, // TODO: ถ้ามี images จาก API
-            photoRequired: item.is_require_images === 1 ? 'ไม่บังคับ' :
-                item.is_require_images === 2 ? 'บังคับเฉพาะกรณีไม่ผ่าน' :
-                    item.is_require_images === 3 ? 'บังคับ' : 'ไม่บังคับ',
-            measurementRequired: 'บังคับ' // Default value
-        })) || [];
-
-        // TODO: ดึงข้อมูล spare parts จาก API ถ้ามี
-        const spareParts: SparePart[] = checksheetToEdit.useSpareParts ? [
-            {
-                id: rawData.part_id || '1',
-                name: rawData.part_code || '',
-                quantity: 0 // TODO: ดึงจาก API ถ้ามี
-            }
-        ] : [{
-            id: '1',
-            name: '',
-            quantity: 0
-        }];
-
-        setFormData({
-            name: checksheetToEdit.name || '',
-            revisionNo: checksheetToEdit.revisionNo || rawData.revision_no || '', // ใช้จาก API
-            documentNo: checksheetToEdit.docNo || rawData.doc_no || '', // ใช้จาก API
-            inspectionImage: null, // TODO: ถ้ามี checkpoint_image จาก API
-            inspectionItems: inspectionItems.length > 0 ? inspectionItems : [{
-                id: '1',
-                point: '',
-                standard: '',
-                method: '',
-                abnormalAction: '',
-                priority: '',
-                inspectionType: '',
-                photo: null,
-                photoRequired: 'ไม่บังคับ',
-                measurementRequired: 'บังคับ'
-            }],
-            spareParts: spareParts,
-            estimatedTime: {
-                hours: '0',
-                minutes: '0'
-            }
-        });
-        setInspectionImagePreview(null);
-        setShowModal(true);
     };
 
     // Handle inspection image upload with preview
@@ -1066,25 +932,6 @@ export default function PMPCheckSheetPage() {
 
         try {
             if (editingChecksheetId) {
-                // TODO: Call API to update checksheet
-                // curl --location 'http://localhost/v1/maintenance-plan/update-check-sheet' \
-                // --header 'Content-Type: application/json' \
-                // --header 'Authorization: Bearer eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJ1c2VyX3J1bm5pbmdfbm8iOjE2NzIsImdyb3VwX2lkIjoiMTRBODZDNjMtRDcxQy1GMDExLUI4NEItQjE3MjYyQUNEMURDIiwiZ3JvdXBfbGV2ZWwiOjUsInByb2ZpbGVfaW1hZ2UiOiIiLCJ1aWQiOiJCOTAyNDQzRS1GMzZCLTE0MTAtODk3Qy0wMDM4NTRENDdCNzMiLCJlbWFpbCI6bnVsbCwidXNlcl9uYW1lIjoiXHUwZTE5XHUwZTMyXHUwZTIyXHUwZTQwXHUwZTJhXHUwZTIzXHUwZTM1XHUwZTIwXHUwZTMyXHUwZTFlIFx1MGUxNFx1MGUzM1x1MGUxNFx1MGU0OVx1MGUyN1x1MGUwN1x1MGU0Mlx1MGUyM1x1MGUyMSIsImdyb3VwX25hbWUiOiJcdTBlMWNcdTBlMzlcdTBlNDlcdTBlMTRcdTBlMzlcdTBlNDFcdTBlMjVcdTBlMjNcdTBlMzBcdTBlMWFcdTBlMWEgKFN1cGVyIEFkbWluKSIsImlzX2FkbWluIjoxLCJkZXBhcnRtZW50X2lkIjoiRjk4M0Y2RUUtNjIzMi1GMDExLUI4NEMtREMyMDgxMTg5MzFBIiwiZGVwYXJ0bWVudF9uYW1lIjoiXHUwZTQxXHUwZTFjXHUwZTE5XHUwZTAxIElUIERldmVsb3BtZW50IiwiY29tcGFueV9pZCI6IjQxQzYwMEVBLTA4RTItNEZCMi04NzEwLUJBRTZGRURGMkY2NyIsInBhcnRfaWQiOiIxMTBBREMwQS02MDMyLUYwMTEtQjg0Qy1EQzIwODExODkzMUEiLCJjb21wYW55X25hbWUiOiJcdTBlMWFcdTBlMjNcdTBlMzRcdTBlMjlcdTBlMzFcdTBlMTcgXHUwZTFjXHUwZTMyXHUwZTE3XHUwZTJkXHUwZTA3XHUwZTE3XHUwZTM4XHUwZTQ4XHUwZTA3XHUwZTJhXHUwZTA3IFx1MGUwOFx1MGUzM1x1MGUwMVx1MGUzMVx1MGUxNCIsImlzX21haW5Db21wYW55IjoxLCJwYXJlbnRfY29tcGFueV9pZCI6bnVsbCwicGFydF9jb2RlIjoiT1UtMDAxIiwiaXNfQ29tcGFueUJ5UFRHIjoiUFRHIiwiaWF0IjoxNzYyMjU5ODQwLCJleHAiOjE3NjIyNjM0NDB9.Zy0amcTewLk58x-4o1NQSPxeZEKwYse78y11Eh4RLTk' \
-                // --data '{
-                //     "checksheet_id": "82FF8320-C3D4-4AB4-987A-8DD45AFB143E",
-                //     "checksheet_name": "เช็คชีทตรวจสอบรถยนต์ (ปรับปรุง)",
-                //     "revision_no": "Rev.02",
-                //     "checksheetList": [
-                //       {
-                //         "checksheetList_id": "AA2CFB25-6C08-4ACF-B938-881D98118B7E",
-                //         "checkpoint_name": "ตรวจสอบน้ำมันเครื่อง (แก้ไข)",
-                //         "standards": "ระดับน้ำมันอยู่ระหว่างขีด Min-Max (แก้ไข)"
-                //       }
-                //     ]
-                // }'
-
-                // await callApi(`/v1/maintenance-plan/update-check-sheet/${editingChecksheetId}`, 'PUT', formData);
-
                 let bodyData: any = {
                     checksheet_id: editingChecksheetIdString,
                     checksheet_name: formData.name,
@@ -1377,21 +1224,6 @@ export default function PMPCheckSheetPage() {
                 ? prev.weekdays.filter(d => d !== day)
                 : [...prev.weekdays, day]
         }));
-    };
-
-    // Handle toggle weekday
-    const handleToggleWeekday = (id: string, day: string) => {
-        setChecksheetConfigs(prev =>
-            prev.map(config => {
-                if (config.id === id) {
-                    const weekdays = config.weekdays.includes(day)
-                        ? config.weekdays.filter(d => d !== day)
-                        : [...config.weekdays, day];
-                    return { ...config, weekdays };
-                }
-                return config;
-            })
-        );
     };
 
     // Handle delete config
@@ -1989,13 +1821,15 @@ export default function PMPCheckSheetPage() {
                                 <TableActions
                                     id={row.id}
                                     onView={(id) => handleOpenPmPlan(row.ckByEquipments_id)}
-                                // onEdit={(id) => handleEdit(row.ckByEquipments_id)}
+                                    // onEdit={(id) => handleEdit(row.ckByEquipments_id)}
+                                    onDelete={() => handleDeletePMCkPlan(row.ckByEquipments_id)}
                                 />
                                 :
                                 <TableActions
                                     id={row.id}
                                     onViewClose={(id) => handleClosePlan(row.ckByEquipments_id)}
                                     onEdit={(id) => handleEdit(row.ckByEquipments_id)}
+                                    onDelete={() => handleDeletePMCkPlan(row.ckByEquipments_id)}
                                 />
                         }
                     </div>
