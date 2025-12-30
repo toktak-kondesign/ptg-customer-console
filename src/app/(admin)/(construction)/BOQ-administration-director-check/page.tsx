@@ -136,6 +136,8 @@ export default function BOQAdministrationDirectorCheckPage() {
             engineer: item.engineer_name || 'ไม่ระบุวิศวกร',
             recorder: `${item.action_name || 'ไม่ระบุ'}<br/>วันที่ ${item.create_date?.split(' ')[0] || ''}<br/>${item.create_date?.split(' ')[1] || ''}`,
             status: statusName,
+            projectStatus_id: item.projectStatus_id || null,
+            close_remark: item.close_remark || null,
             // Keep raw data for modal
             create_by_name: item.create_by_name || '',
             positions: item.positions || '',
@@ -468,6 +470,33 @@ export default function BOQAdministrationDirectorCheckPage() {
                 align: 'center',
                 sortable: true,
                 renderCell: (value) => <StatusServiceBadge status={value as string} />,
+              },
+              {
+                id: 'projectStatus',
+                label: 'สถานะโครงการ',
+                align: 'left',
+                sortable: true,
+                nowrap: false,
+                width: '200px',
+                renderCell: (_, row) => {
+                  const projectStatusId = (row as any).projectStatus_id;
+                  const closeRemark = (row as any).close_remark;
+                  const projectStatusMap: { [key: number]: string } = {
+                    1: 'รออนุมัติโครงการ',
+                    2: 'อยู่ระหว่างดำเนินงาน',
+                    3: 'ดำเนินการแล้วเสร็จ',
+                    4: 'ยกเลิก',
+                  };
+                  const statusText = projectStatusId ? projectStatusMap[projectStatusId] || '-' : '-';
+                  const remarkText = closeRemark || '-';
+                  return (
+                    <div className="text-left text-xs" style={{ minWidth: '200px', width: '200px', display: 'block' }}>
+                      <div><strong>สถานะ :</strong> {statusText}</div>
+                      <div><strong>หมายเหตุ :</strong> {remarkText}</div>
+                    </div>
+                  );
+                },
+                ...({ tdStyle: { minWidth: '200px', width: '200px' } } as any),
               },
               {
                 id: 'reCheck_by_name',

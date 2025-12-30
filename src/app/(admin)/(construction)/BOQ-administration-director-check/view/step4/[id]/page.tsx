@@ -278,6 +278,7 @@ interface RepairRequestDetailResponse {
     bill_company_id: string | null;
     bill_company_name?: string | null;
     projectStatus_id?: number | null;
+    close_remark?: string | null;
     estimate_start_date: string | null;
     estimate_end_date: string | null;
     estimate_days?: number | null;
@@ -704,6 +705,11 @@ export default function BuildingNConstructionFormPage() {
                 // Set building type from projectStatus_id
                 if (response.projectStatus_id) {
                     setBuildingType(response.projectStatus_id);
+                }
+
+                // Set close remark from API
+                if (response.close_remark) {
+                    setCloseRemark(response.close_remark);
                 }
 
                 handleSelectResult(response.ticket_no);
@@ -1317,6 +1323,7 @@ export default function BuildingNConstructionFormPage() {
     const [actualEndDate, setActualEndDate] = useState<string>(''); // ระยะเวลาตามจริง - สิ้นสุดวันที่
     const [actualWorkDays, setActualWorkDays] = useState<string>(''); // ระยะเวลาตามจริง - จำนวนวัน
     const [estimatedStartDate, setEstimatedStartDate] = useState<string>(''); // ประมาณการ - เริ่มวันที่
+    const [closeRemark, setCloseRemark] = useState<string>(''); // หมายเหตุ
     const [estimatedEndDate, setEstimatedEndDate] = useState<string>(''); // ประมาณการ - สิ้นสุดวันที่
     const [estimatedWorkDays, setEstimatedWorkDays] = useState<string>(''); // ประมาณการ - จำนวนวัน
     const [calendarOpen, setCalendarOpen] = useState<boolean>(false);
@@ -2519,6 +2526,21 @@ export default function BuildingNConstructionFormPage() {
 
                                 {/* ฝั่งขวา: ประมาณการระยะเวลาทำงาน */}
                                 <div>
+                                    {(buildingType === 3 || buildingType === 4) && (
+                                        <div className="py-2 -mt-2 mb-2 items-center gap-2">
+                                            <span className="text-xs font-medium text-gray-700">หมายเหตุ :</span>
+                                            <div className="flex-1 min-w-[250px]">
+                                                <textarea
+                                                    placeholder="ระบุข้อความหมายเหตุ"
+                                                    rows={4}
+                                                    value={closeRemark}
+                                                    readOnly
+                                                    disabled={true}
+                                                    className="mt-2 w-full rounded-md border border-gray-300 px-3 py-2 bg-gray-100 cursor-not-allowed"
+                                                ></textarea>
+                                            </div>
+                                        </div>
+                                    )}
                                     <div className="mb-2 border-b pb-1">
                                         <span className="text-sm font-bold text-gray-700">ประมาณการระยะเวลาทำงาน</span>
                                     </div>
