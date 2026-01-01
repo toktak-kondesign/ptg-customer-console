@@ -139,7 +139,8 @@ export default function PMPCheckSheetPage() {
     const [pmPlanSetupType, setPmPlanSetupType] = useState<'group' | 'individual' | 'usage_period'>('group');
 
     // State for equipment category
-    const [selectedEquipmentCategory, setSelectedEquipmentCategory] = useState<string>('');
+    const [selectedEquipmentCategory, setSelectedEquipmentCategory] = useState<any>('');
+    const [selectedEquipmentCategoryValue, setSelectedEquipmentCategoryValue] = useState<any>('');
 
     // State for selected checksheets
     const [selectedChecksheets, setSelectedChecksheets] = useState<MultiValue<{ value: string; label: string }>>([]);
@@ -2037,12 +2038,24 @@ export default function PMPCheckSheetPage() {
             partId = user?.part_id || "";
         }
 
+        // popup loading for wait api response
+        Swal.fire({
+            title: 'กำลังบันทึก...',
+            text: 'กรุณารอสักครู่',
+            allowOutsideClick: false,
+            didOpen: () => {
+                Swal.showLoading();
+            },
+        });
+
         const response = await callApi<any>('/v1/maintenance-plan/create-plan-pm', 'POST', {
             company_id: companyId,
             part_id: partId,
             department_id: departmentId,
             data: dataReq,
         });
+
+        Swal.close();
 
         if (response.status == 200) {
             Swal.fire({
@@ -2112,6 +2125,10 @@ export default function PMPCheckSheetPage() {
             assignee: '',
             weekdays: []
         });
+    }
+
+    const handleDeleteSchedule = (equipmentId: string | undefined) => {
+        setEquipmentSchedules(prev => prev.filter(item => item.equipment_id !== equipmentId));
     }
 
     return (
@@ -2258,19 +2275,21 @@ export default function PMPCheckSheetPage() {
                                             {/* ประเภทอุปกรณ์ */}
                                             <div className="md:col-span-3">
                                                 <Label className="block text-sm font-medium mb-2">ประเภทอุปกรณ์</Label>
-                                                <Select2
+                                                <Select
                                                     options={[
-                                                        { value: '', label: 'ทั้งหมด' },
+                                                        // { value: '', label: 'ทั้งหมด' },
                                                         ...selectOptionsEquipType
                                                     ]}
-                                                    value={selectedEquipmentCategory}
-                                                    onChange={(value) => {
-                                                        setSelectedEquipmentCategory(value);
+                                                    value={selectedEquipmentCategoryValue}
+                                                    onChange={(selected: { value: string; label: string }) => {
+                                                        setSelectedEquipmentCategoryValue(selected)
+                                                        setSelectedEquipmentCategory(selected.value);
                                                         // เคลียร์ checksheetConfigs เมื่อเปลี่ยนประเภทอุปกรณ์
                                                         setChecksheetConfigs([]);
                                                     }}
                                                     placeholder="เลือกประเภทอุปกรณ์"
                                                     isSearchable={true}
+                                                    className="cursor-pointer"
                                                 />
                                             </div>
 
@@ -2298,7 +2317,7 @@ export default function PMPCheckSheetPage() {
                                                     classNamePrefix="select"
                                                     placeholder="เลือกเช็คชีท..."
                                                     noOptionsMessage={() => 'ไม่พบข้อมูลเช็คชีท'}
-                                                    className="basic-multi-select w-full"
+                                                    className="basic-multi-select w-full cursor-pointer"
                                                 />
                                             </div>
 
@@ -2427,6 +2446,12 @@ export default function PMPCheckSheetPage() {
                                                             {config.name}
                                                         </th>
                                                     ))}
+
+                                                    <th scope="col" className="px-4 py-3 border border-gray-300 dark:border-gray-600" rowSpan={2}>
+                                                        <div className="flex items-center gap-1">
+                                                            ลบ
+                                                        </div>
+                                                    </th>
                                                 </tr>
                                                 <tr>
                                                     {checksheetConfigs.map((config) => (
@@ -2509,6 +2534,20 @@ export default function PMPCheckSheetPage() {
                                                                         </td>
                                                                     );
                                                                 })}
+                                                                <td
+                                                                    className="px-4 py-3 border border-gray-300 dark:border-gray-600"
+                                                                >
+                                                                    <button
+                                                                        type="button"
+                                                                        onClick={() => handleDeleteSchedule(equipment.equipment_id)}
+                                                                        className="text-red-600 hover:text-red-700 p-1"
+                                                                        title="ลบรายการ"
+                                                                    >
+                                                                        <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                                                                        </svg>
+                                                                    </button>
+                                                                </td>
                                                             </tr>
                                                         )
                                                     })}
