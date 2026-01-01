@@ -1818,20 +1818,32 @@ export default function PMPCheckSheetPage() {
                 return (
                     <div className="bg-white sticky dark:bg-gray-800 flex justify-end">
                         {
-                            row.plan_status_id == 2 ?
-                                <TableActions
-                                    id={row.id}
-                                    onView={(id) => handleOpenPmPlan(row.ckByEquipments_id)}
-                                    // onEdit={(id) => handleEdit(row.ckByEquipments_id)}
-                                    onDelete={() => handleDeletePMCkPlan(row.ckByEquipments_id)}
-                                />
+                            user?.group_level !== 5 ?
+                                row.plan_status_id == 2 ?
+                                    <TableActions
+                                        id={row.id}
+                                        onView={(id) => handleOpenPmPlan(row.ckByEquipments_id)}
+                                    />
+                                    :
+                                    <TableActions
+                                        id={row.id}
+                                        onViewClose={(id) => handleClosePlan(row.ckByEquipments_id)}
+                                        onEdit={(id) => handleEdit(row.ckByEquipments_id)}
+                                    />
                                 :
-                                <TableActions
-                                    id={row.id}
-                                    onViewClose={(id) => handleClosePlan(row.ckByEquipments_id)}
-                                    onEdit={(id) => handleEdit(row.ckByEquipments_id)}
-                                    onDelete={() => handleDeletePMCkPlan(row.ckByEquipments_id)}
-                                />
+                                row.plan_status_id == 2 ?
+                                    <TableActions
+                                        id={row.id}
+                                        onView={(id) => handleOpenPmPlan(row.ckByEquipments_id)}
+                                        onDelete={() => handleDeletePMCkPlan(row.ckByEquipments_id)}
+                                    />
+                                    :
+                                    <TableActions
+                                        id={row.id}
+                                        onViewClose={(id) => handleClosePlan(row.ckByEquipments_id)}
+                                        onEdit={(id) => handleEdit(row.ckByEquipments_id)}
+                                        onDelete={() => handleDeletePMCkPlan(row.ckByEquipments_id)}
+                                    />
                         }
                     </div>
                 )
