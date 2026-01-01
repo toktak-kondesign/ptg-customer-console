@@ -1,5 +1,6 @@
 'use client';
 import * as React from "react";
+import { useState } from "react";
 import Select from 'react-select';
 import { Select as SelectAntd } from "antd";
 import DatePickerCalendarComponent from '@/components/calendar/DatePickerCalendar';
@@ -8,10 +9,14 @@ import Select2 from "@/components/ui/select/Select2";
 import Button from "@/components/ui/button/Button";
 import dayjs from "dayjs";
 import Swal from "sweetalert2";
+import callApi from '@/services/api';
+
+interface Option {
+    value: any;
+    label: string;
+}
 
 interface Props {
-    unboundFormData: any;
-    setUnboundFormData: (value: any) => void;
     selectOptionsCheckSheet: any[];
     selectOptionsFrequency: any[];
     selectOptionsAlertFormIndividual: any[];
@@ -24,15 +29,12 @@ interface Props {
     selectOptionsDepartment: any[];
     setSelectedCompany: (value: any) => void;
     setSelectedPart: (value: any) => void;
-    handleResetFormUnbound: () => void;
-    handleSubmitUnboundForm: () => void;
-    isUnboundFormValid: () => boolean;
-    disabledBtnSaveUnbound: boolean;
+    onSuccess?: () => void;
+    dataFrequency: any[];
+    dataAlert: any[];
 }
 
 const UnboundPMPlanForm: React.FC<Props> = ({
-    unboundFormData,
-    setUnboundFormData,
     selectOptionsCheckSheet,
     selectOptionsFrequency,
     selectOptionsAlertFormIndividual,
@@ -45,11 +47,155 @@ const UnboundPMPlanForm: React.FC<Props> = ({
     selectOptionsDepartment,
     setSelectedCompany,
     setSelectedPart,
-    handleResetFormUnbound,
-    handleSubmitUnboundForm,
-    isUnboundFormValid,
-    disabledBtnSaveUnbound,
+    onSuccess,
+    dataFrequency,
+    dataAlert,
 }) => {
+    const [unboundFormData, setUnboundFormData] = useState({
+        selectedChecksheet: [] as any[],
+        enableSchedule: true, // Always true as per original logic
+        startDate: '',
+        frequency: '',
+        notification: '',
+        selectedCompany: '',
+        selectedPart: '',
+        selectedDepartment: '',
+        selectedScore: '0',
+        assignee: '',
+        weekdays: [] as string[]
+    });
+
+    const [isMounted, setIsMounted] = useState(false);
+
+    React.useEffect(() => {
+        setIsMounted(true);
+    }, []);
+
+    const [filteredAlertOptions, setFilteredAlertOptions] = useState<Option[]>([]);
+    const [isSubmitting, setIsSubmitting] = useState(false);
+
+    React.useEffect(() => {
+        if (unboundFormData.frequency !== '') {
+            const frequencyNumDays = dataFrequency.find((item) => item.frequency_id == unboundFormData.frequency)?.num_days;
+
+            const filterAlert = dataAlert.filter((item) => {
+                return item.alert_num_days < frequencyNumDays;
+            });
+
+            const optionsAlerts = filterAlert.map((item) => ({
+                value: item.alert_id,
+                label: item.alert_name
+            }));
+
+            setFilteredAlertOptions(optionsAlerts);
+        } else {
+            setFilteredAlertOptions(selectOptionsAlertFormIndividual);
+        }
+    }, [unboundFormData.frequency, dataFrequency, dataAlert, selectOptionsAlertFormIndividual]);
+
+    const isUnboundFormValid = () => {
+        if (unboundFormData.selectedChecksheet.length === 0 || parseInt(unboundFormData.selectedScore) === 0) {
+            return false;
+        }
+        if (!unboundFormData.startDate || !unboundFormData.frequency || !unboundFormData.notification) {
+            return false;
+        }
+        return true;
+    };
+
+    const handleResetFormUnbound = () => {
+        setUnboundFormData({
+            selectedChecksheet: [],
+            enableSchedule: true,
+            startDate: '',
+            frequency: '',
+            notification: '',
+            selectedCompany: '',
+            selectedPart: '',
+            selectedDepartment: '',
+            selectedScore: '0',
+            assignee: '',
+            weekdays: []
+        });
+    };
+
+    const handleSubmitUnboundForm = async () => {
+        if (unboundFormData.selectedChecksheet.length === 0) {
+            Swal.fire({ icon: 'error', title: 'เกิดข้อผิดพลาด!', text: 'กรุณาเลือกชื่อเช็คชีท' });
+            return;
+        }
+
+        if (user?.group_level === 5) {
+            if (!unboundFormData.selectedCompany) {
+                Swal.fire({ icon: 'error', title: 'เกิดข้อผิดพลาด!', text: 'กรุณาเลือกบริษัท' });
+                return;
+            }
+            if (!unboundFormData.selectedPart) {
+                Swal.fire({ icon: 'error', title: 'เกิดข้อผิดพลาด!', text: 'กรุณาเลือกฝ่าย' });
+                return;
+            }
+        }
+
+        const startPlanDate = unboundFormData.startDate || null;
+        const frequencySelected = dataFrequency.find((frequency) => frequency.frequency_id == unboundFormData.frequency);
+        const alertSelected = dataAlert.find((alert) => alert.alert_id == unboundFormData.notification);
+
+        const dataCheckSheetConfig = unboundFormData.selectedChecksheet.map((config: any) => ({
+            checksheet_id: config?.value,
+            frequency_id: frequencySelected?.frequency_id || null,
+            frequency_num_days: frequencySelected?.num_days || null,
+            alert_id: alertSelected?.alert_id || null,
+            alert_num_days: alertSelected?.alert_num_days || null,
+            start_plan_date: startPlanDate,
+            pm_score: unboundFormData.selectedScore,
+            assignee: unboundFormData.assignee || null,
+        }));
+
+        const dataReq = {
+            EquipDescription: null,
+            EquipID: null,
+            xVehicleID_c: null,
+            plan_status_id: 1, // Active
+            checksheet_data: dataCheckSheetConfig,
+        };
+
+        setIsSubmitting(true);
+        let companyId = unboundFormData.selectedCompany;
+        let partId = unboundFormData.selectedPart;
+        let departmentId = unboundFormData.selectedDepartment;
+
+        if (user?.group_level !== 5) {
+            companyId = user?.company_id || "";
+            partId = user?.part_id || "";
+        }
+
+        try {
+            const response = await callApi<any>('/v1/maintenance-plan/create-plan-pm', 'POST', {
+                company_id: companyId,
+                part_id: partId,
+                department_id: departmentId || null,
+                data: [dataReq],
+            });
+
+            if (response.status == 200) {
+                Swal.fire({
+                    icon: 'success',
+                    title: 'บันทึกสำเร็จ!',
+                    text: 'สร้างแผน PM สำเร็จ',
+                }).then(() => {
+                    handleResetFormUnbound();
+                    if (onSuccess) onSuccess();
+                });
+            } else {
+                Swal.fire({ icon: 'error', title: 'บันทึกไม่สำเร็จ', text: response.message || 'An unknown error occurred' });
+            }
+        } catch (error: any) {
+            Swal.fire({ icon: 'error', title: 'เกิดข้อผิดพลาด', text: error.message || 'An exception occurred' });
+        } finally {
+            setIsSubmitting(false);
+        }
+    };
+
     return (
         <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6 text-sm">
             <h2 className="text-xl font-semibold text-gray-900 dark:text-white mb-4">
@@ -63,20 +209,24 @@ const UnboundPMPlanForm: React.FC<Props> = ({
                             <Label className="block text-sm font-medium mb-2">
                                 ชื่อเช็คชีท <span className="text-red-500">*</span>
                             </Label>
-                            <Select
-                                isMulti
-                                options={selectOptionsCheckSheet}
-                                value={unboundFormData.selectedChecksheet}
-                                onChange={(selected: any) => {
-                                    if (selected.length > 3) {
-                                        Swal.fire({ icon: 'error', title: 'เกิดข้อผิดพลาด!', text: 'คุณสามารถเลือกเช็คชีทได้ไม่เกิน 3 รายการ' });
-                                        return;
-                                    }
-                                    setUnboundFormData((prev: any) => ({ ...prev, selectedChecksheet: selected }));
-                                }}
-                                placeholder="เลือกเช็คชีท..."
-                                className="basic-multi-select w-full"
-                            />
+                            {isMounted && (
+                                <Select
+                                    instanceId="checksheet-select-unbound"
+                                    aria-activedescendant=""
+                                    isMulti
+                                    options={selectOptionsCheckSheet}
+                                    value={unboundFormData.selectedChecksheet}
+                                    onChange={(selected: any) => {
+                                        if (selected && selected.length > 3) {
+                                            Swal.fire({ icon: 'error', title: 'เกิดข้อผิดพลาด!', text: 'คุณสามารถเลือกเช็คชีทได้ไม่เกิน 3 รายการ' });
+                                            return;
+                                        }
+                                        setUnboundFormData((prev: any) => ({ ...prev, selectedChecksheet: selected || [] }));
+                                    }}
+                                    placeholder="เลือกเช็คชีท..."
+                                    className="basic-multi-select w-full"
+                                />
+                            )}
                         </div>
 
                         <div className="bg-white dark:bg-gray-700 p-6 rounded-lg border border-gray-300 dark:border-gray-600 space-y-6">
@@ -101,7 +251,7 @@ const UnboundPMPlanForm: React.FC<Props> = ({
                                 <div>
                                     <Label className="block text-sm font-medium mb-2">แจ้งเตือน <span className="text-red-500">*</span></Label>
                                     <Select2
-                                        options={[{ value: '', label: 'ไม่ระบุ' }, ...selectOptionsAlertFormIndividual]}
+                                        options={[{ value: '', label: 'ไม่ระบุ' }, ...filteredAlertOptions]}
                                         value={unboundFormData.notification}
                                         onChange={(value) => setUnboundFormData((prev: any) => ({ ...prev, notification: value }))}
                                         placeholder="เลือกการแจ้งเตือน"
@@ -180,7 +330,7 @@ const UnboundPMPlanForm: React.FC<Props> = ({
                                 type="button"
                                 variant="primary"
                                 onClick={handleSubmitUnboundForm}
-                                disabled={!isUnboundFormValid() || disabledBtnSaveUnbound}
+                                disabled={!isUnboundFormValid() || isSubmitting}
                                 className="primary-root text-white px-6 py-2.5 disabled:opacity-50 disabled:cursor-not-allowed"
                             >
                                 บันทึก

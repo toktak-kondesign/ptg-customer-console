@@ -1,59 +1,214 @@
 'use client';
 import * as React from "react";
+import { useState, useEffect } from "react";
 import dayjs from 'dayjs';
 import { Select as SelectAntd } from "antd";
 import DatePickerCalendarComponent from '@/components/calendar/DatePickerCalendar';
 import Label from "@/components/form/Label";
 import Select2 from "@/components/ui/select/Select2";
 import { CheckSheetConfig, EquipmentSchedule } from "./types";
+import Swal from "sweetalert2";
+import callApi from "@/services/api";
 
 interface Props {
     equipmentSchedules: EquipmentSchedule[];
-    keywordSearchPlanPm: string;
-    setKeywordSearchPlanPm: (value: string) => void;
     checksheetConfigs: CheckSheetConfig[];
     dataFrequency: any[];
     dataAlert: any[];
-    handleDateSelect: (date: string, equipmentId: string, checksheetId: string) => void;
-    handleAssigneeSelect: (value: string, equipmentId: string, checksheetId: string) => void;
-    handleDeleteSchedule: (equipmentId: string | undefined) => void;
+    dataEquipType: any[];
     assignees: any[];
     isLoadingAssignees: boolean;
     user: any;
     selectOptionsCompany: any[];
     selectOptionsPart: any[];
     selectOptionsDepartment: any[];
-    selectedCompany: string;
-    selectedPart: string;
-    selectedDepartment: string;
+    onSuccess: () => void;
+    onBack: () => void;
     setSelectedCompany: (value: string) => void;
     setSelectedPart: (value: string) => void;
     setSelectedDepartment: (value: string) => void;
+    selectedCompany: string;
+    selectedPart: string;
+    selectedDepartment: string;
 }
 
 const EquipmentScheduleTable: React.FC<Props> = ({
     equipmentSchedules,
-    keywordSearchPlanPm,
-    setKeywordSearchPlanPm,
     checksheetConfigs,
     dataFrequency,
     dataAlert,
-    handleDateSelect,
-    handleAssigneeSelect,
-    handleDeleteSchedule,
+    dataEquipType,
     assignees,
     isLoadingAssignees,
     user,
     selectOptionsCompany,
     selectOptionsPart,
     selectOptionsDepartment,
-    selectedCompany,
-    selectedPart,
-    selectedDepartment,
+    onSuccess,
+    onBack,
     setSelectedCompany,
     setSelectedPart,
     setSelectedDepartment,
+    selectedCompany,
+    selectedPart,
+    selectedDepartment
 }) => {
+    const [isMounted, setIsMounted] = useState(false);
+    const [keywordSearch, setKeywordSearch] = useState('');
+    const [localSchedules, setLocalSchedules] = useState<EquipmentSchedule[]>(equipmentSchedules);
+    const [isSubmitting, setIsSubmitting] = useState(false);
+
+    useEffect(() => {
+        setIsMounted(true);
+    }, []);
+
+    useEffect(() => {
+        setLocalSchedules(equipmentSchedules);
+    }, [equipmentSchedules]);
+
+    const handleDateSelect = (date: string, equipmentId: string, checksheetId: string) => {
+        setLocalSchedules(prev => prev.map(item => {
+            if (item.equipment_id === equipmentId) {
+                return {
+                    ...item,
+                    checksheetDates: {
+                        ...item.checksheetDates,
+                        [checksheetId]: date
+                    }
+                };
+            }
+            return item;
+        }));
+    };
+
+    const handleAssigneeSelect = (value: string, equipmentId: string, checksheetId: string) => {
+        setLocalSchedules(prev => prev.map(item => {
+            if (item.equipment_id === equipmentId) {
+                return {
+                    ...item,
+                    checksheetAssignees: {
+                        ...item.checksheetAssignees,
+                        [checksheetId]: value
+                    }
+                };
+            }
+            return item;
+        }));
+    };
+
+    const handleDeleteSchedule = (equipmentId: string | undefined) => {
+        if (!equipmentId) return;
+        setLocalSchedules(prev => prev.filter(item => item.equipment_id !== equipmentId));
+    };
+
+    const handleSavePlanEquipment = async () => {
+        if (user?.group_level === 5) {
+            if (!selectedCompany) {
+                Swal.fire({
+                    icon: 'error',
+                    title: 'เกิดข้อผิดพลาด',
+                    text: 'กรุณาเลือกบริษัท',
+                });
+                return;
+            } else if (!selectedPart) {
+                Swal.fire({
+                    icon: 'error',
+                    title: 'เกิดข้อผิดพลาด',
+                    text: 'กรุณาเลือกฝ่าย',
+                });
+                return;
+            }
+        }
+
+        let dataReq = localSchedules.map((item: any) => {
+            const equipTypeSelected = dataEquipType.find((type) => type.id === item.equip_type_id);
+
+            let dataCheckSheetConfig = checksheetConfigs.map((config) => {
+                const startPlanDate = item.checksheetDates[config.id]
+                const assinee = item.checksheetAssignees[config.id]
+                const frequencySelected = dataFrequency.find((frequency) => frequency.frequency_id == config.frequency);
+                const alertSelected = dataAlert.find((alert) => alert.alert_id == config.notification);
+
+                return {
+                    checksheet_id: config?.id,
+                    frequency_id: frequencySelected?.frequency_id,
+                    frequency_num_days: frequencySelected?.num_days,
+                    alert_id: alertSelected?.alert_id,
+                    alert_num_days: alertSelected?.alert_num_days,
+                    start_plan_date: startPlanDate,
+                    pm_score: config.pmScore * 1,
+                    assignee: assinee,
+                }
+            });
+
+            return {
+                equip_type_name: item.equip_type_name,
+                equipType_code: equipTypeSelected?.code,
+                EquipDescription: item.equipment_description,
+                EquipID: item.equipment_id,
+                xVehicleID_c: item.equipment_vehicle_id,
+                equipType_id: equipTypeSelected?.id,
+                plan_status_id: 1,
+                checksheet_data: dataCheckSheetConfig
+            }
+        })
+
+        setIsSubmitting(true);
+        let companyId = selectedCompany;
+        let partId = selectedPart;
+        let departmentId = selectedDepartment;
+
+        if (user?.group_level != 5) {
+            companyId = user?.company_id || "";
+            partId = user?.part_id || "";
+        }
+
+        Swal.fire({
+            title: 'กำลังบันทึก...',
+            text: 'กรุณารอสักครู่',
+            allowOutsideClick: false,
+            didOpen: () => {
+                Swal.showLoading();
+            },
+        });
+
+        try {
+            const response = await callApi<any>('/v1/maintenance-plan/create-plan-pm', 'POST', {
+                company_id: companyId,
+                part_id: partId,
+                department_id: departmentId || null,
+                data: dataReq,
+            });
+
+            Swal.close();
+
+            if (response.status == 200) {
+                Swal.fire({
+                    icon: 'success',
+                    title: 'บันทึกสำเร็จ!',
+                    text: 'สร้างเช็คชีท/สร้างแผน PM สำเร็จ',
+                }).then(() => {
+                    onSuccess();
+                });
+            } else {
+                Swal.fire({
+                    icon: 'error',
+                    title: 'บันทึกไม่สำเร็จ',
+                    text: response.message || 'เกิดข้อผิดพลาดในการบันทึกข้อมูล',
+                });
+            }
+        } catch (error: any) {
+            Swal.close();
+            Swal.fire({
+                icon: 'error',
+                title: 'เกิดข้อผิดพลาด',
+                text: error.message || 'เกิดข้อผิดพลาดในการเชื่อมต่อกับเซิร์ฟเวอร์',
+            });
+        } finally {
+            setIsSubmitting(false);
+        }
+    };
+
     return (
         <div className="mt-6 bg-yellow-50 border border-orange-100 shadow-md dark:bg-gray-800 rounded-lg shadow p-6">
             <div className="flex items-center justify-between mb-4">
@@ -65,8 +220,9 @@ const EquipmentScheduleTable: React.FC<Props> = ({
                     <input
                         type="text"
                         placeholder="ค้นหา..."
+                        value={keywordSearch}
                         className="px-3 py-2 border border-gray-300 rounded-lg text-sm dark:bg-gray-700 dark:border-gray-600 dark:text-white"
-                        onChange={(e) => setKeywordSearchPlanPm(e.target.value)}
+                        onChange={(e) => setKeywordSearch(e.target.value)}
                     />
                 </div>
             </div>
@@ -76,35 +232,47 @@ const EquipmentScheduleTable: React.FC<Props> = ({
                     <>
                         <div className="md:col-span-4">
                             <Label className="block text-sm font-medium mb-2">บริษัท <span className="text-red-500">*</span></Label>
-                            <Select2
-                                options={selectOptionsCompany}
-                                value={selectedCompany}
-                                onChange={setSelectedCompany}
-                                placeholder="เลือกบริษัท"
-                                isSearchable={true}
-                            />
+                            {isMounted && (
+                                <Select2
+                                    instanceId="company-select-table"
+                                    aria-activedescendant=""
+                                    options={selectOptionsCompany}
+                                    value={selectedCompany}
+                                    onChange={setSelectedCompany}
+                                    placeholder="เลือกบริษัท"
+                                    isSearchable={true}
+                                />
+                            )}
                         </div>
                         <div className="md:col-span-4">
                             <Label className="block text-sm font-medium mb-2">ฝ่าย <span className="text-red-500">*</span></Label>
-                            <Select2
-                                options={selectOptionsPart}
-                                value={selectedPart}
-                                onChange={setSelectedPart}
-                                placeholder="เลือกฝ่าย"
-                                isSearchable={true}
-                            />
+                            {isMounted && (
+                                <Select2
+                                    instanceId="part-select-table"
+                                    aria-activedescendant=""
+                                    options={selectOptionsPart}
+                                    value={selectedPart}
+                                    onChange={setSelectedPart}
+                                    placeholder="เลือกฝ่าย"
+                                    isSearchable={true}
+                                />
+                            )}
                         </div>
                     </>
                 )}
                 <div className="md:col-span-4">
                     <Label className="block text-sm font-medium mb-2">แผนก</Label>
-                    <Select2
-                        options={selectOptionsDepartment}
-                        value={selectedDepartment}
-                        onChange={setSelectedDepartment}
-                        placeholder="เลือกแผนก"
-                        isSearchable={true}
-                    />
+                    {isMounted && (
+                        <Select2
+                            instanceId="dept-select-table"
+                            aria-activedescendant=""
+                            options={selectOptionsDepartment}
+                            value={selectedDepartment}
+                            onChange={setSelectedDepartment}
+                            placeholder="เลือกแผนก"
+                            isSearchable={true}
+                        />
+                    )}
                 </div>
             </div>
 
@@ -159,13 +327,13 @@ const EquipmentScheduleTable: React.FC<Props> = ({
                         </tr>
                     </thead>
                     <tbody className="bg-white dark:bg-gray-800">
-                        {equipmentSchedules
+                        {localSchedules
                             .filter((equipment) => {
-                                if (keywordSearchPlanPm === '') return true;
+                                if (keywordSearch === '') return true;
                                 return (
-                                    equipment.equipCode?.toLowerCase().includes(keywordSearchPlanPm.toLowerCase()) ||
-                                    equipment.equipmentType?.toLowerCase().includes(keywordSearchPlanPm.toLowerCase()) ||
-                                    equipment.location?.toLowerCase().includes(keywordSearchPlanPm.toLowerCase())
+                                    equipment.equipCode?.toLowerCase().includes(keywordSearch.toLowerCase()) ||
+                                    equipment.equipmentType?.toLowerCase().includes(keywordSearch.toLowerCase()) ||
+                                    equipment.location?.toLowerCase().includes(keywordSearch.toLowerCase())
                                 );
                             })
                             .map((equipment) => (
@@ -222,6 +390,29 @@ const EquipmentScheduleTable: React.FC<Props> = ({
                             ))}
                     </tbody>
                 </table>
+            </div>
+
+            <div className="mt-4 flex items-center justify-between">
+                <div className="text-sm text-gray-600 dark:text-gray-400">
+                    แสดง 1 ถึง {localSchedules.length} แถว
+                </div>
+                <div className="flex gap-3">
+                    <button
+                        type="button"
+                        onClick={onBack}
+                        className="px-6 py-2.5 border border-gray-300 rounded-lg text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 font-medium"
+                    >
+                        ย้อนกลับ
+                    </button>
+                    <button
+                        type="button"
+                        onClick={handleSavePlanEquipment}
+                        disabled={isSubmitting || localSchedules.length === 0}
+                        className="px-6 py-2.5 bg-green-600 text-white rounded-lg hover:bg-green-700 font-medium disabled:opacity-50 disabled:cursor-not-allowed"
+                    >
+                        บันทึก
+                    </button>
+                </div>
             </div>
         </div>
     );

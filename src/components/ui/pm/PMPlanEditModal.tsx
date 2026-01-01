@@ -1,44 +1,157 @@
 'use client';
 import * as React from "react";
+import { useState, useEffect } from "react";
 import { Select as SelectAntd } from "antd";
 import DatePickerCalendarComponent from '@/components/calendar/DatePickerCalendar';
 import Label from "@/components/form/Label";
 import dayjs from 'dayjs';
+import Swal from "sweetalert2";
+import callApi from '@/services/api';
+
+interface Option {
+    value: any;
+    label: string;
+}
 
 interface Props {
     show: boolean;
     onClose: () => void;
     editingPlan: any;
-    editFormData: any;
-    setEditFormData: React.Dispatch<React.SetStateAction<any>>;
-    selectOptionsFrequency: any[];
-    selectOptionsAlertFormEdit: any[];
-    selectOptionsPMScore: any[];
+    selectOptionsFrequency: Option[];
+    selectOptionsPMScore: Option[];
     isLoadingAssignees: boolean;
     assignees: any[];
-    handleSaveEdit: () => void;
-    handleToggleEditWeekday: (day: string) => void;
+    dataFrequency: any[];
+    dataAlert: any[];
+    selectOptionsAlert: Option[];
+    onSuccess?: () => void;
 }
 
 const PMPlanEditModal: React.FC<Props> = ({
     show,
     onClose,
     editingPlan,
-    editFormData,
-    setEditFormData,
     selectOptionsFrequency,
-    selectOptionsAlertFormEdit,
     selectOptionsPMScore,
     isLoadingAssignees,
     assignees,
-    handleSaveEdit,
-    handleToggleEditWeekday,
+    dataFrequency,
+    dataAlert,
+    selectOptionsAlert,
+    onSuccess,
 }) => {
+    const [editFormData, setEditFormData] = useState({
+        frequency: '',
+        notification: '',
+        weekdays: [] as string[],
+        newStartDate: '',
+        ckByEquipments_id: '',
+        pm_score: '0',
+        assignee: '',
+        startDate: '',
+    });
+
+    const [filteredAlertOptions, setFilteredAlertOptions] = useState<Option[]>([]);
+    const [isSaving, setIsSaving] = useState(false);
+
+    useEffect(() => {
+        if (show && editingPlan) {
+            setEditFormData({
+                frequency: editingPlan.frequency_id,
+                notification: editingPlan.alert_id,
+                weekdays: editingPlan.dayOfRound ? editingPlan.dayOfRound.split(',').map((d: string) => d.trim()) : [],
+                newStartDate: editingPlan.startDate,
+                ckByEquipments_id: editingPlan.ckByEquipments_id,
+                pm_score: editingPlan.pm_score,
+                assignee: editingPlan.assignee,
+                startDate: editingPlan.startDate,
+            });
+        }
+    }, [show, editingPlan]);
+
+    useEffect(() => {
+        if (editFormData.frequency !== '') {
+            const frequencyNumDays = dataFrequency.find((item) => item.frequency_id == editFormData.frequency)?.num_days;
+
+            if (frequencyNumDays) {
+                const filterAlert = dataAlert.filter((item) => {
+                    return item.alert_num_days < frequencyNumDays;
+                });
+
+                const optionsAlerts = filterAlert.map((item) => ({
+                    value: item.alert_id,
+                    label: item.alert_name
+                }));
+
+                setFilteredAlertOptions(optionsAlerts);
+            } else {
+                setFilteredAlertOptions(selectOptionsAlert);
+            }
+        } else {
+            setFilteredAlertOptions(selectOptionsAlert);
+        }
+    }, [editFormData.frequency, dataFrequency, dataAlert, selectOptionsAlert]);
+
+    const handleToggleEditWeekday = (day: string) => {
+        setEditFormData(prev => ({
+            ...prev,
+            weekdays: prev.weekdays.includes(day)
+                ? prev.weekdays.filter(d => d !== day)
+                : [...prev.weekdays, day]
+        }));
+    };
+
+    const handleSaveEdit = async () => {
+        const reqBody = {
+            ckByEquipments_id: editFormData.ckByEquipments_id,
+            frequency_id: parseInt(editFormData.frequency),
+            alert_id: parseInt(editFormData.notification),
+            start_plan_date: editFormData.newStartDate,
+            pm_score: parseInt(editFormData.pm_score),
+            assignee: editFormData.assignee,
+        };
+
+        setIsSaving(true);
+        try {
+            const response: any = await callApi(`/v1/maintenance-plan/update-plan-pm`, 'POST', reqBody);
+            if (response.status === 200) {
+                Swal.fire({
+                    title: 'บันทึกสำเร็จ!',
+                    text: 'บันทึกสำเร็จ',
+                    icon: 'success',
+                    showConfirmButton: false,
+                    timer: 1500
+                }).then(() => {
+                    if (onSuccess) onSuccess();
+                });
+                onClose();
+            } else {
+                Swal.fire({
+                    title: 'บันทึกไม่สำเร็จ!',
+                    text: response.message || 'บันทึกไม่สำเร็จ',
+                    icon: 'error',
+                    showConfirmButton: false,
+                    timer: 1500
+                });
+            }
+        } catch (error: any) {
+            Swal.fire({
+                title: 'เกิดข้อผิดพลาด!',
+                text: error.message || 'An unknown error occurred',
+                icon: 'error',
+                showConfirmButton: false,
+                timer: 1500
+            });
+        } finally {
+            setIsSaving(false);
+        }
+    };
+
     if (!show || !editingPlan) return null;
 
     return (
         <div className="fixed inset-0 z-[1060] flex items-center justify-center bg-black/50">
-            <div className="bg-white dark:bg-gray-800 rounded-lg shadow-xl w-full max-w-2xl mx-4 max-h-[90vh] overflow-y-auto">
+            <div className="bg-white dark:bg-gray-800 rounded-lg shadow-xl w-full max-w-2xl mx-4 max-h-[90vh] overflow-y-auto text-sm">
                 {/* Header */}
                 <div className="flex items-center justify-between p-6 border-b border-gray-200 dark:border-gray-700">
                     <h2 className="text-xl font-semibold text-gray-900 dark:text-white">
@@ -58,9 +171,9 @@ const PMPlanEditModal: React.FC<Props> = ({
                 <div className="p-6 space-y-4">
                     {/* เครื่องจักร / อุปกรณ์ - Disabled */}
                     <div>
-                        <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                        <Label className="block text-sm font-medium mb-2">
                             เครื่องจักร / อุปกรณ์
-                        </label>
+                        </Label>
                         <input
                             type="text"
                             value={editingPlan.machineName}
@@ -71,9 +184,9 @@ const PMPlanEditModal: React.FC<Props> = ({
 
                     {/* ชื่อเช็คชีท - Disabled */}
                     <div>
-                        <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                        <Label className="block text-sm font-medium mb-2">
                             ชื่อเช็คชีท
-                        </label>
+                        </Label>
                         <input
                             type="text"
                             value={editingPlan.checksheetName}
@@ -96,25 +209,25 @@ const PMPlanEditModal: React.FC<Props> = ({
 
                         {/* แจ้งเตือน - Editable */}
                         <div>
-                            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                            <Label className="block text-sm font-medium mb-2">
                                 แจ้งเตือน
-                            </label>
+                            </Label>
                             <select
                                 value={editFormData.notification}
                                 onChange={(e) => setEditFormData((prev: any) => ({ ...prev, notification: e.target.value }))}
                                 className="w-full px-3 py-2 border border-gray-300 rounded-lg dark:bg-gray-700 dark:border-gray-600 dark:text-white"
                             >
                                 <option value="ไม่ระบุ">ไม่ระบุ</option>
-                                {selectOptionsAlertFormEdit.map(opt => (
+                                {filteredAlertOptions.map(opt => (
                                     <option key={opt.value} value={opt.value}>{opt.label}</option>
                                 ))}
                             </select>
                         </div>
 
                         <div>
-                            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                            <Label className="block text-sm font-medium mb-2">
                                 คะแนน
-                            </label>
+                            </Label>
                             <select
                                 value={editFormData.pm_score}
                                 onChange={(e) => setEditFormData((prev: any) => ({ ...prev, pm_score: e.target.value }))}
@@ -129,9 +242,9 @@ const PMPlanEditModal: React.FC<Props> = ({
 
                     <div className="grid grid-cols-2 gap-4">
                         <div>
-                            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                            <Label className="block text-sm font-medium mb-2">
                                 ความถี่ (วัน)
-                            </label>
+                            </Label>
                             <select
                                 value={editFormData.frequency}
                                 onChange={(e) => setEditFormData((prev: any) => ({ ...prev, frequency: e.target.value }))}
@@ -144,15 +257,14 @@ const PMPlanEditModal: React.FC<Props> = ({
                         </div>
 
                         <div>
-                            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                            <Label className="block text-sm font-medium mb-2">
                                 ผู้รับผิดชอบ
-                            </label>
+                            </Label>
                             <SelectAntd
                                 value={editFormData.assignee}
                                 onChange={(value: string) => setEditFormData((prev: any) => ({ ...prev, assignee: value }))}
                                 placeholder={isLoadingAssignees ? "กำลังโหลด..." : "กรุณาเลือกผู้รับผิดชอบ"}
                                 className="w-full"
-                                size="large"
                                 showSearch
                                 loading={isLoadingAssignees}
                                 disabled={isLoadingAssignees}
@@ -190,9 +302,9 @@ const PMPlanEditModal: React.FC<Props> = ({
                     </div>
 
                     <div>
-                        <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                        <Label className="block text-sm font-medium mb-2">
                             เลือกวันที่เริ่มใหม่
-                        </label>
+                        </Label>
                         <DatePickerCalendarComponent
                             minDate={dayjs()}
                             onSelect={(date: string) => setEditFormData((prev: any) => ({ ...prev, newStartDate: date }))}
@@ -221,7 +333,8 @@ const PMPlanEditModal: React.FC<Props> = ({
                     <button
                         type="button"
                         onClick={handleSaveEdit}
-                        className="px-6 py-2.5 bg-green-600 text-white rounded-lg hover:bg-green-700 font-medium"
+                        disabled={isSaving}
+                        className="px-6 py-2.5 bg-green-600 text-white rounded-lg hover:bg-green-700 font-medium disabled:opacity-50"
                     >
                         บันทึก
                     </button>

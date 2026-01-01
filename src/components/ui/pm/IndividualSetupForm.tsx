@@ -1,5 +1,6 @@
 'use client';
 import * as React from "react";
+import { useState, useEffect } from "react";
 import Select from 'react-select';
 import { Select as SelectAntd } from "antd";
 import DatePickerCalendarComponent from '@/components/calendar/DatePickerCalendar';
@@ -8,32 +9,34 @@ import Select2 from "@/components/ui/select/Select2";
 import Button from "@/components/ui/button/Button";
 import dayjs from "dayjs";
 import Swal from "sweetalert2";
+import callApi from '@/services/api';
+
+interface Option {
+    value: any;
+    label: string;
+}
 
 interface Props {
-    individualFormData: any;
-    setIndividualFormData: (value: any) => void;
-    selectOptionsEquiptments: any[];
-    selectOptionsCheckSheet: any[];
-    selectOptionsFrequency: any[];
-    selectOptionsAlertFormIndividual: any[];
-    selectOptionsPMScore: any[];
+    selectOptionsEquiptments: Option[];
+    selectOptionsCheckSheet: Option[];
+    selectOptionsFrequency: Option[];
+    selectOptionsAlertFormIndividual: Option[];
+    selectOptionsPMScore: Option[];
     isLoadingAssignees: boolean;
     assignees: any[];
     user: any;
-    selectOptionsCompany: any[];
-    selectOptionsPart: any[];
-    selectOptionsDepartment: any[];
+    selectOptionsCompany: Option[];
+    selectOptionsPart: Option[];
+    selectOptionsDepartment: Option[];
     setSelectedCompany: (value: any) => void;
     setSelectedPart: (value: any) => void;
-    handleToggleIndividualWeekday: (day: string) => void;
-    handleSubmitIndividualForm: () => void;
-    isIndividualFormValid: () => boolean;
-    disabledBtnSaveIndividual: boolean;
+    dataEquipments: any[];
+    dataFrequency: any[];
+    dataAlert: any[];
+    onSuccess?: () => void;
 }
 
 const IndividualSetupForm: React.FC<Props> = ({
-    individualFormData,
-    setIndividualFormData,
     selectOptionsEquiptments,
     selectOptionsCheckSheet,
     selectOptionsFrequency,
@@ -47,13 +50,175 @@ const IndividualSetupForm: React.FC<Props> = ({
     selectOptionsDepartment,
     setSelectedCompany,
     setSelectedPart,
-    handleToggleIndividualWeekday,
-    handleSubmitIndividualForm,
-    isIndividualFormValid,
-    disabledBtnSaveIndividual,
+    dataEquipments,
+    dataFrequency,
+    dataAlert,
+    onSuccess,
 }) => {
+    const [individualFormData, setIndividualFormData] = useState({
+        selectedEquipment: '',
+        selectedChecksheet: [] as any[],
+        enableSchedule: true, // Based on page.tsx logic where schedule is always required in setup
+        startDate: '',
+        frequency: '',
+        notification: '',
+        selectedCompany: '',
+        selectedPart: '',
+        selectedDepartment: '',
+        selectedScore: '0',
+        assignee: '',
+        weekdays: [] as string[]
+    });
+
+    const [isMounted, setIsMounted] = useState(false);
+
+    useEffect(() => {
+        setIsMounted(true);
+    }, []);
+
+    const [filteredAlertOptions, setFilteredAlertOptions] = useState<Option[]>([]);
+    const [isSubmitting, setIsSubmitting] = useState(false);
+
+    useEffect(() => {
+        if (individualFormData.frequency !== '') {
+            const frequencyNumDays = dataFrequency.find((item) => item.frequency_id == individualFormData.frequency)?.num_days;
+
+            const filterAlert = dataAlert.filter((item) => {
+                return item.alert_num_days < frequencyNumDays;
+            });
+
+            const optionsAlerts = filterAlert.map((item) => ({
+                value: item.alert_id,
+                label: item.alert_name
+            }));
+
+            setFilteredAlertOptions(optionsAlerts);
+        } else {
+            setFilteredAlertOptions(selectOptionsAlertFormIndividual);
+        }
+    }, [individualFormData.frequency, dataFrequency, dataAlert, selectOptionsAlertFormIndividual]);
+
+    const isIndividualFormValid = () => {
+        if (!individualFormData.selectedEquipment || individualFormData.selectedChecksheet.length === 0 || parseInt(individualFormData.selectedScore) === 0) {
+            return false;
+        }
+        if (!individualFormData.startDate || !individualFormData.frequency || !individualFormData.notification) {
+            return false;
+        }
+        return true;
+    };
+
+    const handleToggleIndividualWeekday = (day: string) => {
+        setIndividualFormData(prev => ({
+            ...prev,
+            weekdays: prev.weekdays.includes(day)
+                ? prev.weekdays.filter(d => d !== day)
+                : [...prev.weekdays, day]
+        }));
+    };
+
+    const handleResetForm = () => {
+        setIndividualFormData({
+            selectedEquipment: '',
+            selectedChecksheet: [],
+            enableSchedule: true,
+            startDate: '',
+            frequency: '',
+            notification: '',
+            selectedCompany: '',
+            selectedPart: '',
+            selectedDepartment: '',
+            selectedScore: '0',
+            assignee: '',
+            weekdays: []
+        });
+    };
+
+    const handleSubmitIndividualForm = async () => {
+        if (!individualFormData.selectedEquipment) {
+            Swal.fire({ icon: 'error', title: 'เกิดข้อผิดพลาด!', text: 'กรุณาเลือกเครื่องจักร / อุปกรณ์' });
+            return;
+        }
+
+        if (individualFormData.selectedChecksheet.length === 0) {
+            Swal.fire({ icon: 'error', title: 'เกิดข้อผิดพลาด!', text: 'กรุณาเลือกชื่อเช็คชีท' });
+            return;
+        }
+
+        if (user?.group_level === 5) {
+            if (!individualFormData.selectedCompany) {
+                Swal.fire({ icon: 'error', title: 'เกิดข้อผิดพลาด!', text: 'กรุณาเลือกบริษัท' });
+                return;
+            }
+            if (!individualFormData.selectedPart) {
+                Swal.fire({ icon: 'error', title: 'เกิดข้อผิดพลาด!', text: 'กรุณาเลือกฝ่าย' });
+                return;
+            }
+        }
+
+        const equipmentSelected = dataEquipments.find((equipment) => equipment.id === individualFormData.selectedEquipment);
+        const startPlanDate = individualFormData.startDate;
+        const frequencySelected = dataFrequency.find((frequency) => frequency.frequency_id == individualFormData.frequency);
+        const alertSelected = dataAlert.find((alert) => alert.alert_id == individualFormData.notification);
+
+        let dataCheckSheetConfig = individualFormData.selectedChecksheet.map((config: any) => ({
+            checksheet_id: config?.value,
+            frequency_id: frequencySelected?.frequency_id,
+            frequency_num_days: frequencySelected?.num_days,
+            alert_id: alertSelected?.alert_id,
+            alert_num_days: alertSelected?.alert_num_days,
+            start_plan_date: startPlanDate,
+            pm_score: individualFormData.selectedScore,
+            assignee: individualFormData.assignee,
+        }));
+
+        let dataReq = {
+            EquipDescription: equipmentSelected?.Description,
+            EquipID: equipmentSelected?.EquipID,
+            xVehicleID_c: equipmentSelected?.equipment_vehicle_id,
+            plan_status_id: 1,
+            checksheet_data: dataCheckSheetConfig
+        }
+
+        setIsSubmitting(true);
+        let companyId = individualFormData?.selectedCompany;
+        let partId = individualFormData?.selectedPart;
+        let departmentId = individualFormData?.selectedDepartment;
+
+        if (user?.group_level !== 5) {
+            companyId = user?.company_id || "";
+            partId = user?.part_id || "";
+        }
+
+        try {
+            const response = await callApi<any>('/v1/maintenance-plan/create-plan-pm', 'POST', {
+                company_id: companyId,
+                part_id: partId,
+                department_id: departmentId || null,
+                data: [dataReq],
+            });
+
+            if (response.status == 200) {
+                Swal.fire({
+                    icon: 'success',
+                    title: 'บันทึกสำเร็จ!',
+                    text: 'สร้างเช็คชีท/สร้างแผน PM สำเร็จ',
+                }).then(() => {
+                    handleResetForm();
+                    if (onSuccess) onSuccess();
+                });
+            } else {
+                Swal.fire({ icon: 'error', title: 'บันทึกไม่สำเร็จ', text: response.message || 'An unknown error occurred' });
+            }
+        } catch (error: any) {
+            Swal.fire({ icon: 'error', title: 'เกิดข้อผิดพลาด', text: error.message || 'An exception occurred' });
+        } finally {
+            setIsSubmitting(false);
+        }
+    };
+
     return (
-        <div className="mt-4 w-full">
+        <div className="mt-4 w-full text-sm">
             <div className="bg-blue-50 border border-blue-200 p-6 rounded-lg">
                 <div className="space-y-6">
                     <div>
@@ -69,20 +234,24 @@ const IndividualSetupForm: React.FC<Props> = ({
 
                     <div>
                         <Label className="block text-sm font-medium mb-2">ชื่อเช็คชีท <span className="text-red-500">*</span></Label>
-                        <Select
-                            isMulti
-                            options={selectOptionsCheckSheet}
-                            value={individualFormData.selectedChecksheet}
-                            onChange={(selected: any) => {
-                                if (selected.length > 3) {
-                                    Swal.fire({ icon: 'error', title: 'เกิดข้อผิดพลาด!', text: 'คุณสามารถเลือกเช็คชีทได้ไม่เกิน 3 รายการ' });
-                                    return;
-                                }
-                                setIndividualFormData((prev: any) => ({ ...prev, selectedChecksheet: selected }));
-                            }}
-                            placeholder="เลือกเช็คชีท..."
-                            className="basic-multi-select w-full"
-                        />
+                        {isMounted && (
+                            <Select
+                                instanceId="checksheet-select-individual"
+                                aria-activedescendant=""
+                                isMulti
+                                options={selectOptionsCheckSheet}
+                                value={individualFormData.selectedChecksheet}
+                                onChange={(selected: any) => {
+                                    if (selected && selected.length > 3) {
+                                        Swal.fire({ icon: 'error', title: 'เกิดข้อผิดพลาด!', text: 'คุณสามารถเลือกเช็คชีทได้ไม่เกิน 3 รายการ' });
+                                        return;
+                                    }
+                                    setIndividualFormData((prev: any) => ({ ...prev, selectedChecksheet: selected || [] }));
+                                }}
+                                placeholder="เลือกเช็คชีท..."
+                                className="basic-multi-select w-full"
+                            />
+                        )}
                     </div>
 
                     <div className="bg-white dark:bg-gray-700 p-6 rounded-lg border border-gray-300 dark:border-gray-600 space-y-6">
@@ -91,7 +260,7 @@ const IndividualSetupForm: React.FC<Props> = ({
                                 <Label className="block text-sm font-medium mb-2">เริ่มต้นตั้งแต่วันที่ <span className="text-red-500">*</span></Label>
                                 <DatePickerCalendarComponent
                                     minDate={dayjs()}
-                                    onSelect={(date) => setIndividualFormData((prev: any) => ({ ...prev, startDate: date }))}
+                                    onSelect={(date: string) => setIndividualFormData((prev: any) => ({ ...prev, startDate: date }))}
                                     value={individualFormData.startDate}
                                 />
                             </div>
@@ -107,7 +276,7 @@ const IndividualSetupForm: React.FC<Props> = ({
                             <div>
                                 <Label className="block text-sm font-medium mb-2">แจ้งเตือน <span className="text-red-500">*</span></Label>
                                 <Select2
-                                    options={[{ value: '', label: 'ไม่ระบุ' }, ...selectOptionsAlertFormIndividual]}
+                                    options={[{ value: '', label: 'ไม่ระบุ' }, ...filteredAlertOptions]}
                                     value={individualFormData.notification}
                                     onChange={(value) => setIndividualFormData((prev: any) => ({ ...prev, notification: value }))}
                                     placeholder="เลือกการแจ้งเตือน"
@@ -196,7 +365,6 @@ const IndividualSetupForm: React.FC<Props> = ({
                                 onChange={(value: string) => setIndividualFormData((prev: any) => ({ ...prev, assignee: value }))}
                                 placeholder={isLoadingAssignees ? "กำลังโหลด..." : "กรุณาเลือกผู้รับผิดชอบ"}
                                 className="w-full"
-                                size="large"
                                 showSearch
                                 loading={isLoadingAssignees}
                                 disabled={isLoadingAssignees}
@@ -211,20 +379,7 @@ const IndividualSetupForm: React.FC<Props> = ({
                         <Button
                             type="button"
                             variant="outline"
-                            onClick={() => setIndividualFormData({
-                                selectedEquipment: '',
-                                selectedChecksheet: [],
-                                enableSchedule: false,
-                                startDate: '',
-                                frequency: '',
-                                notification: '',
-                                selectedCompany: '',
-                                selectedPart: '',
-                                selectedDepartment: '',
-                                selectedScore: '0',
-                                assignee: '',
-                                weekdays: []
-                            })}
+                            onClick={handleResetForm}
                             className="px-6 py-2.5"
                         >
                             ล้างข้อมูล
@@ -233,8 +388,8 @@ const IndividualSetupForm: React.FC<Props> = ({
                             type="button"
                             variant="primary"
                             onClick={handleSubmitIndividualForm}
-                            disabled={isIndividualFormValid() || disabledBtnSaveIndividual}
-                            className="primary-root text-white px-6 py-2.5 disabled:opacity-50"
+                            disabled={!isIndividualFormValid() || isSubmitting}
+                            className="primary-root text-white px-6 py-2.5 disabled:opacity-50 disabled:cursor-not-allowed"
                         >
                             บันทึก
                         </Button>

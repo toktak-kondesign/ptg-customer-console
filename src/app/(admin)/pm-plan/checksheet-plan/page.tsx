@@ -1,28 +1,20 @@
 'use client';
 import * as React from "react";
-import { useState, useRef, useEffect, useCallback } from "react";
-import { createPortal } from 'react-dom';
-import Image from "next/image";
+import { useState, useEffect, useCallback } from "react";
 import PageBreadCrumb from '@/components/common/PageBreadCrumb';
 import Button from "@/components/ui/button/Button";
 import DataTable, { Column, RowData } from '@/components/ui/table/DataTableApi';
 import TableActions from '@/components/ui/table/TableActions';
-import Label from "@/components/form/Label";
-import Select2 from "@/components/ui/select/Select2";
-import Select, { MultiValue } from 'react-select';
+import { MultiValue } from 'react-select';
 import dayjs from 'dayjs';
 import buddhistEra from 'dayjs/plugin/buddhistEra';
 import customParseFormat from 'dayjs/plugin/customParseFormat';
 import 'dayjs/locale/th';
 import callApi from '@/services/api';
 import Swal from 'sweetalert2';
-// import router from "next/router";
 import type { SweetAlertResult } from "sweetalert2";
 import StatusBadge from '@/components/ui/badges/StatusBadge';
-import Calendar from "@/components/calendar/Calendar";
-import { Select as SelectAntd } from "antd";
 import { useRouter } from "next/navigation";
-import DatePickerCalendarComponent from '@/components/calendar/DatePickerCalendar';
 import { useAuth } from "@/context/auth/AuthContext";
 
 // Configure dayjs
@@ -106,8 +98,6 @@ export default function PMPCheckSheetPage() {
     const [selectOptionsCheckSheet, setSelectOptionsCheckSheet] = useState<any[]>([]);
     const [selectOptionsFrequency, setSelectOptionsFrequency] = useState<any[]>([]);
     const [selectOptionsAlert, setSelectOptionsAlert] = useState<any[]>([]);
-    const [selectOptionsAlertFormEdit, setSelectOptionsAlertFormEdit] = useState<any[]>([]);
-    const [selectOptionsAlertFormIndividual, setSelectOptionsAlertFormIndividual] = useState<any[]>([]);
     const [selectOptionsEquipmentsSearch, setSelectOptionsEquipmentsSearch] = useState<any[]>([]);
     const [selectOptionsCompany, setSelectOptionsCompany] = useState<any[]>([]);
     const [selectOptionsPart, setSelectOptionsPart] = useState<any[]>([]);
@@ -115,8 +105,6 @@ export default function PMPCheckSheetPage() {
     const [selectOptionsEquiptments, setSelectOptionsEquiptments] = useState<any[]>([]);
     const [selectOptionsPMScore, setSelectOptionsPMScore] = useState<any[]>([]);
 
-    const [disabledBtnSaveGroup, setDisabledBtnSaveGroup] = useState<boolean>(false);
-    const [disabledBtnSaveIndividual, setDisabledBtnSaveIndividual] = useState<boolean>(false);
     const [dataEquipType, setDataEquipType] = useState<any[]>([]);
     const [dataCheckSheet, setDataCheckSheet] = useState<any[]>([]);
     const [dataFrequency, setDataFrequency] = useState<any[]>([]);
@@ -128,16 +116,6 @@ export default function PMPCheckSheetPage() {
     // State for edit PM plan modal
     const [showEditModal, setShowEditModal] = useState(false);
     const [editingPlan, setEditingPlan] = useState<PMPlanData | null>(null);
-    const [editFormData, setEditFormData] = useState({
-        frequency: '',
-        notification: '',
-        weekdays: [] as string[],
-        newStartDate: '',
-        ckByEquipments_id: '',
-        pm_score: '',
-        assignee: '',
-        startDate: '',
-    });
 
     // State for close plan modal
     const [showClosePlanModal, setShowClosePlanModal] = useState(false);
@@ -148,40 +126,10 @@ export default function PMPCheckSheetPage() {
     const [showDeleteChecksheetModal, setShowDeleteChecksheetModal] = useState(false);
     const [deletingChecksheetId, setDeletingChecksheetId] = useState<number | null>(null);
     const [deleteReason, setDeleteReason] = useState('');
-    const [keywordSearchPlanPm, setKeywordSearchPlanPm] = useState('');
 
     // State for individual PM plan setup form
-    const [individualFormData, setIndividualFormData] = useState({
-        selectedEquipment: '',
-        selectedChecksheet: [] as string[],
-        enableSchedule: false,
-        startDate: '',
-        frequency: '',
-        notification: '',
-        selectedCompany: '',
-        selectedPart: '',
-        selectedDepartment: '',
-        selectedScore: '0',
-        assignee: '',
-        weekdays: [] as string[]
-    });
 
     // State for unbound PM plan setup form
-    const [unboundFormData, setUnboundFormData] = useState({
-        selectedChecksheet: [] as any[],
-        enableSchedule: false,
-        startDate: '',
-        frequency: '',
-        notification: '',
-        selectedCompany: '',
-        selectedPart: '',
-        selectedDepartment: '',
-        selectedScore: '0',
-        assignee: '',
-        weekdays: [] as string[]
-    });
-
-    const [disabledBtnSaveUnbound, setDisabledBtnSaveUnbound] = useState<boolean>(false);
 
     // State for image previews
     const [inspectionImagePreview, setInspectionImagePreview] = useState<string | null>(null);
@@ -230,77 +178,8 @@ export default function PMPCheckSheetPage() {
     });
 
 
-    useEffect(() => {
-        if (editFormData.frequency != '') {
-            const frequencyNumDays = dataFrequency.find((item) => item.frequency_id == editFormData.frequency)?.num_days;
 
-            const filterAlert = dataAlert.filter((item) => {
-                if (item.alert_num_days < frequencyNumDays) {
-                    return {
-                        value: item.alert_id,
-                        label: item.alert_name
-                    }
-                }
-            });
 
-            const optionsAlerts = filterAlert.map((item) => {
-                return {
-                    value: item.alert_id,
-                    label: item.alert_name
-                }
-            });
-
-            setSelectOptionsAlertFormEdit(optionsAlerts);
-        }
-    }, [editFormData.frequency]);
-
-    useEffect(() => {
-        if (individualFormData.frequency != '') {
-            const frequencyNumDays = dataFrequency.find((item) => item.frequency_id == individualFormData.frequency)?.num_days;
-
-            const filterAlert = dataAlert.filter((item) => {
-                if (item.alert_num_days < frequencyNumDays) {
-                    return {
-                        value: item.alert_id,
-                        label: item.alert_name
-                    }
-                }
-            });
-
-            const optionsAlerts = filterAlert.map((item) => {
-                return {
-                    value: item.alert_id,
-                    label: item.alert_name
-                }
-            });
-
-            setSelectOptionsAlertFormIndividual(optionsAlerts);
-        }
-    }, [individualFormData.frequency]);
-
-    useEffect(() => {
-        if (unboundFormData.frequency != '') {
-            const frequencyNumDays = dataFrequency.find((item) => item.frequency_id == unboundFormData.frequency)?.num_days;
-
-            const filterAlert = dataAlert.filter((item) => {
-                if (item.alert_num_days < frequencyNumDays) {
-                    return {
-                        value: item.alert_id,
-                        label: item.alert_name
-                    }
-                }
-            });
-
-            const optionsAlerts = filterAlert.map((item) => {
-                return {
-                    value: item.alert_id,
-                    label: item.alert_name
-                }
-            });
-
-            setSelectOptionsAlertFormIndividual(optionsAlerts);
-        }
-    }, [unboundFormData.frequency]);
 
     const setOptionsScore = () => {
         const options = [];
@@ -516,54 +395,8 @@ export default function PMPCheckSheetPage() {
 
         if (planToEdit) {
             setEditingPlan(planToEdit);
-            setEditFormData({
-                frequency: planToEdit.frequency_id,
-                notification: planToEdit.alert_id,
-                weekdays: planToEdit.dayOfRound ? planToEdit.dayOfRound.split(',').map(d => d.trim()) : [],
-                newStartDate: planToEdit.startDate,
-                ckByEquipments_id: ckByEquipments_id,
-                pm_score: planToEdit.pm_score,
-                assignee: planToEdit.assignee,
-                startDate: planToEdit.startDate,
-            });
             setShowEditModal(true);
         }
-    };
-
-    // Handle save edited plan
-    const handleSaveEdit = async () => {
-        // TODO: Save to API
-        const reqBody = {
-            ckByEquipments_id: editFormData.ckByEquipments_id,
-            frequency_id: parseInt(editFormData.frequency),
-            alert_id: parseInt(editFormData.notification),
-            start_plan_date: editFormData.newStartDate,
-            pm_score: parseInt(editFormData.pm_score),
-            assignee: editFormData.assignee,
-        }
-
-        const response: any = await callApi(`/v1/maintenance-plan/update-plan-pm`, 'POST', reqBody);
-        if (response.status === 200) {
-            Swal.fire({
-                title: 'บันทึกสำเร็จ!',
-                text: 'บันทึกสำเร็จ',
-                icon: 'success',
-                showConfirmButton: false,
-                timer: 1500
-            }).then(() => {
-                fetchCheckSheetPlan({ page: page, pageSize: perPage, sortColumn: 'running_no', sortDirection: 'desc' });
-            });
-        } else {
-            Swal.fire({
-                title: 'บันทึกไม่สำเร็จ!',
-                text: 'บันทึกไม่สำเร็จ',
-                icon: 'error',
-                showConfirmButton: false,
-                timer: 1500
-            });
-        }
-        setShowEditModal(false);
-        setEditingPlan(null);
     };
 
     // Handle close plan
@@ -807,36 +640,6 @@ export default function PMPCheckSheetPage() {
                 !item.inspectionType.trim()) {
                 return false;
             }
-        }
-        return true;
-    };
-
-    // Validation function for individual form
-    const isIndividualFormValid = () => {
-        // Check required fields
-        if (!individualFormData.selectedEquipment || individualFormData.selectedChecksheet.length === 0 || parseInt(individualFormData.selectedScore) === 0) {
-            return true;
-        }
-        // Schedule fields are always required (always shown)
-        if (!individualFormData.startDate || !individualFormData.frequency || !individualFormData.notification) {
-            return true;
-        }
-        // If frequency is specify_weekday, weekdays must have at least one selected
-        // if (individualFormData.frequency === 'specify_weekday' && individualFormData.weekdays.length === 0) {
-        //     return true;
-        // }
-        return false;
-    };
-
-    // Validation function for individual form
-    const isUnboundFormValid = () => {
-        // Check required fields
-        if (unboundFormData.selectedChecksheet.length === 0 || parseInt(unboundFormData.selectedScore) === 0) {
-            return false;
-        }
-        // Schedule fields are always required (always shown)
-        if (!unboundFormData.startDate || !unboundFormData.frequency || !unboundFormData.notification) {
-            return false;
         }
         return true;
     };
@@ -1117,44 +920,6 @@ export default function PMPCheckSheetPage() {
         );
     };
 
-    // Handle date select from calendar
-    const handleDateSelect = (date: string, equipmentIndex: any, configId: string) => {
-        // if (!activeCalendarCell) return;
-
-        // const { equipmentIndex, configId } = activeCalendarCell;
-        const updated = [...equipmentSchedules];
-        console.log("updated => ", updated)
-
-        const realIndex = updated.findIndex(item => item.equipment_id == equipmentIndex);
-
-        if (realIndex !== -1) {
-            updated[realIndex].checksheetDates[configId] = date;
-        }
-
-        setEquipmentSchedules(updated);
-    };
-
-    const handleAssigneeSelect = (value: string, equipmentIndex: any, configId: string) => {
-        const updated = [...equipmentSchedules];
-
-        const realIndex = updated.findIndex(item => item.equipment_id == equipmentIndex);
-
-        if (realIndex !== -1) {
-            updated[realIndex].checksheetAssignees[configId] = value;
-        }
-
-        setEquipmentSchedules(updated);
-    };
-
-    // Handle toggle weekday in edit form
-    const handleToggleEditWeekday = (day: string) => {
-        setEditFormData(prev => ({
-            ...prev,
-            weekdays: prev.weekdays.includes(day)
-                ? prev.weekdays.filter(d => d !== day)
-                : [...prev.weekdays, day]
-        }));
-    };
 
     // Handle delete config
     const handleDeleteConfig = (id: string) => {
@@ -1178,314 +943,6 @@ export default function PMPCheckSheetPage() {
 
             return updatedConfigs;
         });
-    };
-
-
-    // Handle toggle weekday in individual form
-    const handleToggleIndividualWeekday = (day: string) => {
-        setIndividualFormData(prev => ({
-            ...prev,
-            weekdays: prev.weekdays.includes(day)
-                ? prev.weekdays.filter(d => d !== day)
-                : [...prev.weekdays, day]
-        }));
-    };
-
-    // Handle submit individual form
-    const handleSubmitIndividualForm = async () => {
-        // Validation
-        if (!individualFormData.selectedEquipment) {
-            alert('กรุณาเลือกเครื่องจักร / อุปกรณ์');
-            return;
-        }
-
-        if (!individualFormData.selectedChecksheet) {
-            alert('กรุณาเลือกชื่อเช็คชีท');
-            return;
-        }
-
-        if (user?.group_level === 5) {
-            if (!individualFormData.selectedCompany) {
-                Swal.fire({
-                    icon: 'error',
-                    title: 'เกิดข้อผิดพลาด!',
-                    text: 'กรุณาเลือกบริษัท',
-                });
-                return;
-            }
-            if (!individualFormData.selectedPart) {
-                Swal.fire({
-                    icon: 'error',
-                    title: 'เกิดข้อผิดพลาด!',
-                    text: 'กรุณาเลือกฝ่าย',
-                });
-                return;
-            }
-        }
-
-        if (individualFormData.enableSchedule) {
-            if (!individualFormData.startDate) {
-                alert('กรุณาระบุวันที่เริ่มต้น');
-                return;
-            }
-            if (!individualFormData.frequency) {
-                alert('กรุณาเลือกความถี่');
-                return;
-            }
-            if (!individualFormData.notification) {
-                alert('กรุณาเลือกการแจ้งเตือน');
-                return;
-            }
-        }
-
-        // TODO: Call API to save
-        const equipmentSelected = dataEquipments.find((equipment) => equipment.id === individualFormData.selectedEquipment);
-        const startPlanDate = individualFormData.startDate;
-        const frequencySelected = dataFrequency.find((frequency) => frequency.frequency_id == individualFormData.frequency);
-        const alertSelected = dataAlert.find((alert) => alert.alert_id == individualFormData.notification);
-
-        let dataCheckSheetConfig = individualFormData.selectedChecksheet.map((config: any) => {
-
-            return {
-                checksheet_id: config?.value,
-                frequency_id: frequencySelected?.frequency_id,
-                frequency_num_days: frequencySelected?.num_days,
-                alert_id: alertSelected?.alert_id,
-                alert_num_days: alertSelected?.alert_num_days,
-                start_plan_date: startPlanDate,
-                pm_score: individualFormData.selectedScore,
-                assignee: individualFormData.assignee,
-            }
-        });
-
-        let dataReq = {
-            EquipDescription: equipmentSelected.Description,
-            EquipID: equipmentSelected.EquipID,
-            xVehicleID_c: equipmentSelected.equipment_vehicle_id,
-            plan_status_id: 1,
-            checksheet_data: dataCheckSheetConfig
-        }
-
-        setDisabledBtnSaveIndividual(true);
-        let companyId = individualFormData?.selectedCompany;
-        let partId = individualFormData?.selectedPart;
-        let departmentId = individualFormData?.selectedDepartment;
-
-        if (user?.group_level !== 5) {
-            companyId = user?.company_id || "";
-            partId = user?.part_id || "";
-        }
-
-        const response = await callApi<any>('/v1/maintenance-plan/create-plan-pm', 'POST', {
-            company_id: companyId,
-            part_id: partId,
-            department_id: departmentId || null,
-            data: [dataReq],
-        });
-
-        if (response.status == 200) {
-            Swal.fire({
-                icon: 'success',
-                title: 'บันทึกสำเร็จ!',
-                text: 'สร้างเช็คชีท/สร้างแผน PM สำเร็จ',
-            }).then(() => {
-                fetchCheckSheetPlan({ page: 1, pageSize: perPage, sortColumn: 'running_no', sortDirection: 'desc' });
-            });
-        }
-
-        setDisabledBtnSaveIndividual(false);
-
-        // Reset form
-        setIndividualFormData({
-            selectedEquipment: '',
-            selectedChecksheet: [],
-            enableSchedule: false,
-            startDate: '',
-            frequency: '',
-            notification: '',
-            selectedCompany: '',
-            selectedPart: '',
-            selectedDepartment: '',
-            selectedScore: '0',
-            weekdays: [],
-            assignee: '',
-        });
-    };
-
-    // Handle submit unbound form
-    const handleSubmitUnboundForm = async () => {
-        if (unboundFormData.selectedChecksheet.length === 0) {
-            Swal.fire({ icon: 'error', title: 'เกิดข้อผิดพลาด!', text: 'กรุณาเลือกชื่อเช็คชีท' });
-            return;
-        }
-
-        if (user?.group_level === 5) {
-            if (!unboundFormData.selectedCompany) {
-                Swal.fire({ icon: 'error', title: 'เกิดข้อผิดพลาด!', text: 'กรุณาเลือกบริษัท' });
-                return;
-            }
-            if (!unboundFormData.selectedPart) {
-                Swal.fire({ icon: 'error', title: 'เกิดข้อผิดพลาด!', text: 'กรุณาเลือกฝ่าย' });
-                return;
-            }
-        }
-
-        if (unboundFormData.enableSchedule) {
-            if (!unboundFormData.startDate) {
-                Swal.fire({ icon: 'error', title: 'เกิดข้อผิดพลาด!', text: 'กรุณาระบุวันที่เริ่มต้น' });
-                return;
-            }
-            if (!unboundFormData.frequency) {
-                Swal.fire({ icon: 'error', title: 'เกิดข้อผิดพลาด!', text: 'กรุณาเลือกความถี่' });
-                return;
-            }
-            if (!unboundFormData.notification) {
-                Swal.fire({ icon: 'error', title: 'เกิดข้อผิดพลาด!', text: 'กรุณาเลือกการแจ้งเตือน' });
-                return;
-            }
-        }
-
-        const startPlanDate = unboundFormData.startDate || null;
-        const frequencySelected = dataFrequency.find((frequency) => frequency.frequency_id == unboundFormData.frequency);
-        const alertSelected = dataAlert.find((alert) => alert.alert_id == unboundFormData.notification);
-
-        const dataCheckSheetConfig = unboundFormData.selectedChecksheet.map((config: any) => ({
-            checksheet_id: config?.value,
-            frequency_id: frequencySelected?.frequency_id || null,
-            frequency_num_days: frequencySelected?.num_days || null,
-            alert_id: alertSelected?.alert_id || null,
-            alert_num_days: alertSelected?.alert_num_days || null,
-            start_plan_date: startPlanDate,
-            pm_score: unboundFormData.selectedScore,
-            assignee: unboundFormData.assignee || null,
-        }));
-
-        const dataReq = {
-            EquipDescription: null,
-            EquipID: null,
-            xVehicleID_c: null,
-            plan_status_id: 1, // Active
-            checksheet_data: dataCheckSheetConfig,
-        };
-
-        setDisabledBtnSaveUnbound(true);
-        let companyId = unboundFormData.selectedCompany;
-        let partId = unboundFormData.selectedPart;
-        let departmentId = unboundFormData.selectedDepartment;
-
-        if (user?.group_level !== 5) {
-            companyId = user?.company_id || "";
-            partId = user?.part_id || "";
-        }
-
-        try {
-            const response = await callApi<any>('/v1/maintenance-plan/create-plan-pm', 'POST', {
-                company_id: companyId,
-                part_id: partId,
-                department_id: departmentId || null,
-                data: [dataReq],
-            });
-
-            if (response.status == 200) {
-                Swal.fire({
-                    icon: 'success',
-                    title: 'บันทึกสำเร็จ!',
-                    text: 'สร้างแผน PM สำเร็จ',
-                }).then(() => {
-                    fetchCheckSheetPlan({ page: 1, pageSize: perPage, sortColumn: 'running_no', sortDirection: 'desc' });
-                    setActiveTab('pmplan');
-                    handleResetFormUnbound();
-                });
-            } else {
-                Swal.fire({ icon: 'error', title: 'บันทึกไม่สำเร็จ', text: response.message || 'An unknown error occurred' });
-            }
-        } catch (error: any) {
-            Swal.fire({ icon: 'error', title: 'เกิดข้อผิดพลาด', text: error.message || 'An exception occurred' });
-        } finally {
-            setDisabledBtnSaveUnbound(false);
-        }
-    };
-
-    // Frequency options
-    const frequencyOptions = [
-        { value: 'none', label: 'ไม่ระบุ' },
-        { value: 'daily', label: 'ทุกวัน' },
-        { value: 'daily_weekday', label: 'ทุกวัน(ยกเว้นเสาร์-อาทิตย์)' },
-        { value: 'every_2_days', label: 'ทุก 2 วัน' },
-        { value: 'every_3_days', label: 'ทุก 3 วัน' },
-        { value: 'every_5_days', label: 'ทุก 5 วัน' },
-        { value: 'every_7_days', label: 'ทุก 7 วัน' },
-        { value: 'twice_week', label: '2 ครั้งต่อสัปดาห์' },
-        { value: 'specify_weekday', label: 'ระบุวันในสัปดาห์' },
-        { value: 'every_14_days', label: 'ทุก 14 วัน' },
-        { value: 'every_15_days', label: 'ทุก 15 วัน' },
-        { value: 'every_21_days', label: 'ทุก 21 วัน' },
-        { value: 'every_28_days', label: 'ทุก 4 สัปดาห์ (28 วัน)' },
-        { value: 'every_30_days', label: 'ทุก 30 วัน' },
-        { value: 'specify_monthly', label: 'ระบุวันที่ของทุกเดือน' }
-    ];
-
-    // Notification options
-    const notificationOptions = [
-        { value: '8am_same_day', label: '8 โมงเช้าของวันนั้น' },
-        { value: '1_day_before', label: 'ล่วงหน้า 1 วัน' },
-        { value: '2_days_before', label: 'ล่วงหน้า 2 วัน' },
-        { value: '7_days_before', label: 'ล่วงหน้า 7 วัน' },
-        { value: '15_days_before', label: 'ล่วงหน้า 15 วัน' },
-        { value: '1_month_before', label: 'ล่วงหน้า 1 เดือน (30 วัน)' },
-        { value: '2_months_before', label: 'ล่วงหน้า 2 เดือน (60 วัน)' },
-        { value: '3_months_before', label: 'ล่วงหน้า 3 เดือน (90 วัน)' }
-    ];
-
-    // Helper function to convert frequency label to value
-    const getFrequencyValueFromLabel = (label: string): string => {
-        if (!label || label === 'ไม่ระบุ') return 'none';
-        const option = frequencyOptions.find(opt => opt.label === label);
-        return option ? option.value : 'none';
-    };
-
-    // Helper function to convert notification label to value
-    const getNotificationValueFromLabel = (label: string): string => {
-        if (!label || label === 'ไม่ระบุ') return '';
-        const option = notificationOptions.find(opt => opt.label === label);
-        return option ? option.value : '';
-    };
-
-    // Helper function to convert frequency value to number of days
-    const getFrequencyDays = (frequencyValue: string): number => {
-        const frequencyMap: { [key: string]: number } = {
-            'none': 0,
-            'daily': 1,
-            'daily_weekday': 1,
-            'every_2_days': 2,
-            'every_3_days': 3,
-            'every_5_days': 5,
-            'every_7_days': 7,
-            'twice_week': 3.5,
-            'specify_weekday': 7,
-            'every_14_days': 14,
-            'every_15_days': 15,
-            'every_21_days': 21,
-            'every_28_days': 28,
-            'every_30_days': 30,
-            'specify_monthly': 30
-        };
-        return frequencyMap[frequencyValue] || 0;
-    };
-
-    // Helper function to convert notification value to number of days
-    const getNotificationDays = (notificationValue: string): number => {
-        const notificationMap: { [key: string]: number } = {
-            '8am_same_day': 0,
-            '1_day_before': 1,
-            '2_days_before': 2,
-            '7_days_before': 7,
-            '15_days_before': 15,
-            '1_month_before': 30,
-            '2_months_before': 60,
-            '3_months_before': 90
-        };
-        return notificationMap[notificationValue] || 0;
     };
 
     const fetchSelectEquipType = async () => {
@@ -1560,13 +1017,13 @@ export default function PMPCheckSheetPage() {
         if (!config.frequency || config.frequency === 'ไม่ระบุ') return false;
         if (!config.notification || config.notification === 'ไม่ระบุ') return false;
 
-        const frequencyValue = getFrequencyValueFromLabel(config.frequency);
-        const notificationValue = getNotificationValueFromLabel(config.notification);
+        const freqOption = selectOptionsFrequency.find(opt => opt.value === config.frequency);
+        const alertOption = selectOptionsAlert.find(opt => opt.value === config.notification);
 
-        if (!frequencyValue || !notificationValue) return false;
+        if (!freqOption || !alertOption) return false;
 
-        const frequencyDays = getFrequencyDays(frequencyValue);
-        const notificationDays = getNotificationDays(notificationValue);
+        const frequencyDays = freqOption.number_days || 0;
+        const notificationDays = alertOption.number_days || 0;
 
         return frequencyDays > 0 && notificationDays >= frequencyDays;
     };
@@ -1667,15 +1124,6 @@ export default function PMPCheckSheetPage() {
             sortable: true,
             nowrap: true
         },
-        // {
-        //     id: 'dayOfRound',
-        //     label: 'กำหนดวันในรอบ',
-        //     accessor: (row: PMPlanData) => (
-        //         <div className="whitespace-nowrap text-center">{row.dayOfRound}</div>
-        //     ),
-        //     sortable: true,
-        //     nowrap: true
-        // },
         {
             id: 'createDate',
             label: 'วันที่บันทึก',
@@ -1892,6 +1340,7 @@ export default function PMPCheckSheetPage() {
 
     const fetchSelectDepartment = async (partId: string) => {
         try {
+            if (partId == '') return;
             const responseDepartment = await callApi<Option>(`/v1/select/departmentsBypart/${partId}`,
                 "POST"
             );
@@ -1917,102 +1366,7 @@ export default function PMPCheckSheetPage() {
         }
     };
 
-    const handleSavePlanEquipment = async () => {
-        if (user?.group_level === 5) {
-            if (selectedCompany == null) {
-                Swal.fire({
-                    icon: 'error',
-                    title: 'เกิดข้อผิดพลาด',
-                    text: 'กรุณาเลือกบริษัท',
-                });
-                return;
-            } else if (selectedPart == null) {
-                Swal.fire({
-                    icon: 'error',
-                    title: 'เกิดข้อผิดพลาด',
-                    text: 'กรุณาเลือกฝ่าย',
-                });
-                return;
-            }
-        }
 
-        let dataReq = equipmentSchedules.map((item: any) => {
-            const equipTypeSelected = dataEquipType.find((type) => type.id === item.equip_type_id);
-
-            let dataCheckSheetConfig = checksheetConfigs.map((config) => {
-                const startPlanDate = item.checksheetDates[config.id]
-                const assinee = item.checksheetAssignees[config.id]
-                const frequencySelected = dataFrequency.find((frequency) => frequency.frequency_id == config.frequency);
-                const alertSelected = dataAlert.find((alert) => alert.alert_id == config.notification);
-
-                return {
-                    checksheet_id: config?.id,
-                    frequency_id: frequencySelected?.frequency_id,
-                    frequency_num_days: frequencySelected?.num_days,
-                    alert_id: alertSelected?.alert_id,
-                    alert_num_days: alertSelected?.alert_num_days,
-                    start_plan_date: startPlanDate,
-                    pm_score: config.pmScore * 1,
-                    assignee: assinee,
-                }
-            });
-
-            return {
-                equip_type_name: item.equip_type_name,
-                equipType_code: equipTypeSelected?.code,
-                EquipDescription: item.equipment_description,
-                EquipID: item.equipment_id,
-                xVehicleID_c: item.equipment_vehicle_id,
-                equipType_id: equipTypeSelected?.id,
-                plan_status_id: 1,
-                checksheet_data: dataCheckSheetConfig
-            }
-        })
-
-        setDisabledBtnSaveGroup(true);
-        let companyId = selectedCompany;
-        let partId = selectedPart;
-        let departmentId = selectedDepartment;
-
-        if (user?.group_level != 5) {
-            companyId = user?.company_id || "";
-            partId = user?.part_id || "";
-        }
-
-        // popup loading for wait api response
-        Swal.fire({
-            title: 'กำลังบันทึก...',
-            text: 'กรุณารอสักครู่',
-            allowOutsideClick: false,
-            didOpen: () => {
-                Swal.showLoading();
-            },
-        });
-
-        const response = await callApi<any>('/v1/maintenance-plan/create-plan-pm', 'POST', {
-            company_id: companyId,
-            part_id: partId,
-            department_id: departmentId,
-            data: dataReq,
-        });
-
-        Swal.close();
-
-        if (response.status == 200) {
-            Swal.fire({
-                icon: 'success',
-                title: 'บันทึกสำเร็จ!',
-                text: 'สร้างเช็คชีท/สร้างแผน PM สำเร็จ',
-            }).then(() => {
-                setShowScheduleTable(false)
-                setChecksheetConfigs([])
-                setSelectedEquipmentCategory('')
-                setSelectedChecksheets([])
-                fetchCheckSheetPlan({ page: 1, pageSize: perPage, sortColumn: 'running_no', sortDirection: 'desc' });
-            });
-            setDisabledBtnSaveGroup(false);
-        }
-    };
 
     const handleSearchEquipType = async (value: string) => {
         setSearchFormData({ ...searchFormData, equip_type_id: value });
@@ -2052,25 +1406,7 @@ export default function PMPCheckSheetPage() {
         fetchCheckSheetPlan({ page: 1, pageSize: perPage, sortColumn: 'running_no', sortDirection: 'desc' });
     }
 
-    const handleResetFormUnbound = () => {
-        setUnboundFormData({
-            selectedChecksheet: [],
-            enableSchedule: false,
-            startDate: '',
-            frequency: '',
-            notification: '',
-            selectedCompany: '',
-            selectedPart: '',
-            selectedDepartment: '',
-            selectedScore: '0',
-            assignee: '',
-            weekdays: []
-        });
-    }
 
-    const handleDeleteSchedule = (equipmentId: string | undefined) => {
-        setEquipmentSchedules(prev => prev.filter(item => item.equipment_id !== equipmentId));
-    }
 
     return (
         <div>
@@ -2120,22 +1456,6 @@ export default function PMPCheckSheetPage() {
                         <button
                             onClick={() => {
                                 // ล้างข้อมูลเฉพาะรายการเมื่อเปลี่ยนไปแบบกลุ่ม
-                                if (pmPlanSetupType === 'individual') {
-                                    setIndividualFormData({
-                                        selectedEquipment: '',
-                                        selectedChecksheet: [],
-                                        enableSchedule: false,
-                                        startDate: '',
-                                        frequency: '',
-                                        notification: '',
-                                        selectedCompany: '',
-                                        selectedPart: '',
-                                        selectedDepartment: '',
-                                        selectedScore: '0',
-                                        assignee: '',
-                                        weekdays: []
-                                    });
-                                }
                                 // ล้างข้อมูลแบบกลุ่มเพื่อเริ่มต้นใหม่
                                 setChecksheetConfigs([]);
                                 setSelectedEquipmentCategory('');
@@ -2226,14 +1546,10 @@ export default function PMPCheckSheetPage() {
                             {showScheduleTable && (
                                 <EquipmentScheduleTable
                                     equipmentSchedules={equipmentSchedules}
-                                    keywordSearchPlanPm={keywordSearchPlanPm}
-                                    setKeywordSearchPlanPm={setKeywordSearchPlanPm}
                                     checksheetConfigs={checksheetConfigs}
                                     dataFrequency={dataFrequency}
                                     dataAlert={dataAlert}
-                                    handleDateSelect={handleDateSelect}
-                                    handleAssigneeSelect={handleAssigneeSelect}
-                                    handleDeleteSchedule={handleDeleteSchedule}
+                                    dataEquipType={dataEquipType}
                                     assignees={assignees}
                                     isLoadingAssignees={isLoadingAssignees}
                                     user={user}
@@ -2246,6 +1562,14 @@ export default function PMPCheckSheetPage() {
                                     setSelectedCompany={setSelectedCompany}
                                     setSelectedPart={setSelectedPart}
                                     setSelectedDepartment={setSelectedDepartment}
+                                    onSuccess={() => {
+                                        setShowScheduleTable(false)
+                                        setChecksheetConfigs([])
+                                        setSelectedEquipmentCategory('')
+                                        setSelectedChecksheets([])
+                                        fetchCheckSheetPlan({ page: 1, pageSize: perPage, sortColumn: 'running_no', sortDirection: 'desc' });
+                                    }}
+                                    onBack={() => setShowScheduleTable(false)}
                                 />
                             )}
 
@@ -2272,12 +1596,10 @@ export default function PMPCheckSheetPage() {
                     {/* ตั้งค่าเฉพาะรายการ */}
                     {pmPlanSetupType === 'individual' && (
                         <IndividualSetupForm
-                            individualFormData={individualFormData}
-                            setIndividualFormData={setIndividualFormData}
                             selectOptionsEquiptments={selectOptionsEquiptments}
                             selectOptionsCheckSheet={selectOptionsCheckSheet}
                             selectOptionsFrequency={selectOptionsFrequency}
-                            selectOptionsAlertFormIndividual={selectOptionsAlertFormIndividual}
+                            selectOptionsAlertFormIndividual={selectOptionsAlert}
                             selectOptionsPMScore={selectOptionsPMScore}
                             isLoadingAssignees={isLoadingAssignees}
                             assignees={assignees}
@@ -2287,10 +1609,10 @@ export default function PMPCheckSheetPage() {
                             selectOptionsDepartment={selectOptionsDepartment}
                             setSelectedCompany={setSelectedCompany}
                             setSelectedPart={setSelectedPart}
-                            handleToggleIndividualWeekday={handleToggleIndividualWeekday}
-                            handleSubmitIndividualForm={handleSubmitIndividualForm}
-                            isIndividualFormValid={isIndividualFormValid}
-                            disabledBtnSaveIndividual={disabledBtnSaveIndividual}
+                            dataEquipments={dataEquipments}
+                            dataFrequency={dataFrequency}
+                            dataAlert={dataAlert}
+                            onSuccess={() => fetchCheckSheetPlan({ page: 1, pageSize: perPage, sortColumn: 'running_no', sortDirection: 'desc' })}
                         />
                     )}
                     {/* ตั้งค่าเฉพาะรายการ */}
@@ -2333,11 +1655,9 @@ export default function PMPCheckSheetPage() {
                 </div>
             ) : (
                 <UnboundPMPlanForm
-                    unboundFormData={unboundFormData}
-                    setUnboundFormData={setUnboundFormData}
                     selectOptionsCheckSheet={selectOptionsCheckSheet}
                     selectOptionsFrequency={selectOptionsFrequency}
-                    selectOptionsAlertFormIndividual={selectOptionsAlertFormIndividual}
+                    selectOptionsAlertFormIndividual={selectOptionsAlert}
                     selectOptionsPMScore={selectOptionsPMScore}
                     isLoadingAssignees={isLoadingAssignees}
                     assignees={assignees}
@@ -2347,10 +1667,12 @@ export default function PMPCheckSheetPage() {
                     selectOptionsDepartment={selectOptionsDepartment}
                     setSelectedCompany={setSelectedCompany}
                     setSelectedPart={setSelectedPart}
-                    handleResetFormUnbound={handleResetFormUnbound}
-                    handleSubmitUnboundForm={handleSubmitUnboundForm}
-                    isUnboundFormValid={isUnboundFormValid}
-                    disabledBtnSaveUnbound={disabledBtnSaveUnbound}
+                    dataFrequency={dataFrequency}
+                    dataAlert={dataAlert}
+                    onSuccess={() => {
+                        fetchCheckSheetPlan({ page: 1, pageSize: perPage, sortColumn: 'running_no', sortDirection: 'desc' });
+                        setActiveTab('pmplan');
+                    }}
                 />
             )}
 
@@ -2428,17 +1750,15 @@ export default function PMPCheckSheetPage() {
                 show={showEditModal}
                 onClose={() => setShowEditModal(false)}
                 editingPlan={editingPlan}
-                editFormData={editFormData}
-                setEditFormData={setEditFormData}
-                handleSaveEdit={handleSaveEdit}
-                selectOptionsAlertFormEdit={selectOptionsAlertFormEdit}
-                selectOptionsPMScore={selectOptionsPMScore}
+                selectOptionsAlert={selectOptionsAlert}
                 selectOptionsFrequency={selectOptionsFrequency}
-                assignees={assignees}
+                selectOptionsPMScore={selectOptionsPMScore}
                 isLoadingAssignees={isLoadingAssignees}
-                handleToggleEditWeekday={handleToggleEditWeekday}
+                assignees={assignees}
+                dataFrequency={dataFrequency}
+                dataAlert={dataAlert}
+                onSuccess={() => fetchCheckSheetPlan({ page: page, pageSize: perPage, sortColumn: 'running_no', sortDirection: 'desc' })}
             />
         </div>
     );
 }
-

@@ -226,7 +226,7 @@ export default function SearchForm({ onSearch, activeTab }: { onSearch: (filters
               }}
               value={selectedOptionRepairType}
               placeholder="กรุณาพิมพ์คำค้น"
-              aria-activedescendant={undefined}
+              aria-activedescendant=""
             />
           </div>
 

@@ -158,6 +158,8 @@ interface Select2Props {
   required?: boolean;
   hint?: string; // Optional feedback/hint
   isClearable?: boolean; // Optional clear button
+  instanceId?: string; // Optional for hydration
+  'aria-activedescendant'?: string; // Optional for hydration
 }
 
 const Select2: React.FC<Select2Props> = ({
@@ -171,6 +173,8 @@ const Select2: React.FC<Select2Props> = ({
   required = false,
   hint,
   isClearable = false,
+  instanceId,
+  'aria-activedescendant': ariaActiveDescendant,
 }) => {
   const [isOpen, setIsOpen] = useState(false);
   const [searchValue, setSearchValue] = useState('');
@@ -230,13 +234,12 @@ const Select2: React.FC<Select2Props> = ({
   };
 
   return (
-    <div className={`relative ${className}`} ref={selectRef}>
+    <div className={`relative ${className}`} ref={selectRef} id={instanceId}>
       <div
         className={`flex items-center w-full rounded-lg border px-4 py-3 text-sm cursor-pointer transition-all
-          ${
-            disabled
-              ? 'bg-gray-100 cursor-not-allowed text-gray-400 border-gray-300'
-              : showRequiredError
+          ${disabled
+            ? 'bg-gray-100 cursor-not-allowed text-gray-400 border-gray-300'
+            : showRequiredError
               ? 'border-error-500 text-error-700 bg-white'
               : 'border-gray-300 text-gray-800 bg-white hover:border-brand-500 dark:bg-gray-700 dark:border-gray-600 dark:text-white'
           }
@@ -292,9 +295,8 @@ const Select2: React.FC<Select2Props> = ({
               filteredOptions.map((option) => (
                 <li
                   key={option.value}
-                  className={`px-3 py-2 text-sm cursor-pointer hover:bg-gray-100 ${
-                    option.value === value ? 'bg-blue-50 text-blue-700' : ''
-                  }`}
+                  className={`px-3 py-2 text-sm cursor-pointer hover:bg-gray-100 ${option.value === value ? 'bg-blue-50 text-blue-700' : ''
+                    }`}
                   onClick={() => handleOptionClick(option.value)}
                 >
                   {option.label}
