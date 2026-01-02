@@ -2435,9 +2435,9 @@ export default function BuildingNConstructionFormPage() {
                     const titleVal = selectedValue ? selectedLabel : '';
                     selectedLabelEl.title = titleVal;
                     selectedDisplay.title = titleVal;
+                    // เปลี่ยนหน่วยตามที่เลือกใหม่
                     if (unitInput) {
-                        // ถ้ามี unit เดิมอยู่ ให้คงไว้ก่อน (แต่ถ้าไม่มีค่อยเติมจาก ERP)
-                        if (!unitInput.value) unitInput.value = unitText || '';
+                        unitInput.value = selectedValue ? (unitText || '') : '';
                     }
                 };
 
@@ -2531,8 +2531,10 @@ export default function BuildingNConstructionFormPage() {
                         });
                         item.addEventListener('click', () => {
                             setSelected(option.value, option.label, option.unitText);
-                            // ถ้ามี unit เดิมจากข้อมูล ให้คงไว้ (แต่ถ้า unit เดิมว่างให้เติมจาก ERP)
-                            if (unitInput) unitInput.value = initialUnit || unitInput.value;
+                            // เปลี่ยนหน่วยตามที่เลือกใหม่ (ถ้าไม่มี unitText จาก ERP ให้ใช้ initialUnit)
+                            if (unitInput) {
+                                unitInput.value = option.unitText || initialUnit || '';
+                            }
                             setOpen(false);
                         });
                         listContainer.appendChild(item);
@@ -5982,8 +5984,8 @@ export default function BuildingNConstructionFormPage() {
                                     type="submit"
                                     disabled={acceptTerms && (!startDate || !endDate)}
                                     className={`primary-root ml-4 flex items-center rounded-lg px-6 py-2 text-sm font-medium text-white transition focus:ring-4 focus:ring-blue-300 focus:outline-none ${acceptTerms && (!startDate || !endDate)
-                                            ? 'opacity-50 cursor-not-allowed bg-gray-400 hover:bg-gray-400'
-                                            : 'hover:bg-blue-700'
+                                        ? 'opacity-50 cursor-not-allowed bg-gray-400 hover:bg-gray-400'
+                                        : 'hover:bg-blue-700'
                                         }`}
                                 >
                                     {/* {isEditMode ? 'บันทึก' : 'บันทึก'} */}
