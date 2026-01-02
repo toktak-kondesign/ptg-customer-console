@@ -4718,6 +4718,25 @@ export default function BuildingNConstructionFormPage() {
                                                             if (!result.isConfirmed) {
                                                                 return;
                                                             }
+
+                                                            // ยิง API เพื่อเคลียร์ partnumber เมื่อเปลี่ยนบริษัท
+                                                            try {
+                                                                const serviceReqId = repairRequestData?.serviceReq_id || id;
+                                                                if (serviceReqId) {
+                                                                    await callApi('/v1/brc/engineer-clear-partnumber', 'POST', {
+                                                                        serviceReq_id: serviceReqId
+                                                                    });
+                                                                }
+                                                            } catch (error: any) {
+                                                                console.error('Error clearing partnumber:', error);
+                                                                Swal.fire({
+                                                                    title: 'เกิดข้อผิดพลาด!',
+                                                                    text: error.response?.data?.message || error.message || 'ไม่สามารถเคลียร์ข้อมูลสินค้าได้',
+                                                                    icon: 'error',
+                                                                    confirmButtonText: 'ตกลง',
+                                                                });
+                                                                return; // หยุดการทำงานถ้า API error
+                                                            }
                                                         }
 
                                                         setEmployeeInfo((prevData) => ({
