@@ -23,6 +23,43 @@ dayjs.extend(buddhistEra);
 dayjs.extend(customParseFormat);
 dayjs.locale('th');
 
+// Helper function to decode HTML entities and preserve emoji/unicode characters
+const decodeHtmlEntities = (text: string | null | undefined): string => {
+    if (!text) return '';
+
+    // Check if we're in browser environment
+    if (typeof document === 'undefined') {
+        // Fallback for SSR: manually decode common entities
+        return text
+            .replace(/&lt;/g, '<')
+            .replace(/&gt;/g, '>')
+            .replace(/&amp;/g, '&')
+            .replace(/&quot;/g, '"')
+            .replace(/&#39;/g, "'")
+            .replace(/&nbsp;/g, ' ')
+            .replace(/&#(\d+);/g, (match, dec) => String.fromCharCode(dec))
+            .replace(/&#x([a-f\d]+);/gi, (match, hex) => String.fromCharCode(parseInt(hex, 16)));
+    }
+
+    try {
+        // Use DOMParser for better UTF-8 and emoji support
+        const parser = new DOMParser();
+        const doc = parser.parseFromString(`<!DOCTYPE html><body>${text}</body>`, 'text/html');
+        const decoded = doc.body.textContent || doc.body.innerText || '';
+        return decoded;
+    } catch (error) {
+        // Fallback to textarea method if DOMParser fails
+        try {
+            const textarea = document.createElement('textarea');
+            textarea.innerHTML = text;
+            return textarea.value;
+        } catch (e) {
+            // Final fallback: return as-is if both methods fail
+            return text;
+        }
+    }
+};
+
 interface CheckSheetData {
     id: number;
     checksheetId: string; // UUID จาก checksheet_id
@@ -924,7 +961,7 @@ export default function PMPCheckSheetPage() {
             checksheet_score: rawData.checksheet_score != null ? String(rawData.checksheet_score) : '',
             revisionNo: checksheetToEdit.revisionNo || rawData.revision_no || '', // ใช้จาก API
             documentNo: checksheetToEdit.docNo || rawData.doc_no || '', // ใช้จาก API
-            checksheet_description: rawData.checksheet_description || '',
+            checksheet_description: decodeHtmlEntities(rawData.checksheet_description),
             inspectionImage: inspectionImageBlob,
             inspectionItems: inspectionItems.length > 0 ? inspectionItems : [{
                 id: '1',

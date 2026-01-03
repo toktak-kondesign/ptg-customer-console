@@ -209,7 +209,7 @@ export default function ListCheckPage() {
         if (viewMode === 'list') {
             setCurrentPage(1); // Reset to first page when searching
             // เรียก fetchListData ด้วย searchParams ที่ผู้ใช้เลือก
-            fetchListData({ page: 1, pageSize: pageSize, dataSearch: searchParams});
+            fetchListData({ page: 1, pageSize: pageSize, dataSearch: searchParams });
         } else {
             // For calendar view, use the dates from searchParams
             if (startDateISO && endDateISO) {
@@ -1771,10 +1771,16 @@ export default function ListCheckPage() {
                     );
                 }
 
+                // สำหรับ 'pending' และ 'not_performed' แสดง badge + ผู้รับผิดชอบ
                 return (
-                    <span className={`px-2 py-1 rounded-full text-xs font-medium whitespace-nowrap ${config.className}`}>
-                        {config.label}
-                    </span>
+                    <div className="flex flex-col gap-1">
+                        <span className={`px-2 py-1 rounded-full text-xs font-medium whitespace-nowrap ${config.className}`}>
+                            {config.label}
+                        </span>
+                        <div className="text-xs text-cyan-500 dark:text-gray-400">
+                            <div>ผู้รับผิดชอบ: {row.assignee_name?.trim() || '-'}</div>
+                        </div>
+                    </div>
                 );
             }
         }
@@ -2146,7 +2152,7 @@ export default function ListCheckPage() {
                                 // Find the events container in this day cell
                                 const dateStr = dayjs(arg.date).format('YYYY-MM-DD');
                                 const eventsContainer = arg.el.querySelector('.fc-daygrid-day-events');
-                                
+
                                 if (eventsContainer) {
                                     eventsContainer.addEventListener('scroll', (e) => {
                                         const target = e.target as HTMLElement;
@@ -2514,28 +2520,28 @@ export default function ListCheckPage() {
                                 selectedEvent.assignee_name &&
                                 parseDateAndCheckFuture(selectedEvent.scheduledDate).isFuture &&
                                 Number(selectedEvent.assign_status || 0) !== 1 && (
-                                <Button
-                                    type="button"
-                                    variant="outline"
-                                    onClick={() => handleReturnWork(selectedEvent)}
-                                    className="flex items-center gap-2 !border-orange-500 !text-orange-600 hover:!bg-orange-50 dark:hover:!bg-orange-900/20 px-6 py-2.5"
-                                >
-                                    <svg
-                                        className="w-4 h-4"
-                                        fill="none"
-                                        stroke="currentColor"
-                                        viewBox="0 0 24 24"
+                                    <Button
+                                        type="button"
+                                        variant="outline"
+                                        onClick={() => handleReturnWork(selectedEvent)}
+                                        className="flex items-center gap-2 !border-orange-500 !text-orange-600 hover:!bg-orange-50 dark:hover:!bg-orange-900/20 px-6 py-2.5"
                                     >
-                                        <path
-                                            strokeLinecap="round"
-                                            strokeLinejoin="round"
-                                            strokeWidth={2}
-                                            d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"
-                                        />
-                                    </svg>
-                                    คืนงาน
-                                </Button>
-                            )}
+                                        <svg
+                                            className="w-4 h-4"
+                                            fill="none"
+                                            stroke="currentColor"
+                                            viewBox="0 0 24 24"
+                                        >
+                                            <path
+                                                strokeLinecap="round"
+                                                strokeLinejoin="round"
+                                                strokeWidth={2}
+                                                d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"
+                                            />
+                                        </svg>
+                                        คืนงาน
+                                    </Button>
+                                )}
                         </div>
                     </div>
                 </div>
