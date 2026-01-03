@@ -268,9 +268,10 @@ export default function PMCheckupReportView() {
                                             <Image
                                                 src={getCompanyLogoImageUrl('/company/' + reportData.company_image) || ''}
                                                 alt="Company Logo"
-                                                width={80}
-                                                height={80}
-                                                className="object-contain max-h-[80px]"
+                                                width={0}
+                                                height={20}
+                                                sizes="auto"
+                                                className="h-[20px] w-auto object-contain"
                                             />
                                         </div>
                                     )}
