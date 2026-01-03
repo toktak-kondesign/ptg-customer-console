@@ -435,7 +435,7 @@ export default function PMCheckupReportView() {
                     <h1 className=" px-4  py-1 z-1 text-white text-lg font-semibold text-center w-full mt-4">ใบบันทึกผล PM</h1>
                     <div className="p-3 text-xs text-end mt-4">
                         <span className="font-medium">เลขที่ใบ PM : </span>
-                        <span>{reportData.workOrderNo}</span>
+                        <div>{reportData.workOrderNo}</div>
                     </div>
                 </div>
                 <div className="-mt-3 p-8 print:p-6">
