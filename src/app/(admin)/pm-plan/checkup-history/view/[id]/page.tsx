@@ -375,22 +375,25 @@ export default function PMCheckupReportView() {
 
             {/* Report Content */}
             <div ref={printRef} className="max-w-[210mm] mx-auto bg-white shadow-lg my-8 print:my-0 print:shadow-none print:max-w-full">
-                <div className="p-3 text-xs text-end">
+                <div className="pdfPMHeader !z-0 !h-[50px]"></div>
+                    <div className="flex justify-between items-start">
+                    <h1 className=" px-4  py-1 z-1 text-white text-lg font-semibold text-center w-full mt-4">ใบบันทึกผล PM</h1>
+                <div className="p-3 text-xs text-end mt-4">
                     <span className="font-medium">เลขที่ใบ PM : </span>
                     <span>{reportData.workOrderNo}</span>
                 </div>
+                </div>
                 <div className="-mt-3 p-8 print:p-6">
                     {/* Header */}
-                    <div className="text-center mb-6">
+                    {/* <div className="text-center mb-6">
                         <h1 className="text-2xl font-bold text-gray-900 mb-2">ผาทองทุ่งสง จำกัด</h1>
-                        <h2 className="text-lg font-semibold text-cyan-600">ใบบันทึกผล PM</h2>
-                    </div>
+                    </div> */}
 
                     {/* Work Order Info */}
                     <div className="mb-6 text-xs">
 
 
-                        <div className="grid grid-cols-3 gap-4 mb-3">
+                        <div className="grid grid-cols-3 gap-4 mb-2">
                             <div>
                                 <span className="font-medium text-cyan-600">ประเภทอุปกรณ์</span>
                                 <div>{reportData.equipmentType}</div>
@@ -406,7 +409,7 @@ export default function PMCheckupReportView() {
                             </div>
                         </div>
 
-                        <div className="grid grid-cols-3 gap-4 mb-3">
+                        <div className="grid grid-cols-3 gap-4 mb-2">
                             <div>
                                 <span className="font-medium text-cyan-600">ชื่อเช็คชีท</span>
                                 <div>{reportData.checksheetName || '-'}</div>
@@ -421,7 +424,7 @@ export default function PMCheckupReportView() {
                             </div>
                         </div>
 
-                        <div className="grid grid-cols-3 gap-4 mb-3">
+                        <div className="grid grid-cols-3 gap-4 mb-2">
                             <div>
                                 <span className="font-medium text-cyan-600">วันที่กำหนดการตรวจ</span>
                                 <div>{reportData.completionDate || '-'}</div>
@@ -435,7 +438,7 @@ export default function PMCheckupReportView() {
                             <div></div>
                         </div>
 
-                        <div className="w-full mb-3">
+                        <div className="w-full mb-2">
                             <div className="flex-1">
                                 <span className="font-medium text-cyan-600">ผลการปฏิบัติงาน/เสนอแนะ</span>
                                 <div>{reportData.performedBy || '-'}</div>
@@ -448,18 +451,18 @@ export default function PMCheckupReportView() {
                         <table className="w-full border-collapse border border-gray-300 text-xs">
                             <thead>
                                 <tr className="bg-gray-100">
-                                    <th className="border border-gray-300 p-2 text-center">ผลลัพธ์</th>
-                                    <th className="border border-gray-300 p-2 text-center">รายการ</th>
-                                    <th className="border border-gray-300 p-2 text-center">มาตรฐานการตรวจสอบ</th>
-                                    <th className="border border-gray-300 p-2 text-center">วิธีการตรวจสอบ</th>
-                                    <th className="border border-gray-300 p-2 text-center">ค่าที่วัดได้</th>
+                                    <th className="border border-gray-300 p-1 text-center">ผลลัพธ์</th>
+                                    <th className="border border-gray-300 p-1 text-center">รายการ</th>
+                                    <th className="border border-gray-300 p-1 text-center">มาตรฐานการตรวจสอบ</th>
+                                    <th className="border border-gray-300 p-1 text-center">วิธีการตรวจสอบ</th>
+                                    <th className="border border-gray-300 p-1 text-center">ค่าที่วัดได้</th>
                                 </tr>
 
                             </thead>
                             <tbody>
                                 {(reportData.inspectionItems || []).map((item) => (
                                     <tr key={item.no}>
-                                        <td className="border border-gray-300 p-2 text-center align-top">
+                                        <td className="border border-gray-300 p-1 text-center align-top">
                                             {item.result === 'pass' && (
                                                 <div className="flex justify-center">
                                                     <Image
@@ -483,15 +486,15 @@ export default function PMCheckupReportView() {
                                             )}
                                             {!item.result && <span>-</span>}
                                         </td>
-                                        <td className="border border-gray-300 p-2 align-top">{item.item}
+                                        <td className="border border-gray-300 p-1 align-top">{item.item}
 
                                             {item.img && getImageUrl(item.img) && (
                                                 <div className="flex justify-center">
                                                     <Image
                                                         src={getImageUrl(item.img) || ''}
                                                         alt="รูปภาพ"
-                                                        width={100}
-                                                        height={100}
+                                                        width={80}
+                                                        height={80}
                                                         className="max-w-full max-h-24 object-contain mt-2"
                                                     />
                                                 </div>
@@ -502,9 +505,9 @@ export default function PMCheckupReportView() {
                                                 </div>
                                             )}
                                         </td>
-                                        <td className="border border-gray-300 p-2 align-top">{item.standard}</td>
-                                        <td className="border border-gray-300 p-2 align-top">{item.method}</td>
-                                        <td className="border border-gray-300 p-2 text-center align-top">{item.resultName}</td>
+                                        <td className="border border-gray-300 p-1 align-top">{item.standard}</td>
+                                        <td className="border border-gray-300 p-1 align-top">{item.method}</td>
+                                        <td className="border border-gray-300 p-1 text-center align-top">{item.resultName}</td>
                                     </tr>
                                 ))}
                             </tbody>
@@ -518,7 +521,7 @@ export default function PMCheckupReportView() {
                     </div>
 
                     {/* Signature Section */}
-                    <div className="mt-12 text-right text-sm">
+                    <div className="mt-12 text-right text-xs fix-signature">
                         <div className="inline-block">
                             <div className={reportData.signature_img_url ? 'mb-2' : 'mb-16'}>
                                 <div className="mb-2">ลายชื่อผู้บันทึก</div>
@@ -558,8 +561,13 @@ export default function PMCheckupReportView() {
                         -webkit-print-color-adjust: exact;
                     }
                     @page {
-                        margin: 1cm;
+                        margin: 0.3cm;
                         size: A4;
+                    }
+                    .fix-signature {
+                        position: fixed;
+                        bottom: 10px;
+                        right: 10px;
                     }
                 }
             `}</style>
