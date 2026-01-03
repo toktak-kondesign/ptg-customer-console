@@ -54,6 +54,7 @@ interface CheckupReportData {
     qty_abnormal: number;
     qty_na: number;
     qty_all: number;
+    company_image: string | null;
 }
 
 // API Response Interfaces
@@ -96,6 +97,7 @@ interface PMPlanResultApiData {
     part_code: string | null;
     department_id: string;
     company_id: string;
+    company_image :string | null;
     pm_status_id: number;
     assignee: string | null;
     recorder: string | null;
@@ -178,7 +180,8 @@ export default function PMCheckupReportView() {
         qty_normal: 0,
         qty_abnormal: 0,
         qty_na: 0,
-        qty_all: 0
+        qty_all: 0,
+        company_image: null
     });
 
     const [isLoading, setIsLoading] = React.useState(false);
@@ -240,7 +243,8 @@ export default function PMCheckupReportView() {
             qty_normal: apiData.qty_normal || 0,
             qty_abnormal: apiData.qty_abnormal || 0,
             qty_na: apiData.qty_na || 0,
-            qty_all: apiData.qty_all || 0
+            qty_all: apiData.qty_all || 0,
+            company_image: apiData.company_image || null
         };
     };
 
@@ -312,6 +316,45 @@ export default function PMCheckupReportView() {
         // Example: "PmPlan/20251113114812-xxx.jpg" -> "https://www.domain.com/api/uploads/PmPlan/20251113114812-xxx.jpg"
         return `${cleanBaseUrl}uploads/${cleanImagePath}`;
     };
+    const getCompanyLogoImageUrl = (imagePath: string | null | undefined): string | null => {
+        if (!imagePath || imagePath.trim() === '') return null;
+
+        // Get API base URL
+        const getApiBaseUrl = () => {
+            if (typeof window !== "undefined") {
+                const hostname = window.location.hostname;
+                const DOMAIN_DEV = process.env.NEXT_PUBLIC_DOMAIN_DEV || "kdsdev.ptgpms.com";
+                const DOMAIN_PROD = process.env.NEXT_PUBLIC_DOMAIN_PROD || "ptgpms.com";
+
+                if (hostname === "localhost" || hostname.includes("127.0.0.1")) {
+                    return `https://www.${DOMAIN_DEV}/api/`;
+                } else if (hostname.includes(DOMAIN_DEV)) {
+                    return `https://www.${DOMAIN_DEV}/api/`;
+                } else {
+                    return `https://www.${DOMAIN_PROD}/api/`;
+                }
+            }
+            return process.env.NEXT_PUBLIC_ENV === "development"
+                ? `https://www.${process.env.NEXT_PUBLIC_DOMAIN_DEV || "kdsdev.ptgpms.com"}/api/`
+                : `https://www.${process.env.NEXT_PUBLIC_DOMAIN_PROD || "ptgpms.com"}/api/`;
+        };
+
+        const baseUrl = getApiBaseUrl();
+        // Ensure baseUrl ends with /api/
+        const cleanBaseUrl = baseUrl.endsWith('/api/') ? baseUrl : baseUrl.replace(/\/$/, '') + '/api/public/';
+
+        // Handle image path - if it's already a full URL, return it
+        if (imagePath.startsWith('http://') || imagePath.startsWith('https://')) {
+            return imagePath;
+        }
+
+        // Remove leading slash from imagePath if exists
+        const cleanImagePath = imagePath.startsWith('/') ? imagePath.substring(1) : imagePath;
+
+        // API serves images from /api/uploads/PmPlan/{path}
+        // Example: "PmPlan/20251113114812-xxx.jpg" -> "https://www.domain.com/api/uploads/PmPlan/20251113114812-xxx.jpg"
+        return `${cleanBaseUrl}public/uploads/${cleanImagePath}`;
+    };
 
     const handlePrint = useReactToPrint({
         contentRef: printRef,
@@ -376,12 +419,23 @@ export default function PMCheckupReportView() {
             {/* Report Content */}
             <div ref={printRef} className="max-w-[210mm] mx-auto bg-white shadow-lg my-8 print:my-0 print:shadow-none print:max-w-full">
                 <div className="pdfPMHeader !z-0 !h-[50px]"></div>
-                    <div className="flex justify-between items-start">
+                <div className="flex justify-between items-start">
+                    {reportData.company_image && (
+                        <div className="p-3 px-4 z-1 mt-4" style={{clipPath: 'polygon(100% -5.42%, 85% 100.00%, 0% 100%, 0% 0%)', background: '#fff'}}>
+                            <Image
+                                src={getCompanyLogoImageUrl('/company/' + reportData.company_image) || ''}
+                                alt="Company Logo"
+                                width={80}
+                                height={80}
+                                className="object-contain max-h-[80px]"
+                            />
+                        </div>
+                    )}
                     <h1 className=" px-4  py-1 z-1 text-white text-lg font-semibold text-center w-full mt-4">ใบบันทึกผล PM</h1>
-                <div className="p-3 text-xs text-end mt-4">
-                    <span className="font-medium">เลขที่ใบ PM : </span>
-                    <span>{reportData.workOrderNo}</span>
-                </div>
+                    <div className="p-3 text-xs text-end mt-4">
+                        <span className="font-medium">เลขที่ใบ PM : </span>
+                        <span>{reportData.workOrderNo}</span>
+                    </div>
                 </div>
                 <div className="-mt-3 p-8 print:p-6">
                     {/* Header */}
@@ -561,7 +615,7 @@ export default function PMCheckupReportView() {
                         -webkit-print-color-adjust: exact;
                     }
                     @page {
-                        margin: 0.3cm;
+                        margin: 0cm;
                         size: A4;
                     }
                     .fix-signature {
