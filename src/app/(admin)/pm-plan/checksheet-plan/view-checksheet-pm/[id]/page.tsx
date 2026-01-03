@@ -1,6 +1,7 @@
 'use client';
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useParams } from "next/navigation";
+import { useReactToPrint } from "react-to-print";
 import Image from "next/image";
 import Button from "@/components/ui/button/Button";
 import dayjs from 'dayjs';
@@ -47,6 +48,8 @@ interface CheckupReportData {
     inspectionItems: InspectionItem[];
     signature: string;
     company_name: string;
+    company_image: string | null;
+    
 }
 
 interface CheckpointItem {
@@ -85,6 +88,7 @@ export default function PMCheckupReportView() {
     const router = useRouter();
     const id = params?.id as string;
     const [isLoading, setIsLoading] = useState(true);
+    const printRef = useRef<HTMLDivElement>(null);
     const [reportData, setReportData] = useState<CheckupReportData>({
         id: 0,
         workOrderNo: '-',
@@ -104,7 +108,8 @@ export default function PMCheckupReportView() {
         calculatedTime: '-',
         inspectionItems: [],
         signature: '',
-        company_name: ''
+        company_name: '',
+        company_image: null
     });
 
     useEffect(() => {
@@ -130,6 +135,7 @@ export default function PMCheckupReportView() {
                         checksheetName: data.checksheet_name || 'ไม่ระบุ',
                         operatedBy: '-',
                         company_name: data.company_name || '-',
+                        company_image: data.company_image || null,
                         employee: data.assign_by ? String(data.assign_by) : '-',
                         performedBy: '-',
                         completionDate: '-',
@@ -166,14 +172,65 @@ export default function PMCheckupReportView() {
         }
     }, [id]);
 
-    const handlePrint = () => {
-        window.print();
-    };
+      const handlePrint = useReactToPrint({
+          contentRef: printRef,
+          documentTitle: "ใบรับรถเข้าซ่อม",
+          pageStyle: `
+                 @page {
+                     size: A4;
+                     margin: 3mm;
+                 }
+                 @media print {
+                     body {
+                         -webkit-print-color-adjust: exact;
+                         print-color-adjust: exact;
+                     }
+                 }
+             `,
+      });
 
     const handleClose = () => {
         router.push('/pm-plan/checksheet-plan/');
     };
+ const getCompanyLogoImageUrl = (imagePath: string | null | undefined): string | null => {
+        if (!imagePath || imagePath.trim() === '') return null;
 
+        // Get API base URL
+        const getApiBaseUrl = () => {
+            if (typeof window !== "undefined") {
+                const hostname = window.location.hostname;
+                const DOMAIN_DEV = process.env.NEXT_PUBLIC_DOMAIN_DEV || "kdsdev.ptgpms.com";
+                const DOMAIN_PROD = process.env.NEXT_PUBLIC_DOMAIN_PROD || "ptgpms.com";
+
+                if (hostname === "localhost" || hostname.includes("127.0.0.1")) {
+                    return `https://www.${DOMAIN_DEV}/api/`;
+                } else if (hostname.includes(DOMAIN_DEV)) {
+                    return `https://www.${DOMAIN_DEV}/api/`;
+                } else {
+                    return `https://www.${DOMAIN_PROD}/api/`;
+                }
+            }
+            return process.env.NEXT_PUBLIC_ENV === "development"
+                ? `https://www.${process.env.NEXT_PUBLIC_DOMAIN_DEV || "kdsdev.ptgpms.com"}/api/`
+                : `https://www.${process.env.NEXT_PUBLIC_DOMAIN_PROD || "ptgpms.com"}/api/`;
+        };
+
+        const baseUrl = getApiBaseUrl();
+        // Ensure baseUrl ends with /api/
+        const cleanBaseUrl = baseUrl.endsWith('/api/') ? baseUrl : baseUrl.replace(/\/$/, '') + '/api/public/';
+
+        // Handle image path - if it's already a full URL, return it
+        if (imagePath.startsWith('http://') || imagePath.startsWith('https://')) {
+            return imagePath;
+        }
+
+        // Remove leading slash from imagePath if exists
+        const cleanImagePath = imagePath.startsWith('/') ? imagePath.substring(1) : imagePath;
+
+        // API serves images from /api/uploads/PmPlan/{path}
+        // Example: "PmPlan/20251113114812-xxx.jpg" -> "https://www.domain.com/api/uploads/PmPlan/20251113114812-xxx.jpg"
+        return `${cleanBaseUrl}public/uploads/${cleanImagePath}`;
+    };
     return (
         <div className="min-h-screen bg-gray-100">
             {/* Print Controls - Hidden when printing */}
@@ -203,24 +260,38 @@ export default function PMCheckupReportView() {
             </div>
 
             {/* Report Content */}
-            <div className="max-w-[210mm] mx-auto bg-white shadow-lg my-8 print:my-0 print:shadow-none print:max-w-full">
-                <div className="p-3 text-xs text-end">
-                    <span className="font-medium">เลขที่ใบ PM : </span>
-                    <span>-</span>
-                    {/* <span>{reportData.workOrderNo}</span> */}
-                </div>
+            <div ref={printRef} className="max-w-[210mm] mx-auto bg-white shadow-lg my-8 print:my-0 print:shadow-none print:max-w-full">
+                 <div className="pdfPMHeader !z-0 !h-[50px]"></div>
+                                <div className="flex justify-between items-start">
+                                    {reportData.company_image && (
+                                        <div className="p-3 px-4 z-1 mt-4" style={{clipPath: 'polygon(100% -5.42%, 85% 100.00%, 0% 100%, 0% 0%)', background: '#fff'}}>
+                                            <Image
+                                                src={getCompanyLogoImageUrl('/company/' + reportData.company_image) || ''}
+                                                alt="Company Logo"
+                                                width={80}
+                                                height={80}
+                                                className="object-contain max-h-[80px]"
+                                            />
+                                        </div>
+                                    )}
+                                    <h1 className=" px-4  py-1 z-1 text-white text-lg font-semibold text-center w-full mt-4">ใบบันทึกผล PM</h1>
+                                    <div className="p-3 text-xs text-end mt-4">
+                                        <span className="font-medium">เลขที่ใบ PM : </span>
+                                        <span>{reportData.workOrderNo}</span>
+                                    </div>
+                                </div>
                 <div className="-mt-3 p-8 print:p-6">
                     {/* Header */}
-                    <div className="text-center mb-6">
+                    {/* <div className="text-center mb-6">
                         <h1 className="text-2xl font-bold text-gray-900 mb-2">{ reportData.company_name }</h1>
                         <h2 className="text-lg font-semibold text-cyan-600">ใบบันทึกผล PM</h2>
-                    </div>
+                    </div> */}
 
                     {/* Work Order Info */}
                     <div className="mb-6 text-xs">
 
 
-                        <div className="grid grid-cols-3 gap-4 mb-3">
+                        <div className="grid grid-cols-3 gap-4 mb-2">
                             <div>
                                 <span className="font-medium text-cyan-600">ประเภทอุปกรณ์</span>
                                 <div>{reportData.equipmentType}</div>
@@ -236,7 +307,7 @@ export default function PMCheckupReportView() {
                             </div>
                         </div>
 
-                        <div className="grid grid-cols-3 gap-4 mb-3">
+                        <div className="grid grid-cols-3 gap-4 mb-2">
                             <div>
                                 <span className="font-medium text-cyan-600">ชื่อเช็คชีท</span>
                                 <div>{reportData.checksheetName}</div>
@@ -251,7 +322,7 @@ export default function PMCheckupReportView() {
                             </div>
                         </div>
 
-                        <div className="grid grid-cols-3 gap-4 mb-3">
+                        <div className="grid grid-cols-3 gap-4 mb-2">
                             <div>
                                 <span className="font-medium text-cyan-600">วันที่กำหนดการตรวจ</span>
                                 <div>{reportData.completionDate}</div>
@@ -265,7 +336,7 @@ export default function PMCheckupReportView() {
                             <div></div>
                         </div>
 
-                        <div className="w-full mb-3">
+                        <div className="w-full mb-2">
                             <div className="flex-1">
                                 <span className="font-medium text-cyan-600">ผลการปฏิบัติงาน/เสนอแนะ</span>
                                 <div>{reportData.performedBy || '-'}</div>
@@ -278,18 +349,18 @@ export default function PMCheckupReportView() {
                         <table className="w-full border-collapse border border-gray-300 text-xs">
                             <thead>
                                 <tr className="bg-gray-100">
-                                    <th className="border border-gray-300 p-2 text-center">ผลลัพธ์</th>
-                                    <th className="border border-gray-300 p-2 text-center">รายการ</th>
-                                    <th className="border border-gray-300 p-2 text-center">มาตรฐานการตรวจสอบ</th>
-                                    <th className="border border-gray-300 p-2 text-center">วิธีการตรวจสอบ</th>
-                                    <th className="border border-gray-300 p-2 text-center">ค่าที่วัดได้</th>
+                                    <th className="border border-gray-300 p-1 text-center">ผลลัพธ์</th>
+                                    <th className="border border-gray-300 p-1 text-center">รายการ</th>
+                                    <th className="border border-gray-300 p-1 text-center">มาตรฐานการตรวจสอบ</th>
+                                    <th className="border border-gray-300 p-1 text-center">วิธีการตรวจสอบ</th>
+                                    <th className="border border-gray-300 p-1 text-center">ค่าที่วัดได้</th>
                                 </tr>
 
                             </thead>
                             <tbody>
                                 {reportData.inspectionItems.map((item) => (
                                     <tr key={item.no}>
-                                        <td className="border border-gray-300 p-2 text-center">
+                                        <td className="border border-gray-300 p-1 text-center">
                                             {/* {item.result === 'pass' && (
                                                 <div className="flex justify-center">
                                                     <Image
@@ -314,7 +385,7 @@ export default function PMCheckupReportView() {
                                             {!item.result && <span>-</span>} */}
                                             <span>-</span>
                                         </td>
-                                        <td className="border border-gray-300 p-2">{item.item}
+                                        <td className="border border-gray-300 p-1">{item.item}
 
                                             {item.img && (
                                                 <div className="flex justify-center">
@@ -328,9 +399,9 @@ export default function PMCheckupReportView() {
                                                 </div>
                                             )}
                                         </td>
-                                        <td className="border border-gray-300 p-2">{item.standard}</td>
-                                        <td className="border border-gray-300 p-2">{item.method}</td>
-                                        <td className="border border-gray-300 p-2 text-center">{item.resultName}</td>
+                                        <td className="border border-gray-300 p-1">{item.standard}</td>
+                                        <td className="border border-gray-300 p-1">{item.method}</td>
+                                        <td className="border border-gray-300 p-1 text-center">{item.resultName}</td>
                                     </tr>
                                 ))}
                             </tbody>
@@ -338,7 +409,7 @@ export default function PMCheckupReportView() {
                     </div>
 
                     {/* Signature Section */}
-                    <div className="mt-12 text-right text-sm">
+                    <div className="mt-12 text-right text-xs fix-signature">
                         <div className="inline-block">
                             <div className="mb-16">ลายชื่อผู้บันทึก</div>
                             <div className="border-t border-gray-400 pt-2">
@@ -351,7 +422,7 @@ export default function PMCheckupReportView() {
 
             {/* Print Styles */}
             <style jsx global>{`
-                @media print {
+                 @media print {
                     .no-print {
                         display: none !important;
                     }
@@ -360,8 +431,13 @@ export default function PMCheckupReportView() {
                         -webkit-print-color-adjust: exact;
                     }
                     @page {
-                        margin: 1cm;
+                        margin: 0cm;
                         size: A4;
+                    }
+                    .fix-signature {
+                        position: fixed;
+                        bottom: 10px;
+                        right: 10px;
                     }
                 }
             `}</style>
