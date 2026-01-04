@@ -4556,7 +4556,7 @@ export default function BuildingNConstructionFormPage() {
     return (
         <div className="p-4">
             <PageBreadCrumb
-                pageTitle="วิศกรรับงาน/มอบหมายงาน/บันทึก BOQ"
+                pageTitle="วิศกรรับงาน/มอบหมายงาน/บันทึก BOQ 555"
                 pageName={[
                     'งานซ่อมอาคารและก่อสร้าง',
                     'วิศกรรับงาน/มอบหมายงาน/บันทึก BOQ',
@@ -5963,8 +5963,8 @@ export default function BuildingNConstructionFormPage() {
                                     type="submit"
                                     disabled={acceptTerms && (!startDate || !endDate)}
                                     className={`primary-root ml-4 flex items-center rounded-lg px-6 py-2 text-sm font-medium text-white transition focus:ring-4 focus:ring-blue-300 focus:outline-none ${acceptTerms && (!startDate || !endDate)
-                                            ? 'opacity-50 cursor-not-allowed bg-gray-400 hover:bg-gray-400'
-                                            : 'hover:bg-blue-700'
+                                        ? 'opacity-50 cursor-not-allowed bg-gray-400 hover:bg-gray-400'
+                                        : 'hover:bg-blue-700'
                                         }`}
                                 >
                                     {/* {isEditMode ? 'บันทึก' : 'บันทึก'} */}
