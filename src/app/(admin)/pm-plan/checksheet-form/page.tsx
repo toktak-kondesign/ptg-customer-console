@@ -592,10 +592,13 @@ export default function PMPCheckSheetPage() {
             label: 'ชื่อเช็คชีท',
             align: 'left',
             width: '300px',
+            nowrap: true,
             sortable: true,
             sortField: 'checksheet_name',
             renderCell: (value) => (
-                <div className="whitespace-nowrap">{value}</div>
+                <div className="whitespace-nowrap truncate" style={{ maxWidth: '450px' }} title={String(value)}>
+                    {value}
+                </div>
             )
         },
         {
@@ -2677,6 +2680,24 @@ export default function PMPCheckSheetPage() {
                     </div>
 
                     {/* ตารางรายการเช็คชีท */}
+                    <style dangerouslySetInnerHTML={{__html: `
+                        #checksheetTable {
+                            table-layout: fixed !important;
+                        }
+                        #checksheetTable colgroup col:nth-child(2) {
+                            width: 450px !important;
+                            min-width: 450px !important;
+                            max-width: 450px !important;
+                        }
+                        #checksheetTable thead th:nth-child(2),
+                        #checksheetTable tbody td:nth-child(2) {
+                            width: 450px !important;
+                            min-width: 450px !important;
+                            max-width: 450px !important;
+                            overflow: hidden;
+                            text-overflow: ellipsis;
+                        }
+                    `}} />
                     <DataTable
                         key={tableKey}
                         id="checksheetTable"
