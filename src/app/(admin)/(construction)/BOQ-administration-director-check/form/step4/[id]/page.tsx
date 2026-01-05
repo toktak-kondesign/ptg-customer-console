@@ -450,7 +450,7 @@ export default function BuildingNConstructionFormPage() {
                 {
                     id: 'child-1-1',
                     itemNo: '01.02',
-                    name: 'งานเสาเข็ม',
+                    name: 'PartNum | PartName',
                     quantity: 0,
                     unit: '',
                     pricePerUnit: 0,
@@ -484,7 +484,7 @@ export default function BuildingNConstructionFormPage() {
                 {
                     id: 'child-1-2',
                     itemNo: '01.04',
-                    name: 'งานคอนกรีตโครงสร้าง',
+                    name: 'PartNum | PartName',
                     quantity: 0,
                     unit: '',
                     pricePerUnit: 0,
@@ -531,7 +531,7 @@ export default function BuildingNConstructionFormPage() {
                 {
                     id: 'child-1-3',
                     itemNo: '01.05',
-                    name: 'งานเหล็กเสริมคอนกรีต',
+                    name: 'PartNum | PartName',
                     quantity: 0,
                     unit: '',
                     pricePerUnit: 0,
