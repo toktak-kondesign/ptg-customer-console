@@ -16,6 +16,27 @@ import { useRouter } from 'next/navigation';
 dayjs.extend(buddhistEra);
 dayjs.locale('th');
 
+// Helper function to decode HTML entities
+const decodeHtmlEntities = (text: string | null | undefined): string => {
+  if (!text) return '';
+  
+  // Check if we're in browser environment
+  if (typeof window === 'undefined' || typeof document === 'undefined') {
+    // Fallback for server-side: use simple string replacement
+    return text
+      .replace(/&quot;/g, '"')
+      .replace(/&amp;/g, '&')
+      .replace(/&lt;/g, '<')
+      .replace(/&gt;/g, '>')
+      .replace(/&#39;/g, "'")
+      .replace(/&nbsp;/g, ' ');
+  }
+  
+  const textarea = document.createElement('textarea');
+  textarea.innerHTML = text;
+  return textarea.value;
+};
+
 interface CheckupTask {
   id: number;
   type: string;
@@ -252,8 +273,8 @@ export function PMPlanCheckupPage({
           let equipmentName = '-';
           if (item.EquipID || item.EquipDescription) {
             const parts = [];
-            if (item.EquipID) parts.push(item.EquipID);
-            if (item.EquipDescription) parts.push(item.EquipDescription);
+            if (item.EquipID) parts.push(decodeHtmlEntities(item.EquipID));
+            if (item.EquipDescription) parts.push(decodeHtmlEntities(item.EquipDescription));
             equipmentName = `อุปกรณ์ : ${parts.join(' - ')}`;
           }
 
@@ -283,16 +304,16 @@ export function PMPlanCheckupPage({
             id: item.running_no || index + 1,
             type: 'PM',
             date: formattedDate,
-            checksheetName: item.checksheet_name || '-',
-            checksheetDescription: item.checksheet_description || '-',
+            checksheetName: decodeHtmlEntities(item.checksheet_name) || '-',
+            checksheetDescription: decodeHtmlEntities(item.checksheet_description) || '-',
             equipmentName: equipmentName,
-            companyName: hasAssignee ? item.assignee_name || 'รอมอบหมาย' : 'รอมอบหมาย',
-            qrCode: item.EquipID || '-',
+            companyName: hasAssignee ? decodeHtmlEntities(item.assignee_name) || 'รอมอบหมาย' : 'รอมอบหมาย',
+            qrCode: decodeHtmlEntities(item.EquipID) || '-',
             barcode: item.equipType_code || '-',
-            department: item.department_name || '-',
+            department: decodeHtmlEntities(item.department_name) || '-',
             departmentId: item.department_id || null,
             workOrderNo: workOrderNo,
-            location: item.locName || '-',
+            location: decodeHtmlEntities(item.locName) || '-',
             status: item.plan_status_id === 1 ? 'completed' : 'pending',
             imageUrl: '/images/pm-plan/images/img_test003.jpg', // Default image since API doesn't provide image_url
             hasAssignee: hasAssignee,
@@ -515,13 +536,13 @@ export function PMPlanCheckupPage({
 
               return {
                 id: index + 1,
-                name: item.checkpoint_name || '',
+                name: decodeHtmlEntities(item.checkpoint_name) || '',
                 optionType: optionType,
                 isCaptured: item.is_require_images || 3,
                 status: null as 'pass' | 'fail' | null,
-                standard: item.standards || '',
-                method: item.inspection_methods || '',
-                abnormalAction: item.abnormal_behavior || '',
+                standard: decodeHtmlEntities(item.standards) || '',
+                method: decodeHtmlEntities(item.inspection_methods) || '',
+                abnormalAction: decodeHtmlEntities(item.abnormal_behavior) || '',
                 value: '',
                 imgEquip: '', // ไม่ใช้ imgEquip จาก mockup
                 images: [],
@@ -1844,7 +1865,7 @@ export function PMPlanCheckupPage({
               <div className="grid grid-cols-2 gap-6">
                 <div className="w-full">
                   <h3 className="text-xl font-bold text-blue-600 dark:text-blue-400 mb-3">
-                    {recordingData?.checksheet_info?.checksheet_name || selectedTask.checksheetName}
+                    {decodeHtmlEntities(recordingData?.checksheet_info?.checksheet_name) || selectedTask.checksheetName}
                   </h3>
 
                   <div className="text-sm space-y-1 text-gray-700 dark:text-gray-300">
@@ -1869,7 +1890,7 @@ export function PMPlanCheckupPage({
                         เลขที่อุปกรณ์
                       </span>
                       <span className="text-gray-800 dark:text-gray-200">
-                        : {recordingData?.EquipID || selectedTask.qrCode}
+                        : {decodeHtmlEntities(recordingData?.EquipID) || selectedTask.qrCode}
                       </span>
                     </div>
 
@@ -1915,7 +1936,7 @@ export function PMPlanCheckupPage({
                   {inspectionItems.map((item: InspectionItem, index: number) => {
                     // ใช้ชื่อจาก checksheetList_info ถ้ามี
                     const apiItem = recordingData?.checksheetList_info?.[index];
-                    const displayName = apiItem?.checkpoint_name || item.name;
+                    const displayName = decodeHtmlEntities(apiItem?.checkpoint_name) || item.name;
 
                     // ตรวจสอบว่าต้องบังคับเพิ่มรูปหรือไม่
                     const isRequireImages = apiItem?.is_require_images || item.isCaptured || 1;
@@ -2145,7 +2166,7 @@ export function PMPlanCheckupPage({
                                     มาตรฐานการตรวจสอบ:
                                   </h5>
                                   <p className="text-gray-600 dark:text-gray-400">
-                                    {apiItem?.standards || item.standard}
+                                    {decodeHtmlEntities(apiItem?.standards) || item.standard}
                                   </p>
                                 </div>
                                 <div>
@@ -2153,7 +2174,7 @@ export function PMPlanCheckupPage({
                                     วิธีการตรวจสอบและอุปกรณ์ที่ใช้:
                                   </h5>
                                   <p className="text-gray-600 dark:text-gray-400">
-                                    {apiItem?.inspection_methods || item.method}
+                                    {decodeHtmlEntities(apiItem?.inspection_methods) || item.method}
                                   </p>
                                 </div>
                                 <div>
@@ -2161,7 +2182,7 @@ export function PMPlanCheckupPage({
                                     ข้อปฏิบัติเมื่อผิดปกติ:
                                   </h5>
                                   <p className="text-gray-600 dark:text-gray-400">
-                                    {apiItem?.abnormal_behavior || item.abnormalAction}
+                                    {decodeHtmlEntities(apiItem?.abnormal_behavior) || item.abnormalAction}
                                   </p>
                                 </div>
                               </div>

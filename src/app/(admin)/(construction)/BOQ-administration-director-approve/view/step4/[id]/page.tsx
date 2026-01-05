@@ -279,6 +279,8 @@ interface RepairRequestDetailResponse {
     project_id: string | null;
     bill_company_id: string | null;
     bill_company_name: string | null;
+    projectStatus_id?: number | null;
+    close_remark?: string | null;
     estimate_start_date: string | null;
     estimate_end_date: string | null;
     estimate_days?: number | null;
@@ -507,10 +509,10 @@ export default function BuildingNConstructionFormPage() {
 
     // ข้อมูล options สำหรับ ประเภทอาคาร
     const buildingTypeOptions = [
-        { value: 'work-in-progress', label: 'รออนุมัติโครงการ' },
-        { value: 'in-progress', label: 'อยู่ระหว่างดำเนินการ' },
-        { value: 'completed', label: 'แล้วเสร็จ' },
-        { value: 'cancelled', label: 'ยกเลิก' },
+        { value: '1', label: 'รออนุมัติโครงการ' },
+        { value: '2', label: 'อยู่ระหว่างดำเนินงาน' },
+        { value: '3', label: 'ดำเนินการแล้วเสร็จ' },
+        { value: '4', label: 'ยกเลิก' },
     ];
 
     // ข้อมูล options สำหรับ โครงการ
@@ -550,6 +552,17 @@ export default function BuildingNConstructionFormPage() {
                 if (response.create_date) {
                     setFormattedRequestDate(response.create_date);
                 }
+
+                // Set building type from projectStatus_id
+                if (response.projectStatus_id) {
+                    setBuildingType(response.projectStatus_id);
+                }
+
+                // Set close remark from API
+                if (response.close_remark) {
+                    setCloseRemark(response.close_remark);
+                }
+
                 handleSelectResult(response.ticket_no);
             }
         } catch (err: any) {
@@ -1261,7 +1274,8 @@ export default function BuildingNConstructionFormPage() {
     }, [repairRequestData?.project_id]);
 
     const [equipmentType, setEquipmentType] = useState<string>('building-n-contruction');
-    const [buildingType, setBuildingType] = useState<string>('work-in-progress');
+    const [buildingType, setBuildingType] = useState<number>(1);
+    const [closeRemark, setCloseRemark] = useState<string>(''); // หมายเหตุ
     // Estimated work duration
     const [startDate, setStartDate] = useState<string>('');
     const [endDate, setEndDate] = useState<string>('');
@@ -2346,8 +2360,8 @@ export default function BuildingNConstructionFormPage() {
                                     <div className="ml-2 inline-block" style={{ minWidth: '150px' }}>
                                         <Select2
                                             options={buildingTypeOptions}
-                                            value={buildingType}
-                                            onChange={(value) => setBuildingType(value)}
+                                            value={buildingType.toString()}
+                                            onChange={(value) => setBuildingType(Number(value))}
                                             disabled={isViewMode}
                                         />
                                     </div>
@@ -2430,6 +2444,21 @@ export default function BuildingNConstructionFormPage() {
 
                                 {/* ฝั่งขวา: ประมาณการระยะเวลาทำงาน */}
                                 <div>
+                                    {(buildingType === 3 || buildingType === 4) && (
+                                        <div className="py-2 -mt-2 mb-2 items-center gap-2">
+                                            <span className="text-xs font-medium text-gray-700">หมายเหตุ :</span>
+                                            <div className="flex-1 min-w-[250px]">
+                                                <textarea
+                                                    placeholder="ระบุข้อความหมายเหตุ"
+                                                    rows={4}
+                                                    value={closeRemark}
+                                                    readOnly
+                                                    disabled={true}
+                                                    className="mt-2 w-full rounded-md border border-gray-300 px-3 py-2 bg-gray-100 cursor-not-allowed"
+                                                ></textarea>
+                                            </div>
+                                        </div>
+                                    )}
                                     <div className="mb-2 border-b pb-1">
                                         <span className="text-sm font-bold text-gray-700">ประมาณการระยะเวลาทำงาน</span>
                                     </div>

@@ -5,7 +5,7 @@ import { createPortal } from 'react-dom';
 import Image from "next/image";
 import PageBreadCrumb from '@/components/common/PageBreadCrumb';
 import Button from "@/components/ui/button/Button";
-import DataTable, { Column, RowData } from '@/components/ui/table/DataTable';
+import DataTable, { Column, RowData } from '@/components/ui/table/DataTableApi';
 import TableActions from '@/components/ui/table/TableActions';
 import Label from "@/components/form/Label";
 import Select2 from "@/components/ui/select/Select2";
@@ -23,8 +23,46 @@ dayjs.extend(buddhistEra);
 dayjs.extend(customParseFormat);
 dayjs.locale('th');
 
+// Helper function to decode HTML entities and preserve emoji/unicode characters
+const decodeHtmlEntities = (text: string | null | undefined): string => {
+    if (!text) return '';
+
+    // Check if we're in browser environment
+    if (typeof document === 'undefined') {
+        // Fallback for SSR: manually decode common entities
+        return text
+            .replace(/&lt;/g, '<')
+            .replace(/&gt;/g, '>')
+            .replace(/&amp;/g, '&')
+            .replace(/&quot;/g, '"')
+            .replace(/&#39;/g, "'")
+            .replace(/&nbsp;/g, ' ')
+            .replace(/&#(\d+);/g, (match, dec) => String.fromCharCode(dec))
+            .replace(/&#x([a-f\d]+);/gi, (match, hex) => String.fromCharCode(parseInt(hex, 16)));
+    }
+
+    try {
+        // Use DOMParser for better UTF-8 and emoji support
+        const parser = new DOMParser();
+        const doc = parser.parseFromString(`<!DOCTYPE html><body>${text}</body>`, 'text/html');
+        const decoded = doc.body.textContent || doc.body.innerText || '';
+        return decoded;
+    } catch (error) {
+        // Fallback to textarea method if DOMParser fails
+        try {
+            const textarea = document.createElement('textarea');
+            textarea.innerHTML = text;
+            return textarea.value;
+        } catch (e) {
+            // Final fallback: return as-is if both methods fail
+            return text;
+        }
+    }
+};
+
 interface CheckSheetData {
     id: number;
+    running_no?: number; // Original running_no from API
     checksheetId: string; // UUID จาก checksheet_id
     name: string;
     itemCount: number;
@@ -244,6 +282,10 @@ export default function PMPCheckSheetPage() {
 
     // Sample data for checksheet list
     const [checkSheets, setCheckSheets] = useState<CheckSheetData[]>([]);
+    const [totalItemsChecksheets, setTotalItemsChecksheets] = useState<number>(0);
+    const [tableData, setTableData] = useState<RowData[]>([]);
+    const [refetchTrigger, setRefetchTrigger] = useState<number>(0);
+    const [tableKey, setTableKey] = useState<number>(0); // Key for resetting DataTable state
 
     // Helper function to get image URL from API path
     const getImageUrl = (imagePath: string | null | undefined): string | null => {
@@ -325,92 +367,149 @@ export default function PMPCheckSheetPage() {
         }
     };
 
-    // Fetch checksheet list from API
-    const fetchChecksheetList = async (searchQuery?: string) => {
-        setIsLoadingChecksheets(true);
-        try {
-            // Add query parameters for sorting
-            const queryParams = new URLSearchParams({
-                order: 'create_date',
-                sort: 'desc'
-            });
+    // Fetch checksheet list from API with pagination and sorting
+    const fetchChecksheetList = React.useCallback(
+        async ({
+            page,
+            pageSize,
+            sortColumn,
+            sortDirection,
+        }: {
+            page: number;
+            pageSize: number;
+            sortColumn: string | null;
+            sortDirection: "asc" | "desc";
+        }) => {
+            setIsLoadingChecksheets(true);
+            try {
+                // Map sortColumn to API field names
+                const sortFieldMap: { [key: string]: string } = {
+                    'id': 'running_no',
+                    'name': 'checksheet_name',
+                    'itemCount': 'checksheetList',
+                    'createdDate': 'create_date',
+                    'createdBy': 'create_by_name',
+                };
+                
+                const orderField = sortColumn ? (sortFieldMap[sortColumn] || sortColumn) : 'running_no';
+                const sortDir = sortDirection || 'desc';
 
-            // Add search parameter if provided
-            if (searchQuery && searchQuery.trim()) {
-                queryParams.append('search', searchQuery.trim());
-            }
+                // Build query parameters
+                const queryParams = new URLSearchParams({
+                    page: page.toString(),
+                    perPage: pageSize.toString(),
+                    order: orderField,
+                    sort: sortDir,
+                });
 
-            const response = await callApi<{
-                total: number;
-                perPage: number | null;
-                page: number | null;
-                data: Array<{
-                    checksheet_id: string;
-                    running_no: number;
-                    checksheet_name: string;
-                    revision_no: string;
-                    doc_no: string;
-                    checksheet_score: string | null;
-                    checksheet_description: string | null;
-                    checkpoint_image: string;
-                    is_use_spare_parts: number; // 0 or 1
-                    create_date: string;
-                    create_by: number;
-                    create_by_name: string; // ชื่อผู้บันทึก
-                    update_date: string | null;
-                    update_by: number | null;
-                    checksheetList: Array<any>;
-                }>;
-            }>(`/v1/maintenance-plan/list-check-sheet?${queryParams.toString()}`, 'GET');
+                // Add search parameter if provided
+                if (activeSearchTerm && activeSearchTerm.trim()) {
+                    queryParams.append('search', activeSearchTerm.trim());
+                }
 
-            if (response && response.data && Array.isArray(response.data)) {
-                // Transform API response to CheckSheetData format
-                const transformedData: CheckSheetData[] = response.data.map((item) => ({
-                    id: item.running_no, // ใช้ running_no เป็น id
-                    checksheetId: item.checksheet_id || '', // เก็บ UUID
-                    name: item.checksheet_name || '',
-                    itemCount: item.checksheetList?.length || 0, // นับจำนวนรายการจาก checksheetList array
-                    useSpareParts: item.is_use_spare_parts === 1, // แปลง 1/0 เป็น boolean
-                    createdDate: item.create_date || new Date().toISOString(),
-                    createdBy: item.create_by_name || item.create_by?.toString() || '', // ใช้ create_by_name แทน create_by
-                    updateDate: item.update_date || undefined, // update_date
-                    updateBy: item.update_by ? item.update_by.toString() : undefined, // update_by (แปลงเป็น string)
-                    docNo: item.doc_no || '', // เลขที่เอกสารควบคุม
-                    revisionNo: item.revision_no || '', // Revision No.
-                    rawData: item // เก็บข้อมูลเต็มสำหรับใช้ตอน edit
-                }));
-                setCheckSheets(transformedData);
-            } else {
+                const response = await callApi<{
+                    total: number;
+                    perPage: number | null;
+                    page: number | null;
+                    data: Array<{
+                        checksheet_id: string;
+                        running_no: number;
+                        checksheet_name: string;
+                        revision_no: string;
+                        doc_no: string;
+                        checksheet_score: string | null;
+                        checksheet_description: string | null;
+                        checkpoint_image: string;
+                        is_use_spare_parts: number; // 0 or 1
+                        create_date: string;
+                        create_by: number;
+                        create_by_name: string; // ชื่อผู้บันทึก
+                        update_date: string | null;
+                        update_by: number | null;
+                        checksheetList: Array<any>;
+                    }>;
+                }>(`/v1/maintenance-plan/list-check-sheet?${queryParams.toString()}`, 'GET');
+
+                if (response && response.data && Array.isArray(response.data)) {
+                    // Transform API response to CheckSheetData format
+                    const transformedData: CheckSheetData[] = response.data.map((item, index) => ({
+                        id: (page - 1) * pageSize + index + 1, // Use index for display
+                        running_no: item.running_no, // Keep original running_no
+                        checksheetId: item.checksheet_id || '', // เก็บ UUID
+                        name: item.checksheet_name || '',
+                        itemCount: item.checksheetList?.length || 0, // นับจำนวนรายการจาก checksheetList array
+                        useSpareParts: item.is_use_spare_parts === 1, // แปลง 1/0 เป็น boolean
+                        createdDate: item.create_date || new Date().toISOString(),
+                        createdBy: item.create_by_name || item.create_by?.toString() || '', // ใช้ create_by_name แทน create_by
+                        updateDate: item.update_date || undefined, // update_date
+                        updateBy: item.update_by ? item.update_by.toString() : undefined, // update_by (แปลงเป็น string)
+                        docNo: item.doc_no || '', // เลขที่เอกสารควบคุม
+                        revisionNo: item.revision_no || '', // Revision No.
+                        rawData: item // เก็บข้อมูลเต็มสำหรับใช้ตอน edit
+                    }));
+                    
+                    // Convert to RowData format for DataTable
+                    const tableDataRows: RowData[] = transformedData.map(sheet => ({
+                        id: sheet.id,
+                        running_no: sheet.running_no || 0,
+                        checksheetId: sheet.checksheetId,
+                        name: sheet.name,
+                        itemCount: sheet.itemCount,
+                        useSpareParts: sheet.useSpareParts,
+                        createdDate: sheet.createdDate,
+                        createdBy: sheet.createdBy,
+                        actions: ''
+                    }));
+
+                    setCheckSheets(transformedData);
+                    setTableData(tableDataRows);
+                    setTotalItemsChecksheets(response.total || 0);
+                } else {
+                    setCheckSheets([]);
+                    setTableData([]);
+                    setTotalItemsChecksheets(0);
+                }
+            } catch (error: any) {
+                // Keep empty array on error, or you can show error message
                 setCheckSheets([]);
+                setTableData([]);
+                setTotalItemsChecksheets(0);
+            } finally {
+                setIsLoadingChecksheets(false);
             }
-        } catch (error: any) {
-            // Keep empty array on error, or you can show error message
-            setCheckSheets([]);
-        } finally {
-            setIsLoadingChecksheets(false);
-        }
-    };
+        },
+        [activeSearchTerm, refetchTrigger]
+    );
 
     // Handle search button click
-    const handleSearch = async () => {
-        // Update active search term
+    const handleSearch = () => {
+        // Clear saved sort state by clearing sessionStorage
+        if (typeof window !== 'undefined') {
+            const pathname = window.location.pathname;
+            const stateKey = `datatable_checksheetTable_${pathname.replace(/\//g, '_')}_state`;
+            sessionStorage.removeItem(stateKey);
+        }
+        // Reset table key to force DataTable to reset sort state
+        setTableKey((prev) => prev + 1);
+        // Update active search term - this will trigger refetch via useCallback dependency
         setActiveSearchTerm(searchTerm);
-        // Fetch data from API with search query
-        await fetchChecksheetList(searchTerm);
     };
 
     // Handle reset search
-    const handleResetSearch = async () => {
+    const handleResetSearch = () => {
         // Clear search terms
         setSearchTerm('');
         setActiveSearchTerm('');
-        // Fetch all data without search query
-        await fetchChecksheetList();
     };
+
+    // Refetch when activeSearchTerm changes
+    useEffect(() => {
+        // Trigger refetch when search term changes
+        // DataTableApi will call fetchChecksheetList with current pagination/sort state
+    }, [activeSearchTerm, fetchChecksheetList]);
 
     // Fetch checksheet list on component mount
     useEffect(() => {
-        fetchChecksheetList();
         fetchSelectEquipType();
         fetchSelectCheckSheet();
     }, []);
@@ -473,41 +572,33 @@ export default function PMPCheckSheetPage() {
         ]);
     }, []);
 
-    // Filter checksheets based on search term
-    const filteredCheckSheets = React.useMemo(() => {
-        if (!activeSearchTerm.trim()) {
-            return checkSheets;
-        }
-        const searchLower = activeSearchTerm.toLowerCase().trim();
-        return checkSheets.filter(sheet =>
-            sheet.name.toLowerCase().includes(searchLower) ||
-            sheet.checksheetId.toLowerCase().includes(searchLower) ||
-            sheet.docNo?.toLowerCase().includes(searchLower) ||
-            sheet.revisionNo?.toLowerCase().includes(searchLower) ||
-            sheet.createdBy.toLowerCase().includes(searchLower)
-        );
-    }, [checkSheets, activeSearchTerm]);
+    // Note: Filtering is now handled server-side via API, so filteredCheckSheets is no longer needed
 
     // Define columns for DataTable
     const columns: Column[] = [
         {
-            id: 'index',
+            id: 'id',
             label: 'ลำดับ',
             align: 'center',
             width: '80px',
-            renderCell: (value, row) => {
-                const index = filteredCheckSheets.findIndex(item => item.id === row.id);
-                return <div className="whitespace-nowrap">{index + 1}</div>;
-            }
+            sortable: true,
+            sortField: 'running_no',
+            renderCell: (value) => (
+                <div className="whitespace-nowrap">{value}</div>
+            )
         },
         {
             id: 'name',
             label: 'ชื่อเช็คชีท',
             align: 'left',
             width: '300px',
+            nowrap: true,
             sortable: true,
+            sortField: 'checksheet_name',
             renderCell: (value) => (
-                <div className="whitespace-nowrap">{value}</div>
+                <div className="whitespace-nowrap truncate" style={{ maxWidth: '450px' }} title={String(value)}>
+                    {value}
+                </div>
             )
         },
         {
@@ -515,9 +606,9 @@ export default function PMPCheckSheetPage() {
             label: 'จำนวนรายการ',
             align: 'center',
             width: '150px',
-            sortable: true,
+            sortable: false,
             renderCell: (value, row) => {
-                const checksheet = filteredCheckSheets.find(item => item.id === row.id);
+                const checksheet = checkSheets.find(item => item.checksheetId === row.checksheetId);
                 return (
                     <button
                         onClick={() => checksheet && handleViewDetails(checksheet)}
@@ -544,6 +635,7 @@ export default function PMPCheckSheetPage() {
             label: 'วันที่บันทึก',
             align: 'center',
             sortable: true,
+            sortField: 'create_date',
             renderCell: (value) => {
                 // ถ้าเป็น format จาก API (DD/MM/BBBB HH:mm) แล้ว ให้ใช้ตรงๆ
                 if (typeof value === 'string' && value.match(/^\d{2}\/\d{2}\/\d{4} \d{2}:\d{2}$/)) {
@@ -568,6 +660,8 @@ export default function PMPCheckSheetPage() {
             id: 'createdBy',
             label: 'ผู้บันทึก',
             align: 'center',
+            sortable: true,
+            sortField: 'create_by_name',
             renderCell: (value) => (
                 <div className="whitespace-nowrap">{value}</div>
             )
@@ -576,7 +670,7 @@ export default function PMPCheckSheetPage() {
             id: 'actions',
             label: 'ดำเนินการ',
             align: 'center',
-            stickyRight: true,
+            sortable: false,
             renderCell: (value, row) => (
                 <div className="bg-white dark:bg-gray-800 flex justify-center">
                     <TableActions
@@ -591,17 +685,7 @@ export default function PMPCheckSheetPage() {
         }
     ];
 
-    // Convert data for DataTable
-    const tableData: RowData[] = filteredCheckSheets.map(sheet => ({
-        id: sheet.id,
-        checksheetId: sheet.checksheetId,
-        name: sheet.name,
-        itemCount: sheet.itemCount,
-        useSpareParts: sheet.useSpareParts,
-        createdDate: sheet.createdDate,
-        createdBy: sheet.createdBy,
-        actions: ''
-    }));
+    // tableData is now set in fetchChecksheetList
 
     // Handle edit
     const handleEdit = (id: number) => {
@@ -684,7 +768,7 @@ export default function PMPCheckSheetPage() {
                 );
 
                 // Refresh list from API after successful deletion
-                await fetchChecksheetList();
+                setRefetchTrigger((prev) => prev + 1);
             } catch (error) {
                 Swal.fire({
                     title: 'เกิดข้อผิดพลาด',
@@ -711,7 +795,7 @@ export default function PMPCheckSheetPage() {
                 setCheckSheets(prev => prev.filter(sheet => sheet.checksheetId !== deletingChecksheetId));
 
                 // Refresh list from API after successful deletion
-                await fetchChecksheetList();
+                setRefetchTrigger((prev) => prev + 1);
             } catch (error) {
                 alert('เกิดข้อผิดพลาดในการลบเช็คชีท');
                 return;
@@ -760,8 +844,8 @@ export default function PMPCheckSheetPage() {
                     confirmButtonText: 'ตกลง',
                 });
             }
-            setTimeout(async () => {
-                await fetchChecksheetList();
+            setTimeout(() => {
+                setRefetchTrigger((prev) => prev + 1);
             }, 1000);
         } catch (error) {
             Swal.fire({
@@ -924,7 +1008,7 @@ export default function PMPCheckSheetPage() {
             checksheet_score: rawData.checksheet_score != null ? String(rawData.checksheet_score) : '',
             revisionNo: checksheetToEdit.revisionNo || rawData.revision_no || '', // ใช้จาก API
             documentNo: checksheetToEdit.docNo || rawData.doc_no || '', // ใช้จาก API
-            checksheet_description: rawData.checksheet_description || '',
+            checksheet_description: decodeHtmlEntities(rawData.checksheet_description),
             inspectionImage: inspectionImageBlob,
             inspectionItems: inspectionItems.length > 0 ? inspectionItems : [{
                 id: '1',
@@ -1151,12 +1235,41 @@ export default function PMPCheckSheetPage() {
         rawValue: string,
     ) => {
         // อนุญาตเฉพาะตัวเลขกับจุดทศนิยม
-        const cleaned = rawValue.replace(/[^0-9.]/g, '');
+        let cleaned = rawValue.replace(/[^0-9.]/g, '');
 
         // ถ้าลบค่าทิ้งหมด ให้เป็นค่าว่าง
         if (cleaned === '') {
             updateInspectionItem(id, field, '');
             return;
+        }
+
+        // ตรวจสอบจำนวนหลัก (นับเฉพาะตัวเลข ไม่นับจุดทศนิยม)
+        const digitsOnly = cleaned.replace(/\./g, '');
+        if (digitsOnly.length > 7) {
+            // ถ้าเกิน 7 หลัก ให้ตัดเหลือ 7 หลักแรก
+            // ต้องรักษาจุดทศนิยมไว้ด้วย
+            const parts = cleaned.split('.');
+            if (parts.length === 1) {
+                // ไม่มีจุดทศนิยม - ตัดเหลือ 7 หลัก
+                cleaned = cleaned.substring(0, 7);
+            } else {
+                // มีจุดทศนิยม - แบ่งส่วนก่อนและหลังจุด
+                const beforeDot = parts[0];
+                const afterDot = parts[1] || '';
+                const totalDigits = beforeDot.length + afterDot.length;
+                
+                if (totalDigits > 7) {
+                    if (beforeDot.length >= 7) {
+                        // ถ้าตัวเลขก่อนจุดมี 7 หลักแล้ว ให้ตัดเหลือแค่ส่วนก่อนจุด
+                        cleaned = beforeDot.substring(0, 7);
+                    } else {
+                        // ถ้าตัวเลขก่อนจุดน้อยกว่า 7 หลัก ให้แบ่งส่วนหลังจุด
+                        const remainingDigits = 7 - beforeDot.length;
+                        const limitedAfterDot = afterDot.substring(0, remainingDigits);
+                        cleaned = `${beforeDot}.${limitedAfterDot}`;
+                    }
+                }
+            }
         }
 
         let num = Number(cleaned);
@@ -1708,7 +1821,7 @@ export default function PMPCheckSheetPage() {
                 });
 
                 // Refresh list from API after successful update
-                await fetchChecksheetList();
+                setRefetchTrigger((prev) => prev + 1);
 
                 // Show success message
                 Swal.fire({
@@ -1818,7 +1931,7 @@ export default function PMPCheckSheetPage() {
 
 
                 // Refresh list from API after successful creation
-                await fetchChecksheetList();
+                setRefetchTrigger((prev) => prev + 1);
             }
 
             // Show success message
@@ -2596,14 +2709,40 @@ export default function PMPCheckSheetPage() {
                     </div>
 
                     {/* ตารางรายการเช็คชีท */}
+                    <style dangerouslySetInnerHTML={{__html: `
+                        #checksheetTable {
+                            table-layout: fixed !important;
+                        }
+                        #checksheetTable colgroup col:nth-child(2) {
+                            width: 450px !important;
+                            min-width: 450px !important;
+                            max-width: 450px !important;
+                        }
+                        #checksheetTable thead th:nth-child(2),
+                        #checksheetTable tbody td:nth-child(2) {
+                            width: 450px !important;
+                            min-width: 450px !important;
+                            max-width: 450px !important;
+                            overflow: hidden;
+                            text-overflow: ellipsis;
+                        }
+                    `}} />
                     <DataTable
+                        key={tableKey}
+                        id="checksheetTable"
                         columns={columns}
                         data={tableData}
                         hasPagination={true}
                         initialPageSize={10}
+                        onFetchData={fetchChecksheetList}
+                        totalCount={totalItemsChecksheets}
                         isLoading={isLoadingChecksheets}
                         emptyMessage="ไม่พบข้อมูลเช็คชีท"
-                        scrollToRightOnMount={true}
+                        defaultSortColumn="id"
+                        defaultSortDirection="desc"
+                        stateSave={true}
+                        stateDuration={0}
+                        pageSizeOptions={[10, 25, 50, 100]}
                     />
                 </div>
             ) : (

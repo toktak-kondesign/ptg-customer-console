@@ -167,6 +167,14 @@ const UNITS = [
   { id: "15", name: "งาน", abbr: "งาน", type: "task" },
 ];
 
+const formatTimeInput = (value: string) => {
+  const v = value.replace(/\D/g, "").slice(0, 4);
+  if (v.length >= 4) {
+    return `${v.slice(0, 2)}:${v.slice(2, 4)}`;
+  }
+  return v;
+};
+
 // --- SHARED COMPONENT ---
 const DailyWorkDetailView = ({
   data,
@@ -437,22 +445,22 @@ const DailyWorkDetailView = ({
                           <td
                             className={`${tableBorderClass} px-2 py-2 text-center`}
                           >
-                            {row.start_time}
+                            {formatTimeInput(row.start_time)}
                           </td>
                           <td
                             className={`${tableBorderClass} px-2 py-2 text-center`}
                           >
-                            {row.end_time}
+                            {formatTimeInput(row.end_time)}
                           </td>
                           <td
                             className={`${tableBorderClass} px-2 py-2 text-center`}
                           >
-                            {row.start_ot_time}
+                            {formatTimeInput(row.start_ot_time)}
                           </td>
                           <td
                             className={`${tableBorderClass} px-2 py-2 text-center`}
                           >
-                            {row.end_ot_time}
+                            {formatTimeInput(row.end_ot_time)}
                           </td>
                           <td
                             className={`${tableBorderClass} px-2 py-2 text-center`}
