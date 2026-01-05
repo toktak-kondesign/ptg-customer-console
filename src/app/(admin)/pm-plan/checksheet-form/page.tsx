@@ -1235,12 +1235,41 @@ export default function PMPCheckSheetPage() {
         rawValue: string,
     ) => {
         // อนุญาตเฉพาะตัวเลขกับจุดทศนิยม
-        const cleaned = rawValue.replace(/[^0-9.]/g, '');
+        let cleaned = rawValue.replace(/[^0-9.]/g, '');
 
         // ถ้าลบค่าทิ้งหมด ให้เป็นค่าว่าง
         if (cleaned === '') {
             updateInspectionItem(id, field, '');
             return;
+        }
+
+        // ตรวจสอบจำนวนหลัก (นับเฉพาะตัวเลข ไม่นับจุดทศนิยม)
+        const digitsOnly = cleaned.replace(/\./g, '');
+        if (digitsOnly.length > 7) {
+            // ถ้าเกิน 7 หลัก ให้ตัดเหลือ 7 หลักแรก
+            // ต้องรักษาจุดทศนิยมไว้ด้วย
+            const parts = cleaned.split('.');
+            if (parts.length === 1) {
+                // ไม่มีจุดทศนิยม - ตัดเหลือ 7 หลัก
+                cleaned = cleaned.substring(0, 7);
+            } else {
+                // มีจุดทศนิยม - แบ่งส่วนก่อนและหลังจุด
+                const beforeDot = parts[0];
+                const afterDot = parts[1] || '';
+                const totalDigits = beforeDot.length + afterDot.length;
+                
+                if (totalDigits > 7) {
+                    if (beforeDot.length >= 7) {
+                        // ถ้าตัวเลขก่อนจุดมี 7 หลักแล้ว ให้ตัดเหลือแค่ส่วนก่อนจุด
+                        cleaned = beforeDot.substring(0, 7);
+                    } else {
+                        // ถ้าตัวเลขก่อนจุดน้อยกว่า 7 หลัก ให้แบ่งส่วนหลังจุด
+                        const remainingDigits = 7 - beforeDot.length;
+                        const limitedAfterDot = afterDot.substring(0, remainingDigits);
+                        cleaned = `${beforeDot}.${limitedAfterDot}`;
+                    }
+                }
+            }
         }
 
         let num = Number(cleaned);
