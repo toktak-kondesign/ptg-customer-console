@@ -22,7 +22,7 @@ import callApi, { API_BASE_URL } from '@/services/api';
 import { useAuth } from '@/context/auth/AuthContext';
 import Checkbox from '@/components/form/input/Checkbox';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faPlus, faTrash } from '@fortawesome/free-solid-svg-icons';
+import { faPlus, faTrash,faRotate } from '@fortawesome/free-solid-svg-icons';
 import TextArea from 'antd/es/input/TextArea';
 import { getServiceStatusByRunningNo, REPAIR_TYPE_PJ } from '@/components/pj/constant';
 import { formatThaiDateWithAbbreviation, formatThaiDateWithFullMonth } from '@/utils/dateTimeFormatUtils';
@@ -3612,47 +3612,44 @@ export default function BuildingNConstructionFormPage() {
                             {/* Tab Content - Actual (B) */}
                             {activeExpenseTab === 'actual' && (
                                 <div className="mt-4 overflow-x-auto">
-                                    <table className="min-w-full border-collapse border border-gray-300 text-xs">
+                                    <div className='flex justify-end gap-2'>
+                                        <button className="py-1 px-4 bg-gray-300 border-gray-500 rounded">
+                                            <FontAwesomeIcon icon={faRotate}  className='w-4 h-4 mr-2'/>
+                                            เชื่อมค่าใช้จ่ายจากระบบ PO
+                                        </button>
+                                        <button className="py-1 px-4 bg-gray-300 border-gray-500 rounded">
+                                            <FontAwesomeIcon icon={faPlus} className="w-4 h-4 mr-2" />
+                                            เพิ่มรายการ
+                                        </button>
+                                    </div>
+                                    <table className="min-w-full border-collapse border border-gray-300 text-xs mt-4">
                                         <thead className="bg-red-100">
                                             <tr>
                                                 <th rowSpan={3} className="border border-gray-300 px-2 py-2 text-center w-12">No.</th>
                                                 <th rowSpan={3} className="border border-gray-300 px-2 py-2 text-center min-w-[200px]">รายการ</th>
                                                 <th rowSpan={3} className="border border-gray-300 px-2 py-2 text-center w-20">ปริมาณ</th>
                                                 <th rowSpan={3} className="border border-gray-300 px-2 py-2 text-center w-16">หน่วย</th>
-                                                <th colSpan={2} rowSpan={2} className="border border-gray-300 px-2 py-2 text-center bg-orange-100">ค่าวัสดุ</th>
-                                                <th colSpan={6} className="border border-gray-300 px-2 py-2 text-center bg-amber-100">
+                                                <th colSpan={7} className="border border-gray-300 px-2 py-2 text-center !bg-yellow-100">
                                                     B: ค่าใช้จ่ายจริง
                                                 </th>
-                                                <th rowSpan={4} colSpan={1} className="border border-gray-300 px-2 py-2 text-center w-24 bg-yellow-100">รวม</th>
                                             </tr>
-                                            <tr>
-                                                <th colSpan={6} className="border border-gray-300 px-2 py-2 text-center bg-amber-100">
-                                                    ค่าแรง / เครื่องจักร
-                                                </th>
-                                            </tr>
+                                           
                                             <tr>
                                                 <th colSpan={2} className="border border-gray-300 px-2 py-1 text-center bg-orange-100">ค่าวัสดุ</th>
 
                                                 <th colSpan={2} className="border border-gray-300 px-2 py-1 text-center">
-                                                    ค่าแรงผู้รับเหมาภายใน (PTG)
+                                                    ราคาค่าแรง
                                                 </th>
-                                                <th colSpan={2} className="border border-gray-300 px-2 py-1 text-center">
-                                                    ค่าแรงผู้รับเหมาภายนอก (Outsourcing)
+                                                <th  rowSpan={2} className="border border-gray-300 px-2 py-1 text-center !bg-gray-100">
+                                                    ผลรวมทั้งสิ้น  
                                                 </th>
-                                                <th colSpan={2} className="border border-gray-300 px-2 py-1 text-center noBG_noShadow">
-                                                    ค่าจ้างเหมา(วัสดุ+ค่าแรง) (Outsourcing)
-                                                </th>
+                                                <th rowSpan={2} className="border border-gray-300 px-2 py-2 text-center w-24 !bg-gray-100">คำอธิบาย</th>
                                             </tr>
                                             <tr className="bg-gray-50 text-[10px]">
-                                                <th colSpan={4}></th>
-                                                <th className="border border-gray-300 px-1 py-1 text-center">หน่วยละ</th>
-                                                <th className="border border-gray-300 px-1 py-1 text-center">รวม</th>
-                                                <th className="border border-gray-300 px-1 py-1 text-center">หน่วยละ</th>
-                                                <th className="border border-gray-300 px-1 py-1 text-center">รวม</th>
-                                                <th className="border border-gray-300 px-1 py-1 text-center">หน่วยละ</th>
-                                                <th className="border border-gray-300 px-1 py-1 text-center">รวม</th>
-                                                <th className="border border-gray-300 px-1 py-1 text-center">หน่วยละ</th>
-                                                <th className="border border-gray-300 px-1 py-1 text-center noBG_noShadow">รวม</th>
+                                                <th className="border border-gray-300 px-1 py-1 text-center !bg-gray-50">ราคา/หน่วย</th>
+                                                <th className="border border-gray-300 px-1 py-1 text-center !bg-gray-50">รวมค่าวัสดุ</th>
+                                                <th className="border border-gray-300 px-1 py-1 text-center !bg-gray-50">ราคา/หน่วย</th>
+                                                <th className="border border-gray-300 px-1 py-1 text-center !bg-gray-50">รวมค่าแรง</th>
                                             </tr>
                                         </thead>
                                         <tbody>
@@ -3670,52 +3667,34 @@ export default function BuildingNConstructionFormPage() {
                                                         <td className="border border-gray-300 px-2 py-2 text-right">{parent.pricePerUnit > 0 ? parent.pricePerUnit.toLocaleString('th-TH', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : ''}</td>
                                                         <td className="border border-gray-300 px-2 py-2 text-right">{parent.total > 0 ? parent.total.toLocaleString('th-TH', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : ''}</td>
                                                         <td className="border border-gray-300 px-2 py-2 text-right">{parent.laborPricePerUnit > 0 ? parent.laborPricePerUnit.toLocaleString('th-TH', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : ''}</td>
-                                                        <td className="border border-gray-300 px-2 py-2 text-right">{parent.laborTotal > 0 ? parent.laborTotal.toLocaleString('th-TH', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : ''}</td>
-                                                        <td className="border border-gray-300 px-2 py-2 text-right">{parent.laborExternalPricePerUnit > 0 ? parent.laborExternalPricePerUnit.toLocaleString('th-TH', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : ''}</td>
-                                                        <td className="border border-gray-300 px-2 py-2 text-right">{parent.laborExternalTotal > 0 ? parent.laborExternalTotal.toLocaleString('th-TH', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : ''}</td>
-                                                        <td className="border border-gray-300 px-2 py-2 text-right">{parent.materialPricePerUnit > 0 ? parent.materialPricePerUnit.toLocaleString('th-TH', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : ''}</td>
-                                                        <td className="border border-gray-300 px-2 py-2 text-right">{parent.materialTotal > 0 ? parent.materialTotal.toLocaleString('th-TH', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : ''}</td>
+                                                        <td className="border border-gray-300 px-2 py-2 text-right">0.00</td>
                                                         <td className="border border-gray-300 px-2 py-2 text-right bg-yellow-50 font-semibold">
                                                             {parent.totalPrice > 0 ? parent.totalPrice.toLocaleString('th-TH', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : ''}
                                                         </td>
-
+                                                        <td className="border border-gray-300 px-2 py-1 text-right"></td>
                                                     </tr>
 
                                                     {/* Child Rows */}
                                                     {parent.children.map((child) => (
                                                         <tr key={child.id} className="text-[#777]">
                                                             <td className="border border-gray-300 px-2 py-1"></td>
-                                                            <td className="border border-gray-300 px-2 py-1 pl-6">- {child.name}</td>
+                                                            <td className="border border-gray-300 px-2 py-1 pl-6">- PartNum | PartName</td>
                                                             <td className="border border-gray-300 px-2 py-1 text-right">
-                                                                {child.quantity > 0 ? child.quantity.toFixed(2) : ''}
-                                                            </td>
-                                                            <td className="border border-gray-300 px-2 py-1 text-center">{child.unit}</td>
-                                                            <td className="border border-gray-300 px-2 py-1 text-right">
-                                                                {child.pricePerUnit > 0 ? child.pricePerUnit.toLocaleString('th-TH', { minimumFractionDigits: 2 }) : ''}
+                                                                {child.quantity > 0 ? child.quantity.toFixed(2) : '10'}
                                                             </td>
                                                             <td className="border border-gray-300 px-2 py-1 text-right">
-                                                                {child.pricePerUnit > 0 && child.total > 0 ? child.total.toLocaleString('th-TH', { minimumFractionDigits: 2 }) : ''}
+                                                                {child.pricePerUnit > 0 ? child.pricePerUnit.toLocaleString('th-TH', { minimumFractionDigits: 2 }) : 'กล่อง'}
                                                             </td>
                                                             <td className="border border-gray-300 px-2 py-1 text-right">
-                                                                {child.laborPricePerUnit > 0 ? child.laborPricePerUnit.toLocaleString('th-TH', { minimumFractionDigits: 2 }) : ''}
+                                                                9xx
                                                             </td>
                                                             <td className="border border-gray-300 px-2 py-1 text-right">
                                                                 {child.laborTotal > 0 ? child.laborTotal.toLocaleString('th-TH', { minimumFractionDigits: 2 }) : ''}
                                                             </td>
-                                                            <td className="border border-gray-300 px-2 py-1 text-right">
-                                                                {child.laborExternalPricePerUnit > 0 ? child.laborExternalPricePerUnit.toLocaleString('th-TH', { minimumFractionDigits: 2 }) : ''}
-                                                            </td>
-                                                            <td className="border border-gray-300 px-2 py-1 text-right">
-                                                                {child.laborExternalTotal > 0 ? child.laborExternalTotal.toLocaleString('th-TH', { minimumFractionDigits: 2 }) : ''}
-                                                            </td>
-                                                            <td className="border border-gray-300 px-2 py-1 text-right">
-                                                                {child.materialPricePerUnit > 0 ? child.materialPricePerUnit.toLocaleString('th-TH', { minimumFractionDigits: 2 }) : ''}
-                                                            </td>
-                                                            <td className="border border-gray-300 px-2 py-1 text-right">
-                                                                {child.materialTotal > 0 ? child.materialTotal.toLocaleString('th-TH', { minimumFractionDigits: 2 }) : ''}
-                                                            </td>
-                                                            <td className="border border-gray-300 px-2 py-1 text-right">{child.total > 0 ? child.total.toLocaleString('th-TH', { minimumFractionDigits: 2 }) : ''}</td>
-
+                                                            <td className="border border-gray-300 px-2 py-1 text-right"></td>
+                                                            <td className="border border-gray-300 px-2 py-1 text-right"></td>
+                                                            <td className="border border-gray-300 px-2 py-1 text-right"></td>
+                                                            <td className="border border-gray-300 px-2 py-1 text-right"></td>
                                                         </tr>
                                                     ))}
                                                 </React.Fragment>
@@ -3738,9 +3717,6 @@ export default function BuildingNConstructionFormPage() {
                                                 <td className="border border-gray-300 px-2 py-2 text-right"></td>
                                                 <td className="border border-gray-300 px-2 py-2 text-right"></td>
                                                 <td className="border border-gray-300 px-2 py-2 text-center">-</td>
-                                                <td className="border border-gray-300 px-2 py-2 text-center">-</td>
-                                                <td className="border border-gray-300 px-2 py-2 text-right"></td>
-                                                <td className="border border-gray-300 px-2 py-2 text-right"></td>
                                                 <td className="border border-gray-300 px-2 py-2 text-right bg-yellow-100 font-bold">
                                                     {calculateGrandTotal().toLocaleString('th-TH', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                                                 </td>
