@@ -403,7 +403,6 @@ export default function BuildingNConstructionFormPage() {
     const isViewMode = mode === 'view';
     const { user } = useAuth();
 
-
     const [usePTGWorkers, setUsePTGWorkers] = useState<boolean>(true);
     const [useContractor, setUseContractor] = useState<boolean>(false);
     const [options, setOptions] = useState<UnderTakerOption[]>([]);
@@ -677,6 +676,7 @@ export default function BuildingNConstructionFormPage() {
                 // อ่าน results จาก response structure: { status: "200", results: [...] }
                 const parts: PartItem[] = apiResponse?.results || (Array.isArray(apiResponse) ? apiResponse : []);
 
+                console.log('Parts loaded via loadParts effect. Count:', parts.length, 'Company:', companyCode);
                 if (Array.isArray(parts) && parts.length > 0) {
                     setPartItems(parts);
                 } else {
@@ -691,7 +691,7 @@ export default function BuildingNConstructionFormPage() {
         };
 
         loadParts();
-    }, [user, companyCode]);
+    }, [companyCode]);
 
     // ฟังก์ชันสำหรับโหลด parts ด้วย searchTerm
     const loadPartsWithSearch = async (searchTerm: string, targetCompanyCode: string): Promise<PartItem[]> => {
@@ -1124,10 +1124,29 @@ export default function BuildingNConstructionFormPage() {
 
                 // Update employee info with API data
                 // Set company_id from bill_company_id for the บริษัท dropdown
+                const companyId = response.bill_company_id ?? response.company_id ?? '';
                 setEmployeeInfo({
                     ...(response as unknown as EmployeeInfo),
-                    company_id: response.bill_company_id ?? response.company_id ?? '',
+                    company_id: companyId,
                 });
+
+                let code = 'PTG24';
+                // Resolve and set companyCode
+                const companyRes = await callApi<CompanyApiResponseItem[]>(
+                    `${API_BASE_URL}/v1/select/company`,
+                    'POST',
+                    { length: '-1', search: '' }
+                );
+
+                if (Array.isArray(companyRes)) {
+                    companyRes.forEach((item) => {
+                        if (item.id === companyId) {
+                            code = item.code || 'PTG24';
+                        }
+                    });
+                }
+                console.log('Resolving company code for', companyId, '->', code);
+                setCompanyCode(code);
 
                 // Set default project from API data
                 setSelectedProject(response.project_id ?? '');
@@ -1265,6 +1284,7 @@ export default function BuildingNConstructionFormPage() {
         const currentUsername = user?.username || user?.user_name || '';
 
         // เตรียมข้อมูล options สำหรับ dropdown
+        console.log('Generating partOptions in handleAddChildItem. PartItems count:', partItems.length, 'CompanyCode:', companyCode);
         const partOptions = partItems
             .map((p: PartItem) => {
                 const code = p.partNum?.trim() ?? p.partNo ?? p.code ?? p.itemCode ?? '';
@@ -1746,7 +1766,7 @@ export default function BuildingNConstructionFormPage() {
                             try {
                                 // Call API with empty searchTerm to reload all data
                                 const allResults = await loadPartsWithSearch('', companyCode);
-                                
+
                                 // Convert results to options format
                                 const allPartOptions = allResults
                                     .map((p: PartItem) => {
@@ -1767,7 +1787,7 @@ export default function BuildingNConstructionFormPage() {
                                 // Filter by search term if there's any text
                                 if (term.length > 0) {
                                     filteredOptions = allPartOptions.filter(opt =>
-                                        (opt.displayLabel || opt.label).toLowerCase().includes(termLower) || 
+                                        (opt.displayLabel || opt.label).toLowerCase().includes(termLower) ||
                                         opt.value.toLowerCase().includes(termLower)
                                     );
                                 } else {
@@ -1779,9 +1799,9 @@ export default function BuildingNConstructionFormPage() {
                             } catch (error) {
                                 console.error('Error loading all parts:', error);
                                 // Fallback to initial data
-                                filteredOptions = term.length > 0 
+                                filteredOptions = term.length > 0
                                     ? initialPartOptions.filter(opt =>
-                                        (opt.displayLabel || opt.label).toLowerCase().includes(termLower) || 
+                                        (opt.displayLabel || opt.label).toLowerCase().includes(termLower) ||
                                         opt.value.toLowerCase().includes(termLower)
                                     )
                                     : [...initialPartOptions];
@@ -1812,7 +1832,7 @@ export default function BuildingNConstructionFormPage() {
                         try {
                             // Call API with searchTerm
                             const searchResults = await loadPartsWithSearch(term, companyCode);
-                            
+
                             // Convert search results to options format
                             const searchPartOptions = searchResults
                                 .map((p: PartItem) => {
@@ -1828,7 +1848,7 @@ export default function BuildingNConstructionFormPage() {
 
                             // Filter by search term (client-side filter for additional matching)
                             filteredOptions = searchPartOptions.filter(opt =>
-                                (opt.displayLabel || opt.label).toLowerCase().includes(termLower) || 
+                                (opt.displayLabel || opt.label).toLowerCase().includes(termLower) ||
                                 opt.value.toLowerCase().includes(termLower)
                             );
 
@@ -2774,7 +2794,7 @@ export default function BuildingNConstructionFormPage() {
                             try {
                                 // Call API with empty searchTerm to reload all data
                                 const allResults = await loadPartsWithSearch('', companyCode);
-                                
+
                                 // Convert results to options format
                                 const allPartOptions = allResults
                                     .map((p: PartItem) => {
@@ -2795,7 +2815,7 @@ export default function BuildingNConstructionFormPage() {
                                 // Filter by search term if there's any text
                                 if (term.length > 0) {
                                     filteredOptions = allPartOptions.filter(opt =>
-                                        (opt.displayLabel || opt.label).toLowerCase().includes(termLower) || 
+                                        (opt.displayLabel || opt.label).toLowerCase().includes(termLower) ||
                                         opt.value.toLowerCase().includes(termLower)
                                     );
                                 } else {
@@ -2807,9 +2827,9 @@ export default function BuildingNConstructionFormPage() {
                             } catch (error) {
                                 console.error('Error loading all parts:', error);
                                 // Fallback to initial data
-                                filteredOptions = term.length > 0 
+                                filteredOptions = term.length > 0
                                     ? initialPartOptions.filter(opt =>
-                                        (opt.displayLabel || opt.label).toLowerCase().includes(termLower) || 
+                                        (opt.displayLabel || opt.label).toLowerCase().includes(termLower) ||
                                         opt.value.toLowerCase().includes(termLower)
                                     )
                                     : [...initialPartOptions];
@@ -2840,7 +2860,7 @@ export default function BuildingNConstructionFormPage() {
                         try {
                             // Call API with searchTerm
                             const searchResults = await loadPartsWithSearch(term, companyCode);
-                            
+
                             // Convert search results to options format
                             const searchPartOptions = searchResults
                                 .map((p: PartItem) => {
@@ -2856,7 +2876,7 @@ export default function BuildingNConstructionFormPage() {
 
                             // Filter by search term (client-side filter for additional matching)
                             filteredOptions = searchPartOptions.filter(opt =>
-                                (opt.displayLabel || opt.label).toLowerCase().includes(termLower) || 
+                                (opt.displayLabel || opt.label).toLowerCase().includes(termLower) ||
                                 opt.value.toLowerCase().includes(termLower)
                             );
 
