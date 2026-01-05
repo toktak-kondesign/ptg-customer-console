@@ -46,6 +46,11 @@ export interface Days {
 interface ReactSelectOption {
   value: string;
   label: string;
+  serviceReq?: ServiceReq[];
+}
+
+interface ServiceReq {
+  ticket_no: string;
 }
 
 const MONTHS = [
@@ -114,10 +119,13 @@ export default function RepairRequestApprovePage() {
   ) => {
     callApi<any>(`${API_BASE_URL}/v1/select/project-information`, "POST", {
       search: inputValue,
+      length: "-1",
+      include_PJserviceReq: true,
     }).then((res) => {
       const options = res.map((item: any) => ({
         value: item.id,
         label: item.text,
+        serviceReq: item.serviceReq,
       }));
       callback(options);
     });
@@ -323,6 +331,14 @@ export default function RepairRequestApprovePage() {
   };
 
   console.log("DATA ::: ", data);
+
+  const serviceReqOptions = React.useMemo(() => {
+    return (selectedOptionProject?.serviceReq ?? []).map((item: any) => ({
+      value: item.ticket_no,
+      label: item.ticket_no,
+    }));
+  }, [selectedOptionProject]);
+
   return (
     <div className="p-4">
       <PageBreadCrumb
@@ -351,6 +367,7 @@ export default function RepairRequestApprovePage() {
                   onChange={(option) => {
                     setProjectId(option?.value ?? "");
                     setSelectedOptionProject(option);
+                    setTicketNo("");
                   }}
                   value={selectedOptionProject}
                   placeholder="ทั้งหมด"
@@ -365,10 +382,24 @@ export default function RepairRequestApprovePage() {
               {/* เลขที่แจ้งซ่อม */}
               <div>
                 <Label>เลขที่แจ้งซ่อม</Label>
-                <Input
-                  placeholder="ระบุเลขที่แจ้งซ่อม"
-                  value={ticketNo}
-                  onChange={(e) => setTicketNo(e.target.value)}
+                <Select
+                  instanceId="service-req-select"
+                  // Use the mapped options
+                  options={serviceReqOptions}
+                  placeholder="เลือกเลขที่แจ้งซ่อม"
+                  // Find the object that matches the ticketNo state
+                  value={
+                    serviceReqOptions.find((opt) => opt.value === ticketNo) ||
+                    null
+                  }
+                  onChange={(opt) => setTicketNo(opt?.value || "")}
+                  isClearable
+                  className="react-select-container"
+                  classNamePrefix="react-select"
+                  styles={customStyles}
+                  menuPortalTarget={
+                    typeof window !== "undefined" ? document.body : null
+                  }
                 />
               </div>
 
@@ -492,12 +523,8 @@ export default function RepairRequestApprovePage() {
                     </th>
                   ))}
 
-                  <th className="border px-2 py-2 text-center">
-                    รวมแรง
-                  </th>
-                  <th className="border px-2 py-2 text-center">
-                    รวมเงิน
-                  </th>
+                  <th className="border px-2 py-2 text-center">รวมแรง</th>
+                  <th className="border px-2 py-2 text-center">รวมเงิน</th>
                 </tr>
               </thead>
               <tbody>
