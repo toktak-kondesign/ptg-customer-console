@@ -662,6 +662,8 @@ export default function BuildingNConstructionFormPage() {
                         },
                         body: JSON.stringify({
                             searchTerm: '',
+                            page: 1,
+                            pageSize: 100,
                         }),
                     }
                 );
@@ -690,6 +692,69 @@ export default function BuildingNConstructionFormPage() {
 
         loadParts();
     }, [user, companyCode]);
+
+    // ฟังก์ชันสำหรับโหลด parts ด้วย searchTerm
+    const loadPartsWithSearch = async (searchTerm: string, targetCompanyCode: string): Promise<PartItem[]> => {
+        try {
+            const username = user?.username || user?.user_name || '';
+            if (!username) {
+                return [];
+            }
+
+            const tokenVal = encrypt(username);
+
+            // เรียก API เพื่อแปลง tokenVal เป็น token จริง
+            const authResponse = await fetch(
+                `${APPROVAL_API_BASE_URL}/v1/auth/employee/encuserlogin/${tokenVal}`,
+                {
+                    method: 'POST',
+                    headers: {
+                        accept: '*/*',
+                    },
+                }
+            );
+
+            if (!authResponse.ok) {
+                throw new Error(`Failed to get auth token: ${authResponse.status}`);
+            }
+
+            const authData = await authResponse.json();
+            const actualToken = authData?.results?.token;
+
+            if (!actualToken) {
+                throw new Error('Token not found in auth response');
+            }
+
+            const response = await fetch(
+                `${APPROVAL_API_BASE_URL}/v1/erp/getParts/${targetCompanyCode}`,
+                {
+                    method: 'POST',
+                    headers: {
+                        accept: '*/*',
+                        'Content-Type': 'application/json',
+                        Authorization: `Bearer ${actualToken}`,
+                    },
+                    body: JSON.stringify({
+                        searchTerm: searchTerm,
+                        page: 1,
+                        pageSize: 100,
+                    }),
+                }
+            );
+
+            if (!response.ok) {
+                throw new Error(`Failed to load parts: ${response.status}`);
+            }
+
+            const apiResponse = await response.json();
+            const parts: PartItem[] = apiResponse?.results || (Array.isArray(apiResponse) ? apiResponse : []);
+
+            return Array.isArray(parts) ? parts : [];
+        } catch (error) {
+            console.error('Error loading parts with search:', error);
+            return [];
+        }
+    };
 
     // State สำหรับ inline editing (สำหรับอนาคต)
     const [editingItemId, setEditingItemId] = useState<string | null>(null);
@@ -1645,14 +1710,142 @@ export default function BuildingNConstructionFormPage() {
                     setOpen(!isOpen);
                 });
 
-                // Search functionality
-                searchInput.addEventListener('input', () => {
-                    const term = searchInput.value.trim().toLowerCase();
-                    filteredOptions = partOptions.filter(opt =>
-                        (opt.displayLabel || opt.label).toLowerCase().includes(term) || opt.value.toLowerCase().includes(term)
-                    );
-                    renderList();
-                    setOpen(true);
+                // Search functionality with API call when typing at least 3 characters
+                let searchTimeout: NodeJS.Timeout | null = null;
+                let isSearching = false;
+                // เก็บข้อมูลเริ่มต้นไว้
+                const initialPartOptions = [...partOptions];
+
+                searchInput.addEventListener('input', async () => {
+                    const term = searchInput.value.trim();
+                    const termLower = term.toLowerCase();
+
+                    // Clear previous timeout
+                    if (searchTimeout) {
+                        clearTimeout(searchTimeout);
+                    }
+
+                    // If less than 3 characters, reload all data from API
+                    if (term.length < 3) {
+                        // Show loading state
+                        if (!isSearching) {
+                            isSearching = true;
+                            const loadingDiv = document.createElement('div');
+                            loadingDiv.id = 'search-loading';
+                            loadingDiv.style.padding = '10px 14px';
+                            loadingDiv.style.color = '#6b7280';
+                            loadingDiv.style.fontSize = '14px';
+                            loadingDiv.style.textAlign = 'center';
+                            loadingDiv.textContent = 'กำลังโหลด...';
+                            listContainer.innerHTML = '';
+                            listContainer.appendChild(loadingDiv);
+                        }
+
+                        // Debounce: wait 300ms before calling API (shorter delay for clearing)
+                        searchTimeout = setTimeout(async () => {
+                            try {
+                                // Call API with empty searchTerm to reload all data
+                                const allResults = await loadPartsWithSearch('', companyCode);
+                                
+                                // Convert results to options format
+                                const allPartOptions = allResults
+                                    .map((p: PartItem) => {
+                                        const code = p.partNum?.trim() ?? p.partNo ?? p.code ?? p.itemCode ?? '';
+                                        const name = p.partDescription?.trim() ?? p.partName ?? p.name ?? p.itemName ?? '';
+                                        if (!code) return null;
+                                        const label = name ? `${code} - ${name}` : code;
+                                        const displayLabel = name ? `${code} | ${name}` : code;
+                                        const unitText = (p.uomDesc ?? p.ium ?? p.uom ?? '').trim();
+                                        return { value: code, label, displayLabel, unitText };
+                                    })
+                                    .filter((item): item is { value: string; label: string; displayLabel: string; unitText: string } => item !== null);
+
+                                // Update partOptions with all data
+                                partOptions.length = 0;
+                                partOptions.push(...allPartOptions);
+
+                                // Filter by search term if there's any text
+                                if (term.length > 0) {
+                                    filteredOptions = allPartOptions.filter(opt =>
+                                        (opt.displayLabel || opt.label).toLowerCase().includes(termLower) || 
+                                        opt.value.toLowerCase().includes(termLower)
+                                    );
+                                } else {
+                                    filteredOptions = [...allPartOptions];
+                                }
+
+                                renderList();
+                                setOpen(true);
+                            } catch (error) {
+                                console.error('Error loading all parts:', error);
+                                // Fallback to initial data
+                                filteredOptions = term.length > 0 
+                                    ? initialPartOptions.filter(opt =>
+                                        (opt.displayLabel || opt.label).toLowerCase().includes(termLower) || 
+                                        opt.value.toLowerCase().includes(termLower)
+                                    )
+                                    : [...initialPartOptions];
+                                renderList();
+                            } finally {
+                                isSearching = false;
+                            }
+                        }, 300);
+                        return;
+                    }
+
+                    // Show loading state
+                    if (!isSearching) {
+                        isSearching = true;
+                        const loadingDiv = document.createElement('div');
+                        loadingDiv.id = 'search-loading';
+                        loadingDiv.style.padding = '10px 14px';
+                        loadingDiv.style.color = '#6b7280';
+                        loadingDiv.style.fontSize = '14px';
+                        loadingDiv.style.textAlign = 'center';
+                        loadingDiv.textContent = 'กำลังค้นหา...';
+                        listContainer.innerHTML = '';
+                        listContainer.appendChild(loadingDiv);
+                    }
+
+                    // Debounce: wait 500ms before calling API
+                    searchTimeout = setTimeout(async () => {
+                        try {
+                            // Call API with searchTerm
+                            const searchResults = await loadPartsWithSearch(term, companyCode);
+                            
+                            // Convert search results to options format
+                            const searchPartOptions = searchResults
+                                .map((p: PartItem) => {
+                                    const code = p.partNum?.trim() ?? p.partNo ?? p.code ?? p.itemCode ?? '';
+                                    const name = p.partDescription?.trim() ?? p.partName ?? p.name ?? p.itemName ?? '';
+                                    if (!code) return null;
+                                    const label = name ? `${code} - ${name}` : code;
+                                    const displayLabel = name ? `${code} | ${name}` : code;
+                                    const unitText = (p.uomDesc ?? p.ium ?? p.uom ?? '').trim();
+                                    return { value: code, label, displayLabel, unitText };
+                                })
+                                .filter((item): item is { value: string; label: string; displayLabel: string; unitText: string } => item !== null);
+
+                            // Filter by search term (client-side filter for additional matching)
+                            filteredOptions = searchPartOptions.filter(opt =>
+                                (opt.displayLabel || opt.label).toLowerCase().includes(termLower) || 
+                                opt.value.toLowerCase().includes(termLower)
+                            );
+
+                            // Update partOptions to include search results
+                            partOptions.length = 0;
+                            partOptions.push(...searchPartOptions);
+
+                            renderList();
+                            setOpen(true);
+                        } catch (error) {
+                            console.error('Error searching parts:', error);
+                            filteredOptions = [];
+                            renderList();
+                        } finally {
+                            isSearching = false;
+                        }
+                    }, 500);
                 });
 
                 // clear selected
@@ -2545,11 +2738,142 @@ export default function BuildingNConstructionFormPage() {
                     e.stopPropagation();
                     setOpen(!isOpen);
                 });
-                searchInput.addEventListener('input', () => {
-                    const term = searchInput.value.trim().toLowerCase();
-                    filteredOptions = partOptions.filter(opt => (opt.displayLabel || opt.label).toLowerCase().includes(term) || opt.value.toLowerCase().includes(term));
-                    renderList();
-                    setOpen(true);
+                // Search functionality with API call when typing at least 3 characters
+                let searchTimeout: NodeJS.Timeout | null = null;
+                let isSearching = false;
+                // เก็บข้อมูลเริ่มต้นไว้
+                const initialPartOptions = [...partOptions];
+
+                searchInput.addEventListener('input', async () => {
+                    const term = searchInput.value.trim();
+                    const termLower = term.toLowerCase();
+
+                    // Clear previous timeout
+                    if (searchTimeout) {
+                        clearTimeout(searchTimeout);
+                    }
+
+                    // If less than 3 characters, reload all data from API
+                    if (term.length < 3) {
+                        // Show loading state
+                        if (!isSearching) {
+                            isSearching = true;
+                            const loadingDiv = document.createElement('div');
+                            loadingDiv.id = 'search-loading';
+                            loadingDiv.style.padding = '10px 14px';
+                            loadingDiv.style.color = '#6b7280';
+                            loadingDiv.style.fontSize = '14px';
+                            loadingDiv.style.textAlign = 'center';
+                            loadingDiv.textContent = 'กำลังโหลด...';
+                            listContainer.innerHTML = '';
+                            listContainer.appendChild(loadingDiv);
+                        }
+
+                        // Debounce: wait 300ms before calling API (shorter delay for clearing)
+                        searchTimeout = setTimeout(async () => {
+                            try {
+                                // Call API with empty searchTerm to reload all data
+                                const allResults = await loadPartsWithSearch('', companyCode);
+                                
+                                // Convert results to options format
+                                const allPartOptions = allResults
+                                    .map((p: PartItem) => {
+                                        const code = p.partNum?.trim() ?? p.partNo ?? p.code ?? p.itemCode ?? '';
+                                        const name = p.partDescription?.trim() ?? p.partName ?? p.name ?? p.itemName ?? '';
+                                        if (!code) return null;
+                                        const label = name ? `${code} | ${name}` : code;
+                                        const displayLabel = name ? `${code} | ${name}` : code;
+                                        const unitText = (p.uomDesc ?? p.ium ?? p.uom ?? '').trim();
+                                        return { value: code, label, displayLabel, unitText };
+                                    })
+                                    .filter((item): item is { value: string; label: string; displayLabel: string; unitText: string } => item !== null);
+
+                                // Update partOptions with all data
+                                partOptions.length = 0;
+                                partOptions.push(...allPartOptions);
+
+                                // Filter by search term if there's any text
+                                if (term.length > 0) {
+                                    filteredOptions = allPartOptions.filter(opt =>
+                                        (opt.displayLabel || opt.label).toLowerCase().includes(termLower) || 
+                                        opt.value.toLowerCase().includes(termLower)
+                                    );
+                                } else {
+                                    filteredOptions = [...allPartOptions];
+                                }
+
+                                renderList();
+                                setOpen(true);
+                            } catch (error) {
+                                console.error('Error loading all parts:', error);
+                                // Fallback to initial data
+                                filteredOptions = term.length > 0 
+                                    ? initialPartOptions.filter(opt =>
+                                        (opt.displayLabel || opt.label).toLowerCase().includes(termLower) || 
+                                        opt.value.toLowerCase().includes(termLower)
+                                    )
+                                    : [...initialPartOptions];
+                                renderList();
+                            } finally {
+                                isSearching = false;
+                            }
+                        }, 300);
+                        return;
+                    }
+
+                    // Show loading state
+                    if (!isSearching) {
+                        isSearching = true;
+                        const loadingDiv = document.createElement('div');
+                        loadingDiv.id = 'search-loading';
+                        loadingDiv.style.padding = '10px 14px';
+                        loadingDiv.style.color = '#6b7280';
+                        loadingDiv.style.fontSize = '14px';
+                        loadingDiv.style.textAlign = 'center';
+                        loadingDiv.textContent = 'กำลังค้นหา...';
+                        listContainer.innerHTML = '';
+                        listContainer.appendChild(loadingDiv);
+                    }
+
+                    // Debounce: wait 500ms before calling API
+                    searchTimeout = setTimeout(async () => {
+                        try {
+                            // Call API with searchTerm
+                            const searchResults = await loadPartsWithSearch(term, companyCode);
+                            
+                            // Convert search results to options format
+                            const searchPartOptions = searchResults
+                                .map((p: PartItem) => {
+                                    const code = p.partNum?.trim() ?? p.partNo ?? p.code ?? p.itemCode ?? '';
+                                    const name = p.partDescription?.trim() ?? p.partName ?? p.name ?? p.itemName ?? '';
+                                    if (!code) return null;
+                                    const label = name ? `${code} | ${name}` : code;
+                                    const displayLabel = name ? `${code} | ${name}` : code;
+                                    const unitText = (p.uomDesc ?? p.ium ?? p.uom ?? '').trim();
+                                    return { value: code, label, displayLabel, unitText };
+                                })
+                                .filter((item): item is { value: string; label: string; displayLabel: string; unitText: string } => item !== null);
+
+                            // Filter by search term (client-side filter for additional matching)
+                            filteredOptions = searchPartOptions.filter(opt =>
+                                (opt.displayLabel || opt.label).toLowerCase().includes(termLower) || 
+                                opt.value.toLowerCase().includes(termLower)
+                            );
+
+                            // Update partOptions to include search results
+                            partOptions.length = 0;
+                            partOptions.push(...searchPartOptions);
+
+                            renderList();
+                            setOpen(true);
+                        } catch (error) {
+                            console.error('Error searching parts:', error);
+                            filteredOptions = [];
+                            renderList();
+                        } finally {
+                            isSearching = false;
+                        }
+                    }, 500);
                 });
                 clearBtn.addEventListener('click', (e) => {
                     e.stopPropagation();
