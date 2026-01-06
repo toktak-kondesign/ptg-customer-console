@@ -2709,41 +2709,51 @@ export default function PMPCheckSheetPage() {
                     </div>
 
                     {/* ตารางรายการเช็คชีท */}
-                    <style dangerouslySetInnerHTML={{__html: `
-                        #checksheetTable {
-                            table-layout: fixed !important;
-                        }
-                        #checksheetTable colgroup col:nth-child(2) {
-                            width: 450px !important;
-                            min-width: 450px !important;
-                            max-width: 450px !important;
-                        }
-                        #checksheetTable thead th:nth-child(2),
-                        #checksheetTable tbody td:nth-child(2) {
-                            width: 450px !important;
-                            min-width: 450px !important;
-                            max-width: 450px !important;
-                            overflow: hidden;
-                            text-overflow: ellipsis;
-                        }
-                    `}} />
-                    <DataTable
-                        key={tableKey}
-                        id="checksheetTable"
-                        columns={columns}
-                        data={tableData}
-                        hasPagination={true}
-                        initialPageSize={10}
-                        onFetchData={fetchChecksheetList}
-                        totalCount={totalItemsChecksheets}
-                        isLoading={isLoadingChecksheets}
-                        emptyMessage="ไม่พบข้อมูลเช็คชีท"
-                        defaultSortColumn="id"
-                        defaultSortDirection="desc"
-                        stateSave={true}
-                        stateDuration={0}
-                        pageSizeOptions={[10, 25, 50, 100]}
-                    />
+                    <div className="overflow-x-auto">
+                        <style dangerouslySetInnerHTML={{__html: `
+                            #checksheetTable {
+                                table-layout: auto !important;
+                                width: 100% !important;
+                                border-collapse: separate !important;
+                                border-spacing: 0 !important;
+                            }
+                            #checksheetTable colgroup col:nth-child(2) {
+                                width: 450px !important;
+                                min-width: 450px !important;
+                            }
+                            #checksheetTable thead th:nth-child(2),
+                            #checksheetTable tbody td:nth-child(2) {
+                                width: 450px !important;
+                                min-width: 450px !important;
+                                max-width: 450px !important;
+                                overflow: hidden;
+                                text-overflow: ellipsis;
+                                white-space: nowrap;
+                            }
+                            #checksheetTable thead,
+                            #checksheetTable tbody {
+                                position: relative !important;
+                                z-index: 1 !important;
+                            }
+                        `}} />
+                        <DataTable
+                            key={tableKey}
+                            id="checksheetTable"
+                            columns={columns}
+                            data={tableData}
+                            hasPagination={true}
+                            initialPageSize={10}
+                            onFetchData={fetchChecksheetList}
+                            totalCount={totalItemsChecksheets}
+                            isLoading={isLoadingChecksheets}
+                            emptyMessage="ไม่พบข้อมูลเช็คชีท"
+                            defaultSortColumn="id"
+                            defaultSortDirection="desc"
+                            stateSave={true}
+                            stateDuration={0}
+                            pageSizeOptions={[10, 25, 50, 100]}
+                        />
+                    </div>
                 </div>
             ) : (
                 // แทปสร้างแผน PM
@@ -3041,7 +3051,7 @@ export default function PMPCheckSheetPage() {
 
                             {/* ตารางประวัติรายการ */}
                             <div className="mt-6">
-                                <div className="w-full inline-block align-middle overflow-x-auto">
+                                <div className="w-full overflow-x-auto">
                                     <DataTable
                                         columns={pmPlanColumns}
                                         data={pmPlanList}
@@ -3247,7 +3257,7 @@ export default function PMPCheckSheetPage() {
 
                             {/* ตารางประวัติรายการ */}
                             <div className="mt-6">
-                                <div className="w-full inline-block align-middle overflow-x-auto">
+                                <div className="w-full overflow-x-auto">
                                     <DataTable
                                         columns={pmPlanColumns}
                                         data={pmPlanList}
