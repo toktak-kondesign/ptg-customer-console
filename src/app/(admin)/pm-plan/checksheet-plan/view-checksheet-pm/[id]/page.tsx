@@ -435,7 +435,7 @@ export default function PMCheckupReportView() {
                         -webkit-print-color-adjust: exact;
                     }
                     @page {
-                        margin: 0cm;
+                        margin: 0.5cm;
                         size: A4;
                     }
                     .fix-signature {
