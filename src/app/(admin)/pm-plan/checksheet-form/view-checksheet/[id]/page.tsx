@@ -540,11 +540,15 @@ export default function PMCheckupReportView() {
                         padding-bottom: 20px;   
                     }
                     .fix-signature {
-                        float: right;
+                        position:absolute;
+                        bottom: 0;
+                        right:0;
                     }
 
                     .fix-signature-left {
-                        float: left;
+                        position:absolute;
+                        bottom: 0;
+                        left:0;
                     }
 
                     /* ล้างค่า float */
