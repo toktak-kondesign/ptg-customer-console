@@ -624,19 +624,24 @@ export default function PMCheckupReportView() {
                         margin: 0.5cm;
                         size: A4;
                     }
-                    /* Signature container - keep together and push to bottom */
+                    /* Signature container - fixed at bottom of last page */
                     .signature-container {
                         page-break-inside: avoid;
                         break-inside: avoid-page;
-                        page-break-before: auto;
-                        margin-top: auto;
-                        min-height: 150px;
+                        display: block;
+                        position: relative;
                     }
                     .fix-signature {
+                        position: fixed;
+                        bottom: 10px;
+                        right: 10px;
                         page-break-inside: avoid;
                         break-inside: avoid-page;
                     }
                     .fix-signature-left {
+                        position: fixed;
+                        bottom: 10px;
+                        left: 10px;
                         page-break-inside: avoid;
                         break-inside: avoid-page;
                     }
