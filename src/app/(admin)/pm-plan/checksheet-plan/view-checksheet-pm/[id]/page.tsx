@@ -264,7 +264,7 @@ export default function PMCheckupReportView() {
                  <div className="pdfPMHeader !z-0 !h-[50px]"></div>
                                 <div className="flex justify-between items-start">
                                     {reportData.company_image && (
-                                        <div className="p-3 px-4 z-1 mt-4 ml-2" style={{clipPath: 'polygon(100% -5.42%, 85% 100.00%, 0% 100%, 0% 0%)', background: '#fff'}}>
+                                        <div className="p-3 px-4 z-1 mt-4 ml-1" style={{clipPath: 'polygon(100% -5.42%, 85% 100.00%, 0% 100%, 0% 0%)', background: '#fff'}}>
                                             <Image
                                                 src={getCompanyLogoImageUrl('/company/' + reportData.company_image) || ''}
                                                 alt="Company Logo"
