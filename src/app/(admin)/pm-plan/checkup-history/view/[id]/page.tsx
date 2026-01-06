@@ -421,7 +421,7 @@ export default function PMCheckupReportView() {
                 <div className="pdfPMHeader !z-0 !h-[50px]"></div>
                 <div className="flex justify-between items-start">
                     {reportData.company_image && (
-                        <div className="p-3 px-4 z-1 mt-4" style={{clipPath: 'polygon(100% -5.42%, 85% 100.00%, 0% 100%, 0% 0%)', background: '#fff'}}>
+                        <div className="p-3 px-4 z-1 mt-4 ml-1" style={{clipPath: 'polygon(100% -5.42%, 85% 100.00%, 0% 100%, 0% 0%)', background: '#fff'}}>
                             <Image
                                 src={getCompanyLogoImageUrl('/company/' + reportData.company_image) || ''}
                                 alt="Company Logo"
@@ -432,10 +432,10 @@ export default function PMCheckupReportView() {
                             />
                         </div>
                     )}
-                    <h1 className=" px-4  py-1 z-1 text-white text-lg font-semibold text-center w-full mt-4">ใบบันทึกผล PM</h1>
+                    <h1 className=" px-4  py-1 z-1 text-white text-lg font-semibold text-center mt-4">ใบบันทึกผลการบำรุงรักษาตามแผน</h1>
                     <div className="p-3 text-xs text-end mt-4">
                         <span className="font-medium">เลขที่ใบ PM : </span>
-                        <div>{reportData.workOrderNo}</div>
+                        <div className="whitespace-nowrap">{reportData.workOrderNo}</div>
                     </div>
                 </div>
                 <div className="-mt-3 p-8 print:p-6">
@@ -575,31 +575,36 @@ export default function PMCheckupReportView() {
                         <div className="text-gray-800">{reportData.checksheetDescription}</div>
                     </div>
 
-                    {/* Signature Section */}
-                    <div className="mt-12 text-right text-xs fix-signature">
-                        <div className="inline-block">
-                            <div className={reportData.signature_img_url ? 'mb-2' : 'mb-16'}>
-                                <div className="mb-2">ลายชื่อผู้บันทึก</div>
-                                {reportData.signature_img_url && (
-                                    <div className="flex justify-end">
-                                        <Image
-                                            src={reportData.signature_img_url}
-                                            alt="ลายชื่อ"
-                                            width={120}
-                                            height={60}
-                                            className="object-contain max-w-[120px] max-h-[60px]"
-                                        />
-                                    </div>
-                                )}
+                    {/* Signature Section - Only on last page */}
+                    <div className="signature-container">
+                        <div className="mt-12 text-right text-xs fix-signature">
+                            <div className="inline-block">
+                                <div className={reportData.signature_img_url ? 'mb-2' : 'mb-16'}>
+                                    <div className="mb-2">ลายชื่อผู้บันทึก</div>
+                                    {reportData.signature_img_url && (
+                                        <div className="flex justify-end">
+                                            <Image
+                                                src={reportData.signature_img_url}
+                                                alt="ลายชื่อ"
+                                                width={120}
+                                                height={60}
+                                                className="object-contain max-w-[120px] max-h-[60px]"
+                                            />
+                                        </div>
+                                    )}
+                                </div>
+                                <div style={{ justifySelf: 'center' }}>
+                                    {reportData.operatedBy && (
+                                        <div className="mb-2">{reportData.operatedBy}</div>
+                                    )}
+                                </div>
+                                <div className="border-t border-gray-400 pt-2">
+                                    เลขที่เอกสารควบคุมใบ PM : {reportData.doc_no || '-'}
+                                </div>
                             </div>
-                            <div style={{ justifySelf: 'center' }}>
-                                {reportData.operatedBy && (
-                                    <div className="mb-2">{reportData.operatedBy}</div>
-                                )}
-                            </div>
-                            <div className="border-t border-gray-400 pt-2">
-                                เลขที่เอกสารควบคุมใบ PM : {reportData.doc_no || '-'}
-                            </div>
+                        </div>
+                        <div className="-mt-2 text-left text-xs fix-signature-left">
+                            FM-QA-73, Rev.07, 10/12/68
                         </div>
                     </div>
                 </div>
@@ -616,13 +621,29 @@ export default function PMCheckupReportView() {
                         -webkit-print-color-adjust: exact;
                     }
                     @page {
-                        margin: 0cm;
+                        margin: 0.5cm;
                         size: A4;
+                    }
+                    /* Signature container - fixed at bottom of last page */
+                    .signature-container {
+                        page-break-inside: avoid;
+                        break-inside: avoid-page;
+                        display: block;
+                        position: relative;
                     }
                     .fix-signature {
                         position: fixed;
                         bottom: 10px;
                         right: 10px;
+                        page-break-inside: avoid;
+                        break-inside: avoid-page;
+                    }
+                    .fix-signature-left {
+                        position: fixed;
+                        bottom: 10px;
+                        left: 10px;
+                        page-break-inside: avoid;
+                        break-inside: avoid-page;
                     }
                 }
             `}</style>

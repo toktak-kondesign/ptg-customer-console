@@ -5814,7 +5814,13 @@ export default function BuildingNConstructionFormPage() {
                                                                 {parent.itemNo}
                                                             </td>
                                                             <td className="border border-gray-300 px-2 py-2 flex bg-cyan-100">
-                                                                <span className="flex-1">{parent.name}</span>
+                                                                <span 
+                                                                    className={`flex-1 ${!isViewMode ? 'cursor-pointer hover:text-blue-600 transition-colors' : ''}`}
+                                                                    onClick={!isViewMode ? () => handleEditParentItem(parent) : undefined}
+                                                                    title={!isViewMode ? 'คลิกเพื่อแก้ไขรายการ' : ''}
+                                                                >
+                                                                    {parent.name}
+                                                                </span>
                                                                 <div>
                                                                     {!isViewMode && (
                                                                         <button
@@ -5874,7 +5880,13 @@ export default function BuildingNConstructionFormPage() {
                                                                     <td className="border border-gray-300 px-2 py-1 text-cyan-900">{child.itemNo}</td>
                                                                     <td className="border border-gray-300 px-2 py-1 pl-2 text-cyan-900 font-medium">
                                                                         <div className="flex">
-                                                                            <span className="flex-1">{child.name}</span>
+                                                                            <span 
+                                                                                className={`flex-1 ${!isViewMode ? 'cursor-pointer hover:text-blue-600 transition-colors' : ''}`}
+                                                                                onClick={!isViewMode ? () => handleEditChildItem(parent, child) : undefined}
+                                                                                title={!isViewMode ? 'คลิกเพื่อแก้ไขรายการย่อย' : ''}
+                                                                            >
+                                                                                {child.name}
+                                                                            </span>
                                                                             {!isViewMode && (
                                                                                 <button
                                                                                     type="button"
@@ -5935,7 +5947,13 @@ export default function BuildingNConstructionFormPage() {
                                                                     <tr key={grandchild.id} className="text-[#777]">
                                                                         <td className="border border-gray-300 px-2 py-1"></td>
                                                                         <td className="border border-gray-300 px-2 py-1 pl-6 text-gray-500">
-                                                                            - {grandchild.name}
+                                                                            <span
+                                                                                className={!isViewMode ? 'cursor-pointer hover:text-blue-600 transition-colors' : ''}
+                                                                                onClick={!isViewMode ? () => handleEditGrandchildItem(parent, child, grandchild) : undefined}
+                                                                                title={!isViewMode ? 'คลิกเพื่อแก้ไขรายการ' : ''}
+                                                                            >
+                                                                                - {grandchild.name}
+                                                                            </span>
                                                                             {grandchild.partNo && (
                                                                                 <div className="text-orange-500 text-xs ml-1.5">({grandchild.partNo})</div>
                                                                             )}

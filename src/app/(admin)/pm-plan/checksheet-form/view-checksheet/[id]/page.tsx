@@ -1,6 +1,7 @@
 'use client';
 import * as React from "react";
 import { useParams } from "next/navigation";
+import { useReactToPrint } from "react-to-print";
 import Image from "next/image";
 import Button from "@/components/ui/button/Button";
 import dayjs from 'dayjs';
@@ -83,6 +84,7 @@ export default function PMCheckupReportView() {
     const params = useParams();
     const id = (params && params.id) as string | undefined;
     const [isLoading, setIsLoading] = React.useState(true);
+    const printRef = React.useRef<HTMLDivElement>(null);
     const [reportData, setReportData] = React.useState<CheckupReportData>({
         id: 0,
         workOrderNo: '-',
@@ -175,9 +177,22 @@ export default function PMCheckupReportView() {
         }
     }, [id]);
 
-    const handlePrint = () => {
-        window.print();
-    };
+        const handlePrint = useReactToPrint({
+            contentRef: printRef,
+            documentTitle: "ใบรับรถเข้าซ่อม",
+            pageStyle: `
+                   @page {
+                       size: A4;
+                       margin: 3mm;
+                   }
+                   @media print {
+                       body {
+                       -webkit-print-color-adjust: exact;
+                        print-color-adjust: exact;
+                       }
+                   }
+               `,
+        });
 
     const handleClose = () => {
         window.close();
@@ -240,6 +255,45 @@ export default function PMCheckupReportView() {
         return `${cleanBaseUrl}uploads/${cleanImagePath}`;
     };
 
+    const getCompanyLogoImageUrl = (imagePath: string | null | undefined): string | null => {
+        if (!imagePath || imagePath.trim() === '') return null;
+
+        // Get API base URL
+        const getApiBaseUrl = () => {
+            if (typeof window !== "undefined") {
+                const hostname = window.location.hostname;
+                const DOMAIN_DEV = process.env.NEXT_PUBLIC_DOMAIN_DEV || "kdsdev.ptgpms.com";
+                const DOMAIN_PROD = process.env.NEXT_PUBLIC_DOMAIN_PROD || "ptgpms.com";
+
+                if (hostname === "localhost" || hostname.includes("127.0.0.1")) {
+                    return `https://www.${DOMAIN_DEV}/api/`;
+                } else if (hostname.includes(DOMAIN_DEV)) {
+                    return `https://www.${DOMAIN_DEV}/api/`;
+                } else {
+                    return `https://www.${DOMAIN_PROD}/api/`;
+                }
+            }
+            return process.env.NEXT_PUBLIC_ENV === "development"
+                ? `https://www.${process.env.NEXT_PUBLIC_DOMAIN_DEV || "kdsdev.ptgpms.com"}/api/`
+                : `https://www.${process.env.NEXT_PUBLIC_DOMAIN_PROD || "ptgpms.com"}/api/`;
+        };
+
+        const baseUrl = getApiBaseUrl();
+        // Ensure baseUrl ends with /api/
+        const cleanBaseUrl = baseUrl.endsWith('/api/') ? baseUrl : baseUrl.replace(/\/$/, '') + '/api/public/';
+
+        // Handle image path - if it's already a full URL, return it
+        if (imagePath.startsWith('http://') || imagePath.startsWith('https://')) {
+            return imagePath;
+        }
+
+        // Remove leading slash from imagePath if exists
+        const cleanImagePath = imagePath.startsWith('/') ? imagePath.substring(1) : imagePath;
+
+        // API serves images from /api/uploads/PmPlan/{path}
+        // Example: "PmPlan/20251113114812-xxx.jpg" -> "https://www.domain.com/api/uploads/PmPlan/20251113114812-xxx.jpg"
+        return `${cleanBaseUrl}public/uploads/${cleanImagePath}`;
+    };
     if (isLoading) {
         return (
             <div className="min-h-screen bg-gray-100 flex items-center justify-center">
@@ -280,18 +334,33 @@ export default function PMCheckupReportView() {
             </div>
 
             {/* Report Content */}
-            <div className="max-w-[210mm] mx-auto bg-white shadow-lg my-8 print:my-0 print:shadow-none print:max-w-full">
-                <div className="p-3 text-xs text-end">
-                    <span className="font-medium">เลขที่ใบ PM : </span>
-                    <span>-</span>
-                    {/* <span>{reportData.workOrderNo}</span> */}
-                </div>
+            <div ref={printRef} className="max-w-[210mm] mx-auto bg-white shadow-lg my-8 print:my-0 print:shadow-none print:max-w-full">
+                <div className="pdfPMHeader !z-0 !h-[50px]"></div>
+                                                <div className="flex justify-between items-start">
+                                                    {reportData.company_image && (
+                                                        <div className="p-3 px-4 z-1 mt-4 ml-1" style={{clipPath: 'polygon(100% -5.42%, 85% 100.00%, 0% 100%, 0% 0%)', background: '#fff'}}>
+                                                            <Image
+                                                                src={getCompanyLogoImageUrl('/company/' + reportData.company_image) || ''}
+                                                                alt="Company Logo"
+                                                                width={0}
+                                                                height={20}
+                                                                sizes="auto"
+                                                                className="h-[20px] w-auto object-contain"
+                                                            />
+                                                        </div>
+                                                    )}
+                                                    <h1 className=" px-4  py-1 z-1 text-white text-lg font-semibold text-center mt-4">ใบบันทึกผลการบำรุงรักษาตามแผน</h1>
+                                                    <div className="p-3 text-xs text-end mt-4">
+                                                        <span className="font-medium">เลขที่ใบ PM : </span>
+                                                        <div className="whitespace-nowrap">{reportData.workOrderNo}</div>
+                                                    </div>
+                                                </div>
                 <div className="-mt-3 p-8 print:p-6">
                     {/* Header */}
-                    <div className="text-center mb-6">
+                    {/* <div className="text-center mb-6">
                         <h1 className="text-2xl font-bold text-gray-900 mb-2">ผาทองทุ่งสง จำกัด</h1>
                         <h2 className="text-lg font-semibold text-cyan-600">ใบบันทึกผล PM</h2>
-                    </div>
+                    </div> */}
 
                     {/* Work Order Info */}
                     <div className="mb-6 text-xs">
@@ -354,7 +423,7 @@ export default function PMCheckupReportView() {
                     </div>
 
                     {/* Inspection Table */}
-                    <div className="mb-8 text-xs">
+                    <div className="mb-8 text-xs contents">
                         <table className="w-full border-collapse border border-gray-300 text-xs">
                             <thead>
                                 <tr className="bg-gray-100">
@@ -417,18 +486,23 @@ export default function PMCheckupReportView() {
                         </table>
                     </div>
 
-                    {/* Signature Section */}
-                    <div className="mt-12 text-right text-sm">
-                        <div className="inline-block">
-                            <div className="mb-16">ลายชื่อผู้บันทึก</div>
-                            {reportData.operatedBy && reportData.operatedBy !== '-' && (
-                                <div style={{ justifySelf: 'center' }} className="mb-2">
-                                    {reportData.operatedBy}
+                    {/* Signature Section - Only on last page */}
+                    <div className="signature-container">
+                        <div className="mt-12 text-right text-sm fix-signature">
+                            <div className="inline-block">
+                                <div className="mb-16">ลายชื่อผู้บันทึก</div>
+                                {reportData.operatedBy && reportData.operatedBy !== '-' && (
+                                    <div style={{ justifySelf: 'center' }} className="mb-2">
+                                        {reportData.operatedBy}
+                                    </div>
+                                )}
+                                <div className="border-t border-gray-400 pt-2">
+                                    เลขที่เอกสารควบคุมใบ PM : {reportData.doc_no && reportData.doc_no !== '-' ? reportData.doc_no : ''}
                                 </div>
-                            )}
-                            <div className="border-t border-gray-400 pt-2">
-                                เลขที่เอกสารควบคุมใบ PM : {reportData.doc_no && reportData.doc_no !== '-' ? reportData.doc_no : ''}
                             </div>
+                        </div>
+                        <div className="-mt-2 text-left text-xs fix-signature-left">
+                            FM-QA-73, Rev.07, 10/12/68
                         </div>
                     </div>
                 </div>
@@ -443,10 +517,34 @@ export default function PMCheckupReportView() {
                     body {
                         print-color-adjust: exact;
                         -webkit-print-color-adjust: exact;
+                        display: flex;
+                        flex-direction: column;
+                        min-height: 100vh; /* บังคับให้สูงเต็มหน้า */
+                        margin: 0;
+                    }
+                    /* ส่วนเนื้อหา */
+                    .contents {
+                        flex: 1 0 auto; /* ดันเนื้อหาให้ขยายเต็มพื้นที่ที่เหลือ เพื่อให้ลายเซ็นอยู่ขอบล่าง */
                     }
                     @page {
-                        margin: 1cm;
+                        margin: 0.5cm;
                         size: A4;
+                    }
+                    /* Signature container - fixed at bottom of last page */
+                   .signature-container {
+                        page-break-inside: avoid;      /* ไม่แยกข้ามหน้า */
+                        break-inside: avoid-page;      /* รองรับ browser ใหม่ */
+                        page-break-before: auto;       /* ขึ้นหน้าใหม่อัตโนมัติ */
+                        margin-top: auto;              /* ดันไปด้านล่าง */
+                        min-height: 150px;             /* ความสูงขั้นต่ำ */
+                    }
+                    .fix-signature {
+                        page-break-inside: avoid;
+                        break-inside: avoid-page;
+                    }
+                    .fix-signature-left {
+                        page-break-inside: avoid;
+                        break-inside: avoid-page;
                     }
                 }
             `}</style>
