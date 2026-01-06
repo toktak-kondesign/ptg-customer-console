@@ -602,6 +602,9 @@ export default function PMCheckupReportView() {
                             </div>
                         </div>
                     </div>
+                    <div className="-mt-2 text-left text-xs fix-signature-left">
+                        FM-QA-73, Rev.07, 10/12/68
+                    </div>
                 </div>
             </div>
 
@@ -623,6 +626,11 @@ export default function PMCheckupReportView() {
                         position: fixed;
                         bottom: 10px;
                         right: 10px;
+                    }
+                    .fix-signature-left {
+                        position: fixed;
+                        bottom: 10px;
+                        left: 10px;
                     }
                 }
             `}</style>
