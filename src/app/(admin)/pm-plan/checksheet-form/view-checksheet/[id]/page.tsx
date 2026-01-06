@@ -531,33 +531,21 @@ export default function PMCheckupReportView() {
                         size: A4;
                     }
                     /* Signature container - fixed at bottom of last page */
-                    .signature-container {
-                        flex-shrink: 0; /* ป้องกันกล่องลายเซ็นถูกบีบ */
-                        margin-top: auto; /* ดันลงล่างสุดของพื้นที่ที่เหลือ */
-                            
-                        display: block;
-                        page-break-inside: avoid;
-                        break-inside: avoid-page;
-                        padding: 20px 10px;
+                   .signature-container {
+                        page-break-inside: avoid;      /* ไม่แยกข้ามหน้า */
+                        break-inside: avoid-page;      /* รองรับ browser ใหม่ */
+                        page-break-before: auto;       /* ขึ้นหน้าใหม่อัตโนมัติ */
+                        margin-top: auto;              /* ดันไปด้านล่าง */
+                        min-height: 150px;             /* ความสูงขั้นต่ำ */
                     }
                     .fix-signature {
-                        position:absolute;
-                        bottom: 0;
-                        right:0;
+                        page-break-inside: avoid;
+                        break-inside: avoid-page;
                     }
-
                     .fix-signature-left {
-                        position:absolute;
-                        bottom: 0;
-                        left:0;
+                        page-break-inside: avoid;
+                        break-inside: avoid-page;
                     }
-
-                    /* ล้างค่า float */
-                    .signature-container::after {
-                        content: "";
-                        display: table;
-                        clear: both;
-                    }   
                 }
             `}</style>
         </div>
