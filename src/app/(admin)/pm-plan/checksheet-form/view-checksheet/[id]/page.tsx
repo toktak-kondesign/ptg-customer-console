@@ -423,7 +423,7 @@ export default function PMCheckupReportView() {
                     </div>
 
                     {/* Inspection Table */}
-                    <div className="mb-8 text-xs">
+                    <div className="mb-8 text-xs contents">
                         <table className="w-full border-collapse border border-gray-300 text-xs">
                             <thead>
                                 <tr className="bg-gray-100">
@@ -517,6 +517,14 @@ export default function PMCheckupReportView() {
                     body {
                         print-color-adjust: exact;
                         -webkit-print-color-adjust: exact;
+                        display: flex;
+                        flex-direction: column;
+                        min-height: 100vh; /* บังคับให้สูงเต็มหน้า */
+                        margin: 0;
+                    }
+                    /* ส่วนเนื้อหา */
+                    .contents {
+                        flex: 1; /* ดันเนื้อหาให้ขยายเต็มพื้นที่ที่เหลือ เพื่อให้ลายเซ็นอยู่ขอบล่าง */
                     }
                     @page {
                         margin: 0.5cm;
@@ -524,25 +532,27 @@ export default function PMCheckupReportView() {
                     }
                     /* Signature container - fixed at bottom of last page */
                     .signature-container {
+                        display: block;
+                        position: relative; /* เลิกใช้ fixed */
                         page-break-inside: avoid;
                         break-inside: avoid-page;
-                        display: block;
-                        position: relative;
+                        margin-top: auto; /* หัวใจสำคัญ: ดันตัวมันเองลงไปด้านล่างสุดของหน้าสุดท้าย */
+                        padding-bottom: 20px;   
                     }
                     .fix-signature {
-                        position: fixed;
-                        bottom: 10px;
-                        right: 10px;
-                        page-break-inside: avoid;
-                        break-inside: avoid-page;
+                        float: right;
                     }
+
                     .fix-signature-left {
-                        position: fixed;
-                        bottom: 10px;
-                        left: 10px;
-                        page-break-inside: avoid;
-                        break-inside: avoid-page;
+                        float: left;
                     }
+
+                    /* ล้างค่า float */
+                    .signature-container::after {
+                        content: "";
+                        display: table;
+                        clear: both;
+                    }   
                 }
             `}</style>
         </div>
