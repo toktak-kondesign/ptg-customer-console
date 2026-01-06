@@ -1,6 +1,7 @@
 'use client';
 import * as React from "react";
 import { useParams } from "next/navigation";
+import { useReactToPrint } from "react-to-print";
 import Image from "next/image";
 import Button from "@/components/ui/button/Button";
 import dayjs from 'dayjs';
