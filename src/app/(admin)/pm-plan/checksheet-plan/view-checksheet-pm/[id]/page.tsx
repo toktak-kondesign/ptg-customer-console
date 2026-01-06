@@ -409,17 +409,19 @@ export default function PMCheckupReportView() {
                         </table>
                     </div>
 
-                    {/* Signature Section */}
-                    <div className="mt-12 text-right text-xs fix-signature">
-                        <div className="inline-block">
-                            <div className="mb-16">ลายชื่อผู้บันทึก</div>
-                            <div className="border-t border-gray-400 pt-2">
-                                เลขที่เอกสารควบคุมใบ PM : {reportData.workOrderNo || '-'}
+                    {/* Signature Section - Only on last page */}
+                    <div className="signature-container">
+                        <div className="mt-12 text-right text-xs fix-signature">
+                            <div className="inline-block">
+                                <div className="mb-16">ลายชื่อผู้บันทึก</div>
+                                <div className="border-t border-gray-400 pt-2">
+                                    เลขที่เอกสารควบคุมใบ PM : {reportData.workOrderNo || '-'}
+                                </div>
                             </div>
                         </div>
-                    </div>
-                    <div className="-mt-2 text-left text-xs fix-signature-left">
-                        FM-QA-73, Rev.07, 10/12/68
+                        <div className="-mt-2 text-left text-xs fix-signature-left">
+                            FM-QA-73, Rev.07, 10/12/68
+                        </div>
                     </div>
                 </div>
             </div>
@@ -438,15 +440,21 @@ export default function PMCheckupReportView() {
                         margin: 0.5cm;
                         size: A4;
                     }
+                    /* Signature container - keep together and push to bottom */
+                    .signature-container {
+                        page-break-inside: avoid;
+                        break-inside: avoid-page;
+                        page-break-before: auto;
+                        margin-top: auto;
+                        min-height: 150px;
+                    }
                     .fix-signature {
-                        position: fixed;
-                        bottom: 10px;
-                        right: 10px;
+                        page-break-inside: avoid;
+                        break-inside: avoid-page;
                     }
                     .fix-signature-left {
-                        position: fixed;
-                        bottom: 10px;
-                        left: 10px;
+                        page-break-inside: avoid;
+                        break-inside: avoid-page;
                     }
                 }
             `}</style>

@@ -575,35 +575,37 @@ export default function PMCheckupReportView() {
                         <div className="text-gray-800">{reportData.checksheetDescription}</div>
                     </div>
 
-                    {/* Signature Section */}
-                    <div className="mt-12 text-right text-xs fix-signature">
-                        <div className="inline-block">
-                            <div className={reportData.signature_img_url ? 'mb-2' : 'mb-16'}>
-                                <div className="mb-2">ลายชื่อผู้บันทึก</div>
-                                {reportData.signature_img_url && (
-                                    <div className="flex justify-end">
-                                        <Image
-                                            src={reportData.signature_img_url}
-                                            alt="ลายชื่อ"
-                                            width={120}
-                                            height={60}
-                                            className="object-contain max-w-[120px] max-h-[60px]"
-                                        />
-                                    </div>
-                                )}
-                            </div>
-                            <div style={{ justifySelf: 'center' }}>
-                                {reportData.operatedBy && (
-                                    <div className="mb-2">{reportData.operatedBy}</div>
-                                )}
-                            </div>
-                            <div className="border-t border-gray-400 pt-2">
-                                เลขที่เอกสารควบคุมใบ PM : {reportData.doc_no || '-'}
+                    {/* Signature Section - Only on last page */}
+                    <div className="signature-container">
+                        <div className="mt-12 text-right text-xs fix-signature">
+                            <div className="inline-block">
+                                <div className={reportData.signature_img_url ? 'mb-2' : 'mb-16'}>
+                                    <div className="mb-2">ลายชื่อผู้บันทึก</div>
+                                    {reportData.signature_img_url && (
+                                        <div className="flex justify-end">
+                                            <Image
+                                                src={reportData.signature_img_url}
+                                                alt="ลายชื่อ"
+                                                width={120}
+                                                height={60}
+                                                className="object-contain max-w-[120px] max-h-[60px]"
+                                            />
+                                        </div>
+                                    )}
+                                </div>
+                                <div style={{ justifySelf: 'center' }}>
+                                    {reportData.operatedBy && (
+                                        <div className="mb-2">{reportData.operatedBy}</div>
+                                    )}
+                                </div>
+                                <div className="border-t border-gray-400 pt-2">
+                                    เลขที่เอกสารควบคุมใบ PM : {reportData.doc_no || '-'}
+                                </div>
                             </div>
                         </div>
-                    </div>
-                    <div className="-mt-2 text-left text-xs fix-signature-left">
-                        FM-QA-73, Rev.07, 10/12/68
+                        <div className="-mt-2 text-left text-xs fix-signature-left">
+                            FM-QA-73, Rev.07, 10/12/68
+                        </div>
                     </div>
                 </div>
             </div>
@@ -622,15 +624,21 @@ export default function PMCheckupReportView() {
                         margin: 0.5cm;
                         size: A4;
                     }
+                    /* Signature container - keep together and push to bottom */
+                    .signature-container {
+                        page-break-inside: avoid;
+                        break-inside: avoid-page;
+                        page-break-before: auto;
+                        margin-top: auto;
+                        min-height: 150px;
+                    }
                     .fix-signature {
-                        position: fixed;
-                        bottom: 10px;
-                        right: 10px;
+                        page-break-inside: avoid;
+                        break-inside: avoid-page;
                     }
                     .fix-signature-left {
-                        position: fixed;
-                        bottom: 10px;
-                        left: 10px;
+                        page-break-inside: avoid;
+                        break-inside: avoid-page;
                     }
                 }
             `}</style>
