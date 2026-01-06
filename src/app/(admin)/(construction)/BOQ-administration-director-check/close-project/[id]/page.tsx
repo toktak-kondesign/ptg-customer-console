@@ -1480,6 +1480,31 @@ export default function BuildingNConstructionFormPage() {
         fetchBoqSumAll();
     }, [isEditMode, id]);
 
+    // Fetch work IDs by service request ID for daily work (worker / engineer)
+    // เรียก API ดึง work-id-by-service-req-id เมื่อเข้าหน้านี้
+    useEffect(() => {
+        if (!isEditMode || !id) return;
+
+        const fetchWorkIdByServiceReqId = async (serviceReqId: string) => {
+            if (!serviceReqId || serviceReqId === 'new' || serviceReqId === 'view') return;
+
+            try {
+                const response = await callApi<any>(
+                    `/v1/daily-work-record/work-id-by-service-req-id/${serviceReqId}`,
+                    'GET',
+                );
+
+                // เก็บข้อมูลไว้สำหรับใช้ใน useEffect อื่นๆ
+                // (เช่น สำหรับ auto-fill วันที่เมื่อ buildingType === 3)
+                console.log('Daily work records fetched:', response);
+            } catch (error) {
+                console.error('Error fetching work IDs by serviceReq_id:', error);
+            }
+        };
+
+        fetchWorkIdByServiceReqId(id);
+    }, [isEditMode, id]);
+
     const loadRepairTypeOptions = (
         inputValue: string,
         callback: (options: ReactSelectOption[]) => void
@@ -1830,6 +1855,64 @@ export default function BuildingNConstructionFormPage() {
     const [actualStartDateObj, setActualStartDateObj] = React.useState<dayjs.Dayjs | null>(null);
     const [actualEndDateObj, setActualEndDateObj] = React.useState<dayjs.Dayjs | null>(null);
     const [selectedWorkDateObj, setSelectedWorkDateObj] = React.useState<dayjs.Dayjs | null>(null);
+
+    // Fetch daily work dates and set actual start/end dates automatically
+    // Only for buildingType === 3 (ดำเนินการแล้วเสร็จ) and if dates are not already set
+    useEffect(() => {
+        if (!isEditMode || !id || isViewMode) return;
+        if (buildingType !== 3) return; // Only for "ดำเนินการแล้วเสร็จ"
+        if (actualStartDateObj && actualEndDateObj) return; // Skip if dates are already set
+
+        const fetchDailyWorkDates = async () => {
+            try {
+                const response = await callApi<any>(
+                    `/v1/daily-work-record/work-id-by-service-req-id/${id}`,
+                    'GET',
+                );
+
+                const allDates: dayjs.Dayjs[] = [];
+
+                // Collect all work dates from both work_type 1 and 2
+                Object.keys(response).forEach((key) => {
+                    const workList = response[key];
+                    if (Array.isArray(workList)) {
+                        workList.forEach((item: any) => {
+                            if (item.work_date) {
+                                const dateObj = dayjs(item.work_date);
+                                if (dateObj.isValid()) {
+                                    allDates.push(dateObj);
+                                }
+                            }
+                        });
+                    }
+                });
+
+                // Find earliest and latest dates
+                if (allDates.length > 0) {
+                    const sortedDates = [...allDates].sort((a, b) => a.valueOf() - b.valueOf());
+                    const earliestDate = sortedDates[0];
+                    const latestDate = sortedDates[sortedDates.length - 1];
+
+                    // Set actual start date only if not already set
+                    if (!actualStartDateObj) {
+                        setActualStartDateObj(earliestDate);
+                        setActualStartDate(formatToBuddhistDate(earliestDate));
+                    }
+
+                    // Set actual end date only if not already set
+                    if (!actualEndDateObj) {
+                        setActualEndDateObj(latestDate);
+                        setActualEndDate(formatToBuddhistDate(latestDate));
+                    }
+                }
+            } catch (err) {
+                console.error('Error fetching daily work dates:', err);
+            }
+        };
+
+        fetchDailyWorkDates();
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [isEditMode, id, isViewMode, buildingType, actualStartDateObj, actualEndDateObj]);
 
     // Lightbox state for daily work images
     const [isLightboxOpen, setIsLightboxOpen] = useState(false);
@@ -2189,10 +2272,10 @@ export default function BuildingNConstructionFormPage() {
 
             // Save project close data สำหรับทุกสถานะโครงการ
             // Format: YYYY-MM-DD HH:mm:ss (สำหรับ buildingType === 3)
-            const actualStartDateFormatted = actualStartDateObj 
+            const actualStartDateFormatted = actualStartDateObj
                 ? actualStartDateObj.format('YYYY-MM-DD HH:mm:ss')
                 : '';
-            const actualEndDateFormatted = actualEndDateObj 
+            const actualEndDateFormatted = actualEndDateObj
                 ? actualEndDateObj.format('YYYY-MM-DD HH:mm:ss')
                 : '';
 

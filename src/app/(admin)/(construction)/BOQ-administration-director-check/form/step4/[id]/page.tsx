@@ -22,7 +22,7 @@ import callApi, { API_BASE_URL } from '@/services/api';
 import { useAuth } from '@/context/auth/AuthContext';
 import Checkbox from '@/components/form/input/Checkbox';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faPlus, faTrash,faRotate } from '@fortawesome/free-solid-svg-icons';
+import { faPlus, faTrash, faRotate } from '@fortawesome/free-solid-svg-icons';
 import TextArea from 'antd/es/input/TextArea';
 import { getServiceStatusByRunningNo, REPAIR_TYPE_PJ } from '@/components/pj/constant';
 import { formatThaiDateWithAbbreviation, formatThaiDateWithFullMonth } from '@/utils/dateTimeFormatUtils';
@@ -642,6 +642,7 @@ export default function BuildingNConstructionFormPage() {
     const [error, setError] = useState<string | null>(null);
     const [repairRequestData, setRepairRequestData] = useState<RepairRequestDetailResponse | null>(null);
     const [ticketDetails, setTicketDetails] = useState<TicketDetails | null>(null);
+    const [problemDetail, setProblemDetail] = useState<string>('');
 
 
     const fetchRepairRequestData = async (serviceReqId: string) => {
@@ -721,6 +722,11 @@ export default function BuildingNConstructionFormPage() {
 
                 if (response.estimate_days) {
                     setWorkDays(response.estimate_days.toString());
+                }
+
+                // Set problem detail from API
+                if (response.serviceReqList?.[0]?.problem_detail) {
+                    setProblemDetail(response.serviceReqList[0].problem_detail);
                 }
 
                 handleSelectResult(response.ticket_no);
@@ -2185,12 +2191,22 @@ export default function BuildingNConstructionFormPage() {
                     return;
                 }
 
-                await callApi('/v1/brc/assign-task-reinspection', 'POST', {
+                // Prepare payload with problem_detail if changed
+                const originalProblemDetail = repairRequestData?.serviceReqList?.[0]?.problem_detail || '';
+                const payload: any = {
                     serviceReq_id: serviceReqId,
                     ticket_no: ticketNo,
                     approve_remark: editReason.trim(),
                     reCheck_by: userRunningNo,
-                });
+                };
+
+                // Add problem_detail if changed
+                if (problemDetail.trim() !== originalProblemDetail.trim() && repairRequestData?.serviceReqList?.[0]?.serviceReqList_id) {
+                    payload.serviceReqList_id = repairRequestData.serviceReqList[0].serviceReqList_id;
+                    payload.problem_detail = problemDetail.trim();
+                }
+
+                await callApi('/v1/brc/assign-task-reinspection', 'POST', payload);
 
                 Swal.fire({
                     title: 'บันทึกสำเร็จ!',
@@ -2208,6 +2224,8 @@ export default function BuildingNConstructionFormPage() {
             const actualStartDateFormatted = actualStartDateObj && actualStartDateObj.format('YYYY-MM-DD');
             const actualEndDateFormatted = actualEndDateObj && actualEndDateObj.format('YYYY-MM-DD');
 
+            // Prepare payload with problem_detail if changed
+            const originalProblemDetail = repairRequestData?.serviceReqList?.[0]?.problem_detail || '';
             let reqBoyApprove: any = {
                 serviceReq_id: serviceReqId,
                 ticket_no: ticketNo,
@@ -2218,6 +2236,13 @@ export default function BuildingNConstructionFormPage() {
                 actual_end_date: actualEndDateFormatted || '',
                 actual_days: Number(actualWorkDays),
             };
+
+            // Add problem_detail if changed
+            if (problemDetail.trim() !== originalProblemDetail.trim() && repairRequestData?.serviceReqList?.[0]?.serviceReqList_id) {
+                reqBoyApprove.serviceReqList_id = repairRequestData.serviceReqList[0].serviceReqList_id;
+                reqBoyApprove.problem_detail = problemDetail.trim();
+            }
+
             if (acceptTerms) {
                 reqBoyApprove.serviceStatus_id = 7;
                 reqBoyApprove.estimated_cost = repairRequestData.estimated_cost != 0 ? Number(repairRequestData.estimated_cost) : 999;
@@ -2547,11 +2572,12 @@ export default function BuildingNConstructionFormPage() {
                                             )}
                                         </div>
                                         <textarea
-                                            className="mt-1 w-full rounded-md border border-gray-200 bg-gray-50 px-3 py-2 text-sm text-gray-900"
+                                            className="mt-1 w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
                                             rows={4}
-                                            value={repairRequestData?.serviceReqList?.[0]?.problem_detail || ''}
-                                            readOnly
+                                            value={problemDetail}
+                                            onChange={(e) => setProblemDetail(e.target.value)}
                                             placeholder="-"
+                                            disabled={isViewMode}
                                         />
                                     </div>
                                 </div>
@@ -3614,7 +3640,7 @@ export default function BuildingNConstructionFormPage() {
                                 <div className="mt-4 overflow-x-auto">
                                     <div className='flex justify-end gap-2'>
                                         <button className="py-1 px-4 bg-gray-300 border-gray-500 rounded">
-                                            <FontAwesomeIcon icon={faRotate}  className='w-4 h-4 mr-2'/>
+                                            <FontAwesomeIcon icon={faRotate} className='w-4 h-4 mr-2' />
                                             เชื่อมค่าใช้จ่ายจากระบบ PO
                                         </button>
                                         <button className="py-1 px-4 bg-gray-300 border-gray-500 rounded">
@@ -3633,15 +3659,15 @@ export default function BuildingNConstructionFormPage() {
                                                     B: ค่าใช้จ่ายจริง
                                                 </th>
                                             </tr>
-                                           
+
                                             <tr>
                                                 <th colSpan={2} className="border border-gray-300 px-2 py-1 text-center bg-orange-100">ค่าวัสดุ</th>
 
                                                 <th colSpan={2} className="border border-gray-300 px-2 py-1 text-center">
                                                     ราคาค่าแรง
                                                 </th>
-                                                <th  rowSpan={2} className="border border-gray-300 px-2 py-1 text-center !bg-gray-100">
-                                                    ผลรวมทั้งสิ้น  
+                                                <th rowSpan={2} className="border border-gray-300 px-2 py-1 text-center !bg-gray-100">
+                                                    ผลรวมทั้งสิ้น
                                                 </th>
                                                 <th rowSpan={2} className="border border-gray-300 px-2 py-2 text-center w-24 !bg-gray-100">คำอธิบาย</th>
                                             </tr>
