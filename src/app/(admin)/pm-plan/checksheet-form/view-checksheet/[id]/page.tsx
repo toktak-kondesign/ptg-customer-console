@@ -524,7 +524,7 @@ export default function PMCheckupReportView() {
                     }
                     /* ส่วนเนื้อหา */
                     .contents {
-                        flex: 1; /* ดันเนื้อหาให้ขยายเต็มพื้นที่ที่เหลือ เพื่อให้ลายเซ็นอยู่ขอบล่าง */
+                        flex: 1 0 auto; /* ดันเนื้อหาให้ขยายเต็มพื้นที่ที่เหลือ เพื่อให้ลายเซ็นอยู่ขอบล่าง */
                     }
                     @page {
                         margin: 0.5cm;
@@ -532,12 +532,13 @@ export default function PMCheckupReportView() {
                     }
                     /* Signature container - fixed at bottom of last page */
                     .signature-container {
+                        flex-shrink: 0; /* ป้องกันกล่องลายเซ็นถูกบีบ */
+                        margin-top: auto; /* ดันลงล่างสุดของพื้นที่ที่เหลือ */
+                            
                         display: block;
-                        position: relative; /* เลิกใช้ fixed */
                         page-break-inside: avoid;
                         break-inside: avoid-page;
-                        margin-top: auto; /* หัวใจสำคัญ: ดันตัวมันเองลงไปด้านล่างสุดของหน้าสุดท้าย */
-                        padding-bottom: 20px;   
+                        padding: 20px 10px;
                     }
                     .fix-signature {
                         position:absolute;
