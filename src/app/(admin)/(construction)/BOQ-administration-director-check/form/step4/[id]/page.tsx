@@ -2191,8 +2191,7 @@ export default function BuildingNConstructionFormPage() {
                     return;
                 }
 
-                // Prepare payload with problem_detail if changed
-                const originalProblemDetail = repairRequestData?.serviceReqList?.[0]?.problem_detail || '';
+                // Prepare payload with problem_detail
                 const payload: any = {
                     serviceReq_id: serviceReqId,
                     ticket_no: ticketNo,
@@ -2200,10 +2199,14 @@ export default function BuildingNConstructionFormPage() {
                     reCheck_by: userRunningNo,
                 };
 
-                // Add problem_detail if changed
-                if (problemDetail.trim() !== originalProblemDetail.trim() && repairRequestData?.serviceReqList?.[0]?.serviceReqList_id) {
-                    payload.serviceReqList_id = repairRequestData.serviceReqList[0].serviceReqList_id;
-                    payload.problem_detail = problemDetail.trim();
+                // Add problem_detail in serviceReqList array if serviceReqList_id exists
+                if (repairRequestData?.serviceReqList?.[0]?.serviceReqList_id) {
+                    payload.serviceReqList = [
+                        {
+                            serviceReqList_id: repairRequestData.serviceReqList[0].serviceReqList_id,
+                            problem_detail: problemDetail.trim()
+                        }
+                    ];
                 }
 
                 await callApi('/v1/brc/assign-task-reinspection', 'POST', payload);
@@ -2224,8 +2227,7 @@ export default function BuildingNConstructionFormPage() {
             const actualStartDateFormatted = actualStartDateObj && actualStartDateObj.format('YYYY-MM-DD');
             const actualEndDateFormatted = actualEndDateObj && actualEndDateObj.format('YYYY-MM-DD');
 
-            // Prepare payload with problem_detail if changed
-            const originalProblemDetail = repairRequestData?.serviceReqList?.[0]?.problem_detail || '';
+            // Prepare payload with problem_detail
             let reqBoyApprove: any = {
                 serviceReq_id: serviceReqId,
                 ticket_no: ticketNo,
@@ -2237,10 +2239,14 @@ export default function BuildingNConstructionFormPage() {
                 actual_days: Number(actualWorkDays),
             };
 
-            // Add problem_detail if changed
-            if (problemDetail.trim() !== originalProblemDetail.trim() && repairRequestData?.serviceReqList?.[0]?.serviceReqList_id) {
-                reqBoyApprove.serviceReqList_id = repairRequestData.serviceReqList[0].serviceReqList_id;
-                reqBoyApprove.problem_detail = problemDetail.trim();
+            // Add problem_detail in serviceReqList array if serviceReqList_id exists
+            if (repairRequestData?.serviceReqList?.[0]?.serviceReqList_id) {
+                reqBoyApprove.serviceReqList = [
+                    {
+                        serviceReqList_id: repairRequestData.serviceReqList[0].serviceReqList_id,
+                        problem_detail: problemDetail.trim()
+                    }
+                ];
             }
 
             if (acceptTerms) {
