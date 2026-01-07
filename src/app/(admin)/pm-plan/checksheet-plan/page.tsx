@@ -1651,6 +1651,7 @@ export default function PMPCheckSheetPage() {
                         isLoadingChecksheets={isLoadingChecksheets}
                         fetchCheckSheetPlan={fetchCheckSheetPlan}
                         totalCheckSheetPlanList={totalCheckSheetPlanList}
+                        searchFormData={searchFormData}
                     />
                 </div>
             ) : (
