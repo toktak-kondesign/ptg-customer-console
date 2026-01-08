@@ -1,12 +1,12 @@
 'use client';
 import * as React from 'react';
-import { useState, useRef, useEffect } from 'react';
+import { useState, useRef, useEffect, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import { createPortal } from 'react-dom';
 import Image from 'next/image';
 import PageBreadCrumb from '@/components/common/PageBreadCrumb';
 import Button from '@/components/ui/button/Button';
-import DataTable, { Column, RowData } from '@/components/ui/table/DataTable';
+import DataTable, { Column, RowData } from '@/components/ui/table/DataTableApi';
 import TableActions from '@/components/ui/table/TableActions';
 import Label from '@/components/form/Label';
 import Select2 from '@/components/ui/select/Select2';
@@ -100,6 +100,9 @@ export default function PMPCheckupHistory() {
   // State for checkup history data
   const [checkupHistory, setCheckupHistory] = useState<CheckupHistoryData[]>([]);
   const [isLoading, setIsLoading] = useState(false);
+  const [totalCount, setTotalCount] = useState<number>(0);
+  const [perPage, setPerPage] = useState<number>(10);
+  const [page, setPage] = useState<number>(1);
 
   // Equipment type options
   const [equipmentTypeOptions, setEquipmentTypeOptions] = useState<
@@ -107,9 +110,10 @@ export default function PMPCheckupHistory() {
   >([]);
 
   // Map API response to CheckupHistoryData
-  const mapDataToCheckupHistory = (apiItems: CheckupHistoryApiItem[]): CheckupHistoryData[] => {
+  const mapDataToCheckupHistory = (apiItems: CheckupHistoryApiItem[], pageIndex: number, pageSize: number): CheckupHistoryData[] => {
     return apiItems.map((item, index) => ({
-      id: index + 1,
+      id: (pageIndex - 1) * pageSize + index + 1,
+      index: (pageIndex - 1) * pageSize + index + 1,
       planId: item.plan_id || '',
       workOrderNo: item.pm_no || '',
       checkupDate: item.checkup_date || '',
@@ -128,31 +132,88 @@ export default function PMPCheckupHistory() {
       ticket_no: item.ticket_no || '',
       pdf_file: item.pdf_file || '',
       pdf_file_url: item.pdf_file_url || '',
+      equipType_id: item.equipType_id || '',
     }));
   };
 
   // Fetch checkup history data
-  const fetchCheckupHistory = async () => {
-    setIsLoading(true);
-    try {
-      const response = await callApi<CheckupHistoryApiResponse>(
-        '/v1/maintenance-plan/history-check-sheet',
-        'GET',
-      );
+  const fetchCheckupHistory = useCallback(
+    async ({
+      page,
+      pageSize,
+      sortColumn,
+      sortDirection,
+      dataSearch = null
+    }: {
+      page: number;
+      pageSize: number;
+      sortColumn: string | null;
+      sortDirection: "asc" | "desc";
+      dataSearch?: any;
+    }) => {
+      setIsLoading(true);
+      try {
+        setPerPage(pageSize);
+        setPage(page);
 
-      if (response && response.data && Array.isArray(response.data)) {
-        const mappedData = mapDataToCheckupHistory(response.data);
-        setCheckupHistory(mappedData);
-      } else {
+        // Build query parameters
+        const queryParams = new URLSearchParams();
+        queryParams.append('page', page.toString());
+        queryParams.append('perPage', pageSize.toString());
+        
+        if (sortColumn) {
+          queryParams.append('order', sortColumn);
+          queryParams.append('sort', sortDirection);
+        }
+
+        // Add search parameters if provided
+        if (dataSearch) {
+          if (dataSearch.searchTerm) {
+            queryParams.append('search', dataSearch.searchTerm);
+          }
+          if (dataSearch.equipmentType) {
+            queryParams.append('equipment_type', dataSearch.equipmentType);
+          }
+          if (dataSearch.startDate) {
+            const isoStartDate = convertBuddhistToISO(dataSearch.startDate);
+            if (isoStartDate) {
+              queryParams.append('start_date', isoStartDate);
+            }
+          }
+          if (dataSearch.endDate) {
+            const isoEndDate = convertBuddhistToISO(dataSearch.endDate);
+            if (isoEndDate) {
+              queryParams.append('end_date', isoEndDate);
+            }
+          }
+          if (dataSearch.status) {
+            queryParams.append('status', dataSearch.status);
+          }
+        }
+
+        const queryString = queryParams.toString();
+        const url = `/v1/maintenance-plan/history-check-sheet?${queryString}`;
+
+        const response = await callApi<CheckupHistoryApiResponse>(url, 'GET');
+
+        if (response && response.data && Array.isArray(response.data)) {
+          const mappedData = mapDataToCheckupHistory(response.data, page, pageSize);
+          setCheckupHistory(mappedData);
+          setTotalCount(response.total || 0);
+        } else {
+          setCheckupHistory([]);
+          setTotalCount(0);
+        }
+      } catch (error) {
+        console.error('Error fetching checkup history:', error);
         setCheckupHistory([]);
+        setTotalCount(0);
+      } finally {
+        setIsLoading(false);
       }
-    } catch (error) {
-      console.error('Error fetching checkup history:', error);
-      setCheckupHistory([]);
-    } finally {
-      setIsLoading(false);
-    }
-  };
+    },
+    []
+  );
 
   // Fetch equipment type options
   const fetchSelectEquipType = async () => {
@@ -172,72 +233,55 @@ export default function PMPCheckupHistory() {
 
   // Fetch data on component mount
   useEffect(() => {
-    fetchCheckupHistory();
     fetchSelectEquipType();
   }, []);
 
+  // Handle fetch data callback for DataTable
+  const handleFetchData = useCallback(
+    (params: {
+      page: number;
+      pageSize: number;
+      sortColumn: string | null;
+      sortDirection: "asc" | "desc";
+    }) => {
+      fetchCheckupHistory({
+        ...params,
+        dataSearch: searchParams,
+      });
+    },
+    [fetchCheckupHistory, searchParams]
+  );
+
   // Handle search
   const handleSearch = async () => {
-    setIsLoading(true);
-    try {
-      // Build query parameters
-      const queryParams = new URLSearchParams();
-      if (searchParams.searchTerm) {
-        queryParams.append('search', searchParams.searchTerm);
-      }
-      if (searchParams.equipmentType) {
-        queryParams.append('equipment_type', searchParams.equipmentType);
-      }
-      if (searchParams.startDate) {
-        // Convert Buddhist date to ISO format for API
-        const isoStartDate = convertBuddhistToISO(searchParams.startDate);
-        if (isoStartDate) {
-          queryParams.append('start_date', isoStartDate);
-        }
-      }
-      if (searchParams.endDate) {
-        // Convert Buddhist date to ISO format for API
-        const isoEndDate = convertBuddhistToISO(searchParams.endDate);
-        if (isoEndDate) {
-          queryParams.append('end_date', isoEndDate);
-        }
-      }
-      if (searchParams.status) {
-        queryParams.append('status', searchParams.status);
-      }
-
-      const queryString = queryParams.toString();
-      const url = queryString
-        ? `/v1/maintenance-plan/history-check-sheet?${queryString}`
-        : '/v1/maintenance-plan/history-check-sheet';
-
-      const response = await callApi<CheckupHistoryApiResponse>(url, 'GET');
-
-      if (response && response.data && Array.isArray(response.data)) {
-        const mappedData = mapDataToCheckupHistory(response.data);
-        setCheckupHistory(mappedData);
-      } else {
-        setCheckupHistory([]);
-      }
-    } catch (error) {
-      console.error('Error searching checkup history:', error);
-      setCheckupHistory([]);
-    } finally {
-      setIsLoading(false);
-    }
+    // Reset to page 1 and fetch with search params
+    fetchCheckupHistory({
+      page: 1,
+      pageSize: perPage,
+      sortColumn: null,
+      sortDirection: 'desc',
+      dataSearch: searchParams,
+    });
   };
 
   // Handle reset
   const handleReset = () => {
-    setSearchParams({
+    const resetParams = {
       searchTerm: '',
       equipmentType: '',
       startDate: '',
       endDate: '',
       status: '',
-    });
+    };
+    setSearchParams(resetParams);
     // Fetch all data after reset
-    fetchCheckupHistory();
+    fetchCheckupHistory({
+      page: 1,
+      pageSize: perPage,
+      sortColumn: null,
+      sortDirection: 'desc',
+      dataSearch: resetParams,
+    });
   };
 
   // Format date as Buddhist Era (BE)
@@ -478,7 +522,6 @@ export default function PMPCheckupHistory() {
       label: 'ลำดับ',
       align: 'center',
       width: '80px',
-      verticalAlign: 'top',
       renderCell: (value, row) => {
         const index = checkupHistory.findIndex((item) => item.id === row.id);
         return <div className="whitespace-nowrap">{index + 1}</div>;
@@ -488,7 +531,6 @@ export default function PMPCheckupHistory() {
       id: 'workOrderNo',
       label: 'เลขที่ใบงาน PM',
       align: 'center',
-      verticalAlign: 'top',
       sortable: true,
       nowrap: true,
       renderCell: (value, row) => {
@@ -512,7 +554,6 @@ export default function PMPCheckupHistory() {
       id: 'checkupDate',
       label: 'วันที่ตรวจเช็ค',
       align: 'center',
-      verticalAlign: 'top',
       sortable: true,
       renderCell: (value) => <div className="whitespace-nowrap">{value}</div>,
     },
@@ -520,7 +561,6 @@ export default function PMPCheckupHistory() {
       id: 'equipment',
       label: 'อุปกรณ์',
       align: 'left',
-      verticalAlign: 'top',
       renderCell: (value, row) => (
         <div className="min-w-[200px]">
           <div className="font-medium text-gray-900 dark:text-white">{row.equipmentCode}</div>
@@ -532,7 +572,6 @@ export default function PMPCheckupHistory() {
       id: 'equipmentType',
       label: 'ประเภทอุปกรณ์',
       align: 'left',
-      verticalAlign: 'top',
       sortable: true,
       renderCell: (value) => <div className="whitespace-nowrap">{value}</div>,
     },
@@ -540,8 +579,7 @@ export default function PMPCheckupHistory() {
       id: 'location',
       label: 'ตำแหน่งที่ตั้ง',
       align: 'center',
-      verticalAlign: 'top',
-      minWidth: '150px',
+      width: '150px',
       sortable: true,
       renderCell: (value) => <div className="whitespace-nowrap">{value}</div>,
     },
@@ -549,7 +587,6 @@ export default function PMPCheckupHistory() {
       id: 'checksheetName',
       label: 'ชื่อเช็คชีท',
       align: 'left',
-      verticalAlign: 'top',
       sortable: true,
       renderCell: (value) => (
         <div className="max-w-xs truncate" title={value as string}>
@@ -561,7 +598,6 @@ export default function PMPCheckupHistory() {
       id: 'remark',
       label: 'ผลการปฏิบัติงาน/เสนอแนะ',
       align: 'left',
-      verticalAlign: 'top',
       renderCell: (value, row) => (
         <div className="flex items-center gap-2 whitespace-nowrap">
           <span>{value}</span>
@@ -580,13 +616,12 @@ export default function PMPCheckupHistory() {
           ) : null}
         </div>
       ),
-      minWidth: '200px',
+      width: '200px',
     },
     {
       id: 'passedItems',
       label: 'จำนวนรายการที่ผ่าน',
       align: 'center',
-      verticalAlign: 'top',
       nowrap: true,
       renderCell: (value, row) => (
         <div className="whitespace-nowrap">
@@ -607,7 +642,6 @@ export default function PMPCheckupHistory() {
       id: 'performedBy',
       label: 'ผู้บันทึก',
       align: 'center',
-      verticalAlign: 'top',
       nowrap: true,
       renderCell: (value, row) => <div className="whitespace-nowrap">{value}</div>,
     },
@@ -615,7 +649,6 @@ export default function PMPCheckupHistory() {
       id: 'actions',
       label: 'ดำเนินการ',
       align: 'center',
-      verticalAlign: 'top',
       nowrap: true,
       renderCell: (value, row) => (
         <div className="flex justify-center gap-2">
@@ -810,6 +843,10 @@ export default function PMPCheckupHistory() {
             hasPagination={true}
             isLoading={isLoading}
             emptyMessage="ไม่พบข้อมูลประวัติการตรวจเช็ค"
+            onFetchData={handleFetchData}
+            totalCount={totalCount}
+            stateSave={true}
+            stateDuration={0}
           />
         </div>
       </div>
