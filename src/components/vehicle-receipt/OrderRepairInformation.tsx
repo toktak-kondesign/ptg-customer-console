@@ -1,24 +1,107 @@
-import React, { useEffect, useState } from 'react';
-import { useForm, useWatch } from 'react-hook-form';
-import { zodResolver } from '@hookform/resolvers/zod';
-import { orderRepairSchema, OrderRepairFormData } from '@/schemas/orderRepairSchema';
-import { useFormField } from '@/hooks/useFormField';
+import React, { useEffect, useState, useCallback } from 'react';
 import { OrderRepairInformationProps, OrderData } from '@/types/vehicle-receipt';
 import Image from 'next/image';
+import { VehicleReceiptApi } from '@/services/vehicle-receipt-api';
+import Select2 from '@/components/ui/select/Select2ApiPMCar';
+
+const select2WrapperClass = 'w-full text-[11px]';
+const select2ControlClass =
+  '!min-h-[30px] !rounded !border !border-gray-300 !bg-white !px-2 focus:!border-green-500 focus:!ring-2 focus:!ring-green-200';
+const select2BoxClass = '!p-0 !shadow-none !border-0';
+
+type TyreOption = { value: string; label: string };
+type TyreSku = {
+  skuId: string;
+  brand: string;
+  price: number;
+  options_name_1: string | null;
+  options_name_2: string | null;
+};
+
 export default function OrderRepairInformation({
   onDataChange,
   initialData,
 }: OrderRepairInformationProps) {
   const [orderData, setOrderData] = useState<OrderData>(initialData || {});
-  const handleChange = (field: string, value: string) => {
+  const [tyreSkus, setTyreSkus] = useState<TyreSku[]>([]);
+  const [tyreOptions, setTyreOptions] = useState<TyreOption[]>([]);
+  const [selectedFrontTyre, setSelectedFrontTyre] = useState<TyreOption | null>(null);
+  const [frontTyrePrice, setFrontTyrePrice] = useState<number | null>(null);
+
+  const handleChange = (field: string, value: unknown) => {
     setOrderData((prev) => ({
       ...prev,
       [field]: value,
     }));
   };
+
   useEffect(() => {
     onDataChange?.(orderData);
   }, [orderData, onDataChange]);
+
+  const fetchCategory = useCallback(async () => {
+    const data = await VehicleReceiptApi.fetchCategory();
+    const dataType: TyreSku[] = [];
+    const selectOptions: TyreOption[] = [];
+
+    if (data && data.status === 'success' && data.data.length > 0) {
+      data.data.forEach((item: any) => {
+        if (item.name === 'TRYE / ยาง' && item.products?.length > 0) {
+          item.products.forEach((product: any) => {
+            if (product.sku_list?.length > 0) {
+              product.sku_list.forEach((sku: any) => {
+                const skuId = sku.id ?? sku._id ?? sku.options?.[0]?._id ?? '';
+                if (!skuId) return;
+
+                const newData: TyreSku = {
+                  skuId,
+                  brand: product.name,
+                  price: sku.price,
+                  options_name_1: sku.options?.[0]?.name || null,
+                  options_name_2: sku.options?.[1]?.name || null,
+                };
+                dataType.push(newData);
+                selectOptions.push({
+                  value: skuId,
+                  label: `${product.name} ${sku.options?.[0]?.name || ''} ${
+                    sku.options?.[1]?.name || ''
+                  } `,
+                });
+              });
+            }
+          });
+        }
+      });
+    }
+    setTyreSkus(dataType);
+    setTyreOptions(selectOptions);
+  }, []);
+
+  useEffect(() => {
+    fetchCategory();
+  }, [fetchCategory]);
+
+  const handleFrontTyreSelect = (option: TyreOption | string | null) => {
+    const value = typeof option === 'string' ? option : option?.value ?? null;
+    const normalized =
+      typeof option === 'string'
+        ? tyreOptions.find((opt) => opt.value === option) ?? null
+        : option ?? null;
+
+    setSelectedFrontTyre(normalized);
+    handleChange('tyreFrontSkuId', value ?? '');
+
+    if (value) {
+      const matched = tyreSkus.find((sku) => sku.skuId === value);
+      const price = matched?.price ?? null;
+      setFrontTyrePrice(price);
+      handleChange('tyreFrontPrice', price ?? '');
+    } else {
+      setFrontTyrePrice(null);
+      handleChange('tyreFrontPrice', '');
+    }
+  };
+
   return (
     <div className="col-span-5 space-y-2">
       <div className="grid grid-cols-12 gap-0">
@@ -66,11 +149,19 @@ export default function OrderRepairInformation({
                     <div className="flex flex-col gap-0.5">
                       <div className="flex border border-gray-200 p-1 border-gray-200">
                         หน้า :{' '}
-                        <input
-                          type="text"
-                          className="w-[55px] text-center"
-                          placeholder="ขนาด/ยี่ห้อ/รุ่น"
-                        />
+                        <div className="flex flex-col w-full gap-0.5">
+                          <Select2
+                            value={selectedFrontTyre}
+                            onChange={handleFrontTyreSelect}
+                            options={tyreOptions}
+                            isSearchable
+                            placeholder="เลือกขนาด/ยี่ห้อ/รุ่น"
+                            required={false}
+                            className={select2WrapperClass}
+                            classNameSelect={select2ControlClass}
+                            boxDecorationClass={select2BoxClass}
+                          />
+                        </div>
                       </div>
                       <div className="flex border border-gray-200 p-1 border-gray-200">
                         หลัง :{' '}
@@ -112,11 +203,19 @@ export default function OrderRepairInformation({
                   />
                 </div>
                 <div className="grid max-w-[45px] w-[45px] items-center border-r border-b border-gray-200 p-0.75">
-                  <input
+                  {/* <input
                     type="text"
                     className="w-full text-end border-b border-gray-200"
                     placeholder=""
-                  />
+                  /> */}
+                  {frontTyrePrice !== null && (
+                    <span className="border-b border-gray-200">
+                      {frontTyrePrice.toLocaleString('th-TH', {
+                        minimumFractionDigits: 2,
+                        maximumFractionDigits: 2,
+                      })}{' '}
+                    </span>
+                  )}
                 </div>
                 <div className="grid max-w-[36px] w-[36px] items-center border-b border-gray-200 p-0.75">
                   <input
