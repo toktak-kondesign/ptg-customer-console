@@ -503,9 +503,7 @@ export default function PMCheckupReportView() {
                                         {reportData.operatedBy}
                                     </div>
                                 )}
-                                <div className="border-t border-gray-400 pt-2">
-                                    เลขที่เอกสารควบคุมใบ PM : {reportData.doc_no && reportData.doc_no !== '-' ? reportData.doc_no : ''}
-                                </div>
+                                <div className="border-t border-gray-400 pt-2 w-40 mx-auto"></div>
                             </div>
                         </div>
                         <div className="-mt-2 text-left text-xs fix-signature-left">
