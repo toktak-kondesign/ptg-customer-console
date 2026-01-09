@@ -84,6 +84,8 @@ interface Technician {
   moneyLevel: string;
   minInLate: string;
   minOutBefor: string;
+  shiftTimeIn: string;
+  shiftTimeOut: string;
 }
 
 interface CalculateLaborHours {
@@ -616,8 +618,8 @@ export default function DailyWorkRecordFormPage() {
     const targetStartTime = worker.start_time ?? ""; // เช็คค่าว่างจาก start_time ด้วย
 
     let totalWorkedHours = 8;
-    const standardStartTimeStr = "08:00";
-    const standardEndTimeStr = "17:00";
+    const standardStartTimeStr = worker.shiftTimeIn || "08:00";
+    const standardEndTimeStr = worker.shiftTimeOut || "17:00";
 
     const stdStartMin = timeToMinutes(standardStartTimeStr)!;
     const stdEndMin = timeToMinutes(standardEndTimeStr)!;
@@ -656,9 +658,7 @@ export default function DailyWorkRecordFormPage() {
 
       // คำนวณมาสาย (เทียบกับ 08:00)
       const lateMinutes =
-        actualStartMin! > stdStartMin!
-          ? actualStartMin! - stdStartMin!
-          : 0;
+        actualStartMin! > stdStartMin! ? actualStartMin! - stdStartMin! : 0;
       const latePenalty = getPenalty(lateMinutes);
 
       // คำนวณกลับก่อน (เทียบกับ 17:00)
