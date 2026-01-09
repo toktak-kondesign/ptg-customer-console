@@ -101,7 +101,7 @@ export default function ActualExpenseSyncPoTable(props: {
     syncPo();
   }, [enabled, data, serviceReqId]);
 
-  const totalColumns = isViewMode ? 13 : 14;
+  const totalColumns = 11;
 
   const grandTotalAll = useMemo(() => {
     if (!Array.isArray(syncPoData)) return 0;
@@ -144,50 +144,25 @@ export default function ActualExpenseSyncPoTable(props: {
             <th rowSpan={3} className="border border-gray-300 px-2 py-2 text-center w-16">
               หน่วย
             </th>
-            <th
-              colSpan={2}
-              rowSpan={3}
-              className="border border-gray-300 px-2 py-2 text-center bg-orange-100"
-            >
-              ค่าวัสดุ
-            </th>
-            <th colSpan={6} className="border border-gray-300 px-2 py-2 text-center bg-amber-100">
+            <th colSpan={7} className="border border-gray-300 px-2 py-2 text-center !bg-yellow-100">
               B: ค่าใช้จ่ายจริง
             </th>
-            <th
-              rowSpan={4}
-              colSpan={!isViewMode ? 2 : 1}
-              className="border border-gray-300 px-2 py-2 text-center w-24 bg-yellow-100"
-            >
-              รวม
-            </th>
           </tr>
           <tr>
-            <th colSpan={6} className="border border-gray-300 px-2 py-2 text-center bg-amber-100">
-              ค่าแรง / เครื่องจักร
-            </th>
-          </tr>
-          <tr>
+            <th colSpan={2} className="border border-gray-300 px-2 py-1 text-center bg-orange-100">ค่าวัสดุ</th>
             <th colSpan={2} className="border border-gray-300 px-2 py-1 text-center">
-              ค่าแรงผู้รับเหมาภายใน (PTG)
+              ราคาค่าแรง
             </th>
-            <th colSpan={2} className="border border-gray-300 px-2 py-1 text-center">
-              ค่าแรงผู้รับเหมาภายนอก (Outsourcing)
+            <th rowSpan={2} className="border border-gray-300 px-2 py-1 text-center !bg-gray-100">
+              ผลรวมทั้งสิ้น
             </th>
-            <th colSpan={2} className="border border-gray-300 px-2 py-1 text-center noBG_noShadow">
-              ค่าจ้างเหมา(วัสดุ+ค่าแรง) (Outsourcing)
-            </th>
+            <th rowSpan={2} className="border border-gray-300 px-2 py-2 text-center w-24 !bg-gray-100">คำอธิบาย</th>
           </tr>
           <tr className="bg-gray-50 text-[10px]">
-            <th colSpan={4}></th>
-            <th className="border border-gray-300 px-1 py-1 text-center">หน่วยละ</th>
-            <th className="border border-gray-300 px-1 py-1 text-center">รวม</th>
-            <th className="border border-gray-300 px-1 py-1 text-center">หน่วยละ</th>
-            <th className="border border-gray-300 px-1 py-1 text-center">รวม</th>
-            <th className="border border-gray-300 px-1 py-1 text-center">หน่วยละ</th>
-            <th className="border border-gray-300 px-1 py-1 text-center">รวม</th>
-            <th className="border border-gray-300 px-1 py-1 text-center">หน่วยละ</th>
-            <th className="border border-gray-300 px-1 py-1 text-center noBG_noShadow">รวม</th>
+            <th className="border border-gray-300 px-1 py-1 text-center !bg-gray-50">ราคา/หน่วย</th>
+            <th className="border border-gray-300 px-1 py-1 text-center !bg-gray-50">รวมค่าวัสดุ</th>
+            <th className="border border-gray-300 px-1 py-1 text-center !bg-gray-50">ราคา/หน่วย</th>
+            <th className="border border-gray-300 px-1 py-1 text-center !bg-gray-50">รวมค่าแรง</th>
           </tr>
         </thead>
 
@@ -255,7 +230,7 @@ export default function ActualExpenseSyncPoTable(props: {
                             })
                           : ''}
                       </td>
-                      {/* Labor (PTG) */}
+                      {/* Labor */}
                       <td className="border border-gray-300 px-2 py-2 text-right">-</td>
                       <td className="border border-gray-300 px-2 py-2 text-right">
                         {totalLabor > 0
@@ -265,12 +240,6 @@ export default function ActualExpenseSyncPoTable(props: {
                             })
                           : ''}
                       </td>
-                      {/* Outsourcing */}
-                      <td className="border border-gray-300 px-2 py-2 text-right">-</td>
-                      <td className="border border-gray-300 px-2 py-2 text-right">-</td>
-                      {/* Lump sum */}
-                      <td className="border border-gray-300 px-2 py-2 text-right">-</td>
-                      <td className="border border-gray-300 px-2 py-2 text-right">-</td>
                       {/* Total */}
                       <td className="border border-gray-300 px-2 py-2 text-right bg-yellow-50 font-semibold">
                         {grandTotal > 0
@@ -280,7 +249,8 @@ export default function ActualExpenseSyncPoTable(props: {
                             })
                           : ''}
                       </td>
-                      {!isViewMode && <td className="px-2 py-2 text-right"></td>}
+                      {/* คำอธิบาย */}
+                      <td className="border border-gray-300 px-2 py-1 text-left"></td>
                     </tr>
 
                     {/* Material products */}
@@ -322,13 +292,7 @@ export default function ActualExpenseSyncPoTable(props: {
                               ? productTotal.toLocaleString('th-TH', { minimumFractionDigits: 2 })
                               : ''}
                           </td>
-                          {/* Labor (PTG) */}
-                          <td className="border border-gray-300 px-2 py-1 text-right">-</td>
-                          <td className="border border-gray-300 px-2 py-1 text-right">-</td>
-                          {/* Outsourcing */}
-                          <td className="border border-gray-300 px-2 py-1 text-right">-</td>
-                          <td className="border border-gray-300 px-2 py-1 text-right">-</td>
-                          {/* Lump sum */}
+                          {/* Labor */}
                           <td className="border border-gray-300 px-2 py-1 text-right">-</td>
                           <td className="border border-gray-300 px-2 py-1 text-right">-</td>
                           {/* Total */}
@@ -337,7 +301,10 @@ export default function ActualExpenseSyncPoTable(props: {
                               ? productTotal.toLocaleString('th-TH', { minimumFractionDigits: 2 })
                               : ''}
                           </td>
-                          {!isViewMode && <td className="px-2 py-1 text-right"></td>}
+                          {/* คำอธิบาย */}
+                          <td className="border border-gray-300 px-2 py-1 text-left">
+                            {product.remark || ''}
+                          </td>
                         </tr>
                       );
                     })}
@@ -362,7 +329,7 @@ export default function ActualExpenseSyncPoTable(props: {
                           {/* Material */}
                           <td className="border border-gray-300 px-2 py-1 text-right">-</td>
                           <td className="border border-gray-300 px-2 py-1 text-right">-</td>
-                          {/* Labor (PTG) */}
+                          {/* Labor */}
                           <td className="border border-gray-300 px-2 py-1 text-right">
                             {Number(product.pricePerUnit) > 0
                               ? Number(product.pricePerUnit).toLocaleString('th-TH', {
@@ -375,19 +342,16 @@ export default function ActualExpenseSyncPoTable(props: {
                               ? productTotal.toLocaleString('th-TH', { minimumFractionDigits: 2 })
                               : ''}
                           </td>
-                          {/* Outsourcing */}
-                          <td className="border border-gray-300 px-2 py-1 text-right">-</td>
-                          <td className="border border-gray-300 px-2 py-1 text-right">-</td>
-                          {/* Lump sum */}
-                          <td className="border border-gray-300 px-2 py-1 text-right">-</td>
-                          <td className="border border-gray-300 px-2 py-1 text-right">-</td>
                           {/* Total */}
                           <td className="border border-gray-300 px-2 py-1 text-right">
                             {productTotal > 0
                               ? productTotal.toLocaleString('th-TH', { minimumFractionDigits: 2 })
                               : ''}
                           </td>
-                          {!isViewMode && <td className="px-2 py-1 text-right"></td>}
+                          {/* คำอธิบาย */}
+                          <td className="border border-gray-300 px-2 py-1 text-left">
+                            {product.remark || ''}
+                          </td>
                         </tr>
                       );
                     })}
@@ -406,12 +370,6 @@ export default function ActualExpenseSyncPoTable(props: {
                 {/* Labor */}
                 <td className="border border-gray-300 px-2 py-2 text-right">-</td>
                 <td className="border border-gray-300 px-2 py-2 text-right">-</td>
-                {/* Outsourcing */}
-                <td className="border border-gray-300 px-2 py-2 text-right">-</td>
-                <td className="border border-gray-300 px-2 py-2 text-right">-</td>
-                {/* Lump sum */}
-                <td className="border border-gray-300 px-2 py-2 text-right">-</td>
-                <td className="border border-gray-300 px-2 py-2 text-right">-</td>
                 {/* Total */}
                 <td className="border border-gray-300 px-2 py-2 text-right bg-yellow-100 font-bold">
                   {grandTotalAll.toLocaleString('th-TH', {
@@ -419,7 +377,8 @@ export default function ActualExpenseSyncPoTable(props: {
                     maximumFractionDigits: 2,
                   })}
                 </td>
-                {!isViewMode && <td className="px-2 py-2 text-right"></td>}
+                {/* คำอธิบาย */}
+                <td className="border border-gray-300 px-2 py-2 text-left"></td>
               </tr>
             </>
           )}
