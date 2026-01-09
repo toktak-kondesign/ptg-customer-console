@@ -161,7 +161,7 @@ const Select2: React.FC<Select2Props> = ({
                     <button
                         type="button"
                         onClick={clearSelection}
-                        className="text-gray-400 hover:text-gray-700 focus:outline-none mr-2"
+                        className={`text-gray-400 hover:text-gray-700 focus:outline-none mr-2`}
                         aria-label="Clear selection"
                     >
                         &#x2715;
@@ -197,7 +197,7 @@ const Select2: React.FC<Select2Props> = ({
                                     type="text"
                                     value={searchValue}
                                     onChange={(e) => setSearchValue(e.target.value)}
-                                    className={`${classNameSelect}w-full border border-gray-300 rounded-md px-2 py-1 text-[9px] focus:outline-none focus:ring-2 focus:ring-blue-500`}
+                                    className={`${classNameSelect} w-full border border-gray-300 rounded-md px-2 py-1 text-[9px] focus:outline-none focus:ring-2 focus:ring-blue-500`}
                                     placeholder="ค้นหา..."
                                     onClick={(e) => e.stopPropagation()}
                                 />
