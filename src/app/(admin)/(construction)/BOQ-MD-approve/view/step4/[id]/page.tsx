@@ -28,6 +28,7 @@ import { formatThaiDateWithAbbreviation, formatThaiDateWithFullMonth } from '@/u
 import AsyncSelect from 'react-select/async';
 import { SingleValue } from 'react-select';
 import DailyWorkSection from '@/components/pj/DailyWorkSection';
+import ActualExpenseSyncPoTable from '@/components/pj/ActualExpenseSyncPoTable';
 
 // Configure dayjs
 dayjs.extend(buddhistEra);
@@ -661,6 +662,19 @@ export default function BuildingNConstructionFormPage() {
     const [error, setError] = useState<string | null>(null);
     const [repairRequestData, setRepairRequestData] = useState<RepairRequestDetailResponse | null>(null);
     const [ticketDetails, setTicketDetails] = useState<TicketDetails | null>(null);
+
+    const isActualExpenseApproved = React.useMemo(() => {
+        if (!repairRequestData?.serviceStatus_id) return false;
+        const status = getServiceStatusByRunningNo(repairRequestData.serviceStatus_id);
+        return status?.serviceStatus_name === 'อนุมัติ';
+    }, [repairRequestData?.serviceStatus_id]);
+
+    // Auto-switch: if user is on "actual" but status is not approved → force back to estimated
+    useEffect(() => {
+        if (activeExpenseTab === 'actual' && !isActualExpenseApproved) {
+            setActiveExpenseTab('estimated');
+        }
+    }, [activeExpenseTab, isActualExpenseApproved]);
 
 
     const fetchRepairRequestData = async (serviceReqId: string) => {
@@ -3290,16 +3304,18 @@ export default function BuildingNConstructionFormPage() {
                                 >
                                     ประมาณการมูลค่าโครงการขอเสนออนุมัติ
                                 </button>
-                                <button
-                                    type="button"
-                                    onClick={() => setActiveExpenseTab('actual')}
-                                    className={`px-4 py-2 font-medium text-sm transition-colors relative ${activeExpenseTab === 'actual'
-                                        ? 'text-blue-600 border-b-2 border-blue-600'
-                                        : 'text-gray-600 hover:text-gray-800'
-                                        }`}
-                                >
-                                    บัญชีแสดงรายการค่าวัสดุและแรงงานตามค่าใช้จ่ายจริง
-                                </button>
+                                {isActualExpenseApproved && (
+                                    <button
+                                        type="button"
+                                        onClick={() => setActiveExpenseTab('actual')}
+                                        className={`px-4 py-2 font-medium text-sm transition-colors relative ${activeExpenseTab === 'actual'
+                                            ? 'text-blue-600 border-b-2 border-blue-600'
+                                            : 'text-gray-600 hover:text-gray-800'
+                                            }`}
+                                    >
+                                        บัญชีแสดงรายการค่าวัสดุและแรงงานตามค่าใช้จ่ายจริง
+                                    </button>
+                                )}
                             </div>
 
                             {/* Tab Content - Estimated (A) */}
@@ -3570,181 +3586,9 @@ export default function BuildingNConstructionFormPage() {
                             )}
 
                             {/* Tab Content - Actual (B) */}
-                            {activeExpenseTab === 'actual' && (
+                            {activeExpenseTab === 'actual' && isActualExpenseApproved && (
                                 <div className="mt-4 overflow-x-auto">
-                                    <table className="min-w-full border-collapse border border-gray-300 text-xs">
-                                        <thead className="bg-red-100">
-                                            <tr>
-                                                <th rowSpan={3} className="border border-gray-300 px-2 py-2 text-center w-12">No.</th>
-                                                <th rowSpan={3} className="border border-gray-300 px-2 py-2 text-center min-w-[200px]">รายการ</th>
-                                                <th rowSpan={3} className="border border-gray-300 px-2 py-2 text-center w-20">ปริมาณ</th>
-                                                <th rowSpan={3} className="border border-gray-300 px-2 py-2 text-center w-16">หน่วย</th>
-                                                <th colSpan={2} rowSpan={2} className="border border-gray-300 px-2 py-2 text-center bg-orange-100">ค่าวัสดุ</th>
-                                                <th colSpan={6} className="border border-gray-300 px-2 py-2 text-center bg-amber-100">
-                                                    B: ค่าใช้จ่ายจริง
-                                                </th>
-                                                <th rowSpan={4} colSpan={!isViewMode ? 2 : 1} className="border border-gray-300 px-2 py-2 text-center w-24 bg-yellow-100">รวม</th>
-                                            </tr>
-                                            <tr>
-                                                <th colSpan={6} className="border border-gray-300 px-2 py-2 text-center bg-amber-100">
-                                                    ค่าแรง / เครื่องจักร
-                                                </th>
-                                            </tr>
-                                            <tr>
-                                                <th colSpan={2} className="border border-gray-300 px-2 py-1 text-center bg-orange-100">ค่าวัสดุ</th>
-
-                                                <th colSpan={2} className="border border-gray-300 px-2 py-1 text-center">
-                                                    ค่าแรงผู้รับเหมาภายใน (PTG)
-                                                </th>
-                                                <th colSpan={2} className="border border-gray-300 px-2 py-1 text-center">
-                                                    ค่าแรงผู้รับเหมาภายนอก (Outsourcing)
-                                                </th>
-                                                <th colSpan={2} className="border border-gray-300 px-2 py-1 text-center noBG_noShadow">
-                                                    ค่าจ้างเหมา(วัสดุ+ค่าแรง) (Outsourcing)
-                                                </th>
-                                            </tr>
-                                            <tr className="bg-gray-50 text-[10px]">
-                                                <th colSpan={4}></th>
-                                                <th className="border border-gray-300 px-1 py-1 text-center">หน่วยละ</th>
-                                                <th className="border border-gray-300 px-1 py-1 text-center">รวม</th>
-                                                <th className="border border-gray-300 px-1 py-1 text-center">หน่วยละ</th>
-                                                <th className="border border-gray-300 px-1 py-1 text-center">รวม</th>
-                                                <th className="border border-gray-300 px-1 py-1 text-center">หน่วยละ</th>
-                                                <th className="border border-gray-300 px-1 py-1 text-center">รวม</th>
-                                                <th className="border border-gray-300 px-1 py-1 text-center">หน่วยละ</th>
-                                                <th className="border border-gray-300 px-1 py-1 text-center noBG_noShadow">รวม</th>
-                                            </tr>
-                                        </thead>
-                                        <tbody>
-                                            {/* Dynamic rendering of parent items and children */}
-                                            {projectItems.map((parent) => (
-                                                <React.Fragment key={parent.id}>
-                                                    {/* Parent Row */}
-                                                    <tr className="bg-gray-50 font-bold">
-                                                        <td className="border border-gray-300 px-2 py-2 text-center">{parent.itemNo}</td>
-                                                        <td className="border border-gray-300 px-2 py-2">{parent.name}</td>
-                                                        <td className="border border-gray-300 px-2 py-2 text-right">
-                                                            {parent.quantity > 0 ? parent.quantity.toFixed(2) : ''}
-                                                        </td>
-                                                        <td className="border border-gray-300 px-2 py-2 text-center">{parent.unit}</td>
-                                                        <td className="border border-gray-300 px-2 py-2 text-right">{parent.pricePerUnit > 0 ? parent.pricePerUnit.toLocaleString('th-TH', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : ''}</td>
-                                                        <td className="border border-gray-300 px-2 py-2 text-right">{parent.total > 0 ? parent.total.toLocaleString('th-TH', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : ''}</td>
-                                                        <td className="border border-gray-300 px-2 py-2 text-right">{parent.laborPricePerUnit > 0 ? parent.laborPricePerUnit.toLocaleString('th-TH', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : ''}</td>
-                                                        <td className="border border-gray-300 px-2 py-2 text-right">{parent.laborTotal > 0 ? parent.laborTotal.toLocaleString('th-TH', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : ''}</td>
-                                                        <td className="border border-gray-300 px-2 py-2 text-right"></td>
-                                                        <td className="border border-gray-300 px-2 py-2 text-right"></td>
-                                                        <td className="border border-gray-300 px-2 py-2 text-right"></td>
-                                                        <td className="border border-gray-300 px-2 py-2 text-right"></td>
-                                                        <td className="border border-gray-300 px-2 py-2 text-right bg-yellow-50 font-semibold">
-                                                            {parent.totalPrice > 0 ? parent.totalPrice.toLocaleString('th-TH', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : ''}
-                                                        </td>
-                                                        {!isViewMode && (
-                                                            <td className="px-2 py-2 text-right">
-                                                                <div className="flex items-center gap-2 justify-center">
-                                                                    <button
-                                                                        type="button"
-                                                                        className="text-blue-500 hover:text-blue-700 transition-colors"
-                                                                        onClick={() => handleAddChildItem(parent.id)}
-                                                                        title="เพิ่มรายการย่อย"
-                                                                    >
-                                                                        <FontAwesomeIcon icon={faPlus} className="w-4 h-4" />
-                                                                    </button>
-                                                                    <button
-                                                                        type="button"
-                                                                        className="text-red-500 hover:text-red-700 transition-colors"
-                                                                        onClick={() => handleDeleteParentItem(parent.id)}
-                                                                        title="ลบรายการ"
-                                                                    >
-                                                                        <FontAwesomeIcon icon={faTrash} className="w-4 h-4" />
-                                                                    </button>
-                                                                </div>
-                                                            </td>
-                                                        )}
-                                                    </tr>
-
-                                                    {/* Child Rows */}
-                                                    {parent.children.map((child) => (
-                                                        <tr key={child.id} className="text-[#777]">
-                                                            <td className="border border-gray-300 px-2 py-1"></td>
-                                                            <td className="border border-gray-300 px-2 py-1 pl-6">- {child.name}</td>
-                                                            <td className="border border-gray-300 px-2 py-1 text-right">
-                                                                {child.quantity > 0 ? child.quantity.toFixed(2) : ''}
-                                                            </td>
-                                                            <td className="border border-gray-300 px-2 py-1 text-center">{child.unit}</td>
-                                                            <td className="border border-gray-300 px-2 py-1 text-right">
-                                                                {child.pricePerUnit > 0 ? child.pricePerUnit.toLocaleString('th-TH', { minimumFractionDigits: 2 }) : ''}
-                                                            </td>
-                                                            <td className="border border-gray-300 px-2 py-1 text-right">
-                                                                {child.pricePerUnit > 0 && child.total > 0 ? child.total.toLocaleString('th-TH', { minimumFractionDigits: 2 }) : ''}
-                                                            </td>
-                                                            <td className="border border-gray-300 px-2 py-1 text-right">
-                                                                {child.laborPricePerUnit > 0 ? child.laborPricePerUnit.toLocaleString('th-TH', { minimumFractionDigits: 2 }) : ''}
-                                                            </td>
-                                                            <td className="border border-gray-300 px-2 py-1 text-right">
-                                                                {child.laborTotal > 0 ? child.laborTotal.toLocaleString('th-TH', { minimumFractionDigits: 2 }) : ''}
-                                                            </td>
-                                                            <td className="border border-gray-300 px-2 py-1 text-right">
-                                                            </td>
-                                                            <td className="border border-gray-300 px-2 py-1 text-right">
-                                                            </td>
-                                                            <td className="border border-gray-300 px-2 py-1 text-right">
-                                                            </td>
-                                                            <td className="border border-gray-300 px-2 py-1 text-right">
-                                                            </td>
-                                                            <td className="border border-gray-300 px-2 py-1 text-right">{child.total > 0 ? child.total.toLocaleString('th-TH', { minimumFractionDigits: 2 }) : ''}</td>
-                                                            {!isViewMode && (
-                                                                <td className="px-2 py-1 text-right">
-                                                                    <button
-                                                                        type="button"
-                                                                        className="text-red-500 hover:text-red-700 transition-colors"
-                                                                        onClick={() => handleDeleteChildItem(parent.id, child.id)}
-                                                                        title="ลบรายการย่อย"
-                                                                    >
-                                                                        <FontAwesomeIcon icon={faTrash} className="w-4 h-4" />
-                                                                    </button>
-                                                                </td>
-                                                            )}
-                                                        </tr>
-                                                    ))}
-                                                </React.Fragment>
-                                            ))}
-
-                                            {/* Grand Total Row */}
-                                            <tr className="font-semibold bg-gray-100">
-                                                <td colSpan={4} className="border border-gray-300 px-2 py-2">
-                                                    <div className="flex justify-between items-center">
-                                                        <div className="flex items-center justify-between w-full">
-                                                            <div className="flex-1">
-                                                                {!isViewMode && (
-                                                                    <button
-                                                                        type="button"
-                                                                        className="flex items-center gap-1 text-blue-500 hover:text-blue-700 transition-colors"
-                                                                        onClick={handleAddParentItem}
-                                                                    >
-                                                                        <FontAwesomeIcon icon={faPlus} className="w-4 h-4" />
-                                                                        <span>เพิ่มรายการ</span>
-                                                                    </button>
-                                                                )}
-                                                            </div>
-                                                            <span>รวม</span>
-                                                        </div>
-                                                    </div>
-                                                </td>
-                                                <td className="border border-gray-300 px-2 py-2 text-right"></td>
-                                                <td className="border border-gray-300 px-2 py-2 text-right"></td>
-                                                <td className="border border-gray-300 px-2 py-2 text-right"></td>
-                                                <td className="border border-gray-300 px-2 py-2 text-right"></td>
-                                                <td className="border border-gray-300 px-2 py-2 text-center">-</td>
-                                                <td className="border border-gray-300 px-2 py-2 text-center">-</td>
-                                                <td className="border border-gray-300 px-2 py-2 text-right"></td>
-                                                <td className="border border-gray-300 px-2 py-2 text-right"></td>
-                                                <td className="border border-gray-300 px-2 py-2 text-right font-bold">
-                                                    {calculateGrandTotal().toLocaleString('th-TH', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                                                </td>
-                                                {!isViewMode && <td className="px-2 py-2 text-right font-semibold"></td>}
-                                            </tr>
-                                        </tbody>
-                                    </table>
+                                    <ActualExpenseSyncPoTable serviceReqId={id} isViewMode={isViewMode} />
                                 </div>
                             )}
                         </div>
