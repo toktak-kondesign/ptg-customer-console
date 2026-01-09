@@ -161,7 +161,7 @@ const Select2: React.FC<Select2Props> = ({
                     <button
                         type="button"
                         onClick={clearSelection}
-                        className={`text-gray-400 hover:text-gray-700 focus:outline-none mr-2`}
+                        className={`text-gray-400 hover:text-gray-700 focus:outline-none mr-2 ${className}`}
                         aria-label="Clear selection"
                     >
                         &#x2715;
