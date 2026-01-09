@@ -13,7 +13,7 @@ import { useModal } from "@/hooks/useModal";
 import Label from "@/components/form/Label";
 import Input from "@/components/form/input/InputField";
 import Radio from "@/components/form/input/Radio";
-import callApi, { API_BASE_URL } from '@/services/api';
+import callApi, { API_BASE_URL } from "@/services/api";
 import { usePermissions } from "@/context/PermissionContext";
 
 interface SubDepartmentFormData {
@@ -232,7 +232,7 @@ export default function SubDepartmentPage() {
         title: "เกิดข้อผิดพลาด",
         text:
           error.code != "ERR_NETWORK" &&
-            error.response.data.messages.error === "Duplicate"
+          error.response.data.messages.error === "Duplicate"
             ? "มีข้อมูลอยู่แล้วในระบบ"
             : JSON.stringify(error.code),
         icon: "error",
@@ -277,7 +277,7 @@ export default function SubDepartmentPage() {
             title: "เกิดข้อผิดพลาด",
             text:
               error.code != "ERR_NETWORK" &&
-                error.response.data.messages.error === "Duplicate"
+              error.response.data.messages.error === "Duplicate"
                 ? "มีข้อมูลอยู่แล้วในระบบ"
                 : JSON.stringify(error.code),
             icon: "error",
@@ -313,7 +313,7 @@ export default function SubDepartmentPage() {
       );
       const enrichedData = response.data.map((department, index) => ({
         ...department,
-        id: ++index,
+        id: (page - 1) * pageSize + index + 1,
       }));
 
       setSubDepartmentData(enrichedData);

@@ -9,7 +9,7 @@ import TableActions from "@/components/ui/table/TableActions";
 import DataTable, { RowData } from "@/components/ui/table/DataTableApi";
 import StatusBadge from "@/components/ui/badges/StatusBadge";
 import { Tooltip } from "@/components/ui/tooltip/Tooltip";
-import callApi, { API_BASE_URL } from '@/services/api';
+import callApi, { API_BASE_URL } from "@/services/api";
 import Input from "@/components/form/input/InputField";
 import Label from "@/components/form/Label";
 import { usePermissions } from "@/context/PermissionContext";
@@ -91,7 +91,7 @@ export default function CompanyPage() {
       );
       const enrichedData = response.data.map((company, index) => ({
         ...company,
-        id: ++index,
+        id: (page - 1) * pageSize + index + 1,
       }));
       setCompanyData(enrichedData);
       setTotalCount(response.total);
@@ -268,8 +268,9 @@ export default function CompanyPage() {
               align: "left",
               sortable: true,
               renderCell: (_: unknown, row: RowData) => (
-                <p>{`${row.address ?? ""} ${row.SubDistrict ?? ""} ${row.District ?? ""
-                  } ${row.ProvinceName ?? ""} ${row.zipcode ?? ""}`}</p>
+                <p>{`${row.address ?? ""} ${row.SubDistrict ?? ""} ${
+                  row.District ?? ""
+                } ${row.ProvinceName ?? ""} ${row.zipcode ?? ""}`}</p>
               ),
             },
             {

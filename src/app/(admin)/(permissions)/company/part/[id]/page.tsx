@@ -13,7 +13,7 @@ import { useModal } from "@/hooks/useModal";
 import Label from "@/components/form/Label";
 import Input from "@/components/form/input/InputField";
 import Radio from "@/components/form/input/Radio";
-import callApi, { API_BASE_URL } from '@/services/api';
+import callApi, { API_BASE_URL } from "@/services/api";
 import { usePermissions } from "@/context/PermissionContext";
 
 interface PartFormData {
@@ -110,7 +110,7 @@ export default function PartPage() {
       );
       const enrichedData = response.data.map((part, index) => ({
         ...part,
-        id: ++index,
+        id: (page - 1) * pageSize + index + 1,
       }));
       setPartData(enrichedData);
       setTotalCount(response.total);
@@ -205,7 +205,7 @@ export default function PartPage() {
         title: "เกิดข้อผิดพลาด",
         text:
           error.code != "ERR_NETWORK" &&
-            error.response.data.messages.error === "Duplicate"
+          error.response.data.messages.error === "Duplicate"
             ? "มีข้อมูลอยู่แล้วในระบบ"
             : JSON.stringify(error.code),
         icon: "error",
@@ -250,7 +250,7 @@ export default function PartPage() {
             title: "เกิดข้อผิดพลาด",
             text:
               error.code != "ERR_NETWORK" &&
-                error.response.data.messages.error === "Duplicate"
+              error.response.data.messages.error === "Duplicate"
                 ? "มีข้อมูลอยู่แล้วในระบบ"
                 : JSON.stringify(error.code),
             icon: "error",
