@@ -4,9 +4,9 @@ import Image from 'next/image';
 import { VehicleReceiptApi } from '@/services/vehicle-receipt-api';
 import Select2 from '@/components/ui/select/Select2ApiPMCar';
 
-const select2WrapperClass = 'w-full text-[11px]';
+const select2WrapperClass = 'text-[6px]';
 const select2ControlClass =
-  '!min-h-[30px] !rounded !border !border-gray-300 !bg-white !px-2 focus:!border-green-500 focus:!ring-2 focus:!ring-green-200';
+  '!min-h-[24px] !rounded !border !border-gray-300 !bg-white !px-1 !py-1 !shadow-none focus:!border-green-500 focus:!ring-2 focus:!ring-green-200';
 const select2BoxClass = '!p-0 !shadow-none !border-0';
 
 type TyreOption = { value: string; label: string };
@@ -149,16 +149,18 @@ export default function OrderRepairInformation({
                     <div className="flex flex-col gap-0.5">
                       <div className="flex border border-gray-200 p-1 border-gray-200">
                         หน้า :{' '}
-                        <div className="flex flex-col w-full gap-0.5">
+                        <div className="flex flex-col gap-0.5 w-[55px]">
                           <Select2
                             value={selectedFrontTyre}
                             onChange={handleFrontTyreSelect}
                             options={tyreOptions}
                             isSearchable
-                            placeholder="เลือกขนาด/ยี่ห้อ/รุ่น"
+                            placeholder="ขนาด/ยี่ห้อ/รุ่น"
                             required={false}
-                            className={select2WrapperClass}
-                            classNameSelect={select2ControlClass}
+                            iconWidth="2"
+                            iconHeight="2"
+                            className={`${select2WrapperClass} !text-center`}
+                            classNameSelect={`${select2ControlClass}`}
                             boxDecorationClass={select2BoxClass}
                           />
                         </div>
