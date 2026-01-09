@@ -622,7 +622,7 @@ export default function AssignTaskPage() {
                             onPrint={(id) => handlePrint(id)}
                             acceptHref={isCanShowAccept ? '/assign-task/form/step4' : undefined}
                           />
-                          {/* {isApproved && (
+                          {isApproved && (
                             <Tooltip content="พิมพ์">
                               <button
                                 onClick={() => handleApprovePrint(row.serviceReq_id)}
@@ -668,7 +668,7 @@ export default function AssignTaskPage() {
                                 </svg>
                               </button>
                             </Tooltip>
-                          )} */}
+                          )}
                         </div>
                       );
                     })()
