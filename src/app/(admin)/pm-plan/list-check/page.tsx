@@ -913,6 +913,7 @@ export default function ListCheckPage() {
                             pmNo: item.pm_no || '',
                             part_name: item?.part_name || null,
                             department_name: item?.department_name || null,
+                            company_name: item?.company_name || null,
                         };
                     });
 
@@ -1626,6 +1627,19 @@ export default function ListCheckPage() {
             renderCell: (value, row) => {
                 const index = checkListData.findIndex(item => item.id === row.id);
                 return <div className="whitespace-nowrap">{index + 1}</div>;
+            }
+        },
+        {
+            id: 'company_name',
+            label: 'ชื่อบริษัท',
+            align: 'center',
+            // verticalAlign: 'top',
+            sortable: true,
+            nowrap: true,
+            renderCell: (value, row) => {
+                return (
+                    <>{row.company_name}</>
+                );
             }
         },
         {
