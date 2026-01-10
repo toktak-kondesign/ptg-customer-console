@@ -350,7 +350,7 @@ export default function PMCheckupReportView() {
                                                     {reportData.company_image && (
                                                         <div className="p-3 px-4 z-1 mt-4 ml-1" style={{clipPath: 'polygon(100% -5.42%, 85% 100.00%, 0% 100%, 0% 0%)', background: '#fff'}}>
                                                             <Image
-                                                                src={getCompanyLogoImageUrl('/company/' + reportData.company_image) || ''}
+                                                                src={reportData.company_image}
                                                                 alt="Company Logo"
                                                                 width={0}
                                                                 height={20}
