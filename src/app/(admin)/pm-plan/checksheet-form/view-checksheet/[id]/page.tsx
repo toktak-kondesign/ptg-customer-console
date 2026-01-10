@@ -79,6 +79,7 @@ interface ApiResponse {
     update_by: number | null;
     assign_by: number | null;
     checksheetList: CheckpointItem[];
+    company_image: string | null;
 }
 
 export default function PMCheckupReportView() {
@@ -107,7 +108,8 @@ export default function PMCheckupReportView() {
         calculatedTime: '-',
         inspectionItems: [],
         signature: '',
-        doc_no: null
+        doc_no: null,
+        company_image: null
     });
 
     React.useEffect(() => {
@@ -128,6 +130,7 @@ export default function PMCheckupReportView() {
                     setReportData({
                         id: response.running_no || 0,
                         workOrderNo: response.doc_no || '-',
+                        company_image: response.company_image || null,
                         equipmentCode: '',
                         equipmentName: '',
                         equipmentType: '-',
