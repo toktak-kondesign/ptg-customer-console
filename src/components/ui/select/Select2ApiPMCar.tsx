@@ -19,6 +19,8 @@ interface Select2Props {
     isSearchable?: boolean;
     required?: boolean;
     hint?: string;
+    iconWidth?: string |"4";
+    iconHeight?: string |"4";
     fetchOptions?: (query: string) => Promise<Option[]>;
 }
 
@@ -34,6 +36,8 @@ const Select2: React.FC<Select2Props> = ({
     isSearchable = true,
     required = false,
     hint,
+    iconWidth,
+    iconHeight,
     fetchOptions,
 }) => {
     const [isOpen, setIsOpen] = useState(false);
@@ -133,7 +137,7 @@ const Select2: React.FC<Select2Props> = ({
             : options;
 
     return (
-        <div className={`relative ${className}`} ref={selectRef}>
+        <div className={`relative ${className}` } ref={selectRef}>
             <div
                 className={`flex items-center w-full ${boxDecorationClass} rounded-md border px-3 py-2 text-xs cursor-pointer transition-all
           ${disabled
@@ -144,7 +148,7 @@ const Select2: React.FC<Select2Props> = ({
                     }`}
                 onClick={toggleDropdown}
             >
-                <div className="flex-grow truncate">
+                <div className={`flex-grow truncate ${className}`}>
                     {value ? (
                         displayValue
                     ) : (
@@ -157,7 +161,7 @@ const Select2: React.FC<Select2Props> = ({
                     <button
                         type="button"
                         onClick={clearSelection}
-                        className="text-gray-400 hover:text-gray-700 focus:outline-none mr-2"
+                        className={`text-gray-400 hover:text-gray-700 focus:outline-none mr-2 ${className}`}
                         aria-label="Clear selection"
                     >
                         &#x2715;
@@ -166,7 +170,7 @@ const Select2: React.FC<Select2Props> = ({
 
                 <div>
                     <svg
-                        className={`h-4 w-4 transition-transform duration-200 ${isOpen ? "rotate-180" : ""
+                        className={`h-${iconHeight} w-${iconWidth} transition-transform duration-200 ${isOpen ? "rotate-180" : ""
                             }`}
                         fill="none"
                         stroke="currentColor"
@@ -184,7 +188,7 @@ const Select2: React.FC<Select2Props> = ({
             </div>
 
             {isOpen && (
-                <div className={`absolute mt-1 w-full rounded-md border border-gray-300 bg-white shadow-lg`} style={{ zIndex: "100" }}>
+                <div className={`absolute mt-1 w-full rounded-md border border-gray-300 bg-white shadow-lg`} style={{ zIndex: "100", minWidth: "140px" }}>
                     <div className="relative">
                         {isSearchable && (
                             <div className="p-2 border-b">
@@ -193,7 +197,7 @@ const Select2: React.FC<Select2Props> = ({
                                     type="text"
                                     value={searchValue}
                                     onChange={(e) => setSearchValue(e.target.value)}
-                                    className={`${classNameSelect}w-full border border-gray-300 rounded-md px-2 py-1 text-[9px] focus:outline-none focus:ring-2 focus:ring-blue-500`}
+                                    className={`${classNameSelect} w-full border border-gray-300 rounded-md px-2 py-1 text-[9px] focus:outline-none focus:ring-2 focus:ring-blue-500`}
                                     placeholder="ค้นหา..."
                                     onClick={(e) => e.stopPropagation()}
                                 />
@@ -213,7 +217,7 @@ const Select2: React.FC<Select2Props> = ({
                                 ))
 
                             ) : (
-                                <li className="px-3 py-2 text-[12px] text-gray-500">
+                                <li className={`px-3 py-2 text-[12px] text-gray-500 ${classNameSelect} `}>
                                     <span className="text-[12px] text-gray-500">ไม่พบข้อมูลที่ค้น</span>
                                 </li>
                             )}

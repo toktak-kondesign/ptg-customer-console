@@ -64,7 +64,7 @@ export default function PrintModal({ isOpen, onClose, data = {} }: PrintModalPro
       let res;
       if (section1?.type === 1) {
         res = await callApi<any>(
-          `${API_BASE_URL}/v1/repair-service-records/listData?search=${section1?.ticket_no}&includes_services=1`,
+          `${API_BASE_URL}/v1/repair-service-records/listData?search=${section1?.ticket_no}&includes_services=1&responsible_skip=yes`,
           'GET',
         );
       } else {

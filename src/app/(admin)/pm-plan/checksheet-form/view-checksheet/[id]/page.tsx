@@ -47,6 +47,7 @@ interface CheckupReportData {
     inspectionItems: InspectionItem[];
     signature: string;
     doc_no: string | null;
+    company_image?: string | null;
 }
 
 interface CheckpointItem {
@@ -85,6 +86,8 @@ export default function PMCheckupReportView() {
     const id = (params && params.id) as string | undefined;
     const [isLoading, setIsLoading] = React.useState(true);
     const printRef = React.useRef<HTMLDivElement>(null);
+    const [revisionNo, setRevisionNo] = React.useState<string>('');
+    const [createDate, setCreateDate] = React.useState<string>('');
     const [reportData, setReportData] = React.useState<CheckupReportData>({
         id: 0,
         workOrderNo: '-',
@@ -117,6 +120,10 @@ export default function PMCheckupReportView() {
 
                 console.log('res:', response);
                 if (response) {
+                    // เก็บ revision_no และ create_date สำหรับแสดงใน footer
+                    setRevisionNo(response.revision_no || '');
+                    setCreateDate(response.create_date || '');
+
                     // Transform API response to match your CheckupReportData type
                     setReportData({
                         id: response.running_no || 0,
@@ -496,13 +503,34 @@ export default function PMCheckupReportView() {
                                         {reportData.operatedBy}
                                     </div>
                                 )}
-                                <div className="border-t border-gray-400 pt-2">
-                                    เลขที่เอกสารควบคุมใบ PM : {reportData.doc_no && reportData.doc_no !== '-' ? reportData.doc_no : ''}
-                                </div>
+                                <div className="border-t border-gray-400 pt-2 w-40 mx-auto"></div>
                             </div>
                         </div>
                         <div className="-mt-2 text-left text-xs fix-signature-left">
-                            FM-QA-73, Rev.07, 10/12/68
+                            {(() => {
+                                // Format: {doc_no}, Rev.{revision_no}, {DD/MM/YY}
+                                const docNo = reportData.doc_no || '';
+                                const rev = revisionNo ? `Rev.${revisionNo.padStart(2, '0')}` : '';
+                                
+                                // Format create_date: "2025-12-30 08:55:11.000" -> "30/12/68"
+                                let formattedDate = '';
+                                if (createDate) {
+                                    try {
+                                        const date = dayjs(createDate);
+                                        // แปลงเป็นปี พ.ศ. และ format เป็น DD/MM/YY (pad วันและเดือนเป็น 2 หลัก)
+                                        const buddhistYear = date.year() + 543;
+                                        const day = date.date().toString().padStart(2, '0');
+                                        const month = (date.month() + 1).toString().padStart(2, '0');
+                                        const yearShort = buddhistYear.toString().slice(-2);
+                                        formattedDate = `${day}/${month}/${yearShort}`;
+                                    } catch (e) {
+                                        console.error('Error formatting date:', e);
+                                    }
+                                }
+                                
+                                const parts = [docNo, rev, formattedDate].filter(Boolean);
+                                return parts.join(', ') || '';
+                            })()}
                         </div>
                     </div>
                 </div>

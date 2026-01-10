@@ -47,22 +47,22 @@ export default function Header({
             </div>
           </div>
           <div className="flex gap-0 mt-1 text-[10px] justify-items-end ml-auto">
-            <div className="flex items-center justify-center w-[100px]">
+            <div className="flex items-center justify-center w-[120px]">
               <label>วันที่</label>
               <input
                 {...register('csServiceReq_date')}
                 type="text"
-                className="w-[50%] text-end border-b border-gray-200 mb-1 mt-2"
+                className="w-[55%] text-end border-b border-gray-200 mb-1 mt-2"
                 placeholder=""
                 aria-label="วันที่"
               />
             </div>
-            <div className="flex items-center justify-center w-[100px]">
+            <div className="flex items-center justify-center w-[80px]">
               <label>เวลา</label>
               <input
                 {...register('csServiceReq_time')}
                 type="text"
-                className="w-[30%] text-end border-b border-gray-200 mb-1 mt-2"
+                className="w-[45%] text-end border-b border-gray-200 mb-1 mt-2"
                 placeholder=""
                 aria-label="เวลา"
               />

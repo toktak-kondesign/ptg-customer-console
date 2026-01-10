@@ -15,6 +15,7 @@ import { FaPaperclip } from 'react-icons/fa';
 import { Tooltip } from '@/components/ui/tooltip/Tooltip';
 import callApi, { API_BASE_URL } from '@/services/api';
 import ConstructPrintModal from '@/components/pdf/ConstructPrintModal';
+import ConstructPrintModalApprove from '@/components/pdf/ConstructPrintModalApprove';
 
 // Interface for API response
 interface AssignTaskResponse {
@@ -70,6 +71,8 @@ export default function AssignTaskPage() {
   const [rawData, setRawData] = useState<any[]>([]); // เก็บ raw data จาก API สำหรับ print
   const [selectedPrintRecord, setSelectedPrintRecord] = useState<any>(null); // สำหรับ print modal
   const [isPrintModalOpen, setIsPrintModalOpen] = useState(false);
+  const [selectedApprovePrintRecord, setSelectedApprovePrintRecord] = useState<any>(null); // สำหรับ approve print modal
+  const [isApprovePrintModalOpen, setIsApprovePrintModalOpen] = useState(false);
   const [pendingRecord, setPendingRecord] = useState<RowData | null>(null);
   const [isPickAssignOpen, setIsPickAssignOpen] = useState<boolean>(false);
   const [loading, setLoading] = useState<boolean>(false);
@@ -266,6 +269,26 @@ export default function AssignTaskPage() {
     }
   };
 
+  // Handler for approve print
+  const handleApprovePrint = (id: string | number) => {
+    // หา record จาก raw data ก่อน (ข้อมูลจาก API โดยตรง)
+    let found = rawData.find((item: any) => item.serviceReq_id === id);
+
+    // ถ้าไม่เจอใน raw data ลองหาใน transformed data (ซึ่งมี raw data spread ไว้แล้ว)
+    if (!found) {
+      const foundTransformed = assignTaskData.find((item) => item.serviceReq_id === id);
+      if (!foundTransformed) {
+        console.warn('Record not found for approve print:', id);
+        return;
+      }
+      found = foundTransformed as any;
+    }
+
+    // เปิด approve print modal
+    setSelectedApprovePrintRecord(found || null);
+    setIsApprovePrintModalOpen(true);
+  };
+
   const onView = (id: string | number) => {
     console.log(id);
     // If id is an encrypted string, decrypt it to get the original numeric ID
@@ -429,6 +452,40 @@ export default function AssignTaskPage() {
         }}
       />
 
+      <ConstructPrintModalApprove
+        key={
+          (selectedApprovePrintRecord as any)?.ticket_no_assign ||
+          (selectedApprovePrintRecord as any)?.ticket_no ||
+          "no-ticket-approve"
+        }
+        isOpen={isApprovePrintModalOpen}
+        onClose={() => setIsApprovePrintModalOpen(false)}
+        data={{
+          section1: {
+            source: 'repair_construction',
+            type: (selectedApprovePrintRecord as any)?.ticket_no_assign ? 2 : 1,
+            id: selectedApprovePrintRecord?.serviceReq_id,
+            create_date: selectedApprovePrintRecord?.create_date
+              ? selectedApprovePrintRecord.create_date.split(" ")[0]
+              : "-",
+            create_time: selectedApprovePrintRecord?.create_date
+              ? selectedApprovePrintRecord.create_date.split(" ")[1] || "-"
+              : "-",
+            username: selectedApprovePrintRecord?.create_by_name || selectedApprovePrintRecord?.action_name || "-",
+            user_code: selectedApprovePrintRecord?.empCode || "-",
+            position: selectedApprovePrintRecord?.positions || "-",
+            part_name: selectedApprovePrintRecord?.part_name || "-",
+            department: selectedApprovePrintRecord?.department_name || "-",
+            phone: selectedApprovePrintRecord?.user_phone || "-",
+            ticket_no: (selectedApprovePrintRecord as any)?.ticket_no_assign
+              ? (selectedApprovePrintRecord as any).ticket_no_assign
+              : (selectedApprovePrintRecord as any)?.ticket_no || "-",
+            ticket_no_assign: (selectedApprovePrintRecord as any)?.ticket_no_assign || "-",
+            logoUrl: "/images/logo/logo.png",
+          },
+        }}
+      />
+
       <PageBreadCrumb
         pageTitle="วิศวกรรับงาน/มอบหมายงาน/บันทึก BOQ"
         pageName={['งานซ่อมอาคารและก่อสร้าง', 'วิศวกรรับงาน/มอบหมายงาน/บันทึก BOQ']}
@@ -555,13 +612,64 @@ export default function AssignTaskPage() {
 
                       const canShowAccept = isEngineerAssigned && isCurrentUserEngineer;
                       const isCanShowAccept = row.serviceStatus_id === 5 ? canShowAccept : undefined;
+                      const isApproved = row.status === 'อนุมัติ';
+                      
                       return (
-                        <TableActions
-                          id={String(row.serviceReq_id)}
-                          viewHref="/assign-task/view/step4"
-                          onPrint={(id) => handlePrint(id)}
-                          acceptHref={isCanShowAccept ? '/assign-task/form/step4' : undefined}
-                        />
+                        <div className="flex items-center justify-center gap-2">
+                          <TableActions
+                            id={String(row.serviceReq_id)}
+                            viewHref="/assign-task/view/step4"
+                            onPrint={(id) => handlePrint(id)}
+                            acceptHref={isCanShowAccept ? '/assign-task/form/step4' : undefined}
+                          />
+                          {isApproved && (
+                            <Tooltip content="พิมพ์">
+                              <button
+                                onClick={() => handleApprovePrint(row.serviceReq_id)}
+                                className="mb-2 inline-flex items-center justify-center rounded-lg p-1 font-medium transition hover:bg-blue-600 hover:text-white dark:bg-blue-600 dark:hover:bg-blue-700 relative"
+                              >
+                                <svg
+                                  xmlns="http://www.w3.org/2000/svg"
+                                  fill="none"
+                                  viewBox="0 0 24 24"
+                                  strokeWidth={1.5}
+                                  stroke="currentColor"
+                                  className="h-5 w-5 absolute -right-1 -top-1 z-20"
+                                >
+                                  <circle
+                                    cx="12"
+                                    cy="12"
+                                    r="10"
+                                    fill="black"
+                                    stroke="none"
+                                  />
+                                  <path
+                                    strokeLinecap="round"
+                                    strokeLinejoin="round"
+                                    strokeWidth={3}
+                                    stroke="white"
+                                    fill="none"
+                                    d="M9 12l2 2 4-4"
+                                  />
+                                </svg>
+                                <svg
+                                  xmlns="http://www.w3.org/2000/svg"
+                                  fill="none"
+                                  viewBox="0 0 24 24"
+                                  strokeWidth={1.5}
+                                  stroke="currentColor"
+                                  className="h-5 w-5 relative z-10"
+                                >
+                                  <path
+                                    strokeLinecap="round"
+                                    strokeLinejoin="round"
+                                    d="M6.72 13.829c-.24.03-.48.062-.72.096m.72-.096a42.415 42.415 0 0 1 10.56 0m-10.56 0L6.34 18m10.94-4.171c.24.03.48.062.72.096m-.72-.096L17.66 18m0 0 .229 2.523a1.125 1.125 0 0 1-1.12 1.227H7.231c-.662 0-1.18-.568-1.12-1.227L6.34 18m11.318 0h1.091A2.25 2.25 0 0 0 21 15.75V9.456c0-1.081-.768-2.015-1.837-2.175a48.055 48.055 0 0 0-1.913-.247M6.34 18H5.25A2.25 2.25 0 0 1 3 15.75V9.456c0-1.081.768-2.015 1.837-2.175a48.041 48.041 0 0 1 1.913-.247m10.5 0a48.536 48.536 0 0 0-10.5 0m10.5 0V3.375c0-.621-.504-1.125-1.125-1.125h-8.25c-.621 0-1.125.504-1.125 1.125v3.659M18 10.5h.008v.008H18V10.5Zm-3 0h.008v.008H15V10.5Z"
+                                  />
+                                </svg>
+                              </button>
+                            </Tooltip>
+                          )}
+                        </div>
                       );
                     })()
                   ),

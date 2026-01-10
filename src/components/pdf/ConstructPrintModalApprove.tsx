@@ -1,0 +1,1562 @@
+"use client";
+
+import * as React from "react";
+import { useState, useEffect } from "react";
+import { Modal } from "@/components/ui/modal";
+import jsPDF from "jspdf";
+import html2canvas from "html2canvas";
+import callApi, { API_BASE_URL } from "@/services/api";
+
+interface UnderlineFieldProps {
+  label: string;
+  value?: string;
+  afterLabel?: string;
+  width?: string;
+  align?: "left" | "center" | "right";
+  stacked?: boolean; // label อยู่บรรทัดบน, เส้นประอยู่บรรทัดล่าง (ใช้กับ label ยาวๆ)
+}
+
+const UnderlineField: React.FC<UnderlineFieldProps> = ({
+  label,
+  value,
+  afterLabel,
+  width = "100%",
+  align = "left",
+  stacked = false,
+}) => (
+  stacked ? (
+    <div style={{ width }}>
+      {label && <div style={{ marginBottom: 2 }}>{label}</div>}
+      <div style={{ display: "flex", alignItems: "baseline", gap: 8 }}>
+        <span
+          style={{
+            flex: 1,
+            minHeight: 26,
+            lineHeight: "24px",
+            padding: "0 4px 4px",
+            borderBottom: "2px dotted #333",
+            whiteSpace: "pre-wrap",
+            overflowWrap: "break-word",
+            display: "inline-block",
+            textAlign: align,
+          }}
+        >
+          {value || " "}
+        </span>
+        {afterLabel && (
+          <span style={{ flex: "none", whiteSpace: "nowrap", marginLeft: 8 }}>
+            {afterLabel}
+          </span>
+        )}
+      </div>
+    </div>
+  ) : (
+    <div
+      style={{
+        display: "flex",
+        alignItems: "baseline",
+        width,
+        justifyContent:
+          align === "center"
+            ? "center"
+            : align === "right"
+            ? "flex-end"
+            : "flex-start",
+        gap: 8,
+      }}
+    >
+      {label && <span style={{ whiteSpace: "nowrap" }}>{label}</span>}
+      <span
+        style={{
+          flex: 1,
+          minHeight: 30,
+          lineHeight: "24px",
+          padding: "0 4px 4px",
+          borderBottom: "2px dotted #333",
+          whiteSpace: "pre-wrap",
+          overflowWrap: "break-word",
+          display: "inline-block",
+          textAlign: align,
+        }}
+      >
+        {value || " "}
+      </span>
+      {afterLabel && (
+        <span style={{ flex: "none", whiteSpace: "nowrap", marginLeft: 8 }}>
+          {afterLabel}
+        </span>
+      )}
+    </div>
+  )
+);
+
+const CheckboxLine: React.FC<{ label: string; checked?: boolean; isPdf?: boolean }> = ({
+  label,
+  checked = false,
+  isPdf = false,
+}) => (
+  <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+    <div
+      style={{
+        width: 14,
+        height: 14,
+        border: "1px solid #333",
+        display: "inline-block",
+        backgroundColor: checked ? "#000" : "transparent",
+        position: "relative",
+      }}
+    >
+      {checked && (
+        <span
+          style={{
+            position: "absolute",
+            // ในไฟล์ที่ gen PDF (html2canvas) baseline ของ ✓ จะดูตกลงไปเล็กน้อย
+            // ให้ขยับขึ้นเฉพาะตอน capture PDF เท่านั้น (หน้าตัวอย่างไม่เปลี่ยน)
+            top: isPdf ? "8%" : "50%",
+            left: "50%",
+            transform: "translate(-50%, -50%)",
+            color: "#fff",
+            fontSize: "10px",
+            fontWeight: "bold",
+            lineHeight: 1,
+          }}
+        >
+          ✓
+        </span>
+      )}
+    </div>
+    <span>{label}</span>
+  </div>
+);
+
+type BoqMockRow = {
+  kind: "group" | "sub";
+  no: string;
+  item: string;
+  qty: string;
+  unit: string;
+  matUnitPrice: string;
+  matTotal: string;
+  laborUnitPrice: string;
+  laborTotal: string;
+  grandTotal: string;
+};
+
+const BoqMockTable: React.FC = () => {
+  const rows: BoqMockRow[] = [
+    {
+      kind: "group",
+      no: "1",
+      item: "งานคอนกรีตผสมเสร็จ",
+      qty: "100.00",
+      unit: "คิว",
+      matUnitPrice: "1,375.00",
+      matTotal: "137,500.00",
+      laborUnitPrice: "80.00",
+      laborTotal: "8,000.00",
+      grandTotal: "145,500.00",
+    },
+    {
+      kind: "sub",
+      no: "",
+      item: "- วายเมท 3.8มม.",
+      qty: "50.00",
+      unit: "ตร.ม",
+      matUnitPrice: "2,750.00",
+      matTotal: "137,500.00",
+      laborUnitPrice: "-",
+      laborTotal: "-",
+      grandTotal: "137,500.00",
+    },
+    {
+      kind: "sub",
+      no: "",
+      item: "- ค่าแรงเทคอนกรีต",
+      qty: "100.00",
+      unit: "ตร.ม",
+      matUnitPrice: "-",
+      matTotal: "-",
+      laborUnitPrice: "80.00",
+      laborTotal: "8,000.00",
+      grandTotal: "8,000.00",
+    },
+    {
+      kind: "group",
+      no: "2",
+      item: "งานก่อผนังอิฐมวลเบา 7cm.",
+      qty: "120.00",
+      unit: "ตร.ม",
+      matUnitPrice: "246.67",
+      matTotal: "29,600.00",
+      laborUnitPrice: "90.00",
+      laborTotal: "10,800.00",
+      grandTotal: "40,400.00",
+    },
+    {
+      kind: "sub",
+      no: "",
+      item: "- ปูนกาวมวลเบา",
+      qty: "200.00",
+      unit: "ถุง",
+      matUnitPrice: "148.00",
+      matTotal: "29,600.00",
+      laborUnitPrice: "-",
+      laborTotal: "-",
+      grandTotal: "29,600.00",
+    },
+    {
+      kind: "sub",
+      no: "",
+      item: "- ค่าแรงก่อผนัง",
+      qty: "120.00",
+      unit: "ตร.ม",
+      matUnitPrice: "-",
+      matTotal: "-",
+      laborUnitPrice: "90.00",
+      laborTotal: "10,800.00",
+      grandTotal: "10,800.00",
+    },
+  ];
+
+  const toNumber = (v: string) => {
+    const cleaned = String(v ?? "")
+      .replace(/,/g, "")
+      .replace(/[^\d.-]/g, "");
+    const n = Number(cleaned);
+    return Number.isFinite(n) ? n : 0;
+  };
+
+  const formatMoney = (n: number) =>
+    n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+  const sumMatTotal = rows
+    .filter((r) => r.kind === "group")
+    .reduce((acc, r) => acc + toNumber(r.matTotal), 0);
+
+  const sumLaborTotal = rows
+    .filter((r) => r.kind === "group")
+    .reduce((acc, r) => acc + toNumber(r.laborTotal), 0);
+
+  // รวมรวมทั้งสิ้น = รวมค่าวัสดุ + รวมค่าแรง
+  const sumGrandTotal = sumMatTotal + sumLaborTotal;
+
+  return (
+    <div style={{ marginTop: 10 }}>
+      {/* BOQ table */}
+      <table
+        style={{
+          width: "100%",
+          borderCollapse: "collapse",
+          fontSize: 12,
+          tableLayout: "fixed",
+        }}
+      >
+        <thead>
+          <tr>
+            <th rowSpan={3} style={{ border: "1px solid #333", width: "5%", padding: 6 }}>
+              No.
+            </th>
+            <th rowSpan={3} style={{ border: "1px solid #333", width: "30%", padding: 6 }}>
+              รายการ
+            </th>
+            <th rowSpan={3} style={{ border: "1px solid #333", width: "8%", padding: 6 }}>
+              ปริมาณ
+            </th>
+            <th rowSpan={3} style={{ border: "1px solid #333", width: "7%", padding: 6 }}>
+              หน่วย
+            </th>
+            <th
+              colSpan={4}
+              style={{
+                border: "1px solid #333",
+                background: "#84cc16",
+                padding: 6,
+                textAlign: "center",
+              }}
+            >
+              A.ประมาณการชุดค่าโครงการ รายการเสนออนุมัติ
+            </th>
+            <th
+              rowSpan={3}
+              style={{
+                border: "1px solid #333",
+                background: "#84cc16",
+                width: "14%",
+                padding: 6,
+                textAlign: "center",
+              }}
+            >
+              รวมรวมทั้งสิ้น
+            </th>
+          </tr>
+          <tr>
+            <th colSpan={2} style={{ border: "1px solid #333", background: "#a3e635", padding: 6 }}>
+              ค่าวัสดุ
+            </th>
+            <th colSpan={2} style={{ border: "1px solid #333", background: "#a3e635", padding: 6 }}>
+              ราคาแรงงาน
+            </th>
+          </tr>
+          <tr>
+            <th style={{ border: "1px solid #333", padding: 6 }}>ราคา/หน่วย</th>
+            <th style={{ border: "1px solid #333", padding: 6 }}>รวมค่าวัสดุ</th>
+            <th style={{ border: "1px solid #333", padding: 6 }}>ราคา/หน่วย</th>
+            <th style={{ border: "1px solid #333", padding: 6 }}>รวมค่าแรง</th>
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((r, idx) => {
+            const isGroup = r.kind === "group";
+            const rowBg = isGroup ? "#e5e7eb" : "#ffffff";
+            const totalBg = isGroup ? "#84cc16" : "#dcfce7";
+            const itemStyle: React.CSSProperties = isGroup
+              ? { fontWeight: "bold" }
+              : { color: "#4b5563" };
+
+            return (
+              <tr key={`${r.no}-${idx}`} style={{ background: rowBg }}>
+                <td
+                  style={{
+                    border: "1px solid #333",
+                    padding: 6,
+                    textAlign: "center",
+                    fontWeight: isGroup ? "bold" : "normal",
+                  }}
+                >
+                  {r.no}
+                </td>
+                <td style={{ border: "1px solid #333", padding: 6, ...itemStyle }}>
+                  {r.item}
+                </td>
+                <td
+                  style={{
+                    border: "1px solid #333",
+                    padding: 6,
+                    textAlign: "right",
+                    fontWeight: isGroup ? "bold" : "normal",
+                  }}
+                >
+                  {r.qty}
+                </td>
+                <td style={{ border: "1px solid #333", padding: 6, textAlign: "center" }}>
+                  {r.unit}
+                </td>
+                <td
+                  style={{
+                    border: "1px solid #333",
+                    padding: 6,
+                    textAlign: "right",
+                    fontWeight: isGroup ? "bold" : "normal",
+                  }}
+                >
+                  {r.matUnitPrice}
+                </td>
+                <td
+                  style={{
+                    border: "1px solid #333",
+                    padding: 6,
+                    textAlign: "right",
+                    fontWeight: isGroup ? "bold" : "normal",
+                  }}
+                >
+                  {r.matTotal}
+                </td>
+                <td
+                  style={{
+                    border: "1px solid #333",
+                    padding: 6,
+                    textAlign: "right",
+                    fontWeight: isGroup ? "bold" : "normal",
+                  }}
+                >
+                  {r.laborUnitPrice}
+                </td>
+                <td
+                  style={{
+                    border: "1px solid #333",
+                    padding: 6,
+                    textAlign: "right",
+                    fontWeight: isGroup ? "bold" : "normal",
+                  }}
+                >
+                  {r.laborTotal}
+                </td>
+                <td
+                  style={{
+                    border: "1px solid #333",
+                    padding: 6,
+                    textAlign: "right",
+                    background: totalBg,
+                    fontWeight: "bold",
+                  }}
+                >
+                  {r.grandTotal}
+                </td>
+              </tr>
+            );
+          })}
+          <tr>
+            <td
+              colSpan={4}
+              style={{
+                border: "1px solid #333",
+                padding: 6,
+                background: "#111",
+                color: "#fff",
+                textAlign: "center",
+                fontWeight: "bold",
+              }}
+            >
+              รวม
+            </td>
+            {/* สรุปค่าวัสดุ/ค่าแรง (ตามช่องที่วงไว้) */}
+            <td style={{ border: "1px solid #333", padding: 6, background: "#111" }} />
+            <td
+              style={{
+                border: "1px solid #333",
+                padding: 6,
+                background: "#111",
+                color: "#fff",
+                textAlign: "right",
+                fontWeight: "bold",
+              }}
+            >
+              {formatMoney(sumMatTotal)}
+            </td>
+            <td style={{ border: "1px solid #333", padding: 6, background: "#111" }} />
+            <td
+              style={{
+                border: "1px solid #333",
+                padding: 6,
+                background: "#111",
+                color: "#fff",
+                textAlign: "right",
+                fontWeight: "bold",
+              }}
+            >
+              {formatMoney(sumLaborTotal)}
+            </td>
+            <td
+              style={{
+                border: "1px solid #333",
+                padding: 6,
+                background: "#84cc16",
+                fontWeight: "bold",
+                textAlign: "right",
+              }}
+            >
+              {formatMoney(sumGrandTotal)}
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  );
+};
+
+interface PrintModalProps {
+  isOpen: boolean;
+  onClose: () => void;
+  data?: any;
+}
+
+// Interfaces for BOQ data structure
+interface GrandchildItem {
+  id: string;
+  name: string;
+  partNo: string;
+  quantity: number;
+  unit: string;
+  pricePerUnit: number;
+  total: number;
+  laborPricePerUnit: number;
+  laborTotal: number;
+  sumAllTotal: number;
+  description: string;
+}
+
+interface ChildItem {
+  id: string;
+  itemNo: number | string;
+  cateId?: number;
+  name: string;
+  quantity: number;
+  unit: string;
+  pricePerUnit: number;
+  total: number;
+  laborPricePerUnit: number;
+  laborTotal: number;
+  sumAllTotal: number;
+  description: string;
+  children: GrandchildItem[];
+}
+
+interface ParentItem {
+  id: string;
+  itemNo: number | string;
+  mainCateId?: number;
+  name: string;
+  quantity: number;
+  unit: string;
+  pricePerUnit: number;
+  total: number;
+  laborPricePerUnit: number;
+  laborTotal: number;
+  sumAllTotal: number;
+  description: string;
+  children: ChildItem[];
+}
+
+export default function ConstructPrintModalApprove({
+  isOpen,
+  onClose,
+  data = {},
+}: PrintModalProps) {
+  const pageRef = React.useRef<HTMLDivElement>(null);
+  const [isLoadingPdf, setIsLoadingPdf] = useState<boolean>(false);
+  const [isCapturingPdf, setIsCapturingPdf] = useState<boolean>(false);
+  const [apiData, setApiData] = useState<any>(null);
+  const [isLoadingApi, setIsLoadingApi] = useState<boolean>(false);
+  const [apiError, setApiError] = useState<string | null>(null);
+  const [projectItems, setProjectItems] = useState<ParentItem[]>([]);
+  
+  const { section1: dataSection1 } = data;
+  const serviceReqId = dataSection1?.id;
+
+  // Function to map BOQ API data to project items structure
+  const mapBoqApiToProjectItems = (apiData: any[]): ParentItem[] => {
+    if (!Array.isArray(apiData)) return [];
+
+    return apiData.map((main: any) => {
+      const childItems: ChildItem[] = (main?.children ?? []).map((cate: any) => {
+        const grandChildren: GrandchildItem[] = (cate?.children ?? []).map((item: any) => {
+          const quantity = Number(item?.quantity ?? 0) || 0;
+          const materialPricePerUnit = Number(item?.material_price_per_unit ?? 0) || 0;
+          const materialTotal =
+            Number(item?.material_price_total ?? 0) ||
+            quantity * materialPricePerUnit;
+          const laborPricePerUnit = Number(item?.labor_price_per_unit ?? 0) || 0;
+          const laborTotal =
+            Number(item?.labor_price_total ?? 0) ||
+            quantity * laborPricePerUnit;
+          const sumAllTotal =
+            Number(item?.total_all ?? 0) || materialTotal + laborTotal;
+
+          return {
+            id: `grandchild-${item?.list_id ?? `${main?.mainCate_id}-${cate?.cate_id}-${item?.list_name}`}`,
+            name: String(item?.list_name ?? ''),
+            partNo: String(item?.ref_productCode ?? ''),
+            quantity,
+            unit: String(item?.units ?? ''),
+            pricePerUnit: materialPricePerUnit,
+            total: materialTotal,
+            laborPricePerUnit,
+            laborTotal,
+            sumAllTotal,
+            description: '',
+          };
+        });
+
+        const total = grandChildren.reduce((sum, gc) => sum + gc.total, 0);
+        const laborTotal = grandChildren.reduce((sum, gc) => sum + gc.laborTotal, 0);
+        const sumAllTotal = grandChildren.reduce(
+          (sum, gc) => sum + gc.sumAllTotal,
+          0,
+        );
+
+        // คำอธิบายผู้รับผิดชอบ
+        let description = '';
+        const isPtg = Boolean(cate?.is_responsible_ptg);
+        const isSupplier = Boolean(cate?.is_responsible_supplier);
+        if (isPtg && isSupplier) {
+          description = 'ผู้รับผิดชอบ: PTG, ผู้รับเหมา';
+        } else if (isPtg) {
+          description = 'ใช้พนักงาน PTG';
+        } else if (isSupplier) {
+          description = 'บริษัทผู้รับเหมา';
+        }
+
+        return {
+          id: `child-${cate?.cate_id ?? `${main?.mainCate_id}-${cate?.cate_name}`}`,
+          itemNo: String(cate?.mainCate_no ?? ''),
+          cateId: typeof cate?.cate_id === 'number' ? cate.cate_id : undefined,
+          name: String(cate?.cate_name ?? ''),
+          quantity: 0,
+          unit: '',
+          pricePerUnit: 0,
+          total,
+          laborPricePerUnit: 0,
+          laborTotal,
+          sumAllTotal,
+          description,
+          children: grandChildren,
+        };
+      });
+
+      const parentTotal = childItems.reduce((sum, c) => sum + c.total, 0);
+      const parentLaborTotal = childItems.reduce((sum, c) => sum + c.laborTotal, 0);
+      const parentSumAllTotal = childItems.reduce(
+        (sum, c) => sum + c.sumAllTotal,
+        0,
+      );
+
+      return {
+        id: `parent-${main?.mainCate_id ?? main?.mainCate_name ?? 'unknown'}`,
+        itemNo: String((main?.mainCate_no ?? '').replace(/\.$/, '')),
+        mainCateId: typeof main?.mainCate_id === 'number' ? main.mainCate_id : undefined,
+        name: String(main?.mainCate_name ?? ''),
+        quantity: 0,
+        unit: '',
+        pricePerUnit: 0,
+        total: parentTotal,
+        laborPricePerUnit: 0,
+        laborTotal: parentLaborTotal,
+        sumAllTotal: parentSumAllTotal,
+        description: '',
+        children: childItems,
+      };
+    });
+  };
+
+  // Fetch BOQ data from API
+  useEffect(() => {
+    if (!isOpen || !serviceReqId) {
+      setProjectItems([]);
+      return;
+    }
+
+    const fetchBoqData = async () => {
+      try {
+        const res = await callApi<any>(
+          `/v1/read-excel/sum-all?serviceReq_id=${encodeURIComponent(serviceReqId)}`,
+          'GET',
+        );
+
+        if (Array.isArray(res?.data) && res.data.length > 0) {
+          const mappedItems = mapBoqApiToProjectItems(res.data);
+          setProjectItems(mappedItems);
+        } else {
+          setProjectItems([]);
+        }
+      } catch (err) {
+        console.error('Error fetching BOQ data:', err);
+        setProjectItems([]);
+      }
+    };
+
+    fetchBoqData();
+  }, [isOpen, serviceReqId]);
+
+  // Fetch data from API when modal opens
+  useEffect(() => {
+    if (!isOpen || !serviceReqId) {
+      setApiData(null);
+      return;
+    }
+
+    const fetchData = async () => {
+      setIsLoadingApi(true);
+      setApiError(null);
+      try {
+        const response = await callApi<any>(
+          `/v1/brc/management-list-by-servicereq_id/${serviceReqId}`,
+          'GET'
+        );
+
+        if (response) {
+          // ดึงชื่อโครงการและสถานที่จาก API project-information
+          let projectName = "-";
+          let location = "-";
+          if (response.project_id) {
+            try {
+              const projectRes = await callApi<any[]>(
+                `${API_BASE_URL}/v1/select/project-information`,
+                'POST',
+                { search: '' }
+              );
+
+              if (Array.isArray(projectRes)) {
+                const project = projectRes.find((item: any) => item.id === response.project_id);
+                if (project) {
+                  projectName = project.text || "-";
+                  // ดึง address จาก project เป็น location
+                  location = project.address || "-";
+                }
+              }
+            } catch (projectError) {
+              console.error('Error fetching project name:', projectError);
+              // ถ้าเรียก project API ไม่ได้ ให้ใช้ project_name จาก response เดิม
+              projectName = response.project_name || "-";
+              location = response.location || "-";
+            }
+          }
+
+          // ดึงผู้ดำเนินการจากชื่อผู้แจ้งซ่อม
+          const operator = response.create_by_name || response.action_name || "-";
+
+          // ดึงผู้รับเหมาช่วง (พนักงานบริหารโครงการ) จาก foreman
+          let subcontractor = "-";
+          if (response.foreman && response.company_id) {
+            try {
+              const usersRes = await callApi<any[]>(
+                `${API_BASE_URL}/v1/users/user-in-company-and-parent?company_id=${response.company_id}`,
+                'GET'
+              );
+
+              if (Array.isArray(usersRes)) {
+                const foremanUser = usersRes.find((user: any) => user.running_no === response.foreman);
+                if (foremanUser) {
+                  subcontractor = `${foremanUser.firstName_th} ${foremanUser.lastName_th}`;
+                }
+              }
+            } catch (subcontractorError) {
+              console.error('Error fetching subcontractor:', subcontractorError);
+            }
+          }
+
+          // Transform API response to match section1 structure
+          const transformedData = {
+            source: 'repair_construction',
+            type: response.ticket_no_assign ? 2 : 1,
+            id: response.serviceReq_id,
+            create_date: response.create_date
+              ? response.create_date.split(" ")[0]
+              : "-",
+            create_time: response.create_date
+              ? response.create_date.split(" ")[1] || "-"
+              : "-",
+            username: response.create_by_name || response.action_name || "-",
+            user_code: response.empCode || "-",
+            position: response.positions || "-",
+            part_name: response.part_name || "-",
+            department: response.department_name || "-",
+            phone: response.user_phone || "-",
+            ticket_no: response.ticket_no_assign
+              ? response.ticket_no_assign
+              : response.ticket_no || "-",
+            ticket_no_assign: response.ticket_no_assign || "-",
+            logoUrl: "/images/logo/logo.png",
+            // Additional fields from API
+            company_name: response.bill_company_name || "-",
+            project_name: projectName,
+            location: location,
+            budget: response.estimated_cost || 0,
+            operator: operator,
+            // ใช้เฉพาะระยะเวลาตามจริง (actual) เท่านั้น ถ้าไม่มีก็แสดง "-"
+            start_date: response.actual_start_date
+              ? response.actual_start_date.split(" ")[0]
+              : "-",
+            end_date: response.actual_end_date
+              ? response.actual_end_date.split(" ")[0]
+              : "-",
+            estimated_days: response.actual_days?.toString() || "-",
+            // เก็บข้อมูลเอกสารชุดบริหารงานก่อสร้าง
+            PJ_serviceReq_doc: response.PJ_serviceReq_doc || [],
+            // เก็บข้อมูลส่วนที่ 3
+            engineer_name: response.engineer_name || "-",
+            subcontractor: subcontractor,
+          };
+          setApiData({ section1: transformedData });
+        }
+      } catch (error: any) {
+        console.error('Error fetching data for print:', error);
+        setApiError(error.message || 'เกิดข้อผิดพลาดในการโหลดข้อมูล');
+        setApiData(null);
+      } finally {
+        setIsLoadingApi(false);
+      }
+    };
+
+    fetchData();
+  }, [isOpen, serviceReqId]);
+
+  // Use API data if available, otherwise fallback to data prop
+  const section1 = apiData?.section1 || dataSection1 || {};
+
+  const handleDownloadPdf = async () => {
+    if (!pageRef.current) return;
+
+    setIsLoadingPdf(true);
+    setIsCapturingPdf(true);
+    try {
+      // รอให้ React re-render ก่อนค่อย capture (เพื่อให้ style เฉพาะตอน PDF มีผล)
+      await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
+
+      const canvas = await html2canvas(pageRef.current, {
+        scale: 3, // เพิ่ม scale เป็น 3 เพื่อความคมชัดและลดปัญหาตัวหนังสือชนขอบ
+        useCORS: true,
+        logging: false,
+        backgroundColor: "#ffffff",
+      });
+
+      const imgData = canvas.toDataURL("image/png");
+      const pdf = new jsPDF("p", "mm", "a4");
+      const imgWidth = 210;
+      const pageHeight = 297;
+      const imgHeight = (canvas.height * imgWidth) / canvas.width;
+      let heightLeft = imgHeight;
+      let position = 0;
+
+      pdf.addImage(imgData, "PNG", 0, position, imgWidth, imgHeight);
+      heightLeft -= pageHeight;
+
+      while (heightLeft >= 0) {
+        position = heightLeft - imgHeight;
+        pdf.addPage();
+        pdf.addImage(imgData, "PNG", 0, position, imgWidth, imgHeight);
+        heightLeft -= pageHeight;
+      }
+
+      // เปิดเป็นตัวอย่างไฟล์ในแท็บใหม่ แทนการดาวน์โหลดทันที
+      const blobUrl = pdf.output("bloburl");
+      window.open(blobUrl, "_blank");
+    } catch (error) {
+      console.error("Error generating PDF:", error);
+    } finally {
+      setIsLoadingPdf(false);
+      setIsCapturingPdf(false);
+    }
+  };
+
+  return (
+    <Modal
+      isOpen={isOpen}
+      onClose={onClose}
+      className="max-w-[1200px] p-2 lg:p-4"
+      showCloseButton={false}
+      disableBackdropClose={true}
+      disableEscClose={true}
+    >
+      <div
+        className="modal-body"
+        style={{ overflowY: "auto", maxHeight: "80vh" }}
+      >
+        {/* ปุ่ม Print และ ปิด */}
+        <div
+          style={{
+            marginInline: "35px",
+            marginTop: 20,
+            textAlign: "center",
+            display: "flex",
+            justifyContent: "center",
+            gap: 12,
+          }}
+        >
+          <button
+            className="bg-blue-500 text-white px-4 py-2 rounded-md hover:bg-blue-600 disabled:bg-gray-400 disabled:cursor-not-allowed"
+            onClick={handleDownloadPdf}
+            disabled={isLoadingPdf}
+          >
+            {isLoadingPdf ? "Generating PDF..." : "Print"}
+          </button>
+
+          <button
+            className="bg-gray-300 text-gray-800 px-4 py-2 rounded-md hover:bg-gray-400 disabled:bg-gray-200 disabled:cursor-not-allowed"
+            onClick={onClose}
+            disabled={isLoadingPdf}
+          >
+            ปิด
+          </button>
+        </div>
+
+        {/* Loading or Error State */}
+        {isLoadingApi && !dataSection1 && (
+          <div style={{ textAlign: "center", padding: "40px" }}>
+            <p>กำลังโหลดข้อมูล...</p>
+          </div>
+        )}
+
+        {apiError && !isLoadingApi && !dataSection1 && (
+          <div style={{ textAlign: "center", padding: "40px", color: "red" }}>
+            <p>เกิดข้อผิดพลาด: {apiError}</p>
+            <p style={{ marginTop: "10px", fontSize: "14px", color: "#666" }}>
+              ไม่สามารถโหลดข้อมูลได้
+            </p>
+          </div>
+        )}
+
+        {/* เนื้อหาเอกสาร - แสดงแค่ส่วนบน */}
+        {(!isLoadingApi || dataSection1) && (
+          <div
+            id="print-content"
+            ref={pageRef}
+            style={{
+              background: "#fff",
+              color: "#000",
+              paddingBlock: 60,
+              paddingInline: 40,
+              fontFamily: "TH SarabunPSK, Arial, sans-serif",
+              fontSize: 16,
+              border: "none",
+              boxShadow: "none",
+              minHeight: "400px",
+              opacity: isLoadingApi && !dataSection1 ? 0.5 : 1,
+            }}
+          >
+          {/* ส่วนบน - Header */}
+          <div
+            style={{
+              position: "relative",
+              minHeight: 50,
+              marginBottom: 8,
+              border: "none",
+              boxShadow: "none",
+            }}
+          >
+            {/* โลโก้ซ้ายบน */}
+            <img
+              src={section1?.logoUrl || "/images/logo/logo.png"}
+              alt="logo"
+              style={{
+                height: 48,
+                width: "auto",
+                position: "absolute",
+                left: 0,
+                top: 0,
+                border: "none",
+                boxShadow: "none",
+              }}
+            />
+            {/* หัวข้อตรงกลาง */}
+            <div
+              style={{
+                position: "absolute",
+                left: "50%",
+                top: "30%",
+                transform: "translateX(-50%)",
+                textAlign: "center",
+                fontWeight: "bold",
+                fontSize: "20px",
+                color: "#000",
+              }}
+            >
+              ใบบันทึกการอนุมัติโครงการ(BOQ)
+            </div>
+          </div>
+
+          {/* ส่วนที่ 1 : ข้อมูลโครงการ + วันที่ (ไม่มีเส้นคั่น/กรอบ) */}
+          <div style={{ marginBottom: 10 }}>
+            <div
+              style={{
+                display: "flex",
+                justifyContent: "flex-end",
+                alignItems: "baseline",
+                marginBottom: 6,
+              }}
+            >
+              <div style={{ width: 260 }}>
+                <UnderlineField label="วันที่" value="" />
+              </div>
+            </div>
+
+            <div style={{ fontWeight: "bold", marginBottom: 6 }}>
+              ส่วนที่ 1 : ข้อมูลโครงการ
+            </div>
+
+            {/* ข้อมูลโครงการ */}
+            <div
+              style={{
+                display: "flex",
+                flexDirection: "column",
+                gap: 8,
+              }}
+            >
+              {/* แถวที่ 1: เลขที่ใบแจ้งซ่อม | บริษัท */}
+              <div style={{ display: "flex", gap: 12 }}>
+                <div style={{ width: "30%" , marginTop: 6 }}>
+                  <UnderlineField
+                    label="เลขที่ใบแจ้งซ่อม"
+                    value={section1?.ticket_no || ""}
+                  />
+                </div>
+                <div style={{ width: "70%" , marginTop: 6 }}>
+                  <UnderlineField label="บริษัท" value={section1?.company_name || ""} />
+                </div>
+              </div>
+
+              {/* แถวที่ 2: ชื่อโครงการ | สถานที่ */}
+              <div style={{ display: "flex", gap: 12 }}>
+                <div style={{ width: "60%" , marginTop: 6 }}>
+                  <UnderlineField label="ชื่อโครงการ" value={section1?.project_name || ""} />
+                </div>
+                <div style={{ width: "40%" , marginTop: 6 }}>
+                  <UnderlineField label="สถานที่" value={section1?.location || ""} />
+                </div>
+              </div>
+
+              {/* แถวที่ 3: งบประมาณ | ผู้ดำเนินการ */}
+              <div style={{ display: "flex", gap: 12 }}>
+                <div style={{ width: "60%" , marginTop: 6 }}>
+                  <UnderlineField
+                    label="งบประมาณ"
+                    value={
+                      section1?.budget
+                        ? `${Number(section1.budget).toLocaleString("en-US", {
+                            minimumFractionDigits: 2,
+                            maximumFractionDigits: 2,
+                          })}`
+                        : ""
+                    }
+                    afterLabel="บาท"
+                  />
+                </div>
+                <div style={{ width: "40%" , marginTop: 6 }}>
+                  <UnderlineField label="ผู้ดำเนินการ" value={section1?.operator || ""} />
+                </div>
+              </div>
+
+              {/* แถวที่ 4: ประมาณการระยะเวลาทำงาน (จำนวนวัน) | วันเริ่มต้น | วันสิ้นสุด */}
+              <div style={{ display: "flex", gap: 6 }}>
+                <div style={{ width: "30%", marginTop: 6 }}>
+                  <div style={{ display: "flex", alignItems: "baseline", gap: 8 }}>
+                    <span style={{ whiteSpace: "nowrap" }}>ประมาณการระยะเวลาทำงาน (จำนวนวัน)</span>
+                  </div>
+                </div>
+                <div style={{ width: "25%", marginTop: 6  }}>
+                  <UnderlineField label="วันเริ่มต้น" value={section1?.start_date || ""} />
+                </div>
+                <div style={{ width: "35%" }}>
+                  <div style={{ display: "flex", alignItems: "baseline", gap: 8 }}>
+                    <div style={{ flex: 1 }}>
+                      <UnderlineField label="วันสิ้นสุด" value={section1?.end_date || ""} />
+                    </div>
+                    <div style={{ width: 80, marginTop: 6  }}>
+                      <UnderlineField
+                        label=""
+                        value={section1?.estimated_days || ""}
+                        align="center"
+                      />
+                    </div>
+                    <span style={{ whiteSpace: "nowrap", marginLeft: 8 }}>วัน</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* ส่วนที่ 2 : เอกสารชุดบันทึกงานก่อสร้าง */}
+          <div style={{ marginTop: 6, marginBottom: 8 }}>
+            <div style={{ fontWeight: "bold", marginBottom: 6 }}>
+              ส่วนที่ 2 : เอกสารชุดบันทึกงานก่อสร้าง
+            </div>
+            <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+              {(() => {
+                const docs = section1?.PJ_serviceReq_doc || [];
+                const hasBoq = docs.some((d: any) => d.docType_id === 1);
+                const hasWorkPlan = docs.some((d: any) => d.docType_id === 2);
+                const hasSafety = docs.some((d: any) => d.docType_id === 3);
+                const hasCertificate = docs.some((d: any) => d.docType_id === 4);
+                const otherDocs = docs.filter((d: any) => d.docType_id === 5);
+
+                return (
+                  <>
+                    <CheckboxLine 
+                      label="แบบบันทึกการอนุมัติโครงการและราคาต่อหน่วย(BOQ)" 
+                      checked={hasBoq}
+                      isPdf={isCapturingPdf}
+                    />
+                    <CheckboxLine 
+                      label="สำเนาสัญญาจ้าง" 
+                      checked={hasCertificate}
+                      isPdf={isCapturingPdf}
+                    />
+                    <CheckboxLine 
+                      label="แผนการดำเนินงาน" 
+                      checked={hasWorkPlan}
+                      isPdf={isCapturingPdf}
+                    />
+                    <CheckboxLine 
+                      label="แบบแปลนก่อสร้าง" 
+                      checked={hasSafety}
+                      isPdf={isCapturingPdf}
+                    />
+                    {otherDocs.length > 0 && (
+                      <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+                        <div style={{ width: 14, height: 14, border: "1px solid #333", backgroundColor: "#000", position: "relative" }}>
+                          <span
+                            style={{
+                              position: "absolute",
+                              top: isCapturingPdf ? "38%" : "50%",
+                              left: "50%",
+                              transform: "translate(-50%, -50%)",
+                              color: "#fff",
+                              fontSize: "10px",
+                              fontWeight: "bold",
+                              lineHeight: 1,
+                            }}
+                          >
+                            ✓
+                          </span>
+                        </div>
+                        <div style={{ width: 520, marginTop: 6 }}>
+                          <UnderlineField 
+                            label="อื่นๆระบุ" 
+                            value={otherDocs.map((d: any) => d.description || d.file_name).filter(Boolean).join(", ")}
+                          />
+                        </div>
+                      </div>
+                    )}
+                    {otherDocs.length === 0 && (
+                      <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+                        <div style={{ width: 14, height: 14, border: "1px solid #333" }} />
+                        <div style={{ width: 520, marginTop: 6 }}>
+                          <UnderlineField label="อื่นๆระบุ" />
+                        </div>
+                      </div>
+                    )}
+                  </>
+                );
+              })()}
+            </div>
+          </div>
+
+          {/* ส่วนที่ 3 : การขออนุมัติงาน */}
+          <div style={{ marginTop: 6, marginBottom: 8 }}>
+            <div style={{ fontWeight: "bold", marginBottom: 6 }}>
+              ส่วนที่ 3 : การขออนุมัติงาน
+            </div>
+            <div style={{ display: "flex", gap: 16 }}>
+              <div style={{ width: "55%", display: "flex", flexDirection: "column", gap: 8 }}>
+                <div style={{ display: "flex", gap: 8, alignItems: "baseline" }}>
+                  <span style={{ width: 18 }}>1)</span>
+                  <div style={{ flex: 1 }}>
+                    <UnderlineField label="ผู้ควบคุมงาน :" value={section1?.engineer_name || ""} />
+                  </div>
+                </div>
+                <div style={{ display: "flex", gap: 8, alignItems: "baseline" }}>
+                  <span style={{ width: 18 }}>2)</span>
+                  <div style={{ flex: 1 }}>
+                    <UnderlineField label="ผู้รับเหมาช่วง :" value={section1?.subcontractor || ""} />
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* ส่วนที่ 4 : รายการค่าใช้จ่าย */}
+          <div style={{ marginTop: 6 }}>
+            <div style={{ fontWeight: "bold", marginBottom: 6 }}>
+              ส่วนที่ 4 : รายการค่าใช้จ่าย
+            </div>
+            <div style={{ fontSize: 13, lineHeight: "18px" }}>
+              <div
+                style={{
+                  fontWeight: "bold",
+                  marginBottom: 6,
+                  display: "inline-block",
+                  textDecorationLine: "underline",
+                  textDecorationStyle: "double",
+                  textUnderlineOffset: 2,
+                }}
+              >
+                นิยาม
+              </div>
+              <div style={{ marginBottom: 6 }}>
+                <span style={{ fontWeight: "bold", textDecoration: "underline" }}>
+                  ค่าจ้างเหมา
+                </span>{" "}
+                คือ ผู้รับจ้างเหมาทั้งค่าวัสดุและค่าแรงตลอดจนจัดหาอุปกรณ์เครื่องมือ/เครื่องจักรทั้งหมดที่ใช้ในการก่อสร้างทั้งหมด
+              </div>
+              <div>
+                <span style={{ fontWeight: "bold", textDecoration: "underline" }}>
+                  ค่าแรง
+                </span>{" "}
+                คือ ผู้รับจ้างเหมาจัดหาแต่ค่าแรงเท่านั้น
+              </div>
+            </div>
+          </div>
+
+          {/* ตาราง BOQ */}
+          <div style={{ marginTop: 8 }}> {/* ลบ overflowX: "auto" ออกเพื่อให้ html2canvas ไม่วาดแถบสีเทาทับ */}
+            <table
+              style={{
+                width: "100%",
+                // html2canvas มีอาการ render พื้นหลัง (thead/tr) + rowSpan เพี้ยนใน PDF บางครั้ง
+                // ใช้ separate + borderSpacing:0 จะลดอาการเหมือน "สีเทาทับ" ได้ดีกว่า
+                borderCollapse: "separate",
+                borderSpacing: 0,
+                border: "1px solid #333",
+                fontSize: "12px",
+                tableLayout: "fixed", // ล็อคความกว้างเพื่อให้การคำนวณตำแหน่งตัวอักษรแม่นยำ
+              }}
+            >
+              <thead>
+                <tr>
+                  <th
+                    rowSpan={3}
+                    style={{
+                      border: "1px solid #333",
+                      padding: "4px 2px",
+                      textAlign: "center",
+                      width: "35px",
+                      backgroundColor: "#ffffff",
+                    }}
+                  >
+                    No.
+                  </th>
+                  <th
+                    rowSpan={3}
+                    style={{
+                      border: "1px solid #333",
+                      padding: "4px 12px",
+                      textAlign: "center",
+                      width: "220px",
+                      backgroundColor: "#ffffff",
+                    }}
+                  >
+                    รายการ
+                  </th>
+                  <th
+                    rowSpan={3}
+                    style={{
+                      border: "1px solid #333",
+                      padding: "4px 4px",
+                      textAlign: "center",
+                      width: "60px",
+                      backgroundColor: "#ffffff",
+                    }}
+                  >
+                    ปริมาณ
+                  </th>
+                  <th
+                    rowSpan={3}
+                    style={{
+                      border: "1px solid #333",
+                      padding: "4px 4px",
+                      textAlign: "center",
+                      width: "50px",
+                      backgroundColor: "#ffffff",
+                    }}
+                  >
+                    หน่วย
+                  </th>
+                  <th
+                    colSpan={6} // แก้จาก 7 เป็น 6 เพื่อให้ตรงกับจำนวนคอลัมน์จริง ป้องกันตัวหนังสือแตก "ะ ้"
+                    style={{
+                      border: "1px solid #333",
+                      padding: "6px 8px",
+                      textAlign: "center",
+                      backgroundColor: "#d1fae5",
+                    }}
+                  >
+                    A: ประมาณการมูลค่าโครงการขอเสนออนุมัติ
+                  </th>
+                </tr>
+                <tr>
+                  <th
+                    colSpan={2}
+                    style={{
+                      border: "1px solid #333",
+                      padding: "6px 8px", // เพิ่มระยะบน/ล่าง กันชิดเส้นขอบล่างใน PDF
+                      textAlign: "center",
+                      backgroundColor: "#dbeafe",
+                      width: "140px",
+                      verticalAlign: "middle",
+                    }}
+                  >
+                    ค่าวัสดุ
+                  </th>
+                  <th
+                    colSpan={2}
+                    style={{
+                      border: "1px solid #333",
+                      padding: "6px 8px", // เพิ่มระยะบน/ล่าง กันชิดเส้นขอบล่างใน PDF
+                      textAlign: "center",
+                      backgroundColor: "#d1fae5",
+                      width: "140px",
+                      verticalAlign: "middle",
+                    }}
+                  >
+                    ราคาค่าแรง
+                  </th>
+                  <th
+                    rowSpan={2}
+                    style={{
+                      border: "1px solid #333",
+                      padding: "6px 8px", // เพิ่มระยะบน/ล่าง กันชิดเส้นขอบล่างใน PDF
+                      textAlign: "center",
+                      width: "100px",
+                      backgroundColor: "#ffffff",
+                      verticalAlign: "middle",
+                    }}
+                  >
+                    รวมทั้งสิ้น
+                  </th>
+                  <th
+                    rowSpan={2}
+                    style={{
+                      border: "1px solid #333",
+                      padding: "6px 8px", // เพิ่มระยะบน/ล่าง กันชิดเส้นขอบล่างใน PDF
+                      textAlign: "center",
+                      width: "90px",
+                      backgroundColor: "#ffffff",
+                      verticalAlign: "middle",
+                    }}
+                  >
+                    คำอธิบาย
+                  </th>
+                </tr>
+                <tr style={{ fontSize: "10px" }}>
+                  <th style={{ border: "1px solid #333", padding: "4px 4px", textAlign: "center", backgroundColor: "#ffffff", verticalAlign: "middle" }}>ราคา/หน่วย</th>
+                  <th style={{ border: "1px solid #333", padding: "4px 4px", textAlign: "center", backgroundColor: "#ffffff", verticalAlign: "middle" }}>รวมค่าวัสดุ</th>
+                  <th style={{ border: "1px solid #333", padding: "4px 4px", textAlign: "center", backgroundColor: "#ffffff", verticalAlign: "middle" }}>ราคา/หน่วย</th>
+                  <th style={{ border: "1px solid #333", padding: "4px 4px", textAlign: "center", backgroundColor: "#ffffff", verticalAlign: "middle" }}>รวมค่าแรง</th>
+                </tr>
+              </thead>
+              <tbody>
+                {projectItems.length === 0 ? (
+                  <tr>
+                    <td
+                      colSpan={10}
+                      style={{
+                        border: "1px solid #333",
+                        padding: "24px",
+                        textAlign: "center",
+                        color: "#6b7280",
+                      }}
+                    >
+                      ไม่พบรายการค่าใช้จ่าย
+                    </td>
+                  </tr>
+                ) : (
+                  <>
+                    {projectItems.map((parent) => (
+                      <React.Fragment key={parent.id}>
+                        {/* Parent Row */}
+                        <tr style={{ backgroundColor: "#f0f9ff", fontWeight: "bold" }}>
+                          <td style={{ border: "1px solid #333", padding: "6px 2px", textAlign: "center", backgroundColor: "#bae6fd" }}>
+                            {parent.itemNo}
+                          </td>
+                          <td style={{ border: "1px solid #333", padding: "6px 12px", backgroundColor: "#bae6fd" }}>
+                            {parent.name}
+                          </td>
+                          <td style={{ border: "1px solid #333", padding: "6px 8px", textAlign: "right", backgroundColor: "#bae6fd", whiteSpace: "nowrap" }}>
+                            {parent.quantity > 0 ? parent.quantity.toFixed(2) : ""}
+                          </td>
+                          <td style={{ border: "1px solid #333", padding: "6px 4px", textAlign: "center", backgroundColor: "#bae6fd" }}>
+                            {parent.unit}
+                          </td>
+                          <td style={{ border: "1px solid #333", padding: "6px 8px", textAlign: "right", backgroundColor: "#bae6fd", whiteSpace: "nowrap" }}>
+                            {parent.pricePerUnit > 0 ? parent.pricePerUnit.toLocaleString("th-TH", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : ""}
+                          </td>
+                          <td style={{ border: "1px solid #333", padding: "6px 8px", textAlign: "right", backgroundColor: "#bae6fd", whiteSpace: "nowrap" }}>
+                            {parent.total > 0 ? parent.total.toLocaleString("th-TH", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : ""}
+                          </td>
+                          <td style={{ border: "1px solid #333", padding: "6px 8px", textAlign: "right", backgroundColor: "#bae6fd", whiteSpace: "nowrap" }}>
+                            {parent.laborPricePerUnit > 0 ? parent.laborPricePerUnit.toLocaleString("th-TH", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : ""}
+                          </td>
+                          <td style={{ border: "1px solid #333", padding: "6px 8px", textAlign: "right", backgroundColor: "#bae6fd", whiteSpace: "nowrap" }}>
+                            {parent.laborTotal > 0 ? parent.laborTotal.toLocaleString("th-TH", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : ""}
+                          </td>
+                          <td style={{ border: "1px solid #333", padding: "6px 8px", textAlign: "right", fontWeight: "600", backgroundColor: "#bae6fd", whiteSpace: "nowrap" }}>
+                            {parent.sumAllTotal > 0 ? parent.sumAllTotal.toLocaleString("th-TH", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : ""}
+                          </td>
+                          <td style={{ border: "1px solid #333", padding: "6px 8px", textAlign: "center", backgroundColor: "#bae6fd" }}></td>
+                        </tr>
+
+                        {/* Child Rows with Grandchildren */}
+                        {parent.children.map((child) => (
+                          <React.Fragment key={child.id}>
+                            {/* Child Row (Level 2) */}
+                            <tr style={{ color: "#444" }}>
+                              <td style={{ border: "1px solid #333", padding: "4px 2px", color: "#0c4a6e", textAlign: "center" }}>
+                                {child.itemNo}
+                              </td>
+                              <td style={{ border: "1px solid #333", padding: "4px 12px", color: "#0c4a6e", fontWeight: "500" }}>
+                                {child.name}
+                              </td>
+                              <td style={{ border: "1px solid #333", padding: "4px 8px", textAlign: "right", whiteSpace: "nowrap" }}>
+                                {child.quantity > 0 ? child.quantity.toFixed(2) : ""}
+                              </td>
+                              <td style={{ border: "1px solid #333", padding: "4px 4px", textAlign: "center" }}>
+                                {child.unit}
+                              </td>
+                              <td style={{ border: "1px solid #333", padding: "4px 8px", textAlign: "right", whiteSpace: "nowrap" }}>
+                                {child.pricePerUnit > 0 ? child.pricePerUnit.toLocaleString("th-TH", { minimumFractionDigits: 2 }) : ""}
+                              </td>
+                              <td style={{ border: "1px solid #333", padding: "4px 8px", textAlign: "right", whiteSpace: "nowrap" }}>
+                                {child.pricePerUnit > 0 && child.total > 0 ? child.total.toLocaleString("th-TH", { minimumFractionDigits: 2 }) : ""}
+                              </td>
+                              <td style={{ border: "1px solid #333", padding: "4px 8px", textAlign: "right", whiteSpace: "nowrap" }}>
+                                {child.laborPricePerUnit > 0 ? child.laborPricePerUnit.toLocaleString("th-TH", { minimumFractionDigits: 2 }) : ""}
+                              </td>
+                              <td style={{ border: "1px solid #333", padding: "4px 8px", textAlign: "right", whiteSpace: "nowrap" }}>
+                                {child.laborTotal > 0 ? child.laborTotal.toLocaleString("th-TH", { minimumFractionDigits: 2 }) : ""}
+                              </td>
+                              <td style={{ border: "1px solid #333", padding: "4px 8px", textAlign: "right", whiteSpace: "nowrap" }}>
+                                {child.sumAllTotal > 0 ? child.sumAllTotal.toLocaleString("th-TH", { minimumFractionDigits: 2 }) : ""}
+                              </td>
+                              <td style={{ border: "1px solid #333", padding: "4px 8px", textAlign: "center" }}>
+                                {child.description}
+                              </td>
+                            </tr>
+
+                            {/* Grandchild Rows (Level 3) */}
+                            {child.children.map((grandchild) => (
+                              <tr key={grandchild.id} style={{ color: "#777" }}>
+                                <td style={{ border: "1px solid #333", padding: "6px 2px" }}></td>
+                                <td style={{ border: "1px solid #333", padding: "6px 12px 6px 28px", color: "#6b7280" }}>
+                                  <div style={{ lineHeight: "14px" }}>- {grandchild.name}</div>
+                                  {grandchild.partNo ? (
+                                    <div
+                                      style={{
+                                        marginTop: 2,
+                                        marginBottom: 2, // กันชิดเส้นขอบล่างใน PDF
+                                        color: "#ea580c",
+                                        fontSize: "10px",
+                                        lineHeight: "12px",
+                                      }}
+                                    >
+                                      ({grandchild.partNo})
+                                    </div>
+                                  ) : null}
+                                </td>
+                                <td style={{ border: "1px solid #333", padding: "6px 8px", textAlign: "right", whiteSpace: "nowrap" }}>
+                                  {grandchild.quantity > 0 ? grandchild.quantity.toFixed(2) : ""}
+                                </td>
+                                <td style={{ border: "1px solid #333", padding: "6px 4px", textAlign: "center" }}>
+                                  {grandchild.unit}
+                                </td>
+                                <td style={{ border: "1px solid #333", padding: "6px 8px", textAlign: "right", whiteSpace: "nowrap" }}>
+                                  {grandchild.pricePerUnit > 0 ? grandchild.pricePerUnit.toLocaleString("th-TH", { minimumFractionDigits: 2 }) : ""}
+                                </td>
+                                <td style={{ border: "1px solid #333", padding: "6px 8px", textAlign: "right", whiteSpace: "nowrap" }}>
+                                  {grandchild.pricePerUnit > 0 && grandchild.total > 0 ? grandchild.total.toLocaleString("th-TH", { minimumFractionDigits: 2 }) : ""}
+                                </td>
+                                <td style={{ border: "1px solid #333", padding: "6px 8px", textAlign: "right", whiteSpace: "nowrap" }}>
+                                  {grandchild.laborPricePerUnit > 0 ? grandchild.laborPricePerUnit.toLocaleString("th-TH", { minimumFractionDigits: 2 }) : ""}
+                                </td>
+                                <td style={{ border: "1px solid #333", padding: "6px 8px", textAlign: "right", whiteSpace: "nowrap" }}>
+                                  {grandchild.laborTotal > 0 ? grandchild.laborTotal.toLocaleString("th-TH", { minimumFractionDigits: 2 }) : ""}
+                                </td>
+                                <td style={{ border: "1px solid #333", padding: "6px 8px", textAlign: "right", whiteSpace: "nowrap" }}>
+                                  {grandchild.sumAllTotal > 0 ? grandchild.sumAllTotal.toLocaleString("th-TH", { minimumFractionDigits: 2 }) : ""}
+                                </td>
+                                <td style={{ border: "1px solid #333", padding: "6px 8px", textAlign: "center" }}>
+                                  {grandchild.description}
+                                </td>
+                              </tr>
+                            ))}
+
+                            {/* Summary row for child (if has grandchildren) */}
+                            {child.children.length > 0 && (
+                              <tr style={{ backgroundColor: "#e5e7eb", fontWeight: "600", color: "#374151" }}>
+                                <td colSpan={5} style={{ border: "1px solid #333", padding: "6px 12px", textAlign: "center", backgroundColor: "#e5e7eb" }}>
+                                  รวมราคา {child.name}
+                                </td>
+                                <td style={{ border: "1px solid #333", padding: "6px 8px", textAlign: "right", backgroundColor: "#e5e7eb", whiteSpace: "nowrap" }}>
+                                  {child.children.reduce((sum, gc) => sum + gc.total, 0).toLocaleString("th-TH", { minimumFractionDigits: 2 })}
+                                </td>
+                                <td style={{ border: "1px solid #333", padding: "6px 8px", backgroundColor: "#e5e7eb" }}></td>
+                                <td style={{ border: "1px solid #333", padding: "6px 8px", textAlign: "right", backgroundColor: "#e5e7eb", whiteSpace: "nowrap" }}>
+                                  {child.children.reduce((sum, gc) => sum + gc.laborTotal, 0).toLocaleString("th-TH", { minimumFractionDigits: 2 })}
+                                </td>
+                                <td style={{ border: "1px solid #333", padding: "6px 8px", textAlign: "right", backgroundColor: "#e5e7eb", whiteSpace: "nowrap" }}>
+                                  {child.children.reduce((sum, gc) => sum + gc.sumAllTotal, 0).toLocaleString("th-TH", { minimumFractionDigits: 2 })}
+                                </td>
+                                <td style={{ border: "1px solid #333", padding: "6px 8px", backgroundColor: "#e5e7eb" }}></td>
+                              </tr>
+                            )}
+                          </React.Fragment>
+                        ))}
+
+                        {/* Summary row for parent (if has children) */}
+                        {parent.children.length > 0 && (
+                          <tr style={{ backgroundColor: "#fef3c7", fontWeight: "bold", color: "#78350f" }}>
+                            <td colSpan={5} style={{ border: "1px solid #333", padding: "6px 12px", backgroundColor: "#fef3c7", textAlign: "center" }}>
+                              รวม {parent.name}
+                            </td>
+                            <td style={{ border: "1px solid #333", padding: "6px 8px", textAlign: "right", backgroundColor: "#fef3c7", whiteSpace: "nowrap" }}>
+                              {parent.children.reduce((sum, child) => sum + child.children.reduce((childSum, gc) => childSum + gc.total, 0), 0).toLocaleString("th-TH", { minimumFractionDigits: 2 })}
+                            </td>
+                            <td style={{ border: "1px solid #333", padding: "6px 8px", backgroundColor: "#fef3c7" }}></td>
+                            <td style={{ border: "1px solid #333", padding: "6px 8px", textAlign: "right", backgroundColor: "#fef3c7", whiteSpace: "nowrap" }}>
+                              {parent.children.reduce((sum, child) => sum + child.children.reduce((childSum, gc) => childSum + gc.laborTotal, 0), 0).toLocaleString("th-TH", { minimumFractionDigits: 2 })}
+                            </td>
+                            <td style={{ border: "1px solid #333", padding: "6px 8px", textAlign: "right", backgroundColor: "#fef3c7", whiteSpace: "nowrap" }}>
+                              {parent.children.reduce((sum, child) => sum + child.children.reduce((childSum, gc) => childSum + gc.sumAllTotal, 0), 0).toLocaleString("th-TH", { minimumFractionDigits: 2 })}
+                            </td>
+                            <td style={{ border: "1px solid #333", padding: "6px 8px", backgroundColor: "#fef3c7" }}></td>
+                          </tr>
+                        )}
+                      </React.Fragment>
+                    ))}
+
+                    {/* Grand Total Row */}
+                    <tr style={{ fontWeight: "600", backgroundColor: "#f3f4f6" }}>
+                      <td
+                        colSpan={5}
+                        style={{
+                          border: "1px solid #333",
+                          padding: "6px 12px",
+                          textAlign: "right",
+                        }}
+                      >
+                        <span>รวม</span>
+                      </td>
+                      <td style={{ border: "1px solid #333", padding: "6px 8px", textAlign: "right" }}></td>
+                      <td style={{ border: "1px solid #333", padding: "6px 8px", textAlign: "center" }}>-</td>
+                      <td style={{ border: "1px solid #333", padding: "6px 8px", textAlign: "right" }}></td>
+                      <td style={{ border: "1px solid #333", padding: "6px 8px", textAlign: "right", backgroundColor: "#fef3c7", fontWeight: "bold", whiteSpace: "nowrap" }}>
+                        {projectItems.reduce((sum, parent) => sum + parent.sumAllTotal, 0).toLocaleString("th-TH", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                      </td>
+                      <td style={{ border: "1px solid #333", padding: "6px 8px", backgroundColor: "#f3f4f6" }}></td>
+                    </tr>
+                  </>
+                )}
+              </tbody>
+            </table>
+          </div>
+
+          {/* ส่วนลงนาม/อนุมัติ (ต่อจากตาราง) */}
+          <div style={{ marginTop: 14 }}>
+            <div style={{ display: "flex", width: "100%", border: "1px solid #333", height: 170 }}>
+              {/* ซ้าย: ผู้อนุมัติ */}
+              <div
+                style={{
+                  width: "50%",
+                  borderRight: "1px solid #333",
+                  padding: 12,
+                  display: "flex",
+                  flexDirection: "column",
+                }}
+              >
+                <div style={{ textAlign: "center", fontWeight: "bold", marginTop: 6 }}>
+                  ผู้อนุมัติ
+                </div>
+
+                <div style={{ flex: 1, display: "flex", flexDirection: "column", justifyContent: "center" }}>
+                  <div style={{ display: "flex", justifyContent: "center" }}>
+                    <div style={{ width: 280 }}>
+                      <UnderlineField label="" value="" align="center" />
+                    </div>
+                  </div>
+                  <div style={{ textAlign: "center", marginTop: 6 }}>(.................................)</div>
+                </div>
+
+                <div style={{ display: "flex", justifyContent: "center" }}>
+                  <div style={{ width: 280 }}>
+                    <UnderlineField label="วันที่อนุมัติ" value="" />
+                  </div>
+                </div>
+              </div>
+
+              {/* ขวา: ลงชื่อ 2 ช่อง */}
+              <div style={{ width: "50%", display: "flex", flexDirection: "column" }}>
+                <div style={{ flex: 1, borderBottom: "1px solid #333", padding: 12 }}>
+                  <UnderlineField label="ลงชื่อ" value="" afterLabel="พนักงานบริหารโครงการ" />
+                </div>
+                <div style={{ flex: 1, padding: 12, display: "flex", flexDirection: "column", gap: 8 }}>
+                  <UnderlineField label="ลงชื่อ" value="" afterLabel="ผจก.ฝ่ายอำนวยการ" />
+                  <div style={{ textAlign: "center" }}>(.................................)</div>
+                </div>
+              </div>
+            </div>
+          </div>
+          </div>
+        )}
+      </div>
+    </Modal>
+  );
+}
+

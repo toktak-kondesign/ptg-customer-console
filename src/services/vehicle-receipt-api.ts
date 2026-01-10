@@ -64,6 +64,7 @@ export class VehicleReceiptApi {
       return [];
     }
   }
+
   static async fuel_type(query: string): Promise<selectProps[]> {
     try {
       const url = `${API_BASE_URL}/v1/select/fuel_typeVehicleReceipt`;
@@ -134,6 +135,18 @@ export class VehicleReceiptApi {
     } catch (error) {
       console.error('Error fetching vehicle receipt by ID:', error);
       throw error;
+    }
+  }
+  static async fetchCategory(): Promise<any[]> {
+    try {
+      const url = `${API_BASE_URL}/v1/pos-cate`;
+      const response = await callApi<any[]>(url, 'GET', {
+        'Content-Type': 'application/json',
+      });
+      return response;
+    } catch (error) {
+      console.error('Error fetching search equipment options:', error);
+      return [];
     }
   }
 }

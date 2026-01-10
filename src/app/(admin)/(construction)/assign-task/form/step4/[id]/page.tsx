@@ -606,92 +606,92 @@ export default function BuildingNConstructionFormPage() {
     const [companyCode, setCompanyCode] = useState<string>('PTG24'); // Default เป็น PTG24
     const companiesMapRef = useRef<Map<string, string>>(new Map()); // Map company_id -> code (ใช้ ref เพื่อไม่ให้ trigger re-render)
 
-    // โหลดรายการอะไหล่ทันทีเมื่อเข้าหน้า
-    useEffect(() => {
-        // ป้องกันการเรียก API ถ้าไม่มี user หรือ companyCode
-        if (!user || !companyCode) {
-            return;
-        }
+    // ไม่โหลดรายการอะไหล่ทันทีเมื่อเข้าหน้าแล้ว - ต้องพิมพ์อย่างน้อย 3 ตัวอักษรก่อนถึงจะยิง API
+    // useEffect(() => {
+    //     // ป้องกันการเรียก API ถ้าไม่มี user หรือ companyCode
+    //     if (!user || !companyCode) {
+    //         return;
+    //     }
 
-        const loadParts = async () => {
-            setIsLoadingParts(true);
-            try {
-                const username = user?.username || user?.user_name || '';
-                if (!username) {
-                    setIsLoadingParts(false);
-                    return;
-                }
+    //     const loadParts = async () => {
+    //         setIsLoadingParts(true);
+    //         try {
+    //             const username = user?.username || user?.user_name || '';
+    //             if (!username) {
+    //                 setIsLoadingParts(false);
+    //                 return;
+    //             }
 
-                const tokenVal = encrypt(username);
-                console.log(tokenVal, "tokenVal");
+    //             const tokenVal = encrypt(username);
+    //             console.log(tokenVal, "tokenVal");
 
-                // เรียก API เพื่อแปลง tokenVal เป็น token จริง
-                const authResponse = await fetch(
-                    `${APPROVAL_API_BASE_URL}/v1/auth/employee/encuserlogin/${tokenVal}`,
-                    {
-                        method: 'POST',
-                        headers: {
-                            accept: '*/*',
-                        },
-                    }
-                );
+    //             // เรียก API เพื่อแปลง tokenVal เป็น token จริง
+    //             const authResponse = await fetch(
+    //                 `${APPROVAL_API_BASE_URL}/v1/auth/employee/encuserlogin/${tokenVal}`,
+    //                 {
+    //                     method: 'POST',
+    //                     headers: {
+    //                         accept: '*/*',
+    //                     },
+    //                 }
+    //             );
 
-                if (!authResponse.ok) {
-                    throw new Error(`Failed to get auth token: ${authResponse.status}`);
-                }
+    //             if (!authResponse.ok) {
+    //                 throw new Error(`Failed to get auth token: ${authResponse.status}`);
+    //             }
 
-                // ดึง token จาก response structure: { status: "true", results: { token: "..." } }
-                const authData = await authResponse.json();
-                const actualToken = authData?.results?.token;
+    //             // ดึง token จาก response structure: { status: "true", results: { token: "..." } }
+    //             const authData = await authResponse.json();
+    //             const actualToken = authData?.results?.token;
 
-                if (!actualToken) {
-                    throw new Error('Token not found in auth response');
-                }
+    //             if (!actualToken) {
+    //                 throw new Error('Token not found in auth response');
+    //             }
 
-                console.log(actualToken, "actualToken");
+    //             console.log(actualToken, "actualToken");
 
-                const response = await fetch(
-                    `${APPROVAL_API_BASE_URL}/v1/erp/getParts/${companyCode}`,
-                    {
-                        method: 'POST',
-                        headers: {
-                            accept: '*/*',
-                            'Content-Type': 'application/json',
-                            Authorization: `Bearer ${actualToken}`,
-                        },
-                        body: JSON.stringify({
-                            searchTerm: '',
-                            page: 1,
-                            pageSize: 100,
-                        }),
-                    }
-                );
+    //             const response = await fetch(
+    //                 `${APPROVAL_API_BASE_URL}/v1/erp/getParts/${companyCode}`,
+    //                 {
+    //                     method: 'POST',
+    //                     headers: {
+    //                         accept: '*/*',
+    //                         'Content-Type': 'application/json',
+    //                         Authorization: `Bearer ${actualToken}`,
+    //                     },
+    //                     body: JSON.stringify({
+    //                         searchTerm: '',
+    //                         page: 1,
+    //                         pageSize: 100,
+    //                     }),
+    //                 }
+    //             );
 
-                if (!response.ok) {
-                    throw new Error(`Failed to load parts: ${response.status}`);
-                }
+    //             if (!response.ok) {
+    //                 throw new Error(`Failed to load parts: ${response.status}`);
+    //             }
 
-                const apiResponse = await response.json();
+    //             const apiResponse = await response.json();
 
-                // อ่าน results จาก response structure: { status: "200", results: [...] }
-                const parts: PartItem[] = apiResponse?.results || (Array.isArray(apiResponse) ? apiResponse : []);
+    //             // อ่าน results จาก response structure: { status: "200", results: [...] }
+    //             const parts: PartItem[] = apiResponse?.results || (Array.isArray(apiResponse) ? apiResponse : []);
 
-                console.log('Parts loaded via loadParts effect. Count:', parts.length, 'Company:', companyCode);
-                if (Array.isArray(parts) && parts.length > 0) {
-                    setPartItems(parts);
-                } else {
-                    setPartItems([]);
-                }
-            } catch (error) {
-                console.error('Error loading parts for dropdown:', error);
-                setPartItems([]);
-            } finally {
-                setIsLoadingParts(false);
-            }
-        };
+    //             console.log('Parts loaded via loadParts effect. Count:', parts.length, 'Company:', companyCode);
+    //             if (Array.isArray(parts) && parts.length > 0) {
+    //                 setPartItems(parts);
+    //             } else {
+    //                 setPartItems([]);
+    //             }
+    //         } catch (error) {
+    //             console.error('Error loading parts for dropdown:', error);
+    //             setPartItems([]);
+    //         } finally {
+    //             setIsLoadingParts(false);
+    //         }
+    //     };
 
-        loadParts();
-    }, [companyCode]);
+    //     loadParts();
+    // }, [companyCode]);
 
     // ฟังก์ชันสำหรับโหลด parts ด้วย searchTerm
     const loadPartsWithSearch = async (searchTerm: string, targetCompanyCode: string): Promise<PartItem[]> => {
@@ -1283,19 +1283,8 @@ export default function BuildingNConstructionFormPage() {
         // เก็บ username ไว้สำหรับใช้ใน fetchSuppliers
         const currentUsername = user?.username || user?.user_name || '';
 
-        // เตรียมข้อมูล options สำหรับ dropdown
-        console.log('Generating partOptions in handleAddChildItem. PartItems count:', partItems.length, 'CompanyCode:', companyCode);
-        const partOptions = partItems
-            .map((p: PartItem) => {
-                const code = p.partNum?.trim() ?? p.partNo ?? p.code ?? p.itemCode ?? '';
-                const name = p.partDescription?.trim() ?? p.partName ?? p.name ?? p.itemName ?? '';
-                if (!code) return null;
-                const label = name ? `${code} - ${name}` : code;
-                const displayLabel = name ? `${code} | ${name}` : code;
-                const unitText = (p.uomDesc ?? p.ium ?? p.uom ?? '').trim();
-                return { value: code, label, displayLabel, unitText };
-            })
-            .filter((item): item is { value: string; label: string; displayLabel: string; unitText: string } => item !== null);
+        // เริ่มต้นด้วย array ว่าง - ไม่โหลดข้อมูลมาก่อน ต้องพิมพ์อย่างน้อย 3 ตัวอักษรก่อนถึงจะยิง API
+        const partOptions: { value: string; label: string; displayLabel: string; unitText: string }[] = [];
 
         const { value: formValues } = await Swal.fire({
             title: `เพิ่มรายการ - ${child.name}`,
@@ -1733,8 +1722,6 @@ export default function BuildingNConstructionFormPage() {
                 // Search functionality with API call when typing at least 3 characters
                 let searchTimeout: NodeJS.Timeout | null = null;
                 let isSearching = false;
-                // เก็บข้อมูลเริ่มต้นไว้
-                const initialPartOptions = [...partOptions];
 
                 searchInput.addEventListener('input', async () => {
                     const term = searchInput.value.trim();
@@ -1745,71 +1732,19 @@ export default function BuildingNConstructionFormPage() {
                         clearTimeout(searchTimeout);
                     }
 
-                    // If less than 3 characters, reload all data from API
+                    // ถ้าน้อยกว่า 3 ตัวอักษร: แสดงข้อความแจ้งเตือน ไม่ยิง API
                     if (term.length < 3) {
-                        // Show loading state
-                        if (!isSearching) {
-                            isSearching = true;
-                            const loadingDiv = document.createElement('div');
-                            loadingDiv.id = 'search-loading';
-                            loadingDiv.style.padding = '10px 14px';
-                            loadingDiv.style.color = '#6b7280';
-                            loadingDiv.style.fontSize = '14px';
-                            loadingDiv.style.textAlign = 'center';
-                            loadingDiv.textContent = 'กำลังโหลด...';
-                            listContainer.innerHTML = '';
-                            listContainer.appendChild(loadingDiv);
-                        }
-
-                        // Debounce: wait 300ms before calling API (shorter delay for clearing)
-                        searchTimeout = setTimeout(async () => {
-                            try {
-                                // Call API with empty searchTerm to reload all data
-                                const allResults = await loadPartsWithSearch('', companyCode);
-
-                                // Convert results to options format
-                                const allPartOptions = allResults
-                                    .map((p: PartItem) => {
-                                        const code = p.partNum?.trim() ?? p.partNo ?? p.code ?? p.itemCode ?? '';
-                                        const name = p.partDescription?.trim() ?? p.partName ?? p.name ?? p.itemName ?? '';
-                                        if (!code) return null;
-                                        const label = name ? `${code} - ${name}` : code;
-                                        const displayLabel = name ? `${code} | ${name}` : code;
-                                        const unitText = (p.uomDesc ?? p.ium ?? p.uom ?? '').trim();
-                                        return { value: code, label, displayLabel, unitText };
-                                    })
-                                    .filter((item): item is { value: string; label: string; displayLabel: string; unitText: string } => item !== null);
-
-                                // Update partOptions with all data
-                                partOptions.length = 0;
-                                partOptions.push(...allPartOptions);
-
-                                // Filter by search term if there's any text
-                                if (term.length > 0) {
-                                    filteredOptions = allPartOptions.filter(opt =>
-                                        (opt.displayLabel || opt.label).toLowerCase().includes(termLower) ||
-                                        opt.value.toLowerCase().includes(termLower)
-                                    );
-                                } else {
-                                    filteredOptions = [...allPartOptions];
-                                }
-
-                                renderList();
-                                setOpen(true);
-                            } catch (error) {
-                                console.error('Error loading all parts:', error);
-                                // Fallback to initial data
-                                filteredOptions = term.length > 0
-                                    ? initialPartOptions.filter(opt =>
-                                        (opt.displayLabel || opt.label).toLowerCase().includes(termLower) ||
-                                        opt.value.toLowerCase().includes(termLower)
-                                    )
-                                    : [...initialPartOptions];
-                                renderList();
-                            } finally {
-                                isSearching = false;
-                            }
-                        }, 300);
+                        filteredOptions = [];
+                        const messageDiv = document.createElement('div');
+                        messageDiv.style.padding = '10px 14px';
+                        messageDiv.style.color = '#6b7280';
+                        messageDiv.style.fontSize = '14px';
+                        messageDiv.style.textAlign = 'center';
+                        messageDiv.textContent = term.length > 0 
+                            ? 'กรุณาพิมพ์อย่างน้อย 3 ตัวอักษร' 
+                            : 'กรุณาพิมพ์อย่างน้อย 3 ตัวอักษรเพื่อค้นหา';
+                        listContainer.innerHTML = '';
+                        listContainer.appendChild(messageDiv);
                         return;
                     }
 
@@ -1873,8 +1808,15 @@ export default function BuildingNConstructionFormPage() {
                     e.stopPropagation();
                     setSelected('', 'เลือก รหัสสินค้า', '');
                     searchInput.value = '';
-                    filteredOptions = [...partOptions];
-                    renderList();
+                    filteredOptions = [];
+                    const messageDiv = document.createElement('div');
+                    messageDiv.style.padding = '10px 14px';
+                    messageDiv.style.color = '#6b7280';
+                    messageDiv.style.fontSize = '14px';
+                    messageDiv.style.textAlign = 'center';
+                    messageDiv.textContent = 'กรุณาพิมพ์อย่างน้อย 3 ตัวอักษรเพื่อค้นหา';
+                    listContainer.innerHTML = '';
+                    listContainer.appendChild(messageDiv);
                     setOpen(true);
                 });
 
@@ -1893,8 +1835,16 @@ export default function BuildingNConstructionFormPage() {
                 document.addEventListener('pointerdown', onOutsidePointerDown, true);
                 (popup as any)._onOutsidePointerDown = onOutsidePointerDown;
 
-                // Initial render
-                renderList();
+                // Initial render - แสดงข้อความแจ้งเตือน
+                filteredOptions = [];
+                const initialMessageDiv = document.createElement('div');
+                initialMessageDiv.style.padding = '10px 14px';
+                initialMessageDiv.style.color = '#6b7280';
+                initialMessageDiv.style.fontSize = '14px';
+                initialMessageDiv.style.textAlign = 'center';
+                initialMessageDiv.textContent = 'กรุณาพิมพ์อย่างน้อย 3 ตัวอักษรเพื่อค้นหา';
+                listContainer.innerHTML = '';
+                listContainer.appendChild(initialMessageDiv);
                 setSelected('', 'เลือก รหัสสินค้า', '');
                 setOpen(false);
 
@@ -2221,6 +2171,7 @@ export default function BuildingNConstructionFormPage() {
         if (formValues) {
             const serviceReqId = repairRequestData?.serviceReq_id || id;
             const mainCateId = parent.mainCateId;
+            const cateId = child.cateId ?? extractNumericIdFromPrefixedId(child.id, 'child-');
 
             // คำนวณยอดรวม (ใช้ทั้งในกรณี fallback และเพื่อความเข้าใจ)
             const materialTotal = formValues.quantity * formValues.pricePerUnit;
@@ -2228,7 +2179,8 @@ export default function BuildingNConstructionFormPage() {
             const sumAllTotal = materialTotal + laborTotal;
 
             // ถ้าไม่มีข้อมูลอ้างอิงจาก API ให้เพิ่มเฉพาะใน UI (fallback)
-            if (!serviceReqId || !mainCateId) {
+            // หมายเหตุ: ต้องมี cateId (Level 2) ด้วย ไม่งั้น backend จะผูก L3 ไปผิดหมวดย่อย
+            if (!serviceReqId || !mainCateId || !cateId) {
                 const newGrandchildItem: GrandchildItem = {
                     id: `grandchild-${Date.now()}`,
                     name: formValues.name,
@@ -2280,7 +2232,7 @@ export default function BuildingNConstructionFormPage() {
 
                 Swal.fire({
                     title: 'เพิ่มรายการสำเร็จ (เฉพาะในหน้าเว็บ)',
-                    text: 'ไม่พบข้อมูลอ้างอิง serviceReq_id หรือ mainCate_id สำหรับบันทึกลงระบบ',
+                    text: 'ไม่พบข้อมูลอ้างอิง serviceReq_id / mainCate_id / cate_id สำหรับบันทึกลงระบบ',
                     icon: 'warning',
                     timer: 2500,
                     showConfirmButton: false,
@@ -2296,6 +2248,7 @@ export default function BuildingNConstructionFormPage() {
                     {
                         serviceReq_id: serviceReqId,
                         mainCate_id: mainCateId,
+                        cate_id: cateId,
                         list_name: formValues.name,
                         ref_productCode: formValues.partNo,
                         quantity: formValues.quantity,
@@ -2346,20 +2299,37 @@ export default function BuildingNConstructionFormPage() {
         // เก็บ username ไว้สำหรับใช้ใน fetchSuppliers
         const currentUsername = user?.username || user?.user_name || '';
 
-        // เตรียม options
-        const partOptions = partItems
-            .map((p: PartItem) => {
+        // เริ่มต้นด้วย array ว่าง - ไม่โหลดข้อมูลมาก่อน ต้องพิมพ์อย่างน้อย 3 ตัวอักษรก่อนถึงจะยิง API
+        const partOptions: { value: string; label: string; displayLabel: string; unitText: string }[] = [];
+        
+        // สำหรับ prefill ข้อมูลเดิม: สร้าง option สำหรับ partNo ที่มีอยู่แล้ว
+        let initialPart: { value: string; label: string; displayLabel: string; unitText: string } | undefined;
+        if (grandchild.partNo) {
+            // หาจาก partItems ที่มีอยู่แล้ว (ถ้ามี) เพื่อ prefill
+            const existingPart = partItems.find((p: PartItem) => {
                 const code = p.partNum?.trim() ?? p.partNo ?? p.code ?? p.itemCode ?? '';
-                const name = p.partDescription?.trim() ?? p.partName ?? p.name ?? p.itemName ?? '';
-                if (!code) return null;
+                return code === grandchild.partNo;
+            });
+            if (existingPart) {
+                const code = existingPart.partNum?.trim() ?? existingPart.partNo ?? existingPart.code ?? existingPart.itemCode ?? '';
+                const name = existingPart.partDescription?.trim() ?? existingPart.partName ?? existingPart.name ?? existingPart.itemName ?? '';
                 const label = name ? `${code} | ${name}` : code;
                 const displayLabel = name ? `${code} | ${name}` : code;
-                const unitText = (p.uomDesc ?? p.ium ?? p.uom ?? '').trim();
-                return { value: code, label, displayLabel, unitText };
-            })
-            .filter((item): item is { value: string; label: string; displayLabel: string; unitText: string } => item !== null);
-
-        const initialPart = partOptions.find(o => o.value === grandchild.partNo);
+                const unitText = (existingPart.uomDesc ?? existingPart.ium ?? existingPart.uom ?? '').trim();
+                initialPart = { value: code, label, displayLabel, unitText };
+                // เพิ่มเข้า partOptions เพื่อให้แสดงใน dropdown
+                partOptions.push(initialPart);
+            } else {
+                // ถ้าไม่เจอใน partItems ให้สร้างจากข้อมูลที่มี
+                initialPart = {
+                    value: grandchild.partNo,
+                    label: grandchild.partNo,
+                    displayLabel: grandchild.partNo,
+                    unitText: grandchild.unit || ''
+                };
+                partOptions.push(initialPart);
+            }
+        }
         const initialUnit = grandchild.unit || initialPart?.unitText || '';
         const initialSupplierId = grandchild.supplierId || '';
         const initialSupplierName = grandchild.supplierName || '';
@@ -2761,8 +2731,6 @@ export default function BuildingNConstructionFormPage() {
                 // Search functionality with API call when typing at least 3 characters
                 let searchTimeout: NodeJS.Timeout | null = null;
                 let isSearching = false;
-                // เก็บข้อมูลเริ่มต้นไว้
-                const initialPartOptions = [...partOptions];
 
                 searchInput.addEventListener('input', async () => {
                     const term = searchInput.value.trim();
@@ -2773,71 +2741,19 @@ export default function BuildingNConstructionFormPage() {
                         clearTimeout(searchTimeout);
                     }
 
-                    // If less than 3 characters, reload all data from API
+                    // ถ้าน้อยกว่า 3 ตัวอักษร: แสดงข้อความแจ้งเตือน ไม่ยิง API
                     if (term.length < 3) {
-                        // Show loading state
-                        if (!isSearching) {
-                            isSearching = true;
-                            const loadingDiv = document.createElement('div');
-                            loadingDiv.id = 'search-loading';
-                            loadingDiv.style.padding = '10px 14px';
-                            loadingDiv.style.color = '#6b7280';
-                            loadingDiv.style.fontSize = '14px';
-                            loadingDiv.style.textAlign = 'center';
-                            loadingDiv.textContent = 'กำลังโหลด...';
-                            listContainer.innerHTML = '';
-                            listContainer.appendChild(loadingDiv);
-                        }
-
-                        // Debounce: wait 300ms before calling API (shorter delay for clearing)
-                        searchTimeout = setTimeout(async () => {
-                            try {
-                                // Call API with empty searchTerm to reload all data
-                                const allResults = await loadPartsWithSearch('', companyCode);
-
-                                // Convert results to options format
-                                const allPartOptions = allResults
-                                    .map((p: PartItem) => {
-                                        const code = p.partNum?.trim() ?? p.partNo ?? p.code ?? p.itemCode ?? '';
-                                        const name = p.partDescription?.trim() ?? p.partName ?? p.name ?? p.itemName ?? '';
-                                        if (!code) return null;
-                                        const label = name ? `${code} | ${name}` : code;
-                                        const displayLabel = name ? `${code} | ${name}` : code;
-                                        const unitText = (p.uomDesc ?? p.ium ?? p.uom ?? '').trim();
-                                        return { value: code, label, displayLabel, unitText };
-                                    })
-                                    .filter((item): item is { value: string; label: string; displayLabel: string; unitText: string } => item !== null);
-
-                                // Update partOptions with all data
-                                partOptions.length = 0;
-                                partOptions.push(...allPartOptions);
-
-                                // Filter by search term if there's any text
-                                if (term.length > 0) {
-                                    filteredOptions = allPartOptions.filter(opt =>
-                                        (opt.displayLabel || opt.label).toLowerCase().includes(termLower) ||
-                                        opt.value.toLowerCase().includes(termLower)
-                                    );
-                                } else {
-                                    filteredOptions = [...allPartOptions];
-                                }
-
-                                renderList();
-                                setOpen(true);
-                            } catch (error) {
-                                console.error('Error loading all parts:', error);
-                                // Fallback to initial data
-                                filteredOptions = term.length > 0
-                                    ? initialPartOptions.filter(opt =>
-                                        (opt.displayLabel || opt.label).toLowerCase().includes(termLower) ||
-                                        opt.value.toLowerCase().includes(termLower)
-                                    )
-                                    : [...initialPartOptions];
-                                renderList();
-                            } finally {
-                                isSearching = false;
-                            }
-                        }, 300);
+                        filteredOptions = [];
+                        const messageDiv = document.createElement('div');
+                        messageDiv.style.padding = '10px 14px';
+                        messageDiv.style.color = '#6b7280';
+                        messageDiv.style.fontSize = '14px';
+                        messageDiv.style.textAlign = 'center';
+                        messageDiv.textContent = term.length > 0 
+                            ? 'กรุณาพิมพ์อย่างน้อย 3 ตัวอักษร' 
+                            : 'กรุณาพิมพ์อย่างน้อย 3 ตัวอักษรเพื่อค้นหา';
+                        listContainer.innerHTML = '';
+                        listContainer.appendChild(messageDiv);
                         return;
                     }
 
@@ -2900,8 +2816,15 @@ export default function BuildingNConstructionFormPage() {
                     setSelected('', 'เลือก รหัสสินค้า', '');
                     if (unitInput) unitInput.value = '';
                     searchInput.value = '';
-                    filteredOptions = [...partOptions];
-                    renderList();
+                    filteredOptions = [];
+                    const messageDiv = document.createElement('div');
+                    messageDiv.style.padding = '10px 14px';
+                    messageDiv.style.color = '#6b7280';
+                    messageDiv.style.fontSize = '14px';
+                    messageDiv.style.textAlign = 'center';
+                    messageDiv.textContent = 'กรุณาพิมพ์อย่างน้อย 3 ตัวอักษรเพื่อค้นหา';
+                    listContainer.innerHTML = '';
+                    listContainer.appendChild(messageDiv);
                     setOpen(true);
                 });
                 const onOutsidePointerDown = (e: Event) => {
@@ -2914,7 +2837,21 @@ export default function BuildingNConstructionFormPage() {
                 document.addEventListener('pointerdown', onOutsidePointerDown, true);
                 (popup as any)._onOutsidePointerDown = onOutsidePointerDown;
 
-                renderList();
+                // Initial render - ถ้ามี initialPart ให้แสดงใน dropdown ถ้าไม่มีให้แสดงข้อความแจ้งเตือน
+                if (initialPart && partOptions.length > 0) {
+                    filteredOptions = [...partOptions];
+                    renderList();
+                } else {
+                    filteredOptions = [];
+                    const initialMessageDiv = document.createElement('div');
+                    initialMessageDiv.style.padding = '10px 14px';
+                    initialMessageDiv.style.color = '#6b7280';
+                    initialMessageDiv.style.fontSize = '14px';
+                    initialMessageDiv.style.textAlign = 'center';
+                    initialMessageDiv.textContent = 'กรุณาพิมพ์อย่างน้อย 3 ตัวอักษรเพื่อค้นหา';
+                    listContainer.innerHTML = '';
+                    listContainer.appendChild(initialMessageDiv);
+                }
                 // preselect ค่าเดิม
                 if (initialPart) {
                     setSelected(initialPart.value, initialPart.label, initialPart.unitText);
@@ -4835,10 +4772,24 @@ export default function BuildingNConstructionFormPage() {
 
     const serviceRequestSteps = getServiceRequestSteps();
 
+    // Cache สำหรับ project data เพื่อลดการยิง API
+    const projectDataCacheRef = useRef<Map<string, { data: SelectOption[]; timestamp: number }>>(new Map());
+    const CACHE_DURATION = 5 * 60 * 1000; // 5 นาที
+
     const fetchProjectsData = async (query: string): Promise<SelectOption[]> => {
         try {
+            // ตรวจสอบ cache ก่อน
+            const cacheKey = query.toLowerCase().trim();
+            const cached = projectDataCacheRef.current.get(cacheKey);
+            const now = Date.now();
+            
+            if (cached && (now - cached.timestamp) < CACHE_DURATION) {
+                return cached.data;
+            }
+
+            // ใช้ API_BASE_URL โดยไม่ใส่ / หน้า v1 เพราะ API_BASE_URL มี /api/ ต่อท้ายแล้ว
             const res = await callApi<any[]>(
-                `${API_BASE_URL}/v1/select/project-information`,
+                `${API_BASE_URL.replace(/\/$/, '')}/v1/select/project-information`,
                 'POST',
                 { search: query }
             );
@@ -4848,10 +4799,18 @@ export default function BuildingNConstructionFormPage() {
                 return [];
             }
 
-            return res.map((item) => ({
+            const mappedData = res.map((item) => ({
                 value: item.id,
                 label: item.text,
             }));
+
+            // เก็บใน cache
+            projectDataCacheRef.current.set(cacheKey, {
+                data: mappedData,
+                timestamp: now
+            });
+
+            return mappedData;
         } catch (error) {
             console.error('Failed to fetch projects:', error);
             return [];
