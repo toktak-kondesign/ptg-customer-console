@@ -612,7 +612,7 @@ export default function PMCheckupReportView() {
                             {(() => {
                                 // Format: {doc_no}, Rev.{revision_no}, {DD/MM/YY}
                                 const docNo = reportData.doc_no || '';
-                                const rev = revisionNo ? `Rev.${revisionNo.padStart(2, '0')}` : '';
+                                const rev = revisionNo ? `${revisionNo.padStart(2, '0')}` : '';
                                 
                                 // Format create_date: "2025-12-30 08:55:11.000" -> "30/12/68"
                                 let formattedDate = '';
