@@ -36,6 +36,7 @@ interface CheckupReportData {
     location: string;
     department: string;
     checksheetName: string;
+    checksheetDescription: string;
     operatedBy: string;
     employee: string;
     performedBy: string;
@@ -64,6 +65,7 @@ interface CheckpointItem {
 interface ApiResponse {
     checksheet_id: string;
     checksheet_name: string;
+    checksheet_description: string | null;
     running_no: number;
     revision_no: string;
     doc_no: string;
@@ -98,6 +100,7 @@ export default function PMCheckupReportView() {
         location: '-',
         department: 'แผนก',
         checksheetName: 'กำลังโหลด...',
+        checksheetDescription: '-',
         operatedBy: '-',
         employee: '-',
         performedBy: '',
@@ -137,6 +140,7 @@ export default function PMCheckupReportView() {
                         location: '-',
                         department: '',
                         checksheetName: response.checksheet_name || 'ไม่ระบุ',
+                        checksheetDescription: response.checksheet_description || '-',
                         operatedBy: '-',
                         employee: response.assign_by ? String(response.assign_by) : '-',
                         performedBy: '-',
@@ -433,7 +437,7 @@ export default function PMCheckupReportView() {
                     </div>
 
                     {/* Inspection Table */}
-                    <div className="mb-8 text-xs contents">
+                    <div className="mb-6 text-xs contents">
                         <table className="w-full border-collapse border border-gray-300 text-xs">
                             <thead>
                                 <tr className="bg-gray-100">
@@ -494,6 +498,12 @@ export default function PMCheckupReportView() {
                                 ))}
                             </tbody>
                         </table>
+                    </div>
+
+                    {/* Description Section */}
+                    <div className="mt-6 mb-8 text-xs">
+                        <div className="font-medium text-cyan-600 mb-1">คำอธิบาย</div>
+                        <div className="text-gray-800">{reportData.checksheetDescription}</div>
                     </div>
 
                     {/* Signature Section - Only on last page */}
