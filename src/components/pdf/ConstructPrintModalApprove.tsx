@@ -545,6 +545,7 @@ export default function ConstructPrintModalApprove({
   const pageRef = React.useRef<HTMLDivElement>(null);
   const [isLoadingPdf, setIsLoadingPdf] = useState<boolean>(false);
   const [isCapturingPdf, setIsCapturingPdf] = useState<boolean>(false);
+  const [printDate, setPrintDate] = useState<string>("");
   const [apiData, setApiData] = useState<any>(null);
   const [isLoadingApi, setIsLoadingApi] = useState<boolean>(false);
   const [apiError, setApiError] = useState<string | null>(null);
@@ -652,6 +653,7 @@ export default function ConstructPrintModalApprove({
   useEffect(() => {
     if (!isOpen || !serviceReqId) {
       setProjectItems([]);
+      setPrintDate("");
       return;
     }
 
@@ -813,6 +815,10 @@ export default function ConstructPrintModalApprove({
   const handleDownloadPdf = async () => {
     if (!pageRef.current) return;
 
+    // ใส่ "วันที่" ที่มุมขวาบน เฉพาะตอนกด gen PDF
+    const genDate = formatThaiDateBE(new Date());
+    setPrintDate(genDate);
+
     setIsLoadingPdf(true);
     setIsCapturingPdf(true);
     try {
@@ -830,18 +836,75 @@ export default function ConstructPrintModalApprove({
       const pdf = new jsPDF("p", "mm", "a4");
       const imgWidth = 210;
       const pageHeight = 297;
-      const imgHeight = (canvas.height * imgWidth) / canvas.width;
-      let heightLeft = imgHeight;
-      let position = 0;
 
-      pdf.addImage(imgData, "PNG", 0, position, imgWidth, imgHeight);
-      heightLeft -= pageHeight;
+      // Margin รอบด้าน (mm)
+      const leftMargin = 10;
+      const rightMargin = 10;
+      const topMargin = 20;
+      const bottomMargin = 15; // ลดระยะล่างให้ไม่เว้นเยอะเกินไป แต่ยังเหลือ space ชัด
 
-      while (heightLeft >= 0) {
-        position = heightLeft - imgHeight;
+      const printableWidth = imgWidth - leftMargin - rightMargin;
+      const printableHeight = pageHeight - topMargin - bottomMargin;
+
+      // ความสูงของรูปเมื่อย่อให้พอดีกับความกว้างที่หัก margin แล้ว
+      const pdfImgHeight = (canvas.height * printableWidth) / canvas.width;
+
+      const stampGenDate = () => {
+        // วันที่มุมล่างขวา (ขนาดเล็กกว่าเดิม)
+        pdf.setFontSize(8);
+        pdf.setTextColor(120, 120, 120);
+        pdf.text(genDate, imgWidth - rightMargin, pageHeight - 4, { align: "right" });
+      };
+
+      let shownHeight = 0; // ความสูงของรูปที่แสดงไปแล้ว (mm)
+
+      const addPageWithMargins = () => {
+        // วาดรูป โดยขยับตาม margin ซ้าย และเลื่อนขึ้นตาม shownHeight
+        const position = topMargin - shownHeight;
+        pdf.addImage(imgData, "PNG", leftMargin, position, printableWidth, pdfImgHeight);
+
+        // บังขอบด้วยแถบขาว 4 ด้าน (เพื่อไม่ให้เนื้อหาล้น)
+        pdf.setFillColor(255, 255, 255);
+        pdf.rect(0, 0, imgWidth, topMargin, "F"); // บน
+        pdf.rect(0, pageHeight - bottomMargin, imgWidth, bottomMargin, "F"); // ล่าง
+        pdf.rect(0, 0, leftMargin, pageHeight, "F"); // ซ้าย
+        pdf.rect(imgWidth - rightMargin, 0, rightMargin, pageHeight, "F"); // ขวา
+
+        // วันที่มุมล่างขวา
+        stampGenDate();
+
+        shownHeight += printableHeight;
+      };
+
+      // หน้าแรก
+      addPageWithMargins();
+
+      // หน้าถัดไป
+      while (shownHeight < pdfImgHeight - 0.1) {
+        const remaining = pdfImgHeight - shownHeight;
+        const sliceHeight = Math.min(remaining, printableHeight);
+
         pdf.addPage();
-        pdf.addImage(imgData, "PNG", 0, position, imgWidth, imgHeight);
-        heightLeft -= pageHeight;
+
+        // ปรับ printableHeight ชั่วคราวสำหรับหน้าสุดท้าย (ถ้าต่ำกว่า margin)
+        const prevPrintable = printableHeight;
+        const adjustedPrintable = sliceHeight;
+
+        // วาดรูป
+        const position = topMargin - shownHeight;
+        pdf.addImage(imgData, "PNG", leftMargin, position, printableWidth, pdfImgHeight);
+
+        // บังขอบ
+        pdf.setFillColor(255, 255, 255);
+        pdf.rect(0, 0, imgWidth, topMargin, "F");
+        pdf.rect(0, pageHeight - bottomMargin, imgWidth, bottomMargin, "F");
+        pdf.rect(0, 0, leftMargin, pageHeight, "F");
+        pdf.rect(imgWidth - rightMargin, 0, rightMargin, pageHeight, "F");
+
+        // วันที่มุมล่างขวา
+        stampGenDate();
+
+        shownHeight += adjustedPrintable;
       }
 
       // เปิดเป็นตัวอย่างไฟล์ในแท็บใหม่ แทนการดาวน์โหลดทันที
@@ -852,6 +915,7 @@ export default function ConstructPrintModalApprove({
     } finally {
       setIsLoadingPdf(false);
       setIsCapturingPdf(false);
+      setPrintDate("");
     }
   };
 
@@ -914,22 +978,23 @@ export default function ConstructPrintModalApprove({
 
         {/* เนื้อหาเอกสาร - แสดงแค่ส่วนบน */}
         {(!isLoadingApi || dataSection1) && (
-          <div
-            id="print-content"
-            ref={pageRef}
-            style={{
-              background: "#fff",
-              color: "#000",
-              paddingBlock: 60,
-              paddingInline: 40,
-              fontFamily: "TH SarabunPSK, Arial, sans-serif",
-              fontSize: 16,
-              border: "none",
-              boxShadow: "none",
-              minHeight: "400px",
-              opacity: isLoadingApi && !dataSection1 ? 0.5 : 1,
-            }}
-          >
+        <div
+          id="print-content"
+          ref={pageRef}
+          style={{
+            background: "#fff",
+            color: "#000",
+            paddingTop: 20, // ลดช่องว่างหัวกระดาษหน้าแรก
+            paddingBottom: 40,
+            paddingInline: 40,
+            fontFamily: "TH SarabunPSK, Arial, sans-serif",
+            fontSize: 16,
+            border: "none",
+            boxShadow: "none",
+            minHeight: "400px",
+            opacity: isLoadingApi && !dataSection1 ? 0.5 : 1,
+          }}
+        >
           {/* ส่วนบน - Header */}
           <div
             style={{
@@ -982,7 +1047,11 @@ export default function ConstructPrintModalApprove({
               }}
             >
               <div style={{ width: 260 }}>
-                <UnderlineField label="วันที่" value="" />
+                <UnderlineField
+                  label="วันที่"
+                  value={section1?.approve_date_step6 || printDate}
+                  align="center"
+                />
               </div>
             </div>
 
@@ -1035,10 +1104,14 @@ export default function ConstructPrintModalApprove({
                         : ""
                     }
                     afterLabel="บาท"
+                    align="right"
                   />
                 </div>
                 <div style={{ width: "40%" , marginTop: 6 }}>
-                  <UnderlineField label="ผู้ดำเนินการ" value={section1?.operator || ""} />
+                  <UnderlineField
+                    label="ผู้ดำเนินการ"
+                    value="หน่วยงานก่อสร้าง/ฝ่ายอำนวยการ"
+                  />
                 </div>
               </div>
 
@@ -1135,13 +1208,13 @@ export default function ConstructPrintModalApprove({
                       </div>
                     )}
                     {otherDocs.length === 0 && (
-                      <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-                        <div style={{ width: 14, height: 14, border: "1px solid #333" }} />
+              <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+                <div style={{ width: 14, height: 14, border: "1px solid #333" }} />
                         {/* ให้เส้นประลากได้ยาวสุด (ตามพื้นที่ที่เหลือ) */}
                         <div style={{ flex: 1, marginTop: 6 }}>
-                          <UnderlineField label="อื่นๆระบุ" />
-                        </div>
-                      </div>
+                  <UnderlineField label="อื่นๆระบุ" />
+                </div>
+              </div>
                     )}
                   </>
                 );
@@ -1665,11 +1738,11 @@ export default function ConstructPrintModalApprove({
                       {section1?.approve_by_name_step2 || " "}
                     </span>
                     <span>)</span>
-                  </div>
                 </div>
               </div>
             </div>
           </div>
+        </div>
           </div>
         )}
       </div>
