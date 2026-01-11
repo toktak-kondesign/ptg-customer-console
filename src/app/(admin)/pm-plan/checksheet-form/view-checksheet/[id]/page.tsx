@@ -521,27 +521,11 @@ export default function PMCheckupReportView() {
                         </div>
                         <div className="-mt-2 text-left text-xs fix-signature-left">
                             {(() => {
-                                // Format: {doc_no}, Rev.{revision_no}, {DD/MM/YY}
+                                // Format: {doc_no}, {revision_no} (ไม่แสดงวันที่)
                                 const docNo = reportData.doc_no || '';
                                 const rev = revisionNo ? `${revisionNo.padStart(2, '0')}` : '';
                                 
-                                // Format create_date: "2025-12-30 08:55:11.000" -> "30/12/68"
-                                let formattedDate = '';
-                                if (createDate) {
-                                    try {
-                                        const date = dayjs(createDate);
-                                        // แปลงเป็นปี พ.ศ. และ format เป็น DD/MM/YY (pad วันและเดือนเป็น 2 หลัก)
-                                        const buddhistYear = date.year() + 543;
-                                        const day = date.date().toString().padStart(2, '0');
-                                        const month = (date.month() + 1).toString().padStart(2, '0');
-                                        const yearShort = buddhistYear.toString().slice(-2);
-                                        formattedDate = `${day}/${month}/${yearShort}`;
-                                    } catch (e) {
-                                        console.error('Error formatting date:', e);
-                                    }
-                                }
-                                
-                                const parts = [docNo, rev, formattedDate].filter(Boolean);
+                                const parts = [docNo, rev].filter(Boolean);
                                 return parts.join(', ') || '';
                             })()}
                         </div>
