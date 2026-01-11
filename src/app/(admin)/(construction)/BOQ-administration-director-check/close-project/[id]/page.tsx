@@ -3892,7 +3892,7 @@ export default function BuildingNConstructionFormPage() {
                                                                                 {productTotal > 0 ? productTotal.toLocaleString('th-TH', { minimumFractionDigits: 2 }) : ''}
                                                                             </td>
                                                                             <td className="border border-gray-300 px-2 py-1 text-left">
-                                                                                {product.remark || ''}
+                                                                                {product.poRef || ''}
                                                                             </td>
                                                                         </tr>
                                                                     );
