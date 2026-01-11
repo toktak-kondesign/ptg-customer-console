@@ -76,12 +76,20 @@ const PMPlanTable = forwardRef<PMPlanTableRef, Props>(({
                         {value}
                     </div>
                     <p style={{ marginTop: "5px", fontSize: "12px", color: "#999" }}>
-                        {row.part_name ? `${row.part_name} ` : ''}
+                        {row.companyName ? `${row.companyName} ` : ''}
+                        {row.part_name ? `/ ${row.part_name} ` : ''}
                         {row.department_name ? ` / ${row.department_name}` : ''}
                     </p>
                 </>
             ),
             sortable: true,
+            nowrap: true
+        },
+        {
+            id: 'pmNo',
+            label: 'เลขที่ใบงาน PM',
+            align: 'left',
+            sortable: false,
             nowrap: true
         },
         {
@@ -294,6 +302,8 @@ const PMPlanTable = forwardRef<PMPlanTableRef, Props>(({
                         close_plan_remark: item.close_plan_remark || null,
                         part_name: item.part_name || null,
                         department_name: item.department_name || null,
+                        companyName: item.company_name || null,
+                        pmNo: item.pm_no || null,
                     }));
                     setPmPlanList(transformedData);
                     setTotalCheckSheetPlanList(response.total);

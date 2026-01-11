@@ -85,6 +85,8 @@ export interface PMPlanData extends RowData {
     close_plan_remark: any;
     part_name: any;
     department_name: any;
+    companyName: string;
+    pmNo: string;
 }
 
 export interface EquipmentSchedule {
