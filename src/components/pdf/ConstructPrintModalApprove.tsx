@@ -7,6 +7,36 @@ import jsPDF from "jspdf";
 import html2canvas from "html2canvas";
 import callApi, { API_BASE_URL } from "@/services/api";
 
+function formatThaiDateBE(raw: any): string {
+  if (!raw) return "";
+
+  const s = String(raw);
+  const datePart = s.split("T")[0]?.split(" ")[0] ?? s;
+
+  // Handle YYYY-MM-DD
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(datePart);
+  if (m) {
+    const yyyy = Number(m[1]);
+    const mm = Number(m[2]);
+    const dd = Number(m[3]);
+    if (Number.isFinite(yyyy) && Number.isFinite(mm) && Number.isFinite(dd)) {
+      const beYear = yyyy + 543;
+      const pad2 = (n: number) => String(n).padStart(2, "0");
+      return `${pad2(dd)}/${pad2(mm)}/${beYear}`;
+    }
+  }
+
+  // Fallback parse
+  const d = new Date(s);
+  if (!Number.isNaN(d.getTime())) {
+    const beYear = d.getFullYear() + 543;
+    const pad2 = (n: number) => String(n).padStart(2, "0");
+    return `${pad2(d.getDate())}/${pad2(d.getMonth() + 1)}/${beYear}`;
+  }
+
+  return datePart;
+}
+
 interface UnderlineFieldProps {
   label: string;
   value?: string;
@@ -742,19 +772,26 @@ export default function ConstructPrintModalApprove({
             location: location,
             budget: response.estimated_cost || 0,
             operator: operator,
-            // ใช้เฉพาะระยะเวลาตามจริง (actual) เท่านั้น ถ้าไม่มีก็แสดง "-"
-            start_date: response.actual_start_date
-              ? response.actual_start_date.split(" ")[0]
+            // ใช้ "estimate" สำหรับวันเริ่มต้น/สิ้นสุด/จำนวนวัน (ถ้าไม่มีก็แสดง "-")
+            start_date: response.estimate_start_date
+              ? response.estimate_start_date.split(" ")[0]
               : "-",
-            end_date: response.actual_end_date
-              ? response.actual_end_date.split(" ")[0]
+            end_date: response.estimate_end_date
+              ? response.estimate_end_date.split(" ")[0]
               : "-",
-            estimated_days: response.actual_days?.toString() || "-",
+            estimated_days: response.estimate_days?.toString() || "-",
             // เก็บข้อมูลเอกสารชุดบริหารงานก่อสร้าง
             PJ_serviceReq_doc: response.PJ_serviceReq_doc || [],
             // เก็บข้อมูลส่วนที่ 3
             engineer_name: response.engineer_name || "-",
             subcontractor: subcontractor,
+            // ผู้อนุมัติ (MD) + วันที่อนุมัติ (step6)
+            approve_by_name_step6: response.approve_by_name_step6 || "",
+            approve_date_step6: response.approve_date_step6
+              ? formatThaiDateBE(response.approve_date_step6)
+              : "",
+            // ชื่อในวงเล็บของ "ผจก.ฝ่ายอำนวยการ"
+            approve_by_name_step2: response.approve_by_name_step2 || "",
           };
           setApiData({ section1: transformedData });
         }
@@ -1088,7 +1125,8 @@ export default function ConstructPrintModalApprove({
                             ✓
                           </span>
                         </div>
-                        <div style={{ width: 520, marginTop: 6 }}>
+                        {/* ให้เส้นประลากได้ยาวสุด (ตามพื้นที่ที่เหลือ) */}
+                        <div style={{ flex: 1, marginTop: 6 }}>
                           <UnderlineField 
                             label="อื่นๆระบุ" 
                             value={otherDocs.map((d: any) => d.description || d.file_name).filter(Boolean).join(", ")}
@@ -1099,7 +1137,8 @@ export default function ConstructPrintModalApprove({
                     {otherDocs.length === 0 && (
                       <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
                         <div style={{ width: 14, height: 14, border: "1px solid #333" }} />
-                        <div style={{ width: 520, marginTop: 6 }}>
+                        {/* ให้เส้นประลากได้ยาวสุด (ตามพื้นที่ที่เหลือ) */}
+                        <div style={{ flex: 1, marginTop: 6 }}>
                           <UnderlineField label="อื่นๆระบุ" />
                         </div>
                       </div>
@@ -1115,8 +1154,9 @@ export default function ConstructPrintModalApprove({
             <div style={{ fontWeight: "bold", marginBottom: 6 }}>
               ส่วนที่ 3 : การขออนุมัติงาน
             </div>
+            {/* ให้เส้นประของผู้ควบคุมงาน/ผู้รับเหมาช่วงยาวสุดตามหน้ากระดาษ */}
             <div style={{ display: "flex", gap: 16 }}>
-              <div style={{ width: "55%", display: "flex", flexDirection: "column", gap: 8 }}>
+              <div style={{ width: "100%", display: "flex", flexDirection: "column", gap: 8 }}>
                 <div style={{ display: "flex", gap: 8, alignItems: "baseline" }}>
                   <span style={{ width: 18 }}>1)</span>
                   <div style={{ flex: 1 }}>
@@ -1528,15 +1568,65 @@ export default function ConstructPrintModalApprove({
                 <div style={{ flex: 1, display: "flex", flexDirection: "column", justifyContent: "center" }}>
                   <div style={{ display: "flex", justifyContent: "center" }}>
                     <div style={{ width: 280 }}>
-                      <UnderlineField label="" value="" align="center" />
+                      <UnderlineField
+                        label=""
+                        value="" // ช่องเซ็น (ไม่ใส่ชื่อบนเส้น)
+                        align="center"
+                      />
                     </div>
                   </div>
-                  <div style={{ textAlign: "center", marginTop: 6 }}>(.................................)</div>
+                  {/* วงเล็บต้องมีเส้นจุดตลอด (ทำเป็นเส้น dotted ใต้ข้อความแบบ UnderlineField) */}
+                  <div
+                    style={{
+                      display: "flex",
+                      justifyContent: "center",
+                      alignItems: "baseline",
+                      gap: 4,
+                      marginTop: 6,
+                    }}
+                  >
+                    <span>(</span>
+                    <span
+                      style={{
+                        width: 240,
+                        minHeight: 26,
+                        lineHeight: "24px",
+                        padding: "0 4px 4px",
+                        borderBottom: "2px dotted #333",
+                        display: "inline-block",
+                        textAlign: "center",
+                        whiteSpace: "nowrap",
+                        overflow: "hidden",
+                        textOverflow: "ellipsis",
+                      }}
+                    >
+                      {section1?.approve_by_name_step6 || " "}
+                    </span>
+                    <span>)</span>
+                  </div>
                 </div>
 
                 <div style={{ display: "flex", justifyContent: "center" }}>
                   <div style={{ width: 280 }}>
-                    <UnderlineField label="วันที่อนุมัติ" value="" />
+                    {/* วันที่อนุมัติ: จัดกลางในเส้นประ */}
+                    <div style={{ display: "flex", alignItems: "baseline", gap: 8 }}>
+                      <span style={{ whiteSpace: "nowrap" }}>วันที่อนุมัติ</span>
+                      <span
+                        style={{
+                          flex: 1,
+                          minHeight: 30,
+                          lineHeight: "24px",
+                          padding: "0 4px 4px",
+                          borderBottom: "2px dotted #333",
+                          whiteSpace: "pre-wrap",
+                          overflowWrap: "break-word",
+                          display: "inline-block",
+                          textAlign: "center",
+                        }}
+                      >
+                        {section1?.approve_date_step6 || " "}
+                      </span>
+                    </div>
                   </div>
                 </div>
               </div>
@@ -1548,7 +1638,34 @@ export default function ConstructPrintModalApprove({
                 </div>
                 <div style={{ flex: 1, padding: 12, display: "flex", flexDirection: "column", gap: 8 }}>
                   <UnderlineField label="ลงชื่อ" value="" afterLabel="ผจก.ฝ่ายอำนวยการ" />
-                  <div style={{ textAlign: "center" }}>(.................................)</div>
+                  <div
+                    style={{
+                      display: "flex",
+                      justifyContent: "center",
+                      alignItems: "baseline",
+                      gap: 4,
+                      textAlign: "center",
+                    }}
+                  >
+                    <span>(</span>
+                    <span
+                      style={{
+                        width: 240,
+                        minHeight: 26,
+                        lineHeight: "24px",
+                        padding: "0 4px 4px",
+                        borderBottom: "2px dotted #333",
+                        display: "inline-block",
+                        textAlign: "center",
+                        whiteSpace: "nowrap",
+                        overflow: "hidden",
+                        textOverflow: "ellipsis",
+                      }}
+                    >
+                      {section1?.approve_by_name_step2 || " "}
+                    </span>
+                    <span>)</span>
+                  </div>
                 </div>
               </div>
             </div>
