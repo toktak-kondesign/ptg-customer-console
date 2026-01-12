@@ -15,6 +15,7 @@ import { getServiceStatusByRunningNo } from '@/components/pj/constant';
 import ConstructPrintModal from '@/components/pdf/ConstructPrintModal';
 import ConstructPrintModalApprove from '@/components/pdf/ConstructPrintModalApprove';
 import { Tooltip } from '@/components/ui/tooltip/Tooltip';
+import { FaPaperclip } from 'react-icons/fa';
 
 // Interface for API response
 interface BOQResponse {
@@ -128,6 +129,33 @@ export default function BOQAdministrationDirectorCheckPage() {
           <span style="color:#858585">แผนก ${item.department_name ?? '-'}</span><br/>
           <span style="color:#858585">โทร. ${item.user_phone ?? '-'}</span>
         `,
+            problem: (
+              <div className="text-start">
+                {item.serviceReqList && item.serviceReqList.length > 0 ? (
+                  <>
+                    {item.serviceReqList.map((reqItem: any, idx: number) => (
+                      <div key={idx}>
+                        <span className="text-cyan-600" style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+                          {reqItem.EquipID || ''} | {reqItem.EquipDescription || ''} {reqItem.fileData && reqItem.fileData.length > 0 && <span><FaPaperclip /></span>}
+                        </span>
+                        <div className="text-gray-700">โครงการ : {item.serviceReqList && item.serviceReqList.length > 0 && item.serviceReqList[0].project_name && item.serviceReqList[0].project_name != "null"
+                          ? item.serviceReqList[0].project_name
+                          : 'ไม่ระบุโครงการ'}</div>
+                        <p className="min-w-sm max-w-sm text-sm text-gray-400 line-clamp-3 text-start overflow-hidden cursor-help" style={{ wordBreak: 'break-word' }}>
+                          {reqItem.problem_detail || 'ไม่ระบุรายละเอียดปัญหา'}
+                        </p>
+                        {/* คั่นระหว่างรายการ */}
+                        {idx < item.serviceReqList.length - 1 && (
+                          <hr className="my-2 border-t border-gray-200" />
+                        )}
+                      </div>
+                    ))}
+                  </>
+                ) : (
+                  <div className="text-gray-500"></div>
+                )}
+              </div>
+            ),
             project_name: item.serviceReqList && item.serviceReqList.length > 0 && item.serviceReqList[0].project_name && item.serviceReqList[0].project_name != "null"
               ? item.serviceReqList[0].project_name
               : 'ไม่ระบุโครงการ',
@@ -430,12 +458,10 @@ export default function BOQAdministrationDirectorCheckPage() {
                 renderCell: (value) => <div dangerouslySetInnerHTML={{ __html: String(value) }} />,
               },
               {
-                id: 'problem_detail',
+                id: 'problem',
                 label: 'ปัญหาที่แจ้งซ่อม',
-                align: 'left',
-                nowrap: true,
+                align: 'center',
                 sortable: true,
-                renderCell: (value, row: RowData) => <div dangerouslySetInnerHTML={{ __html: String(row.serviceReqList?.[0]?.problem_detail || '-') }} />,
               },
               {
                 id: 'project_name',
@@ -594,13 +620,13 @@ export default function BOQAdministrationDirectorCheckPage() {
                   const isApproved = (row as any).status === 'อนุมัติ';
                   return (
                     <div className="flex items-center justify-center gap-2">
-                  <TableActions
-                    id={String(row.serviceReq_id)}
-                    viewHref="/BOQ-administration-director-check/view/step4/"
-                    onCheck={row.serviceStatus_id === 6 ? (id) => router.push(`/BOQ-administration-director-check/form/step4/${id}`) : undefined}
-                    onCloseProject={row.serviceStatus_id === 9 && (row as any).projectStatus_id !== 3 ? (id) => router.push(`/BOQ-administration-director-check/close-project/${id}`) : undefined}
-                    onPrint={(id) => handlePrint(id)}
-                  />
+                      <TableActions
+                        id={String(row.serviceReq_id)}
+                        viewHref="/BOQ-administration-director-check/view/step4/"
+                        onCheck={row.serviceStatus_id === 6 ? (id) => router.push(`/BOQ-administration-director-check/form/step4/${id}`) : undefined}
+                        onCloseProject={row.serviceStatus_id === 9 && (row as any).projectStatus_id !== 3 ? (id) => router.push(`/BOQ-administration-director-check/close-project/${id}`) : undefined}
+                        onPrint={(id) => handlePrint(id)}
+                      />
 
                       {isApproved && (
                         <Tooltip content="พิมพ์">

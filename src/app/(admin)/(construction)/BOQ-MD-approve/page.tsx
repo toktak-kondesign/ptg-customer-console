@@ -15,6 +15,7 @@ import { getServiceStatusByRunningNo } from '@/components/pj/constant';
 import ConstructPrintModal from '@/components/pdf/ConstructPrintModal';
 import ConstructPrintModalApprove from '@/components/pdf/ConstructPrintModalApprove';
 import { Tooltip } from '@/components/ui/tooltip/Tooltip';
+import { FaPaperclip } from 'react-icons/fa';
 
 // Interface for API response
 interface BOQResponse {
@@ -79,7 +80,7 @@ export default function BOQMDApprovePage() {
         const orderField = sortColumn || 'running_no';
         // Force desc when sorting by running_no
         const sortDir = orderField === 'running_no' ? 'desc' : (sortDirection || 'desc');
-        
+
         const queryParams = new URLSearchParams({
           page: page.toString(),
           perPage: pageSize.toString(),
@@ -116,6 +117,33 @@ export default function BOQMDApprovePage() {
           <span style="color:#858585">แผนก ${item.department_name ?? '-'}</span><br/>
           <span style="color:#858585">โทร. ${item.user_phone ?? '-'}</span>
         `,
+          problem: (
+            <div className="text-start">
+              {item.serviceReqList && item.serviceReqList.length > 0 ? (
+                <>
+                  {item.serviceReqList.map((reqItem: any, idx: number) => (
+                    <div key={idx}>
+                      <span className="text-cyan-600" style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+                        {reqItem.EquipID || ''} | {reqItem.EquipDescription || ''} {reqItem.fileData && reqItem.fileData.length > 0 && <span><FaPaperclip /></span>}
+                      </span>
+                      <div className="text-gray-700">โครงการ : {item.serviceReqList && item.serviceReqList.length > 0
+                        ? `${item.serviceReqList[0].project_name || 'ไม่ระบุโครงการ'}`
+                        : 'ไม่ระบุโครงการ'}</div>
+                      <p className="min-w-sm max-w-sm text-sm text-gray-400 line-clamp-3 text-start overflow-hidden cursor-help" style={{ wordBreak: 'break-word' }}>
+                        {reqItem.problem_detail || 'ไม่ระบุรายละเอียดปัญหา'}
+                      </p>
+                      {/* คั่นระหว่างรายการ */}
+                      {idx < item.serviceReqList.length - 1 && (
+                        <hr className="my-2 border-t border-gray-200" />
+                      )}
+                    </div>
+                  ))}
+                </>
+              ) : (
+                <div className="text-gray-500"></div>
+              )}
+            </div>
+          ),
           project_name: item.serviceReqList && item.serviceReqList.length > 0
             ? `${item.serviceReqList[0].project_name || 'ไม่ระบุโครงการ'}`
             : 'ไม่ระบุโครงการ',
@@ -178,7 +206,7 @@ export default function BOQMDApprovePage() {
   const handlePrint = (id: string | number) => {
     // หา record จาก raw data ก่อน (ข้อมูลจาก API โดยตรง)
     let found = rawData.find((item: any) => item.serviceReq_id === id);
-    
+
     // ถ้าไม่เจอใน raw data ลองหาใน transformed data (ซึ่งมี raw data spread ไว้แล้ว)
     if (!found) {
       const foundTransformed = boqData.find((item) => item.serviceReq_id === id);
@@ -274,15 +302,15 @@ export default function BOQMDApprovePage() {
               (selectedPrintRecord as any)?.serviceReq_assignList
             )
               ? (selectedPrintRecord as any).serviceReq_assignList.map((item: any) => ({
-                  ...item,
-                  xVehicleID_c: item.EquipID || item.xVehicleID_c || "",
-                }))
+                ...item,
+                xVehicleID_c: item.EquipID || item.xVehicleID_c || "",
+              }))
               : Array.isArray(selectedPrintRecord?.serviceReqList)
-              ? selectedPrintRecord.serviceReqList.map((item: any) => ({
+                ? selectedPrintRecord.serviceReqList.map((item: any) => ({
                   ...item,
                   xVehicleID_c: item.EquipID || item.xVehicleID_c || "",
                 }))
-              : [],
+                : [],
             diagnosis:
               (selectedPrintRecord as any)?.diagnosis ??
               selectedPrintRecord?.diagnosis ??
@@ -294,8 +322,8 @@ export default function BOQMDApprovePage() {
             serviceReq_date: selectedPrintRecord?.serviceReq_date || selectedPrintRecord?.create_date || "-",
             staff_list: Array.isArray((selectedPrintRecord as any)?.staff_list)
               ? (selectedPrintRecord as any).staff_list.map(
-                  (staff: any) => `${staff.firstName_th} ${staff.lastName_th}`
-                )
+                (staff: any) => `${staff.firstName_th} ${staff.lastName_th}`
+              )
               : [],
           },
           section2: rawData.map((item: any) => ({
@@ -305,9 +333,9 @@ export default function BOQMDApprovePage() {
             // Map serviceReqList ให้ EquipID ไปที่ xVehicleID_c
             serviceReqList: Array.isArray(item.serviceReqList)
               ? item.serviceReqList.map((reqItem: any) => ({
-                  ...reqItem,
-                  xVehicleID_c: reqItem.EquipID || reqItem.xVehicleID_c || "",
-                }))
+                ...reqItem,
+                xVehicleID_c: reqItem.EquipID || reqItem.xVehicleID_c || "",
+              }))
               : item.serviceReqList,
           })),
         }}
@@ -402,12 +430,10 @@ export default function BOQMDApprovePage() {
                 renderCell: (value) => <div dangerouslySetInnerHTML={{ __html: String(value) }} />,
               },
               {
-                id: 'problem_detail',
+                id: 'problem',
                 label: 'ปัญหาที่แจ้งซ่อม',
-                align: 'left',
-                nowrap: true,
+                align: 'center',
                 sortable: true,
-                renderCell: (value, row: RowData) => <div dangerouslySetInnerHTML={{ __html: String(row.serviceReqList?.[0]?.problem_detail || '-') }} />,
               },
               {
                 id: 'project_name',
@@ -434,10 +460,12 @@ export default function BOQMDApprovePage() {
                     : typeof row.estimated_cost === 'string'
                       ? parseFloat(row.estimated_cost) || 0
                       : 0;
-                  return <div dangerouslySetInnerHTML={{ __html: String(estimated_cost?.toLocaleString('th-TH', {
-                    minimumFractionDigits: 2,
-                    maximumFractionDigits: 2
-                  }))}} />;
+                  return <div dangerouslySetInnerHTML={{
+                    __html: String(estimated_cost?.toLocaleString('th-TH', {
+                      minimumFractionDigits: 2,
+                      maximumFractionDigits: 2
+                    }))
+                  }} />;
                 }
               },
               {
@@ -483,12 +511,12 @@ export default function BOQMDApprovePage() {
                   const isApproved = (row as any).status === 'อนุมัติ';
                   return (
                     <div className="flex items-center justify-center gap-2">
-                  <TableActions
-                    id={String(row.serviceReq_id)}
-                    viewHref="/BOQ-MD-approve/view/step4"
-                    onPrint={(id) => handlePrint(id)}
-                    approveBOQHref={row.serviceStatus_id === 8 ? "/BOQ-MD-approve/form/step4" : undefined}
-                  />
+                      <TableActions
+                        id={String(row.serviceReq_id)}
+                        viewHref="/BOQ-MD-approve/view/step4"
+                        onPrint={(id) => handlePrint(id)}
+                        approveBOQHref={row.serviceStatus_id === 8 ? "/BOQ-MD-approve/form/step4" : undefined}
+                      />
 
                       {isApproved && (
                         <Tooltip content="พิมพ์">
