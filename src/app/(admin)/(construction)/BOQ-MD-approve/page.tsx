@@ -475,12 +475,12 @@ export default function BOQMDApprovePage() {
                   const isApproved = (row as any).status === 'อนุมัติ';
                   return (
                     <div className="flex items-center justify-center gap-2">
-                      <TableActions
-                        id={String(row.serviceReq_id)}
-                        viewHref="/BOQ-MD-approve/view/step4"
-                        onPrint={(id) => handlePrint(id)}
-                        approveBOQHref={row.serviceStatus_id === 8 ? "/BOQ-MD-approve/form/step4" : undefined}
-                      />
+                  <TableActions
+                    id={String(row.serviceReq_id)}
+                    viewHref="/BOQ-MD-approve/view/step4"
+                    onPrint={(id) => handlePrint(id)}
+                    approveBOQHref={row.serviceStatus_id === 8 ? "/BOQ-MD-approve/form/step4" : undefined}
+                  />
 
                       {isApproved && (
                         <Tooltip content="พิมพ์">

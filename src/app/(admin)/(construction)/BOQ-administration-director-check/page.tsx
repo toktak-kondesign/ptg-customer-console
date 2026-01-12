@@ -586,13 +586,13 @@ export default function BOQAdministrationDirectorCheckPage() {
                   const isApproved = (row as any).status === 'อนุมัติ';
                   return (
                     <div className="flex items-center justify-center gap-2">
-                      <TableActions
-                        id={String(row.serviceReq_id)}
-                        viewHref="/BOQ-administration-director-check/view/step4/"
-                        onCheck={row.serviceStatus_id === 6 ? (id) => router.push(`/BOQ-administration-director-check/form/step4/${id}`) : undefined}
-                        onCloseProject={row.serviceStatus_id === 9 && (row as any).projectStatus_id !== 3 ? (id) => router.push(`/BOQ-administration-director-check/close-project/${id}`) : undefined}
-                        onPrint={(id) => handlePrint(id)}
-                      />
+                  <TableActions
+                    id={String(row.serviceReq_id)}
+                    viewHref="/BOQ-administration-director-check/view/step4/"
+                    onCheck={row.serviceStatus_id === 6 ? (id) => router.push(`/BOQ-administration-director-check/form/step4/${id}`) : undefined}
+                    onCloseProject={row.serviceStatus_id === 9 && (row as any).projectStatus_id !== 3 ? (id) => router.push(`/BOQ-administration-director-check/close-project/${id}`) : undefined}
+                    onPrint={(id) => handlePrint(id)}
+                  />
 
                       {isApproved && (
                         <Tooltip content="พิมพ์">

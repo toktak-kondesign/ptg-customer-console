@@ -77,12 +77,12 @@ export default function ActualExpenseSyncPoTable(props: {
     if (Array.isArray(data)) return; // parent provided
     if (!serviceReqId || serviceReqId === 'new' || serviceReqId === 'view') return;
 
-    const syncPo = async () => {
+    const fetchSyncPoData = async () => {
       setLoading(true);
       setLoadError(null);
       try {
         const res = await callApi<SyncPoResponseLike | SyncPoCategory[]>(
-          `${API_BASE_URL}v1/maintenance-plan/sync-po`,
+          `${API_BASE_URL}v1/maintenance-plan/get-sync-po-data`,
           'POST',
           { serviceReq_id: serviceReqId },
         );
@@ -90,7 +90,7 @@ export default function ActualExpenseSyncPoTable(props: {
         const normalized = normalizeSyncPoCategories(res);
         setSyncPoData(normalized);
       } catch (err: any) {
-        console.error('Error syncing PO:', err);
+        console.error('Error fetching sync PO data:', err);
         setSyncPoData([]);
         setLoadError(err?.message || 'เกิดข้อผิดพลาดในการดึงข้อมูล');
       } finally {
@@ -98,7 +98,7 @@ export default function ActualExpenseSyncPoTable(props: {
       }
     };
 
-    syncPo();
+    fetchSyncPoData();
   }, [enabled, data, serviceReqId]);
 
   const totalColumns = 11;
@@ -182,7 +182,7 @@ export default function ActualExpenseSyncPoTable(props: {
                 colSpan={totalColumns}
                 className="border border-gray-300 px-4 py-8 text-center text-gray-500"
               >
-                {loadError ? `ไม่สามารถดึงข้อมูลได้: ${loadError}` : 'ไม่มีข้อมูลแสดง'}
+                {loadError ? 'ไม่สามารถดึงข้อมูลได้' : 'ไม่มีข้อมูลแสดง'}
               </td>
             </tr>
           ) : (
