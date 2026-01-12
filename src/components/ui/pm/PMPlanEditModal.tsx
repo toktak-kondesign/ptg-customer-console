@@ -60,7 +60,7 @@ const PMPlanEditModal: React.FC<Props> = ({
                 frequency: editingPlan.frequency_id,
                 notification: editingPlan.alert_id,
                 weekdays: editingPlan.dayOfRound ? editingPlan.dayOfRound.split(',').map((d: string) => d.trim()) : [],
-                newStartDate: editingPlan.startDate,
+                newStartDate: dayjs().add(1, 'day').format('YYYY-MM-DD'),
                 ckByEquipments_id: editingPlan.ckByEquipments_id,
                 pm_score: editingPlan.pm_score,
                 assignee: editingPlan.assignee,
@@ -306,7 +306,7 @@ const PMPlanEditModal: React.FC<Props> = ({
                             เลือกวันที่เริ่มใหม่
                         </Label>
                         <DatePickerCalendarComponent
-                            minDate={dayjs()}
+                            minDate={dayjs().add(1, 'day')}
                             onSelect={(date: string) => setEditFormData((prev: any) => ({ ...prev, newStartDate: date }))}
                             value={editFormData.newStartDate}
                         />
