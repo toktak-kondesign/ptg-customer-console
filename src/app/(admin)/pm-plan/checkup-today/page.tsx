@@ -519,46 +519,76 @@ export function PMPlanCheckupPage({
         };
       }>(`/v1/maintenance-plan/list-check-sheet-today-assign?plan_id=${task.planId}`, 'GET');
 
-      if (response && response.data) {
-        setRecordingData(response.data);
+      // ตรวจสอบ response ว่ามีข้อมูลหรือไม่
+      if (!response) {
+        throw new Error('ไม่ได้รับข้อมูลจาก API');
+      }
 
-        // สร้าง inspectionItems จาก checksheetList_info
-        if (response.data.checksheetList_info && Array.isArray(response.data.checksheetList_info)) {
-          const transformedItems: InspectionItem[] = response.data.checksheetList_info.map(
-            (item: any, index: number) => {
-              // แปลง check_results เป็น optionType
-              const optionType =
-                item.check_results === 1
-                  ? 'choice'
-                  : item.check_results === 2
-                    ? 'textNote'
-                    : 'choice';
+      // ตรวจสอบ status ของ response
+      if (response.status === false) {
+        throw new Error(response.message || 'API ส่งกลับสถานะไม่สำเร็จ');
+      }
 
-              return {
-                id: index + 1,
-                name: decodeHtmlEntities(item.checkpoint_name) || '',
-                optionType: optionType,
-                isCaptured: item.is_require_images || 3,
-                status: null as 'pass' | 'fail' | null,
-                standard: decodeHtmlEntities(item.standards) || '',
-                method: decodeHtmlEntities(item.inspection_methods) || '',
-                abnormalAction: decodeHtmlEntities(item.abnormal_behavior) || '',
-                value: '',
-                imgEquip: '', // ไม่ใช้ imgEquip จาก mockup
-                images: [],
-              };
-            },
-          );
-          setInspectionItems(transformedItems);
-        }
+      // ตรวจสอบว่ามี data หรือไม่
+      if (!response.data) {
+        throw new Error('ไม่พบข้อมูลรายการตรวจสอบ');
+      }
+
+      setRecordingData(response.data);
+
+      // สร้าง inspectionItems จาก checksheetList_info
+      if (response.data.checksheetList_info && Array.isArray(response.data.checksheetList_info)) {
+        const transformedItems: InspectionItem[] = response.data.checksheetList_info.map(
+          (item: any, index: number) => {
+            // แปลง check_results เป็น optionType
+            const optionType =
+              item.check_results === 1
+                ? 'choice'
+                : item.check_results === 2
+                  ? 'textNote'
+                  : 'choice';
+
+            return {
+              id: index + 1,
+              name: decodeHtmlEntities(item.checkpoint_name) || '',
+              optionType: optionType,
+              isCaptured: item.is_require_images || 3,
+              status: null as 'pass' | 'fail' | null,
+              standard: decodeHtmlEntities(item.standards) || '',
+              method: decodeHtmlEntities(item.inspection_methods) || '',
+              abnormalAction: decodeHtmlEntities(item.abnormal_behavior) || '',
+              value: '',
+              imgEquip: '', // ไม่ใช้ imgEquip จาก mockup
+              images: [],
+            };
+          },
+        );
+        setInspectionItems(transformedItems);
+      } else {
+        // ถ้าไม่มี checksheetList_info หรือไม่ใช่ array
+        console.warn('No checksheetList_info found or invalid format');
+        setInspectionItems([]);
       }
 
       setSelectedTask(task);
       setIsModalOpen(true);
     } catch (error: any) {
+      console.error('Error loading checksheet data:', error);
+      
+      // แสดง error message ที่ละเอียดขึ้น
+      let errorMessage = 'ไม่สามารถโหลดข้อมูลรายการตรวจสอบได้';
+      
+      if (error?.response?.data?.message) {
+        errorMessage = error.response.data.message;
+      } else if (error?.message) {
+        errorMessage = error.message;
+      } else if (typeof error === 'string') {
+        errorMessage = error;
+      }
+      
       Swal.fire({
         title: 'เกิดข้อผิดพลาด',
-        text: 'ไม่สามารถโหลดข้อมูลรายการตรวจสอบได้',
+        text: errorMessage,
         icon: 'error',
         confirmButtonText: 'ตกลง',
       });
