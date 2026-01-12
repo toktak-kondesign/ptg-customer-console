@@ -209,6 +209,17 @@ table tr td:last-child{
   background-color: #ffffff !important;
 }
 
+/* Override for specific last-column cells that must keep their own background (e.g. PDF tables) */
+table tr th:last-child.forceLastThBg,
+table tr td:last-child.forceLastThBg {
+  position: static !important;
+  right: auto !important;
+  z-index: auto !important;
+  box-shadow: none !important;
+  background-color: var(--force-bg) !important;
+  background: var(--force-bg) !important;
+}
+
 /* Exception class for tables that should not have sticky columns */
 .notFixedColumn table tr th:last-child,
 .notFixedColumn table tr td:last-child {

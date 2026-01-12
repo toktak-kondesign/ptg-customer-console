@@ -523,8 +523,8 @@ export default function PMPCheckupHistory() {
       align: 'center',
       width: '80px',
       renderCell: (value, row) => {
-        const index = checkupHistory.findIndex((item) => item.id === row.id);
-        return <div className="whitespace-nowrap">{index + 1}</div>;
+        const checkupHistoryRow = row as CheckupHistoryData;
+        return <div className="whitespace-nowrap">{checkupHistoryRow.id}</div>;
       },
     },
     {

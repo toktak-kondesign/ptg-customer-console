@@ -3493,14 +3493,14 @@ export default function BuildingNConstructionFormPage() {
                                 </button>
                                 {/* ซ่อน tab "บัญชีแสดงรายการค่าวัสดุและแรงงานตามค่าใช้จ่ายจริง" ชั่วคราว */}
                                 {/* <button
-                                    type="button"
-                                    onClick={() => setActiveExpenseTab('actual')}
-                                    className={`px-4 py-2 font-medium text-sm transition-colors relative ${activeExpenseTab === 'actual'
-                                        ? 'text-blue-600 border-b-2 border-blue-600'
-                                        : 'text-gray-600 hover:text-gray-800'
-                                        }`}
-                                >
-                                    บัญชีแสดงรายการค่าวัสดุและแรงงานตามค่าใช้จ่ายจริง
+                                        type="button"
+                                        onClick={() => setActiveExpenseTab('actual')}
+                                        className={`px-4 py-2 font-medium text-sm transition-colors relative ${activeExpenseTab === 'actual'
+                                            ? 'text-blue-600 border-b-2 border-blue-600'
+                                            : 'text-gray-600 hover:text-gray-800'
+                                            }`}
+                                    >
+                                        บัญชีแสดงรายการค่าวัสดุและแรงงานตามค่าใช้จ่ายจริง
                                 </button> */}
                             </div>
 
@@ -3726,7 +3726,7 @@ export default function BuildingNConstructionFormPage() {
                                             <FontAwesomeIcon icon={faPlus} className="w-4 h-4 mr-2" />
                                             เพิ่มรายการ
                                         </button>
-                                    </div>
+                                </div>
                                     <table className="min-w-full border-collapse border border-gray-300 text-xs mt-4">
                                         <thead className="bg-red-100">
                                             <tr>

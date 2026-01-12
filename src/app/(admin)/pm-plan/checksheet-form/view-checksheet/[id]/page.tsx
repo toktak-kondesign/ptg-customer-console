@@ -36,6 +36,7 @@ interface CheckupReportData {
     location: string;
     department: string;
     checksheetName: string;
+    checksheetDescription: string;
     operatedBy: string;
     employee: string;
     performedBy: string;
@@ -64,6 +65,7 @@ interface CheckpointItem {
 interface ApiResponse {
     checksheet_id: string;
     checksheet_name: string;
+    checksheet_description: string | null;
     running_no: number;
     revision_no: string;
     doc_no: string;
@@ -98,6 +100,7 @@ export default function PMCheckupReportView() {
         location: '-',
         department: 'แผนก',
         checksheetName: 'กำลังโหลด...',
+        checksheetDescription: '-',
         operatedBy: '-',
         employee: '-',
         performedBy: '',
@@ -137,6 +140,7 @@ export default function PMCheckupReportView() {
                         location: '-',
                         department: '',
                         checksheetName: response.checksheet_name || 'ไม่ระบุ',
+                        checksheetDescription: response.checksheet_description || '-',
                         operatedBy: '-',
                         employee: response.assign_by ? String(response.assign_by) : '-',
                         performedBy: '-',
@@ -433,7 +437,7 @@ export default function PMCheckupReportView() {
                     </div>
 
                     {/* Inspection Table */}
-                    <div className="mb-8 text-xs contents">
+                    <div className="mb-6 text-xs contents">
                         <table className="w-full border-collapse border border-gray-300 text-xs">
                             <thead>
                                 <tr className="bg-gray-100">
@@ -496,6 +500,12 @@ export default function PMCheckupReportView() {
                         </table>
                     </div>
 
+                    {/* Description Section */}
+                    <div className="mt-6 mb-8 text-xs">
+                        <div className="font-medium text-cyan-600 mb-1">คำอธิบาย</div>
+                        <div className="text-gray-800">{reportData.checksheetDescription}</div>
+                    </div>
+
                     {/* Signature Section - Only on last page */}
                     <div className="signature-container">
                         <div className="mt-12 text-right text-sm fix-signature">
@@ -511,27 +521,11 @@ export default function PMCheckupReportView() {
                         </div>
                         <div className="-mt-2 text-left text-xs fix-signature-left">
                             {(() => {
-                                // Format: {doc_no}, Rev.{revision_no}, {DD/MM/YY}
+                                // Format: {doc_no}, {revision_no} (ไม่แสดงวันที่)
                                 const docNo = reportData.doc_no || '';
                                 const rev = revisionNo ? `${revisionNo.padStart(2, '0')}` : '';
                                 
-                                // Format create_date: "2025-12-30 08:55:11.000" -> "30/12/68"
-                                let formattedDate = '';
-                                if (createDate) {
-                                    try {
-                                        const date = dayjs(createDate);
-                                        // แปลงเป็นปี พ.ศ. และ format เป็น DD/MM/YY (pad วันและเดือนเป็น 2 หลัก)
-                                        const buddhistYear = date.year() + 543;
-                                        const day = date.date().toString().padStart(2, '0');
-                                        const month = (date.month() + 1).toString().padStart(2, '0');
-                                        const yearShort = buddhistYear.toString().slice(-2);
-                                        formattedDate = `${day}/${month}/${yearShort}`;
-                                    } catch (e) {
-                                        console.error('Error formatting date:', e);
-                                    }
-                                }
-                                
-                                const parts = [docNo, rev, formattedDate].filter(Boolean);
+                                const parts = [docNo, rev].filter(Boolean);
                                 return parts.join(', ') || '';
                             })()}
                         </div>

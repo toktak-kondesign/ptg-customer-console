@@ -1553,35 +1553,37 @@ export default function BuildingNConstructionFormPage() {
     useEffect(() => {
         if (!isEditMode || !id || id === 'new' || id === 'view') return;
 
-        const syncPo = async () => {
+        const fetchSyncPoData = async () => {
             try {
                 const response = await callApi<any>(
-                    '/v1/maintenance-plan/sync-po',
+                    '/v1/maintenance-plan/get-sync-po-data',
                     'POST',
-                    { serviceReq_id: id }
+                    {
+                        serviceReq_id: id
+                    }
                 );
-                console.log('Sync PO response (assign-task view):', response);
+                console.log('Sync PO response:', response);
 
-                // รองรับหลายรูปแบบ response:
-                // - AxiosResponse<{ message, data: SyncPoCategory[] }> => response.data.data
-                // - AxiosResponse<{ success, data: { message, data: SyncPoCategory[] } }> => response.data.data.data
-                const maybe1 = response?.data?.data;
-                const maybe2 = response?.data?.data?.data;
-
-                if (Array.isArray(maybe1)) {
-                    setSyncPoData(maybe1);
-                } else if (Array.isArray(maybe2)) {
-                    setSyncPoData(maybe2);
+                // เก็บข้อมูลจาก response
+                // รองรับโครงสร้าง: { success: true, data: { message: "Success", data: [...] }, status_code: 200 }
+                if (response?.data?.data && Array.isArray(response.data.data)) {
+                    setSyncPoData(response.data.data);
+                } else if (response?.data && Array.isArray(response.data)) {
+                    // กรณีที่ response.data เป็น array โดยตรง
+                    setSyncPoData(response.data);
+                } else if (Array.isArray(response)) {
+                    // กรณีที่ response เป็น array โดยตรง
+                    setSyncPoData(response);
                 } else {
                     setSyncPoData([]);
                 }
             } catch (err: any) {
-                console.error('Error syncing PO (assign-task view):', err);
+                console.error('Error fetching sync PO data:', err);
                 setSyncPoData([]);
             }
         };
 
-        syncPo();
+        fetchSyncPoData();
     }, [isEditMode, id]);
 
     const loadRepairTypeOptions = (
