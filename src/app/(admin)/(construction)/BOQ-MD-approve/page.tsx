@@ -402,6 +402,14 @@ export default function BOQMDApprovePage() {
                 renderCell: (value) => <div dangerouslySetInnerHTML={{ __html: String(value) }} />,
               },
               {
+                id: 'problem_detail',
+                label: 'ปัญหาที่แจ้งซ่อม',
+                align: 'left',
+                nowrap: true,
+                sortable: true,
+                renderCell: (value, row: RowData) => <div dangerouslySetInnerHTML={{ __html: String(row.serviceReqList?.[0]?.problem_detail || '-') }} />,
+              },
+              {
                 id: 'project_name',
                 label: 'ชื่อโครงการ',
                 align: 'center',
