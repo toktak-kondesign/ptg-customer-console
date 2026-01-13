@@ -16,6 +16,13 @@ import Select2 from "@/components/ui/select/Select2Api";
 import callApi, { API_BASE_URL } from "@/services/api";
 import { formatDateTimeThai } from '@/utils/dateTimeFormatUtils';
 import Swal from 'sweetalert2';
+import DatePickerCalendar from '@/components/calendar/DatePickerCalendar';
+import dayjs from 'dayjs';
+import buddhistEra from 'dayjs/plugin/buddhistEra';
+import 'dayjs/locale/th';
+
+dayjs.extend(buddhistEra);
+dayjs.locale('th');
 
 // Define data interface for the vehicle maintenance records
 interface MaintenanceRecord {
@@ -39,9 +46,11 @@ interface MaintenanceRecord {
     next_appointment_hours?: string;
     PMServiceLog?: {
         latest_mileage: number | string;
+        latest_working_hours: number | string;
         latest_serviceDate: string;
         next_appointmentDate: string;
         next_appointment_mileage: number | string;
+        next_appointment_hours: number | string;
     };
 }
 interface PmPlanMachineDetail {
@@ -54,6 +63,7 @@ interface PmPlanMachineDetail {
     by_timePeriodHours: number | string;
     by_timePeriodDays: number;
     latest_mileage?: number;
+    latest_working_hours?: number;
     latest_serviceDate?: string;
 }
 
@@ -139,6 +149,20 @@ function EquipmentTypeSelect({ value = [], onChange, disabled = false }: Equipme
 }
 
 export default function PMPlistPage() {
+    const [isAdmin, setIsAdmin] = useState<boolean>(false);
+
+    useEffect(() => {
+        const userInfo = localStorage.getItem('user');
+        if (userInfo) {
+            try {
+                const user = JSON.parse(userInfo);
+                setIsAdmin(user.is_admin === 1);
+            } catch (error) {
+                console.error('Error parsing user info:', error);
+            }
+        }
+    }, []);
+
     const [activeTab, setActiveTab] = useState<'item' | 'group'>('item');
     const [showGroupModal, setShowGroupModal] = useState(false);
     const [showItemModal, setShowItemModal] = useState(false);
@@ -152,6 +176,9 @@ export default function PMPlistPage() {
     const [isEditMode, setIsEditMode] = useState(false);
     const [lastestByDistance, setLastestByDistance] = useState<string>('-');
     const [latestServiceDate, setLatestServiceDate] = useState<string>('');
+    const [editableLatestDistance, setEditableLatestDistance] = useState<string>('');
+    const [editableLatestDate, setEditableLatestDate] = useState<string>('');
+    const [isEditingLatest, setIsEditingLatest] = useState<boolean>(false);
     const [byDistanceValue, setByDistanceValue] = useState<number>(0);
     const [byTimePeriodDaysValue, setByTimePeriodDaysValue] = useState<number>(0);
 
@@ -165,6 +192,7 @@ export default function PMPlistPage() {
         latestServiceDate: string;
         nextAppointmentDate: string;
         nextAppointmentMileage: number | null;
+        nextAppointmentHours: number | null;
     }>>({});
     const [repairListOptions, setRepairListOptions] = useState<Array<{ value: string; label: string }>>([]);
     const [equipmentListOptions, setEquipmentListOptions] = useState<Array<{ value: string; label: string }>>([]);
@@ -294,17 +322,23 @@ export default function PMPlistPage() {
                     const nextAppointmentMileageNumber = nextAppointmentMileageRaw
                         ? Number.parseInt(String(nextAppointmentMileageRaw), 10)
                         : null;
+                    const nextAppointmentHoursRaw = logEntry?.next_appointment_hours ?? record.next_appointment_hours;
+                    const nextAppointmentHoursNumber = nextAppointmentHoursRaw
+                        ? Number.parseInt(String(nextAppointmentHoursRaw), 10)
+                        : null;
 
                     acc[record.id] = {
                         latestServiceDate: latestServiceDisplay,
                         nextAppointmentDate: nextAppointmentDisplay,
                         nextAppointmentMileage: nextAppointmentMileageNumber,
+                        nextAppointmentHours: nextAppointmentHoursNumber,
                     };
                     return acc;
                 }, {} as Record<number, {
                     latestServiceDate: string;
                     nextAppointmentDate: string;
                     nextAppointmentMileage: number | null;
+                    nextAppointmentHours: number | null;
                 }>);
                 setServiceLogDisplayMap(recordDisplayMap);
                 setTotalCount(response.total);
@@ -428,11 +462,14 @@ export default function PMPlistPage() {
                     String(maintenanceRow.by_timePeriodHours ?? "0"),
                     10
                 );
+                 const lastestMileage = maintenanceRow.PMServiceLog?.latest_working_hours !== undefined 
+                    ? Number.parseInt(String(maintenanceRow.PMServiceLog.latest_working_hours), 10)
+                    : null;
                 const latestServiceDateDisplay = serviceLogDisplay?.latestServiceDate
                     ?? (maintenanceRow.latest_serviceDate || '');
                 const nextAppointmentDateDisplay = serviceLogDisplay?.nextAppointmentDate
                     ?? (maintenanceRow.next_appointmentDate || '');
-                const nextAppointmentMileageNumber = serviceLogDisplay?.next_appointment_hours ?? null;
+                const nextAppointmentMileageNumber = serviceLogDisplay?. nextAppointmentHours ?? null;
                 return (
                     <div className="flex items-start">
                         <div>
@@ -442,10 +479,10 @@ export default function PMPlistPage() {
                                 <span className="px-2 -py-1 rounded-lg bg-cyan-500 text-white me-2">{formatNumThousand(byDistanceNumber)} ชม.</span>
                             </div>
                             <div className="text-xs text-blue-500 mt-2">
-                                บริการล่าสุด : {latestServiceDateDisplay ? latestServiceDateDisplay : ' - '}
+                                บริการล่าสุด : {latestServiceDateDisplay ? latestServiceDateDisplay.substring(0,10) : ' - '} <span className="text-emerald-600">{lastestMileage !== null ? '| ' + formatNumThousand(lastestMileage) +' กม.': ''}</span>
                             </div>
                             <div className="text-xs text-yellow-600">
-                                นัดหมายครั้งถัดไป : {nextAppointmentDateDisplay ? nextAppointmentDateDisplay : ' - '}
+                                นัดหมายครั้งถัดไป : {nextAppointmentDateDisplay ? nextAppointmentDateDisplay.substring(0,10) : ' - '}
                                 <span className="text-xs text-gray-500 ">{nextAppointmentMileageNumber !== null ? ` | ${formatNumThousand(nextAppointmentMileageNumber)} ชม.` : ''}</span>
                             </div>
                         </div>
@@ -510,7 +547,7 @@ export default function PMPlistPage() {
                     ?? (maintenanceRow.latest_serviceDate || '');
                 const nextAppointmentDateDisplay = serviceLogDisplay?.nextAppointmentDate
                     ?? (maintenanceRow.next_appointmentDate || '');
-                const nextAppointmentMileageNumber = serviceLogDisplay?.next_appointment_hours ?? null;
+                const nextAppointmentHoursNumber = serviceLogDisplay?.nextAppointmentHours ?? (maintenanceRow.next_appointment_hours || '');
                 return (
                     <div className="flex items-start">
                         <div>
@@ -520,11 +557,11 @@ export default function PMPlistPage() {
                                 <span className="px-2 -py-1 rounded-lg bg-cyan-500 text-white me-2">{formatNumThousand(byDistanceNumber)} ชม.</span>
                             </div>
                             <div className="text-xs text-blue-500 mt-2">
-                                บริการล่าสุด : {latestServiceDateDisplay ? latestServiceDateDisplay : ' - '}
+                                บริการล่าสุด : {latestServiceDateDisplay ? latestServiceDateDisplay : ' - '} 
                             </div>
                             <div className="text-xs text-yellow-600">
-                                นัดหมายครั้งถัดไป : {nextAppointmentDateDisplay ? nextAppointmentDateDisplay : ' - '}
-                                <span className="text-xs text-gray-500 ">{nextAppointmentMileageNumber !== null ? ` | ${formatNumThousand(nextAppointmentMileageNumber)} ชม.` : ''}</span>
+                                นัดหมายครั้งถัดไป : {nextAppointmentDateDisplay ? nextAppointmentDateDisplay.substring(0,10) : ' - '}
+                                <span className="text-xs text-gray-500 ">{nextAppointmentHoursNumber !== null ? ` | ${formatNumThousand(Number(nextAppointmentHoursNumber))} ชม.` : ''}</span>
                             </div>
                         </div>
                     </div>
@@ -787,8 +824,8 @@ export default function PMPlistPage() {
             setByDistanceValue(Number(detail.by_timePeriodHours ?? 0));
             setByTimePeriodDaysValue(Number(detail.by_timePeriodDays ?? 0));
             setLastestByDistance(
-                detail.latest_mileage !== undefined && detail.latest_mileage !== null
-                    ? detail.latest_mileage.toString()
+                detail.latest_working_hours !== undefined && detail.latest_working_hours !== null
+                    ? detail.latest_working_hours.toString()
                     : '-'
             );
             setLatestServiceDate(detail.latest_serviceDate || '');
@@ -1381,11 +1418,37 @@ export default function PMPlistPage() {
                     throw new Error('Missing editing record ID');
                 }
 
-                const updatePayload = {
+                const updatePayload: {
+                    by_timePeriodHours: number;
+                    by_timePeriodDays: number;
+                    latest_working_hours?: number;
+                    latest_serviceDate?: string;
+                    next_appointment_hours?: number;
+                    next_appointmentDate?: string;
+                } = {
                     by_timePeriodHours: byDistanceValue || 0,
                     by_timePeriodDays: byTimePeriodDaysValue || 0
                 };
 
+                // เพิ่มค่าที่ Admin แก้ไข (ถ้ามี)
+                if (isEditingLatest && editableLatestDistance) {
+                    updatePayload.latest_working_hours = parseInt(editableLatestDistance) || 0;
+                }
+                if (isEditingLatest && editableLatestDate) {
+                    // DatePicker ส่งค่ามาในรูปแบบ YYYY-MM-DD แล้ว
+                    updatePayload.latest_serviceDate = editableLatestDate;
+                }
+                if (isEditingLatest && editableLatestDistance && editableLatestDate) {
+                    // คำนวณชั่วโมงนัดหมายครั้งถัดไป = ชั่วโมงล่าสุด + ระยะห่างที่ตั้งไว้
+                    updatePayload.next_appointment_hours = (parseInt(editableLatestDistance) || 0) + (byDistanceValue || 0);
+                    
+                    // คำนวณวันนัดหมายครั้งถัดไป = วันที่ล่าสุด + จำนวนวันที่ตั้งไว้
+                    if (editableLatestDate && byTimePeriodDaysValue) {
+                        const date = new Date(editableLatestDate);
+                        date.setDate(date.getDate() + byTimePeriodDaysValue);
+                        updatePayload.next_appointmentDate = date.toISOString().split('T')[0];
+                    }
+                }
                 const updateUrl = `${API_BASE_URL}/v1/pm-plan-machine/update/${editingRecordId}`;
                 const response = await callApi<string>(
                     updateUrl,
@@ -1395,6 +1458,21 @@ export default function PMPlistPage() {
                         'Content-Type': 'application/json'
                     }
                 );
+
+                // อัปเดตค่าที่แสดงถ้า Admin แก้ไข
+                if (isEditingLatest) {
+                    if (editableLatestDistance) {
+                        setLastestByDistance(editableLatestDistance);
+                    }
+                    if (editableLatestDate) {
+                        // DatePicker ส่งค่ามาในรูปแบบ YYYY-MM-DD แล้ว
+                        setLatestServiceDate(editableLatestDate);
+                    }
+                    // รีเซ็ตสถานะการแก้ไข
+                    setIsEditingLatest(false);
+                    setEditableLatestDistance('');
+                    setEditableLatestDate('');
+                }
 
                 Swal.fire({
                     icon: 'success',
@@ -1876,26 +1954,87 @@ export default function PMPlistPage() {
                                                                 </div>
                                                             </div>
                                                             <div className="mb-4 mt-4 rounded-md border shadow-sm bg-amber-50 border-amber-100 dark:bg-yellow-600">
-                                                                <label className="block text-sm font-medium text-white px-3 py-1 dark:text-gray-300 mb-1 bg-amber-900">
-                                                                    ค่าที่บันทึกล่าสุด:
-                                                                </label>
+                                                                <div className="block text-sm font-medium text-white px-3 py-1 dark:text-gray-300 mb-1 bg-amber-900 flex justify-between items-center">
+                                                                    <span>ค่าที่บันทึกล่าสุด:</span>
+                                                                    {isAdmin && !isEditingLatest && (
+                                                                        <button
+                                                                            type="button"
+                                                                            onClick={(e) => {
+                                                                                e.preventDefault();
+                                                                                e.stopPropagation();
+                                                                                setIsEditingLatest(true);
+                                                                                setEditableLatestDistance(lastestByDistance === '-' ? '' : lastestByDistance);
+                                                                                // ตั้งค่าวันที่ในรูปแบบ YYYY-MM-DD สำหรับ DatePicker
+                                                                                setEditableLatestDate(latestServiceDate || '');
+                                                                            }}
+                                                                            className="text-xs px-2 py-1 bg-white text-amber-900 rounded hover:bg-gray-100 transition"
+                                                                        >
+                                                                            แก้ไข
+                                                                        </button>
+                                                                    )}
+                                                                    {isAdmin && isEditingLatest && (
+                                                                        <button
+                                                                            type="button"
+                                                                            onClick={(e) => {
+                                                                                e.preventDefault();
+                                                                                e.stopPropagation();
+                                                                                setIsEditingLatest(false);
+                                                                                setEditableLatestDistance('');
+                                                                                setEditableLatestDate('');
+                                                                            }}
+                                                                            className="text-xs px-2 py-1 bg-gray-600 text-white rounded hover:bg-gray-700 transition"
+                                                                        >
+                                                                            ยกเลิก
+                                                                        </button>
+                                                                    )}
+                                                                </div>
                                                                 <div className="grid grid-cols-2 gap-4">
                                                                     <div className="flex items-center w-full justify-center">
-                                                                        <div className="text-gray-700 dark:text-gray-300 text-sm p-2 rounded-sm dark:bg-gray-800 flex">
-                                                                            <span className="items-center text-sm font-medium flex">
-                                                                                ชั่วโมงการทำงาน (ชม.)
-                                                                                <span className="ml-2 text-emerald-600 text-2xl">{formatNumThousand(parseInt(lastestByDistance) || 0)}</span>
-                                                                                <Image src="/images/miles_icon.svg" alt="miles" width={32} height={32} className="ml-2" />
-                                                                            </span>
+                                                                        <div className="text-gray-700 dark:text-gray-300 text-sm p-2 rounded-sm dark:bg-gray-800 flex w-full">
+                                                                            {isAdmin && isEditingLatest ? (
+                                                                                <div className="flex items-center w-full">
+                                                                                    <span className="text-sm font-medium mr-2">ชั่วโมงการทำงาน (ชม.)</span>
+                                                                                    <input
+                                                                                        type="text"
+                                                                                        value={editableLatestDistance ? formatNumThousand(parseInt(editableLatestDistance)) : '0'}
+                                                                                        onChange={(e) => setEditableLatestDistance(String(removeComma(e.target.value)))}
+                                                                                        onKeyDown={handleNumericInput}
+                                                                                        className="flex-1 px-2 py-1 text-emerald-600 text-2xl w-[200px] border rounded focus:outline-none focus:border-blue-500 dark:bg-gray-700 dark:border-gray-600"
+                                                                                        placeholder="0"
+                                                                                    />
+                                                                                    <Image src="/images/miles_icon.svg" alt="miles" width={32} height={32} className="ml-2" />
+                                                                                </div>
+                                                                            ) : (
+                                                                                <span className="items-center text-sm font-medium flex">
+                                                                                    ชั่วโมงการทำงาน (ชม.)
+                                                                                    <span className="ml-2 text-emerald-600 text-2xl">{formatNumThousand(parseInt(lastestByDistance) || 0)}</span>
+                                                                                    <Image src="/images/miles_icon.svg" alt="miles" width={32} height={32} className="ml-2" />
+                                                                                </span>
+                                                                            )}
                                                                         </div>
                                                                     </div>
                                                                     <div className="flex items-center w-full justify-center">
-                                                                        <div className="text-gray-700 dark:text-gray-300 text-sm p-2 rounded-sm dark:bg-gray-800 flex">
-                                                                            <span className="items-center text-sm font-medium flex">
-                                                                                วันที่ :
-                                                                                <span className="ml-2 text-emerald-600 text-2xl">{(latestServiceDate !== null) ? formatDateThai(latestServiceDate) : '-'}</span>
-                                                                                <Image src="/images/calendar_icon.svg" alt="calendar" width={32} height={32} className="ml-2" />
-                                                                            </span>
+                                                                        <div className="text-gray-700 dark:text-gray-300 text-sm p-2 rounded-sm dark:bg-gray-800 flex w-full">
+                                                                            {isAdmin && isEditingLatest ? (
+                                                                                <div className="flex items-center w-full">
+                                                                                    <span className="text-sm font-medium mr-2">วันที่ :</span>
+                                                                                    <div className="flex-1">
+                                                                                        <DatePickerCalendar
+                                                                                            onSelect={(date: string) => {
+                                                                                                // date จะอยู่ในรูปแบบ YYYY-MM-DD
+                                                                                                setEditableLatestDate(date);
+                                                                                            }}
+                                                                                            value={editableLatestDate}
+                                                                                        />
+                                                                                    </div>
+                                                                                </div>
+                                                                            ) : (
+                                                                                <span className="items-center text-sm font-medium flex">
+                                                                                    วันที่ :
+                                                                                    <span className="ml-2 text-emerald-600 text-2xl">{(latestServiceDate !== null) ? formatDateThai(latestServiceDate) : '-'}</span>
+                                                                                    <Image src="/images/calendar_icon.svg" alt="calendar" width={32} height={32} className="ml-2" />
+                                                                                </span>
+                                                                            )}
                                                                         </div>
                                                                     </div>
                                                                 </div>
