@@ -310,6 +310,7 @@ export default function VehicleReceiptPage() {
         try {
           setIsLoading(true);
           const data = await VehicleReceiptApi.getById(id);
+          console.log('Fetched vehicle receipt data:', data);
           Object.entries(data).forEach(([key, value]) => {
             setValue(key as any, value);
           });

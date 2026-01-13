@@ -1,6 +1,29 @@
-import Item from 'antd/es/list/Item';
-import { dot } from 'node:test/reporters';
-import { check, z } from 'zod';
+import { z } from 'zod';
+
+const booleanFromInput = z.preprocess(
+  (val) => {
+    if (val === undefined || val === null || val === '') return undefined;
+    if (typeof val === 'boolean') return val;
+    if (typeof val === 'number') return val === 1;
+    if (typeof val === 'string') {
+      const v = val.trim().toLowerCase();
+      if (v === 'on' || v === 'true' || v === '1') return true;
+      if (v === 'false' || v === '0') return false;
+    }
+    return val;
+  },
+  z.boolean().optional(),
+);
+
+// Accept: number | "123" | "1,234.50" | "" | null | undefined  -> number (default 0)
+const numberFromInput = z
+  .preprocess((val) => {
+    if (val === '' || val === null || val === undefined) return 0;
+    if (typeof val === 'string') return Number(val.replace(/,/g, '').trim());
+    return val;
+  }, z.number().finite())
+  .default(0);
+
 export const normalItem = z.object({
   normalChecked: z.boolean().optional(),
   checkedArray: z.array(z.string()).optional(),
@@ -198,34 +221,35 @@ export const checkTheCarCondition = z.object({
     itemsNo24: radioItem,
     itemsNo25: radioItem,
   }),
-  total_amount: z.number().default(0),
+  total_amount: numberFromInput,
   remark: z.string().optional(),
   csServiceReqStatus_id: z.number().default(1), // สถานะคำขอบริการ 1=รอรับรถ 2=รับรถแล้ว 3=ยกเลิก
 
   quotation: z.object({
     member_code: z.string().optional(),
     note: z.string().optional(),
-    discount: z.number().default(0),
+    discount: numberFromInput,
     discount_type: z.string().optional(),
     order_list: z.object({
       order_list_tyre: z.object({
-        check_tyre: z.boolean().optional(),
+        check_tyre: booleanFromInput, // was z.boolean().optional()
+
         front: z.object({
           product_id: z.string().optional(),
           dotLeft: z.string().optional(),
           dotRight: z.string().optional(),
           note: z.string().optional(),
-          discount: z.number().default(0),
+          discount: numberFromInput,
           discount_type: z.string().default(''),
           code: z.string().optional(),
-          stock: z.number().default(0),
-          cost: z.number().default(0),
-          price: z.number().default(0),
-          status_serial_number: z.boolean().optional(),
+          stock: numberFromInput,
+          cost: numberFromInput,
+          price: numberFromInput,
+          status_serial_number: booleanFromInput,
           serial_number: z.string().optional(),
           attribute_status: z.string().optional(),
           sku_code: z.string().optional(),
-          enable_topping: z.boolean().optional(),
+          enable_topping: booleanFromInput,
           toppings: z
             .array(
               z.object({
@@ -236,26 +260,27 @@ export const checkTheCarCondition = z.object({
               }),
             )
             .optional(),
-          qty: z.number().default(0),
-          unit_price: z.number().default(0),
-          totalprice: z.number().default(0),
+          qty: numberFromInput,
+          unit_price: numberFromInput,
+          totalprice: numberFromInput,
         }),
+
         rear: z.object({
           product_id: z.string().optional(),
           dotLeft: z.string().optional(),
           dotRight: z.string().optional(),
           note: z.string().optional(),
-          discount: z.number().default(0),
+          discount: numberFromInput,
           discount_type: z.string().default(''),
           code: z.string().optional(),
-          stock: z.number().default(0),
-          cost: z.number().default(0),
-          price: z.number().default(0),
-          status_serial_number: z.boolean().optional(),
+          stock: numberFromInput,
+          cost: numberFromInput,
+          price: numberFromInput,
+          status_serial_number: booleanFromInput,
           serial_number: z.string().optional(),
           attribute_status: z.string().optional(),
           sku_code: z.string().optional(),
-          enable_topping: z.boolean().optional(),
+          enable_topping: booleanFromInput,
           toppings: z
             .array(
               z.object({
@@ -266,73 +291,74 @@ export const checkTheCarCondition = z.object({
               }),
             )
             .optional(),
-          qty: z.number().default(0),
-          unit_price: z.number().default(0),
-          totalprice: z.number().default(0),
+          qty: numberFromInput,
+          unit_price: numberFromInput,
+          totalprice: numberFromInput,
         }),
+
         itemsNo1: z.object({
-          val1: z.boolean().optional(),
-          val2: z.boolean().optional(),
-          val3: z.boolean().optional(),
-          val4: z.boolean().optional(),
-          val5: z.boolean().optional(),
-          qty: z.number().default(0),
-          unit_price: z.number().default(0),
-          totalprice: z.number().default(0),
+          val1: booleanFromInput,
+          val2: booleanFromInput,
+          val3: booleanFromInput,
+          val4: booleanFromInput,
+          val5: booleanFromInput,
+          qty: numberFromInput,
+          unit_price: numberFromInput,
+          totalprice: numberFromInput,
         }),
         itemsNo2: z.object({
-          val1: z.boolean().optional(),
-          val2: z.boolean().optional(),
-          val3: z.boolean().optional(),
-          qty: z.number().default(0),
-          unit_price: z.number().default(0),
-          totalprice: z.number().default(0),
+          val1: booleanFromInput,
+          val2: booleanFromInput,
+          val3: booleanFromInput,
+          qty: numberFromInput,
+          unit_price: numberFromInput,
+          totalprice: numberFromInput,
         }),
         itemsNo3: z.object({
-          val1: z.boolean().optional(),
-          qty: z.number().default(0),
-          unit_price: z.number().default(0),
-          totalprice: z.number().default(0),
+          val1: booleanFromInput,
+          qty: numberFromInput,
+          unit_price: numberFromInput,
+          totalprice: numberFromInput,
         }),
         itemsNo4: z.object({
-          val1: z.boolean().optional(),
-          val2: z.boolean().optional(),
-          val3: z.boolean().optional(),
-          val4: z.boolean().optional(),
-          qty: z.number().default(0),
-          unit_price: z.number().default(0),
-          totalprice: z.number().default(0),
+          val1: booleanFromInput,
+          val2: booleanFromInput,
+          val3: booleanFromInput,
+          val4: booleanFromInput,
+          qty: numberFromInput,
+          unit_price: numberFromInput,
+          totalprice: numberFromInput,
         }),
         itemsNo5: z.object({
-          val1: z.boolean().optional(),
-          val2: z.boolean().optional(),
-          val3: z.boolean().optional(),
-          val4: z.boolean().optional(),
-          qty: z.number().default(0),
-          unit_price: z.number().default(0),
-          totalprice: z.number().default(0),
+          val1: booleanFromInput,
+          val2: booleanFromInput,
+          val3: booleanFromInput,
+          val4: booleanFromInput,
+          qty: numberFromInput,
+          unit_price: numberFromInput,
+          totalprice: numberFromInput,
         }),
         itemsNo6: z.object({
-          val1: z.boolean().optional(),
-          val2: z.boolean().optional(),
-          val3: z.boolean().optional(),
-          qty: z.number().default(0),
-          unit_price: z.number().default(0),
-          totalprice: z.number().default(0),
+          val1: booleanFromInput,
+          val2: booleanFromInput,
+          val3: booleanFromInput,
+          qty: numberFromInput,
+          unit_price: numberFromInput,
+          totalprice: numberFromInput,
         }),
         itemsNo7: z.object({
-          val1: z.boolean().optional(),
-          val2: z.boolean().optional(),
-          val3: z.boolean().optional(),
-          qty: z.number().default(0),
-          unit_price: z.number().default(0),
-          totalprice: z.number().default(0),
+          val1: booleanFromInput,
+          val2: booleanFromInput,
+          val3: booleanFromInput,
+          qty: numberFromInput,
+          unit_price: numberFromInput,
+          totalprice: numberFromInput,
         }),
         itemsNo8: z.object({
-          val1: z.boolean().optional(),
-          qty: z.number().default(0),
-          unit_price: z.number().default(0),
-          totalprice: z.number().default(0),
+          val1: booleanFromInput,
+          qty: numberFromInput,
+          unit_price: numberFromInput,
+          totalprice: numberFromInput,
         }),
       }),
     }),
