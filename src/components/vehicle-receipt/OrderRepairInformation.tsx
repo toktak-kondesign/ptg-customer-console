@@ -47,6 +47,42 @@ export default function OrderRepairInformation({ register, control, setValue }: 
   const rearQty = useWatch({ control, name: tyreFieldNames.rearQty }) ?? '';
   const frontUnitPrice = useWatch({ control, name: tyreFieldNames.frontUnitPrice }) ?? '';
   const rearUnitPrice = useWatch({ control, name: tyreFieldNames.rearUnitPrice }) ?? '';
+  const frontTotalPrice = useWatch({ control, name: tyreFieldNames.frontTotalPrice }) ?? '';
+  const rearTotalPrice = useWatch({ control, name: tyreFieldNames.rearTotalPrice }) ?? '';
+
+  // --- itemsNo1..8 auto-calc (from values user typed) ---
+  const itemPriceInputNames = [
+    'quotation.order_list.order_list_tyre.itemsNo1.qty',
+    'quotation.order_list.order_list_tyre.itemsNo1.unit_price',
+    'quotation.order_list.order_list_tyre.itemsNo2.qty',
+    'quotation.order_list.order_list_tyre.itemsNo2.unit_price',
+    'quotation.order_list.order_list_tyre.itemsNo3.qty',
+    'quotation.order_list.order_list_tyre.itemsNo3.unit_price',
+    'quotation.order_list.order_list_tyre.itemsNo4.qty',
+    'quotation.order_list.order_list_tyre.itemsNo4.unit_price',
+    'quotation.order_list.order_list_tyre.itemsNo5.qty',
+    'quotation.order_list.order_list_tyre.itemsNo5.unit_price',
+    'quotation.order_list.order_list_tyre.itemsNo6.qty',
+    'quotation.order_list.order_list_tyre.itemsNo6.unit_price',
+    'quotation.order_list.order_list_tyre.itemsNo7.qty',
+    'quotation.order_list.order_list_tyre.itemsNo7.unit_price',
+    'quotation.order_list.order_list_tyre.itemsNo8.qty',
+    'quotation.order_list.order_list_tyre.itemsNo8.unit_price',
+  ] as const;
+
+  const itemTotalNames = [
+    'quotation.order_list.order_list_tyre.itemsNo1.totalprice',
+    'quotation.order_list.order_list_tyre.itemsNo2.totalprice',
+    'quotation.order_list.order_list_tyre.itemsNo3.totalprice',
+    'quotation.order_list.order_list_tyre.itemsNo4.totalprice',
+    'quotation.order_list.order_list_tyre.itemsNo5.totalprice',
+    'quotation.order_list.order_list_tyre.itemsNo6.totalprice',
+    'quotation.order_list.order_list_tyre.itemsNo7.totalprice',
+    'quotation.order_list.order_list_tyre.itemsNo8.totalprice',
+  ] as const;
+
+  const itemPriceInputs = useWatch({ control, name: itemPriceInputNames }) ?? [];
+  const itemTotals = useWatch({ control, name: itemTotalNames }) ?? [];
 
   const toNumber = (v: unknown) => {
     const n =
@@ -133,22 +169,42 @@ export default function OrderRepairInformation({ register, control, setValue }: 
   );
 
   useEffect(() => {
-    const total = toNumber(frontQty) * toNumber(frontUnitPrice);
-    setValue(tyreFieldNames.frontTotalPrice as any, toMoney(total), {
-      shouldDirty: true,
-      shouldTouch: false,
-      shouldValidate: false,
-    });
-  }, [frontQty, frontUnitPrice, setValue, tyreFieldNames.frontTotalPrice]);
+    const computed = toMoney(toNumber(frontQty) * toNumber(frontUnitPrice));
+    if (computed !== String(frontTotalPrice ?? '')) {
+      setValue(tyreFieldNames.frontTotalPrice as any, computed, {
+        shouldDirty: true,
+        shouldTouch: false,
+        shouldValidate: false,
+      });
+    }
+  }, [frontQty, frontUnitPrice, frontTotalPrice, setValue, tyreFieldNames.frontTotalPrice]);
 
   useEffect(() => {
-    const total = toNumber(rearQty) * toNumber(rearUnitPrice);
-    setValue(tyreFieldNames.rearTotalPrice as any, toMoney(total), {
-      shouldDirty: true,
-      shouldTouch: false,
-      shouldValidate: false,
-    });
-  }, [rearQty, rearUnitPrice, setValue, tyreFieldNames.rearTotalPrice]);
+    const computed = toMoney(toNumber(rearQty) * toNumber(rearUnitPrice));
+    if (computed !== String(rearTotalPrice ?? '')) {
+      setValue(tyreFieldNames.rearTotalPrice as any, computed, {
+        shouldDirty: true,
+        shouldTouch: false,
+        shouldValidate: false,
+      });
+    }
+  }, [rearQty, rearUnitPrice, rearTotalPrice, setValue, tyreFieldNames.rearTotalPrice]);
+
+  useEffect(() => {
+    for (let i = 0; i < 8; i++) {
+      const qty = itemPriceInputs[i * 2];
+      const unit = itemPriceInputs[i * 2 + 1];
+      const computed = toMoney(toNumber(qty) * toNumber(unit));
+      const current = String(itemTotals[i] ?? '');
+      if (computed !== current) {
+        setValue(itemTotalNames[i] as any, computed, {
+          shouldDirty: true,
+          shouldTouch: false,
+          shouldValidate: false,
+        });
+      }
+    }
+  }, [itemPriceInputs, itemTotals, itemTotalNames, setValue]);
 
   return (
     <div className="col-span-5 space-y-2">
