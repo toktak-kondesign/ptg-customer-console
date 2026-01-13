@@ -464,7 +464,7 @@ export default function PMPlistPage() {
                 );
                  const lastestMileage = maintenanceRow.PMServiceLog?.latest_working_hours !== undefined 
                     ? Number.parseInt(String(maintenanceRow.PMServiceLog.latest_working_hours), 10)
-                    : null;
+                    : (maintenanceRow.latest_working_hours ?? null);
                 const latestServiceDateDisplay = serviceLogDisplay?.latestServiceDate
                     ?? (maintenanceRow.latest_serviceDate || '');
                 const nextAppointmentDateDisplay = serviceLogDisplay?.nextAppointmentDate
