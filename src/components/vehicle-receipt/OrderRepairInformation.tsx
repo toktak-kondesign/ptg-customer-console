@@ -29,8 +29,9 @@ type TyrePosition = 'front' | 'rear';
 export default function OrderRepairInformation({ register, control, setValue }: Props) {
   const [tyreOptions, setTyreOptions] = useState<TyreOption[]>([]);
 
+  const normalize = (v: unknown) => String(v ?? '').trim();
+
   const tyreFieldNames = {
-    // ✅ use existing schema field (so edit defaultValues will populate)
     frontSkuCode: 'quotation.order_list.order_list_tyre.front.sku_code',
     rearSkuCode: 'quotation.order_list.order_list_tyre.rear.sku_code',
     frontQty: 'quotation.order_list.order_list_tyre.front.qty',
@@ -41,8 +42,9 @@ export default function OrderRepairInformation({ register, control, setValue }: 
     rearTotalPrice: 'quotation.order_list.order_list_tyre.rear.totalprice',
   } as const;
 
-  const frontTyreSku = useWatch({ control, name: tyreFieldNames.frontSkuCode }) ?? '';
-  const rearTyreSku = useWatch({ control, name: tyreFieldNames.rearSkuCode }) ?? '';
+  // ✅ keep as string (Select2ApiPMCar commonly expects string value)
+  const frontTyreSku = normalize(useWatch({ control, name: tyreFieldNames.frontSkuCode }) ?? '');
+  const rearTyreSku = normalize(useWatch({ control, name: tyreFieldNames.rearSkuCode }) ?? '');
 
   const frontSelectedOption = tyreOptions.find((o) => o.value === frontTyreSku) ?? null;
   const rearSelectedOption = tyreOptions.find((o) => o.value === rearTyreSku) ?? null;
@@ -112,9 +114,10 @@ export default function OrderRepairInformation({ register, control, setValue }: 
             item.products.forEach((product: any) => {
               if (product.sku_list?.length > 0) {
                 product.sku_list.forEach((sku: any) => {
-                  const skuId = sku.id ?? sku._id ?? sku.options?.[0]?._id ?? '';
-                  const skuCode = sku.sku_code ?? sku.skuCode ?? sku.code ?? ''; // ✅ prefer code for edit matching
-                  const value = String(skuCode || skuId || '');
+                  // ✅ robust fallback (edit data might store sku_code, while API might return sku/sku_code/etc.)
+                  const skuCode =
+                    sku.sku_code ?? sku.skuCode ?? sku.sku ?? sku.code ?? skuIdFallback(sku);
+                  const value = normalize(skuCode);
                   if (!value) return;
 
                   selectOptions.push({
@@ -132,6 +135,10 @@ export default function OrderRepairInformation({ register, control, setValue }: 
       }
 
       setTyreOptions(selectOptions);
+
+      function skuIdFallback(sku: any) {
+        return sku.id ?? sku._id ?? sku.options?.[0]?._id ?? '';
+      }
     } catch {
       setTyreOptions([]);
     }
@@ -150,10 +157,11 @@ export default function OrderRepairInformation({ register, control, setValue }: 
 
   const handleTyreSelect = useCallback(
     (position: TyrePosition, option: TyreOption | string | null) => {
+      // ✅ support both string and object
+      const skuCode = normalize(typeof option === 'string' ? option : option?.value);
       const selected =
-        typeof option === 'string' ? tyreOptions.find((o) => o.value === option) : option ?? null;
+        typeof option === 'string' ? tyreOptions.find((o) => o.value === skuCode) : option ?? null;
 
-      const skuCode = typeof option === 'string' ? option : option?.value ?? '';
       const unitPrice = selected?.price ?? 0;
 
       setValue(
@@ -260,7 +268,7 @@ export default function OrderRepairInformation({ register, control, setValue }: 
                         หน้า :{' '}
                         <div className="flex flex-col gap-0.5 w-[55px]">
                           <Select2
-                            value={frontSelectedOption}
+                            value={frontTyreSku}
                             onChange={(option) => handleTyreSelect('front', option as any)}
                             options={tyreOptions}
                             isSearchable
@@ -277,7 +285,7 @@ export default function OrderRepairInformation({ register, control, setValue }: 
                       <div className="flex border border-gray-200 p-1 border-gray-200">
                         หลัง :{' '}
                         <Select2
-                          value={rearSelectedOption}
+                          value={rearTyreSku}
                           onChange={(option) => handleTyreSelect('rear', option as any)}
                           options={tyreOptions}
                           isSearchable
