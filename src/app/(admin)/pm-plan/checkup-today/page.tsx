@@ -1,6 +1,6 @@
 'use client';
 import * as React from 'react';
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef, useCallback } from 'react';
 import PageBreadCrumb from '@/components/common/PageBreadCrumb';
 import Button from '@/components/ui/button/Button';
 import dayjs from 'dayjs';
@@ -173,13 +173,29 @@ export function PMPlanCheckupPage({
 
   // Loading state
   const [isLoading, setIsLoading] = useState(false);
+  const [isLoadingMore, setIsLoadingMore] = useState(false);
 
   // Tasks data from API
   const [tasks, setTasks] = useState<CheckupTask[]>([]);
+  
+  // Pagination state
+  const [currentPage, setCurrentPage] = useState(1);
+  const [perPage] = useState(20);
+  const [hasMore, setHasMore] = useState(true);
+  const [total, setTotal] = useState(0);
+  
+  // Refs for scroll handler to avoid dependency issues
+  const hasMoreRef = useRef(true);
+  const isLoadingMoreRef = useRef(false);
+  const currentPageRef = useRef(1);
 
   // Fetch today's checkup tasks from API
-  const fetchTodayTasks = async () => {
-    setIsLoading(true);
+  const fetchTodayTasks = async (page: number = 1, append: boolean = false) => {
+    if (append) {
+      setIsLoadingMore(true);
+    } else {
+      setIsLoading(true);
+    }
     try {
       // Get current date in YYYY-MM-DD format
       const currentDate = dayjs().format('YYYY-MM-DD');
@@ -190,6 +206,8 @@ export function PMPlanCheckupPage({
         plan_status_id: '1',
         pm_status_id: '1',
         plan_date: currentDate,
+        page: page.toString(),
+        perPage: perPage.toString(),
       });
 
       // Add assign_status=1 for waiting-assign page
@@ -201,6 +219,7 @@ export function PMPlanCheckupPage({
         total?: number;
         perPage?: number | null;
         page?: number | null;
+        lastPage?: number | null;
         data?: Array<{
           running_no?: number;
           plan_id?: string;
@@ -322,23 +341,48 @@ export function PMPlanCheckupPage({
             assigneeId: item.assignee || null,
           };
         });
-        setTasks(transformedTasks);
+        
+        if (append) {
+          setTasks(prev => [...prev, ...transformedTasks]);
+        } else {
+          setTasks(transformedTasks);
+        }
+        
+        // Update pagination state
+        setTotal(response.total || 0);
+        const responsePage = response.page != null ? Number(response.page) : page;
+        const responseLastPage = response.lastPage != null ? Number(response.lastPage) : Math.ceil((response.total || 0) / perPage);
+        setCurrentPage(responsePage);
+        currentPageRef.current = responsePage;
+        const hasMoreValue = responsePage < responseLastPage;
+        setHasMore(hasMoreValue);
+        hasMoreRef.current = hasMoreValue;
       } else {
         console.error('API response error: Invalid data structure');
-        setTasks([]);
+        if (!append) {
+          setTasks([]);
+        }
+        setHasMore(false);
+        hasMoreRef.current = false;
       }
     } catch (error: any) {
       console.error('Error fetching today tasks:', error);
-      // Show error message to user
-      Swal.fire({
-        title: 'เกิดข้อผิดพลาด',
-        text: `ไม่สามารถโหลดข้อมูล${pageTitle}ได้`,
-        icon: 'error',
-        confirmButtonText: 'ตกลง',
-      });
-      setTasks([]);
+      if (!append) {
+        // Show error message to user only on initial load
+        Swal.fire({
+          title: 'เกิดข้อผิดพลาด',
+          text: `ไม่สามารถโหลดข้อมูล${pageTitle}ได้`,
+          icon: 'error',
+          confirmButtonText: 'ตกลง',
+        });
+        setTasks([]);
+      }
+      setHasMore(false);
+      hasMoreRef.current = false;
     } finally {
       setIsLoading(false);
+      setIsLoadingMore(false);
+      isLoadingMoreRef.current = false;
     }
   };
 
@@ -485,9 +529,37 @@ export function PMPlanCheckupPage({
     }
   };
 
+  // Load more function
+  const loadMore = useCallback(async () => {
+    if (isLoadingMoreRef.current || !hasMoreRef.current) return;
+    
+    isLoadingMoreRef.current = true;
+    const nextPage = Number(currentPageRef.current) + 1;
+    await fetchTodayTasks(nextPage, true);
+  }, []);
+
+  // Scroll event handler for infinite scroll
+  useEffect(() => {
+    const handleScroll = () => {
+      // Check if scrolled near bottom (within 200px)
+      if (
+        window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 200
+      ) {
+        loadMore();
+      }
+    };
+
+    window.addEventListener('scroll', handleScroll, { passive: true });
+    return () => window.removeEventListener('scroll', handleScroll);
+  }, [loadMore]);
+
   // Fetch data on component mount
   useEffect(() => {
-    fetchTodayTasks();
+    setCurrentPage(1);
+    currentPageRef.current = 1;
+    setHasMore(true);
+    hasMoreRef.current = true;
+    fetchTodayTasks(1, false);
     fetchAssignees();
   }, []);
 
@@ -639,7 +711,11 @@ export function PMPlanCheckupPage({
       handleCloseReturnModal();
 
       // Refresh the task list
-      fetchTodayTasks();
+      setCurrentPage(1);
+      currentPageRef.current = 1;
+      setHasMore(true);
+      hasMoreRef.current = true;
+      fetchTodayTasks(1, false);
 
       // Show success message after modal is closed
       Swal.fire('คืนงานสำเร็จ!', 'งานถูกคืนเรียบร้อยแล้ว', 'success');
@@ -702,7 +778,11 @@ export function PMPlanCheckupPage({
       handleCloseAssignModal();
 
       // Refresh the task list
-      fetchTodayTasks();
+      setCurrentPage(1);
+      currentPageRef.current = 1;
+      setHasMore(true);
+      hasMoreRef.current = true;
+      fetchTodayTasks(1, false);
 
       // Show success message after modal is closed
       Swal.fire('มอบหมายงานสำเร็จ!', 'งานถูกมอบหมายเรียบร้อยแล้ว', 'success');
@@ -727,7 +807,11 @@ export function PMPlanCheckupPage({
     setAdditionalPdfFile(null);
 
     // Refresh API เพื่อดึงข้อมูลใหม่หลังจากปิด modal
-    fetchTodayTasks();
+    setCurrentPage(1);
+    currentPageRef.current = 1;
+    setHasMore(true);
+    hasMoreRef.current = true;
+    fetchTodayTasks(1, false);
   };
 
   // ตรวจสอบว่ามีรายการที่ไม่ครบถ้วนหรือไม่ (disable ปุ่ม "ถัดไป")
@@ -1856,6 +1940,16 @@ export function PMPlanCheckupPage({
               </div>
             </div>
           ))}
+        </div>
+      )}
+
+      {/* Loading More Indicator */}
+      {isLoadingMore && (
+        <div className="flex justify-center items-center py-6">
+          <div className="flex flex-col items-center gap-2">
+            <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"></div>
+            <p className="text-gray-600 dark:text-gray-400 text-sm">กำลังโหลดข้อมูลเพิ่ม...</p>
+          </div>
         </div>
       )}
 
