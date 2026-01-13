@@ -221,7 +221,7 @@ export default function OrderRepairInformation({ register, control, setValue }: 
                     type="text"
                     className="w-full text-center border-b border-gray-200"
                     placeholder=""
-                    value={'1'}
+                    value={''}
                   />
                 </div>
                 <div className="grid max-w-[45px] w-[45px] items-center border-r border-b border-gray-200 p-0.75">
@@ -229,7 +229,7 @@ export default function OrderRepairInformation({ register, control, setValue }: 
                     type="text"
                     className="w-full text-end border-b border-gray-200"
                     placeholder=""
-                    value={'2'}
+                    value={''}
                   />
                 </div>
                 <div className="grid max-w-[36px] w-[36px] items-center border-b border-gray-200 p-0.75">
@@ -237,7 +237,7 @@ export default function OrderRepairInformation({ register, control, setValue }: 
                     type="text"
                     className="w-full text-end border-b border-gray-200"
                     placeholder=""
-                    value={'3'}
+                    value={''}
                   />
                 </div>
               </div>
