@@ -162,6 +162,53 @@ export default function VehicleReceiptPage() {
         itemsNo24: { normalChecked: false, abnormalChecked: false, radioChecked: '' },
         itemsNo25: { normalChecked: false, abnormalChecked: false, radioChecked: '' },
       },
+      quotation: {
+        member_code: '',
+        note: '',
+        discount: 0,
+        discount_type: '',
+        order_list: {
+          order_list_tyre: {
+            check_tyre: false,
+            front: {
+              product_id: '',
+              dotLeft: '',
+              dotRight: '',
+              note: '',
+              discount: 0,
+              discount_type: '',
+              code: '',
+              stock: 0,
+              cost: 0,
+              price: 0,
+              status_serial_number: false,
+              serial_number: '',
+              attribute_status: '',
+              sku_code: '',
+              enable_topping: false,
+              toppings: [],
+            },
+            rear: {
+              product_id: '',
+              dotLeft: '',
+              dotRight: '',
+              note: '',
+              discount: 0,
+              discount_type: '',
+              code: '',
+              stock: 0,
+              cost: 0,
+              price: 0,
+              status_serial_number: false,
+              serial_number: '',
+              attribute_status: '',
+              sku_code: '',
+              enable_topping: false,
+              toppings: [],
+            },
+          },
+        },
+      },
       total_amount: 0,
       remark: '',
       csServiceReqStatus_id: 1, // สถานะคำขอบริการ 1=รอรับรถ 2=รับรถแล้ว 3=ยกเลิก
@@ -369,7 +416,12 @@ export default function VehicleReceiptPage() {
                 watch={watch}
               />
               {/* Right Column - Service Sections with Price Columns */}
-              <OrderRepairInformation isChecked={true} />
+              <OrderRepairInformation
+                register={register}
+                control={control}
+                setValue={setValue}
+                watch={watch}
+              />
             </div>
             {/* Footer - Signatures */}
             <FooterSignatures register={register} control={control} />

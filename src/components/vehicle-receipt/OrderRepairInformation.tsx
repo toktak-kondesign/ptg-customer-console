@@ -1,8 +1,21 @@
 import React, { useEffect, useState, useCallback } from 'react';
-import { OrderRepairInformationProps, OrderData } from '@/types/vehicle-receipt';
+// import { OrderRepairInformationProps, OrderData } from '@/types/vehicle-receipt';
 import Image from 'next/image';
 import { VehicleReceiptApi } from '@/services/vehicle-receipt-api';
+// import Select2 from '@/components/ui/select/Select2Api';
 import Select2 from '@/components/ui/select/Select2ApiPMCar';
+import { Control, UseFormRegister, FieldErrors, useWatch, UseFormSetValue } from 'react-hook-form';
+import { z } from 'zod';
+import { checkTheCarCondition } from '@/schemas/vehicle-receipt/checkTheCarCondition';
+
+type FormValues = z.infer<typeof checkTheCarCondition>;
+type Props = {
+  register: UseFormRegister<FormValues>;
+  control: Control<FormValues>;
+  setValue: UseFormSetValue<FormValues>;
+  errors: FieldErrors<FormValues>;
+  isChecked?: boolean;
+};
 
 const select2WrapperClass = 'text-[6px]';
 const select2ControlClass =
@@ -10,97 +23,77 @@ const select2ControlClass =
 const select2BoxClass = '!p-0 !shadow-none !border-0';
 
 type TyreOption = { value: string; label: string };
-type TyreSku = {
-  skuId: string;
-  brand: string;
-  price: number;
-  options_name_1: string | null;
-  options_name_2: string | null;
-};
 
-export default function OrderRepairInformation({
-  onDataChange,
-  initialData,
-}: OrderRepairInformationProps) {
-  const [orderData, setOrderData] = useState<OrderData>(initialData || {});
-  const [tyreSkus, setTyreSkus] = useState<TyreSku[]>([]);
+type TyrePosition = 'front' | 'rear';
+
+export default function OrderRepairInformation({ register, control, setValue }: Props) {
   const [tyreOptions, setTyreOptions] = useState<TyreOption[]>([]);
-  const [selectedFrontTyre, setSelectedFrontTyre] = useState<TyreOption | null>(null);
-  const [frontTyrePrice, setFrontTyrePrice] = useState<number | null>(null);
 
-  const handleChange = (field: string, value: unknown) => {
-    setOrderData((prev) => ({
-      ...prev,
-      [field]: value,
-    }));
-  };
+  const tyreFieldNames = {
+    frontSkuId: 'quotation.order_list.order_list_tyre.front.skuId',
+    rearSkuId: 'quotation.order_list.order_list_tyre.rear.skuId',
+  } as const;
 
-  useEffect(() => {
-    onDataChange?.(orderData);
-  }, [orderData, onDataChange]);
+  const frontTyreSku = useWatch({ control, name: tyreFieldNames.frontSkuId }) ?? '';
+  const rearTyreSku = useWatch({ control, name: tyreFieldNames.rearSkuId }) ?? '';
 
   const fetchCategory = useCallback(async () => {
-    const data = await VehicleReceiptApi.fetchCategory();
-    const dataType: TyreSku[] = [];
-    const selectOptions: TyreOption[] = [];
+    try {
+      const data = await VehicleReceiptApi.fetchCategory();
+      const selectOptions: TyreOption[] = [];
 
-    if (data && data.status === 'success' && data.data.length > 0) {
-      data.data.forEach((item: any) => {
-        if (item.name === 'TRYE / ยาง' && item.products?.length > 0) {
-          item.products.forEach((product: any) => {
-            if (product.sku_list?.length > 0) {
-              product.sku_list.forEach((sku: any) => {
-                const skuId = sku.id ?? sku._id ?? sku.options?.[0]?._id ?? '';
-                if (!skuId) return;
+      if (data && data.status === 'success' && Array.isArray(data.data) && data.data.length > 0) {
+        data.data.forEach((item: any) => {
+          if (item.name === 'TRYE / ยาง' && item.products?.length > 0) {
+            item.products.forEach((product: any) => {
+              if (product.sku_list?.length > 0) {
+                product.sku_list.forEach((sku: any) => {
+                  const skuId = sku.id ?? sku._id ?? sku.options?.[0]?._id ?? '';
+                  if (!skuId) return;
 
-                const newData: TyreSku = {
-                  skuId,
-                  brand: product.name,
-                  price: sku.price,
-                  options_name_1: sku.options?.[0]?.name || null,
-                  options_name_2: sku.options?.[1]?.name || null,
-                };
-                dataType.push(newData);
-                selectOptions.push({
-                  value: skuId,
-                  label: `${product.name} ${sku.options?.[0]?.name || ''} ${
-                    sku.options?.[1]?.name || ''
-                  } `,
+                  selectOptions.push({
+                    value: skuId,
+                    label: `${product.name} ${sku.options?.[0]?.name || ''} ${
+                      sku.options?.[1]?.name || ''
+                    }`.trim(),
+                  });
                 });
-              });
-            }
-          });
-        }
-      });
+              }
+            });
+          }
+        });
+      }
+
+      setTyreOptions(selectOptions);
+    } catch {
+      setTyreOptions([]);
     }
-    setTyreSkus(dataType);
-    setTyreOptions(selectOptions);
   }, []);
 
   useEffect(() => {
-    fetchCategory();
+    let mounted = true;
+    (async () => {
+      if (!mounted) return;
+      await fetchCategory();
+    })();
+    return () => {
+      mounted = false;
+    };
   }, [fetchCategory]);
 
-  const handleFrontTyreSelect = (option: TyreOption | string | null) => {
-    const value = typeof option === 'string' ? option : option?.value ?? null;
-    const normalized =
-      typeof option === 'string'
-        ? tyreOptions.find((opt) => opt.value === option) ?? null
-        : option ?? null;
-
-    setSelectedFrontTyre(normalized);
-    handleChange('tyreFrontSkuId', value ?? '');
-
-    if (value) {
-      const matched = tyreSkus.find((sku) => sku.skuId === value);
-      const price = matched?.price ?? null;
-      setFrontTyrePrice(price);
-      handleChange('tyreFrontPrice', price ?? '');
-    } else {
-      setFrontTyrePrice(null);
-      handleChange('tyreFrontPrice', '');
-    }
-  };
+  const handleTyreSelect = useCallback(
+    (position: TyrePosition, option: TyreOption | string | null) => {
+      const skuId = typeof option === 'string' ? option : option?.value ?? '';
+      setValue(
+        position === 'front'
+          ? (tyreFieldNames.frontSkuId as any)
+          : (tyreFieldNames.rearSkuId as any),
+        skuId,
+        { shouldDirty: true, shouldTouch: true, shouldValidate: true },
+      );
+    },
+    [setValue, tyreFieldNames],
+  );
 
   return (
     <div className="col-span-5 space-y-2">
@@ -139,9 +132,7 @@ export default function OrderRepairInformation({
                   <label className="flex items-center gap-1 mr-2">
                     <input
                       type="checkbox"
-                      name="tyre.checked"
-                      checked={orderData.tyre?.checked || false}
-                      onChange={(e) => handleChange('tyre.checked', e.target.checked)}
+                      {...register('quotation.order_list.order_list_tyre.check_tyre')}
                     />{' '}
                     ยาง
                   </label>
@@ -151,8 +142,8 @@ export default function OrderRepairInformation({
                         หน้า :{' '}
                         <div className="flex flex-col gap-0.5 w-[55px]">
                           <Select2
-                            value={selectedFrontTyre}
-                            onChange={handleFrontTyreSelect}
+                            value={frontTyreSku}
+                            onChange={(option) => handleTyreSelect('front', option as any)}
                             options={tyreOptions}
                             isSearchable
                             placeholder="ขนาด/ยี่ห้อ/รุ่น"
@@ -167,20 +158,38 @@ export default function OrderRepairInformation({
                       </div>
                       <div className="flex border border-gray-200 p-1 border-gray-200">
                         หลัง :{' '}
-                        <input
-                          type="text"
-                          className="w-[55px] text-center"
+                        <Select2
+                          value={rearTyreSku}
+                          onChange={(option) => handleTyreSelect('rear', option as any)}
+                          options={tyreOptions}
+                          isSearchable
                           placeholder="ขนาด/ยี่ห้อ/รุ่น"
+                          required={false}
+                          iconWidth="2"
+                          iconHeight="2"
+                          className={`${select2WrapperClass} !text-center`}
+                          classNameSelect={`${select2ControlClass}`}
+                          boxDecorationClass={select2BoxClass}
                         />
                       </div>
                     </div>
                     <div className="flex flex-col gap-0.5 relative">
                       <div className="flex gap-0.5">
                         <div className="flex border border-gray-200 p-1 border-gray-200">
-                          <input type="text" className="w-full text-start" placeholder="หน้าซ้าย" />
+                          <input
+                            type="text"
+                            className="w-full text-start"
+                            placeholder="หน้าซ้าย"
+                            {...register('quotation.order_list.order_list_tyre.front.dotLeft')}
+                          />
                         </div>
                         <div className="flex border border-gray-200 p-1 border-gray-200">
-                          <input type="text" className="w-full text-end" placeholder="หน้าขวา" />
+                          <input
+                            type="text"
+                            className="w-full text-end"
+                            placeholder="หน้าขวา"
+                            {...register('quotation.order_list.order_list_tyre.front.dotRight')}
+                          />
                         </div>
                       </div>
                       <span className="text-[6px] bg-black px-1 py-0 z-9 top-[50%] left-[50%] -translate-x-[50%] -translate-y-[50%]  text-white absolute">
@@ -188,10 +197,20 @@ export default function OrderRepairInformation({
                       </span>
                       <div className="flex gap-0.5">
                         <div className="flex border border-gray-200 p-1 border-gray-200">
-                          <input type="text" className="w-full text-start" placeholder="หลังซ้าย" />
+                          <input
+                            type="text"
+                            className="w-full text-start"
+                            placeholder="หลังซ้าย"
+                            {...register('quotation.order_list.order_list_tyre.rear.dotLeft')}
+                          />
                         </div>
                         <div className="flex border border-gray-200 p-1 border-gray-200">
-                          <input type="text" className="w-full text-end" placeholder="หลังขวา" />
+                          <input
+                            type="text"
+                            className="w-full text-end"
+                            placeholder="หลังขวา"
+                            {...register('quotation.order_list.order_list_tyre.rear.dotRight')}
+                          />
                         </div>
                       </div>
                     </div>
@@ -202,28 +221,23 @@ export default function OrderRepairInformation({
                     type="text"
                     className="w-full text-center border-b border-gray-200"
                     placeholder=""
+                    value={'1'}
                   />
                 </div>
                 <div className="grid max-w-[45px] w-[45px] items-center border-r border-b border-gray-200 p-0.75">
-                  {/* <input
+                  <input
                     type="text"
                     className="w-full text-end border-b border-gray-200"
                     placeholder=""
-                  /> */}
-                  {frontTyrePrice !== null && (
-                    <span className="border-b border-gray-200">
-                      {frontTyrePrice.toLocaleString('th-TH', {
-                        minimumFractionDigits: 2,
-                        maximumFractionDigits: 2,
-                      })}{' '}
-                    </span>
-                  )}
+                    value={'2'}
+                  />
                 </div>
                 <div className="grid max-w-[36px] w-[36px] items-center border-b border-gray-200 p-0.75">
                   <input
                     type="text"
                     className="w-full text-end border-b border-gray-200"
                     placeholder=""
+                    value={'3'}
                   />
                 </div>
               </div>

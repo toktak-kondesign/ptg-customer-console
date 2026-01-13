@@ -1,5 +1,5 @@
+import { dot } from 'node:test/reporters';
 import { z } from 'zod';
-
 export const normalItem = z.object({
   normalChecked: z.boolean().optional(),
   checkedArray: z.array(z.string()).optional(),
@@ -200,4 +200,70 @@ export const checkTheCarCondition = z.object({
   total_amount: z.number().default(0),
   remark: z.string().optional(),
   csServiceReqStatus_id: z.number().default(1), // สถานะคำขอบริการ 1=รอรับรถ 2=รับรถแล้ว 3=ยกเลิก
+
+  quotation: z.object({
+    member_code: z.string().optional(),
+    note: z.string().optional(),
+    discount: z.number().default(0),
+    discount_type: z.string().optional(),
+    order_list: z.object({
+      order_list_tyre: z.object({
+        check_tyre: z.boolean().optional(),
+        front: z.object({
+          product_id: z.string().optional(),
+          dotLeft: z.string().optional(),
+          dotRight: z.string().optional(),
+          note: z.string().optional(),
+          discount: z.number().default(0),
+          discount_type: z.string().default(''),
+          code: z.string().optional(),
+          stock: z.number().default(0),
+          cost: z.number().default(0),
+          price: z.number().default(0),
+          status_serial_number: z.boolean().optional(),
+          serial_number: z.string().optional(),
+          attribute_status: z.string().optional(),
+          sku_code: z.string().optional(),
+          enable_topping: z.boolean().optional(),
+          toppings: z
+            .array(
+              z.object({
+                code: z.string().optional(),
+                stock: z.number().default(0),
+                cost: z.number().default(0),
+                price: z.number().default(0),
+              }),
+            )
+            .optional(),
+        }),
+        rear: z.object({
+          product_id: z.string().optional(),
+          dotLeft: z.string().optional(),
+          dotRight: z.string().optional(),
+          note: z.string().optional(),
+          discount: z.number().default(0),
+          discount_type: z.string().default(''),
+          code: z.string().optional(),
+          stock: z.number().default(0),
+          cost: z.number().default(0),
+          price: z.number().default(0),
+          status_serial_number: z.boolean().optional(),
+          serial_number: z.string().optional(),
+          attribute_status: z.string().optional(),
+          sku_code: z.string().optional(),
+          enable_topping: z.boolean().optional(),
+          toppings: z
+            .array(
+              z.object({
+                code: z.string().optional(),
+                stock: z.number().default(0),
+                cost: z.number().default(0),
+                price: z.number().default(0),
+              }),
+            )
+            .optional(),
+        }),
+      }),
+    }),
+  }),
 });
