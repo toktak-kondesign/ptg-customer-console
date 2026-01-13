@@ -21,6 +21,7 @@ import Swal from 'sweetalert2';
 interface MaintenanceRecord {
     id: number;
     xVehicleID_c: string;
+    EquipID: string;
     Description: string;
     responsiblePerson: string;
     repair_list_name: string;
@@ -402,6 +403,7 @@ export default function PMPlistPage() {
                 const maintenanceRow = row as MaintenanceRecord & RowData;
                 return (
                     <div>
+                        <div className="text-xs text-blue-400">{maintenanceRow.EquipID}</div>
                         <div className="text-xs text-gray-500">[{maintenanceRow.Description}]</div>
                         <div>{maintenanceRow.xVehicleID_c}</div>
                     </div>
