@@ -13,7 +13,7 @@ interface DatePickerProps {
     readonly?: boolean;
 }
 
-export default function DatePicker({ minDate, onSelect, value, label, id, readonly }: DatePickerProps) {
+export default function DatePicker({ minDate, onSelect, value, label, id, readonly=false }: DatePickerProps) {
     const calendarInputRef = useRef<HTMLInputElement>(null);
     const calendarRef = useRef<HTMLDivElement>(null);
     const [calendarOpen, setCalendarOpen] = useState<boolean>(false);
