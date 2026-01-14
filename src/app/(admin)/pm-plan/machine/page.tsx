@@ -479,7 +479,7 @@ export default function PMPlistPage() {
                                 <span className="px-2 -py-1 rounded-lg bg-cyan-500 text-white me-2">{formatNumThousand(byDistanceNumber)} ชม.</span>
                             </div>
                             <div className="text-xs text-blue-500 mt-2">
-                                บริการล่าสุด : {latestServiceDateDisplay ? latestServiceDateDisplay.substring(0,10) : ' - '} <span className="text-emerald-600">{lastestMileage !== null ? '| ' + formatNumThousand(lastestMileage) +' กม.': ''}</span>
+                                บริการล่าสุด : {latestServiceDateDisplay ? latestServiceDateDisplay.substring(0,10) : ' - '} <span className="text-emerald-600">{lastestMileage !== null ? '| ' + formatNumThousand(lastestMileage) +' ชม.': ''}</span>
                             </div>
                             <div className="text-xs text-yellow-600">
                                 นัดหมายครั้งถัดไป : {nextAppointmentDateDisplay ? nextAppointmentDateDisplay.substring(0,10) : ' - '}
