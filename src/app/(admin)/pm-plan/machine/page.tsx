@@ -1443,9 +1443,11 @@ export default function PMPlistPage() {
                     updatePayload.next_appointment_hours = (parseInt(editableLatestDistance) || 0) + (byDistanceValue || 0);
                     
                     // คำนวณวันนัดหมายครั้งถัดไป = วันที่ล่าสุด + จำนวนวันที่ตั้งไว้
-                    if (editableLatestDate && byTimePeriodDaysValue) {
+                    if (editableLatestDate) {
                         const date = new Date(editableLatestDate);
-                        date.setDate(date.getDate() + byTimePeriodDaysValue);
+                        // ถ้า byTimePeriodDaysValue ไม่ได้ระบุ ให้ใช้จำนวนวันจาก editableLatestDate
+                        const daysToAdd = byTimePeriodDaysValue || Math.floor((new Date().getTime() - date.getTime()) / (1000 * 60 * 60 * 24));
+                        date.setDate(date.getDate() + daysToAdd);
                         updatePayload.next_appointmentDate = date.toISOString().split('T')[0];
                     }
                 }
@@ -2024,6 +2026,7 @@ export default function PMPlistPage() {
                                                                                                 // date จะอยู่ในรูปแบบ YYYY-MM-DD
                                                                                                 setEditableLatestDate(date);
                                                                                             }}
+                                                                                            readonly = {false}
                                                                                             value={editableLatestDate}
                                                                                         />
                                                                                     </div>
