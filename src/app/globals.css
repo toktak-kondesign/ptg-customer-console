@@ -394,9 +394,9 @@ background-color: var(--color-gray-200) !important;
   .menu-item-icon-active {
     color: #fff;
   }
-   .menu-item-icon-active svg {
-    color: #fff;
-    right: 5px;
+   .menu-item-icon-active svg{
+    color: #fff !important;
+    right: 5px !important;
   }
 
   /* Mobile-specific styles for login page */
