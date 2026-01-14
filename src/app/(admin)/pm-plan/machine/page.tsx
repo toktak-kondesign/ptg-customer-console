@@ -1438,19 +1438,22 @@ export default function PMPlistPage() {
                     // DatePicker ส่งค่ามาในรูปแบบ YYYY-MM-DD แล้ว
                     updatePayload.latest_serviceDate = editableLatestDate;
                 }
-                if (isEditingLatest && editableLatestDistance && editableLatestDate) {
+                //if (isEditingLatest && editableLatestDistance && editableLatestDate) {
                     // คำนวณชั่วโมงนัดหมายครั้งถัดไป = ชั่วโมงล่าสุด + ระยะห่างที่ตั้งไว้
+                if (isEditingLatest && editableLatestDistance) {
                     updatePayload.next_appointment_hours = (parseInt(editableLatestDistance) || 0) + (byDistanceValue || 0);
+                }
                     
                     // คำนวณวันนัดหมายครั้งถัดไป = วันที่ล่าสุด + จำนวนวันที่ตั้งไว้
-                    if (editableLatestDate) {
-                        const date = new Date(editableLatestDate);
-                        // ถ้า byTimePeriodDaysValue ไม่ได้ระบุ ให้ใช้จำนวนวันจาก editableLatestDate
-                        const daysToAdd = byTimePeriodDaysValue || Math.floor((new Date().getTime() - date.getTime()) / (1000 * 60 * 60 * 24));
-                        date.setDate(date.getDate() + daysToAdd);
-                        updatePayload.next_appointmentDate = date.toISOString().split('T')[0];
-                    }
+                if (isEditingLatest && editableLatestDate) {
+                    // editableLatestDate มาจาก DatePicker ในรูปแบบ YYYY-MM-DD แล้ว
+                    const date = new Date(editableLatestDate);
+                    // ถ้า byTimePeriodDaysValue ไม่ได้ระบุ ให้ใช้จำนวนวันจาก editableLatestDate
+                    const daysToAdd = byTimePeriodDaysValue || Math.floor((new Date().getTime() - date.getTime()) / (1000 * 60 * 60 * 24));
+                    date.setDate(date.getDate() + daysToAdd);
+                    updatePayload.next_appointmentDate = date.toISOString().split('T')[0];
                 }
+                //}
                 const updateUrl = `${API_BASE_URL}/v1/pm-plan-machine/update/${editingRecordId}`;
                 const response = await callApi<string>(
                     updateUrl,
