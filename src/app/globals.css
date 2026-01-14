@@ -391,6 +391,14 @@ background-color: var(--color-gray-200) !important;
     background-color: #fbcb3c;
     color: #fff;
   }
+  .menu-item-icon-active {
+    color: #fff;
+  }
+   .menu-item-icon-active svg {
+    color: #fff;
+    right: 5px;
+  }
+
   /* Mobile-specific styles for login page */
   @media screen and (max-width: 768px) {
     body.loginPage {
