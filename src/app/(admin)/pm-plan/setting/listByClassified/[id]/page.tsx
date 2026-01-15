@@ -280,10 +280,9 @@ export default function ListByClassified() {
                   นัดหมายครั้งถัดไป : {row.next_appointmentDate ?? 'ไม่มี'}
                   {row.next_appointment_mileage && (
                     <>
-                      {' | '}
-                      <span className="text-lg text-gray-400 ">
+                      <div className="text-lg text-gray-400 ">
                         {numberFormat(row.next_appointment_mileage, 0)} กม.
-                      </span>
+                      </div>
                     </>
                   )}
                 </span>
