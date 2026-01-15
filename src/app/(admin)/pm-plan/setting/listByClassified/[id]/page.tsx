@@ -275,17 +275,17 @@ export default function ListByClassified() {
                 <span className="text-xs text-blue-500 mt-2 -mb-1">
                   บริการล่าสุด : {row.latest_serviceDate ?? 'ไม่มี'}{' '}
                 </span>
-                {' | '}
-                <span className="text-xs text-yellow-600">
+                <div className="text-xs text-yellow-600">
                   นัดหมายครั้งถัดไป : {row.next_appointmentDate ?? 'ไม่มี'}
                   {row.next_appointment_mileage && (
                     <>
-                      <div className="text-lg text-gray-400 ">
+                      {' | '}
+                      <span className="text-lg text-gray-400 ">
                         {numberFormat(row.next_appointment_mileage, 0)} กม.
-                      </div>
+                      </span>
                     </>
                   )}
-                </span>
+                </div>
               </div>
             </div>
           </div>
