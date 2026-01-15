@@ -390,7 +390,7 @@ export default function PMPCheckSheetPage() {
                     'createdDate': 'create_date',
                     'createdBy': 'create_by_name',
                 };
-                
+
                 const orderField = sortColumn ? (sortFieldMap[sortColumn] || sortColumn) : 'running_no';
                 const sortDir = sortDirection || 'desc';
 
@@ -447,7 +447,7 @@ export default function PMPCheckSheetPage() {
                         revisionNo: item.revision_no || '', // Revision No.
                         rawData: item // เก็บข้อมูลเต็มสำหรับใช้ตอน edit
                     }));
-                    
+
                     // Convert to RowData format for DataTable
                     const tableDataRows: RowData[] = transformedData.map(sheet => ({
                         id: sheet.id,
@@ -1257,7 +1257,7 @@ export default function PMPCheckSheetPage() {
                 const beforeDot = parts[0];
                 const afterDot = parts[1] || '';
                 const totalDigits = beforeDot.length + afterDot.length;
-                
+
                 if (totalDigits > 7) {
                     if (beforeDot.length >= 7) {
                         // ถ้าตัวเลขก่อนจุดมี 7 หลักแล้ว ให้ตัดเหลือแค่ส่วนก่อนจุด
@@ -2710,7 +2710,8 @@ export default function PMPCheckSheetPage() {
 
                     {/* ตารางรายการเช็คชีท */}
                     <div className="overflow-x-auto">
-                        <style dangerouslySetInnerHTML={{__html: `
+                        <style dangerouslySetInnerHTML={{
+                            __html: `
                             #checksheetTable {
                                 table-layout: auto !important;
                                 width: 100% !important;
