@@ -272,7 +272,7 @@ export default function ListByClassified() {
                 <span className={`${notiBadge}`}> {row.pm_status_name} </span>
               </div>
               <div className="mt-2 row">
-                <span className="text-xs text-blue-500 mt-2 -mb-1">
+                <span className="text-xs text-blue-500 mt-2 -mb-2">
                   บริการล่าสุด : {row.latest_serviceDate ?? 'ไม่มี'}{' '}
                 </span>
                 <div className="text-xs text-yellow-600">
