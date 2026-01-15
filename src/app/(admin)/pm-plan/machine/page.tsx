@@ -149,14 +149,14 @@ function EquipmentTypeSelect({ value = [], onChange, disabled = false }: Equipme
 }
 
 export default function PMPlistPage() {
-    const [isAdmin, setIsAdmin] = useState<boolean>(false);
+    const [isAdmin, setIsAdmin] = useState<boolean>(true);
 
     useEffect(() => {
         const userInfo = localStorage.getItem('user');
         if (userInfo) {
             try {
                 const user = JSON.parse(userInfo);
-                setIsAdmin(user.is_admin === 1);
+                //setIsAdmin(user.is_admin === 1);
             } catch (error) {
                 console.error('Error parsing user info:', error);
             }
