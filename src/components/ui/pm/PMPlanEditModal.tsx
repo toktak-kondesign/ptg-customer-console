@@ -312,14 +312,14 @@ const PMPlanEditModal: React.FC<Props> = ({
                         />
                     </div>
 
-                    <div className="space-y-1">
+                    {/* <div className="space-y-1">
                         <p className="text-sm text-gray-600 dark:text-gray-400">
                             วันที่แผนสุดท้ายที่ทำเสร็จ : {editingPlan.startDate}
                         </p>
                         <p className="text-sm text-orange-600">
                             ระบบจะปรับแผน PM รอบถัดไปภายในเวลา 14.30 น. - 16.30 น.
                         </p>
-                    </div>
+                    </div> */}
                 </div>
 
                 <div className="flex justify-end gap-3 p-6 border-t border-gray-200 dark:border-gray-700">
