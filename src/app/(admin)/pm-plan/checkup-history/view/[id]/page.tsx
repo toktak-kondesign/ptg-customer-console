@@ -13,6 +13,56 @@ import callApi from "@/services/api";
 dayjs.extend(buddhistEra);
 dayjs.locale('th');
 
+// Helper function to decode HTML entities (handles multiple encoding)
+const decodeHtmlEntities = (text: string | null | undefined): string => {
+    if (!text) return '';
+    
+    // Check if we're in browser environment
+    if (typeof window === 'undefined' || typeof document === 'undefined') {
+        // Fallback for server-side: decode multiple times to handle double/triple encoding
+        let decoded = text;
+        // Decode multiple times to handle cases like &amp;amp;quot;
+        for (let i = 0; i < 3; i++) {
+            decoded = decoded
+                .replace(/&amp;amp;/g, '&amp;')
+                .replace(/&amp;/g, '&')
+                .replace(/&quot;/g, '"')
+                .replace(/&lt;/g, '<')
+                .replace(/&gt;/g, '>')
+                .replace(/&#39;/g, "'")
+                .replace(/&nbsp;/g, ' ')
+                .replace(/&#(\d+);/g, (match, dec) => String.fromCharCode(dec))
+                .replace(/&#x([a-f\d]+);/gi, (match, hex) => String.fromCharCode(parseInt(hex, 16)));
+        }
+        return decoded;
+    }
+    
+    // Use DOMParser for better UTF-8 and emoji support
+    try {
+        const parser = new DOMParser();
+        // Decode multiple times to handle double/triple encoding
+        let decoded = text;
+        for (let i = 0; i < 3; i++) {
+            const doc = parser.parseFromString(`<!DOCTYPE html><body>${decoded}</body>`, 'text/html');
+            decoded = doc.body.textContent || doc.body.innerText || decoded;
+        }
+        return decoded;
+    } catch (error) {
+        // Fallback to textarea method
+        try {
+            let decoded = text;
+            for (let i = 0; i < 3; i++) {
+                const textarea = document.createElement('textarea');
+                textarea.innerHTML = decoded;
+                decoded = textarea.value;
+            }
+            return decoded;
+        } catch (e) {
+            return text;
+        }
+    }
+};
+
 interface InspectionItem {
     no: number;
     item: string;
@@ -579,7 +629,7 @@ export default function PMCheckupReportView() {
                     {/* Description Section */}
                     <div className="mb-8 text-xs">
                         <div className="font-medium text-cyan-600 mb-1">คำอธิบาย</div>
-                        <div className="text-gray-800">{reportData.checksheetDescription}</div>
+                        <div className="text-gray-800">{decodeHtmlEntities(reportData.checksheetDescription)}</div>
                     </div>
 
                     {/* Signature Section - Only on last page */}
