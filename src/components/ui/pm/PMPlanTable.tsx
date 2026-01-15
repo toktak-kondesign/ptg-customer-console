@@ -77,8 +77,8 @@ const PMPlanTable = forwardRef<PMPlanTableRef, Props>(({
                     </div>
                     <div style={{ marginTop: "5px", fontSize: "12px", color: "#999" }}>
                        <div> {row.companyName ? `${row.companyName} ` : ''}</div>
-                       <div> {row.part_name ? `/ ${row.part_name} ` : ''}</div>
-                       <div> {row.department_name ? ` / ${row.department_name}` : ''}</div>
+                       <div> {row.part_name ? `- ${row.part_name} ` : ''}</div>
+                       <div> {row.department_name ? ` - ${row.department_name}` : ''}</div>
                     </div>
                 </>
             ),
