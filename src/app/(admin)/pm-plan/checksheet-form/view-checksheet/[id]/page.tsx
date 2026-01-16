@@ -398,7 +398,7 @@ export default function PMCheckupReportView() {
             </div>
 
             {/* Report Content */}
-            <div ref={printRef} className="max-w-[210mm] mx-auto bg-white shadow-lg my-8 print:my-0 print:shadow-none print:max-w-full">
+            <div ref={printRef} className="max-w-[210mm] mx-auto bg-white shadow-lg my-8 print:my-0 print:shadow-none print:max-w-full print-content-wrapper">
                 <div className="pdfPMHeader !z-0 !h-[50px]"></div>
                                                 <div className="flex justify-between items-start">
                                                     {reportData.company_image && (
@@ -488,7 +488,7 @@ export default function PMCheckupReportView() {
 
                     {/* Inspection Table */}
                     <div className="mb-6 text-xs contents">
-                        <table className="w-full border-collapse border border-gray-300 text-xs">
+                        <table className="w-full border-collapse border border-gray-300 text-xs print-table-white-bg">
                             <thead>
                                 <tr className="bg-gray-100">
                                     <th className="border border-gray-300 p-2 text-center">ผลลัพธ์</th>
@@ -556,28 +556,37 @@ export default function PMCheckupReportView() {
                         <div className="text-gray-800">{decodeHtmlEntities(reportData.checksheetDescription)}</div>
                     </div>
 
-                    {/* Signature Section - Only on last page */}
-                    <div className="signature-container">
-                        <div className="mt-12 text-right text-sm fix-signature">
-                            <div className="inline-block">
-                                <div className="mb-16">ลายชื่อผู้บันทึก</div>
-                                {reportData.operatedBy && reportData.operatedBy !== '-' && (
-                                    <div style={{ justifySelf: 'center' }} className="mb-2">
-                                        {reportData.operatedBy}
-                                    </div>
-                                )}
-                                <div className="border-t border-gray-400 pt-2 w-40 mx-auto"></div>
-                            </div>
-                        </div>
-                        <div className="-mt-2 text-left text-xs fix-signature-left">
+                    {/* Footer - แสดงทุกหน้า (doc_no, revision_no) */}
+                    <div className="print-footer-every-page">
+                        <div className="text-left text-xs print-footer-left">
                             {(() => {
-                                // Format: {doc_no}, {revision_no} (ไม่แสดงวันที่)
+                                // Format: {doc_no}, {revision_no}
                                 const docNo = reportData.doc_no || '';
                                 const rev = revisionNo ? `${revisionNo.padStart(2, '0')}` : '';
                                 
                                 const parts = [docNo, rev].filter(Boolean);
                                 return parts.join(', ') || '';
                             })()}
+                        </div>
+                    </div>
+
+                    {/* White overlay เพื่อซ่อน signature ที่แสดงผิดในหน้าทั่วไป */}
+                    <div className="print-signature-overlay print-hide-on-last-page"></div>
+
+                    {/* Signature Section - แสดงเฉพาะหน้าสุดท้าย */}
+                    <div className="signature-container print-signature-last-page">
+                        <div className="mt-12 text-right text-xs print-signature">
+                            <div className="inline-block">
+                                <div className="mb-16">
+                                    <div className="mb-2">ลายชื่อผู้บันทึก</div>
+                                </div>
+                                <div style={{ justifySelf: 'center' }}>
+                                    {reportData.operatedBy && reportData.operatedBy !== '-' && (
+                                        <div className="mb-2">{reportData.operatedBy}</div>
+                                    )}
+                                </div>
+                                <div className="border-t border-gray-400 pt-2 w-40 mx-auto"></div>
+                            </div>
                         </div>
                     </div>
                 </div>
@@ -592,34 +601,92 @@ export default function PMCheckupReportView() {
                     body {
                         print-color-adjust: exact;
                         -webkit-print-color-adjust: exact;
-                        display: flex;
-                        flex-direction: column;
-                        min-height: 100vh; /* บังคับให้สูงเต็มหน้า */
-                        margin: 0;
-                    }
-                    /* ส่วนเนื้อหา */
-                    .contents {
-                        flex: 1 0 auto; /* ดันเนื้อหาให้ขยายเต็มพื้นที่ที่เหลือ เพื่อให้ลายเซ็นอยู่ขอบล่าง */
                     }
                     @page {
                         margin: 0.5cm;
                         size: A4;
                     }
-                    /* Signature container - fixed at bottom of last page */
-                   .signature-container {
-                        page-break-inside: avoid;      /* ไม่แยกข้ามหน้า */
-                        break-inside: avoid-page;      /* รองรับ browser ใหม่ */
-                        page-break-before: auto;       /* ขึ้นหน้าใหม่อัตโนมัติ */
-                        margin-top: auto;              /* ดันไปด้านล่าง */
-                        min-height: 150px;             /* ความสูงขั้นต่ำ */
+                    
+                    /* ตาราง - พื้นหลังสีขาวเพื่อไม่ให้ทะลุเห็นข้างหลัง */
+                    .print-table-white-bg {
+                        background-color: white !important;
                     }
-                    .fix-signature {
+                    .print-table-white-bg thead,
+                    .print-table-white-bg tbody,
+                    .print-table-white-bg tr,
+                    .print-table-white-bg td,
+                    .print-table-white-bg th {
+                        background-color: white !important;
+                    }
+                    
+                    /* Footer - แสดงทุกหน้า (doc_no, revision_no) - ตำแหน่งท้ายกระดาษซ้าย */
+                    .print-footer-every-page {
+                        position: fixed;
+                        bottom: 10px;
+                        left: 10px;
+                        z-index: 1000;
+                    }
+                    .print-footer-left {
+                        font-size: 10px;
+                    }
+                    
+                    /* White overlay เพื่อซ่อน signature ที่แสดงผิดในหน้าทั่วไป */
+                    /* แสดงทุกหน้า ยกเว้นหน้าสุดท้าย */
+                    .print-signature-overlay {
+                        position: fixed;
+                        bottom: 0;
+                        right: 0;
+                        width: 250px;
+                        height: 120px;
+                        background-color: white;
+                        z-index: 999;
+                        /* แสดงทุกหน้า */
+                        display: block;
+                    }
+                    
+                    /* ซ่อน white overlay ในหน้าสุดท้าย */
+                    /* ใช้ trick: เมื่อ signature-container อยู่ท้ายสุด overlay จะถูกซ่อน */
+                    .signature-container:last-child ~ .print-hide-on-last-page,
+                    .signature-container:last-of-type ~ .print-hide-on-last-page,
+                    .print-content-wrapper:has(.signature-container:last-child) .print-hide-on-last-page {
+                        display: none !important;
+                    }
+                    
+                    /* Signature container - แสดงเฉพาะหน้าสุดท้าย */
+                    /* วางไว้ท้ายสุดของ content เพื่อให้ไปอยู่หน้าสุดท้าย */
+                    .signature-container {
                         page-break-inside: avoid;
                         break-inside: avoid-page;
+                        display: block;
+                        position: relative;
+                        /* ใช้ margin-top เพื่อให้มีพื้นที่ว่างก่อนหน้า signature */
+                        margin-top: 2cm;
+                        /* ใช้ min-height เพื่อให้มีพื้นที่สำหรับ signature */
+                        min-height: 5cm;
+                        /* ใช้ page-break-before: auto เพื่อให้ไปหน้าใหม่ถ้าจำเป็น */
+                        page-break-before: auto;
                     }
-                    .fix-signature-left {
+                    
+                    /* Signature - ใช้ absolute position เพื่อให้ไปอยู่ท้ายสุดของ container */
+                    /* เนื่องจาก signature-container อยู่ท้ายสุดของ document มันจะไปอยู่หน้าสุดท้าย */
+                    .print-signature {
+                        position: absolute;
+                        bottom: 10px;
+                        right: 10px;
                         page-break-inside: avoid;
                         break-inside: avoid-page;
+                        z-index: 1001;
+                    }
+                }
+                
+                /* สำหรับหน้าปกติ (ไม่ใช่ print) */
+                .print-footer-every-page {
+                    display: none;
+                }
+                
+                @media print {
+                    .print-footer-every-page {
+                        display: block;
                     }
                 }
             `}</style>

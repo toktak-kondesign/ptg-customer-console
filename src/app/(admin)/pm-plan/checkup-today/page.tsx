@@ -1038,7 +1038,6 @@ export function PMPlanCheckupPage({
         ) {
           for (let i = 0; i < inspectionItems.length; i++) {
             const item = inspectionItems[i];
-            console.log('[บันทึก] Item:', item);
             const checksheetListInfo = recordingData.checksheetList_info[i];
 
             if (!checksheetListInfo?.checksheetList_id) {
@@ -1086,57 +1085,53 @@ export function PMPlanCheckupPage({
             });
 
             // Handle images - convert URL/DataURL to File if needed
-        
-          
+            // ส่งรูปทั้งหมด (สูงสุด 3 รูป) ในรูปแบบ array: checksheetList_id[i][img][0], [img][1], [img][2]
             if (item.images && item.images.length > 0) {
-              // Process all images
-              for (let img_key = 0; img_key < item.images.length; img_key++) {
-                const imageUrl = item.images[img_key];
-                if (imageUrl.startsWith('data:')) {
-                  // If it's a data URL (base64), convert to File
-                  try {
+              // Loop ผ่านรูปทั้งหมด (สูงสุด 3 รูป)
+              for (let imgIndex = 0; imgIndex < item.images.length && imgIndex < 3; imgIndex++) {
+                const imageUrl = item.images[imgIndex];
+                let file: File | null = null;
+
+                try {
+                  if (imageUrl.startsWith('data:')) {
+                    // If it's a data URL (base64), convert to File
                     const response = await fetch(imageUrl);
                     const blob = await response.blob();
                     // Extract file extension from data URL or default to jpg
                     const mimeMatch = imageUrl.match(/data:([^;]+);/);
                     const mimeType = mimeMatch ? mimeMatch[1] : 'image/jpeg';
                     const extension = mimeType.split('/')[1] || 'jpg';
-                    const fileName = `image_${i}_${Date.now()}.${extension}`;
-                    const file = new File([blob], fileName, { type: mimeType });
-                    formData.append(`checksheetList_id[${i}][img][${img_key}]`, file);
-                    console.log(`[บันทึก] Item ${i + 1} image added from data URL:`, fileName);
-                  } catch (error) {
-                    console.error(
-                      `[บันทึก] Error converting data URL to file for item ${i + 1}:`,
-                      error,
-                    );
-                  }
-                } else if (imageUrl.startsWith('blob:')) {
-                  // If it's a blob URL, fetch it
-                  try {
+                    const fileName = `image_${i}_${imgIndex}_${Date.now()}.${extension}`;
+                    file = new File([blob], fileName, { type: mimeType });
+                    console.log(`[บันทึก] Item ${i + 1} image ${imgIndex + 1} added from data URL:`, fileName);
+                  } else if (imageUrl.startsWith('blob:')) {
+                    // If it's a blob URL, fetch it
                     const response = await fetch(imageUrl);
                     const blob = await response.blob();
-                    const fileName = `image_${i}_${Date.now()}.${blob.type.split('/')[1] || 'jpg'}`;
-                    const file = new File([blob], fileName, { type: blob.type });
-                    formData.append(`checksheetList_id[${i}][img][${img_key}]`, file);
-                    console.log(`[บันทึก] Item ${i + 1} image added from blob URL:`, fileName);
-                  } catch (error) {
-                    console.error(
-                      `[บันทึก] Error converting blob URL to file for item ${i + 1}:`,
-                      error,
-                    );
+                    const fileName = `image_${i}_${imgIndex}_${Date.now()}.${blob.type.split('/')[1] || 'jpg'}`;
+                    file = new File([blob], fileName, { type: blob.type });
+                    console.log(`[บันทึก] Item ${i + 1} image ${imgIndex + 1} added from blob URL:`, fileName);
+                  } else if (imageUrl.startsWith('http://') || imageUrl.startsWith('https://')) {
+                    // If it's a URL, convert to File
+                    const fileName = imageUrl.split('/').pop() || `image_${i}_${imgIndex}_${Date.now()}.jpg`;
+                    file = await urlToFile(imageUrl, fileName);
+                    if (file) {
+                      console.log(`[บันทึก] Item ${i + 1} image ${imgIndex + 1} added from URL:`, fileName);
+                    }
+                  } else {
+                    // If it's already a File object (shouldn't happen but just in case)
+                    console.warn(`[บันทึก] Item ${i + 1} image ${imgIndex + 1} format not recognized:`, imageUrl);
                   }
-                } else if (imageUrl.startsWith('http://') || imageUrl.startsWith('https://')) {
-                  // If it's a URL, convert to File
-                  const fileName = imageUrl.split('/').pop() || `image_${i}_${Date.now()}.jpg`;
-                  const file = await urlToFile(imageUrl, fileName);
+
+                  // Append file to FormData in array format: checksheetList_id[i][img][0], [img][1], [img][2]
                   if (file) {
-                    formData.append(`checksheetList_id[${i}][img][${img_key}]`, file);
-                    console.log(`[บันทึก] Item ${i + 1} image added from URL:`, fileName);
+                    formData.append(`checksheetList_id[${i}][img][${imgIndex}]`, file);
                   }
-                } else {
-                  // If it's already a File object (shouldn't happen but just in case)
-                  console.warn(`[บันทึก] Item ${i + 1} image format not recognized:`, imageUrl);
+                } catch (error) {
+                  console.error(
+                    `[บันทึก] Error converting image ${imgIndex + 1} for item ${i + 1}:`,
+                    error,
+                  );
                 }
               }
             }

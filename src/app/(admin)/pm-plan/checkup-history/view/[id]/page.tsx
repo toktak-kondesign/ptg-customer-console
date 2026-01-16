@@ -74,7 +74,8 @@ interface InspectionItem {
     maxValue: string;
     result: string;
     note: string;
-    img: string;
+    img: string; // เก็บเป็น string (comma-separated) สำหรับ backward compatibility
+    images: string[]; // Array of image URLs (split from img)
     comments: string;
 }
 
@@ -210,19 +211,19 @@ export default function PMCheckupReportView() {
         calculatedTime: '- minute',
         inspectionItems: [
             {
-                no: 1, item: 'สายพานลำเลียง', standard: 'ไม่มีรอยฉีกขาด', method: 'ดูด้วยตา', resultName: '', resultValue: '', minValue: '', maxValue: '', result: 'pass', note: '', img: '', comments: ''
+                no: 1, item: 'สายพานลำเลียง', standard: 'ไม่มีรอยฉีกขาด', method: 'ดูด้วยตา', resultName: '', resultValue: '', minValue: '', maxValue: '', result: 'pass', note: '', img: '', images: [], comments: ''
             },
-            { no: 2, item: 'เรือ', standard: 'ไม่มีรอยฉีกขาด', method: 'ดูด้วยตา', resultName: '', resultValue: '', minValue: '', maxValue: '', result: 'pass', note: '', img: '/images/pm-plan/images/img_test001.jpg', comments: '' },
-            { no: 3, item: 'มอเตอร์', standard: 'ไม่มีรอยร้าว', method: 'ดูด้วยตา', resultName: '', resultValue: '', minValue: '', maxValue: '', result: 'pass', note: '', img: '/images/pm-plan/images/img_test002.jpg', comments: '' },
-            { no: 4, item: 'มูเล่ย์หัวคอนเวย์', standard: 'ไม่มีรอยร้าว', method: 'ดูด้วยตา', resultName: '', resultValue: '', minValue: '', maxValue: '', result: 'fail', note: '', img: '', comments: '' },
-            { no: 5, item: 'สายพานร่อง', standard: 'ต้องตึงไม่ฉีกขาด', method: 'ดูด้วยตา', resultName: '', resultValue: '', minValue: '', maxValue: '', result: 'pass', note: '', img: '', comments: '' },
-            { no: 6, item: 'เกียร์ทด', standard: 'ไม่มีรอยรั่วซึม', method: 'ดูด้วยตา', resultName: '', resultValue: '', minValue: '', maxValue: '', result: 'pass', note: '', img: '', comments: '' },
-            { no: 7, item: 'ลูกกลิ้งกลับ', standard: 'ไม่มีแตกชำรุด', method: 'ดูด้วยตา', resultName: '', resultValue: '', minValue: '', maxValue: '', result: 'pass', note: '', img: '', comments: '' },
-            { no: 8, item: 'ลูกกลิ้งลำเลียงบนคอนเวย์', standard: 'ไม่มีแตกชำรุด', method: 'ดูด้วยตา', resultName: '', resultValue: '', minValue: '', maxValue: '', result: 'pass', note: '', img: '', comments: '' },
-            { no: 9, item: 'ขารับลูกกลิ้ง', standard: 'ไม่รั่วซึม', method: 'ดูด้วยตา', resultName: '', resultValue: '', minValue: '', maxValue: '', result: 'fail', note: '', img: '', comments: '' },
-            { no: 10, item: 'ลูกกลิ้งลำเลียงบนสวมยาง', standard: 'ไม่มีแตกชำรุด', method: 'ดูด้วยตา', resultName: '', resultValue: '', minValue: '', maxValue: '', result: 'pass', note: '', img: '', comments: '' },
-            { no: 11, item: 'มูเล่ย์ท้ายคอนเวย์', standard: 'ไม่มีแตกชำรุด', method: 'ดูด้วยตา', resultName: '', resultValue: '', minValue: '', maxValue: '', result: 'pass', note: '', img: '', comments: '' },
-            { no: 12, item: 'ลูกปืนตุ๊กตา', standard: 'มีจารบีหล่อลื่น', method: 'อัดจารบี', resultName: '', resultValue: '', minValue: '', maxValue: '', result: '', note: '', img: '', comments: '' }
+            { no: 2, item: 'เรือ', standard: 'ไม่มีรอยฉีกขาด', method: 'ดูด้วยตา', resultName: '', resultValue: '', minValue: '', maxValue: '', result: 'pass', note: '', img: '/images/pm-plan/images/img_test001.jpg', images: ['/images/pm-plan/images/img_test001.jpg'], comments: '' },
+            { no: 3, item: 'มอเตอร์', standard: 'ไม่มีรอยร้าว', method: 'ดูด้วยตา', resultName: '', resultValue: '', minValue: '', maxValue: '', result: 'pass', note: '', img: '/images/pm-plan/images/img_test002.jpg', images: ['/images/pm-plan/images/img_test002.jpg'], comments: '' },
+            { no: 4, item: 'มูเล่ย์หัวคอนเวย์', standard: 'ไม่มีรอยร้าว', method: 'ดูด้วยตา', resultName: '', resultValue: '', minValue: '', maxValue: '', result: 'fail', note: '', img: '', images: [], comments: '' },
+            { no: 5, item: 'สายพานร่อง', standard: 'ต้องตึงไม่ฉีกขาด', method: 'ดูด้วยตา', resultName: '', resultValue: '', minValue: '', maxValue: '', result: 'pass', note: '', img: '', images: [], comments: '' },
+            { no: 6, item: 'เกียร์ทด', standard: 'ไม่มีรอยรั่วซึม', method: 'ดูด้วยตา', resultName: '', resultValue: '', minValue: '', maxValue: '', result: 'pass', note: '', img: '', images: [], comments: '' },
+            { no: 7, item: 'ลูกกลิ้งกลับ', standard: 'ไม่มีแตกชำรุด', method: 'ดูด้วยตา', resultName: '', resultValue: '', minValue: '', maxValue: '', result: 'pass', note: '', img: '', images: [], comments: '' },
+            { no: 8, item: 'ลูกกลิ้งลำเลียงบนคอนเวย์', standard: 'ไม่มีแตกชำรุด', method: 'ดูด้วยตา', resultName: '', resultValue: '', minValue: '', maxValue: '', result: 'pass', note: '', img: '', images: [], comments: '' },
+            { no: 9, item: 'ขารับลูกกลิ้ง', standard: 'ไม่รั่วซึม', method: 'ดูด้วยตา', resultName: '', resultValue: '', minValue: '', maxValue: '', result: 'fail', note: '', img: '', images: [], comments: '' },
+            { no: 10, item: 'ลูกกลิ้งลำเลียงบนสวมยาง', standard: 'ไม่มีแตกชำรุด', method: 'ดูด้วยตา', resultName: '', resultValue: '', minValue: '', maxValue: '', result: 'pass', note: '', img: '', images: [], comments: '' },
+            { no: 11, item: 'มูเล่ย์ท้ายคอนเวย์', standard: 'ไม่มีแตกชำรุด', method: 'ดูด้วยตา', resultName: '', resultValue: '', minValue: '', maxValue: '', result: 'pass', note: '', img: '', images: [], comments: '' },
+            { no: 12, item: 'ลูกปืนตุ๊กตา', standard: 'มีจารบีหล่อลื่น', method: 'อัดจารบี', resultName: '', resultValue: '', minValue: '', maxValue: '', result: '', note: '', img: '', images: [], comments: '' }
         ],
         signature: '',
         signature_img_url: null,
@@ -238,6 +239,11 @@ export default function PMCheckupReportView() {
     const [revisionNo, setRevisionNo] = React.useState<string>('');
     const [createDate, setCreateDate] = React.useState<string>('');
 
+    // Lightbox state
+    const [lightboxOpen, setLightboxOpen] = React.useState(false);
+    const [lightboxImages, setLightboxImages] = React.useState<string[]>([]);
+    const [lightboxIndex, setLightboxIndex] = React.useState(0);
+
     // Map API response to CheckupReportData
     const mapApiDataToReportData = (apiData: PMPlanResultApiData): CheckupReportData => {
         // Map inspection items
@@ -250,6 +256,12 @@ export default function PMCheckupReportView() {
                 result = 'fail';
             }
 
+            // Split data_images by comma if it contains multiple images
+            const dataImages = item.data_images || item.checkpoint_images || '';
+            const imageArray = dataImages
+                ? dataImages.split(',').map(img => img.trim()).filter(img => img.length > 0)
+                : [];
+
             return {
                 no: index + 1,
                 item: item.checkpoint_name || '',
@@ -261,7 +273,8 @@ export default function PMCheckupReportView() {
                 maxValue: '',
                 result: result,
                 note: item.abnormal_behavior || '',
-                img: item.data_images || item.checkpoint_images || '',
+                img: dataImages, // Keep original string for backward compatibility
+                images: imageArray, // Array of image paths
                 comments: item.comments || ''
             };
         });
@@ -474,7 +487,7 @@ export default function PMCheckupReportView() {
             </div>
 
             {/* Report Content */}
-            <div ref={printRef} className="max-w-[210mm] mx-auto bg-white shadow-lg my-8 print:my-0 print:shadow-none print:max-w-full">
+            <div ref={printRef} className="max-w-[210mm] mx-auto bg-white shadow-lg my-8 print:my-0 print:shadow-none print:max-w-full print-content-wrapper">
                 <div className="pdfPMHeader !z-0 !h-[50px]"></div>
                 <div className="flex justify-between items-start">
                     {reportData.company_image && (
@@ -560,7 +573,7 @@ export default function PMCheckupReportView() {
 
                     {/* Inspection Table */}
                     <div className="mb-6 text-xs">
-                        <table className="w-full border-collapse border border-gray-300 text-xs">
+                        <table className="w-full border-collapse border border-gray-300 text-xs print-table-white-bg">
                             <thead>
                                 <tr className="bg-gray-100">
                                     <th className="border border-gray-300 p-1 text-center">ผลลัพธ์</th>
@@ -600,19 +613,34 @@ export default function PMCheckupReportView() {
                                         </td>
                                         <td className="border border-gray-300 p-1 align-top">{item.item}
 
-                                            {item.img && getImageUrl(item.img) && (
-                                                <div className="flex justify-center">
-                                                    <Image
-                                                        src={getImageUrl(item.img) || ''}
-                                                        alt="รูปภาพ"
-                                                        width={80}
-                                                        height={80}
-                                                        className="max-w-full max-h-24 object-contain mt-2"
-                                                    />
+                                            {/* แสดงรูปภาพหลายรูป - แนวนอน */}
+                                            {item.images && item.images.length > 0 && (
+                                                <div className="mt-2">
+                                                    <div className="flex flex-row gap-2">
+                                                        {item.images.map((imagePath, imgIdx) => {
+                                                            const imageUrl = getImageUrl(imagePath);
+                                                            if (!imageUrl) return null;
+                                                            
+                                                            return (
+                                                                <div
+                                                                    key={imgIdx}
+                                                                    className="relative"
+                                                                >
+                                                                    <Image
+                                                                        src={imageUrl}
+                                                                        alt={`รูปภาพ ${imgIdx + 1}`}
+                                                                        width={120}
+                                                                        height={120}
+                                                                        className="max-w-[120px] max-h-[120px] object-contain border border-gray-300 rounded"
+                                                                    />
+                                                                </div>
+                                                            );
+                                                        })}
+                                                    </div>
                                                 </div>
                                             )}
                                             {item.comments && (
-                                                <div className="flex justify-start">
+                                                <div className="flex justify-start mt-2">
                                                     <span className="text-gray-600">comments: {item.comments ?? '-'}</span>
                                                 </div>
                                             )}
@@ -632,9 +660,27 @@ export default function PMCheckupReportView() {
                         <div className="text-gray-800">{decodeHtmlEntities(reportData.checksheetDescription)}</div>
                     </div>
 
-                    {/* Signature Section - Only on last page */}
-                    <div className="signature-container">
-                        <div className="mt-12 text-right text-xs fix-signature">
+                    {/* Footer - แสดงทุกหน้า (doc_no, revision_no) */}
+                    <div className="print-footer-every-page">
+                        <div className="text-left text-xs print-footer-left">
+                            {(() => {
+                                // Format: {doc_no}, {revision_no}
+                                const docNo = reportData.doc_no || '';
+                                const rev = revisionNo ? `${revisionNo.padStart(2, '0')}` : '';
+                                
+                                const parts = [docNo, rev].filter(Boolean);
+                                return parts.join(', ') || '';
+                            })()}
+                        </div>
+                    </div>
+
+                    {/* White overlay เพื่อซ่อน signature ที่แสดงผิดในหน้าทั่วไป */}
+                    {/* แสดงทุกหน้า ยกเว้นหน้าสุดท้าย */}
+                    <div className="print-signature-overlay print-hide-on-last-page"></div>
+
+                    {/* Signature Section - แสดงเฉพาะหน้าสุดท้าย */}
+                    <div className="signature-container print-signature-last-page">
+                        <div className="mt-12 text-right text-xs print-signature">
                             <div className="inline-block">
                                 <div className={reportData.signature_img_url ? 'mb-2' : 'mb-16'}>
                                     <div className="mb-2">ลายชื่อผู้บันทึก</div>
@@ -658,19 +704,74 @@ export default function PMCheckupReportView() {
                                 <div className="border-t border-gray-400 pt-2 w-40 mx-auto"></div>
                             </div>
                         </div>
-                        <div className="-mt-2 text-left text-xs fix-signature-left">
-                            {(() => {
-                                // Format: {doc_no}, {revision_no} (ไม่แสดงวันที่)
-                                const docNo = reportData.doc_no || '';
-                                const rev = revisionNo ? `${revisionNo.padStart(2, '0')}` : '';
-                                
-                                const parts = [docNo, rev].filter(Boolean);
-                                return parts.join(', ') || '';
-                            })()}
-                        </div>
                     </div>
                 </div>
             </div>
+
+            {/* Lightbox Modal */}
+            {lightboxOpen && (
+                <div
+                    className="fixed inset-0 bg-black bg-opacity-75 z-50 flex items-center justify-center"
+                    onClick={() => setLightboxOpen(false)}
+                >
+                    <div className="relative max-w-7xl max-h-[90vh] w-full h-full flex items-center justify-center p-4">
+                        {/* Close Button */}
+                        <button
+                            onClick={() => setLightboxOpen(false)}
+                            className="absolute top-4 right-4 text-white hover:text-gray-300 z-10 bg-black bg-opacity-50 rounded-full p-2"
+                        >
+                            <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                            </svg>
+                        </button>
+
+                        {/* Previous Button */}
+                        {lightboxImages.length > 1 && (
+                            <button
+                                onClick={(e) => {
+                                    e.stopPropagation();
+                                    setLightboxIndex((prev) => (prev > 0 ? prev - 1 : lightboxImages.length - 1));
+                                }}
+                                className="absolute left-4 text-white hover:text-gray-300 z-10 bg-black bg-opacity-50 rounded-full p-2"
+                            >
+                                <svg className="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
+                                </svg>
+                            </button>
+                        )}
+
+                        {/* Image */}
+                        <img
+                            src={lightboxImages[lightboxIndex]}
+                            alt={`Image ${lightboxIndex + 1}`}
+                            className="max-w-full max-h-full object-contain"
+                            onClick={(e) => e.stopPropagation()}
+                        />
+
+                        {/* Next Button */}
+                        {lightboxImages.length > 1 && (
+                            <button
+                                onClick={(e) => {
+                                    e.stopPropagation();
+                                    setLightboxIndex((prev) => (prev < lightboxImages.length - 1 ? prev + 1 : 0));
+                                }}
+                                className="absolute right-4 text-white hover:text-gray-300 z-10 bg-black bg-opacity-50 rounded-full p-2"
+                            >
+                                <svg className="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
+                                </svg>
+                            </button>
+                        )}
+
+                        {/* Image Counter */}
+                        {lightboxImages.length > 1 && (
+                            <div className="absolute bottom-4 left-1/2 transform -translate-x-1/2 text-white bg-black bg-opacity-50 px-4 py-2 rounded">
+                                {lightboxIndex + 1} / {lightboxImages.length}
+                            </div>
+                        )}
+                    </div>
+                </div>
+            )}
 
             {/* Print Styles */}
             <style jsx global>{`
@@ -686,26 +787,93 @@ export default function PMCheckupReportView() {
                         margin: 0.5cm;
                         size: A4;
                     }
-                    /* Signature container - fixed at bottom of last page */
+                    
+                    /* ตาราง - พื้นหลังสีขาวเพื่อไม่ให้ทะลุเห็นข้างหลัง */
+                    .print-table-white-bg {
+                        background-color: white !important;
+                    }
+                    .print-table-white-bg thead,
+                    .print-table-white-bg tbody,
+                    .print-table-white-bg tr,
+                    .print-table-white-bg td,
+                    .print-table-white-bg th {
+                        background-color: white !important;
+                    }
+                    
+                    /* Footer - แสดงทุกหน้า (doc_no, revision_no) - ตำแหน่งท้ายกระดาษซ้าย */
+                    .print-footer-every-page {
+                        position: fixed;
+                        bottom: 10px;
+                        left: 10px;
+                        z-index: 1000;
+                    }
+                    .print-footer-left {
+                        font-size: 10px;
+                    }
+                    
+                    /* White overlay เพื่อซ่อน signature ที่แสดงผิดในหน้าทั่วไป */
+                    /* แสดงทุกหน้า ยกเว้นหน้าสุดท้าย */
+                    .print-signature-overlay {
+                        position: fixed;
+                        bottom: 0;
+                        right: 0;
+                        width: 250px;
+                        height: 120px;
+                        background-color: white;
+                        z-index: 999;
+                        /* แสดงทุกหน้า */
+                        display: block;
+                    }
+                    
+                    /* ซ่อน white overlay ในหน้าสุดท้าย */
+                    /* ใช้ trick: เมื่อ signature-container อยู่ท้ายสุด overlay จะถูกซ่อน */
+                    .signature-container:last-child ~ .print-hide-on-last-page,
+                    .signature-container:last-of-type ~ .print-hide-on-last-page,
+                    .print-content-wrapper:has(.signature-container:last-child) .print-hide-on-last-page {
+                        display: none !important;
+                    }
+                    
+                    /* Signature container - แสดงเฉพาะหน้าสุดท้าย */
+                    /* วางไว้ท้ายสุดของ content เพื่อให้ไปอยู่หน้าสุดท้าย */
                     .signature-container {
                         page-break-inside: avoid;
                         break-inside: avoid-page;
                         display: block;
                         position: relative;
+                        /* ใช้ margin-top เพื่อให้มีพื้นที่ว่างก่อนหน้า signature */
+                        margin-top: 2cm;
+                        /* ใช้ min-height เพื่อให้มีพื้นที่สำหรับ signature */
+                        min-height: 5cm;
+                        /* ใช้ page-break-before: auto เพื่อให้ไปหน้าใหม่ถ้าจำเป็น */
+                        page-break-before: auto;
                     }
-                    .fix-signature {
-                        position: fixed;
+                    
+                    /* Signature - ใช้ absolute position เพื่อให้ไปอยู่ท้ายสุดของ container */
+                    /* เนื่องจาก signature-container อยู่ท้ายสุดของ document มันจะไปอยู่หน้าสุดท้าย */
+                    .print-signature {
+                        position: absolute;
                         bottom: 10px;
                         right: 10px;
                         page-break-inside: avoid;
                         break-inside: avoid-page;
+                        z-index: 1001;
                     }
-                    .fix-signature-left {
-                        position: fixed;
-                        bottom: 10px;
-                        left: 10px;
-                        page-break-inside: avoid;
-                        break-inside: avoid-page;
+                    
+                    /* ซ่อน white overlay ในหน้าสุดท้าย */
+                    .signature-container:last-child ~ .print-signature-overlay,
+                    .signature-container:last-of-type ~ .print-signature-overlay {
+                        display: none !important;
+                    }
+                }
+                
+                /* สำหรับหน้าปกติ (ไม่ใช่ print) */
+                .print-footer-every-page {
+                    display: none;
+                }
+                
+                @media print {
+                    .print-footer-every-page {
+                        display: block;
                     }
                 }
             `}</style>
