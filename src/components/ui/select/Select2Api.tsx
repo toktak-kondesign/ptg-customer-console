@@ -144,7 +144,10 @@ const Select2: React.FC<Select2Props> = ({
           }`}
         onClick={toggleDropdown}
       >
-        <div className="flex-grow truncate">
+        <div 
+          className="flex-grow truncate"
+          title={value ? displayValue : ''}
+        >
           {value ? (
             displayValue
           ) : (
@@ -206,6 +209,7 @@ const Select2: React.FC<Select2Props> = ({
                   className={`px-3 py-2 text-sm cursor-pointer hover:bg-gray-100 ${classNameSelect} ${option.value === value ? "bg-blue-50 text-blue-700" : ""
                     }`}
                   onClick={() => handleOptionClick(option.value)}
+                  title={option.label}
                 >
                   {option.label}
                 </li>
