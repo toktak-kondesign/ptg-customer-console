@@ -1,19 +1,16 @@
 import { z } from 'zod';
 
-const booleanFromInput = z.preprocess(
-  (val) => {
-    if (val === undefined || val === null || val === '') return undefined;
-    if (typeof val === 'boolean') return val;
-    if (typeof val === 'number') return val === 1;
-    if (typeof val === 'string') {
-      const v = val.trim().toLowerCase();
-      if (v === 'on' || v === 'true' || v === '1') return true;
-      if (v === 'false' || v === '0') return false;
-    }
-    return val;
-  },
-  z.boolean().optional(),
-);
+const booleanFromInput = z.preprocess((val) => {
+  if (val === undefined || val === null || val === '') return undefined;
+  if (typeof val === 'boolean') return val;
+  if (typeof val === 'number') return val === 1;
+  if (typeof val === 'string') {
+    const v = val.trim().toLowerCase();
+    if (v === 'on' || v === 'true' || v === '1') return true;
+    if (v === 'false' || v === '0') return false;
+  }
+  return val;
+}, z.boolean().optional());
 
 // Accept: number | "123" | "1,234.50" | "" | null | undefined  -> number (default 0)
 const numberFromInput = z
@@ -48,12 +45,7 @@ export const checkTheCarCondition = z.object({
 
   csServiceReq_date: z.string().optional(),
   csServiceReq_time: z.string().optional(),
-  is_consent_to_use: z
-    .string()
-    .nullable()
-    .refine((val) => val === '1', {
-      message: 'ขออภัยคุณไม่ได้ยินยอม',
-    }),
+  is_consent_to_use: z.string().default(''),
   is_consent_to_check: z.boolean().optional(),
   is_sefety_check: z.boolean().optional(),
   ServiceType: z.object({

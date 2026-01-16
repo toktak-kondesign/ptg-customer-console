@@ -58,7 +58,7 @@ export default function VehicleReceiptPage() {
       serviceHistory: '2',
       AcceptDataInfo: false,
       UnAcceptDataInfo: false,
-      is_consent_to_use: '0',
+      is_consent_to_use: '',
       is_consent_to_check: false,
       is_sefety_check: false,
 
