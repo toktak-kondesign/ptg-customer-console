@@ -22,7 +22,7 @@ export default function FooterSignatures({ register, control, setValue }: any) {
             <div className="w-full border border-gray-200 flex flex-col px-0.75 py-2 justify-center items-center">
               <input
                 type="text"
-                className="w-[90%] text-center border-b border-gray-200 mb-1 mt-2"
+                className="w-[90%] text-center  border-b border-gray-200 mb-1 mt-2"
                 placeholder=""
                 aria-label="ลงชื่อลูกค้า /เจ้าของรถ"
                 {...register('CustomerInfo.label')}
