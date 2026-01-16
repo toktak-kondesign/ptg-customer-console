@@ -1,17 +1,19 @@
 'use client';
 import * as React from "react";
-import { useState, useEffect, useRef, useCallback } from "react";
+import { useState, useEffect, useRef, useCallback, useLayoutEffect } from "react";
 import { useRouter } from 'next/navigation';
 import { createPortal } from 'react-dom';
+import Image from 'next/image';
 import PageBreadCrumb from '@/components/common/PageBreadCrumb';
 import Button from "@/components/ui/button/Button";
 import Label from "@/components/form/Label";
-import Select2 from '@/components/ui/select/Select2';
+import Select2 from '@/components/ui/select/Select2Api';
 import dayjs from 'dayjs';
 import buddhistEra from 'dayjs/plugin/buddhistEra';
 import 'dayjs/locale/th';
 import callApi, { API_BASE_URL } from '@/services/api';
 import { useAuth } from "@/context/auth/AuthContext";
+import PMPlanReportMonthPrintModal from "./PMPlanReportMonthPrintModal";
 
 dayjs.extend(buddhistEra);
 dayjs.locale('th');
@@ -22,19 +24,22 @@ export default function PMPlanReportMonthPage() {
 
     // State for search form - ตั้งค่าเดือนปัจจุบันเป็นค่าเริ่มต้น
     const [searchParams, setSearchParams] = useState({
+        companyId: '', // เลือกบริษัท
         partId: '', // เลือกฝ่าย
+        equipmentId: '', // เลือกอุปกรณ์
         checksheetId: '', // เลือกเช็คชีท
-        planId: '', // เลือกแผน PM
         monthYear: dayjs().format('YYYY-MM'), // เลือกเดือน/ปี - ตั้งค่าเป็นเดือนปัจจุบัน
     });
 
     // State for dropdown options
+    const [companyOptions, setCompanyOptions] = useState<{ value: string; label: string }[]>([]);
     const [partOptions, setPartOptions] = useState<{ value: string; label: string }[]>([]);
-    const [checksheetOptions, setChecksheetOptions] = useState<{ value: string; label: string }[]>([]);
     const [pmPlanOptions, setPmPlanOptions] = useState<{ value: string; label: string }[]>([]);
-    
+
     // Store full PM plan data for display
     const [pmPlanDataMap, setPmPlanDataMap] = useState<Map<string, any>>(new Map());
+    // Store equipment data by EquipID for display
+    const [equipmentDataMap, setEquipmentDataMap] = useState<Map<string, any>>(new Map());
 
     // State for search result data
     const [searchResult, setSearchResult] = useState<{
@@ -47,18 +52,73 @@ export default function PMPlanReportMonthPage() {
         department: string;
     } | null>(null);
 
+    // Force remount/reset horizontal scroll position for inspection table on each search
+    const [inspectionTableKey, setInspectionTableKey] = useState(0);
+
+    // State for print modal
+    const [isPrintModalOpen, setIsPrintModalOpen] = useState(false);
+
+    // Ref for horizontal scroll container (inspection table)
+    const inspectionTableScrollRef = useRef<HTMLDivElement>(null);
+
+    // Mockup data for inspection rows
+    const mockupDataRows = [
+        { item: 'สายพานลำเลียง', method: 'ดูด้วยตา', standard: 'ไม่มีรอยฉีกขาด', dayResults: { 6: 'pass', 7: 'pass', 15: 'fail', 21: 'pass', 30: 'pass' } },
+        { item: 'เรือ', method: 'ดูด้วยตา', standard: 'ไม่มีรอยร้าว', dayResults: Object.fromEntries(Array.from({ length: 30 }, (_, i) => [i + 1, 'pass'])) },
+        { item: 'มอเตอร์', method: 'ดูด้วยตา', standard: 'ไม่มีรอยรั่วซึม', dayResults: { 1: 'pass', 5: 'fail', 10: 'pass', 15: 'pass', 20: 'pass', 25: 'pass', 30: 'pass' } },
+        { item: 'มูเล่ย์หัวคอนเวย์', method: 'ดูด้วยตา', standard: 'ไม่มีแตกชำรุด', dayResults: { 3: 'pass', 8: 'pass', 13: 'fail', 18: 'pass', 23: 'pass', 28: 'pass' } },
+        { item: 'สายพานร่อง', method: 'ใช้มือหมุน', standard: 'ต้องตึงไม่นึกขาด', dayResults: { 2: 'pass', 9: 'pass', 16: 'pass', 23: 'fail', 30: 'pass' } },
+        { item: 'เกียร์ทด', method: 'ดูด้วยตา', standard: 'ไม่มีรอยรั่วซึม', dayResults: { 4: 'pass', 11: 'pass', 18: 'fail', 25: 'pass' } },
+        { item: 'ลูกกลิ้งกลับ', method: 'ดูด้วยตา', standard: 'ไม่มีรอยร้าว', dayResults: { 7: 'pass', 14: 'pass', 21: 'pass', 28: 'pass' } },
+        { item: 'ลูกกลิ้งลำเลียงบนคอนเวย์', method: 'ดูด้วยตา', standard: 'ไม่มีรอยฉีกขาด', dayResults: { 1: 'pass', 8: 'pass', 15: 'pass', 22: 'pass', 29: 'pass' } },
+        { item: 'ขารับลูกกลิ้ง', method: 'ดูด้วยตา', standard: 'ไม่มีรอยร้าว', dayResults: { 5: 'pass', 12: 'pass', 19: 'pass', 26: 'pass' } },
+        { item: 'ลูกกลิ้งลำเลียงบนสวมยาง', method: 'ดูด้วยตา', standard: 'ไม่มีรอยฉีกขาด', dayResults: { 6: 'pass', 13: 'pass', 20: 'fail', 27: 'pass' } },
+        { item: 'มูเล่ย์ท้ายคอนเวย์', method: 'ดูด้วยตา', standard: 'ไม่มีรอยร้าว', dayResults: { 2: 'pass', 9: 'pass', 16: 'pass', 23: 'pass', 30: 'pass' } },
+        { item: 'ลูกปืนตุ๊กตา', method: 'อัดจารบี', standard: 'มีจารบีหล่อลื่น', dayResults: Object.fromEntries(Array.from({ length: 30 }, (_, i) => [i + 1, 'pass'])) },
+        { item: 'โซ่ลำเลียง', method: 'ใช้มือดึง', standard: 'ความตึงเหมาะสม', dayResults: { 3: 'pass', 10: 'pass', 17: 'pass', 24: 'pass' } },
+        { item: 'เฟืองขับ', method: 'ดูด้วยตา', standard: 'ฟันไม่สึกหรอ', dayResults: { 4: 'pass', 11: 'fail', 18: 'pass', 25: 'pass' } },
+        { item: 'ระบบหล่อลื่นอัตโนมัติ', method: 'ตรวจสอบมิเตอร์', standard: 'ระดับน้ำมันปกติ', dayResults: { 1: 'pass', 8: 'pass', 15: 'pass', 22: 'pass', 29: 'pass' } },
+        { item: 'แผงควบคุมไฟฟ้า', method: 'ใช้เครื่องวัด', standard: 'แรงดันไฟฟ้าเสถียร', dayResults: { 5: 'pass', 12: 'pass', 19: 'pass', 26: 'pass' } },
+        { item: 'เซ็นเซอร์ตรวจจับ', method: 'ทดสอบการทำงาน', standard: 'ตรวจจับได้แม่นยำ', dayResults: { 2: 'pass', 16: 'pass', 30: 'pass' } },
+        { item: 'พัดลมระบายอากาศ', method: 'ฟังเสียง', standard: 'ไม่มีเสียงผิดปกติ', dayResults: { 7: 'pass', 14: 'pass', 21: 'pass', 28: 'pass' } },
+        { item: 'ข้อต่ออ่อน', method: 'ดูด้วยตา', standard: 'ไม่มีรอยรั่ว', dayResults: { 1: 'pass', 15: 'pass', 29: 'fail' } },
+        { item: 'วาล์วควบคุม', method: 'ลองเปิด-ปิด', standard: 'ทำงานได้ราบรื่น', dayResults: { 3: 'pass', 10: 'fail', 24: 'pass' } },
+        { item: 'ท่อส่งลม', method: 'ใช้ฟองสบู่', standard: 'ไม่มีลมรั่ว', dayResults: { 6: 'pass', 20: 'pass' } },
+        { item: 'ชุดกรองอากาศ', method: 'ดูความสกปรก', standard: 'ไม่อุดตัน', dayResults: { 1: 'pass', 8: 'pass', 15: 'pass', 22: 'pass', 29: 'pass' } },
+        { item: 'เกจวัดแรงดัน', method: 'เทียบค่ามาตรฐาน', standard: 'ค่าแม่นยำ', dayResults: { 5: 'pass', 12: 'pass', 19: 'pass', 26: 'pass' } },
+        { item: 'น็อตยึดฐาน', method: 'ใช้ประแจปอนด์', standard: 'ขันแน่นตามค่า', dayResults: { 10: 'pass', 25: 'pass' } },
+        { item: 'โครงสร้างเหล็ก', method: 'ดูด้วยตา', standard: 'ไม่มีสนิมกัดกร่อน', dayResults: { 15: 'pass' } },
+    ];
+
     // State for month/year picker
     const [monthYearPickerOpen, setMonthYearPickerOpen] = useState(false);
     const monthYearInputRef = useRef<HTMLInputElement>(null);
     const monthYearPickerRef = useRef<HTMLDivElement>(null);
 
-    // Fetch part (ฝ่าย) options
-    const fetchPartOptions = useCallback(async () => {
+    // Fetch company options
+    const fetchCompanyOptions = useCallback(async () => {
         try {
-            // Get company ID from user or use default
-            const companyId = user?.company_id || '';
+            const response = await callApi<any>('/v1/select/company', 'POST');
+            if (response && Array.isArray(response) && response.length > 0) {
+                const options = response.map((item: any) => ({
+                    value: item.id,
+                    label: item.text,
+                }));
+                setCompanyOptions(options);
+            } else {
+                setCompanyOptions([]);
+            }
+        } catch (error: any) {
+            console.error('Error fetching company options:', error);
+            setCompanyOptions([]);
+        }
+    }, []);
+
+    // Fetch part (ฝ่าย) options
+    const fetchPartOptions = useCallback(async (companyId: string) => {
+        try {
             if (!companyId) {
-                console.warn('No company ID available');
+                setPartOptions([]);
                 return;
             }
 
@@ -76,26 +136,116 @@ export default function PMPlanReportMonthPage() {
             console.error('Error fetching part options:', error);
             setPartOptions([]);
         }
-    }, [user?.company_id]);
+    }, []);
 
-    // Fetch checksheet options
-    const fetchChecksheetOptions = useCallback(async () => {
+    // Fetch equipment options by part with search
+    const fetchEquipmentOptions = useCallback(async (query: string = ''): Promise<{ value: string; label: string }[]> => {
         try {
-            const response = await callApi<any>('/v1/select/pm-check-sheet', 'POST');
-            if (response && Array.isArray(response) && response.length > 0) {
-                const options = response.map((item: any) => ({
-                    value: item.checksheet_id,
-                    label: item.checksheet_name,
-                }));
-                setChecksheetOptions(options);
+            if (!searchParams.partId) {
+                return [];
+            }
+
+            // ใช้ API list-plan-equipments เพื่อดึงข้อมูลอุปกรณ์ตาม part_id
+            const params = new URLSearchParams({
+                page: '1',
+                per_page: '50',
+                part_id: searchParams.partId,
+            });
+
+            // ถ้าพิมพ์ 3 ตัวอักษรขึ้นไป ให้เพิ่ม search parameter
+            // ถ้า query เป็น empty string (ครั้งแรก) ให้ดึงข้อมูลทั้งหมดมาแสดง
+            // ถ้าพิมพ์น้อยกว่า 3 ตัวอักษร (แต่ไม่ใช่ empty) ให้ return empty array
+            if (query.length > 0 && query.length < 3) {
+                return [];
+            }
+
+            if (query && query.length >= 3) {
+                params.append('search', query);
+            }
+
+            const response = await callApi<any>(
+                `/v1/maintenance-plan/list-plan-equipments?${params.toString()}`,
+                'GET'
+            );
+
+            if (response && response.data && Array.isArray(response.data)) {
+                // กรองเฉพาะอุปกรณ์ที่ไม่ซ้ำกัน (กรองตาม EquipID)
+                const uniqueEquipments = new Map();
+                const equipmentData = new Map();
+                response.data.forEach((item: any) => {
+                    if (item.EquipID && !uniqueEquipments.has(item.EquipID)) {
+                        uniqueEquipments.set(item.EquipID, {
+                            value: item.EquipID,
+                            label: item.EquipDescription || item.EquipID,
+                        });
+                        // เก็บข้อมูลเต็มเพื่อใช้แสดงใน card
+                        equipmentData.set(item.EquipID, item);
+                    }
+                });
+                const options = Array.from(uniqueEquipments.values());
+                setEquipmentDataMap(equipmentData);
+                return options;
             } else {
-                setChecksheetOptions([]);
+                return [];
+            }
+        } catch (error: any) {
+            console.error('Error fetching equipment options:', error);
+            return [];
+        }
+    }, [searchParams.partId]);
+
+    // Fetch checksheet options by equipment with search
+    const fetchChecksheetOptions = useCallback(async (query: string = ''): Promise<{ value: string; label: string }[]> => {
+        try {
+            if (!searchParams.equipmentId || !searchParams.partId) {
+                return [];
+            }
+
+            // ใช้ API list-plan-equipments เพื่อดึงข้อมูลเช็คชีทตาม equipmentId และ partId
+            const params = new URLSearchParams({
+                page: '1',
+                per_page: '50',
+                part_id: searchParams.partId,
+            });
+
+            // ถ้าพิมพ์ 3 ตัวอักษรขึ้นไป ให้เพิ่ม search parameter
+            // ถ้า query เป็น empty string (ครั้งแรก) ให้ดึงข้อมูลทั้งหมดมาแสดง
+            // ถ้าพิมพ์น้อยกว่า 3 ตัวอักษร (แต่ไม่ใช่ empty) ให้ return empty array
+            if (query.length > 0 && query.length < 3) {
+                return [];
+            }
+
+            if (query && query.length >= 3) {
+                params.append('search', query);
+            }
+
+            const response = await callApi<any>(
+                `/v1/maintenance-plan/list-plan-equipments?${params.toString()}`,
+                'GET'
+            );
+
+            if (response && response.data && Array.isArray(response.data)) {
+                // กรองเฉพาะเช็คชีทที่ไม่ซ้ำกัน (กรองตาม checksheet_id) สำหรับอุปกรณ์ที่เลือก
+                const uniqueChecksheets = new Map();
+                response.data
+                    .filter((item: any) => item.EquipID === searchParams.equipmentId && item.checksheet_id)
+                    .forEach((item: any) => {
+                        if (!uniqueChecksheets.has(item.checksheet_id)) {
+                            uniqueChecksheets.set(item.checksheet_id, {
+                                value: item.checksheet_id,
+                                label: item.checksheet_name || item.checksheet_id,
+                            });
+                        }
+                    });
+                return Array.from(uniqueChecksheets.values());
+            } else {
+                return [];
             }
         } catch (error: any) {
             console.error('Error fetching checksheet options:', error);
-            setChecksheetOptions([]);
+            return [];
         }
-    }, []);
+    }, [searchParams.equipmentId, searchParams.partId]);
 
     // Fetch PM plan options (with plan code | equipment name)
     // ดึงข้อมูลแผน PM ตาม part_id และ checksheet_id ที่เลือก
@@ -110,7 +260,7 @@ export default function PMPlanReportMonthPage() {
             // ใช้ API list-plan-equipments เพื่อดึงข้อมูลแผน PM
             const params = new URLSearchParams({
                 page: '1',
-                per_page: '-1', // ดึงข้อมูลทั้งหมด
+                per_page: '50',
             });
 
             // เพิ่ม filter ตาม part_id และ checksheet_id ถ้ามี
@@ -125,12 +275,18 @@ export default function PMPlanReportMonthPage() {
                 `/v1/maintenance-plan/list-plan-equipments?${params.toString()}`,
                 'GET'
             );
-            
+
             if (response && response.data && Array.isArray(response.data)) {
+                // กรองข้อมูลตาม equipmentId ถ้ามี
+                let filteredData = response.data;
+                if (searchParams.equipmentId) {
+                    filteredData = filteredData.filter((item: any) => item.EquipID === searchParams.equipmentId);
+                }
+
                 // ใช้ Set เพื่อกรองข้อมูลที่ซ้ำกัน (กรองตาม plan_id)
                 const uniquePlans = new Map();
                 const planDataMap = new Map();
-                response.data.forEach((item: any) => {
+                filteredData.forEach((item: any) => {
                     if (item.plan_id && !uniquePlans.has(item.plan_id)) {
                         uniquePlans.set(item.plan_id, {
                             value: item.plan_id,
@@ -150,13 +306,22 @@ export default function PMPlanReportMonthPage() {
             console.error('Error fetching PM plan options:', error);
             setPmPlanOptions([]);
         }
-    }, [searchParams.partId, searchParams.checksheetId]);
+    }, [searchParams.partId, searchParams.checksheetId, searchParams.equipmentId]);
 
     // Fetch options on component mount
     useEffect(() => {
-        fetchPartOptions();
-        fetchChecksheetOptions();
-    }, [fetchPartOptions, fetchChecksheetOptions]);
+        fetchCompanyOptions();
+    }, [fetchCompanyOptions]);
+
+    // Fetch part options when company changes
+    useEffect(() => {
+        if (searchParams.companyId) {
+            fetchPartOptions(searchParams.companyId);
+        } else {
+            setPartOptions([]);
+        }
+    }, [searchParams.companyId, fetchPartOptions]);
+
 
     // Fetch PM plan options when part_id or checksheet_id changes
     useEffect(() => {
@@ -187,36 +352,52 @@ export default function PMPlanReportMonthPage() {
 
     // Handle search
     const handleSearch = () => {
-        // ดึงข้อมูลจาก options และ plan data
+        // ดึงข้อมูลจาก options และ equipment data
+        const selectedCompany = companyOptions.find(opt => opt.value === searchParams.companyId);
         const selectedPart = partOptions.find(opt => opt.value === searchParams.partId);
-        const selectedChecksheet = checksheetOptions.find(opt => opt.value === searchParams.checksheetId);
-        const planData = pmPlanDataMap.get(searchParams.planId);
-        
+        const equipmentData = equipmentDataMap.get(searchParams.equipmentId);
+
         // Mockup ข้อมูลที่ค้นหาได้ (สมมุติว่าเจอข้อมูล)
         setSearchResult({
-            company: 'ผาทองทุ่งสง จำกัด',
-            equipmentType: planData?.equipType_code && planData?.equipType_name 
-                ? `${planData.equipType_code} - ${planData.equipType_name}` 
+            company: selectedCompany?.label || '...',
+            equipmentType: equipmentData?.equipType_code && equipmentData?.equipType_name
+                ? `${equipmentData.equipType_code} - ${equipmentData.equipType_name}`
                 : '...',
-            equipment: planData?.EquipDescription || planData?.EquipID || '...',
-            location: planData?.locName || '...',
-            checksheetName: selectedChecksheet?.label || planData?.checksheet_name || '...',
-            part: selectedPart?.label || planData?.part_name || '...',
-            department: planData?.department_name || '...',
+            equipment: equipmentData?.EquipDescription || equipmentData?.EquipID || '...',
+            location: equipmentData?.locName || '...',
+            checksheetName: equipmentData?.checksheet_name || '...',
+            part: selectedPart?.label || equipmentData?.part_name || '...',
+            department: equipmentData?.department_name || '...',
         });
-        
+        setInspectionTableKey((k) => k + 1);
+
         console.log('Search params:', searchParams);
     };
+
+    // Ensure the inspection table starts from the far-left so day "1" is visible
+    useLayoutEffect(() => {
+        if (!searchResult) return;
+        const el = inspectionTableScrollRef.current;
+        if (!el) return;
+        el.scrollLeft = 0;
+    }, [searchResult, inspectionTableKey]);
 
     // Handle reset
     const handleReset = () => {
         setSearchParams({
+            companyId: '',
             partId: '',
+            equipmentId: '',
             checksheetId: '',
-            planId: '',
             monthYear: dayjs().format('YYYY-MM'), // Reset to current month
         });
         setSearchResult(null);
+    };
+
+    // Handle export to PDF (Print Modal)
+    const handleExport = () => {
+        if (!searchResult) return;
+        setIsPrintModalOpen(true);
     };
 
     // Close month/year picker when clicking outside
@@ -279,6 +460,29 @@ export default function PMPlanReportMonthPage() {
                 <h2 className="text-lg font-semibold text-gray-900 dark:text-white mb-4">ค้นหาข้อมูล</h2>
 
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    {/* เลือกบริษัท */}
+                    <div>
+                        <Label className="block text-sm font-medium mb-2">
+                            เลือกบริษัท <span className="text-red-500">*</span>
+                        </Label>
+                        <Select2
+                            options={companyOptions}
+                            value={searchParams.companyId}
+                            onChange={(value) => {
+                                setSearchParams((prev) => ({
+                                    ...prev,
+                                    companyId: value,
+                                    partId: '', // Reset part when company changes
+                                    equipmentId: '', // Reset equipment when company changes
+                                    checksheetId: '', // Reset checksheet when company changes
+                                }));
+                            }}
+                            placeholder="เลือกบริษัท"
+                            isSearchable={true}
+                            required={false}
+                        />
+                    </div>
+
                     {/* เลือกฝ่าย */}
                     <div>
                         <Label className="block text-sm font-medium mb-2">
@@ -288,15 +492,44 @@ export default function PMPlanReportMonthPage() {
                             options={partOptions}
                             value={searchParams.partId}
                             onChange={(value) => {
-                                setSearchParams((prev) => ({ 
-                                    ...prev, 
+                                setSearchParams((prev) => ({
+                                    ...prev,
                                     partId: value,
-                                    planId: '' // Reset plan when part changes
+                                    equipmentId: '', // Reset equipment when part changes
+                                    checksheetId: '', // Reset checksheet when part changes
                                 }));
                             }}
                             placeholder="เลือกฝ่าย"
                             isSearchable={true}
                             required={false}
+                            disabled={!searchParams.companyId}
+                        />
+                    </div>
+
+                    {/* เลือกอุปกรณ์ */}
+                    <div>
+                        <Label className="block text-sm font-medium mb-2">
+                            เลือกอุปกรณ์ <span className="text-red-500">*</span>
+                        </Label>
+                        <Select2
+                            options={[]}
+                            fetchOptions={searchParams.partId ? fetchEquipmentOptions : undefined}
+                            value={searchParams.equipmentId}
+                            onChange={(value) => {
+                                setSearchParams((prev) => ({
+                                    ...prev,
+                                    equipmentId: value,
+                                    checksheetId: '', // Reset checksheet when equipment changes
+                                }));
+                            }}
+                            placeholder={
+                                !searchParams.partId
+                                    ? "เลือกอุปกรณ์"
+                                    : "เลือกอุปกรณ์"
+                            }
+                            isSearchable={true}
+                            required={false}
+                            disabled={!searchParams.partId}
                         />
                     </div>
 
@@ -306,38 +539,23 @@ export default function PMPlanReportMonthPage() {
                             เลือกเช็คชีท <span className="text-red-500">*</span>
                         </Label>
                         <Select2
-                            options={checksheetOptions}
+                            options={[]}
+                            fetchOptions={searchParams.equipmentId && searchParams.partId ? fetchChecksheetOptions : undefined}
                             value={searchParams.checksheetId}
                             onChange={(value) => {
-                                setSearchParams((prev) => ({ 
-                                    ...prev, 
+                                setSearchParams((prev) => ({
+                                    ...prev,
                                     checksheetId: value,
-                                    planId: '' // Reset plan when checksheet changes
                                 }));
                             }}
-                            placeholder="เลือกเช็คชีท"
-                            isSearchable={true}
-                            required={false}
-                        />
-                    </div>
-
-                    {/* เลือกแผน PM */}
-                    <div>
-                        <Label className="block text-sm font-medium mb-2">
-                            เลือกแผน PM <span className="text-red-500">*</span>
-                        </Label>
-                        <Select2
-                            options={pmPlanOptions}
-                            value={searchParams.planId}
-                            onChange={(value) => setSearchParams((prev) => ({ ...prev, planId: value }))}
                             placeholder={
-                                !searchParams.partId || !searchParams.checksheetId
-                                    ? "กรุณาเลือกฝ่ายและเช็คชีทก่อน"
-                                    : "เลือกแผน PM (แสดงรหัสแผน | ชื่ออุปกรณ์)"
+                                !searchParams.equipmentId
+                                    ? "เลือกเช็คชีท"
+                                    : "เลือกเช็คชีท"
                             }
                             isSearchable={true}
                             required={false}
-                            disabled={!searchParams.partId || !searchParams.checksheetId}
+                            disabled={!searchParams.equipmentId}
                         />
                     </div>
 
@@ -446,59 +664,112 @@ export default function PMPlanReportMonthPage() {
                 {/* Inspection Table Card */}
                 {searchResult && (
                     <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6 mt-6 border border-gray-200 dark:border-gray-700">
-                        <div className="overflow-x-auto">
-                            <table className="w-full text-sm border-collapse">
+                        <div className="flex items-center mb-4 relative">
+                            <div className="flex items-center gap-4 absolute left-0">
+                                <div className="flex items-center gap-1.5">
+                                    <div className="w-[18px] h-[18px] rounded-full border-2 border-gray-400 bg-gray-200 dark:bg-gray-500"></div>
+                                    <span className="text-sm text-gray-900 dark:text-white">แผน</span>
+                                </div>
+                                <div className="flex items-center gap-1.5">
+                                    <Image
+                                        src="/images/approved.svg"
+                                        alt="ปกติ"
+                                        width={18}
+                                        height={18}
+                                        className="brightness-75"
+                                    />
+                                    <span className="text-sm text-gray-900 dark:text-white">ปกติ</span>
+                                </div>
+                                <div className="flex items-center gap-1.5">
+                                    <Image
+                                        src="/images/cancel.svg"
+                                        alt="ผิดปกติ"
+                                        width={18}
+                                        height={18}
+                                    />
+                                    <span className="text-sm text-gray-900 dark:text-white">ผิดปกติ</span>
+                                </div>
+                            </div>
+                            <h3 className="text-lg font-semibold text-gray-900 dark:text-white flex-1 text-center">
+                                ใบบันทึกผล PM เดือน {searchParams.monthYear ? formatMonthYear(dayjs(searchParams.monthYear + '-01')) : ''}
+                            </h3>
+                            <Button
+                                type="button"
+                                variant="primary"
+                                onClick={handleExport}
+                                className="primary-root text-white px-4 py-2 absolute right-0 flex items-center gap-2"
+                            >
+                                <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" />
+                                </svg>
+                                พิมพ์เอกสาร
+                            </Button>
+                        </div>
+                        <div
+                            key={inspectionTableKey}
+                            ref={inspectionTableScrollRef}
+                            className="overflow-x-auto notFixedColumn"
+                        >
+                            <table className="w-full text-sm border-separate border-spacing-0">
                                 <thead>
                                     <tr className="bg-gray-50 dark:bg-gray-700">
-                                        <th className="border border-gray-300 dark:border-gray-600 px-2 py-2 text-center font-medium text-gray-900 dark:text-white sticky left-0 z-20 bg-gray-50 dark:bg-gray-700 shadow-[2px_0_4px_rgba(0,0,0,0.1)] w-[50px]">ที่</th>
-                                        <th className="border border-gray-300 dark:border-gray-600 px-3 py-2 text-left font-medium text-gray-900 dark:text-white min-w-[200px] sticky left-[50px] z-20 bg-gray-50 dark:bg-gray-700 shadow-[2px_0_4px_rgba(0,0,0,0.1)]">รายการ</th>
+                                        <th className="border-b border-r border-t border-l border-gray-300 dark:border-gray-600 px-2 py-2 text-center font-bold text-gray-900 dark:text-white sticky left-0 z-30 bg-gray-50 dark:bg-gray-700 w-[50px] min-w-[50px] align-middle">ที่</th>
+                                        <th className="border-b border-r border-t border-gray-300 dark:border-gray-600 px-3 py-2 text-center font-bold text-gray-900 dark:text-white min-w-[200px] sticky left-[50px] z-30 bg-gray-50 dark:bg-gray-700 align-middle shadow-[1px_0_0_0_#d1d5db]">รายการ</th>
                                         {/* 31 วัน */}
                                         {Array.from({ length: 31 }, (_, i) => i + 1).map((day) => (
-                                            <th key={day} className="border border-gray-300 dark:border-gray-600 px-1 py-2 text-center font-medium text-gray-900 dark:text-white w-8">
+                                            <th key={day} className="border-b border-r border-t border-gray-300 dark:border-gray-600 px-1 py-2 text-center font-bold text-gray-900 dark:text-white bg-gray-50 dark:bg-gray-700 w-8 min-w-[35px] align-middle">
                                                 {day}
                                             </th>
                                         ))}
-                                        <th className="border border-gray-300 dark:border-gray-600 px-3 py-2 text-left font-medium text-gray-900 dark:text-white min-w-[120px]">วิธีการ</th>
-                                        <th className="border border-gray-300 dark:border-gray-600 px-3 py-2 text-left font-medium text-gray-900 dark:text-white min-w-[100px]" style={{ position: 'static' }}>มาตราฐานการตรวจ</th>
+                                        <th className="border-b border-r border-t border-gray-300 dark:border-gray-600 px-3 py-2 text-center font-bold text-gray-900 dark:text-white bg-gray-50 dark:bg-gray-700 min-w-[120px] align-middle">วิธีการ</th>
+                                        <th className="border-b border-r border-t border-gray-300 dark:border-gray-600 px-3 py-2 text-center font-bold text-gray-900 dark:text-white !bg-gray-50 dark:!bg-gray-700 min-w-[100px] align-middle">มาตราฐานการตรวจ</th>
                                     </tr>
                                 </thead>
                                 <tbody>
-                                    {/* Mockup data rows */}
-                                    {[
-                                        { item: 'สายพานลำเลียง', method: 'ดูด้วยตา', standard: 'ไม่มีรอยฉีกขาด', checkedDays: [6, 7, 15, 21, 30] },
-                                        { item: 'เรือ', method: 'ดูด้วยตา', standard: 'ไม่มีรอยร้าว', checkedDays: Array.from({ length: 30 }, (_, i) => i + 1) },
-                                        { item: 'มอเตอร์', method: 'ดูด้วยตา', standard: 'ไม่มีรอยรั่วซึม', checkedDays: [1, 5, 10, 15, 20, 25, 30] },
-                                        { item: 'มูเล่ย์หัวคอนเวย์', method: 'ดูด้วยตา', standard: 'ไม่มีแตกชำรุด', checkedDays: [3, 8, 13, 18, 23, 28] },
-                                        { item: 'สายพานร่อง', method: 'ใช้มือหมุน', standard: 'ต้องตึงไม่นึกขาด', checkedDays: [2, 9, 16, 23, 30] },
-                                        { item: 'เกียร์ทด', method: 'ดูด้วยตา', standard: 'ไม่มีรอยรั่วซึม', checkedDays: [4, 11, 18, 25] },
-                                        { item: 'ลูกกลิ้งกลับ', method: 'ดูด้วยตา', standard: 'ไม่มีรอยร้าว', checkedDays: [7, 14, 21, 28] },
-                                        { item: 'ลูกกลิ้งลำเลียงบนคอนเวย์', method: 'ดูด้วยตา', standard: 'ไม่มีรอยฉีกขาด', checkedDays: [1, 8, 15, 22, 29] },
-                                        { item: 'ขารับลูกกลิ้ง', method: 'ดูด้วยตา', standard: 'ไม่มีรอยร้าว', checkedDays: [5, 12, 19, 26] },
-                                        { item: 'ลูกกลิ้งลำเลียงบนสวมยาง', method: 'ดูด้วยตา', standard: 'ไม่มีรอยฉีกขาด', checkedDays: [6, 13, 20, 27] },
-                                        { item: 'มูเล่ย์ท้ายคอนเวย์', method: 'ดูด้วยตา', standard: 'ไม่มีรอยร้าว', checkedDays: [2, 9, 16, 23, 30] },
-                                        { item: 'ลูกปืนตุ๊กตา', method: 'อัดจารบี', standard: 'มีจารบีหล่อลื่น', checkedDays: Array.from({ length: 30 }, (_, i) => i + 1) },
-                                    ].map((row, index) => (
+                                    {/* Data rows */}
+                                    {mockupDataRows.map((row, index) => (
                                         <tr key={index} className="hover:bg-gray-50 dark:hover:bg-gray-700">
-                                            <td className="border border-gray-300 dark:border-gray-600 px-2 py-2 text-center text-gray-900 dark:text-white sticky left-0 z-20 bg-white dark:bg-gray-800 shadow-[2px_0_4px_rgba(0,0,0,0.1)] w-[50px]">
+                                            <td className="border-b border-r border-l border-gray-300 dark:border-gray-600 px-2 py-2 text-center text-gray-900 dark:text-white sticky left-0 z-20 bg-white dark:bg-gray-800 w-[50px] min-w-[50px] align-top">
                                                 {index + 1}
                                             </td>
-                                            <td className="border border-gray-300 dark:border-gray-600 px-3 py-2 text-gray-900 dark:text-white sticky left-[50px] z-20 bg-white dark:bg-gray-800 shadow-[2px_0_4px_rgba(0,0,0,0.1)]">
+                                            <td className="border-b border-r border-gray-300 dark:border-gray-600 px-3 py-2 text-gray-900 dark:text-white sticky left-[50px] z-20 bg-white dark:bg-gray-800 align-top min-w-[200px] shadow-[1px_0_0_0_#d1d5db]">
                                                 {row.item}
                                             </td>
                                             {/* 31 วัน */}
                                             {Array.from({ length: 31 }, (_, i) => i + 1).map((day) => (
-                                                <td key={day} className="border border-gray-300 dark:border-gray-600 px-1 py-2 text-center">
-                                                    {row.checkedDays.includes(day) ? (
-                                                        <div className="w-3 h-3 bg-black dark:bg-white rounded-full mx-auto"></div>
-                                                    ) : (
-                                                        <span className="text-gray-300 dark:text-gray-600">-</span>
+                                                <td key={day} className="border-b border-r border-gray-300 dark:border-gray-600 px-1 py-2 text-center min-w-[35px]">
+                                                    {row.dayResults && row.dayResults[day] === 'pass' && (
+                                                        <div className="flex justify-center">
+                                                            <Image
+                                                                src="/images/approved.svg"
+                                                                alt="ผ่าน"
+                                                                width={18}
+                                                                height={18}
+                                                                className="brightness-75"
+                                                            />
+                                                        </div>
+                                                    )}
+                                                    {row.dayResults && row.dayResults[day] === 'fail' && (
+                                                        <div className="flex justify-center">
+                                                            <Image
+                                                                src="/images/cancel.svg"
+                                                                alt="ไม่ผ่าน"
+                                                                width={18}
+                                                                height={18}
+                                                            />
+                                                        </div>
+                                                    )}
+                                                    {(!row.dayResults || !row.dayResults[day]) && (
+                                                        <div className="flex justify-center">
+                                                            <div className="w-[18px] h-[18px] rounded-full border-2 border-gray-400 bg-gray-200 dark:bg-gray-500"></div>
+                                                        </div>
                                                     )}
                                                 </td>
                                             ))}
-                                            <td className="border border-gray-300 dark:border-gray-600 px-3 py-2 text-gray-900 dark:text-white">
+                                            <td className="border-b border-r border-gray-300 dark:border-gray-600 px-3 py-2 text-gray-900 dark:text-white align-top">
                                                 {row.method}
                                             </td>
-                                            <td className="border border-gray-300 dark:border-gray-600 px-3 py-2 text-gray-900 dark:text-white" style={{ position: 'static' }}>
+                                            <td className="border-b border-r border-gray-300 dark:border-gray-600 px-3 py-2 text-gray-900 dark:text-white align-top">
                                                 {row.standard}
                                             </td>
                                         </tr>
@@ -506,6 +777,7 @@ export default function PMPlanReportMonthPage() {
                                 </tbody>
                             </table>
                         </div>
+
                     </div>
                 )}
             </div>
@@ -526,6 +798,28 @@ export default function PMPlanReportMonthPage() {
                     </div>,
                     document.body,
                 )}
+
+            {/* Print Modal */}
+            {searchResult && (
+                <PMPlanReportMonthPrintModal
+                    isOpen={isPrintModalOpen}
+                    onClose={() => setIsPrintModalOpen(false)}
+                    data={{
+                        company: searchResult.company,
+                        equipmentType: searchResult.equipmentType,
+                        equipment: searchResult.equipment,
+                        location: searchResult.location,
+                        checksheetName: searchResult.checksheetName,
+                        part: searchResult.part,
+                        department: searchResult.department,
+                        monthYear: searchParams.monthYear ? formatMonthYear(dayjs(searchParams.monthYear + '-01')) : '',
+                        rows: mockupDataRows.map(row => ({
+                            ...row,
+                            dayResults: row.dayResults as Record<number, 'pass' | 'fail' | string>
+                        }))
+                    }}
+                />
+            )}
         </div>
     );
 }
