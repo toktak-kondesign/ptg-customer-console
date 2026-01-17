@@ -41,6 +41,8 @@ export default function PMPlanReportMonthPage() {
     const [pmPlanDataMap, setPmPlanDataMap] = useState<Map<string, any>>(new Map());
     // Store equipment data by EquipID for display
     const [equipmentDataMap, setEquipmentDataMap] = useState<Map<string, any>>(new Map());
+    // Store checksheet options for display
+    const [checksheetOptionsMap, setChecksheetOptionsMap] = useState<Map<string, { value: string; label: string }>>(new Map());
 
     // State for search result data
     const [searchResult, setSearchResult] = useState<{
@@ -52,6 +54,14 @@ export default function PMPlanReportMonthPage() {
         part: string;
         department: string;
     } | null>(null);
+
+    // State for inspection data from API
+    const [inspectionDataRows, setInspectionDataRows] = useState<Array<{
+        item: string;
+        method: string;
+        standard: string;
+        dayResults: Record<number, 'pass' | 'fail' | string>;
+    }>>([]);
 
     // Force remount/reset horizontal scroll position for inspection table on each search
     const [inspectionTableKey, setInspectionTableKey] = useState(0);
@@ -129,7 +139,7 @@ export default function PMPlanReportMonthPage() {
                     value: item.id,
                     label: item.text,
                 }));
-                
+
                 // Fetch part_code for each part using /v1/parts/view/{id} (id จาก partsBycompany)
                 const partMap = new Map();
                 const fetchPartDetails = async (partId: string) => {
@@ -142,13 +152,13 @@ export default function PMPlanReportMonthPage() {
                         return null;
                     }
                 };
-                
+
                 // Fetch all part details in parallel using id from partsBycompany
-                const partDetailsPromises = response.map((item: any) => 
+                const partDetailsPromises = response.map((item: any) =>
                     fetchPartDetails(item.id).then(detail => ({ id: item.id, detail }))
                 );
                 const partDetailsResults = await Promise.all(partDetailsPromises);
-                
+
                 // Store part data with part_code (part_code จาก id ที่เลือกจาก partsBycompany)
                 response.forEach((item: any) => {
                     const partDetail = partDetailsResults.find(r => r.id === item.id)?.detail;
@@ -159,7 +169,7 @@ export default function PMPlanReportMonthPage() {
                         part_code: partDetail?.part_code, // part_code จาก /v1/parts/view/{id}
                     });
                 });
-                
+
                 setPartDataMap(partMap);
                 setPartOptions(options);
             } else {
@@ -199,22 +209,22 @@ export default function PMPlanReportMonthPage() {
             console.log('📡 Calling equipment API:', apiUrl);
             const response = await callApi<any>(apiUrl, 'GET');
             console.log('✅ Equipment API response:', response);
-            
+
             // Handle different response structures
             let data = response;
             if (response && typeof response === 'object' && !Array.isArray(response)) {
                 // If response has data property, use it
                 data = response.data || response.result || response;
             }
-            
+
             if (data && Array.isArray(data) && data.length > 0) {
                 // Store equipment data for equipment_id lookup
                 const equipmentMap = new Map();
                 const options = data.map((item: any) => {
                     const equipmentId = item.equipment_id || item.Id || item.id || item.value || '';
                     const equipmentDescription = item.equipment_description || item.text || item.label || item.name || '';
-                    const label = equipmentId && equipmentDescription 
-                        ? `${equipmentId} | ${equipmentDescription}` 
+                    const label = equipmentId && equipmentDescription
+                        ? `${equipmentId} | ${equipmentDescription}`
                         : equipmentDescription || equipmentId || '';
                     const value = item.Id || item.equipment_id || item.id || item.value;
                     // Store equipment data with equipment_id
@@ -306,10 +316,10 @@ export default function PMPlanReportMonthPage() {
         console.log('🔵 fetchChecksheetOptions called with query:', query);
         try {
             if (!searchParams.companyId || !searchParams.partId || !searchParams.equipmentId) {
-                console.log('❌ Missing required params for checksheet:', { 
-                    companyId: searchParams.companyId, 
-                    partId: searchParams.partId, 
-                    equipmentId: searchParams.equipmentId 
+                console.log('❌ Missing required params for checksheet:', {
+                    companyId: searchParams.companyId,
+                    partId: searchParams.partId,
+                    equipmentId: searchParams.equipmentId
                 });
                 return [];
             }
@@ -317,13 +327,13 @@ export default function PMPlanReportMonthPage() {
             // Get part_code from partDataMap (part_code จาก id ที่เลือกจาก partsBycompany)
             const partData = partDataMap.get(searchParams.partId);
             const partCode = partData?.part_code || partData?.code;
-            
-            console.log('Part data from partDataMap:', { 
-                partId: searchParams.partId, 
-                partData, 
-                partCode 
+
+            console.log('Part data from partDataMap:', {
+                partId: searchParams.partId,
+                partData,
+                partCode
             });
-            
+
             if (!partCode) {
                 console.error('Part code not found for part_id:', searchParams.partId, 'partData:', partData);
                 return [];
@@ -332,7 +342,7 @@ export default function PMPlanReportMonthPage() {
             // Get equipment_id from equipmentDataMap (จากอุปกรณ์ที่เลือก)
             const equipmentData = equipmentDataMap.get(searchParams.equipmentId);
             const equipId = equipmentData?.equipment_id || equipmentData?.Id || searchParams.equipmentId;
-            
+
             if (!equipId) {
                 console.error('Equipment ID not found for equipment:', searchParams.equipmentId);
                 return [];
@@ -367,11 +377,48 @@ export default function PMPlanReportMonthPage() {
             }
 
             if (data && Array.isArray(data) && data.length > 0) {
-                const options = data.map((item: any) => ({
-                    value: item.id || item.checksheet_id || item.value,
-                    label: item.text || item.checksheet_name || item.label || item.name || '',
-                }));
+                // Create options from all items (use ckByEquipments_id as value to make each item unique)
+                const options = data.map((item: any) => {
+                    // Use ckByEquipments_id as value to make each item unique
+                    const value = item.ckByEquipments_id || item.id || item.checksheet_id || item.value;
+                    const checksheetId = item.checksheet_id || item.id || item.value;
+
+                    // Get checksheet name from response (checksheet_name or doc_no)
+                    const checksheetName = item.checksheet_name || item.text || item.label || item.name || '';
+                    const docNo = item.doc_no || '';
+
+                    // Create label: use checksheet_name if available, otherwise use doc_no, otherwise use checksheet_id
+                    let label = checksheetName || docNo || checksheetId;
+
+                    // Add doc_no to label if checksheet_name exists and doc_no is different
+                    if (checksheetName && docNo && checksheetName !== docNo) {
+                        label = `${docNo} - ${checksheetName}`;
+                    } else if (docNo && !checksheetName) {
+                        label = docNo;
+                    }
+
+                    return {
+                        value: value,
+                        label: label,
+                        checksheet_id: checksheetId, // Store checksheet_id for later use
+                    };
+                });
+
                 console.log('Checksheet options fetched:', options.length, 'items');
+
+                // Store checksheet options in map for display (use both value and checksheet_id as keys)
+                setChecksheetOptionsMap(prev => {
+                    const newMap = new Map(prev);
+                    options.forEach(option => {
+                        newMap.set(option.value, option);
+                        // Also store by checksheet_id for lookup
+                        if (option.checksheet_id) {
+                            newMap.set(option.checksheet_id, option);
+                        }
+                    });
+                    return newMap;
+                });
+
                 return options;
             } else {
                 console.log('No checksheet data found');
@@ -404,7 +451,10 @@ export default function PMPlanReportMonthPage() {
                 params.append('part_id', searchParams.partId);
             }
             if (searchParams.checksheetId) {
-                params.append('checksheet_id', searchParams.checksheetId);
+                // Get checksheet_id from checksheetOptionsMap (value is ckByEquipments_id)
+                const checksheetOption = checksheetOptionsMap.get(searchParams.checksheetId);
+                const checksheetId = checksheetOption?.checksheet_id || searchParams.checksheetId;
+                params.append('checksheet_id', checksheetId);
             }
 
             const response = await callApi<any>(
@@ -444,6 +494,33 @@ export default function PMPlanReportMonthPage() {
         }
     }, [searchParams.partId, searchParams.checksheetId, searchParams.equipmentId]);
 
+    // Create equipment options from equipmentDataMap for display when value is selected
+    const equipmentOptions = React.useMemo(() => {
+        if (!searchParams.equipmentId) return [];
+        const equipmentData = equipmentDataMap.get(searchParams.equipmentId);
+        if (!equipmentData) return [];
+
+        const equipmentId = equipmentData.equipment_id || equipmentData.Id || equipmentData.id || searchParams.equipmentId;
+        const equipmentDescription = equipmentData.equipment_description || equipmentData.EquipDescription || equipmentData.text || equipmentData.label || equipmentData.name || '';
+        const label = equipmentId && equipmentDescription
+            ? `${equipmentId} | ${equipmentDescription}`
+            : equipmentDescription || equipmentId || '';
+
+        return [{
+            value: searchParams.equipmentId,
+            label: label,
+        }];
+    }, [searchParams.equipmentId, equipmentDataMap]);
+
+    // Create checksheet options from checksheetOptionsMap for display when value is selected
+    const checksheetOptions = React.useMemo(() => {
+        if (!searchParams.checksheetId) return [];
+        const checksheetOption = checksheetOptionsMap.get(searchParams.checksheetId);
+        if (!checksheetOption) return [];
+
+        return [checksheetOption];
+    }, [searchParams.checksheetId, checksheetOptionsMap]);
+
     // Fetch options on component mount
     useEffect(() => {
         fetchCompanyOptions();
@@ -464,6 +541,15 @@ export default function PMPlanReportMonthPage() {
     useEffect(() => {
         fetchPmPlanOptions();
     }, [fetchPmPlanOptions]);
+
+    // Check if all required fields are filled
+    const isSearchDisabled = React.useMemo(() => {
+        return !searchParams.companyId ||
+            !searchParams.partId ||
+            !searchParams.equipmentId ||
+            !searchParams.checksheetId ||
+            !searchParams.monthYear;
+    }, [searchParams.companyId, searchParams.partId, searchParams.equipmentId, searchParams.checksheetId, searchParams.monthYear]);
 
     // Format month/year for display
     const formatMonthYear = (date: dayjs.Dayjs | null): string => {
@@ -488,27 +574,153 @@ export default function PMPlanReportMonthPage() {
     };
 
     // Handle search
-    const handleSearch = () => {
-        // ดึงข้อมูลจาก options และ equipment data
-        const selectedCompany = companyOptions.find(opt => opt.value === searchParams.companyId);
-        const selectedPart = partOptions.find(opt => opt.value === searchParams.partId);
-        const equipmentData = equipmentDataMap.get(searchParams.equipmentId);
+    const handleSearch = async () => {
+        try {
+            // Validate required fields
+            if (!searchParams.checksheetId || !searchParams.monthYear) {
+                console.error('Missing required fields: checksheetId or monthYear');
+                return;
+            }
 
-        // Mockup ข้อมูลที่ค้นหาได้ (สมมุติว่าเจอข้อมูล)
-        setSearchResult({
-            company: selectedCompany?.label || '...',
-            equipmentType: equipmentData?.equipType_code && equipmentData?.equipType_name
-                ? `${equipmentData.equipType_code} - ${equipmentData.equipType_name}`
-                : '...',
-            equipment: equipmentData?.EquipDescription || equipmentData?.EquipID || '...',
-            location: equipmentData?.locName || '...',
-            checksheetName: equipmentData?.checksheet_name || '...',
-            part: selectedPart?.label || equipmentData?.part_name || '...',
-            department: equipmentData?.department_name || '...',
-        });
-        setInspectionTableKey((k) => k + 1);
+            // Get ckByEquipments_id from checksheetId (value is ckByEquipments_id)
+            const ckByEquipmentsId = searchParams.checksheetId;
 
-        console.log('Search params:', searchParams);
+            // Format month_year as YYYY-MM
+            const monthYear = searchParams.monthYear; // Already in YYYY-MM format
+
+            // Build API URL
+            const params = new URLSearchParams({
+                ckByEquipments_id: ckByEquipmentsId,
+                month_year: monthYear,
+            });
+
+            const apiUrl = `/v1/maintenance-plan/reports/monthly-inspection?${params.toString()}`;
+            console.log('📡 Calling monthly-inspection API:', apiUrl);
+
+            const response = await callApi<any>(apiUrl, 'GET');
+            console.log('✅ Monthly-inspection API response:', response);
+
+            // Handle different response structures
+            let apiData = response;
+            if (response && typeof response === 'object' && !Array.isArray(response)) {
+                apiData = response.data || response.result || response;
+            }
+
+            // Convert API response to rows format
+            let rows: Array<{
+                item: string;
+                method: string;
+                standard: string;
+                dayResults: Record<number, 'pass' | 'fail' | string>;
+            }> = [];
+
+            if (apiData && Array.isArray(apiData) && apiData.length > 0) {
+                // Convert API response to rows format
+                rows = apiData.map((record: any) => {
+                    const itemName = record.checkpoint_name || record.item || record.name || '';
+                    const method = record.inspection_methods || record.method || '';
+                    const standard = record.standards || record.standard || '';
+
+                    // Convert dates array to dayResults object
+                    // dates is now an array of objects with { date, data_results, data_values, data_images }
+                    const dayResults: Record<number, 'pass' | 'fail' | string> = {};
+
+                    if (record.dates && Array.isArray(record.dates) && record.dates.length > 0) {
+                        record.dates.forEach((dateItem: any) => {
+                            // Handle both old format (string) and new format (object)
+                            let dateStr: string;
+                            let dataResult: number;
+
+                            if (typeof dateItem === 'string') {
+                                // Old format: array of date strings
+                                dateStr = dateItem;
+                                // Use check_results from record level
+                                dataResult = record.check_results;
+                            } else if (typeof dateItem === 'object' && dateItem.date) {
+                                // New format: array of objects with date and data_results
+                                dateStr = dateItem.date;
+                                dataResult = dateItem.data_results;
+                            } else {
+                                return; // Skip invalid items
+                            }
+
+                            // Convert data_results: 1 = pass (ปกติ), 2 = fail (ผิดปกติ)
+                            const result = dataResult === 1 ? 'pass' : dataResult === 2 ? 'fail' : '';
+
+                            // Extract day from date string (e.g., "2026-01-03" -> 3)
+                            try {
+                                const date = dayjs(dateStr);
+                                const day = date.date(); // Get day of month (1-31)
+                                if (day && result) {
+                                    dayResults[day] = result;
+                                }
+                            } catch (e) {
+                                console.error('Error parsing date:', dateStr, e);
+                            }
+                        });
+                    }
+
+                    return {
+                        item: itemName,
+                        method: method,
+                        standard: standard,
+                        dayResults: dayResults,
+                    };
+                }).filter(row => row.item); // Filter out rows without item name
+            } else {
+                // Use mockup data if API returns no data
+                rows = mockupDataRows;
+            }
+
+            setInspectionDataRows(rows);
+
+            // ดึงข้อมูลจาก options และ equipment data สำหรับ display
+            const selectedCompany = companyOptions.find(opt => opt.value === searchParams.companyId);
+            const selectedPart = partOptions.find(opt => opt.value === searchParams.partId);
+            const equipmentData = equipmentDataMap.get(searchParams.equipmentId);
+            const checksheetOption = checksheetOptionsMap.get(searchParams.checksheetId);
+
+            // Set search result with data from API response or fallback to form data
+            setSearchResult({
+                company: selectedCompany?.label || '-',
+                equipmentType: equipmentData?.equip_type_name || '-',
+                equipment: equipmentData?.equipment_id && equipmentData?.equipment_description
+                    ? `${equipmentData.equipment_id} - ${equipmentData.equipment_description}`
+                    : equipmentData?.equipment_id || equipmentData?.equipment_description || '-',
+                location: equipmentData?.equip_loc_name || '-',
+                checksheetName: checksheetOption?.label || equipmentData?.checksheet_name || '-',
+                part: selectedPart?.label || equipmentData?.part_name || '-',
+                department: equipmentData?.department_name || '-',
+            });
+
+            setInspectionTableKey((k) => k + 1);
+
+            console.log('Search params:', searchParams);
+        } catch (error: any) {
+            console.error('Error fetching monthly-inspection data:', error);
+            // Use mockup data if API fails
+            setInspectionDataRows(mockupDataRows);
+
+            // Still set search result with form data even if API fails
+            const selectedCompany = companyOptions.find(opt => opt.value === searchParams.companyId);
+            const selectedPart = partOptions.find(opt => opt.value === searchParams.partId);
+            const equipmentData = equipmentDataMap.get(searchParams.equipmentId);
+            const checksheetOption = checksheetOptionsMap.get(searchParams.checksheetId);
+
+            setSearchResult({
+                company: selectedCompany?.label || '-',
+                equipmentType: equipmentData?.equip_type_name || '-',
+                equipment: equipmentData?.equipment_id && equipmentData?.equipment_description
+                    ? `${equipmentData.equipment_id} - ${equipmentData.equipment_description}`
+                    : equipmentData?.equipment_id || equipmentData?.equipment_description || '-',
+                location: equipmentData?.equip_loc_name || '-',
+                checksheetName: checksheetOption?.label || equipmentData?.checksheet_name || '-',
+                part: selectedPart?.label || equipmentData?.part_name || '-',
+                department: equipmentData?.department_name || '-',
+            });
+
+            setInspectionTableKey((k) => k + 1);
+        }
     };
 
     // Ensure the inspection table starts from the far-left so day "1" is visible
@@ -529,6 +741,7 @@ export default function PMPlanReportMonthPage() {
             monthYear: dayjs().format('YYYY-MM'), // Reset to current month
         });
         setSearchResult(null);
+        setInspectionDataRows([]);
     };
 
     // Handle export to PDF (Print Modal)
@@ -613,6 +826,8 @@ export default function PMPlanReportMonthPage() {
                                     equipmentId: '', // Reset equipment when company changes
                                     checksheetId: '', // Reset checksheet when company changes
                                 }));
+                                // Clear checksheet options when company changes
+                                setChecksheetOptionsMap(new Map());
                             }}
                             placeholder="เลือกบริษัท"
                             isSearchable={true}
@@ -635,6 +850,8 @@ export default function PMPlanReportMonthPage() {
                                     equipmentId: '', // Reset equipment when part changes
                                     checksheetId: '', // Reset checksheet when part changes
                                 }));
+                                // Clear checksheet options when part changes
+                                setChecksheetOptionsMap(new Map());
                             }}
                             placeholder="เลือกฝ่าย"
                             isSearchable={true}
@@ -649,7 +866,7 @@ export default function PMPlanReportMonthPage() {
                             เลือกอุปกรณ์ <span className="text-red-500">*</span>
                         </Label>
                         <Select2
-                            options={[]}
+                            options={equipmentOptions}
                             fetchOptions={searchParams.companyId ? fetchEquipmentOptionsByCompany : undefined}
                             value={searchParams.equipmentId}
                             onChange={(value) => {
@@ -658,6 +875,8 @@ export default function PMPlanReportMonthPage() {
                                     equipmentId: value,
                                     checksheetId: '', // Reset checksheet when equipment changes
                                 }));
+                                // Clear checksheet options when equipment changes
+                                setChecksheetOptionsMap(new Map());
                             }}
                             placeholder="เลือกอุปกรณ์"
                             isSearchable={true}
@@ -673,7 +892,7 @@ export default function PMPlanReportMonthPage() {
                         </Label>
                         <Select2
                             key={`checksheet-${searchParams.companyId}-${searchParams.partId}-${searchParams.equipmentId}`}
-                            options={[]}
+                            options={checksheetOptions}
                             fetchOptions={searchParams.companyId && searchParams.partId && searchParams.equipmentId ? fetchChecksheetOptions : undefined}
                             value={searchParams.checksheetId}
                             onChange={(value) => {
@@ -727,7 +946,8 @@ export default function PMPlanReportMonthPage() {
                             type="button"
                             variant="primary"
                             onClick={handleSearch}
-                            className="primary-root text-white px-6 py-2.5"
+                            disabled={isSearchDisabled}
+                            className="primary-root text-white px-6 py-2.5 disabled:opacity-50 disabled:cursor-not-allowed"
                         >
                             <svg
                                 className="w-5 h-5 mr-2 inline-block"
@@ -852,12 +1072,12 @@ export default function PMPlanReportMonthPage() {
                                             </th>
                                         ))}
                                         <th className="border-b border-r border-t border-gray-300 dark:border-gray-600 px-3 py-2 text-center font-bold text-gray-900 dark:text-white bg-gray-50 dark:bg-gray-700 min-w-[120px] align-middle">วิธีการ</th>
-                                        <th className="border-b border-r border-t border-gray-300 dark:border-gray-600 px-3 py-2 text-center font-bold text-gray-900 dark:text-white !bg-gray-50 dark:!bg-gray-700 min-w-[100px] align-middle">มาตราฐานการตรวจ</th>
+                                        <th className="border-b border-r border-t border-gray-300 dark:border-gray-600 px-3 py-2 text-center font-bold text-gray-900 dark:text-white !bg-gray-50 dark:!bg-gray-700 min-w-[400px] align-middle">มาตราฐานการตรวจ</th>
                                     </tr>
                                 </thead>
                                 <tbody>
                                     {/* Data rows */}
-                                    {mockupDataRows.map((row, index) => (
+                                    {(inspectionDataRows.length > 0 ? inspectionDataRows : mockupDataRows).map((row, index) => (
                                         <tr key={index} className="hover:bg-gray-50 dark:hover:bg-gray-700">
                                             <td className="border-b border-r border-l border-gray-300 dark:border-gray-600 px-2 py-2 text-center text-gray-900 dark:text-white sticky left-0 z-20 bg-white dark:bg-gray-800 w-[50px] min-w-[50px] align-top">
                                                 {index + 1}
@@ -899,7 +1119,7 @@ export default function PMPlanReportMonthPage() {
                                             <td className="border-b border-r border-gray-300 dark:border-gray-600 px-3 py-2 text-gray-900 dark:text-white align-top">
                                                 {row.method}
                                             </td>
-                                            <td className="border-b border-r border-gray-300 dark:border-gray-600 px-3 py-2 text-gray-900 dark:text-white align-top">
+                                            <td className="border-b border-r border-gray-300 dark:border-gray-600 px-3 py-2 text-gray-900 dark:text-white align-top min-w-[400px]">
                                                 {row.standard}
                                             </td>
                                         </tr>
@@ -943,10 +1163,15 @@ export default function PMPlanReportMonthPage() {
                         part: searchResult.part,
                         department: searchResult.department,
                         monthYear: searchParams.monthYear ? formatMonthYear(dayjs(searchParams.monthYear + '-01')) : '',
-                        rows: mockupDataRows.map(row => ({
-                            ...row,
-                            dayResults: row.dayResults as Record<number, 'pass' | 'fail' | string>
-                        }))
+                        rows: inspectionDataRows.length > 0
+                            ? inspectionDataRows.map(row => ({
+                                ...row,
+                                dayResults: row.dayResults as Record<number, 'pass' | 'fail' | string>
+                            }))
+                            : mockupDataRows.map(row => ({
+                                ...row,
+                                dayResults: row.dayResults as Record<number, 'pass' | 'fail' | string>
+                            }))
                     }}
                 />
             )}

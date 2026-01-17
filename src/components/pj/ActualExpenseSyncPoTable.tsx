@@ -103,26 +103,37 @@ export default function ActualExpenseSyncPoTable(props: {
 
   const totalColumns = 11;
 
-  const grandTotalAll = useMemo(() => {
+  // คำนวณยอดรวมวัสดุทั้งหมด (รวม VAT)
+  const grandTotalMaterial = useMemo(() => {
     if (!Array.isArray(syncPoData)) return 0;
     return syncPoData.reduce((sum, category) => {
       const materialProducts = (category?.products ?? []).filter(
         (p: SyncPoProduct) => p.partNum !== 9999999 && p.partDescription !== 'ค่าแรง',
       );
+      const totalMaterial = materialProducts.reduce(
+        (s: number, p: SyncPoProduct) => s + (Number(p.amount) || 0) + (Number(p.vat) || 0),
+        0,
+      );
+      return sum + totalMaterial;
+    }, 0);
+  }, [syncPoData]);
+
+  // คำนวณยอดรวมค่าแรงทั้งหมด (รวม VAT)
+  const grandTotalLabor = useMemo(() => {
+    if (!Array.isArray(syncPoData)) return 0;
+    return syncPoData.reduce((sum, category) => {
       const laborProducts = (category?.products ?? []).filter(
         (p: SyncPoProduct) => p.partNum === 9999999 || p.partDescription === 'ค่าแรง',
       );
-      const totalMaterial = materialProducts.reduce(
-        (s: number, p: SyncPoProduct) => s + (Number(p.amount) || 0),
-        0,
-      );
       const totalLabor = laborProducts.reduce(
-        (s: number, p: SyncPoProduct) => s + (Number(p.amount) || 0),
+        (s: number, p: SyncPoProduct) => s + (Number(p.amount) || 0) + (Number(p.vat) || 0),
         0,
       );
-      return sum + totalMaterial + totalLabor;
+      return sum + totalLabor;
     }, 0);
   }, [syncPoData]);
+
+  const grandTotalAll = grandTotalMaterial + grandTotalLabor;
 
   return (
     <div className={className || ''}>
@@ -196,12 +207,14 @@ export default function ActualExpenseSyncPoTable(props: {
                   (p: SyncPoProduct) => p.partNum === 9999999 || p.partDescription === 'ค่าแรง',
                 );
 
+                // คำนวณยอดรวมวัสดุ (รวม VAT)
                 const totalMaterial = materialProducts.reduce(
-                  (sum: number, p: SyncPoProduct) => sum + (Number(p.amount) || 0),
+                  (sum: number, p: SyncPoProduct) => sum + (Number(p.amount) || 0) + (Number(p.vat) || 0),
                   0,
                 );
+                // คำนวณยอดรวมค่าแรง (รวม VAT)
                 const totalLabor = laborProducts.reduce(
-                  (sum: number, p: SyncPoProduct) => sum + (Number(p.amount) || 0),
+                  (sum: number, p: SyncPoProduct) => sum + (Number(p.amount) || 0) + (Number(p.vat) || 0),
                   0,
                 );
                 const grandTotal = totalMaterial + totalLabor;
@@ -225,9 +238,9 @@ export default function ActualExpenseSyncPoTable(props: {
                       <td className="border border-gray-300 px-2 py-2 text-right">
                         {totalMaterial > 0
                           ? totalMaterial.toLocaleString('th-TH', {
-                              minimumFractionDigits: 2,
-                              maximumFractionDigits: 2,
-                            })
+                            minimumFractionDigits: 2,
+                            maximumFractionDigits: 2,
+                          })
                           : ''}
                       </td>
                       {/* Labor */}
@@ -235,18 +248,18 @@ export default function ActualExpenseSyncPoTable(props: {
                       <td className="border border-gray-300 px-2 py-2 text-right">
                         {totalLabor > 0
                           ? totalLabor.toLocaleString('th-TH', {
-                              minimumFractionDigits: 2,
-                              maximumFractionDigits: 2,
-                            })
+                            minimumFractionDigits: 2,
+                            maximumFractionDigits: 2,
+                          })
                           : ''}
                       </td>
                       {/* Total */}
                       <td className="border border-gray-300 px-2 py-2 text-right bg-yellow-50 font-semibold">
                         {grandTotal > 0
                           ? grandTotal.toLocaleString('th-TH', {
-                              minimumFractionDigits: 2,
-                              maximumFractionDigits: 2,
-                            })
+                            minimumFractionDigits: 2,
+                            maximumFractionDigits: 2,
+                          })
                           : ''}
                       </td>
                       {/* คำอธิบาย */}
@@ -256,8 +269,9 @@ export default function ActualExpenseSyncPoTable(props: {
                     {/* Material products */}
                     {materialProducts.map((product: SyncPoProduct, productIndex: number) => {
                       const productTotal =
-                        Number(product.amount) ||
-                        (Number(product.pricePerUnit) || 0) * (Number(product.orderQty) || 0);
+                        (Number(product.amount) ||
+                          (Number(product.pricePerUnit) || 0) * (Number(product.orderQty) || 0)) +
+                        (Number(product.vat) || 0);
 
                       return (
                         <tr
@@ -283,8 +297,8 @@ export default function ActualExpenseSyncPoTable(props: {
                           <td className="border border-gray-300 px-2 py-1 text-right">
                             {Number(product.pricePerUnit) > 0
                               ? Number(product.pricePerUnit).toLocaleString('th-TH', {
-                                  minimumFractionDigits: 2,
-                                })
+                                minimumFractionDigits: 2,
+                              })
                               : ''}
                           </td>
                           <td className="border border-gray-300 px-2 py-1 text-right">
@@ -312,8 +326,9 @@ export default function ActualExpenseSyncPoTable(props: {
                     {/* Labor products */}
                     {laborProducts.map((product: SyncPoProduct, productIndex: number) => {
                       const productTotal =
-                        Number(product.amount) ||
-                        (Number(product.pricePerUnit) || 0) * (Number(product.orderQty) || 0);
+                        (Number(product.amount) ||
+                          (Number(product.pricePerUnit) || 0) * (Number(product.orderQty) || 0)) +
+                        (Number(product.vat) || 0);
 
                       return (
                         <tr
@@ -333,8 +348,8 @@ export default function ActualExpenseSyncPoTable(props: {
                           <td className="border border-gray-300 px-2 py-1 text-right">
                             {Number(product.pricePerUnit) > 0
                               ? Number(product.pricePerUnit).toLocaleString('th-TH', {
-                                  minimumFractionDigits: 2,
-                                })
+                                minimumFractionDigits: 2,
+                              })
                               : ''}
                           </td>
                           <td className="border border-gray-300 px-2 py-1 text-right">
@@ -366,10 +381,24 @@ export default function ActualExpenseSyncPoTable(props: {
                 </td>
                 {/* Material */}
                 <td className="border border-gray-300 px-2 py-2 text-right">-</td>
-                <td className="border border-gray-300 px-2 py-2 text-right">-</td>
+                <td className="border border-gray-300 px-2 py-2 text-right">
+                  {grandTotalMaterial > 0
+                    ? grandTotalMaterial.toLocaleString('th-TH', {
+                      minimumFractionDigits: 2,
+                      maximumFractionDigits: 2,
+                    })
+                    : ''}
+                </td>
                 {/* Labor */}
                 <td className="border border-gray-300 px-2 py-2 text-right">-</td>
-                <td className="border border-gray-300 px-2 py-2 text-right">-</td>
+                <td className="border border-gray-300 px-2 py-2 text-right">
+                  {grandTotalLabor > 0
+                    ? grandTotalLabor.toLocaleString('th-TH', {
+                      minimumFractionDigits: 2,
+                      maximumFractionDigits: 2,
+                    })
+                    : ''}
+                </td>
                 {/* Total */}
                 <td className="border border-gray-300 px-2 py-2 text-right bg-yellow-100 font-bold">
                   {grandTotalAll.toLocaleString('th-TH', {

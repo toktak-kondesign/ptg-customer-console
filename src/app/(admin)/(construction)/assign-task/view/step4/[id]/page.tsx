@@ -505,24 +505,24 @@ export default function BuildingNConstructionFormPage() {
         totalWage: number;
         wagePerActivity: number;
     }>>([]);
-    
+
     // Daily work record from API
     const [dailyWorkRecord, setDailyWorkRecord] = useState<DailyWorkRecord | null>(null);
-    
+
     // Daily work images from API
     const [dailyWorkImages, setDailyWorkImages] = useState<string[]>([]);
     const [dailyWorkImagesAfter, setDailyWorkImagesAfter] = useState<string[]>([]);
     const [allDailyWorkImages, setAllDailyWorkImages] = useState<string[]>([]);
-    
+
     // Work detail from API
     const [workDetail, setWorkDetail] = useState<string>('');
-    
+
     // Work categories and units
     const [workCategories, setWorkCategories] = useState<Array<{
         id: string;
         text: string;
     }>>([]);
-    
+
     const units = [
         { id: "1", name: "ตารางเมตร (ตร.ม.)", abbr: "ตร.ม.", type: "area" },
         { id: "2", name: "เมตร (ม.)", abbr: "ม.", type: "length" },
@@ -540,7 +540,7 @@ export default function BuildingNConstructionFormPage() {
         { id: "14", name: "เส้น", abbr: "เส้น", type: "count" },
         { id: "15", name: "งาน", abbr: "งาน", type: "task" },
     ];
-    
+
     const weatherOptions = [
         {
             value: "1",
@@ -567,14 +567,14 @@ export default function BuildingNConstructionFormPage() {
             textColor: "text-white",
         },
     ];
-    
+
     const [weather, setWeather] = useState<{
         value: string;
         label: string;
         bgColor: string;
         textColor: string;
     } | null>(null);
-    
+
     //   const [attachedFiles, setAttachedFiles] = useState<File[]>([]);
     const [isProjectModalOpen, setIsProjectModalOpen] = useState<boolean>(false);
     const [selectedProject, setSelectedProject] = useState<string>('PTG6612-00001');
@@ -645,8 +645,8 @@ export default function BuildingNConstructionFormPage() {
     }, [activeExpenseTab, isActualExpenseApproved]);
 
 
-     // ดึงข้อมูล project name จาก API
-     const fetchProjectName = async (projectId: string) => {
+    // ดึงข้อมูล project name จาก API
+    const fetchProjectName = async (projectId: string) => {
         if (!projectId) {
             setProjectName('');
             return;
@@ -1296,8 +1296,8 @@ export default function BuildingNConstructionFormPage() {
             }
         }
     }, [repairRequestData?.foreman, options]);
-     // ดึงข้อมูล project name เมื่อมี project_id จาก repairRequestData
-     useEffect(() => {
+    // ดึงข้อมูล project name เมื่อมี project_id จาก repairRequestData
+    useEffect(() => {
         if (repairRequestData?.project_id) {
             setSelectedProject(repairRequestData.project_id);
             fetchProjectName(repairRequestData.project_id);
@@ -1331,7 +1331,7 @@ export default function BuildingNConstructionFormPage() {
     }, [id]);
 
     // curl --location 'localhost/v1/daily-work-record/work-id-by-service-req-id/F9FF5C90-B372-41A4-837C-003A6FCE56EF' \
-// --header 'Authorization: Bearer eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJ1c2VyX3J1bm5pbmdfbm8iOjE3NjksImdyb3VwX2lkIjoiMTRBODZDNjMtRDcxQy1GMDExLUI4NEItQjE3MjYyQUNEMURDIiwiZ3JvdXBfbGV2ZWwiOjUsInByb2ZpbGVfaW1hZ2UiOiIiLCJ1aWQiOiJCMTdBNEYzOC1FMkEyLUYwMTEtQjg0Qy1EQzIwODExODkzMUEiLCJlbWFpbCI6ImtvbmRlc2lnbi50ZWFtQGdtYWlsLmNvbSIsInVzZXJfbmFtZSI6Ilx1MGUxOVx1MGUzMlx1MGUyMlx1MGUxY1x1MGUzMlx1MGUyYVx1MGUzOFx1MGUwMiBcdTBlNDBcdTBlMjVcdTBlMzRcdTBlMjhcdTBlMWFcdTBlMzFcdTBlMjdcdTBlMWFcdTBlMzJcdTBlMTkiLCJncm91cF9uYW1lIjoiXHUwZTFjXHUwZTM5XHUwZTQ5XHUwZTE0XHUwZTM5XHUwZTQxXHUwZTI1XHUwZTIzXHUwZTMwXHUwZTFhXHUwZTFhIChTdXBlciBBZG1pbikiLCJpc19hZG1pbiI6MSwiZGVwYXJ0bWVudF9pZCI6IkY5ODNGNkVFLTYyMzItRjAxMS1CODRDLURDMjA4MTE4OTMxQSIsImRlcGFydG1lbnRfbmFtZSI6Ilx1MGU0MVx1MGUxY1x1MGUxOVx1MGUwMSBJVCBEZXZlbG9wbWVudCIsImNvbXBhbnlfaWQiOiI0MUM2MDBFQS0wOEUyLTRGQjItODcxMC1CQUU2RkVERjJGNjciLCJjb21wYW55X2NvZGUiOiJQVEciLCJwYXJ0X2lkIjoiMTEwQURDMEEtNjAzMi1GMDExLUI4NEMtREMyMDgxMTg5MzFBIiwiY29tcGFueV9uYW1lIjoiXHUwZTFhXHUwZTIzXHUwZTM0XHUwZTI5XHUwZTMxXHUwZTE3IFx1MGUxY1x1MGUzMlx1MGUxN1x1MGUyZFx1MGUwN1x1MGUxN1x1MGUzOFx1MGU0OFx1MGUwN1x1MGUyYVx1MGUwNyBcdTBlMDhcdTBlMzNcdTBlMDFcdTBlMzFcdTBlMTQiLCJpc19tYWluQ29tcGFueSI6MSwicGFyZW50X2NvbXBhbnlfaWQiOm51bGwsInBhcnRfY29kZSI6Ik9VLTAwMSIsImlzX0NvbXBhbnlCeVBURyI6IlBURyIsImlhdCI6MTc2NDk0NzczNiwiZXhwIjoxNzY0OTUxMzM2fQ.eeo-EM8CZXhKIaCsQFWgxsVSArFJS-gU09tx4S-eHcE'
+    // --header 'Authorization: Bearer eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJ1c2VyX3J1bm5pbmdfbm8iOjE3NjksImdyb3VwX2lkIjoiMTRBODZDNjMtRDcxQy1GMDExLUI4NEItQjE3MjYyQUNEMURDIiwiZ3JvdXBfbGV2ZWwiOjUsInByb2ZpbGVfaW1hZ2UiOiIiLCJ1aWQiOiJCMTdBNEYzOC1FMkEyLUYwMTEtQjg0Qy1EQzIwODExODkzMUEiLCJlbWFpbCI6ImtvbmRlc2lnbi50ZWFtQGdtYWlsLmNvbSIsInVzZXJfbmFtZSI6Ilx1MGUxOVx1MGUzMlx1MGUyMlx1MGUxY1x1MGUzMlx1MGUyYVx1MGUzOFx1MGUwMiBcdTBlNDBcdTBlMjVcdTBlMzRcdTBlMjhcdTBlMWFcdTBlMzFcdTBlMjdcdTBlMWFcdTBlMzJcdTBlMTkiLCJncm91cF9uYW1lIjoiXHUwZTFjXHUwZTM5XHUwZTQ5XHUwZTE0XHUwZTM5XHUwZTQxXHUwZTI1XHUwZTIzXHUwZTMwXHUwZTFhXHUwZTFhIChTdXBlciBBZG1pbikiLCJpc19hZG1pbiI6MSwiZGVwYXJ0bWVudF9pZCI6IkY5ODNGNkVFLTYyMzItRjAxMS1CODRDLURDMjA4MTE4OTMxQSIsImRlcGFydG1lbnRfbmFtZSI6Ilx1MGU0MVx1MGUxY1x1MGUxOVx1MGUwMSBJVCBEZXZlbG9wbWVudCIsImNvbXBhbnlfaWQiOiI0MUM2MDBFQS0wOEUyLTRGQjItODcxMC1CQUU2RkVERjJGNjciLCJjb21wYW55X2NvZGUiOiJQVEciLCJwYXJ0X2lkIjoiMTEwQURDMEEtNjAzMi1GMDExLUI4NEMtREMyMDgxMTg5MzFBIiwiY29tcGFueV9uYW1lIjoiXHUwZTFhXHUwZTIzXHUwZTM0XHUwZTI5XHUwZTMxXHUwZTE3IFx1MGUxY1x1MGUzMlx1MGUxN1x1MGUyZFx1MGUwN1x1MGUxN1x1MGUzOFx1MGU0OFx1MGUwN1x1MGUyYVx1MGUwNyBcdTBlMDhcdTBlMzNcdTBlMDFcdTBlMzFcdTBlMTQiLCJpc19tYWluQ29tcGFueSI6MSwicGFyZW50X2NvbXBhbnlfaWQiOm51bGwsInBhcnRfY29kZSI6Ik9VLTAwMSIsImlzX0NvbXBhbnlCeVBURyI6IlBURyIsImlhdCI6MTc2NDk0NzczNiwiZXhwIjoxNzY0OTUxMzM2fQ.eeo-EM8CZXhKIaCsQFWgxsVSArFJS-gU09tx4S-eHcE'
     const fetchWorkIdByServiceReqId = async (serviceReqId: string) => {
         const response = await callApi<any>(
             `/v1/daily-work-record/work-id-by-service-req-id/${serviceReqId}`,
@@ -1406,8 +1406,8 @@ export default function BuildingNConstructionFormPage() {
             if (key === '1') {
                 workId.forEach((item: any) => {
                     const dateObj = dayjs(item.work_date);
-                    setDailyWorkDataOptions(prev => [...prev, { 
-                        value: dateObj.format('YYYY-MM-DD'), 
+                    setDailyWorkDataOptions(prev => [...prev, {
+                        value: dateObj.format('YYYY-MM-DD'),
                         label: formatToBuddhistDate(dateObj),
                         dateObj: dateObj,
                         workId: item.work_id
@@ -1416,15 +1416,15 @@ export default function BuildingNConstructionFormPage() {
             } else if (key === '2') {
                 workId.forEach((item: any) => {
                     const dateObj = dayjs(item.work_date);
-                    setEngineerDataOptions(prev => [...prev, { 
-                        value: dateObj.format('YYYY-MM-DD'), 
+                    setEngineerDataOptions(prev => [...prev, {
+                        value: dateObj.format('YYYY-MM-DD'),
                         label: formatToBuddhistDate(dateObj),
                         dateObj: dateObj,
                         workId: item.work_id
                     }]);
                 });
-            }   
-            
+            }
+
         });
         console.log('Work ID by Service Request ID:', response);
     };
@@ -1956,12 +1956,12 @@ export default function BuildingNConstructionFormPage() {
             const workId = selectedOption.workId;
             // Construct API URL - API_BASE_URL already includes trailing slash
             const apiUrl = `v1/daily-work-record/view/${workId}`;
-            
+
             const response = await callApi<DailyWorkRecord>(apiUrl, 'GET');
 
             // Store full record
             setDailyWorkRecord(response);
-            
+
             // Load work categories if serviceReq_id is available
             if (response.serviceReq_id) {
                 try {
@@ -1981,7 +1981,7 @@ export default function BuildingNConstructionFormPage() {
                     console.error('Error loading work categories:', error);
                 }
             }
-            
+
             // Set weather
             const selectedWeather = weatherOptions.find(
                 (option) => option.value === String(response.weather)
@@ -2030,7 +2030,7 @@ export default function BuildingNConstructionFormPage() {
             const afterImages = response.workRecordsList
                 ? response.workRecordsList.flatMap(
                     (record) => record.afterWork_image_array ?? []
-                  )
+                )
                 : [];
             setDailyWorkImagesAfter(afterImages);
 
@@ -2572,7 +2572,7 @@ export default function BuildingNConstructionFormPage() {
                                                     : '-'}
                                             </span> */}
 
-{projectName ? (
+                                            {projectName ? (
                                                 projectName.includes(',') ? (
                                                     <>
                                                         <span className="text-sm text-amber-500">
@@ -2710,11 +2710,11 @@ export default function BuildingNConstructionFormPage() {
                                                 <div className="relative mt-1">
                                                     <input
                                                         type="text"
-                                                    value={actualStartDate}
-                                                    placeholder="วัน/เดือน/ปี"
-                                                    readOnly
-                                                    disabled={true}
-                                                    className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm bg-gray-100 cursor-not-allowed"
+                                                        value={actualStartDate}
+                                                        placeholder="วัน/เดือน/ปี"
+                                                        readOnly
+                                                        disabled={true}
+                                                        className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm bg-gray-100 cursor-not-allowed"
                                                     />
                                                 </div>
                                             </div>
@@ -2723,11 +2723,11 @@ export default function BuildingNConstructionFormPage() {
                                                 <div className="relative mt-1">
                                                     <input
                                                         type="text"
-                                                    value={actualEndDate}
-                                                    placeholder="วัน/เดือน/ปี"
-                                                    readOnly
-                                                    disabled={true}
-                                                    className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm bg-gray-100 cursor-not-allowed"
+                                                        value={actualEndDate}
+                                                        placeholder="วัน/เดือน/ปี"
+                                                        readOnly
+                                                        disabled={true}
+                                                        className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm bg-gray-100 cursor-not-allowed"
                                                     />
                                                 </div>
                                             </div>
@@ -2735,9 +2735,9 @@ export default function BuildingNConstructionFormPage() {
                                                 <label className="text-sm font-medium text-gray-700">จำนวน (วัน)</label>
                                                 <input
                                                     type="number"
-                                                value={actualWorkDays}
+                                                    value={actualWorkDays}
                                                     readOnly
-                                                disabled={true}
+                                                    disabled={true}
                                                     onChange={(e) => setWorkDays(e.target.value)}
                                                     className="mt-1 w-full rounded-md border border-gray-300 px-3 py-2 text-sm bg-gray-50"
                                                 />
@@ -3307,270 +3307,270 @@ export default function BuildingNConstructionFormPage() {
 
                             {/* Tab Content - Estimated (A) */}
                             {activeExpenseTab === 'estimated' && (
-                            <div className="mt-4 overflow-x-auto">
-                                <table className="min-w-full border-collapse border border-gray-300 text-sm">
-                                    <thead className="bg-gray-100">
-                                        <tr>
-                                            <th rowSpan={3} className="border border-gray-300 px-2 py-2 text-center w-12">No.</th>
-                                            <th rowSpan={3} className="border border-gray-300 px-2 py-2 text-center min-w-[200px]">รายการ</th>
-                                            <th rowSpan={3} className="border border-gray-300 px-2 py-2 text-center w-20">ปริมาณ</th>
-                                            <th rowSpan={3} className="border border-gray-300 px-2 py-2 text-center w-16">หน่วย</th>
-
-                                            <th colSpan={!isViewMode ? 6 : 7} className="border border-gray-300 px-2 py-2 text-center bg-green-100">
-                                                A: ประมาณการมูลค่าโครงการขอเสนออนุมัติ
-                                            </th>
-                                        </tr>
-                                        <tr>
-                                            <th colSpan={2} className="border border-gray-300 px-2 py-2 text-center bg-blue-50">ค่าวัสดุ</th>
-                                            <th colSpan={2} className="border border-gray-300 px-2 py-2 text-center bg-green-50">
-                                                ราคาค่าแรง
-                                            </th>
-                                            <th colSpan={!isViewMode ? 2 : 0} rowSpan={2} className="border border-gray-300 px-1 py-1 text-center noBG_noShadow">ผลรวมทั้งสิ้น</th>
-                                            <th colSpan={2} rowSpan={2} className="border border-gray-300 px-1 py-1 text-center noBG_noShadow">คำอธิบาย</th>
-                                        </tr>
-
-                                        <tr className="bg-gray-50 text-[10px]">
-                                            <th className="border border-gray-300 px-1 py-1 text-center">ราคา/หน่วย</th>
-                                            <th className="border border-gray-300 px-1 py-1 text-center">รวมค่าวัสดุ</th>
-                                            <th className="border border-gray-300 px-1 py-1 text-center">ราคา/หน่วย</th>
-                                            <th className="border border-gray-300 px-1 py-1 text-center noBG_noShadow">รวมค่าแรง</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody>
-                                        {/* Dynamic rendering of parent items and children */}
-                                        {projectItems.length === 0 ? (
+                                <div className="mt-4 overflow-x-auto">
+                                    <table className="min-w-full border-collapse border border-gray-300 text-sm">
+                                        <thead className="bg-gray-100">
                                             <tr>
-                                                <td
-                                                    colSpan={10}
-                                                    className="border border-gray-300 px-4 py-6 text-center text-gray-500"
-                                                >
-                                                    ไม่พบรายการค่าใช้จ่าย
-                                                </td>
+                                                <th rowSpan={3} className="border border-gray-300 px-2 py-2 text-center w-12">No.</th>
+                                                <th rowSpan={3} className="border border-gray-300 px-2 py-2 text-center min-w-[200px]">รายการ</th>
+                                                <th rowSpan={3} className="border border-gray-300 px-2 py-2 text-center w-20">ปริมาณ</th>
+                                                <th rowSpan={3} className="border border-gray-300 px-2 py-2 text-center w-16">หน่วย</th>
+
+                                                <th colSpan={!isViewMode ? 6 : 7} className="border border-gray-300 px-2 py-2 text-center bg-green-100">
+                                                    A: ประมาณการมูลค่าโครงการขอเสนออนุมัติ
+                                                </th>
                                             </tr>
-                                        ) : (
-                                        <>
-                                        {projectItems.map((parent) => (
-                                            <React.Fragment key={parent.id}>
-                                                {/* Parent Row */}
-                                                <tr className="bg-gray-50 font-bold">
-                                                    <td className="border border-gray-300 px-2 py-2 text-center bg-cyan-100">{parent.itemNo}</td>
-                                                    <td className="border border-gray-300 px-2 py-2  bg-cyan-100">{parent.name}</td>
-                                                    <td className="border border-gray-300 px-2 py-2 text-right  bg-cyan-100">
-                                                        {parent.quantity > 0 ? parent.quantity.toFixed(2) : ''}
+                                            <tr>
+                                                <th colSpan={2} className="border border-gray-300 px-2 py-2 text-center bg-blue-50">ค่าวัสดุ</th>
+                                                <th colSpan={2} className="border border-gray-300 px-2 py-2 text-center bg-green-50">
+                                                    ราคาค่าแรง
+                                                </th>
+                                                <th colSpan={!isViewMode ? 2 : 0} rowSpan={2} className="border border-gray-300 px-1 py-1 text-center noBG_noShadow">ผลรวมทั้งสิ้น</th>
+                                                <th colSpan={2} rowSpan={2} className="border border-gray-300 px-1 py-1 text-center noBG_noShadow">คำอธิบาย</th>
+                                            </tr>
+
+                                            <tr className="bg-gray-50 text-[10px]">
+                                                <th className="border border-gray-300 px-1 py-1 text-center">ราคา/หน่วย</th>
+                                                <th className="border border-gray-300 px-1 py-1 text-center">รวมค่าวัสดุ</th>
+                                                <th className="border border-gray-300 px-1 py-1 text-center">ราคา/หน่วย</th>
+                                                <th className="border border-gray-300 px-1 py-1 text-center noBG_noShadow">รวมค่าแรง</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            {/* Dynamic rendering of parent items and children */}
+                                            {projectItems.length === 0 ? (
+                                                <tr>
+                                                    <td
+                                                        colSpan={10}
+                                                        className="border border-gray-300 px-4 py-6 text-center text-gray-500"
+                                                    >
+                                                        ไม่พบรายการค่าใช้จ่าย
                                                     </td>
-                                                    <td className="border border-gray-300 px-2 py-2 text-center bg-cyan-100">{parent.unit}</td>
-                                                    <td className="border border-gray-300 px-2 py-2 text-right bg-cyan-100">{parent.pricePerUnit > 0 ? parent.pricePerUnit.toLocaleString('th-TH', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : ''}</td>
-                                                    <td className="border border-gray-300 px-2 py-2 text-right bg-cyan-100">{parent.total > 0 ? parent.total.toLocaleString('th-TH', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : ''}</td>
-                                                    <td className="border border-gray-300 px-2 py-2 text-right bg-cyan-100">{parent.laborPricePerUnit > 0 ? parent.laborPricePerUnit.toLocaleString('th-TH', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : ''}</td>
-                                                    <td className="border border-gray-300 px-2 py-2 text-right bg-cyan-100">{parent.laborTotal > 0 ? parent.laborTotal.toLocaleString('th-TH', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : ''}</td>
-                                                    <td className="border border-gray-300 px-2 py-2 text-right font-semibold  bg-cyan-100">
-                                                        {parent.total > 0 ? parent.total.toLocaleString('th-TH', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : ''}
-                                                    </td>
-                                                    {!isViewMode && (
-                                                        <td className=" w-[16px] px-1 py-2 text-right  bg-cyan-100">
-                                                            <div className="flex items-center gap-2 justify-end">
-                                                                <button
-                                                                    type="button"
-                                                                    className="text-blue-500 hover:text-blue-700 transition-colors"
-                                                                    onClick={() => handleAddChildItem(parent.id)}
-                                                                    title="เพิ่มรายการย่อย"
-                                                                >
-                                                                    <FontAwesomeIcon icon={faPlus} className="w-4 h-4" />
-                                                                </button>
-                                                                <button
-                                                                    type="button"
-                                                                    className="text-red-500 hover:text-red-700 transition-colors"
-                                                                    onClick={() => handleDeleteParentItem(parent.id)}
-                                                                    title="ลบรายการ"
-                                                                >
-                                                                    <FontAwesomeIcon icon={faTrash} className="w-4 h-4" />
-                                                                </button>
-                                                            </div>
-                                                        </td>
-                                                    )}
-                                                    <td className="border border-gray-300 px-2 py-2 text-center !bg-cyan-100"></td>
                                                 </tr>
-
-                                                {/* Child Rows with Grandchildren */}
-                                                {parent.children.map((child) => (
-                                                    <React.Fragment key={child.id}>
-                                                        {/* Child Row (Level 2) */}
-                                                        <tr className="text-[#444]">
-                                                            <td className="border border-gray-300 px-2 py-1 text-cyan-900">{child.itemNo}</td>
-                                                            <td className="border border-gray-300 px-2 py-1 pl-2 text-cyan-900 font-medium"> {child.name}</td>
-                                                            <td className="border border-gray-300 px-2 py-1 text-right">
-                                                                {child.quantity > 0 ? child.quantity.toFixed(2) : ''}
-                                                            </td>
-                                                            <td className="border border-gray-300 px-2 py-1 text-center">{child.unit}</td>
-                                                            <td className="border border-gray-300 px-2 py-1 text-right">
-                                                                {child.pricePerUnit > 0 ? child.pricePerUnit.toLocaleString('th-TH', { minimumFractionDigits: 2 }) : ''}
-                                                            </td>
-                                                            <td className="border border-gray-300 px-2 py-1 text-right">
-                                                                {child.pricePerUnit > 0 && child.total > 0 ? child.total.toLocaleString('th-TH', { minimumFractionDigits: 2 }) : ''}
-                                                            </td>
-                                                            <td className="border border-gray-300 px-2 py-1 text-right">
-                                                                {child.laborPricePerUnit > 0 ? child.laborPricePerUnit.toLocaleString('th-TH', { minimumFractionDigits: 2 }) : ''}
-                                                            </td>
-                                                            <td className="border border-gray-300 px-2 py-1 text-right">
-                                                                {child.laborTotal > 0 ? child.laborTotal.toLocaleString('th-TH', { minimumFractionDigits: 2 }) : ''}
-                                                            </td>
-
-                                                            <td className="border border-gray-300 px-2 py-1 text-right">{child.total > 0 ? child.total.toLocaleString('th-TH', { minimumFractionDigits: 2 }) : ''}</td>
-                                                            {!isViewMode && (
-                                                                <td className="w-[16px] px-1 py-1 text-right">
-                                                                    <button
-                                                                        type="button"
-                                                                        className="text-red-500 hover:text-red-700 transition-colors"
-                                                                        onClick={() => handleDeleteChildItem(parent.id, child.id)}
-                                                                        title="ลบรายการย่อย"
-                                                                    >
-                                                                        <FontAwesomeIcon icon={faTrash} className="w-4 h-4" />
-                                                                    </button>
+                                            ) : (
+                                                <>
+                                                    {projectItems.map((parent) => (
+                                                        <React.Fragment key={parent.id}>
+                                                            {/* Parent Row */}
+                                                            <tr className="bg-gray-50 font-bold">
+                                                                <td className="border border-gray-300 px-2 py-2 text-center bg-cyan-100">{parent.itemNo}</td>
+                                                                <td className="border border-gray-300 px-2 py-2  bg-cyan-100">{parent.name}</td>
+                                                                <td className="border border-gray-300 px-2 py-2 text-right  bg-cyan-100">
+                                                                    {parent.quantity > 0 ? parent.quantity.toFixed(2) : ''}
                                                                 </td>
-                                                            )}
-                                                            <td className="border border-gray-300 px-2 py-2 text-center">{child.description}</td>
-                                                        </tr>
-
-                                                        {/* Grandchild Rows (Level 3) */}
-                                                        {child.children.map((grandchild) => (
-                                                            <tr key={grandchild.id} className="text-[#777]">
-                                                                <td className="border border-gray-300 px-2 py-1"></td>
-                                                                <td className="border border-gray-300 px-2 py-1 pl-6 text-gray-500">
-                                                                    - {grandchild.name}
-                                                                    {grandchild.partNo && (
-                                                                        <div className="text-orange-500 text-xs ml-1.5">({grandchild.partNo})</div>
-                                                                    )}
+                                                                <td className="border border-gray-300 px-2 py-2 text-center bg-cyan-100">{parent.unit}</td>
+                                                                <td className="border border-gray-300 px-2 py-2 text-right bg-cyan-100">{parent.pricePerUnit > 0 ? parent.pricePerUnit.toLocaleString('th-TH', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : ''}</td>
+                                                                <td className="border border-gray-300 px-2 py-2 text-right bg-cyan-100">{parent.total > 0 ? parent.total.toLocaleString('th-TH', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : ''}</td>
+                                                                <td className="border border-gray-300 px-2 py-2 text-right bg-cyan-100">{parent.laborPricePerUnit > 0 ? parent.laborPricePerUnit.toLocaleString('th-TH', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : ''}</td>
+                                                                <td className="border border-gray-300 px-2 py-2 text-right bg-cyan-100">{parent.laborTotal > 0 ? parent.laborTotal.toLocaleString('th-TH', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : ''}</td>
+                                                                <td className="border border-gray-300 px-2 py-2 text-right font-semibold  bg-cyan-100">
+                                                                    {parent.total > 0 ? parent.total.toLocaleString('th-TH', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : ''}
                                                                 </td>
-                                                                <td className="border border-gray-300 px-2 py-1 text-right">
-                                                                    {grandchild.quantity > 0 ? grandchild.quantity.toFixed(2) : ''}
-                                                                </td>
-                                                                <td className="border border-gray-300 px-2 py-1 text-center">{grandchild.unit}</td>
-                                                                <td className="border border-gray-300 px-2 py-1 text-right">
-                                                                    {grandchild.pricePerUnit > 0 ? grandchild.pricePerUnit.toLocaleString('th-TH', { minimumFractionDigits: 2 }) : ''}
-                                                                </td>
-                                                                <td className="border border-gray-300 px-2 py-1 text-right">
-                                                                    {grandchild.pricePerUnit > 0 && grandchild.total > 0 ? grandchild.total.toLocaleString('th-TH', { minimumFractionDigits: 2 }) : ''}
-                                                                </td>
-                                                                <td className="border border-gray-300 px-2 py-1 text-right">
-                                                                    {grandchild.laborPricePerUnit > 0 ? grandchild.laborPricePerUnit.toLocaleString('th-TH', { minimumFractionDigits: 2 }) : ''}
-                                                                </td>
-                                                                <td className="border border-gray-300 px-2 py-1 text-right">
-                                                                    {grandchild.laborTotal > 0 ? grandchild.laborTotal.toLocaleString('th-TH', { minimumFractionDigits: 2 }) : ''}
-                                                                </td>
-
-                                                                <td className="border border-gray-300 px-2 py-1 text-right">{grandchild.sumAllTotal > 0 ? grandchild.sumAllTotal.toLocaleString('th-TH', { minimumFractionDigits: 2 }) : ''}</td>
                                                                 {!isViewMode && (
-                                                                    <td className="w-[16px] px-1 py-1 text-right">
-                                                                        <button
-                                                                            type="button"
-                                                                            className="text-red-500 hover:text-red-700 transition-colors"
-                                                                            onClick={() => handleDeleteGrandchildItem(parent.id, child.id, grandchild.id)}
-                                                                            title="ลบรายการย่อยระดับ 3"
-                                                                        >
-                                                                            <FontAwesomeIcon icon={faTrash} className="w-4 h-4" />
-                                                                        </button>
+                                                                    <td className=" w-[16px] px-1 py-2 text-right  bg-cyan-100">
+                                                                        <div className="flex items-center gap-2 justify-end">
+                                                                            <button
+                                                                                type="button"
+                                                                                className="text-blue-500 hover:text-blue-700 transition-colors"
+                                                                                onClick={() => handleAddChildItem(parent.id)}
+                                                                                title="เพิ่มรายการย่อย"
+                                                                            >
+                                                                                <FontAwesomeIcon icon={faPlus} className="w-4 h-4" />
+                                                                            </button>
+                                                                            <button
+                                                                                type="button"
+                                                                                className="text-red-500 hover:text-red-700 transition-colors"
+                                                                                onClick={() => handleDeleteParentItem(parent.id)}
+                                                                                title="ลบรายการ"
+                                                                            >
+                                                                                <FontAwesomeIcon icon={faTrash} className="w-4 h-4" />
+                                                                            </button>
+                                                                        </div>
                                                                     </td>
                                                                 )}
-                                                                <td className="border border-gray-300 px-2 py-2 text-center">{grandchild.description}</td>
+                                                                <td className="border border-gray-300 px-2 py-2 text-center !bg-cyan-100"></td>
                                                             </tr>
-                                                        ))}
 
-                                                        {/* แถวสรุปยอดรวม grandchildren (ถ้ามี) */}
-                                                        {child.children.length > 0 && (
-                                                            <tr className="bg-gray-200 font-semibold text-gray-700">
-                                                                <td className="border border-gray-300 px-2 py-1 bg-gray-200"></td>
-                                                                <td className="border border-gray-300 px-2 py-1 pl-6 text-center bg-gray-200">รวมราคา {child.name}</td>
-                                                                <td className="border border-gray-300 px-2 py-1 bg-gray-200"></td>
-                                                                <td className="border border-gray-300 px-2 py-1 bg-gray-200"></td>
-                                                                <td className="border border-gray-300 px-2 py-1 bg-gray-200"></td>
-                                                                <td className="border border-gray-300 px-2 py-1 text-right bg-gray-200">
-                                                                    {child.children.reduce((sum, gc) => sum + gc.total, 0).toLocaleString('th-TH', { minimumFractionDigits: 2 })}
-                                                                </td>
-                                                                <td className="border border-gray-300 px-2 py-1 bg-gray-200"></td>
-                                                                <td className="border border-gray-300 px-2 py-1 text-right bg-gray-200">
-                                                                    {child.children.reduce((sum, gc) => sum + gc.laborTotal, 0).toLocaleString('th-TH', { minimumFractionDigits: 2 })}
-                                                                </td>
-                                                                <td className="border border-gray-300 px-2 py-1 text-right bg-gray-200">
-                                                                    {child.children.reduce((sum, gc) => sum + gc.sumAllTotal, 0).toLocaleString('th-TH', { minimumFractionDigits: 2 })}
-                                                                </td>
-                                                                {!isViewMode && (
-                                                                    <td className="w-[16px] px-1 py-1 bg-gray-200"></td>
-                                                                )}
-                                                                <td className="border border-gray-300 px-2 py-1 !bg-gray-200"></td>
-                                                            </tr>
-                                                        )}
+                                                            {/* Child Rows with Grandchildren */}
+                                                            {parent.children.map((child) => (
+                                                                <React.Fragment key={child.id}>
+                                                                    {/* Child Row (Level 2) */}
+                                                                    <tr className="text-[#444]">
+                                                                        <td className="border border-gray-300 px-2 py-1 text-cyan-900">{child.itemNo}</td>
+                                                                        <td className="border border-gray-300 px-2 py-1 pl-2 text-cyan-900 font-medium"> {child.name}</td>
+                                                                        <td className="border border-gray-300 px-2 py-1 text-right">
+                                                                            {child.quantity > 0 ? child.quantity.toFixed(2) : ''}
+                                                                        </td>
+                                                                        <td className="border border-gray-300 px-2 py-1 text-center">{child.unit}</td>
+                                                                        <td className="border border-gray-300 px-2 py-1 text-right">
+                                                                            {child.pricePerUnit > 0 ? child.pricePerUnit.toLocaleString('th-TH', { minimumFractionDigits: 2 }) : ''}
+                                                                        </td>
+                                                                        <td className="border border-gray-300 px-2 py-1 text-right">
+                                                                            {child.pricePerUnit > 0 && child.total > 0 ? child.total.toLocaleString('th-TH', { minimumFractionDigits: 2 }) : ''}
+                                                                        </td>
+                                                                        <td className="border border-gray-300 px-2 py-1 text-right">
+                                                                            {child.laborPricePerUnit > 0 ? child.laborPricePerUnit.toLocaleString('th-TH', { minimumFractionDigits: 2 }) : ''}
+                                                                        </td>
+                                                                        <td className="border border-gray-300 px-2 py-1 text-right">
+                                                                            {child.laborTotal > 0 ? child.laborTotal.toLocaleString('th-TH', { minimumFractionDigits: 2 }) : ''}
+                                                                        </td>
 
-                                                    </React.Fragment>
-                                                ))}
+                                                                        <td className="border border-gray-300 px-2 py-1 text-right">{child.total > 0 ? child.total.toLocaleString('th-TH', { minimumFractionDigits: 2 }) : ''}</td>
+                                                                        {!isViewMode && (
+                                                                            <td className="w-[16px] px-1 py-1 text-right">
+                                                                                <button
+                                                                                    type="button"
+                                                                                    className="text-red-500 hover:text-red-700 transition-colors"
+                                                                                    onClick={() => handleDeleteChildItem(parent.id, child.id)}
+                                                                                    title="ลบรายการย่อย"
+                                                                                >
+                                                                                    <FontAwesomeIcon icon={faTrash} className="w-4 h-4" />
+                                                                                </button>
+                                                                            </td>
+                                                                        )}
+                                                                        <td className="border border-gray-300 px-2 py-2 text-center">{child.description}</td>
+                                                                    </tr>
 
-                                                {/* แถวสรุปยอดรวมของ Parent (ถ้ามี children) */}
-                                                {parent.children.length > 0 && (
-                                                    <tr className="bg-blue-100 font-bold text-gray-800">
-                                                        <td className="border border-gray-300 px-2 py-2 bg-yellow-100"></td>
-                                                        <td className="border border-gray-300 px-2 py-2 pl-4 bg-yellow-100">รวม {parent.name}</td>
-                                                        <td className="border border-gray-300 px-2 py-2 bg-yellow-100"></td>
-                                                        <td className="border border-gray-300 px-2 py-2 bg-yellow-100"></td>
-                                                        <td className="border border-gray-300 px-2 py-2 bg-yellow-100"></td>
-                                                        <td className="border border-gray-300 px-2 py-2 text-right bg-yellow-100">
-                                                            {parent.children.reduce((sum, child) =>
-                                                                sum + child.children.reduce((childSum, gc) => childSum + gc.total, 0), 0
-                                                            ).toLocaleString('th-TH', { minimumFractionDigits: 2 })}
-                                                        </td>
-                                                        <td className="border border-gray-300 px-2 py-2 bg-yellow-100"></td>
-                                                        <td className="border border-gray-300 px-2 py-2 text-right bg-yellow-100">
-                                                            {parent.children.reduce((sum, child) =>
-                                                                sum + child.children.reduce((childSum, gc) => childSum + gc.laborTotal, 0), 0
-                                                            ).toLocaleString('th-TH', { minimumFractionDigits: 2 })}
-                                                        </td>
-                                                        <td className="border border-gray-300 px-2 py-2 text-right bg-yellow-100">
-                                                            {parent.children.reduce((sum, child) =>
-                                                                sum + child.children.reduce((childSum, gc) => childSum + gc.sumAllTotal, 0), 0
-                                                            ).toLocaleString('th-TH', { minimumFractionDigits: 2 })}
-                                                        </td>
-                                                        {!isViewMode && (
-                                                            <td className="w-[16px] px-1 py-2 bg-yellow-100"></td>
-                                                        )}
-                                                        <td className="border border-gray-300 px-2 py-2 !bg-yellow-100"></td>
-                                                    </tr>
-                                                )}
-                                            </React.Fragment>
-                                        ))}
+                                                                    {/* Grandchild Rows (Level 3) */}
+                                                                    {child.children.map((grandchild) => (
+                                                                        <tr key={grandchild.id} className="text-[#777]">
+                                                                            <td className="border border-gray-300 px-2 py-1"></td>
+                                                                            <td className="border border-gray-300 px-2 py-1 pl-6 text-gray-500">
+                                                                                - {grandchild.name}
+                                                                                {grandchild.partNo && (
+                                                                                    <div className="text-orange-500 text-xs ml-1.5">({grandchild.partNo})</div>
+                                                                                )}
+                                                                            </td>
+                                                                            <td className="border border-gray-300 px-2 py-1 text-right">
+                                                                                {grandchild.quantity > 0 ? grandchild.quantity.toFixed(2) : ''}
+                                                                            </td>
+                                                                            <td className="border border-gray-300 px-2 py-1 text-center">{grandchild.unit}</td>
+                                                                            <td className="border border-gray-300 px-2 py-1 text-right">
+                                                                                {grandchild.pricePerUnit > 0 ? grandchild.pricePerUnit.toLocaleString('th-TH', { minimumFractionDigits: 2 }) : ''}
+                                                                            </td>
+                                                                            <td className="border border-gray-300 px-2 py-1 text-right">
+                                                                                {grandchild.pricePerUnit > 0 && grandchild.total > 0 ? grandchild.total.toLocaleString('th-TH', { minimumFractionDigits: 2 }) : ''}
+                                                                            </td>
+                                                                            <td className="border border-gray-300 px-2 py-1 text-right">
+                                                                                {grandchild.laborPricePerUnit > 0 ? grandchild.laborPricePerUnit.toLocaleString('th-TH', { minimumFractionDigits: 2 }) : ''}
+                                                                            </td>
+                                                                            <td className="border border-gray-300 px-2 py-1 text-right">
+                                                                                {grandchild.laborTotal > 0 ? grandchild.laborTotal.toLocaleString('th-TH', { minimumFractionDigits: 2 }) : ''}
+                                                                            </td>
 
-                                        {/* Grand Total Row */}
-                                        <tr className="font-semibold bg-gray-100">
-                                            <td colSpan={4} className="border border-gray-300 px-2 py-2">
-                                                <div className="flex justify-between items-center">
-                                                    <div className="flex items-center justify-between w-full">
-                                                        <div className="flex-1">
-                                                            {!isViewMode && (
-                                                                <button
-                                                                    type="button"
-                                                                    className="flex items-center gap-1 text-blue-500 hover:text-blue-700 transition-colors"
-                                                                    onClick={handleAddParentItem}
-                                                                >
-                                                                    <FontAwesomeIcon icon={faPlus} className="w-4 h-4" />
-                                                                    <span>เพิ่มรายการ</span>
-                                                                </button>
+                                                                            <td className="border border-gray-300 px-2 py-1 text-right">{grandchild.sumAllTotal > 0 ? grandchild.sumAllTotal.toLocaleString('th-TH', { minimumFractionDigits: 2 }) : ''}</td>
+                                                                            {!isViewMode && (
+                                                                                <td className="w-[16px] px-1 py-1 text-right">
+                                                                                    <button
+                                                                                        type="button"
+                                                                                        className="text-red-500 hover:text-red-700 transition-colors"
+                                                                                        onClick={() => handleDeleteGrandchildItem(parent.id, child.id, grandchild.id)}
+                                                                                        title="ลบรายการย่อยระดับ 3"
+                                                                                    >
+                                                                                        <FontAwesomeIcon icon={faTrash} className="w-4 h-4" />
+                                                                                    </button>
+                                                                                </td>
+                                                                            )}
+                                                                            <td className="border border-gray-300 px-2 py-2 text-center">{grandchild.description}</td>
+                                                                        </tr>
+                                                                    ))}
+
+                                                                    {/* แถวสรุปยอดรวม grandchildren (ถ้ามี) */}
+                                                                    {child.children.length > 0 && (
+                                                                        <tr className="bg-gray-200 font-semibold text-gray-700">
+                                                                            <td className="border border-gray-300 px-2 py-1 bg-gray-200"></td>
+                                                                            <td className="border border-gray-300 px-2 py-1 pl-6 text-center bg-gray-200">รวมราคา {child.name}</td>
+                                                                            <td className="border border-gray-300 px-2 py-1 bg-gray-200"></td>
+                                                                            <td className="border border-gray-300 px-2 py-1 bg-gray-200"></td>
+                                                                            <td className="border border-gray-300 px-2 py-1 bg-gray-200"></td>
+                                                                            <td className="border border-gray-300 px-2 py-1 text-right bg-gray-200">
+                                                                                {child.children.reduce((sum, gc) => sum + gc.total, 0).toLocaleString('th-TH', { minimumFractionDigits: 2 })}
+                                                                            </td>
+                                                                            <td className="border border-gray-300 px-2 py-1 bg-gray-200"></td>
+                                                                            <td className="border border-gray-300 px-2 py-1 text-right bg-gray-200">
+                                                                                {child.children.reduce((sum, gc) => sum + gc.laborTotal, 0).toLocaleString('th-TH', { minimumFractionDigits: 2 })}
+                                                                            </td>
+                                                                            <td className="border border-gray-300 px-2 py-1 text-right bg-gray-200">
+                                                                                {child.children.reduce((sum, gc) => sum + gc.sumAllTotal, 0).toLocaleString('th-TH', { minimumFractionDigits: 2 })}
+                                                                            </td>
+                                                                            {!isViewMode && (
+                                                                                <td className="w-[16px] px-1 py-1 bg-gray-200"></td>
+                                                                            )}
+                                                                            <td className="border border-gray-300 px-2 py-1 !bg-gray-200"></td>
+                                                                        </tr>
+                                                                    )}
+
+                                                                </React.Fragment>
+                                                            ))}
+
+                                                            {/* แถวสรุปยอดรวมของ Parent (ถ้ามี children) */}
+                                                            {parent.children.length > 0 && (
+                                                                <tr className="bg-blue-100 font-bold text-gray-800">
+                                                                    <td className="border border-gray-300 px-2 py-2 bg-yellow-100"></td>
+                                                                    <td className="border border-gray-300 px-2 py-2 pl-4 bg-yellow-100">รวม {parent.name}</td>
+                                                                    <td className="border border-gray-300 px-2 py-2 bg-yellow-100"></td>
+                                                                    <td className="border border-gray-300 px-2 py-2 bg-yellow-100"></td>
+                                                                    <td className="border border-gray-300 px-2 py-2 bg-yellow-100"></td>
+                                                                    <td className="border border-gray-300 px-2 py-2 text-right bg-yellow-100">
+                                                                        {parent.children.reduce((sum, child) =>
+                                                                            sum + child.children.reduce((childSum, gc) => childSum + gc.total, 0), 0
+                                                                        ).toLocaleString('th-TH', { minimumFractionDigits: 2 })}
+                                                                    </td>
+                                                                    <td className="border border-gray-300 px-2 py-2 bg-yellow-100"></td>
+                                                                    <td className="border border-gray-300 px-2 py-2 text-right bg-yellow-100">
+                                                                        {parent.children.reduce((sum, child) =>
+                                                                            sum + child.children.reduce((childSum, gc) => childSum + gc.laborTotal, 0), 0
+                                                                        ).toLocaleString('th-TH', { minimumFractionDigits: 2 })}
+                                                                    </td>
+                                                                    <td className="border border-gray-300 px-2 py-2 text-right bg-yellow-100">
+                                                                        {parent.children.reduce((sum, child) =>
+                                                                            sum + child.children.reduce((childSum, gc) => childSum + gc.sumAllTotal, 0), 0
+                                                                        ).toLocaleString('th-TH', { minimumFractionDigits: 2 })}
+                                                                    </td>
+                                                                    {!isViewMode && (
+                                                                        <td className="w-[16px] px-1 py-2 bg-yellow-100"></td>
+                                                                    )}
+                                                                    <td className="border border-gray-300 px-2 py-2 !bg-yellow-100"></td>
+                                                                </tr>
                                                             )}
-                                                        </div>
-                                                        <span>รวม</span>
-                                                    </div>
-                                                </div>
-                                            </td>
-                                            <td className="border border-gray-300 px-2 py-2 text-right"></td>
-                                            <td className="border border-gray-300 px-2 py-2 text-center">-</td>
-                                            <td className="border border-gray-300 px-2 py-2 text-center">-</td>
-                                            <td className="border border-gray-300 px-2 py-2 text-right"></td>
-                                            <td className="border border-gray-300 px-2 py-2 text-right bg-yellow-100 font-bold">
-                                                {calculateGrandTotal().toLocaleString('th-TH', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                                            </td>
-                                            <td className="border border-gray-300 px-2 py-2 text-right font-semibold !bg-gray-100"></td>
-                                        </tr>
-                                        </>
-                                        )}
-                                    </tbody>
-                                </table>
-                            </div>
+                                                        </React.Fragment>
+                                                    ))}
+
+                                                    {/* Grand Total Row */}
+                                                    <tr className="font-semibold bg-gray-100">
+                                                        <td colSpan={4} className="border border-gray-300 px-2 py-2">
+                                                            <div className="flex justify-between items-center">
+                                                                <div className="flex items-center justify-between w-full">
+                                                                    <div className="flex-1">
+                                                                        {!isViewMode && (
+                                                                            <button
+                                                                                type="button"
+                                                                                className="flex items-center gap-1 text-blue-500 hover:text-blue-700 transition-colors"
+                                                                                onClick={handleAddParentItem}
+                                                                            >
+                                                                                <FontAwesomeIcon icon={faPlus} className="w-4 h-4" />
+                                                                                <span>เพิ่มรายการ</span>
+                                                                            </button>
+                                                                        )}
+                                                                    </div>
+                                                                    <span>รวม</span>
+                                                                </div>
+                                                            </div>
+                                                        </td>
+                                                        <td className="border border-gray-300 px-2 py-2 text-right"></td>
+                                                        <td className="border border-gray-300 px-2 py-2 text-center">-</td>
+                                                        <td className="border border-gray-300 px-2 py-2 text-center">-</td>
+                                                        <td className="border border-gray-300 px-2 py-2 text-right"></td>
+                                                        <td className="border border-gray-300 px-2 py-2 text-right bg-yellow-100 font-bold">
+                                                            {calculateGrandTotal().toLocaleString('th-TH', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                                                        </td>
+                                                        <td className="border border-gray-300 px-2 py-2 text-right font-semibold !bg-gray-100"></td>
+                                                    </tr>
+                                                </>
+                                            )}
+                                        </tbody>
+                                    </table>
+                                </div>
                             )}
 
                             {/* Tab Content - Actual (B) */}
@@ -3623,8 +3623,10 @@ export default function BuildingNConstructionFormPage() {
                                                             p.partNum === 9999999 || p.partDescription === 'ค่าแรง'
                                                         );
 
-                                                        const totalMaterial = materialProducts.reduce((sum: number, p: SyncPoProduct) => sum + (p.amount || 0), 0);
-                                                        const totalLabor = laborProducts.reduce((sum: number, p: SyncPoProduct) => sum + (p.amount || 0), 0);
+                                                        // คำนวณยอดรวมวัสดุ (รวม VAT)
+                                                        const totalMaterial = materialProducts.reduce((sum: number, p: SyncPoProduct) => sum + (p.amount || 0) + (p.vat || 0), 0);
+                                                        // คำนวณยอดรวมค่าแรง (รวม VAT)
+                                                        const totalLabor = laborProducts.reduce((sum: number, p: SyncPoProduct) => sum + (p.amount || 0) + (p.vat || 0), 0);
                                                         const grandTotal = totalMaterial + totalLabor;
 
                                                         return (
@@ -3654,7 +3656,7 @@ export default function BuildingNConstructionFormPage() {
                                                                 </tr>
 
                                                                 {materialProducts.map((product: SyncPoProduct, productIndex: number) => {
-                                                                    const productTotal = product.amount || (product.pricePerUnit * product.orderQty);
+                                                                    const productTotal = (product.amount || (product.pricePerUnit * product.orderQty)) + (product.vat || 0);
                                                                     return (
                                                                         <tr key={`sync-po-product-${product.poRef || productIndex}-${productIndex}`} className="text-[#777]">
                                                                             <td className="border border-gray-300 px-2 py-1"></td>
@@ -3690,7 +3692,7 @@ export default function BuildingNConstructionFormPage() {
                                                                 })}
 
                                                                 {laborProducts.map((product: SyncPoProduct, productIndex: number) => {
-                                                                    const productTotal = product.amount || product.pricePerUnit;
+                                                                    const productTotal = (product.amount || product.pricePerUnit) + (product.vat || 0);
                                                                     return (
                                                                         <tr key={`sync-po-labor-${product.poRef || productIndex}-${productIndex}`} className="text-[#777]">
                                                                             <td className="border border-gray-300 px-2 py-1"></td>
@@ -3726,15 +3728,22 @@ export default function BuildingNConstructionFormPage() {
                                             )}
 
                                             {(() => {
-                                                const syncPoTotal = syncPoData.reduce((sum: number, category: SyncPoCategory) => {
+                                                // คำนวณยอดรวมจาก sync-po data (รวม VAT)
+                                                let grandTotalMaterial = 0;
+                                                let grandTotalLabor = 0;
+
+                                                syncPoData.forEach((category: SyncPoCategory) => {
                                                     const materialTotal = category.products
                                                         .filter((p: SyncPoProduct) => p.partNum !== 9999999 && p.partDescription !== 'ค่าแรง')
-                                                        .reduce((s: number, p: SyncPoProduct) => s + (p.amount || 0), 0);
+                                                        .reduce((s: number, p: SyncPoProduct) => s + (p.amount || 0) + (p.vat || 0), 0);
                                                     const laborTotal = category.products
                                                         .filter((p: SyncPoProduct) => p.partNum === 9999999 || p.partDescription === 'ค่าแรง')
-                                                        .reduce((s: number, p: SyncPoProduct) => s + (p.amount || 0), 0);
-                                                    return sum + materialTotal + laborTotal;
-                                                }, 0);
+                                                        .reduce((s: number, p: SyncPoProduct) => s + (p.amount || 0) + (p.vat || 0), 0);
+                                                    grandTotalMaterial += materialTotal;
+                                                    grandTotalLabor += laborTotal;
+                                                });
+
+                                                const syncPoTotal = grandTotalMaterial + grandTotalLabor;
 
                                                 if (syncPoTotal === 0) return null;
 
@@ -3747,10 +3756,17 @@ export default function BuildingNConstructionFormPage() {
                                                                 </div>
                                                             </div>
                                                         </td>
-                                                        <td className="border border-gray-300 px-2 py-2 text-right"></td>
-                                                        <td className="border border-gray-300 px-2 py-2 text-center">-</td>
-                                                        <td className="border border-gray-300 px-2 py-2 text-center">-</td>
-                                                        <td className="border border-gray-300 px-2 py-2 text-right"></td>
+                                                        {/* ค่าวัสดุ */}
+                                                        <td className="border border-gray-300 px-2 py-2 text-right">-</td>
+                                                        <td className="border border-gray-300 px-2 py-2 text-right">
+                                                            {grandTotalMaterial > 0 ? grandTotalMaterial.toLocaleString('th-TH', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : ''}
+                                                        </td>
+                                                        {/* ค่าแรง */}
+                                                        <td className="border border-gray-300 px-2 py-2 text-right">-</td>
+                                                        <td className="border border-gray-300 px-2 py-2 text-right">
+                                                            {grandTotalLabor > 0 ? grandTotalLabor.toLocaleString('th-TH', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : ''}
+                                                        </td>
+                                                        {/* รวม */}
                                                         <td className="border border-gray-300 px-2 py-2 text-right bg-yellow-100 font-bold">
                                                             {syncPoTotal.toLocaleString('th-TH', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                                                         </td>
@@ -3765,157 +3781,157 @@ export default function BuildingNConstructionFormPage() {
                         </div>
 
                         {isViewMode && (
-                        //     <div className="rounded-md border p-4">
-                        //     <h2 className="mb-4 text-lg font-semibold -m-4 p-2 bg-gray-200 flex justify-between">
-                        //         <span>ส่วนที่ 5 : การปฏิบัติงานประจำวัน</span>
-                        //     </h2>
+                            //     <div className="rounded-md border p-4">
+                            //     <h2 className="mb-4 text-lg font-semibold -m-4 p-2 bg-gray-200 flex justify-between">
+                            //         <span>ส่วนที่ 5 : การปฏิบัติงานประจำวัน</span>
+                            //     </h2>
 
-                        //     {/* Tab Navigation */}
-                        //     <div className="mt-4 border-b border-gray-200">
-                        //         <nav className="flex space-x-4" aria-label="Tabs">
-                        //             <button
-                        //                 type="button"
-                        //                 onClick={() => setActiveDailyWorkTab('worker')}
-                        //                 className={`px-4 py-2 text-sm font-medium border-b-2 transition-colors ${activeDailyWorkTab === 'worker'
-                        //                     ? 'border-blue-500 text-blue-600'
-                        //                     : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
-                        //                     }`}
-                        //             >
-                        //                 การปฏิบัติงานของช่าง
-                        //             </button>
-                        //             <button
-                        //                 type="button"
-                        //                 onClick={() => setActiveDailyWorkTab('engineer')}
-                        //                 className={`px-4 py-2 text-sm font-medium border-b-2 transition-colors ${activeDailyWorkTab === 'engineer'
-                        //                     ? 'border-blue-500 text-blue-600'
-                        //                     : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
-                        //                     }`}
-                        //             >
-                        //                 วิศวกรตรวจงานผู้รับเหมา
-                        //             </button>
-                        //             <button
-                        //                 type="button"
-                        //                 onClick={() => setActiveDailyWorkTab('safety')}
-                        //                 className={`px-4 py-2 text-sm font-medium border-b-2 transition-colors ${activeDailyWorkTab === 'safety'
-                        //                     ? 'border-blue-500 text-blue-600'
-                        //                     : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
-                        //                     }`}
-                        //             >
-                        //                 จป. บันทึกตรวจงาน
-                        //             </button>
-                        //         </nav>
-                        //     </div>
+                            //     {/* Tab Navigation */}
+                            //     <div className="mt-4 border-b border-gray-200">
+                            //         <nav className="flex space-x-4" aria-label="Tabs">
+                            //             <button
+                            //                 type="button"
+                            //                 onClick={() => setActiveDailyWorkTab('worker')}
+                            //                 className={`px-4 py-2 text-sm font-medium border-b-2 transition-colors ${activeDailyWorkTab === 'worker'
+                            //                     ? 'border-blue-500 text-blue-600'
+                            //                     : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
+                            //                     }`}
+                            //             >
+                            //                 การปฏิบัติงานของช่าง
+                            //             </button>
+                            //             <button
+                            //                 type="button"
+                            //                 onClick={() => setActiveDailyWorkTab('engineer')}
+                            //                 className={`px-4 py-2 text-sm font-medium border-b-2 transition-colors ${activeDailyWorkTab === 'engineer'
+                            //                     ? 'border-blue-500 text-blue-600'
+                            //                     : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
+                            //                     }`}
+                            //             >
+                            //                 วิศวกรตรวจงานผู้รับเหมา
+                            //             </button>
+                            //             <button
+                            //                 type="button"
+                            //                 onClick={() => setActiveDailyWorkTab('safety')}
+                            //                 className={`px-4 py-2 text-sm font-medium border-b-2 transition-colors ${activeDailyWorkTab === 'safety'
+                            //                     ? 'border-blue-500 text-blue-600'
+                            //                     : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
+                            //                     }`}
+                            //             >
+                            //                 จป. บันทึกตรวจงาน
+                            //             </button>
+                            //         </nav>
+                            //     </div>
 
-                        //     {/* Tab Content: Worker */}
-                        //     {activeDailyWorkTab === 'worker' && (
-                        //         <div className="mt-4 mb-4">
-                        //             <div className="flex items-center gap-4">
-                        //                 <label className="text-sm font-medium">เลือกวันที่:</label>
-                        //                 <select
-                        //                     value={selectedWorkDateObj ? selectedWorkDateObj.format('YYYY-MM-DD') : ''}
-                        //                     onChange={(e) => {
-                        //                         const selected = dailyWorkDataOptions.find(opt => opt.value === e.target.value);
-                        //                         if (selected) {
-                        //                             setSelectedWorkDateObj(selected.dateObj);
-                        //                         }
-                        //                     }}
-                        //                     className="border border-gray-300 rounded px-3 py-2 text-sm hover:border-blue-500 bg-white cursor-pointer"
-                        //                 >
-                        //                     <option value="">-- เลือกวันที่ --</option>
-                        //                     {dailyWorkDataOptions.map((option) => (
-                        //                         <option key={option.value} value={option.value}>
-                        //                             {option.label}
-                        //                         </option>
-                        //                     ))}
-                        //                 </select>
-                        //                 <button
-                        //                     type="button"
-                        //                     onClick={loadDailyWorkData}
-                        //                     className="bg-blue-500 text-white px-4 py-2 rounded hover:bg-blue-600 text-sm"
-                        //                 >
-                        //                     ดึงข้อมูล
-                        //                 </button>
+                            //     {/* Tab Content: Worker */}
+                            //     {activeDailyWorkTab === 'worker' && (
+                            //         <div className="mt-4 mb-4">
+                            //             <div className="flex items-center gap-4">
+                            //                 <label className="text-sm font-medium">เลือกวันที่:</label>
+                            //                 <select
+                            //                     value={selectedWorkDateObj ? selectedWorkDateObj.format('YYYY-MM-DD') : ''}
+                            //                     onChange={(e) => {
+                            //                         const selected = dailyWorkDataOptions.find(opt => opt.value === e.target.value);
+                            //                         if (selected) {
+                            //                             setSelectedWorkDateObj(selected.dateObj);
+                            //                         }
+                            //                     }}
+                            //                     className="border border-gray-300 rounded px-3 py-2 text-sm hover:border-blue-500 bg-white cursor-pointer"
+                            //                 >
+                            //                     <option value="">-- เลือกวันที่ --</option>
+                            //                     {dailyWorkDataOptions.map((option) => (
+                            //                         <option key={option.value} value={option.value}>
+                            //                             {option.label}
+                            //                         </option>
+                            //                     ))}
+                            //                 </select>
+                            //                 <button
+                            //                     type="button"
+                            //                     onClick={loadDailyWorkData}
+                            //                     className="bg-blue-500 text-white px-4 py-2 rounded hover:bg-blue-600 text-sm"
+                            //                 >
+                            //                     ดึงข้อมูล
+                            //                 </button>
 
-                        //             </div>
+                            //             </div>
 
-                        //             {dailyWorkRecord && dailyWorkData.length > 0 && (
-                        //                 <DailyWorkTable
-                        //                     dailyWorkData={dailyWorkData}
-                        //                     setDailyWorkData={setDailyWorkData}
-                        //                     isViewMode={isViewMode}
-                        //                     dailyWorkImages={dailyWorkImages}
-                        //                     dailyWorkImagesAfter={dailyWorkImagesAfter}
-                        //                     openLightbox={openLightbox}
-                        //                     workDetail={workDetail}
-                        //                     workRecordsList={dailyWorkRecord.workRecordsList}
-                        //                     workCategories={workCategories}
-                        //                     units={units}
-                        //                     weather={weather}
-                        //                     preOperationImageArray={dailyWorkRecord.preOperation_image_array}
-                        //                 />
-                        //             )}
-                        //         </div>
-                        //     )}
+                            //             {dailyWorkRecord && dailyWorkData.length > 0 && (
+                            //                 <DailyWorkTable
+                            //                     dailyWorkData={dailyWorkData}
+                            //                     setDailyWorkData={setDailyWorkData}
+                            //                     isViewMode={isViewMode}
+                            //                     dailyWorkImages={dailyWorkImages}
+                            //                     dailyWorkImagesAfter={dailyWorkImagesAfter}
+                            //                     openLightbox={openLightbox}
+                            //                     workDetail={workDetail}
+                            //                     workRecordsList={dailyWorkRecord.workRecordsList}
+                            //                     workCategories={workCategories}
+                            //                     units={units}
+                            //                     weather={weather}
+                            //                     preOperationImageArray={dailyWorkRecord.preOperation_image_array}
+                            //                 />
+                            //             )}
+                            //         </div>
+                            //     )}
 
-                        //     {/* Tab Content: Engineer */}
-                        //     {activeDailyWorkTab === 'engineer' && (
-                        //         <div className="mt-4 mb-4">
-                        //             <div className="flex items-center gap-4">
-                        //                 <label className="text-sm font-medium">เลือกวันที่:</label>
-                        //                 <select
-                        //                     value={selectedWorkDateObj ? selectedWorkDateObj.format('YYYY-MM-DD') : ''}
-                        //                     onChange={(e) => {
-                        //                         const selected = engineerDataOptions.find(opt => opt.value === e.target.value);
-                        //                         if (selected) {
-                        //                             setSelectedWorkDateObj(selected.dateObj);
-                        //                         }
-                        //                     }}
-                        //                     className="border border-gray-300 rounded px-3 py-2 text-sm hover:border-blue-500 bg-white cursor-pointer"
-                        //                 >
-                        //                     <option value="">-- เลือกวันที่ --</option>
-                        //                     {engineerDataOptions.map((option) => (
-                        //                         <option key={option.value} value={option.value}>
-                        //                             {option.label}
-                        //                         </option>
-                        //                     ))}
-                        //                 </select>
-                        //                 <button
-                        //                     type="button"
-                        //                     onClick={loadDailyWorkData}
-                        //                     className="bg-blue-500 text-white px-4 py-2 rounded hover:bg-blue-600 text-sm"
-                        //                 >
-                        //                     ดึงข้อมูล
-                        //                 </button>
-                        //             </div>
+                            //     {/* Tab Content: Engineer */}
+                            //     {activeDailyWorkTab === 'engineer' && (
+                            //         <div className="mt-4 mb-4">
+                            //             <div className="flex items-center gap-4">
+                            //                 <label className="text-sm font-medium">เลือกวันที่:</label>
+                            //                 <select
+                            //                     value={selectedWorkDateObj ? selectedWorkDateObj.format('YYYY-MM-DD') : ''}
+                            //                     onChange={(e) => {
+                            //                         const selected = engineerDataOptions.find(opt => opt.value === e.target.value);
+                            //                         if (selected) {
+                            //                             setSelectedWorkDateObj(selected.dateObj);
+                            //                         }
+                            //                     }}
+                            //                     className="border border-gray-300 rounded px-3 py-2 text-sm hover:border-blue-500 bg-white cursor-pointer"
+                            //                 >
+                            //                     <option value="">-- เลือกวันที่ --</option>
+                            //                     {engineerDataOptions.map((option) => (
+                            //                         <option key={option.value} value={option.value}>
+                            //                             {option.label}
+                            //                         </option>
+                            //                     ))}
+                            //                 </select>
+                            //                 <button
+                            //                     type="button"
+                            //                     onClick={loadDailyWorkData}
+                            //                     className="bg-blue-500 text-white px-4 py-2 rounded hover:bg-blue-600 text-sm"
+                            //                 >
+                            //                     ดึงข้อมูล
+                            //                 </button>
+                            //             </div>
 
-                        //             {dailyWorkRecord && (
-                        //                 <EngineerWorkDetail
-                        //                     selectedWorkDateObj={selectedWorkDateObj}
-                        //                     setSelectedWorkDateObj={setSelectedWorkDateObj}
-                        //                     engineerDataOptions={engineerDataOptions}
-                        //                     loadDailyWorkData={loadDailyWorkData}
-                        //                     dailyWorkImages={dailyWorkImages}
-                        //                     dailyWorkImagesAfter={dailyWorkImagesAfter}
-                        //                     openLightbox={openLightbox}
-                        //                     workDetail={workDetail}
-                        //                     workRecordsList={dailyWorkRecord.workRecordsList}
-                        //                     workCategories={workCategories}
-                        //                     supplierName={dailyWorkRecord.supplier_name}
-                        //                     preOperationImageArray={dailyWorkRecord.preOperation_image_array}
-                        //                 />
-                        //             )}
-                        //         </div>
-                        //     )}
+                            //             {dailyWorkRecord && (
+                            //                 <EngineerWorkDetail
+                            //                     selectedWorkDateObj={selectedWorkDateObj}
+                            //                     setSelectedWorkDateObj={setSelectedWorkDateObj}
+                            //                     engineerDataOptions={engineerDataOptions}
+                            //                     loadDailyWorkData={loadDailyWorkData}
+                            //                     dailyWorkImages={dailyWorkImages}
+                            //                     dailyWorkImagesAfter={dailyWorkImagesAfter}
+                            //                     openLightbox={openLightbox}
+                            //                     workDetail={workDetail}
+                            //                     workRecordsList={dailyWorkRecord.workRecordsList}
+                            //                     workCategories={workCategories}
+                            //                     supplierName={dailyWorkRecord.supplier_name}
+                            //                     preOperationImageArray={dailyWorkRecord.preOperation_image_array}
+                            //                 />
+                            //             )}
+                            //         </div>
+                            //     )}
 
-                        //     {/* Tab Content: Safety */}
-                        //     {activeDailyWorkTab === 'safety' && (
-                        //         <div className="mt-4 mb-4">
-                        //             <div className="bg-gray-50 p-8 rounded-lg text-center">
-                        //                 <p className="text-gray-500">เนื้อหาส่วน &ldquo;จป. บันทึกตรวจงาน&rdquo; จะแสดงที่นี่</p>
-                        //             </div>
-                        //         </div>
-                        //     )}
-                        // </div>
+                            //     {/* Tab Content: Safety */}
+                            //     {activeDailyWorkTab === 'safety' && (
+                            //         <div className="mt-4 mb-4">
+                            //             <div className="bg-gray-50 p-8 rounded-lg text-center">
+                            //                 <p className="text-gray-500">เนื้อหาส่วน &ldquo;จป. บันทึกตรวจงาน&rdquo; จะแสดงที่นี่</p>
+                            //             </div>
+                            //         </div>
+                            //     )}
+                            // </div>
                             <DailyWorkSection
                                 activeDailyWorkTab={activeDailyWorkTab}
                                 onTabChange={setActiveDailyWorkTab}
@@ -4012,14 +4028,14 @@ export default function BuildingNConstructionFormPage() {
                                     <h3 className="text-md mb-2 font-semibold">
                                         ติดตามสถานะแจ้งซ่อม
                                     </h3>
-                                    {(repairRequestData?.serviceReqLog && repairRequestData.serviceReqLog.length > 0)  ? (
+                                    {(repairRequestData?.serviceReqLog && repairRequestData.serviceReqLog.length > 0) ? (
                                         <ul
                                             aria-label="Activity feed"
                                             className="relative flex flex-col gap-12 py-12 pl-8 before:absolute before:top-0 before:left-8 before:h-full before:-translate-x-1/2 before:border before:border-dashed before:border-slate-200 after:absolute after:top-6 after:left-8 after:bottom-6 after:-translate-x-1/2 after:border after:border-slate-200 "
                                         >
                                             {(repairRequestData?.serviceReqLog && repairRequestData.serviceReqLog.length > 0
                                                 ? repairRequestData.serviceReqLog
-                                                :  []
+                                                : []
                                             ).map((log) => (
                                                 <li
                                                     key={log.serviceReqLog_id}
