@@ -63,6 +63,13 @@ export default function CS_historysPage() {
   const [carType, setCarType] = useState('');
   const [startDate, setStartDate] = useState('');
   const [endDate, setEndDate] = useState('');
+  const [appliedFilters, setAppliedFilters] = useState({
+    keyword: '',
+    carType: '',
+    startDate: '',
+    endDate: '',
+  });
+  const [tableVersion, setTableVersion] = useState(0);
   const [tableData, setTableData] = useState<ServiceHistoryRow[]>([]);
   const [totalCount, setTotalCount] = useState(0);
   const [isLoading, setIsLoading] = useState(false);
@@ -124,10 +131,10 @@ export default function CS_historysPage() {
             sortColumn: params.sortColumn,
             sortDirection: params.sortDirection,
             filters: {
-              keyword,
-              carType,
-              startDate,
-              endDate,
+              keyword: appliedFilters.keyword,
+              carType: appliedFilters.carType,
+              startDate: appliedFilters.startDate,
+              endDate: appliedFilters.endDate,
             },
           },
         );
@@ -148,7 +155,7 @@ export default function CS_historysPage() {
         setIsLoading(false);
       }
     },
-    [keyword, carType, startDate, endDate],
+    [appliedFilters],
   );
 
   const fetchCustomerOptions = useCallback(async (query: string) => {
@@ -254,12 +261,13 @@ export default function CS_historysPage() {
 
   const handleSearch = () => {
     setCurrentPage(1);
-    fetchServiceHistory({
-      page: 1,
-      pageSize,
-      sortColumn,
-      sortDirection,
+    setAppliedFilters({
+      keyword,
+      carType,
+      startDate,
+      endDate,
     });
+    setTableVersion((prev) => prev + 1);
   };
 
   const handleReset = () => {
@@ -267,7 +275,14 @@ export default function CS_historysPage() {
     setCarType('');
     setStartDate('');
     setEndDate('');
+    setAppliedFilters({
+      keyword: '',
+      carType: '',
+      startDate: '',
+      endDate: '',
+    });
     setCurrentPage(1);
+    setTableVersion((prev) => prev + 1);
   };
 
   const handleFetchData = useCallback(
@@ -339,8 +354,14 @@ export default function CS_historysPage() {
             id,
           });
           alert('ยกเลิกรายการเรียบร้อยแล้ว');
+          const nextPage = tableData.length <= 1 && currentPage > 1 ? currentPage - 1 : currentPage;
+          if (nextPage !== currentPage) {
+            setCurrentPage(nextPage);
+            return;
+          }
+
           fetchServiceHistory({
-            page: currentPage,
+            page: nextPage,
             pageSize,
             sortColumn,
             sortDirection,
@@ -351,7 +372,7 @@ export default function CS_historysPage() {
         }
       }
     },
-    [currentPage, pageSize, sortColumn, sortDirection, fetchServiceHistory],
+    [currentPage, pageSize, sortColumn, sortDirection, fetchServiceHistory, tableData.length],
   );
 
   const handleApproveRepair = useCallback(
@@ -694,7 +715,8 @@ export default function CS_historysPage() {
       <div className="mt-6">
         <div className="bg-white border border-gray-200 p-4 rounded-lg shadow-sm">
           <DataTable
-            id="cs-history-table"
+            key={`cs-history-table-${tableVersion}`}
+            id={`cs-history-table-${tableVersion}`}
             className="text-sm"
             columns={columns}
             data={tableData}
