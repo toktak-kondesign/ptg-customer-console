@@ -1,9 +1,7 @@
 'use client';
 
 import * as React from 'react';
-import { useRef } from 'react';
-import { Modal } from '@/components/ui/modal';
-import Button from '@/components/ui/button/Button';
+import { useRef, useEffect } from 'react';
 import { useReactToPrint } from 'react-to-print';
 import dayjs from 'dayjs';
 
@@ -48,47 +46,30 @@ export default function PMPlanReportMonthPrintModal({ isOpen, onClose, data }: P
         `,
     });
 
-    if (!data) return null;
+    // Auto print when modal opens
+    useEffect(() => {
+        if (isOpen && data && printRef.current) {
+            // Small delay to ensure content is rendered
+            const timer = setTimeout(() => {
+                handlePrint();
+                // Close modal after printing
+                setTimeout(() => {
+                    onClose();
+                }, 500);
+            }, 100);
+            return () => clearTimeout(timer);
+        }
+    }, [isOpen, data, handlePrint, onClose]);
+
+    if (!data || !isOpen) return null;
 
     return (
-        <Modal
-            isOpen={isOpen}
-            onClose={onClose}
-            className="max-w-[1200px] w-[95vw] p-0"
-            showCloseButton={false}
-        >
-            <div className="bg-white dark:bg-gray-800 rounded-lg shadow-xl overflow-hidden flex flex-col h-[90vh]">
-                {/* Header */}
-                <div className="p-4 border-b border-gray-200 dark:border-gray-700 flex justify-between items-center bg-gray-50 dark:bg-gray-900 sticky top-0 z-10">
-                    <h3 className="text-lg font-semibold text-gray-900 dark:text-white">ตัวอย่างก่อนพิมพ์</h3>
-                    <div className="flex gap-2">
-                        <Button
-                            variant="primary"
-                            onClick={() => handlePrint()}
-                            className="primary-root text-white px-4 py-2 flex items-center gap-2"
-                        >
-                            <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" />
-                            </svg>
-                            พิมพ์
-                        </Button>
-                        <Button
-                            variant="outline"
-                            onClick={onClose}
-                            className="px-4 py-2"
-                        >
-                            ปิด
-                        </Button>
-                    </div>
-                </div>
-
-                {/* Print Content Scrollable Area */}
-                <div className="flex-1 overflow-auto bg-gray-100 p-8">
-                    <div
-                        ref={printRef}
-                        className="print-root w-full min-w-[297mm] mx-auto bg-white shadow-sm p-8 print:p-0 print:m-0 print:shadow-none print:min-w-0"
-                        style={{ minHeight: '210mm' }}
-                    >
+        <div style={{ position: 'fixed', left: '-9999px', top: '-9999px', visibility: 'hidden' }}>
+            <div
+                ref={printRef}
+                className="print-root w-full min-w-[297mm] mx-auto bg-white shadow-sm p-8 print:p-0 print:m-0 print:shadow-none print:min-w-0"
+                style={{ minHeight: '210mm' }}
+            >
                         {/* Styles for printing */}
                         <style dangerouslySetInnerHTML={{
                             __html: `
@@ -159,7 +140,7 @@ export default function PMPlanReportMonthPrintModal({ isOpen, onClose, data }: P
                         {/* Repeated Header for Print (ทุกหน้า) */}
                         <div className="hidden print:flex print-header">
                             <span className="text-[10px] text-gray-400">
-                                พิมพ์เอกสารวันที่ {dayjs().add(543, 'year').format('DD/MM/YYYY HH.mm')} น.
+                                พิมพ์เอกสารวันที่ 16/01/2569 10.33 น.
                             </span>
                         </div>
 
@@ -268,11 +249,9 @@ export default function PMPlanReportMonthPrintModal({ isOpen, onClose, data }: P
 
                         {/* Print Date (Modal Preview) */}
                         <div className="text-right text-[10px] text-gray-400 mb-2 print:hidden">
-                            พิมพ์เอกสารวันที่ {dayjs().add(543, 'year').format('DD/MM/YYYY HH.mm')} น.
+                            พิมพ์เอกสารวันที่ 16/01/2569 10.33 น.
                         </div>
-                    </div>
-                </div>
             </div>
-        </Modal>
+        </div>
     );
 }

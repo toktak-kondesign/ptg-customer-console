@@ -34,6 +34,7 @@ export default function PMPlanReportMonthPage() {
     // State for dropdown options
     const [companyOptions, setCompanyOptions] = useState<{ value: string; label: string }[]>([]);
     const [partOptions, setPartOptions] = useState<{ value: string; label: string }[]>([]);
+    const [partDataMap, setPartDataMap] = useState<Map<string, any>>(new Map()); // Store full part data for part_code
     const [pmPlanOptions, setPmPlanOptions] = useState<{ value: string; label: string }[]>([]);
 
     // Store full PM plan data for display
@@ -128,15 +129,121 @@ export default function PMPlanReportMonthPage() {
                     value: item.id,
                     label: item.text,
                 }));
+                
+                // Fetch part_code for each part using /v1/parts/view/{id} (id จาก partsBycompany)
+                const partMap = new Map();
+                const fetchPartDetails = async (partId: string) => {
+                    try {
+                        // ใช้ id จาก partsBycompany เพื่อดึง part_code
+                        const partDetail = await callApi<any>(`${API_BASE_URL}/v1/parts/view/${partId}`, 'GET');
+                        return partDetail;
+                    } catch (error) {
+                        console.error(`Error fetching part detail for ${partId}:`, error);
+                        return null;
+                    }
+                };
+                
+                // Fetch all part details in parallel using id from partsBycompany
+                const partDetailsPromises = response.map((item: any) => 
+                    fetchPartDetails(item.id).then(detail => ({ id: item.id, detail }))
+                );
+                const partDetailsResults = await Promise.all(partDetailsPromises);
+                
+                // Store part data with part_code (part_code จาก id ที่เลือกจาก partsBycompany)
+                response.forEach((item: any) => {
+                    const partDetail = partDetailsResults.find(r => r.id === item.id)?.detail;
+                    partMap.set(item.id, {
+                        ...item,
+                        id: item.id, // id จาก partsBycompany
+                        code: partDetail?.part_code, // part_code จาก /v1/parts/view/{id}
+                        part_code: partDetail?.part_code, // part_code จาก /v1/parts/view/{id}
+                    });
+                });
+                
+                setPartDataMap(partMap);
                 setPartOptions(options);
             } else {
                 setPartOptions([]);
+                setPartDataMap(new Map());
             }
         } catch (error: any) {
             console.error('Error fetching part options:', error);
             setPartOptions([]);
         }
     }, []);
+
+    // Fetch equipment options by company_id with search, page, and perPage
+    const fetchEquipmentOptionsByCompany = useCallback(async (query: string = ''): Promise<{ value: string; label: string }[]> => {
+        console.log('🟢 fetchEquipmentOptionsByCompany called with query:', query);
+        try {
+            if (!searchParams.companyId) {
+                return [];
+            }
+
+            // Build query parameters
+            const params = new URLSearchParams({
+                company_id: searchParams.companyId,
+                page: '1',
+                perPage: '50',
+            });
+
+            // Add search parameter if query is provided and has at least 3 characters
+            if (query && query.length >= 3) {
+                params.append('search', query);
+            } else if (query.length > 0 && query.length < 3) {
+                // Return empty if query is less than 3 characters (but not empty)
+                return [];
+            }
+
+            const apiUrl = `/v1/equip/get-equipments-select?${params.toString()}`;
+            console.log('📡 Calling equipment API:', apiUrl);
+            const response = await callApi<any>(apiUrl, 'GET');
+            console.log('✅ Equipment API response:', response);
+            
+            // Handle different response structures
+            let data = response;
+            if (response && typeof response === 'object' && !Array.isArray(response)) {
+                // If response has data property, use it
+                data = response.data || response.result || response;
+            }
+            
+            if (data && Array.isArray(data) && data.length > 0) {
+                // Store equipment data for equipment_id lookup
+                const equipmentMap = new Map();
+                const options = data.map((item: any) => {
+                    const equipmentId = item.equipment_id || item.Id || item.id || item.value || '';
+                    const equipmentDescription = item.equipment_description || item.text || item.label || item.name || '';
+                    const label = equipmentId && equipmentDescription 
+                        ? `${equipmentId} | ${equipmentDescription}` 
+                        : equipmentDescription || equipmentId || '';
+                    const value = item.Id || item.equipment_id || item.id || item.value;
+                    // Store equipment data with equipment_id
+                    equipmentMap.set(value, {
+                        ...item,
+                        equipment_id: item.equipment_id || item.Id || item.id,
+                    });
+                    return {
+                        value: value,
+                        label: label,
+                    };
+                });
+                // Update equipmentDataMap with new data
+                setEquipmentDataMap(prev => {
+                    const newMap = new Map(prev);
+                    equipmentMap.forEach((value, key) => {
+                        newMap.set(key, value);
+                    });
+                    return newMap;
+                });
+                return options;
+            } else {
+                return [];
+            }
+        } catch (error: any) {
+            console.error('Error fetching equipment options by company:', error);
+            return [];
+        }
+    }, [searchParams.companyId]);
 
     // Fetch equipment options by part with search
     const fetchEquipmentOptions = useCallback(async (query: string = ''): Promise<{ value: string; label: string }[]> => {
@@ -194,58 +301,87 @@ export default function PMPlanReportMonthPage() {
         }
     }, [searchParams.partId]);
 
-    // Fetch checksheet options by equipment with search
+    // Fetch checksheet options by company_id, part_code, and equip_id
     const fetchChecksheetOptions = useCallback(async (query: string = ''): Promise<{ value: string; label: string }[]> => {
+        console.log('🔵 fetchChecksheetOptions called with query:', query);
         try {
-            if (!searchParams.equipmentId || !searchParams.partId) {
+            if (!searchParams.companyId || !searchParams.partId || !searchParams.equipmentId) {
+                console.log('❌ Missing required params for checksheet:', { 
+                    companyId: searchParams.companyId, 
+                    partId: searchParams.partId, 
+                    equipmentId: searchParams.equipmentId 
+                });
                 return [];
             }
 
-            // ใช้ API list-plan-equipments เพื่อดึงข้อมูลเช็คชีทตาม equipmentId และ partId
+            // Get part_code from partDataMap (part_code จาก id ที่เลือกจาก partsBycompany)
+            const partData = partDataMap.get(searchParams.partId);
+            const partCode = partData?.part_code || partData?.code;
+            
+            console.log('Part data from partDataMap:', { 
+                partId: searchParams.partId, 
+                partData, 
+                partCode 
+            });
+            
+            if (!partCode) {
+                console.error('Part code not found for part_id:', searchParams.partId, 'partData:', partData);
+                return [];
+            }
+
+            // Get equipment_id from equipmentDataMap (จากอุปกรณ์ที่เลือก)
+            const equipmentData = equipmentDataMap.get(searchParams.equipmentId);
+            const equipId = equipmentData?.equipment_id || equipmentData?.Id || searchParams.equipmentId;
+            
+            if (!equipId) {
+                console.error('Equipment ID not found for equipment:', searchParams.equipmentId);
+                return [];
+            }
+
+            // Build query parameters for new API
             const params = new URLSearchParams({
-                page: '1',
-                per_page: '50',
-                part_id: searchParams.partId,
+                company_id: searchParams.companyId,
+                part_code: partCode, // จากฝ่ายที่เลือก
+                equip_id: equipId, // จากอุปกรณ์ที่เลือก
             });
 
-            // ถ้าพิมพ์ 3 ตัวอักษรขึ้นไป ให้เพิ่ม search parameter
-            // ถ้า query เป็น empty string (ครั้งแรก) ให้ดึงข้อมูลทั้งหมดมาแสดง
-            // ถ้าพิมพ์น้อยกว่า 3 ตัวอักษร (แต่ไม่ใช่ empty) ให้ return empty array
-            if (query.length > 0 && query.length < 3) {
+            console.log('Fetching checksheet options with params:', params.toString());
+
+            // Add search parameter if query is provided and has at least 3 characters
+            if (query && query.length >= 3) {
+                params.append('search', query);
+            } else if (query.length > 0 && query.length < 3) {
+                // Return empty if query is less than 3 characters (but not empty)
                 return [];
             }
 
-            if (query && query.length >= 3) {
-                params.append('search', query);
+            const apiUrl = `/v1/maintenance-plan/reports/select-checksheet-by-report?${params.toString()}`;
+            console.log('📡 Calling checksheet API:', apiUrl);
+            const response = await callApi<any>(apiUrl, 'GET');
+            console.log('✅ Checksheet API response:', response);
+
+            // Handle different response structures
+            let data = response;
+            if (response && typeof response === 'object' && !Array.isArray(response)) {
+                data = response.data || response.result || response;
             }
 
-            const response = await callApi<any>(
-                `/v1/maintenance-plan/list-plan-equipments?${params.toString()}`,
-                'GET'
-            );
-
-            if (response && response.data && Array.isArray(response.data)) {
-                // กรองเฉพาะเช็คชีทที่ไม่ซ้ำกัน (กรองตาม checksheet_id) สำหรับอุปกรณ์ที่เลือก
-                const uniqueChecksheets = new Map();
-                response.data
-                    .filter((item: any) => item.EquipID === searchParams.equipmentId && item.checksheet_id)
-                    .forEach((item: any) => {
-                        if (!uniqueChecksheets.has(item.checksheet_id)) {
-                            uniqueChecksheets.set(item.checksheet_id, {
-                                value: item.checksheet_id,
-                                label: item.checksheet_name || item.checksheet_id,
-                            });
-                        }
-                    });
-                return Array.from(uniqueChecksheets.values());
+            if (data && Array.isArray(data) && data.length > 0) {
+                const options = data.map((item: any) => ({
+                    value: item.id || item.checksheet_id || item.value,
+                    label: item.text || item.checksheet_name || item.label || item.name || '',
+                }));
+                console.log('Checksheet options fetched:', options.length, 'items');
+                return options;
             } else {
+                console.log('No checksheet data found');
                 return [];
             }
         } catch (error: any) {
             console.error('Error fetching checksheet options:', error);
             return [];
         }
-    }, [searchParams.equipmentId, searchParams.partId]);
+    }, [searchParams.companyId, searchParams.partId, searchParams.equipmentId, partDataMap]);
 
     // Fetch PM plan options (with plan code | equipment name)
     // ดึงข้อมูลแผน PM ตาม part_id และ checksheet_id ที่เลือก
@@ -321,6 +457,7 @@ export default function PMPlanReportMonthPage() {
             setPartOptions([]);
         }
     }, [searchParams.companyId, fetchPartOptions]);
+
 
 
     // Fetch PM plan options when part_id or checksheet_id changes
@@ -513,7 +650,7 @@ export default function PMPlanReportMonthPage() {
                         </Label>
                         <Select2
                             options={[]}
-                            fetchOptions={searchParams.partId ? fetchEquipmentOptions : undefined}
+                            fetchOptions={searchParams.companyId ? fetchEquipmentOptionsByCompany : undefined}
                             value={searchParams.equipmentId}
                             onChange={(value) => {
                                 setSearchParams((prev) => ({
@@ -522,14 +659,10 @@ export default function PMPlanReportMonthPage() {
                                     checksheetId: '', // Reset checksheet when equipment changes
                                 }));
                             }}
-                            placeholder={
-                                !searchParams.partId
-                                    ? "เลือกอุปกรณ์"
-                                    : "เลือกอุปกรณ์"
-                            }
+                            placeholder="เลือกอุปกรณ์"
                             isSearchable={true}
                             required={false}
-                            disabled={!searchParams.partId}
+                            disabled={!searchParams.companyId || !searchParams.partId}
                         />
                     </div>
 
@@ -539,8 +672,9 @@ export default function PMPlanReportMonthPage() {
                             เลือกเช็คชีท <span className="text-red-500">*</span>
                         </Label>
                         <Select2
+                            key={`checksheet-${searchParams.companyId}-${searchParams.partId}-${searchParams.equipmentId}`}
                             options={[]}
-                            fetchOptions={searchParams.equipmentId && searchParams.partId ? fetchChecksheetOptions : undefined}
+                            fetchOptions={searchParams.companyId && searchParams.partId && searchParams.equipmentId ? fetchChecksheetOptions : undefined}
                             value={searchParams.checksheetId}
                             onChange={(value) => {
                                 setSearchParams((prev) => ({
@@ -548,14 +682,10 @@ export default function PMPlanReportMonthPage() {
                                     checksheetId: value,
                                 }));
                             }}
-                            placeholder={
-                                !searchParams.equipmentId
-                                    ? "เลือกเช็คชีท"
-                                    : "เลือกเช็คชีท"
-                            }
+                            placeholder="เลือกเช็คชีท"
                             isSearchable={true}
                             required={false}
-                            disabled={!searchParams.equipmentId}
+                            disabled={!searchParams.companyId || !searchParams.partId || !searchParams.equipmentId}
                         />
                     </div>
 
