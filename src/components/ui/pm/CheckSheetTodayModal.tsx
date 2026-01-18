@@ -24,7 +24,18 @@ export default function CheckSheetTodayModal({ checksheetId, isOpen, onClose }: 
     const [expandedItems, setExpandedItems] = useState<number[]>([]);
     const [additionalPdfFile, setAdditionalPdfFile] = useState<File | null>(null);
     const [summaryText, setSummaryText] = useState('');
-    const userData = JSON.parse(localStorage.getItem('user') || '{}');
+    const [userData, setUserData] = useState<any>({});
+
+    useEffect(() => {
+        const storedUser = localStorage.getItem('user');
+        if (storedUser) {
+            try {
+                setUserData(JSON.parse(storedUser));
+            } catch (error) {
+                console.error("Error parsing user data", error);
+            }
+        }
+    }, []);
     const router = useRouter();
     const [selectOptionsEquiptments, setSelectOptionsEquiptments] = useState<any[]>([]);
     const [selectedEquipment, setSelectedEquipment] = useState<any>(null);
