@@ -42,7 +42,7 @@ export default function PMPlanReportMonthPage() {
     // Store equipment data by EquipID for display
     const [equipmentDataMap, setEquipmentDataMap] = useState<Map<string, any>>(new Map());
     // Store checksheet options for display
-    const [checksheetOptionsMap, setChecksheetOptionsMap] = useState<Map<string, { value: string; label: string }>>(new Map());
+    const [checksheetOptionsMap, setChecksheetOptionsMap] = useState<Map<string, { value: string; label: string; checksheet_id?: string }>>(new Map());
 
     // State for search result data
     const [searchResult, setSearchResult] = useState<{
@@ -600,10 +600,19 @@ export default function PMPlanReportMonthPage() {
             const response = await callApi<any>(apiUrl, 'GET');
             console.log('✅ Monthly-inspection API response:', response);
 
-            // Handle different response structures
-            let apiData = response;
-            if (response && typeof response === 'object' && !Array.isArray(response)) {
-                apiData = response.data || response.result || response;
+            // Handle new response structure: { data: { data: [...], checksheetByEquipment: {...} } }
+            let apiData = null;
+            if (response && typeof response === 'object') {
+                // New format: response.data.data contains the array
+                if (response.data && response.data.data && Array.isArray(response.data.data)) {
+                    apiData = response.data.data;
+                } else if (Array.isArray(response.data)) {
+                    // Fallback: if response.data is directly an array
+                    apiData = response.data;
+                } else if (Array.isArray(response)) {
+                    // Fallback: if response is directly an array
+                    apiData = response;
+                }
             }
 
             // Convert API response to rows format
@@ -668,8 +677,8 @@ export default function PMPlanReportMonthPage() {
                     };
                 }).filter(row => row.item); // Filter out rows without item name
             } else {
-                // Use mockup data if API returns no data
-                rows = mockupDataRows;
+                // Return empty array if API returns no data
+                rows = [];
             }
 
             setInspectionDataRows(rows);
@@ -680,17 +689,22 @@ export default function PMPlanReportMonthPage() {
             const equipmentData = equipmentDataMap.get(searchParams.equipmentId);
             const checksheetOption = checksheetOptionsMap.get(searchParams.checksheetId);
 
+            // ดึงข้อมูลจาก checksheetByEquipment ใน response (ถ้ามี)
+            const checksheetByEquipment = response?.data?.checksheetByEquipment;
+
             // Set search result with data from API response or fallback to form data
             setSearchResult({
                 company: selectedCompany?.label || '-',
-                equipmentType: equipmentData?.equip_type_name || '-',
+                equipmentType: checksheetByEquipment?.equipType_code && equipmentData?.equip_type_name
+                    ? `${checksheetByEquipment.equipType_code} - ${equipmentData.equip_type_name}`
+                    : checksheetByEquipment?.equipType_code || equipmentData?.equip_type_name || '-',
                 equipment: equipmentData?.equipment_id && equipmentData?.equipment_description
                     ? `${equipmentData.equipment_id} - ${equipmentData.equipment_description}`
                     : equipmentData?.equipment_id || equipmentData?.equipment_description || '-',
                 location: equipmentData?.equip_loc_name || '-',
                 checksheetName: checksheetOption?.label || equipmentData?.checksheet_name || '-',
                 part: selectedPart?.label || equipmentData?.part_name || '-',
-                department: equipmentData?.department_name || '-',
+                department: checksheetByEquipment?.department_name || equipmentData?.department_name || '-',
             });
 
             setInspectionTableKey((k) => k + 1);
@@ -698,8 +712,8 @@ export default function PMPlanReportMonthPage() {
             console.log('Search params:', searchParams);
         } catch (error: any) {
             console.error('Error fetching monthly-inspection data:', error);
-            // Use mockup data if API fails
-            setInspectionDataRows(mockupDataRows);
+            // Set empty array if API fails
+            setInspectionDataRows([]);
 
             // Still set search result with form data even if API fails
             const selectedCompany = companyOptions.find(opt => opt.value === searchParams.companyId);
@@ -707,6 +721,7 @@ export default function PMPlanReportMonthPage() {
             const equipmentData = equipmentDataMap.get(searchParams.equipmentId);
             const checksheetOption = checksheetOptionsMap.get(searchParams.checksheetId);
 
+            // ในกรณี error ไม่มี response data ให้ใช้ fallback จาก equipmentData
             setSearchResult({
                 company: selectedCompany?.label || '-',
                 equipmentType: equipmentData?.equip_type_name || '-',
@@ -1043,90 +1058,98 @@ export default function PMPlanReportMonthPage() {
                             <h3 className="text-lg font-semibold text-gray-900 dark:text-white flex-1 text-center">
                                 ใบบันทึกผล PM เดือน {searchParams.monthYear ? formatMonthYear(dayjs(searchParams.monthYear + '-01')) : ''}
                             </h3>
-                            <Button
-                                type="button"
-                                variant="primary"
-                                onClick={handleExport}
-                                className="primary-root text-white px-4 py-2 absolute right-0 flex items-center gap-2"
-                            >
-                                <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" />
-                                </svg>
-                                พิมพ์เอกสาร
-                            </Button>
+                            {inspectionDataRows.length > 0 && (
+                                <Button
+                                    type="button"
+                                    variant="primary"
+                                    onClick={handleExport}
+                                    className="primary-root text-white px-4 py-2 absolute right-0 flex items-center gap-2"
+                                >
+                                    <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" />
+                                    </svg>
+                                    พิมพ์เอกสาร
+                                </Button>
+                            )}
                         </div>
-                        <div
-                            key={inspectionTableKey}
-                            ref={inspectionTableScrollRef}
-                            className="overflow-x-auto notFixedColumn"
-                        >
-                            <table className="w-full text-sm border-separate border-spacing-0">
-                                <thead>
-                                    <tr className="bg-gray-50 dark:bg-gray-700">
-                                        <th className="border-b border-r border-t border-l border-gray-300 dark:border-gray-600 px-2 py-2 text-center font-bold text-gray-900 dark:text-white sticky left-0 z-30 bg-gray-50 dark:bg-gray-700 w-[50px] min-w-[50px] align-middle">ที่</th>
-                                        <th className="border-b border-r border-t border-gray-300 dark:border-gray-600 px-3 py-2 text-center font-bold text-gray-900 dark:text-white min-w-[200px] sticky left-[50px] z-30 bg-gray-50 dark:bg-gray-700 align-middle shadow-[1px_0_0_0_#d1d5db]">รายการ</th>
-                                        {/* 31 วัน */}
-                                        {Array.from({ length: 31 }, (_, i) => i + 1).map((day) => (
-                                            <th key={day} className="border-b border-r border-t border-gray-300 dark:border-gray-600 px-1 py-2 text-center font-bold text-gray-900 dark:text-white bg-gray-50 dark:bg-gray-700 w-8 min-w-[35px] align-middle">
-                                                {day}
-                                            </th>
-                                        ))}
-                                        <th className="border-b border-r border-t border-gray-300 dark:border-gray-600 px-3 py-2 text-center font-bold text-gray-900 dark:text-white bg-gray-50 dark:bg-gray-700 min-w-[120px] align-middle">วิธีการ</th>
-                                        <th className="border-b border-r border-t border-gray-300 dark:border-gray-600 px-3 py-2 text-center font-bold text-gray-900 dark:text-white !bg-gray-50 dark:!bg-gray-700 min-w-[400px] align-middle">มาตราฐานการตรวจ</th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    {/* Data rows */}
-                                    {(inspectionDataRows.length > 0 ? inspectionDataRows : mockupDataRows).map((row, index) => (
-                                        <tr key={index} className="hover:bg-gray-50 dark:hover:bg-gray-700">
-                                            <td className="border-b border-r border-l border-gray-300 dark:border-gray-600 px-2 py-2 text-center text-gray-900 dark:text-white sticky left-0 z-20 bg-white dark:bg-gray-800 w-[50px] min-w-[50px] align-top">
-                                                {index + 1}
-                                            </td>
-                                            <td className="border-b border-r border-gray-300 dark:border-gray-600 px-3 py-2 text-gray-900 dark:text-white sticky left-[50px] z-20 bg-white dark:bg-gray-800 align-top min-w-[200px] shadow-[1px_0_0_0_#d1d5db]">
-                                                {row.item}
-                                            </td>
+                        {inspectionDataRows.length === 0 ? (
+                            <div className="text-center py-12 text-gray-500 dark:text-gray-400">
+                                ไม่พบข้อมูล
+                            </div>
+                        ) : (
+                            <div
+                                key={inspectionTableKey}
+                                ref={inspectionTableScrollRef}
+                                className="overflow-x-auto notFixedColumn"
+                            >
+                                <table className="w-full text-sm border-separate border-spacing-0">
+                                    <thead>
+                                        <tr className="bg-gray-50 dark:bg-gray-700">
+                                            <th className="border-b border-r border-t border-l border-gray-300 dark:border-gray-600 px-2 py-2 text-center font-bold text-gray-900 dark:text-white sticky left-0 z-30 bg-gray-50 dark:bg-gray-700 w-[50px] min-w-[50px] align-middle">ที่</th>
+                                            <th className="border-b border-r border-t border-gray-300 dark:border-gray-600 px-3 py-2 text-center font-bold text-gray-900 dark:text-white min-w-[200px] sticky left-[50px] z-30 bg-gray-50 dark:bg-gray-700 align-middle shadow-[1px_0_0_0_#d1d5db]">รายการ</th>
                                             {/* 31 วัน */}
                                             {Array.from({ length: 31 }, (_, i) => i + 1).map((day) => (
-                                                <td key={day} className="border-b border-r border-gray-300 dark:border-gray-600 px-1 py-2 text-center min-w-[35px]">
-                                                    {row.dayResults && row.dayResults[day] === 'pass' && (
-                                                        <div className="flex justify-center">
-                                                            <Image
-                                                                src="/images/approved.svg"
-                                                                alt="ผ่าน"
-                                                                width={18}
-                                                                height={18}
-                                                                className="brightness-75"
-                                                            />
-                                                        </div>
-                                                    )}
-                                                    {row.dayResults && row.dayResults[day] === 'fail' && (
-                                                        <div className="flex justify-center">
-                                                            <Image
-                                                                src="/images/cancel.svg"
-                                                                alt="ไม่ผ่าน"
-                                                                width={18}
-                                                                height={18}
-                                                            />
-                                                        </div>
-                                                    )}
-                                                    {(!row.dayResults || !row.dayResults[day]) && (
-                                                        <div className="flex justify-center">
-                                                            <div className="w-[18px] h-[18px] rounded-full border-2 border-gray-400 bg-gray-200 dark:bg-gray-500"></div>
-                                                        </div>
-                                                    )}
-                                                </td>
+                                                <th key={day} className="border-b border-r border-t border-gray-300 dark:border-gray-600 px-1 py-2 text-center font-bold text-gray-900 dark:text-white bg-gray-50 dark:bg-gray-700 w-8 min-w-[35px] align-middle">
+                                                    {day}
+                                                </th>
                                             ))}
-                                            <td className="border-b border-r border-gray-300 dark:border-gray-600 px-3 py-2 text-gray-900 dark:text-white align-top">
-                                                {row.method}
-                                            </td>
-                                            <td className="border-b border-r border-gray-300 dark:border-gray-600 px-3 py-2 text-gray-900 dark:text-white align-top min-w-[400px]">
-                                                {row.standard}
-                                            </td>
+                                            <th className="border-b border-r border-t border-gray-300 dark:border-gray-600 px-3 py-2 text-center font-bold text-gray-900 dark:text-white bg-gray-50 dark:bg-gray-700 min-w-[120px] align-middle">วิธีการ</th>
+                                            <th className="border-b border-r border-t border-gray-300 dark:border-gray-600 px-3 py-2 text-center font-bold text-gray-900 dark:text-white !bg-gray-50 dark:!bg-gray-700 min-w-[400px] align-middle">มาตราฐานการตรวจ</th>
                                         </tr>
-                                    ))}
-                                </tbody>
-                            </table>
-                        </div>
+                                    </thead>
+                                    <tbody>
+                                        {/* Data rows */}
+                                        {inspectionDataRows.map((row, index) => (
+                                            <tr key={index} className="hover:bg-gray-50 dark:hover:bg-gray-700">
+                                                <td className="border-b border-r border-l border-gray-300 dark:border-gray-600 px-2 py-2 text-center text-gray-900 dark:text-white sticky left-0 z-20 bg-white dark:bg-gray-800 w-[50px] min-w-[50px] align-top">
+                                                    {index + 1}
+                                                </td>
+                                                <td className="border-b border-r border-gray-300 dark:border-gray-600 px-3 py-2 text-gray-900 dark:text-white sticky left-[50px] z-20 bg-white dark:bg-gray-800 align-top min-w-[200px] shadow-[1px_0_0_0_#d1d5db]">
+                                                    {row.item}
+                                                </td>
+                                                {/* 31 วัน */}
+                                                {Array.from({ length: 31 }, (_, i) => i + 1).map((day) => (
+                                                    <td key={day} className="border-b border-r border-gray-300 dark:border-gray-600 px-1 py-2 text-center min-w-[35px]">
+                                                        {row.dayResults && row.dayResults[day] === 'pass' && (
+                                                            <div className="flex justify-center">
+                                                                <Image
+                                                                    src="/images/approved.svg"
+                                                                    alt="ผ่าน"
+                                                                    width={18}
+                                                                    height={18}
+                                                                    className="brightness-75"
+                                                                />
+                                                            </div>
+                                                        )}
+                                                        {row.dayResults && row.dayResults[day] === 'fail' && (
+                                                            <div className="flex justify-center">
+                                                                <Image
+                                                                    src="/images/cancel.svg"
+                                                                    alt="ไม่ผ่าน"
+                                                                    width={18}
+                                                                    height={18}
+                                                                />
+                                                            </div>
+                                                        )}
+                                                        {(!row.dayResults || !row.dayResults[day]) && (
+                                                            <div className="flex justify-center">
+                                                                <div className="w-[18px] h-[18px] rounded-full border-2 border-gray-400 bg-gray-200 dark:bg-gray-500"></div>
+                                                            </div>
+                                                        )}
+                                                    </td>
+                                                ))}
+                                                <td className="border-b border-r border-gray-300 dark:border-gray-600 px-3 py-2 text-gray-900 dark:text-white align-top">
+                                                    {row.method}
+                                                </td>
+                                                <td className="border-b border-r border-gray-300 dark:border-gray-600 px-3 py-2 text-gray-900 dark:text-white align-top min-w-[400px]">
+                                                    {row.standard}
+                                                </td>
+                                            </tr>
+                                        ))}
+                                    </tbody>
+                                </table>
+                            </div>
+                        )}
 
                     </div>
                 )}
@@ -1163,15 +1186,10 @@ export default function PMPlanReportMonthPage() {
                         part: searchResult.part,
                         department: searchResult.department,
                         monthYear: searchParams.monthYear ? formatMonthYear(dayjs(searchParams.monthYear + '-01')) : '',
-                        rows: inspectionDataRows.length > 0
-                            ? inspectionDataRows.map(row => ({
-                                ...row,
-                                dayResults: row.dayResults as Record<number, 'pass' | 'fail' | string>
-                            }))
-                            : mockupDataRows.map(row => ({
-                                ...row,
-                                dayResults: row.dayResults as Record<number, 'pass' | 'fail' | string>
-                            }))
+                        rows: inspectionDataRows.map(row => ({
+                            ...row,
+                            dayResults: row.dayResults as Record<number, 'pass' | 'fail' | string>
+                        }))
                     }}
                 />
             )}
