@@ -10,6 +10,7 @@ interface PrepareSaveFormDataParams {
     additionalPdfFile: File | null;
     inspectionItems: InspectionProps[];
     recordingData: RecordingProps | undefined;
+    checksheetId: string;
 }
 
 export const prepareSaveFormData = async ({
@@ -21,6 +22,7 @@ export const prepareSaveFormData = async ({
     additionalPdfFile,
     inspectionItems,
     recordingData,
+    checksheetId,
 }: PrepareSaveFormDataParams): Promise<FormData> => {
     // Create FormData
     const formData = new FormData();
@@ -32,6 +34,7 @@ export const prepareSaveFormData = async ({
     formData.append('qty_na', qtyNa.toString());
     formData.append('qty_all', totalCount.toString());
     formData.append('qty_abnormal', failCount.toString());
+    formData.append('checksheet_id', checksheetId);
     if (additionalPdfFile) {
         formData.append('pdf_file', additionalPdfFile);
     }

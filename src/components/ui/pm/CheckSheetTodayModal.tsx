@@ -362,7 +362,8 @@ export default function CheckSheetTodayModal({ checksheetId, isOpen, onClose }: 
                 qtyNa,
                 additionalPdfFile,
                 inspectionItems,
-                recordingData
+                recordingData,
+                checksheetId,
             });
 
             if (selectedEquipment != '') {
@@ -371,7 +372,7 @@ export default function CheckSheetTodayModal({ checksheetId, isOpen, onClose }: 
 
             // Call API
             await callApi(
-                '/v1/maintenance-plan/save-check-sheet-today',
+                '/v1/maintenance-plan/save-check-sheet-no-plan',
                 'POST',
                 formData,
             );
