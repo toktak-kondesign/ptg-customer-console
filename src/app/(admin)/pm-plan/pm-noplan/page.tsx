@@ -7,6 +7,7 @@ import { useState, useEffect, useCallback } from "react";
 import DataTable from "@/components/ui/table/DataTableApi";
 import { Column, RowData } from '@/components/ui/table/DataTableApi';
 import callApi from '@/services/api';
+import CheckSheetTodayModal from '@/components/ui/pm/CheckSheetTodayModal';
 
 
 export default function PMPCheckSheetNoPlanPage() {
@@ -14,6 +15,8 @@ export default function PMPCheckSheetNoPlanPage() {
     const [checksheetList, setChecksheetList] = useState<any[]>([]);
     const [totalList, setTotalList] = useState(0);
     const [isLoading, setIsLoading] = useState(false);
+    const [isOpenModal, setIsOpenModal] = useState(false);
+    const [selectedChecksheet, setSelectedChecksheet] = useState<string>('');
 
     const columns: Column[] = [
         {
@@ -46,7 +49,10 @@ export default function PMPCheckSheetNoPlanPage() {
                         variant="outline"
                         size='sm'
                         className=""
-                    // onClick={() => handleEdit(row)}
+                        onClick={() => {
+                            setSelectedChecksheet(row.checksheet_id);
+                            setIsOpenModal(true);
+                        }}
                     >
                         เริ่มบันทึกแผน
                     </Button>
@@ -207,6 +213,12 @@ export default function PMPCheckSheetNoPlanPage() {
                     stateDuration={0}
                 />
             </div>
+
+            <CheckSheetTodayModal
+                isOpen={isOpenModal}
+                onClose={() => setIsOpenModal(false)}
+                checksheetId={selectedChecksheet}
+            />
         </>
     );
 }

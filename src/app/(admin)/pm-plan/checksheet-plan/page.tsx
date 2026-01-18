@@ -1255,22 +1255,6 @@ export default function PMPCheckSheetPage() {
                                 />
                             )}
 
-                            {/* ตารางประวัติรายการ */}
-                            {/* <div className="mt-6">
-                                <div className="w-full inline-block align-middle overflow-x-auto">
-                                    <DataTable
-                                        columns={pmPlanColumns}
-                                        data={pmPlanList}
-                                        initialPageSize={10}
-                                        hasPagination={true}
-                                        isLoading={isLoadingChecksheets}
-                                        onFetchData={fetchCheckSheetPlan}
-                                        totalCount={totalCheckSheetPlanList}
-                                        stateSave={true}
-                                        stateDuration={0}
-                                    />
-                                </div>
-                            </div> */}
                         </div>
                     )}
                     {/* ตั้งค่าแบบกลุ่ม */}

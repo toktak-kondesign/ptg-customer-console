@@ -52,3 +52,69 @@ export const getImageUrl = (imagePath: string): string => {
     // ใช้ path /api/uploads/PmPlan/ ตามด้วยชื่อภาพ
     return `${cleanBaseUrl}uploads/PmPlan/${fileName}`;
 };
+
+// Helper function to get access token
+export const getAccessToken = (): string | null => {
+    if (typeof window === 'undefined') return null;
+    return localStorage.getItem('accessToken');
+};
+
+export const urlToFile = async (url: string, fileName: string): Promise<File | null> => {
+    try {
+        const accessToken = getAccessToken();
+        const headers: HeadersInit = {};
+        if (accessToken) {
+            headers['Authorization'] = `Bearer ${accessToken}`;
+        }
+
+        const response = await fetch(url, { headers });
+        if (!response.ok) return null;
+
+        const blob = await response.blob();
+        return new File([blob], fileName, { type: blob.type });
+    } catch (error) {
+        console.error('Error converting URL to File:', error);
+        return null;
+    }
+};
+
+export const processImageToFile = async (imageUrl: string, index: number): Promise<File | null> => {
+    if (imageUrl.startsWith('data:')) {
+        // If it's a data URL (base64), convert to File
+        try {
+            const response = await fetch(imageUrl);
+            const blob = await response.blob();
+            // Extract file extension from data URL or default to jpg
+            const mimeMatch = imageUrl.match(/data:([^;]+);/);
+            const mimeType = mimeMatch ? mimeMatch[1] : 'image/jpeg';
+            const extension = mimeType.split('/')[1] || 'jpg';
+            const fileName = `image_${index}_${Date.now()}.${extension}`;
+            return new File([blob], fileName, { type: mimeType });
+        } catch (error) {
+            console.error(
+                `[บันทึก] Error converting data URL to file for item ${index + 1}:`,
+                error,
+            );
+            return null;
+        }
+    } else if (imageUrl.startsWith('blob:')) {
+        // If it's a blob URL, fetch it
+        try {
+            const response = await fetch(imageUrl);
+            const blob = await response.blob();
+            const fileName = `image_${index}_${Date.now()}.${blob.type.split('/')[1] || 'jpg'}`;
+            return new File([blob], fileName, { type: blob.type });
+        } catch (error) {
+            console.error(
+                `[บันทึก] Error converting blob URL to file for item ${index + 1}:`,
+                error,
+            );
+            return null;
+        }
+    } else if (imageUrl.startsWith('http://') || imageUrl.startsWith('https://')) {
+        // If it's a URL, convert to File
+        const fileName = imageUrl.split('/').pop() || `image_${index}_${Date.now()}.jpg`;
+        return await urlToFile(imageUrl, fileName);
+    }
+    return null;
+};
