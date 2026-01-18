@@ -1085,55 +1085,54 @@ export function PMPlanCheckupPage({
             });
 
             // Handle images - convert URL/DataURL to File if needed
+            // ส่งรูปทั้งหมด (สูงสุด 3 รูป) ในรูปแบบ array: checksheetList_id[i][img][0], [img][1], [img][2]
             if (item.images && item.images.length > 0) {
-              // Use the first image
-              const imageUrl = item.images[0];
+              // Loop ผ่านรูปทั้งหมด (สูงสุด 3 รูป)
+              for (let imgIndex = 0; imgIndex < item.images.length && imgIndex < 3; imgIndex++) {
+                const imageUrl = item.images[imgIndex];
+                let file: File | null = null;
 
-              if (imageUrl.startsWith('data:')) {
-                // If it's a data URL (base64), convert to File
                 try {
-                  const response = await fetch(imageUrl);
-                  const blob = await response.blob();
-                  // Extract file extension from data URL or default to jpg
-                  const mimeMatch = imageUrl.match(/data:([^;]+);/);
-                  const mimeType = mimeMatch ? mimeMatch[1] : 'image/jpeg';
-                  const extension = mimeType.split('/')[1] || 'jpg';
-                  const fileName = `image_${i}_${Date.now()}.${extension}`;
-                  const file = new File([blob], fileName, { type: mimeType });
-                  formData.append(`checksheetList_id[${i}][img]`, file);
-                  console.log(`[บันทึก] Item ${i + 1} image added from data URL:`, fileName);
+                  if (imageUrl.startsWith('data:')) {
+                    // If it's a data URL (base64), convert to File
+                    const response = await fetch(imageUrl);
+                    const blob = await response.blob();
+                    // Extract file extension from data URL or default to jpg
+                    const mimeMatch = imageUrl.match(/data:([^;]+);/);
+                    const mimeType = mimeMatch ? mimeMatch[1] : 'image/jpeg';
+                    const extension = mimeType.split('/')[1] || 'jpg';
+                    const fileName = `image_${i}_${imgIndex}_${Date.now()}.${extension}`;
+                    file = new File([blob], fileName, { type: mimeType });
+                    console.log(`[บันทึก] Item ${i + 1} image ${imgIndex + 1} added from data URL:`, fileName);
+                  } else if (imageUrl.startsWith('blob:')) {
+                    // If it's a blob URL, fetch it
+                    const response = await fetch(imageUrl);
+                    const blob = await response.blob();
+                    const fileName = `image_${i}_${imgIndex}_${Date.now()}.${blob.type.split('/')[1] || 'jpg'}`;
+                    file = new File([blob], fileName, { type: blob.type });
+                    console.log(`[บันทึก] Item ${i + 1} image ${imgIndex + 1} added from blob URL:`, fileName);
+                  } else if (imageUrl.startsWith('http://') || imageUrl.startsWith('https://')) {
+                    // If it's a URL, convert to File
+                    const fileName = imageUrl.split('/').pop() || `image_${i}_${imgIndex}_${Date.now()}.jpg`;
+                    file = await urlToFile(imageUrl, fileName);
+                    if (file) {
+                      console.log(`[บันทึก] Item ${i + 1} image ${imgIndex + 1} added from URL:`, fileName);
+                    }
+                  } else {
+                    // If it's already a File object (shouldn't happen but just in case)
+                    console.warn(`[บันทึก] Item ${i + 1} image ${imgIndex + 1} format not recognized:`, imageUrl);
+                  }
+
+                  // Append file to FormData in array format: checksheetList_id[i][img][0], [img][1], [img][2]
+                  if (file) {
+                    formData.append(`checksheetList_id[${i}][img][${imgIndex}]`, file);
+                  }
                 } catch (error) {
                   console.error(
-                    `[บันทึก] Error converting data URL to file for item ${i + 1}:`,
+                    `[บันทึก] Error converting image ${imgIndex + 1} for item ${i + 1}:`,
                     error,
                   );
                 }
-              } else if (imageUrl.startsWith('blob:')) {
-                // If it's a blob URL, fetch it
-                try {
-                  const response = await fetch(imageUrl);
-                  const blob = await response.blob();
-                  const fileName = `image_${i}_${Date.now()}.${blob.type.split('/')[1] || 'jpg'}`;
-                  const file = new File([blob], fileName, { type: blob.type });
-                  formData.append(`checksheetList_id[${i}][img]`, file);
-                  console.log(`[บันทึก] Item ${i + 1} image added from blob URL:`, fileName);
-                } catch (error) {
-                  console.error(
-                    `[บันทึก] Error converting blob URL to file for item ${i + 1}:`,
-                    error,
-                  );
-                }
-              } else if (imageUrl.startsWith('http://') || imageUrl.startsWith('https://')) {
-                // If it's a URL, convert to File
-                const fileName = imageUrl.split('/').pop() || `image_${i}_${Date.now()}.jpg`;
-                const file = await urlToFile(imageUrl, fileName);
-                if (file) {
-                  formData.append(`checksheetList_id[${i}][img]`, file);
-                  console.log(`[บันทึก] Item ${i + 1} image added from URL:`, fileName);
-                }
-              } else {
-                // If it's already a File object (shouldn't happen but just in case)
-                console.warn(`[บันทึก] Item ${i + 1} image format not recognized:`, imageUrl);
               }
             }
           }
@@ -1441,11 +1440,46 @@ export function PMPlanCheckupPage({
     // เก็บ reference ของ input element เพื่อ reset ภายหลัง
     const inputElement = event.target;
 
+    // ตรวจสอบจำนวนรูปภาพที่มีอยู่แล้ว
+    const currentItem = inspectionItems.find((item) => item.id === itemId);
+    const currentImageCount = currentItem?.images?.length || 0;
+    const maxImages = 3;
+    const remainingSlots = maxImages - currentImageCount;
+
+    // ถ้ามีรูปครบ 3 ภาพแล้ว แสดงข้อความเตือนและไม่ให้เพิ่ม
+    if (currentImageCount >= maxImages) {
+      Swal.fire({
+        title: 'ไม่สามารถเพิ่มรูปภาพได้',
+        text: `แต่ละรายการสามารถเพิ่มรูปภาพได้มากสุด ${maxImages} ภาพเท่านั้น`,
+        icon: 'warning',
+        confirmButtonText: 'ตกลง',
+      });
+      // Reset input value
+      if (inputElement) {
+        inputElement.value = '';
+      }
+      return;
+    }
+
+    // จำกัดจำนวนไฟล์ที่เลือกให้ไม่เกินจำนวนที่เหลือ
+    const filesToProcess = Array.from(files).slice(0, remainingSlots);
+    const filesToReject = Array.from(files).slice(remainingSlots);
+
+    // ถ้ามีไฟล์ที่เกิน ให้แจ้งเตือน
+    if (filesToReject.length > 0) {
+      Swal.fire({
+        title: 'เพิ่มรูปภาพบางส่วน',
+        text: `สามารถเพิ่มได้อีก ${remainingSlots} ภาพ (แต่ละรายการจำกัด ${maxImages} ภาพ) ไฟล์ที่เกินจะไม่ถูกเพิ่ม`,
+        icon: 'info',
+        confirmButtonText: 'ตกลง',
+      });
+    }
+
     // Create preview URLs for the uploaded images
     const newImageUrls: string[] = [];
-    const totalFiles = files.length;
+    const totalFiles = filesToProcess.length;
 
-    Array.from(files).forEach((file) => {
+    filesToProcess.forEach((file) => {
       const reader = new FileReader();
       reader.onloadend = () => {
         newImageUrls.push(reader.result as string);
@@ -2121,15 +2155,29 @@ export function PMPlanCheckupPage({
                                   onChange={(e) => handleImageUpload(item.id, e)}
                                   className="hidden"
                                   id={`image-upload-${item.id}`}
+                                  disabled={item.images.length >= 3}
                                 />
                                 <label
                                   htmlFor={`image-upload-${item.id}`}
-                                  className="cursor-pointer inline-flex items-center justify-center w-10 h-10 rounded-lg bg-gray-100 hover:bg-gray-200 dark:bg-gray-700 dark:hover:bg-gray-600 transition-colors"
+                                  className={`inline-flex items-center justify-center w-10 h-10 rounded-lg transition-colors ${
+                                    item.images.length >= 3
+                                      ? 'bg-gray-300 dark:bg-gray-600 cursor-not-allowed opacity-60'
+                                      : 'bg-gray-100 hover:bg-gray-200 dark:bg-gray-700 dark:hover:bg-gray-600 cursor-pointer'
+                                  }`}
+                                  title={
+                                    item.images.length >= 3
+                                      ? 'เพิ่มรูปภาพได้มากสุด 3 ภาพต่อรายการ'
+                                      : `เพิ่มรูปภาพ (${item.images.length}/3)`
+                                  }
                                 >
                                   {item.images.length > 0 ? (
                                     <div className="relative">
                                       <svg
-                                        className="w-10 h-10 text-green-600 dark:text-green-400"
+                                        className={`w-10 h-10 ${
+                                          item.images.length >= 3
+                                            ? 'text-gray-500 dark:text-gray-400'
+                                            : 'text-green-600 dark:text-green-400'
+                                        }`}
                                         fill="none"
                                         stroke="currentColor"
                                         viewBox="0 0 24 24"
@@ -2141,7 +2189,13 @@ export function PMPlanCheckupPage({
                                           d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"
                                         />
                                       </svg>
-                                      <span className="absolute -top-1 -right-1 bg-green-600 text-white text-xs rounded-full w-5 h-5 flex items-center justify-center">
+                                      <span
+                                        className={`absolute -top-1 -right-1 text-white text-xs rounded-full w-5 h-5 flex items-center justify-center ${
+                                          item.images.length >= 3
+                                            ? 'bg-gray-500 dark:bg-gray-400'
+                                            : 'bg-green-600'
+                                        }`}
+                                      >
                                         {item.images.length}
                                       </span>
                                     </div>

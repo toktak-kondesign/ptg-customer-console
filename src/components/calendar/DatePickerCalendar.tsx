@@ -10,9 +10,10 @@ interface DatePickerProps {
     value: string;
     label?: string;
     id?: string;
+    readonly?: boolean;
 }
 
-export default function DatePicker({ minDate, onSelect, value, label, id }: DatePickerProps) {
+export default function DatePicker({ minDate, onSelect, value, label, id, readonly=false }: DatePickerProps) {
     const calendarInputRef = useRef<HTMLInputElement>(null);
     const calendarRef = useRef<HTMLDivElement>(null);
     const [calendarOpen, setCalendarOpen] = useState<boolean>(false);
@@ -80,7 +81,7 @@ export default function DatePicker({ minDate, onSelect, value, label, id }: Date
                     ref={calendarInputRef}
                     type="text"
                     value={dayShow}
-                    readOnly
+                    readOnly = {readonly||false}
                     onClick={() => setCalendarOpen(true)}
                     placeholder="เลือกวันที่"
                     className="w-full rounded-md border border-gray-300 !bg-white px-3 py-2.5 text-sm cursor-pointer dark:bg-gray-700 dark:border-gray-600 dark:text-white focus:ring-2 focus:ring-blue-500 focus:border-blue-500"

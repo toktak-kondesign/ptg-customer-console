@@ -10,7 +10,10 @@ import Select2 from '@/components/ui/select/Select2Api';
 import DataTable, { Column, RowData } from '@/components/ui/table/DataTableApi';
 import TableActions from '@/components/ui/table/TableActions';
 import callApi, { API_BASE_URL } from '@/services/api';
-import { FiCheckCircle, FiEdit3 } from 'react-icons/fi';
+import { FiEdit3 } from 'react-icons/fi';
+import { Modal } from '@/components/ui/modal';
+import { VehicleReceiptApi } from '@/services/vehicle-receipt-api';
+import type { CustomerOption } from '@/types/vehicle-receipt';
 
 interface CarTypeOption {
   id: string;
@@ -39,6 +42,7 @@ interface ServiceHistoryRow extends RowData {
   csServiceReq_id: string;
   csTicket_no: string;
   posCustomer_name: string;
+  customerPhone?: string;
   serviceStatus_name: string;
   total_amount: number;
   user_firstName_th: string;
@@ -59,6 +63,13 @@ export default function CS_historysPage() {
   const [carType, setCarType] = useState('');
   const [startDate, setStartDate] = useState('');
   const [endDate, setEndDate] = useState('');
+  const [appliedFilters, setAppliedFilters] = useState({
+    keyword: '',
+    carType: '',
+    startDate: '',
+    endDate: '',
+  });
+  const [tableVersion, setTableVersion] = useState(0);
   const [tableData, setTableData] = useState<ServiceHistoryRow[]>([]);
   const [totalCount, setTotalCount] = useState(0);
   const [isLoading, setIsLoading] = useState(false);
@@ -66,6 +77,12 @@ export default function CS_historysPage() {
   const [pageSize, setPageSize] = useState(10);
   const [sortColumn, setSortColumn] = useState<string | null>(null);
   const [sortDirection, setSortDirection] = useState<'asc' | 'desc'>('asc');
+
+  const [isCustomerModalOpen, setIsCustomerModalOpen] = useState(false);
+  const [activeCustomerRow, setActiveCustomerRow] = useState<ServiceHistoryRow | null>(null);
+  const [customerOptions, setCustomerOptions] = useState<CustomerOption[]>([]);
+  const [selectedCustomerValue, setSelectedCustomerValue] = useState<string>('');
+  const [isSavingCustomer, setIsSavingCustomer] = useState(false);
 
   const fetchCarTypeOptions = useCallback(async (search: string): Promise<SelectOption[]> => {
     try {
@@ -114,10 +131,10 @@ export default function CS_historysPage() {
             sortColumn: params.sortColumn,
             sortDirection: params.sortDirection,
             filters: {
-              keyword,
-              carType,
-              startDate,
-              endDate,
+              keyword: appliedFilters.keyword,
+              carType: appliedFilters.carType,
+              startDate: appliedFilters.startDate,
+              endDate: appliedFilters.endDate,
             },
           },
         );
@@ -138,8 +155,100 @@ export default function CS_historysPage() {
         setIsLoading(false);
       }
     },
-    [keyword, carType, startDate, endDate],
+    [appliedFilters],
   );
+
+  const fetchCustomerOptions = useCallback(async (query: string) => {
+    const data = await VehicleReceiptApi.fetchCustomer(query);
+    setCustomerOptions(data);
+    return data
+      .filter((item) => !!item.value)
+      .map((item) => ({
+        value: item.value as string,
+        label: item.label || '',
+      }));
+  }, []);
+
+  const handleOpenCustomerModal = useCallback((row: ServiceHistoryRow) => {
+    setActiveCustomerRow(row);
+    setSelectedCustomerValue('');
+    setCustomerOptions([]);
+    setIsCustomerModalOpen(true);
+  }, []);
+
+  const handleCloseCustomerModal = useCallback(() => {
+    if (isSavingCustomer) {
+      return;
+    }
+    setIsCustomerModalOpen(false);
+    setActiveCustomerRow(null);
+    setSelectedCustomerValue('');
+  }, [isSavingCustomer]);
+
+  const handleConfirmCustomer = useCallback(async () => {
+    if (!activeCustomerRow) {
+      return;
+    }
+
+    const selected = customerOptions.find((item) => String(item.value) === selectedCustomerValue);
+    if (!selected || !selectedCustomerValue) {
+      alert('กรุณาเลือกลูกค้า');
+      return;
+    }
+
+    setIsSavingCustomer(true);
+    try {
+      const receiptId = activeCustomerRow.csServiceReq_id;
+      const existing = await VehicleReceiptApi.getById(receiptId);
+
+      const updated = {
+        ...existing,
+        CustomerInfo: {
+          value: selectedCustomerValue,
+          label: selected.label || '',
+          details: {
+            code: selected.details?.code ?? '',
+            firstname: selected.details?.firstname ?? '',
+            lastname: selected.details?.lastname ?? '',
+            sex: selected.details?.sex ?? '',
+            address: selected.details?.address ?? '',
+            district: selected.details?.district ?? '',
+            province: selected.details?.province ?? '',
+            zipcode: selected.details?.zipcode ?? '',
+            phonenumber: selected.details?.phonenumber ?? '',
+            email: selected.details?.email ?? '',
+          },
+        },
+      };
+
+      await VehicleReceiptApi.saveApi(
+        updated as unknown as Parameters<typeof VehicleReceiptApi.saveApi>[0],
+      );
+      alert('บันทึกลูกค้าเรียบร้อยแล้ว');
+      handleCloseCustomerModal();
+      fetchServiceHistory({
+        page: currentPage,
+        pageSize,
+        sortColumn,
+        sortDirection,
+      });
+    } catch (error) {
+      console.error('Failed to update customer:', error);
+      alert('เกิดข้อผิดพลาดในการบันทึกลูกค้า');
+    } finally {
+      setIsSavingCustomer(false);
+    }
+  }, [
+    activeCustomerRow,
+    customerOptions,
+    selectedCustomerValue,
+    handleCloseCustomerModal,
+    fetchServiceHistory,
+    currentPage,
+    pageSize,
+    sortColumn,
+    sortDirection,
+  ]);
 
   useEffect(() => {
     fetchServiceHistory({
@@ -152,12 +261,13 @@ export default function CS_historysPage() {
 
   const handleSearch = () => {
     setCurrentPage(1);
-    fetchServiceHistory({
-      page: 1,
-      pageSize,
-      sortColumn,
-      sortDirection,
+    setAppliedFilters({
+      keyword,
+      carType,
+      startDate,
+      endDate,
     });
+    setTableVersion((prev) => prev + 1);
   };
 
   const handleReset = () => {
@@ -165,7 +275,14 @@ export default function CS_historysPage() {
     setCarType('');
     setStartDate('');
     setEndDate('');
+    setAppliedFilters({
+      keyword: '',
+      carType: '',
+      startDate: '',
+      endDate: '',
+    });
     setCurrentPage(1);
+    setTableVersion((prev) => prev + 1);
   };
 
   const handleFetchData = useCallback(
@@ -237,8 +354,14 @@ export default function CS_historysPage() {
             id,
           });
           alert('ยกเลิกรายการเรียบร้อยแล้ว');
+          const nextPage = tableData.length <= 1 && currentPage > 1 ? currentPage - 1 : currentPage;
+          if (nextPage !== currentPage) {
+            setCurrentPage(nextPage);
+            return;
+          }
+
           fetchServiceHistory({
-            page: currentPage,
+            page: nextPage,
             pageSize,
             sortColumn,
             sortDirection,
@@ -249,7 +372,7 @@ export default function CS_historysPage() {
         }
       }
     },
-    [currentPage, pageSize, sortColumn, sortDirection, fetchServiceHistory],
+    [currentPage, pageSize, sortColumn, sortDirection, fetchServiceHistory, tableData.length],
   );
 
   const handleApproveRepair = useCallback(
@@ -316,7 +439,7 @@ export default function CS_historysPage() {
                   <FiEdit3
                     title="แก้ไขข้อมูลลูกค้า"
                     className="w-5 h-5 inline cursor-pointer text-blue-600 hover:text-blue-800"
-                    onClick={() => alert(`แก้ไขข้อมูลลูกค้า ID: ${record.id}`)}
+                    onClick={() => handleOpenCustomerModal(record)}
                   />
                 )}
               </div>
@@ -384,6 +507,7 @@ export default function CS_historysPage() {
                     <input
                       type="checkbox"
                       className="mr-1 mt-0.5"
+                      aria-label="อนุมัติส่งซ่อม"
                       onChange={(e) => {
                         if (e.target.checked) {
                           handleApproveRepair(row.id);
@@ -440,6 +564,7 @@ export default function CS_historysPage() {
       handleCancelHistory,
       handleEditHistory,
       handleApproveRepair,
+      handleOpenCustomerModal,
       statusDisplayMap,
     ],
   );
@@ -494,6 +619,7 @@ export default function CS_historysPage() {
                 onChange={(event) => setStartDate(event.target.value)}
                 className="w-full h-11 bg-white rounded-md border px-3 text-sm focus:border-green-500 focus:ring-2 focus:ring-green-200"
                 max={endDate || undefined}
+                aria-label="วันที่เข้ารับบริการ (เริ่มต้น)"
               />
             </div>
 
@@ -507,6 +633,7 @@ export default function CS_historysPage() {
                 onChange={(event) => setEndDate(event.target.value)}
                 className="w-full h-11 bg-white rounded-md border px-3 text-sm focus:border-green-500 focus:ring-2 focus:ring-green-200"
                 min={startDate || undefined}
+                aria-label="วันที่เข้ารับบริการ (สิ้นสุด)"
               />
             </div>
             <div className="lg:col-span-4 flex flex-wrap gap-3 justify-end items-end">
@@ -588,7 +715,8 @@ export default function CS_historysPage() {
       <div className="mt-6">
         <div className="bg-white border border-gray-200 p-4 rounded-lg shadow-sm">
           <DataTable
-            id="cs-history-table"
+            key={`cs-history-table-${tableVersion}`}
+            id={`cs-history-table-${tableVersion}`}
             className="text-sm"
             columns={columns}
             data={tableData}
@@ -602,6 +730,50 @@ export default function CS_historysPage() {
           />
         </div>
       </div>
+
+      <Modal
+        isOpen={isCustomerModalOpen}
+        onClose={handleCloseCustomerModal}
+        className="max-w-[700px] m-4"
+        disableBackdropClose={isSavingCustomer}
+        disableEscClose={isSavingCustomer}
+      >
+        <div className="relative w-full p-6 bg-white no-scrollbar rounded-3xl dark:bg-gray-900">
+          <div className="pr-14">
+            <h4 className="mb-2 text-xl font-semibold text-gray-800 dark:text-white/90">
+              เลือกลูกค้า
+            </h4>
+            <p className="mb-4 text-sm text-gray-500 dark:text-gray-400">
+              ใบรับรถ: {activeCustomerRow?.csTicket_no || '-'}
+            </p>
+          </div>
+
+          <div className="space-y-3">
+            <Label className="block text-sm font-medium">ชื่อลูกค้า</Label>
+            <Select2
+              value={selectedCustomerValue}
+              onChange={(value) => setSelectedCustomerValue(value)}
+              options={[]}
+              fetchOptions={fetchCustomerOptions}
+              isSearchable
+              placeholder="ค้นหาลูกค้า"
+              disabled={isSavingCustomer}
+              className="w-full"
+              classNameSelect="!h-11"
+              boxDecorationClass="!h-11"
+            />
+          </div>
+
+          <div className="flex items-center justify-end gap-3 mt-6">
+            <Button size="sm" variant="outline" onClick={handleCloseCustomerModal}>
+              ยกเลิก
+            </Button>
+            <Button size="sm" onClick={handleConfirmCustomer} disabled={isSavingCustomer}>
+              {isSavingCustomer ? 'กำลังบันทึก...' : 'บันทึก'}
+            </Button>
+          </div>
+        </div>
+      </Modal>
     </>
   );
 }

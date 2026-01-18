@@ -138,9 +138,20 @@ export default function BOQAdministrationDirectorCheckPage() {
                         <span className="text-cyan-600" style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
                           {reqItem.EquipID || ''} | {reqItem.EquipDescription || ''} {reqItem.fileData && reqItem.fileData.length > 0 && <span><FaPaperclip /></span>}
                         </span>
-                        <div className="text-gray-700">โครงการ : {item.serviceReqList && item.serviceReqList.length > 0 && item.serviceReqList[0].project_name && item.serviceReqList[0].project_name != "null"
-                          ? item.serviceReqList[0].project_name
-                          : 'ไม่ระบุโครงการ'}</div>
+                        <div className="text-gray-700">
+                          โครงการ : {(() => {
+                            const topLevelProject =
+                              item.project_name && item.project_name !== "null"
+                                ? item.project_name
+                                : "";
+                            const listProject =
+                              item.serviceReqList?.[0]?.project_name &&
+                                item.serviceReqList[0].project_name !== "null"
+                                ? item.serviceReqList[0].project_name
+                                : "";
+                            return topLevelProject || listProject || "ไม่ระบุโครงการ";
+                          })()}
+                        </div>
                         <p className="min-w-sm max-w-sm text-sm text-gray-400 line-clamp-3 text-start overflow-hidden cursor-help" style={{ wordBreak: 'break-word' }}>
                           {reqItem.problem_detail || 'ไม่ระบุรายละเอียดปัญหา'}
                         </p>
@@ -462,14 +473,6 @@ export default function BOQAdministrationDirectorCheckPage() {
                 label: 'ปัญหาที่แจ้งซ่อม',
                 align: 'center',
                 sortable: true,
-              },
-              {
-                id: 'project_name',
-                label: 'ชื่อโครงการ',
-                align: 'center',
-                nowrap: true,
-                sortable: true,
-                renderCell: (value) => <div dangerouslySetInnerHTML={{ __html: String(value || '-') }} />,
               },
               {
                 id: 'estimated_cost',

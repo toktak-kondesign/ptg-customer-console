@@ -58,7 +58,7 @@ export default function VehicleReceiptPage() {
       serviceHistory: '2',
       AcceptDataInfo: false,
       UnAcceptDataInfo: false,
-      is_consent_to_use: '0',
+      is_consent_to_use: '',
       is_consent_to_check: false,
       is_sefety_check: false,
 
@@ -162,6 +162,123 @@ export default function VehicleReceiptPage() {
         itemsNo24: { normalChecked: false, abnormalChecked: false, radioChecked: '' },
         itemsNo25: { normalChecked: false, abnormalChecked: false, radioChecked: '' },
       },
+      quotation: {
+        member_code: '',
+        note: '',
+        discount: 0,
+        discount_type: '',
+        order_list: {
+          order_list_tyre: {
+            check_tyre: false,
+            front: {
+              product_id: '',
+              dotLeft: '',
+              dotRight: '',
+              note: '',
+              discount: 0,
+              discount_type: '',
+              code: '',
+              stock: 0,
+              cost: 0,
+              price: 0,
+              status_serial_number: false,
+              serial_number: '',
+              attribute_status: '',
+              sku_code: '',
+              enable_topping: false,
+              toppings: [],
+              qty: 0,
+              unit_price: 0,
+              totalprice: 0,
+            },
+            rear: {
+              product_id: '',
+              dotLeft: '',
+              dotRight: '',
+              note: '',
+              discount: 0,
+              discount_type: '',
+              code: '',
+              stock: 0,
+              cost: 0,
+              price: 0,
+              status_serial_number: false,
+              serial_number: '',
+              attribute_status: '',
+              sku_code: '',
+              enable_topping: false,
+              toppings: [],
+              qty: 0,
+              unit_price: 0,
+              totalprice: 0,
+            },
+            itemsNo1: {
+              val1: false,
+              val2: false,
+              val3: false,
+              val4: false,
+              val5: false,
+              qty: 0,
+              unit_price: 0,
+              totalprice: 0,
+            },
+            itemsNo2: {
+              val1: false,
+              val2: false,
+              val3: false,
+              qty: 0,
+              unit_price: 0,
+              totalprice: 0,
+            },
+            itemsNo3: {
+              val1: false,
+              qty: 0,
+              unit_price: 0,
+              totalprice: 0,
+            },
+            itemsNo4: {
+              val1: false,
+              val2: false,
+              val3: false,
+              val4: false,
+              qty: 0,
+              unit_price: 0,
+              totalprice: 0,
+            },
+            itemsNo5: {
+              val1: false,
+              val2: false,
+              val3: false,
+              val4: false,
+              qty: 0,
+              unit_price: 0,
+              totalprice: 0,
+            },
+            itemsNo6: {
+              val1: false,
+              val2: false,
+              val3: false,
+              qty: 0,
+              unit_price: 0,
+              totalprice: 0,
+            },
+            itemsNo7: {
+              val1: false,
+              val2: false,
+              val3: false,
+              qty: 0,
+              unit_price: 0,
+              totalprice: 0,
+            },
+            itemsNo8: {
+              val1: false,
+              qty: 0,
+              unit_price: 0,
+              totalprice: 0,
+            },
+          },
+        },
+      },
       total_amount: 0,
       remark: '',
       csServiceReqStatus_id: 1, // สถานะคำขอบริการ 1=รอรับรถ 2=รับรถแล้ว 3=ยกเลิก
@@ -193,6 +310,7 @@ export default function VehicleReceiptPage() {
         try {
           setIsLoading(true);
           const data = await VehicleReceiptApi.getById(id);
+          console.log('Fetched vehicle receipt data:', data);
           Object.entries(data).forEach(([key, value]) => {
             setValue(key as any, value);
           });
@@ -369,7 +487,12 @@ export default function VehicleReceiptPage() {
                 watch={watch}
               />
               {/* Right Column - Service Sections with Price Columns */}
-              <OrderRepairInformation isChecked={true} />
+              <OrderRepairInformation
+                register={register}
+                control={control}
+                setValue={setValue}
+                watch={watch}
+              />
             </div>
             {/* Footer - Signatures */}
             <FooterSignatures register={register} control={control} />

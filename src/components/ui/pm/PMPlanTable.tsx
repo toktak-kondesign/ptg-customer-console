@@ -75,23 +75,23 @@ const PMPlanTable = forwardRef<PMPlanTableRef, Props>(({
                     >
                         {value}
                     </div>
-                    <p style={{ marginTop: "5px", fontSize: "12px", color: "#999" }}>
-                        {row.companyName ? `${row.companyName} ` : ''}
-                        {row.part_name ? `/ ${row.part_name} ` : ''}
-                        {row.department_name ? ` / ${row.department_name}` : ''}
-                    </p>
+                    <div style={{ marginTop: "5px", fontSize: "12px", color: "#999" }}>
+                       <div> {row.companyName ? `${row.companyName} ` : ''}</div>
+                       <div> {row.part_name ? `- ${row.part_name} ` : ''}
+                       {row.department_name ? ` / ${row.department_name}` : ''}</div>
+                    </div>
                 </>
             ),
             sortable: true,
             nowrap: true
         },
-        {
-            id: 'pmNo',
-            label: 'เลขที่ใบงาน PM',
-            align: 'left',
-            sortable: false,
-            nowrap: true
-        },
+        // {
+        //     id: 'pmNo',
+        //     label: 'เลขที่ใบงาน PM',
+        //     align: 'left',
+        //     sortable: false,
+        //     nowrap: true
+        // },
         {
             id: 'machineLocation',
             label: 'สถานที่ตั้งเครื่องจักร / อุปกรณ์',

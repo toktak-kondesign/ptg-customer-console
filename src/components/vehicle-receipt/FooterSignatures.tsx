@@ -1,4 +1,19 @@
+import { useState, useEffect } from 'react';
+import { useAuth } from '@/context/auth/AuthContext';
+import { set } from 'zod';
 export default function FooterSignatures({ register, control, setValue }: any) {
+  const { user } = useAuth();
+  const [currentUser, setCurrentUser] = useState<any>(null);
+  const date = new Date();
+  const hours = date.getHours().toString().padStart(2, '0');
+  const minutes = date.getMinutes().toString().padStart(2, '0');
+  const dateCurrent = `${hours}:${minutes}`;
+
+  useEffect(() => {
+    console.log('CustomerInfo.details.firstname', control._formValues);
+    setCurrentUser(user);
+    console.log('user => ', user);
+  }, [user, control]);
   return (
     <div className="grid grid-cols-2 text-[10px]">
       <div className="flex w-full justify-center items-center p-2">
@@ -7,9 +22,10 @@ export default function FooterSignatures({ register, control, setValue }: any) {
             <div className="w-full border border-gray-200 flex flex-col px-0.75 py-2 justify-center items-center">
               <input
                 type="text"
-                className="w-[90%] text-end border-b border-gray-200 mb-1 mt-2"
+                className="w-[90%] text-center  border-b border-gray-200 mb-1 mt-2"
                 placeholder=""
                 aria-label="ลงชื่อลูกค้า /เจ้าของรถ"
+                {...register('CustomerInfo.label')}
               />
               ลงชื่อลูกค้า /เจ้าของรถ
               <div className="flex whitespace-nowrap">
@@ -19,6 +35,7 @@ export default function FooterSignatures({ register, control, setValue }: any) {
                   className="w-[90%] text-center border-b border-gray-200"
                   placeholder=""
                   aria-label="เวลา"
+                  value={dateCurrent}
                 />
                 น.
               </div>
@@ -29,15 +46,17 @@ export default function FooterSignatures({ register, control, setValue }: any) {
                 className="w-[90%] text-center border-b border-gray-200 mb-1 mt-2"
                 placeholder=""
                 aria-label="ลงชื่อผู้ออกใบรับรถ"
+                value={currentUser?.user_name || ''}
               />
               ลงชื่อผู้ออกใบรับรถ
               <div className="flex whitespace-nowrap">
                 เวลา
                 <input
                   type="text"
-                  className="w-[90%] text-end border-b border-gray-200"
+                  className="w-[90%] text-center border-b border-gray-200"
                   placeholder=""
                   aria-label="เวลา"
+                  value={dateCurrent}
                 />
                 น.
               </div>

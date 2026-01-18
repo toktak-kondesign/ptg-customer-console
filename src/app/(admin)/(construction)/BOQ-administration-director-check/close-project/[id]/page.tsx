@@ -9,8 +9,8 @@ import { AsyncPaginate, type LoadOptions } from 'react-select-async-paginate';
 
 // Dynamic import react-select with SSR disabled to fix hydration mismatch
 const Select = dynamic(() => import('react-select'), {
-  ssr: false,
-  loading: () => <div className="h-[38px] border border-gray-300 rounded-md bg-gray-50 animate-pulse"></div>,
+    ssr: false,
+    loading: () => <div className="h-[38px] border border-gray-300 rounded-md bg-gray-50 animate-pulse"></div>,
 });
 import PageBreadCrumb from '@/components/common/PageBreadCrumb';
 import Swal from 'sweetalert2';
@@ -274,33 +274,33 @@ interface TicketLogItem {
 }
 
 interface SyncPoProduct {
-  partNum: string | number;
-  partDescription: string;
-  orderQty: number;
-  pricePerUnit: number;
-  unit: string;
-  amount: number;
-  vat: number;
-  remark: string;
-  poRef?: string;
-  uuid?: string;
+    partNum: string | number;
+    partDescription: string;
+    orderQty: number;
+    pricePerUnit: number;
+    unit: string;
+    amount: number;
+    vat: number;
+    remark: string;
+    poRef?: string;
+    uuid?: string;
 }
 
 interface SyncPoCategory {
-  mainCate_name: string;
-  mainCate_id: number;
-  total_quantity: number;
-  total_amount: number;
-  products: SyncPoProduct[];
+    mainCate_name: string;
+    mainCate_id: number;
+    total_quantity: number;
+    total_amount: number;
+    products: SyncPoProduct[];
 }
 
 interface SyncPoResponse {
-  success?: boolean;
-  data?: {
-    message?: string;
-    data?: SyncPoCategory[];
-  };
-  status_code?: number;
+    success?: boolean;
+    data?: {
+        message?: string;
+        data?: SyncPoCategory[];
+    };
+    status_code?: number;
 }
 interface TicketDetails extends SearchResultItem {
     reqLog: TicketLogItem[];
@@ -680,7 +680,7 @@ export default function BuildingNConstructionFormPage() {
     const [error, setError] = useState<string | null>(null);
     const [repairRequestData, setRepairRequestData] = useState<RepairRequestDetailResponse | null>(null);
     const [ticketDetails, setTicketDetails] = useState<TicketDetails | null>(null);
-  const [syncPoData, setSyncPoData] = useState<SyncPoCategory[]>([]);
+    const [syncPoData, setSyncPoData] = useState<SyncPoCategory[]>([]);
 
 
     const fetchRepairRequestData = async (serviceReqId: string) => {
@@ -1519,44 +1519,44 @@ export default function BuildingNConstructionFormPage() {
         fetchBoqSumAll();
     }, [isEditMode, id]);
 
-  // Fetch sync-po data
-  useEffect(() => {
-    if (!isEditMode || !id || id === 'new' || id === 'view') return;
+    // Fetch sync-po data
+    useEffect(() => {
+        if (!isEditMode || !id || id === 'new' || id === 'view') return;
 
 
 
-    fetchSyncPoData();
-  }, [isEditMode, id]);
+        fetchSyncPoData();
+    }, [isEditMode, id]);
 
-  const fetchSyncPoData = async () => {
-    try {
-      const response = await callApi<SyncPoResponse>(
-        '/v1/maintenance-plan/get-sync-po-data',
-        'POST',
-        {
-          serviceReq_id: id
+    const fetchSyncPoData = async () => {
+        try {
+            const response = await callApi<SyncPoResponse>(
+                '/v1/maintenance-plan/get-sync-po-data',
+                'POST',
+                {
+                    serviceReq_id: id
+                }
+            );
+            console.log('Sync PO response:', response);
+
+            // เก็บข้อมูลจาก response
+            // รองรับโครงสร้าง: { success: true, data: { message: "Success", data: [...] }, status_code: 200 }
+            if (response?.data?.data && Array.isArray(response.data.data)) {
+                setSyncPoData(response.data.data);
+            } else if (response?.data && Array.isArray(response.data)) {
+                // กรณีที่ response.data เป็น array โดยตรง
+                setSyncPoData(response.data);
+            } else if (Array.isArray(response)) {
+                // กรณีที่ response เป็น array โดยตรง
+                setSyncPoData(response);
+            } else {
+                setSyncPoData([]);
+            }
+        } catch (err: any) {
+            console.error('Error syncing PO:', err);
+            setSyncPoData([]);
         }
-      );
-      console.log('Sync PO response:', response);
-
-      // เก็บข้อมูลจาก response
-      // รองรับโครงสร้าง: { success: true, data: { message: "Success", data: [...] }, status_code: 200 }
-      if (response?.data?.data && Array.isArray(response.data.data)) {
-        setSyncPoData(response.data.data);
-      } else if (response?.data && Array.isArray(response.data)) {
-        // กรณีที่ response.data เป็น array โดยตรง
-        setSyncPoData(response.data);
-      } else if (Array.isArray(response)) {
-        // กรณีที่ response เป็น array โดยตรง
-        setSyncPoData(response);
-      } else {
-        setSyncPoData([]);
-      }
-    } catch (err: any) {
-      console.error('Error syncing PO:', err);
-      setSyncPoData([]);
-    }
-  };
+    };
 
     // Fetch work IDs by service request ID for daily work (worker / engineer)
     // เรียก API ดึง work-id-by-service-req-id เมื่อเข้าหน้านี้
@@ -2298,84 +2298,84 @@ export default function BuildingNConstructionFormPage() {
         };
     };
 
-  // handleSyncPo
-  const handleSyncPo = async () => {
-    // แสดง modal ยืนยันก่อนทำการ sync
-    const confirmResult = await Swal.fire({
-      title: 'ยืนยันการเชื่อมค่าใช้จ่ายจากระบบ PO',
-      html: `
+    // handleSyncPo
+    const handleSyncPo = async () => {
+        // แสดง modal ยืนยันก่อนทำการ sync
+        const confirmResult = await Swal.fire({
+            title: 'ยืนยันการเชื่อมค่าใช้จ่ายจากระบบ PO',
+            html: `
         <p style="margin-bottom: 12px; font-size: 14px;">หากเชื่อมค่าใช้จ่ายจากระบบ PO แล้ว รายการที่ถูกเพิ่มมาจะถูกลบออกทั้งหมด</p>
         <p style="font-size: 14px;">คุณยืนยันการเชื่อมค่าใช้จ่ายจากระบบ PO หรือไม่?</p>
       `,
-      icon: 'warning',
-      width: '550px',
-      showCancelButton: true,
-      confirmButtonColor: '#3085d6',
-      cancelButtonColor: '#d33',
-      confirmButtonText: 'ยืนยัน',
-      cancelButtonText: 'ยกเลิก',
-    });
+            icon: 'warning',
+            width: '550px',
+            showCancelButton: true,
+            confirmButtonColor: '#3085d6',
+            cancelButtonColor: '#d33',
+            confirmButtonText: 'ยืนยัน',
+            cancelButtonText: 'ยกเลิก',
+        });
 
-    // ถ้าผู้ใช้ไม่ยืนยัน ให้ยกเลิก
-    if (!confirmResult.isConfirmed) {
-      return;
-    }
-
-    // console.log('Sync PO');
-    // swal loading start
-    try {
-      Swal.fire({
-        title: 'กำลังดึงข้อมูล...',
-        allowOutsideClick: false,
-        didOpen: () => Swal.showLoading(),
-      });
-      // fetchSyncPoData
-      const response = await callApi<SyncPoResponse>(
-        '/v1/maintenance-plan/sync-po',
-        'POST',
-        {
-          serviceReq_id: id
+        // ถ้าผู้ใช้ไม่ยืนยัน ให้ยกเลิก
+        if (!confirmResult.isConfirmed) {
+            return;
         }
-      );
 
-      console.log('Sync PO response:', response);
-      if(response.success){
-        Swal.fire({
-          title: 'ดึงข้อมูลสำเร็จ!',
-          icon: 'success',
-          confirmButtonText: 'ตกลง',
-        });
-        // call fn fetchSyncPoData
-        fetchSyncPoData();
-      } else {
-        Swal.fire({
-          title: 'เกิดข้อผิดพลาด!',
-          text: response.data?.message || 'เกิดข้อผิดพลาดในการดึงข้อมูล',
-          icon: 'error',
-          confirmButtonText: 'ตกลง',
-        });
-    }
-    } catch (error) {
-      console.error('Error syncing PO:', error);
-      Swal.fire({
-        title: 'เกิดข้อผิดพลาด!',
-        text: 'เกิดข้อผิดพลาดในการดึงข้อมูล',
-        icon: 'error',
-        confirmButtonText: 'ตกลง',
-      });
-    }
-  };
+        // console.log('Sync PO');
+        // swal loading start
+        try {
+            Swal.fire({
+                title: 'กำลังดึงข้อมูล...',
+                allowOutsideClick: false,
+                didOpen: () => Swal.showLoading(),
+            });
+            // fetchSyncPoData
+            const response = await callApi<SyncPoResponse>(
+                '/v1/maintenance-plan/sync-po',
+                'POST',
+                {
+                    serviceReq_id: id
+                }
+            );
 
-  // เพิ่มรายการอุปกรณ์
-  const handleAddExpense = async () => {
-    // สร้าง options สำหรับ select หมวดสินค้า
-    const categoryOptions = syncPoData.map((category) => 
-      `<option value="${category.mainCate_id}">${category.mainCate_name}</option>`
-    ).join('');
+            console.log('Sync PO response:', response);
+            if (response.success) {
+                Swal.fire({
+                    title: 'ดึงข้อมูลสำเร็จ!',
+                    icon: 'success',
+                    confirmButtonText: 'ตกลง',
+                });
+                // call fn fetchSyncPoData
+                fetchSyncPoData();
+            } else {
+                Swal.fire({
+                    title: 'เกิดข้อผิดพลาด!',
+                    text: response.data?.message || 'เกิดข้อผิดพลาดในการดึงข้อมูล',
+                    icon: 'error',
+                    confirmButtonText: 'ตกลง',
+                });
+            }
+        } catch (error) {
+            console.error('Error syncing PO:', error);
+            Swal.fire({
+                title: 'เกิดข้อผิดพลาด!',
+                text: 'เกิดข้อผิดพลาดในการดึงข้อมูล',
+                icon: 'error',
+                confirmButtonText: 'ตกลง',
+            });
+        }
+    };
 
-    const { value: formValues } = await Swal.fire({
-      title: 'เพิ่มรายการ - รายการอุปกรณ์',
-      html: `
+    // เพิ่มรายการอุปกรณ์
+    const handleAddExpense = async () => {
+        // สร้าง options สำหรับ select หมวดสินค้า
+        const categoryOptions = syncPoData.map((category) =>
+            `<option value="${category.mainCate_id}">${category.mainCate_name}</option>`
+        ).join('');
+
+        const { value: formValues } = await Swal.fire({
+            title: 'เพิ่มรายการ - รายการอุปกรณ์',
+            html: `
                 <div style="text-align: left; padding: 0 10px;">
                    
                     <div class="form-group">
@@ -2420,176 +2420,176 @@ export default function BuildingNConstructionFormPage() {
                     </div>
                 </div>
             `,
-      width: '500px',
-      focusConfirm: false,
-      showCancelButton: true,
-      confirmButtonText: 'เพิ่มรายการ',
-      cancelButtonText: 'ยกเลิก',
-      confirmButtonColor: '#3085d6',
-      customClass: {
-        popup: 'compact-modal',
-        title: 'compact-title'
-      },
-      preConfirm: () => {
-        const categoryId = (document.getElementById('equipment-category') as HTMLSelectElement)?.value;
-        const name = (document.getElementById('equipment-name') as HTMLInputElement)?.value;
-        const quantity = parseFloat((document.getElementById('equipment-quantity') as HTMLInputElement)?.value || '0');
-        const unit = (document.getElementById('equipment-unit') as HTMLInputElement)?.value;
-        const type = (document.querySelector('input[name="equipment-type"]:checked') as HTMLInputElement)?.value || 'material';
-        const price = parseFloat((document.getElementById('equipment-price') as HTMLInputElement)?.value || '0');
+            width: '500px',
+            focusConfirm: false,
+            showCancelButton: true,
+            confirmButtonText: 'เพิ่มรายการ',
+            cancelButtonText: 'ยกเลิก',
+            confirmButtonColor: '#3085d6',
+            customClass: {
+                popup: 'compact-modal',
+                title: 'compact-title'
+            },
+            preConfirm: () => {
+                const categoryId = (document.getElementById('equipment-category') as HTMLSelectElement)?.value;
+                const name = (document.getElementById('equipment-name') as HTMLInputElement)?.value;
+                const quantity = parseFloat((document.getElementById('equipment-quantity') as HTMLInputElement)?.value || '0');
+                const unit = (document.getElementById('equipment-unit') as HTMLInputElement)?.value;
+                const type = (document.querySelector('input[name="equipment-type"]:checked') as HTMLInputElement)?.value || 'material';
+                const price = parseFloat((document.getElementById('equipment-price') as HTMLInputElement)?.value || '0');
 
-        if (!name) {
-          Swal.showValidationMessage('กรุณาระบุชื่อรายการ');
-          return false;
-        }
-        if (price <= 0) {
-          Swal.showValidationMessage('กรุณาระบุราคาต่อหน่วย');
-          return false;
-        }
-
-        const selectedCategory = syncPoData.find(cat => cat.mainCate_id === Number(categoryId));
-
-        return { 
-          categoryId: Number(categoryId),
-          categoryName: selectedCategory?.mainCate_name || '',
-          name,
-          quantity,
-          unit,
-          type,
-          price
-        };
-      },
-    });
-
-    if (formValues) {
-      console.log('Add Expense Submit', formValues);
-      // TODO: เพิ่ม logic การบันทึกข้อมูลที่นี่
-      let reqData ={}
-      if (formValues.categoryId != 0){
-        // รายการที่เพิ่มจะไปอยู่ภายใต้ mainCate_id นั้น
-        reqData = {
-          serviceReq_id: id,
-          mergeSameMainCate: true,
-          data: [
-            {
-              mainCate_name: formValues.categoryName,
-              mainCate_id: formValues.categoryId,
-              total_quantity: 0,
-              total_amount: 0,
-              products: [
-                {
-                  uuid: uuidv4(),
-                  partNum: formValues.type === 'material' ? 0 : 9999999,
-                  partDescription: formValues.name,
-                  orderQty: formValues.quantity,
-                  pricePerUnit: formValues.price,
-                  unit: formValues.unit,
-                  amount: formValues.quantity * formValues.price,
-                  vat: 0,
-                  remark: formValues.type,
-                  poRef: '',
-                  poId: ''
+                if (!name) {
+                    Swal.showValidationMessage('กรุณาระบุชื่อรายการ');
+                    return false;
                 }
-              ]
+                if (price <= 0) {
+                    Swal.showValidationMessage('กรุณาระบุราคาต่อหน่วย');
+                    return false;
+                }
+
+                const selectedCategory = syncPoData.find(cat => cat.mainCate_id === Number(categoryId));
+
+                return {
+                    categoryId: Number(categoryId),
+                    categoryName: selectedCategory?.mainCate_name || '',
+                    name,
+                    quantity,
+                    unit,
+                    type,
+                    price
+                };
+            },
+        });
+
+        if (formValues) {
+            console.log('Add Expense Submit', formValues);
+            // TODO: เพิ่ม logic การบันทึกข้อมูลที่นี่
+            let reqData = {}
+            if (formValues.categoryId != 0) {
+                // รายการที่เพิ่มจะไปอยู่ภายใต้ mainCate_id นั้น
+                reqData = {
+                    serviceReq_id: id,
+                    mergeSameMainCate: true,
+                    data: [
+                        {
+                            mainCate_name: formValues.categoryName,
+                            mainCate_id: formValues.categoryId,
+                            total_quantity: 0,
+                            total_amount: 0,
+                            products: [
+                                {
+                                    uuid: uuidv4(),
+                                    partNum: formValues.type === 'material' ? 0 : 9999999,
+                                    partDescription: formValues.name,
+                                    orderQty: formValues.quantity,
+                                    pricePerUnit: formValues.price,
+                                    unit: formValues.unit,
+                                    amount: formValues.quantity * formValues.price,
+                                    vat: 0,
+                                    remark: formValues.type,
+                                    poRef: '',
+                                    poId: ''
+                                }
+                            ]
+                        }
+                    ]
+                };
+            } else {
+                // รายการที่เพิ่มจะไปอยู่ล่างสุดไม่อยู่ภายใต้ mainCate_id ไหนเลย
+                const uuid = uuidv4();
+                reqData = {
+                    serviceReq_id: id,
+                    mergeSameMainCate: false,
+                    data: [
+                        {
+                            mainCate_name: '',
+                            mainCate_id: 0,
+                            total_quantity: 0,
+                            total_amount: 0,
+                            uuid: uuid,
+                            products: [
+                                {
+                                    uuid: uuid,
+                                    partNum: formValues.type === 'material' ? 0 : 9999999,
+                                    partDescription: formValues.name,
+                                    orderQty: formValues.quantity,
+                                    pricePerUnit: formValues.price,
+                                    unit: formValues.unit,
+                                    amount: formValues.quantity * formValues.price,
+                                    vat: 0,
+                                    remark: formValues.type,
+                                    poRef: '',
+                                    poId: ''
+                                }
+                            ]
+                        }
+                    ]
+                };
+
             }
-          ]
-        };
-      }else {
-        // รายการที่เพิ่มจะไปอยู่ล่างสุดไม่อยู่ภายใต้ mainCate_id ไหนเลย
-        const uuid = uuidv4();
-      reqData = {
-        serviceReq_id: id,
-        mergeSameMainCate: false,
-        data: [
-          {
-            mainCate_name: '',
-            mainCate_id: 0,
-            total_quantity: 0,
-            total_amount: 0,
-            uuid: uuid,
-            products: [
-              {
-                uuid: uuid,
-                partNum: formValues.type === 'material' ? 0 : 9999999,
-                partDescription: formValues.name,
-                orderQty: formValues.quantity,
-                pricePerUnit: formValues.price,
-                unit: formValues.unit,
-                amount: formValues.quantity * formValues.price,
-                vat: 0,
-                remark: formValues.type,
-                poRef: '',
-                poId: ''
-              }
-            ]
-          }
-        ]
-      };
-    
+
+            await callApi<SyncPoResponse>('/v1/maintenance-plan/add-sync-po-items', 'POST', reqData).then((response) => {
+                console.log('Add Sync PO Items response:', response);
+                if (response.success) {
+                    Swal.fire({
+                        title: 'เพิ่มรายการสำเร็จ!',
+                        text: 'เพิ่มรายการสำเร็จ',
+                        icon: 'success',
+                        confirmButtonText: 'ตกลง',
+                    }).then(() => {
+                        fetchSyncPoData();
+                    }).catch((err) => {
+                        console.error('Error fetching sync PO data:', err);
+                    });
+                }
+            }).catch((err) => {
+                console.error('Error adding sync PO items:', err);
+            });
+        }
     }
 
-    await callApi<SyncPoResponse>('/v1/maintenance-plan/add-sync-po-items', 'POST', reqData).then((response) => {
-      console.log('Add Sync PO Items response:', response);
-      if(response.success){
-        Swal.fire({
-          title: 'เพิ่มรายการสำเร็จ!',
-          text: 'เพิ่มรายการสำเร็จ',
-          icon: 'success',
-          confirmButtonText: 'ตกลง',
-        }).then(() => {
-          fetchSyncPoData();
-        }).catch((err) => {
-          console.error('Error fetching sync PO data:', err);
-        });
-      } 
-    }).catch((err) => {
-      console.error('Error adding sync PO items:', err);
-    });
-  }
-}
+    const renderActionButton = (mainCateId: number, product: SyncPoProduct, remark: string) => {
+        if (product.uuid) {
+            return <div className="flex items-center gap-2">
+                <button
+                    type="button"
+                    onClick={() => handleEditProduct(product, mainCateId)}
+                    className="text-blue-600 hover:text-blue-800 transition-colors"
+                    title="แก้ไขรายการ"
+                >
+                    <FontAwesomeIcon icon={faPenToSquare} className="w-4 h-4" />
+                </button>
+                <button
+                    type="button"
+                    onClick={() => handleDeleteProduct(product, mainCateId)}
+                    className="text-red-500 hover:text-red-700 transition-colors"
+                    title="ลบรายการ"
+                >
+                    <FontAwesomeIcon icon={faTrash} className="w-4 h-4" />
+                </button>
+            </div>
+        }
+        return remark
+    }
 
-const renderActionButton = (mainCateId: number, product: SyncPoProduct, remark: string) => {
-  if (product.uuid) {
-    return <div className="flex items-center gap-2">
-    <button 
-      type="button" 
-      onClick={() => handleEditProduct(product, mainCateId)} 
-      className="text-blue-600 hover:text-blue-800 transition-colors"
-      title="แก้ไขรายการ"
-    >
-      <FontAwesomeIcon icon={faPenToSquare} className="w-4 h-4" />
-    </button>
-    <button 
-      type="button" 
-      onClick={() => handleDeleteProduct(product, mainCateId)} 
-      className="text-red-500 hover:text-red-700 transition-colors"
-      title="ลบรายการ"
-    >
-      <FontAwesomeIcon icon={faTrash} className="w-4 h-4" />
-    </button>
-    </div>
-  }
-  return remark
-}
+    const handleEditProduct = async (product: SyncPoProduct, mainCateId: number) => {
+        // หา category ที่ product นี้อยู่
+        const category = syncPoData.find(cat =>
+            cat.products?.some(p => p.uuid === product.uuid)
+        );
 
-const handleEditProduct = async (product: SyncPoProduct, mainCateId: number) => {
-  // หา category ที่ product นี้อยู่
-  const category = syncPoData.find(cat => 
-    cat.products?.some(p => p.uuid === product.uuid)
-  );
-  
-  // สร้าง options สำหรับ select หมวดสินค้า
-  const categoryOptions = syncPoData.map((cat) => 
-    `<option value="${cat.mainCate_id}" ${category?.mainCate_id === cat.mainCate_id ? 'selected' : ''}>${cat.mainCate_name}</option>`
-  ).join('');
+        // สร้าง options สำหรับ select หมวดสินค้า
+        const categoryOptions = syncPoData.map((cat) =>
+            `<option value="${cat.mainCate_id}" ${category?.mainCate_id === cat.mainCate_id ? 'selected' : ''}>${cat.mainCate_name}</option>`
+        ).join('');
 
-  // กำหนดค่าเริ่มต้น
-  const defaultType = product.partNum === 9999999 ? 'labor' : 'material';
-  const defaultCategoryId = category?.mainCate_id || 0;
+        // กำหนดค่าเริ่มต้น
+        const defaultType = product.partNum === 9999999 ? 'labor' : 'material';
+        const defaultCategoryId = category?.mainCate_id || 0;
 
-  const { value: formValues } = await Swal.fire({
-    title: 'แก้ไขรายการ - รายการอุปกรณ์',
-    html: `
+        const { value: formValues } = await Swal.fire({
+            title: 'แก้ไขรายการ - รายการอุปกรณ์',
+            html: `
               <div style="text-align: left; padding: 0 10px;">
                  
                   <div class="form-group">
@@ -2634,210 +2634,210 @@ const handleEditProduct = async (product: SyncPoProduct, mainCateId: number) => 
                   </div>
               </div>
           `,
-    width: '500px',
-    focusConfirm: false,
-    showCancelButton: true,
-    confirmButtonText: 'บันทึก',
-    cancelButtonText: 'ยกเลิก',
-    confirmButtonColor: '#3085d6',
-    customClass: {
-      popup: 'compact-modal',
-      title: 'compact-title'
-    },
-    preConfirm: () => {
-      const categoryId = (document.getElementById('equipment-category') as HTMLSelectElement)?.value;
-      const name = (document.getElementById('equipment-name') as HTMLInputElement)?.value;
-      const quantity = parseFloat((document.getElementById('equipment-quantity') as HTMLInputElement)?.value || '0');
-      const unit = (document.getElementById('equipment-unit') as HTMLInputElement)?.value;
-      const type = (document.querySelector('input[name="equipment-type"]:checked') as HTMLInputElement)?.value || 'material';
-      const price = parseFloat((document.getElementById('equipment-price') as HTMLInputElement)?.value || '0');
+            width: '500px',
+            focusConfirm: false,
+            showCancelButton: true,
+            confirmButtonText: 'บันทึก',
+            cancelButtonText: 'ยกเลิก',
+            confirmButtonColor: '#3085d6',
+            customClass: {
+                popup: 'compact-modal',
+                title: 'compact-title'
+            },
+            preConfirm: () => {
+                const categoryId = (document.getElementById('equipment-category') as HTMLSelectElement)?.value;
+                const name = (document.getElementById('equipment-name') as HTMLInputElement)?.value;
+                const quantity = parseFloat((document.getElementById('equipment-quantity') as HTMLInputElement)?.value || '0');
+                const unit = (document.getElementById('equipment-unit') as HTMLInputElement)?.value;
+                const type = (document.querySelector('input[name="equipment-type"]:checked') as HTMLInputElement)?.value || 'material';
+                const price = parseFloat((document.getElementById('equipment-price') as HTMLInputElement)?.value || '0');
 
-      if (!name) {
-        Swal.showValidationMessage('กรุณาระบุชื่อรายการ');
-        return false;
-      }
-      if (price <= 0) {
-        Swal.showValidationMessage('กรุณาระบุราคาต่อหน่วย');
-        return false;
-      }
+                if (!name) {
+                    Swal.showValidationMessage('กรุณาระบุชื่อรายการ');
+                    return false;
+                }
+                if (price <= 0) {
+                    Swal.showValidationMessage('กรุณาระบุราคาต่อหน่วย');
+                    return false;
+                }
 
-      const selectedCategory = syncPoData.find(cat => cat.mainCate_id === Number(categoryId));
+                const selectedCategory = syncPoData.find(cat => cat.mainCate_id === Number(categoryId));
 
-      return { 
-        uuid: product.uuid,
-        categoryId: Number(categoryId),
-        categoryName: selectedCategory?.mainCate_name || '',
-        name,
-        quantity,
-        unit,
-        type,
-        price
-      };
-    },
-  });
+                return {
+                    uuid: product.uuid,
+                    categoryId: Number(categoryId),
+                    categoryName: selectedCategory?.mainCate_name || '',
+                    name,
+                    quantity,
+                    unit,
+                    type,
+                    price
+                };
+            },
+        });
 
-  if (formValues) {
-    console.log('Edit Expense Submit', formValues);
-    let reqData = {};
-    let url = '';
-    if (formValues.categoryId != 0) {
-      // รายการที่แก้ไขจะไปอยู่ภายใต้ mainCate_id นั้น
-  //     curl -X POST "https://your-domain.com/v1/maintenance-plan/update-product" \
-  // -H "Authorization: Bearer YOUR_TOKEN_HERE" \
-  // -H "Content-Type: application/json" \
-  // -d '{
-  //   "serviceReq_id": "SR-2024-001",
-  //   "mainCate_id": 67,
-  //   "uuid": "c3a6c677-d285-48c6-b190-a3623713bc8b",
-  //   "update_data": {
-  //     "partDescription": "เหล็กเส้น (แก้ไข)",
-  //     "orderQty": 5,
-  //     "pricePerUnit": 1500,
-  //     "amount": 7500
-  //   }
-  // }'
-      url = '/v1/maintenance-plan/update-product'
-      reqData = {
-        serviceReq_id: id,
-        mainCate_id: formValues.categoryId,
-        uuid: formValues.uuid,
-        update_data: {
-          partDescription: formValues.name,
-          orderQty: formValues.quantity,
-          pricePerUnit: formValues.price,
-          unit: formValues.unit,
-          amount: formValues.quantity * formValues.price,
-          partNum: formValues.type === 'material' ? 0 : 9999999,
-          remark: formValues.type
-        }
-      };
-    } else {
-      // รายการที่แก้ไขจะไปอยู่ล่างสุดไม่อยู่ภายใต้ mainCate_id ไหนเลย'
-  //     curl -X POST "https://your-domain.com/v1/maintenance-plan/update-main-category" \
-  // -H "Authorization: Bearer YOUR_TOKEN_HERE" \
-  // -H "Content-Type: application/json" \
-  // -d '{
-  //   "serviceReq_id": "SR-2024-001",
-  //   "uuid": "cfcfb641-7a60-45f2-b709-dfa42d2bdf76",
-  //   "update_data": {
-  //     "mainCate_name": "งานซ่อมรถ",
-  //     "products": [
-  //       {
-  //         "uuid": "cfcfb641-7a60-45f2-b709-dfa42d2bdf76",
-  //         "partNum": 0,
-  //         "partDescription": "รถเสีย (แก้ไข)",
-  //         "orderQty": 2,
-  //         "pricePerUnit": 900,
-  //         "unit": "คัน",
-  //         "amount": 1800,
-  //         "vat": 0,
-  //         "remark": "material",
-  //         "poRef": "",
-  //         "poId": ""
-  //       }
-  //     ]
-  //   }
-  // }'
-       url = '/v1/maintenance-plan/update-main-category'
-      reqData = {
-        serviceReq_id: id,
-        uuid: formValues.uuid,
-        update_data: {
-          mainCate_name: '',
-          products: [
-            {
-              uuid: formValues.uuid,
-              partNum: formValues.type === 'material' ? 0 : 9999999,
-              partDescription: formValues.name,
-              orderQty: formValues.quantity,
-              pricePerUnit: formValues.price,
-              unit: formValues.unit,
-              amount: formValues.quantity * formValues.price,
-              vat: 0,
-              remark: formValues.type,
-              poRef: '',
-              poId: ''
+        if (formValues) {
+            console.log('Edit Expense Submit', formValues);
+            let reqData = {};
+            let url = '';
+            if (formValues.categoryId != 0) {
+                // รายการที่แก้ไขจะไปอยู่ภายใต้ mainCate_id นั้น
+                //     curl -X POST "https://your-domain.com/v1/maintenance-plan/update-product" \
+                // -H "Authorization: Bearer YOUR_TOKEN_HERE" \
+                // -H "Content-Type: application/json" \
+                // -d '{
+                //   "serviceReq_id": "SR-2024-001",
+                //   "mainCate_id": 67,
+                //   "uuid": "c3a6c677-d285-48c6-b190-a3623713bc8b",
+                //   "update_data": {
+                //     "partDescription": "เหล็กเส้น (แก้ไข)",
+                //     "orderQty": 5,
+                //     "pricePerUnit": 1500,
+                //     "amount": 7500
+                //   }
+                // }'
+                url = '/v1/maintenance-plan/update-product'
+                reqData = {
+                    serviceReq_id: id,
+                    mainCate_id: formValues.categoryId,
+                    uuid: formValues.uuid,
+                    update_data: {
+                        partDescription: formValues.name,
+                        orderQty: formValues.quantity,
+                        pricePerUnit: formValues.price,
+                        unit: formValues.unit,
+                        amount: formValues.quantity * formValues.price,
+                        partNum: formValues.type === 'material' ? 0 : 9999999,
+                        remark: formValues.type
+                    }
+                };
+            } else {
+                // รายการที่แก้ไขจะไปอยู่ล่างสุดไม่อยู่ภายใต้ mainCate_id ไหนเลย'
+                //     curl -X POST "https://your-domain.com/v1/maintenance-plan/update-main-category" \
+                // -H "Authorization: Bearer YOUR_TOKEN_HERE" \
+                // -H "Content-Type: application/json" \
+                // -d '{
+                //   "serviceReq_id": "SR-2024-001",
+                //   "uuid": "cfcfb641-7a60-45f2-b709-dfa42d2bdf76",
+                //   "update_data": {
+                //     "mainCate_name": "งานซ่อมรถ",
+                //     "products": [
+                //       {
+                //         "uuid": "cfcfb641-7a60-45f2-b709-dfa42d2bdf76",
+                //         "partNum": 0,
+                //         "partDescription": "รถเสีย (แก้ไข)",
+                //         "orderQty": 2,
+                //         "pricePerUnit": 900,
+                //         "unit": "คัน",
+                //         "amount": 1800,
+                //         "vat": 0,
+                //         "remark": "material",
+                //         "poRef": "",
+                //         "poId": ""
+                //       }
+                //     ]
+                //   }
+                // }'
+                url = '/v1/maintenance-plan/update-main-category'
+                reqData = {
+                    serviceReq_id: id,
+                    uuid: formValues.uuid,
+                    update_data: {
+                        mainCate_name: '',
+                        products: [
+                            {
+                                uuid: formValues.uuid,
+                                partNum: formValues.type === 'material' ? 0 : 9999999,
+                                partDescription: formValues.name,
+                                orderQty: formValues.quantity,
+                                pricePerUnit: formValues.price,
+                                unit: formValues.unit,
+                                amount: formValues.quantity * formValues.price,
+                                vat: 0,
+                                remark: formValues.type,
+                                poRef: '',
+                                poId: ''
+                            }
+                        ]
+                    }
+                };
             }
-          ]
+
+            await callApi<SyncPoResponse>(url, 'POST', reqData).then((response) => {
+                console.log('Update Sync PO Items response:', response);
+                if (response.success) {
+                    Swal.fire({
+                        title: 'แก้ไขรายการสำเร็จ!',
+                        text: 'แก้ไขรายการสำเร็จ',
+                        icon: 'success',
+                        confirmButtonText: 'ตกลง',
+                    }).then(() => {
+                        fetchSyncPoData();
+                    }).catch((err) => {
+                        console.error('Error fetching sync PO data:', err);
+                    });
+                }
+            }).catch((err) => {
+                console.error('Error updating sync PO items:', err);
+            });
         }
-      };
     }
 
-    await callApi<SyncPoResponse>(url, 'POST', reqData).then((response) => {
-      console.log('Update Sync PO Items response:', response);
-      if (response.success) {
-        Swal.fire({
-          title: 'แก้ไขรายการสำเร็จ!',
-          text: 'แก้ไขรายการสำเร็จ',
-          icon: 'success',
-          confirmButtonText: 'ตกลง',
-        }).then(() => {
-          fetchSyncPoData();
-        }).catch((err) => {
-          console.error('Error fetching sync PO data:', err);
-        });
-      }
-    }).catch((err) => {
-      console.error('Error updating sync PO items:', err);
-    });
-  }
-}
-
-const handleDeleteProduct = async (product: SyncPoProduct, mainCateId: number) => {
-  const result = await Swal.fire({
-    title: 'ยืนยันการลบ',
-    html: `
+    const handleDeleteProduct = async (product: SyncPoProduct, mainCateId: number) => {
+        const result = await Swal.fire({
+            title: 'ยืนยันการลบ',
+            html: `
       <p>คุณต้องการลบรายการ "<strong>${product.partDescription || ''}</strong>" หรือไม่?</p>
     `,
-    icon: 'warning',
-    showCancelButton: true,
-    confirmButtonColor: '#d33',
-    cancelButtonColor: '#3085d6',
-    confirmButtonText: 'ใช่, ลบเลย',
-    cancelButtonText: 'ยกเลิก',
-  });
+            icon: 'warning',
+            showCancelButton: true,
+            confirmButtonColor: '#d33',
+            cancelButtonColor: '#3085d6',
+            confirmButtonText: 'ใช่, ลบเลย',
+            cancelButtonText: 'ยกเลิก',
+        });
 
-  if (!result.isConfirmed) {
-    return;
-  }
+        if (!result.isConfirmed) {
+            return;
+        }
 
-  let reqData = {
-    serviceReq_id: id,
-    mainCate_id: 0,
-    uuid: product.uuid
-  }
-  let url = '/v1/maintenance-plan/delete-main-category'
-  if(mainCateId !== 0) {
-    reqData.mainCate_id = mainCateId;
-    url= '/v1/maintenance-plan/delete-product'
-  } 
-  
-  await callApi<SyncPoResponse>(url, 'POST', reqData).then((response) => {
-    console.log('Delete product response:', response);
-    if (response.success) {
-      Swal.fire({
-        title: 'ลบรายการสำเร็จ!',
-        text: 'ลบรายการสำเร็จ',
-        icon: 'success',
-        confirmButtonText: 'ตกลง',
-      }).then(() => {
-        fetchSyncPoData();
-      }).catch((err) => {
-        console.error('Error fetching sync PO data:', err);
-      });
+        let reqData = {
+            serviceReq_id: id,
+            mainCate_id: 0,
+            uuid: product.uuid
+        }
+        let url = '/v1/maintenance-plan/delete-main-category'
+        if (mainCateId !== 0) {
+            reqData.mainCate_id = mainCateId;
+            url = '/v1/maintenance-plan/delete-product'
+        }
+
+        await callApi<SyncPoResponse>(url, 'POST', reqData).then((response) => {
+            console.log('Delete product response:', response);
+            if (response.success) {
+                Swal.fire({
+                    title: 'ลบรายการสำเร็จ!',
+                    text: 'ลบรายการสำเร็จ',
+                    icon: 'success',
+                    confirmButtonText: 'ตกลง',
+                }).then(() => {
+                    fetchSyncPoData();
+                }).catch((err) => {
+                    console.error('Error fetching sync PO data:', err);
+                });
+            }
+            return true;
+        }).catch((err) => {
+            console.error('Error deleting product:', err);
+            Swal.fire({
+                title: 'เกิดข้อผิดพลาด!',
+                text: 'ไม่สามารถลบรายการได้',
+                icon: 'error',
+                confirmButtonText: 'ตกลง',
+            });
+            return false;
+        });
     }
-    return true;
-  }).catch((err) => {
-    console.error('Error deleting product:', err);
-    Swal.fire({
-      title: 'เกิดข้อผิดพลาด!',
-      text: 'ไม่สามารถลบรายการได้',
-      icon: 'error',
-      confirmButtonText: 'ตกลง',
-    });
-    return false;
-  });
-}
     // Handle form submission
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
@@ -3068,13 +3068,13 @@ const handleDeleteProduct = async (product: SyncPoProduct, mainCateId: number) =
                         <div className="rounded-md border p-4">
                             <h2 className="mb-4 text-lg font-semibold -m-4 p-2 bg-orange-100">ข้อมูลผู้แจ้งซ่อม</h2>
                             {/* Hidden inputs to store data */}
-              <input type="hidden" name="employeeName" value={employeeInfo?.create_by_name || ''} />
-              <input type="hidden" name="employeeId" value={employeeInfo?.empCode || ''} />
+                            <input type="hidden" name="employeeName" value={employeeInfo?.create_by_name || ''} />
+                            <input type="hidden" name="employeeId" value={employeeInfo?.empCode || ''} />
                             <input type="hidden" name="employeePosition" value={employeeInfo?.positions ?? ''} />
-              <input type="hidden" name="employeeCompany" value={employeeInfo?.company_name || ''} />
-              <input type="hidden" name="employeeDivision" value={employeeInfo?.part_name || ''} />
-              <input type="hidden" name="employeeSection" value={employeeInfo?.department_name || ''} />
-              <input type="hidden" name="employeeDepartmentGroup" value={employeeInfo?.departmentGroup || ''} />
+                            <input type="hidden" name="employeeCompany" value={employeeInfo?.company_name || ''} />
+                            <input type="hidden" name="employeeDivision" value={employeeInfo?.part_name || ''} />
+                            <input type="hidden" name="employeeSection" value={employeeInfo?.department_name || ''} />
+                            <input type="hidden" name="employeeDepartmentGroup" value={employeeInfo?.departmentGroup || ''} />
 
                             {/* Clean text display of user information */}
                             <div className="grid grid-cols-1 gap-2 md:grid-cols-2">
@@ -4037,12 +4037,12 @@ const handleDeleteProduct = async (product: SyncPoProduct, mainCateId: number) =
                                                     </div>
                                                 ) : (
                                                     <Select
-                            instanceId="undertaker-select-view"
+                                                        instanceId="undertaker-select-view"
                                                         isDisabled
                                                         isMulti
                                                         options={options}
                                                         value={selectedOptions}
-                            onChange={(newValue) => handleMultiAssignChange(newValue as MultiValue<UnderTakerOption>)}
+                                                        onChange={(newValue) => handleMultiAssignChange(newValue as MultiValue<UnderTakerOption>)}
                                                         classNamePrefix="select"
                                                         placeholder="เลือกผู้รับผิดชอบ..."
                                                         noOptionsMessage={() => 'ไม่พบข้อมูลผู้รับผิดชอบ'}
@@ -4319,24 +4319,24 @@ const handleDeleteProduct = async (product: SyncPoProduct, mainCateId: number) =
                             {/* Tab Content - Actual (B) */}
                             {activeExpenseTab === 'actual' && (
                                 <div className="mt-4 overflow-x-auto">
-                  <div className='flex justify-end gap-2'>
-                    <button type="button" className="py-1 px-4 bg-gray-300 border-gray-500 rounded" onClick={() => handleSyncPo()}>
-                      <FontAwesomeIcon icon={faRotate} className='w-4 h-4 mr-2' />
-                      เชื่อมค่าใช้จ่ายจากระบบ PO
-                    </button>
-                    <button type="button" className="py-1 px-4 bg-gray-300 border-gray-500 rounded" onClick={() => handleAddExpense()}>
-                      <FontAwesomeIcon icon={faPlus} className="w-4 h-4 mr-2" />
-                      เพิ่มรายการ
-                    </button>
-                  </div>
-                  <table className="min-w-full border-collapse border border-gray-300 text-xs mt-4">
+                                    <div className='flex justify-end gap-2'>
+                                        <button type="button" className="py-1 px-4 bg-gray-300 border-gray-500 rounded" onClick={() => handleSyncPo()}>
+                                            <FontAwesomeIcon icon={faRotate} className='w-4 h-4 mr-2' />
+                                            เชื่อมค่าใช้จ่ายจากระบบ PO
+                                        </button>
+                                        <button type="button" className="py-1 px-4 bg-gray-300 border-gray-500 rounded" onClick={() => handleAddExpense()}>
+                                            <FontAwesomeIcon icon={faPlus} className="w-4 h-4 mr-2" />
+                                            เพิ่มรายการ
+                                        </button>
+                                    </div>
+                                    <table className="min-w-full border-collapse border border-gray-300 text-xs mt-4">
                                         <thead className="bg-red-100">
                                             <tr>
                                                 <th rowSpan={3} className="border border-gray-300 px-2 py-2 text-center w-12">No.</th>
                                                 <th rowSpan={3} className="border border-gray-300 px-2 py-2 text-center min-w-[200px]">รายการ</th>
                                                 <th rowSpan={3} className="border border-gray-300 px-2 py-2 text-center w-20">ปริมาณ</th>
                                                 <th rowSpan={3} className="border border-gray-300 px-2 py-2 text-center w-16">หน่วย</th>
-                        <th colSpan={7} className="border border-gray-300 px-2 py-2 text-center !bg-yellow-100">
+                                                <th colSpan={7} className="border border-gray-300 px-2 py-2 text-center !bg-yellow-100">
                                                     B: ค่าใช้จ่ายจริง
                                                 </th>
                                             </tr>
@@ -4345,220 +4345,233 @@ const handleDeleteProduct = async (product: SyncPoProduct, mainCateId: number) =
                                                 <th colSpan={2} className="border border-gray-300 px-2 py-1 text-center bg-orange-100">ค่าวัสดุ</th>
 
                                                 <th colSpan={2} className="border border-gray-300 px-2 py-1 text-center">
-                          ราคาค่าแรง
+                                                    ราคาค่าแรง
                                                 </th>
-                        <th rowSpan={2} className="border border-gray-300 px-2 py-1 text-center !bg-gray-100">
-                          ผลรวมทั้งสิ้น
+                                                <th rowSpan={2} className="border border-gray-300 px-2 py-1 text-center !bg-gray-100">
+                                                    ผลรวมทั้งสิ้น
                                                 </th>
-                        <th rowSpan={2} className="border border-gray-300 px-2 py-2 text-center w-24 !bg-gray-100">คำอธิบาย</th>
+                                                <th rowSpan={2} className="border border-gray-300 px-2 py-2 text-center w-24 !bg-gray-100">คำอธิบาย</th>
                                             </tr>
                                             <tr className="bg-gray-50 text-[10px]">
-                        <th className="border border-gray-300 px-1 py-1 text-center !bg-gray-50">ราคา/หน่วย</th>
-                        <th className="border border-gray-300 px-1 py-1 text-center !bg-gray-50">รวมค่าวัสดุ</th>
-                        <th className="border border-gray-300 px-1 py-1 text-center !bg-gray-50">ราคา/หน่วย</th>
-                        <th className="border border-gray-300 px-1 py-1 text-center !bg-gray-50">รวมค่าแรง</th>
+                                                <th className="border border-gray-300 px-1 py-1 text-center !bg-gray-50">ราคา/หน่วย</th>
+                                                <th className="border border-gray-300 px-1 py-1 text-center !bg-gray-50">รวมค่าวัสดุ</th>
+                                                <th className="border border-gray-300 px-1 py-1 text-center !bg-gray-50">ราคา/หน่วย</th>
+                                                <th className="border border-gray-300 px-1 py-1 text-center !bg-gray-50">รวมค่าแรง</th>
                                             </tr>
                                         </thead>
                                         <tbody>
-                      {/* Dynamic rendering from sync-po API data */}
-                      {syncPoData.length === 0 ? (
-                        <tr>
-                          <td colSpan={11} className="border border-gray-300 px-4 py-8 text-center text-gray-500">
-                            ไม่มีข้อมูลแสดง
-                          </td>
-                        </tr>
-                      ) : (
-                        <>
-                          {/* แสดงข้อมูลจาก sync-po API */}
-                          {syncPoData.map((category, categoryIndex) => {
-                            // แยก products เป็นวัสดุและค่าแรง
-                            const products = category.products || [];
-                            const materialProducts = products.filter((p: SyncPoProduct) =>
-                              p.partNum !== 9999999 && p.partDescription !== 'ค่าแรง'
-                            );
-                            const laborProducts = products.filter((p: SyncPoProduct) =>
-                              p.partNum === 9999999 || p.partDescription === 'ค่าแรง'
-                            );
+                                            {/* Dynamic rendering from sync-po API data */}
+                                            {syncPoData.length === 0 ? (
+                                                <tr>
+                                                    <td colSpan={11} className="border border-gray-300 px-4 py-8 text-center text-gray-500">
+                                                        ไม่มีข้อมูลแสดง
+                                                    </td>
+                                                </tr>
+                                            ) : (
+                                                <>
+                                                    {/* แสดงข้อมูลจาก sync-po API */}
+                                                    {syncPoData.map((category, categoryIndex) => {
+                                                        // แยก products เป็นวัสดุและค่าแรง
+                                                        const products = category.products || [];
+                                                        const materialProducts = products.filter((p: SyncPoProduct) =>
+                                                            p.partNum !== 9999999 && p.partDescription !== 'ค่าแรง'
+                                                        );
+                                                        const laborProducts = products.filter((p: SyncPoProduct) =>
+                                                            p.partNum === 9999999 || p.partDescription === 'ค่าแรง'
+                                                        );
 
-                            // คำนวณยอดรวมวัสดุ
-                            const totalMaterial = materialProducts.reduce((sum: number, p: SyncPoProduct) => sum + (p.amount || 0), 0);
-                            // คำนวณยอดรวมค่าแรง
-                            const totalLabor = laborProducts.reduce((sum: number, p: SyncPoProduct) => sum + (p.amount || 0), 0);
-                            const grandTotal = totalMaterial + totalLabor;
+                                                        // คำนวณยอดรวมวัสดุ (รวม VAT)
+                                                        const totalMaterial = materialProducts.reduce((sum: number, p: SyncPoProduct) => sum + (p.amount || 0) + (p.vat || 0), 0);
+                                                        // คำนวณยอดรวมค่าแรง (รวม VAT)
+                                                        const totalLabor = laborProducts.reduce((sum: number, p: SyncPoProduct) => sum + (p.amount || 0) + (p.vat || 0), 0);
+                                                        const grandTotal = totalMaterial + totalLabor;
 
-                            return (
-                              <React.Fragment key={`sync-po-category-${category.mainCate_id}-${categoryIndex}`}>
-                                {/* Parent Row - mainCate_name */}
-                                {category.mainCate_id != 0 && (
-                                                    <tr className="bg-gray-50 font-bold">
-                                  <td className="border border-gray-300 px-2 py-2 text-center">{categoryIndex + 1}</td>
-                                  <td className="border border-gray-300 px-2 py-2">{category.mainCate_name}</td>
-                                                        <td className="border border-gray-300 px-2 py-2 text-right">
-                                    {category.total_quantity > 0 ? category.total_quantity.toFixed(2) : ''}
-                                                        </td>
-                                  <td className="border border-gray-300 px-2 py-2 text-center">-</td>
-                                  {/* ค่าวัสดุ */}
-                                  <td className="border border-gray-300 px-2 py-2 text-right">-</td>
-                                  <td className="border border-gray-300 px-2 py-2 text-right">
-                                    {totalMaterial > 0 ? totalMaterial.toLocaleString('th-TH', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : ''}
-                                  </td>
-                                  {/* ค่าแรง */}
-                                  <td className="border border-gray-300 px-2 py-2 text-right">-</td>
-                                  <td className="border border-gray-300 px-2 py-2 text-right">
-                                    {totalLabor > 0 ? totalLabor.toLocaleString('th-TH', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : ''}
-                                  </td>
-                                  {/* รวม */}
-                                                        <td className="border border-gray-300 px-2 py-2 text-right bg-yellow-50 font-semibold">
-                                    {grandTotal > 0 ? grandTotal.toLocaleString('th-TH', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : ''}
-                                                        </td>
-                                  <td className="border border-gray-300 px-2 py-1 text-left"></td>
-                                                    </tr>
-                                )}
+                                                        return (
+                                                            <React.Fragment key={`sync-po-category-${category.mainCate_id}-${categoryIndex}`}>
+                                                                {/* Parent Row - mainCate_name */}
+                                                                {category.mainCate_id != 0 && (
+                                                                    <tr className="bg-gray-50 font-bold">
+                                                                        <td className="border border-gray-300 px-2 py-2 text-center">{categoryIndex + 1}</td>
+                                                                        <td className="border border-gray-300 px-2 py-2">{category.mainCate_name}</td>
+                                                                        <td className="border border-gray-300 px-2 py-2 text-right">
+                                                                            {category.total_quantity > 0 ? category.total_quantity.toFixed(2) : ''}
+                                                                        </td>
+                                                                        <td className="border border-gray-300 px-2 py-2 text-center">-</td>
+                                                                        {/* ค่าวัสดุ */}
+                                                                        <td className="border border-gray-300 px-2 py-2 text-right">-</td>
+                                                                        <td className="border border-gray-300 px-2 py-2 text-right">
+                                                                            {totalMaterial > 0 ? totalMaterial.toLocaleString('th-TH', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : ''}
+                                                                        </td>
+                                                                        {/* ค่าแรง */}
+                                                                        <td className="border border-gray-300 px-2 py-2 text-right">-</td>
+                                                                        <td className="border border-gray-300 px-2 py-2 text-right">
+                                                                            {totalLabor > 0 ? totalLabor.toLocaleString('th-TH', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : ''}
+                                                                        </td>
+                                                                        {/* รวม */}
+                                                                        <td className="border border-gray-300 px-2 py-2 text-right bg-yellow-50 font-semibold">
+                                                                            {grandTotal > 0 ? grandTotal.toLocaleString('th-TH', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : ''}
+                                                                        </td>
+                                                                        <td className="border border-gray-300 px-2 py-1 text-left"></td>
+                                                                    </tr>
+                                                                )}
 
-                                {/* Child Rows - Products (วัสดุ) */}
-                                {materialProducts.map((product: SyncPoProduct, productIndex: number) => {
-                                  const productTotal = product.amount || (product.pricePerUnit * product.orderQty);
-                                  return (
-                                    <tr key={`sync-po-product-${product.poRef || productIndex}-${productIndex}`} className="text-[#777]">
-                                                            <td className="border border-gray-300 px-2 py-1"></td>
-                                      <td className="border border-gray-300 px-2 py-1 pl-6">
-                                        <span className="flex items-center gap-2">
-                                          <span>- </span>
-                                          {product.uuid ? (
-                                            <span
-                                              onClick={() => handleEditProduct(product, category.mainCate_id)}
-                                              className="cursor-pointer hover:text-blue-600 hover:underline transition-colors"
-                                              title="คลิกเพื่อแก้ไข"
-                                            >
-                                              {product.partDescription}
-                                            </span>
-                                          ) : (
-                                            <span>{product.partDescription}</span>
-                                          )}
-                                          {(product.partNum && product.partNum !== 9999999 && product.partNum !== 0) ? (
-                                            <div className="text-orange-500 text-xs ml-1.5">({product.partNum})</div>
-                                          ) : null}
-                                        </span>
-                                                            </td>
-                                                            <td className="border border-gray-300 px-2 py-1 text-right">
-                                        {product.orderQty > 0 ? product.orderQty.toFixed(2) : ''}
-                                                            </td>
-                                      <td className="border border-gray-300 px-2 py-1 text-center">{product.unit || '-'}</td>
-                                      {/* ค่าวัสดุ */}
-                                                            <td className="border border-gray-300 px-2 py-1 text-right">
-                                        {product.pricePerUnit > 0 ? product.pricePerUnit.toLocaleString('th-TH', { minimumFractionDigits: 2 }) : ''}
-                                                            </td>
-                                                            <td className="border border-gray-300 px-2 py-1 text-right">
-                                        {productTotal > 0 ? productTotal.toLocaleString('th-TH', { minimumFractionDigits: 2 }) : ''}
-                                                            </td>
-                                      {/* ค่าแรง */}
-                                      <td className="border border-gray-300 px-2 py-1 text-right">-</td>
-                                      <td className="border border-gray-300 px-2 py-1 text-right">-</td>
-                                      {/* รวม */}
-                                                            <td className="border border-gray-300 px-2 py-1 text-right">
-                                        {productTotal > 0 ? productTotal.toLocaleString('th-TH', { minimumFractionDigits: 2 }) : ''}
-                                                            </td>
-                                      <td className="border border-gray-300 px-2 py-1 text-left">
-                                      
-                                        {/* {product.uuid ? <>
+                                                                {/* Child Rows - Products (วัสดุ) */}
+                                                                {materialProducts.map((product: SyncPoProduct, productIndex: number) => {
+                                                                    const productTotal = (product.amount || (product.pricePerUnit * product.orderQty)) + (product.vat || 0);
+                                                                    return (
+                                                                        <tr key={`sync-po-product-${product.poRef || productIndex}-${productIndex}`} className="text-[#777]">
+                                                                            <td className="border border-gray-300 px-2 py-1"></td>
+                                                                            <td className="border border-gray-300 px-2 py-1 pl-6">
+                                                                                <span className="flex items-center gap-2">
+                                                                                    <span>- </span>
+                                                                                    {product.uuid ? (
+                                                                                        <span
+                                                                                            onClick={() => handleEditProduct(product, category.mainCate_id)}
+                                                                                            className="cursor-pointer hover:text-blue-600 hover:underline transition-colors"
+                                                                                            title="คลิกเพื่อแก้ไข"
+                                                                                        >
+                                                                                            {product.partDescription}
+                                                                                        </span>
+                                                                                    ) : (
+                                                                                        <span>{product.partDescription}</span>
+                                                                                    )}
+                                                                                    {(product.partNum && product.partNum !== 9999999 && product.partNum !== 0) ? (
+                                                                                        <div className="text-orange-500 text-xs ml-1.5">({product.partNum})</div>
+                                                                                    ) : null}
+                                                                                </span>
+                                                                            </td>
+                                                                            <td className="border border-gray-300 px-2 py-1 text-right">
+                                                                                {product.orderQty > 0 ? product.orderQty.toFixed(2) : ''}
+                                                                            </td>
+                                                                            <td className="border border-gray-300 px-2 py-1 text-center">{product.unit || '-'}</td>
+                                                                            {/* ค่าวัสดุ */}
+                                                                            <td className="border border-gray-300 px-2 py-1 text-right">
+                                                                                {product.pricePerUnit > 0 ? product.pricePerUnit.toLocaleString('th-TH', { minimumFractionDigits: 2 }) : ''}
+                                                                            </td>
+                                                                            <td className="border border-gray-300 px-2 py-1 text-right">
+                                                                                {productTotal > 0 ? productTotal.toLocaleString('th-TH', { minimumFractionDigits: 2 }) : ''}
+                                                                            </td>
+                                                                            {/* ค่าแรง */}
+                                                                            <td className="border border-gray-300 px-2 py-1 text-right">-</td>
+                                                                            <td className="border border-gray-300 px-2 py-1 text-right">-</td>
+                                                                            {/* รวม */}
+                                                                            <td className="border border-gray-300 px-2 py-1 text-right">
+                                                                                {productTotal > 0 ? productTotal.toLocaleString('th-TH', { minimumFractionDigits: 2 }) : ''}
+                                                                            </td>
+                                                                            <td className="border border-gray-300 px-2 py-1 text-left">
+
+                                                                                {/* {product.uuid ? <>
                                         sss
                                         </>: 
                                         <> {product.poRef || ''}</>
                                         } */}
-                                        {renderActionButton(category.mainCate_id,product, product.poRef || '')}
-                                                            </td>
-                                    </tr>
-                                  );
-                                })}
+                                                                                {renderActionButton(category.mainCate_id, product, product.poRef || '')}
+                                                                            </td>
+                                                                        </tr>
+                                                                    );
+                                                                })}
 
-                                {/* แสดงค่าแรงถ้ามี */}
-                                {laborProducts.map((product: SyncPoProduct, productIndex: number) => {
-                                  const productTotal = product.amount || product.pricePerUnit;
-                                  return (
-                                    <tr key={`sync-po-labor-${product.poRef || productIndex}-${productIndex}`} className="text-[#777]">
-                                      <td className="border border-gray-300 px-2 py-1"></td>
-                                      <td className="border border-gray-300 px-2 py-1 pl-6">
-                                        <span className="flex items-center gap-2">
-                                          <span>- </span>
-                                          {product.uuid ? (
-                                            <span
-                                              onClick={() => handleEditProduct(product, category.mainCate_id)}
-                                              className="cursor-pointer hover:text-blue-600 hover:underline transition-colors"
-                                              title="คลิกเพื่อแก้ไข"
-                                            >
-                                              {product.partDescription || 'ค่าแรง'}
-                                            </span>
-                                          ) : (
-                                            <span>{product.partDescription || 'ค่าแรง'}</span>
-                                          )}
-                                        </span>
-                                      </td>
-                                      <td className="border border-gray-300 px-2 py-1 text-right">-</td>
-                                      <td className="border border-gray-300 px-2 py-1 text-center">-</td>
-                                      {/* ค่าวัสดุ */}
-                                      <td className="border border-gray-300 px-2 py-1 text-right">-</td>
-                                      <td className="border border-gray-300 px-2 py-1 text-right">-</td>
-                                      {/* ค่าแรง */}
-                                                            <td className="border border-gray-300 px-2 py-1 text-right">
-                                        {product.pricePerUnit > 0 ? product.pricePerUnit.toLocaleString('th-TH', { minimumFractionDigits: 2 }) : ''}
-                                                            </td>
-                                                            <td className="border border-gray-300 px-2 py-1 text-right">
-                                        {productTotal > 0 ? productTotal.toLocaleString('th-TH', { minimumFractionDigits: 2 }) : ''}
-                                                            </td>
-                                      {/* รวม */}
-                                                            <td className="border border-gray-300 px-2 py-1 text-right">
-                                        {productTotal > 0 ? productTotal.toLocaleString('th-TH', { minimumFractionDigits: 2 }) : ''}
-                                                            </td>
-                                      <td className="border border-gray-300 px-2 py-1 text-left">
-                                        {/* {product.remark || ''} */}
-                                        {renderActionButton(category.mainCate_id,product, product.remark || '')}
-                                      </td>
-                                                        </tr>
-                                  );
-                                })}
-                                                </React.Fragment>
-                            );
-                          })}
-                        </>
-                      )}
+                                                                {/* แสดงค่าแรงถ้ามี */}
+                                                                {laborProducts.map((product: SyncPoProduct, productIndex: number) => {
+                                                                    const productTotal = (product.amount || product.pricePerUnit) + (product.vat || 0);
+                                                                    return (
+                                                                        <tr key={`sync-po-labor-${product.poRef || productIndex}-${productIndex}`} className="text-[#777]">
+                                                                            <td className="border border-gray-300 px-2 py-1"></td>
+                                                                            <td className="border border-gray-300 px-2 py-1 pl-6">
+                                                                                <span className="flex items-center gap-2">
+                                                                                    <span>- </span>
+                                                                                    {product.uuid ? (
+                                                                                        <span
+                                                                                            onClick={() => handleEditProduct(product, category.mainCate_id)}
+                                                                                            className="cursor-pointer hover:text-blue-600 hover:underline transition-colors"
+                                                                                            title="คลิกเพื่อแก้ไข"
+                                                                                        >
+                                                                                            {product.partDescription || 'ค่าแรง'}
+                                                                                        </span>
+                                                                                    ) : (
+                                                                                        <span>{product.partDescription || 'ค่าแรง'}</span>
+                                                                                    )}
+                                                                                </span>
+                                                                            </td>
+                                                                            <td className="border border-gray-300 px-2 py-1 text-right">-</td>
+                                                                            <td className="border border-gray-300 px-2 py-1 text-center">-</td>
+                                                                            {/* ค่าวัสดุ */}
+                                                                            <td className="border border-gray-300 px-2 py-1 text-right">-</td>
+                                                                            <td className="border border-gray-300 px-2 py-1 text-right">-</td>
+                                                                            {/* ค่าแรง */}
+                                                                            <td className="border border-gray-300 px-2 py-1 text-right">
+                                                                                {product.pricePerUnit > 0 ? product.pricePerUnit.toLocaleString('th-TH', { minimumFractionDigits: 2 }) : ''}
+                                                                            </td>
+                                                                            <td className="border border-gray-300 px-2 py-1 text-right">
+                                                                                {productTotal > 0 ? productTotal.toLocaleString('th-TH', { minimumFractionDigits: 2 }) : ''}
+                                                                            </td>
+                                                                            {/* รวม */}
+                                                                            <td className="border border-gray-300 px-2 py-1 text-right">
+                                                                                {productTotal > 0 ? productTotal.toLocaleString('th-TH', { minimumFractionDigits: 2 }) : ''}
+                                                                            </td>
+                                                                            <td className="border border-gray-300 px-2 py-1 text-left">
+                                                                                {/* {product.remark || ''} */}
+                                                                                {renderActionButton(category.mainCate_id, product, product.remark || '')}
+                                                                            </td>
+                                                                        </tr>
+                                                                    );
+                                                                })}
+                                                            </React.Fragment>
+                                                        );
+                                                    })}
+                                                </>
+                                            )}
 
                                             {/* Grand Total Row */}
-                      {(() => {
-                        // คำนวณยอดรวมจาก sync-po data
-                        const syncPoTotal = syncPoData.reduce((sum: number, category: SyncPoCategory) => {
-                          const products = category.products || [];
-                          const materialTotal = products
-                            .filter((p: SyncPoProduct) => p.partNum !== 9999999 && p.partDescription !== 'ค่าแรง')
-                            .reduce((s: number, p: SyncPoProduct) => s + (p.amount || 0), 0);
-                          const laborTotal = products
-                            .filter((p: SyncPoProduct) => p.partNum === 9999999 || p.partDescription === 'ค่าแรง')
-                            .reduce((s: number, p: SyncPoProduct) => s + (p.amount || 0), 0);
-                          return sum + materialTotal + laborTotal;
-                        }, 0);
+                                            {(() => {
+                                                // คำนวณยอดรวมจาก sync-po data (รวม VAT)
+                                                let grandTotalMaterial = 0;
+                                                let grandTotalLabor = 0;
 
-                        if (syncPoTotal === 0) return null;
+                                                syncPoData.forEach((category: SyncPoCategory) => {
+                                                    const products = category.products || [];
+                                                    const materialTotal = products
+                                                        .filter((p: SyncPoProduct) => p.partNum !== 9999999 && p.partDescription !== 'ค่าแรง')
+                                                        .reduce((s: number, p: SyncPoProduct) => s + (p.amount || 0) + (p.vat || 0), 0);
+                                                    const laborTotal = products
+                                                        .filter((p: SyncPoProduct) => p.partNum === 9999999 || p.partDescription === 'ค่าแรง')
+                                                        .reduce((s: number, p: SyncPoProduct) => s + (p.amount || 0) + (p.vat || 0), 0);
+                                                    grandTotalMaterial += materialTotal;
+                                                    grandTotalLabor += laborTotal;
+                                                });
 
-                        return (
-                                            <tr className="font-semibold bg-gray-100">
-                                                <td colSpan={4} className="border border-gray-300 px-2 py-2">
-                                                    <div className="flex justify-between items-center">
-                                                        <div className="flex items-center justify-between w-full">
-                                  <div className="flex-1"></div>
-                                                            <span>รวม</span>
-                                                        </div>
-                                                    </div>
-                                                </td>
-                                                <td className="border border-gray-300 px-2 py-2 text-right"></td>
-                                                <td className="border border-gray-300 px-2 py-2 text-right"></td>
-                                                <td className="border border-gray-300 px-2 py-2 text-right"></td>
-                                                <td className="border border-gray-300 px-2 py-2 text-right"></td>
-                                                <td className="border border-gray-300 px-2 py-2 text-right bg-yellow-100 font-bold">
-                              {syncPoTotal.toLocaleString('th-TH', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                                                </td>
-                            <td className="border border-gray-300 px-2 py-2 text-left"></td>
-                                            </tr>
-                        );
-                      })()}
+                                                const syncPoTotal = grandTotalMaterial + grandTotalLabor;
+
+                                                if (syncPoTotal === 0) return null;
+
+                                                return (
+                                                    <tr className="font-semibold bg-gray-100">
+                                                        <td colSpan={4} className="border border-gray-300 px-2 py-2">
+                                                            <div className="flex justify-between items-center">
+                                                                <div className="flex items-center justify-between w-full">
+                                                                    <div className="flex-1"></div>
+                                                                    <span>รวม</span>
+                                                                </div>
+                                                            </div>
+                                                        </td>
+                                                        {/* ค่าวัสดุ */}
+                                                        <td className="border border-gray-300 px-2 py-2 text-right">-</td>
+                                                        <td className="border border-gray-300 px-2 py-2 text-right">
+                                                            {grandTotalMaterial > 0 ? grandTotalMaterial.toLocaleString('th-TH', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : ''}
+                                                        </td>
+                                                        {/* ค่าแรง */}
+                                                        <td className="border border-gray-300 px-2 py-2 text-right">-</td>
+                                                        <td className="border border-gray-300 px-2 py-2 text-right">
+                                                            {grandTotalLabor > 0 ? grandTotalLabor.toLocaleString('th-TH', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : ''}
+                                                        </td>
+                                                        {/* รวม */}
+                                                        <td className="border border-gray-300 px-2 py-2 text-right bg-yellow-100 font-bold">
+                                                            {syncPoTotal.toLocaleString('th-TH', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                                                        </td>
+                                                        <td className="border border-gray-300 px-2 py-2 text-left"></td>
+                                                    </tr>
+                                                );
+                                            })()}
                                         </tbody>
                                     </table>
                                 </div>
