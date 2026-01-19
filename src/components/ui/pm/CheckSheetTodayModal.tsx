@@ -17,7 +17,7 @@ import Select2 from "@/components/ui/select/Select2";
 export default function CheckSheetTodayModal({ checksheetId, isOpen, onClose }: { checksheetId: string, isOpen: boolean, onClose: () => void }) {
     const [selectedTask, setSelectedTask] = useState<CheckupTaskProps>();
     const [recordingData, setRecordingData] = useState<RecordingProps>();
-    const [dataCheckSheet, setDataCheckSheet] = useState<DataCheckSheetNoPlanProps>();
+    // const [dataCheckSheet, setDataCheckSheet] = useState<DataCheckSheetNoPlanProps>();
     const [inspectionItems, setInspectionItems] = useState<InspectionProps[]>([]);
     const [modalStep, setModalStep] = useState<'inspection' | 'summary'>('inspection');
     const [commentExpandedItems, setCommentExpandedItems] = useState<number[]>([]);
@@ -48,7 +48,6 @@ export default function CheckSheetTodayModal({ checksheetId, isOpen, onClose }: 
         const response = await callApi<any>('/v1/select/equiptment-by-company-id', 'POST');
 
         if (response.length > 0) {
-            console.log(response);
             const optionsEquiptments = response.map((item: any) => ({
                 value: item.EquipID,
                 label: `${item.EquipID} | ${item.Description}`
@@ -82,11 +81,46 @@ export default function CheckSheetTodayModal({ checksheetId, isOpen, onClose }: 
         // เก็บ reference ของ input element เพื่อ reset ภายหลัง
         const inputElement = event.target;
 
+        // ตรวจสอบจำนวนรูปภาพที่มีอยู่แล้ว
+        const currentItem = inspectionItems.find((item) => item.id === itemId);
+        const currentImageCount = currentItem?.images?.length || 0;
+        const maxImages = 3;
+        const remainingSlots = maxImages - currentImageCount;
+
+        // ถ้ามีรูปครบ 3 ภาพแล้ว แสดงข้อความเตือนและไม่ให้เพิ่ม
+        if (currentImageCount >= maxImages) {
+            Swal.fire({
+                title: 'ไม่สามารถเพิ่มรูปภาพได้',
+                text: `แต่ละรายการสามารถเพิ่มรูปภาพได้มากสุด ${maxImages} ภาพเท่านั้น`,
+                icon: 'warning',
+                confirmButtonText: 'ตกลง',
+            });
+            // Reset input value
+            if (inputElement) {
+                inputElement.value = '';
+            }
+            return;
+        }
+
+        // จำกัดจำนวนไฟล์ที่เลือกให้ไม่เกินจำนวนที่เหลือ
+        const filesToProcess = Array.from(files).slice(0, remainingSlots);
+        const filesToReject = Array.from(files).slice(remainingSlots);
+
+        // ถ้ามีไฟล์ที่เกิน ให้แจ้งเตือน
+        if (filesToReject.length > 0) {
+            Swal.fire({
+                title: 'เพิ่มรูปภาพบางส่วน',
+                text: `สามารถเพิ่มได้อีก ${remainingSlots} ภาพ (แต่ละรายการจำกัด ${maxImages} ภาพ) ไฟล์ที่เกินจะไม่ถูกเพิ่ม`,
+                icon: 'info',
+                confirmButtonText: 'ตกลง',
+            });
+        }
+
         // Create preview URLs for the uploaded images
         const newImageUrls: string[] = [];
-        const totalFiles = files.length;
+        const totalFiles = filesToProcess.length;
 
-        Array.from(files).forEach((file) => {
+        filesToProcess.forEach((file) => {
             const reader = new FileReader();
             reader.onloadend = () => {
                 newImageUrls.push(reader.result as string);
@@ -144,9 +178,7 @@ export default function CheckSheetTodayModal({ checksheetId, isOpen, onClose }: 
     const getCheckSheetNoPlan = async () => {
         try {
             const response: any = await callApi<{ checksheet_id: string }>(`/v1/maintenance-plan/get-check-sheet-no-plan?checksheet_id=${checksheetId}`, 'GET');
-            console.log("fetch response ----> ", response);
             setRecordingData(response.data);
-            setDataCheckSheet(response.data);
 
             // สร้าง inspectionItems จาก checksheetList_info
             if (response.data.checksheet_list) {
@@ -187,64 +219,6 @@ export default function CheckSheetTodayModal({ checksheetId, isOpen, onClose }: 
 
     }
 
-    const handleStartRecording = async (task: any) => {
-        if (!task.planId) {
-            Swal.fire({
-                title: 'เกิดข้อผิดพลาด',
-                text: 'ไม่พบข้อมูล plan_id',
-                icon: 'error',
-                confirmButtonText: 'ตกลง',
-            });
-            return;
-        }
-
-        try {
-            // ดึงข้อมูลรายการตรวจสอบจาก API
-            const response = await callApi<{
-                status?: boolean;
-                message?: string;
-                data?: RecordingProps;
-            }>(`/v1/maintenance-plan/list-check-sheet-today-assign?plan_id=${task.planId}`, 'GET');
-
-            // ตรวจสอบ response ว่ามีข้อมูลหรือไม่
-            if (!response) {
-                throw new Error('ไม่ได้รับข้อมูลจาก API');
-            }
-
-            // ตรวจสอบ status ของ response
-            if (response.status === false) {
-                throw new Error(response.message || 'API ส่งกลับสถานะไม่สำเร็จ');
-            }
-
-            // ตรวจสอบว่ามี data หรือไม่
-            if (!response.data) {
-                throw new Error('ไม่พบข้อมูลรายการตรวจสอบ');
-            }
-
-
-        } catch (error: any) {
-            console.error('Error loading checksheet data:', error);
-
-            // แสดง error message ที่ละเอียดขึ้น
-            let errorMessage = 'ไม่สามารถโหลดข้อมูลรายการตรวจสอบได้';
-
-            if (error?.response?.data?.message) {
-                errorMessage = error.response.data.message;
-            } else if (error?.message) {
-                errorMessage = error.message;
-            } else if (typeof error === 'string') {
-                errorMessage = error;
-            }
-
-            Swal.fire({
-                title: 'เกิดข้อผิดพลาด',
-                text: errorMessage,
-                icon: 'error',
-                confirmButtonText: 'ตกลง',
-            });
-        }
-    };
-
     const handlePassAll = () => {
         setInspectionItems((items) =>
             items.map((item) => {
@@ -270,18 +244,17 @@ export default function CheckSheetTodayModal({ checksheetId, isOpen, onClose }: 
 
     // ตรวจสอบว่ามีรายการที่ไม่ครบถ้วนหรือไม่ (disable ปุ่ม "ถัดไป")
     const hasRequiredImageWarning = (): boolean => {
-        if (!recordingData?.checksheetList_info || !Array.isArray(recordingData.checksheetList_info)) {
+        if (!recordingData?.checksheet_list || !Array.isArray(recordingData.checksheet_list)) {
             return false;
         }
 
         for (let i = 0; i < inspectionItems.length; i++) {
             const item = inspectionItems[i];
-            const apiItem = recordingData.checksheetList_info[i];
+            const apiItem = recordingData?.checksheet_list[i];
 
             if (!apiItem) continue;
 
             const checkResults = apiItem.check_results || (item.optionType === 'choice' ? 1 : 2);
-
             // ตรวจสอบ check_results = 1: ต้องเลือก "ปกติ" หรือ "ไม่ปกติ" (status ต้องไม่เป็น null)
             if (checkResults === 1) {
                 if (item.status === null || item.status === undefined) {
@@ -326,7 +299,7 @@ export default function CheckSheetTodayModal({ checksheetId, isOpen, onClose }: 
     const handleSaveData = async () => {
         const summary = calculateSummary();
         // คำนวณ qty_na จาก checksheetList_info สำหรับส่ง API
-        const qtyNa = recordingData?.checksheetList_info?.filter((item: any) => item.check_results === 2).length || 0;
+        const qtyNa = recordingData?.checksheet_list?.filter((item: any) => item.check_results === 2).length || 0;
 
         // ตรวจสอบว่ามีรายการผิดปกติหรือไม่
         const hasAbnormalItems = summary.fail > 0;
@@ -382,16 +355,16 @@ export default function CheckSheetTodayModal({ checksheetId, isOpen, onClose }: 
             }
 
             // Call API
-            await callApi(
+            const resultSave: any = await callApi(
                 '/v1/maintenance-plan/save-check-sheet-no-plan',
                 'POST',
                 formData,
             );
 
             if (summary.fail > 0) {
-                if (shouldSendRepair) {
-
-                    // router.push(`/repair-service-records/formPlan/${selectedTask.planId}`);
+                if (shouldSendRepair && resultSave?.status == 200) {
+                    const dataSave = resultSave?.data;
+                    router.push(`/repair-service-records/formPlan/${dataSave[0].plan_id}`);
                 }
 
                 await Swal.fire('บันทึกสำเร็จ!', 'ข้อมูลถูกบันทึกเรียบร้อยแล้ว', 'success');
@@ -447,7 +420,7 @@ export default function CheckSheetTodayModal({ checksheetId, isOpen, onClose }: 
 
                 // หา apiItem ที่ตรงกับ itemId (index = itemId - 1)
                 const itemIndex = itemId - 1;
-                const apiItem = recordingData?.checksheetList_info?.[itemIndex];
+                const apiItem = recordingData?.checksheet_list?.[itemIndex];
 
                 // ถ้าเป็น check_results = 2 (textNote) และมี min_value/max_value ให้ตรวจสอบค่า
                 let newStatus: 'pass' | 'fail' | null = item.status;
@@ -521,7 +494,7 @@ export default function CheckSheetTodayModal({ checksheetId, isOpen, onClose }: 
                             <div className="grid grid-cols-2 gap-6">
                                 <div className="w-full">
                                     <h3 className="text-xl font-bold text-blue-600 dark:text-blue-400 mb-3">
-                                        {decodeHtmlEntities(dataCheckSheet?.checksheet_name || "")}
+                                        {decodeHtmlEntities(recordingData?.checksheet_name || "")}
                                     </h3>
 
                                     <div className="text-sm space-y-1 text-gray-700 dark:text-gray-300">
@@ -559,16 +532,16 @@ export default function CheckSheetTodayModal({ checksheetId, isOpen, onClose }: 
                                         </div>
                                     </div>
                                 </div>
-                                {dataCheckSheet?.checkpoint_image && (
+                                {recordingData?.checkpoint_image && (
                                     <div className="flex justify-between items-center -mt-4">
                                         <div className="w-64 h-64 relative overflow-hidden rounded-lg border border-gray-200 dark:border-gray-700">
                                             <Image
-                                                src={getImageUrl(dataCheckSheet.checkpoint_image)}
+                                                src={getImageUrl(recordingData.checkpoint_image)}
                                                 alt="Image"
                                                 fill
                                                 onClick={() =>
                                                     handleImageClick(
-                                                        [getImageUrl(dataCheckSheet.checkpoint_image)],
+                                                        [getImageUrl(recordingData.checkpoint_image)],
                                                         0,
                                                     )
                                                 }
@@ -586,7 +559,7 @@ export default function CheckSheetTodayModal({ checksheetId, isOpen, onClose }: 
                                 <div className="space-y-4">
                                     {inspectionItems.map((item: InspectionProps, index: number) => {
                                         // ใช้ชื่อจาก checksheetList_info ถ้ามี
-                                        const apiItem = recordingData?.checksheetList_info?.[index];
+                                        const apiItem = recordingData?.checksheet_list?.[index];
                                         const displayName = decodeHtmlEntities(apiItem?.checkpoint_name) || item.name;
 
                                         // ตรวจสอบว่าต้องบังคับเพิ่มรูปหรือไม่

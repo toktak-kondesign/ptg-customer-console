@@ -1,5 +1,5 @@
 import { RecordingProps, InspectionProps } from '@/types/pm';
-import { processImageToFile } from './helper';
+import { processImageToFile, urlToFile } from './helper';
 
 interface PrepareSaveFormDataParams {
     summaryText: string;
@@ -85,15 +85,52 @@ export const prepareSaveFormData = async ({
 
             // Handle images
             if (item.images && item.images.length > 0) {
-                // Use the first image
-                const imageUrl = item.images[0];
-                const file = await processImageToFile(imageUrl, i);
+                // Loop ผ่านรูปทั้งหมด (สูงสุด 3 รูป)
+                for (let imgIndex = 0; imgIndex < item.images.length && imgIndex < 3; imgIndex++) {
+                    const imageUrl = item.images[imgIndex];
+                    let file: File | null = null;
 
-                if (file) {
-                    formData.append(`checksheetList_id[${i}][img]`, file);
-                } else if (!imageUrl.startsWith('http')) {
-                    // If conversion failed and it wasn't a remote URL (which we already attempted), log warning
-                    console.warn(`[บันทึก] Failed to process image for item ${i + 1}`);
+                    try {
+                        if (imageUrl.startsWith('data:')) {
+                            // If it's a data URL (base64), convert to File
+                            const response = await fetch(imageUrl);
+                            const blob = await response.blob();
+                            // Extract file extension from data URL or default to jpg
+                            const mimeMatch = imageUrl.match(/data:([^;]+);/);
+                            const mimeType = mimeMatch ? mimeMatch[1] : 'image/jpeg';
+                            const extension = mimeType.split('/')[1] || 'jpg';
+                            const fileName = `image_${i}_${imgIndex}_${Date.now()}.${extension}`;
+                            file = new File([blob], fileName, { type: mimeType });
+                            console.log(`[บันทึก] Item ${i + 1} image ${imgIndex + 1} added from data URL:`, fileName);
+                        } else if (imageUrl.startsWith('blob:')) {
+                            // If it's a blob URL, fetch it
+                            const response = await fetch(imageUrl);
+                            const blob = await response.blob();
+                            const fileName = `image_${i}_${imgIndex}_${Date.now()}.${blob.type.split('/')[1] || 'jpg'}`;
+                            file = new File([blob], fileName, { type: blob.type });
+                            console.log(`[บันทึก] Item ${i + 1} image ${imgIndex + 1} added from blob URL:`, fileName);
+                        } else if (imageUrl.startsWith('http://') || imageUrl.startsWith('https://')) {
+                            // If it's a URL, convert to File
+                            const fileName = imageUrl.split('/').pop() || `image_${i}_${imgIndex}_${Date.now()}.jpg`;
+                            file = await urlToFile(imageUrl, fileName);
+                            if (file) {
+                                console.log(`[บันทึก] Item ${i + 1} image ${imgIndex + 1} added from URL:`, fileName);
+                            }
+                        } else {
+                            // If it's already a File object (shouldn't happen but just in case)
+                            console.warn(`[บันทึก] Item ${i + 1} image ${imgIndex + 1} format not recognized:`, imageUrl);
+                        }
+
+                        // Append file to FormData in array format: checksheetList_id[i][img][0], [img][1], [img][2]
+                        if (file) {
+                            formData.append(`checksheetList_id[${i}][img][${imgIndex}]`, file);
+                        }
+                    } catch (error) {
+                        console.error(
+                            `[บันทึก] Error converting image ${imgIndex + 1} for item ${i + 1}:`,
+                            error,
+                        );
+                    }
                 }
             }
         }
