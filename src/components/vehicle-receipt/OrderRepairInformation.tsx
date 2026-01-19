@@ -258,6 +258,7 @@ export default function OrderRepairInformation({ register, control, setValue }: 
                 </div>
               </td>
             </tr>
+            {/* { 'ยาง'} */}
             <tr>
               <td rowSpan={2} className="p-1 align-top">
                 <label className="flex items-center gap-1 mr-2">
