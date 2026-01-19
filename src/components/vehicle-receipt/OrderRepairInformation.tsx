@@ -270,36 +270,36 @@ export default function OrderRepairInformation({ register, control, setValue }: 
                 </label>
               </td>
               <td className="p-1">
-                <div className="grid grid-cols-[auto,1fr,auto,1fr] items-center gap-x-2">
-                  <span className="font-semibold">หน้า :</span>
-                  <Select2
-                    value={frontTyreSku}
-                    onChange={(option) => handleTyreSelect('front', option as any)}
-                    options={tyreOptions}
-                    isSearchable
-                    placeholder="ขนาด/ยี่ห้อ/รุ่น"
-                    required={false}
-                    iconWidth="2"
-                    iconHeight="2"
-                    className={`${select2WrapperClass}`}
-                    classNameSelect={`${select2ControlClass}`}
-                    boxDecorationClass={select2BoxClass}
-                  />
-                  <span className="font-semibold">DOT :</span>
-                  <div className="grid grid-cols-2 gap-1 items-center">
-                    <input
-                      type="text"
-                      className="w-full text-start border border-gray-200 p-1 rounded"
-                      placeholder="หน้าซ้าย"
-                      {...register('quotation.order_list.order_list_tyre.front.dotLeft')}
-                    />
-                    <input
-                      type="text"
-                      className="w-full text-end border border-gray-200 p-1 rounded"
-                      placeholder="หน้าขวา"
-                      {...register('quotation.order_list.order_list_tyre.front.dotRight')}
+                <div className="flex items-center gap-2">
+                  <span className="font-semibold whitespace-nowrap">หน้า :</span>
+                  <div className="min-w-[140px] flex-1">
+                    <Select2
+                      value={frontTyreSku}
+                      onChange={(option) => handleTyreSelect('front', option as any)}
+                      options={tyreOptions}
+                      isSearchable
+                      placeholder="ขนาด/ยี่ห้อ/รุ่น"
+                      required={false}
+                      iconWidth="2"
+                      iconHeight="2"
+                      className={`${select2WrapperClass}`}
+                      classNameSelect={`${select2ControlClass}`}
+                      boxDecorationClass={select2BoxClass}
                     />
                   </div>
+                  <span className="font-semibold whitespace-nowrap">DOT :</span>
+                  <input
+                    type="text"
+                    className="w-[70px] text-start border border-gray-200 p-1 rounded"
+                    placeholder="หน้าซ้าย"
+                    {...register('quotation.order_list.order_list_tyre.front.dotLeft')}
+                  />
+                  <input
+                    type="text"
+                    className="w-[70px] text-end border border-gray-200 p-1 rounded"
+                    placeholder="หน้าขวา"
+                    {...register('quotation.order_list.order_list_tyre.front.dotRight')}
+                  />
                 </div>
               </td>
               <td className="p-1 align-top">
@@ -334,36 +334,36 @@ export default function OrderRepairInformation({ register, control, setValue }: 
             </tr>
             <tr>
               <td className="p-1">
-                <div className="grid grid-cols-[auto,1fr,auto,1fr] items-center gap-x-2">
-                  <span className="font-semibold">หลัง :</span>
-                  <Select2
-                    value={rearTyreSku}
-                    onChange={(option) => handleTyreSelect('rear', option as any)}
-                    options={tyreOptions}
-                    isSearchable
-                    placeholder="ขนาด/ยี่ห้อ/รุ่น"
-                    required={false}
-                    iconWidth="2"
-                    iconHeight="2"
-                    className={`${select2WrapperClass}`}
-                    classNameSelect={`${select2ControlClass}`}
-                    boxDecorationClass={select2BoxClass}
-                  />
-                  <span className="font-semibold">DOT :</span>
-                  <div className="grid grid-cols-2 gap-1 items-center">
-                    <input
-                      type="text"
-                      className="w-full text-start border border-gray-200 p-1 rounded"
-                      placeholder="หลังซ้าย"
-                      {...register('quotation.order_list.order_list_tyre.rear.dotLeft')}
-                    />
-                    <input
-                      type="text"
-                      className="w-full text-end border border-gray-200 p-1 rounded"
-                      placeholder="หลังขวา"
-                      {...register('quotation.order_list.order_list_tyre.rear.dotRight')}
+                <div className="flex items-center gap-2">
+                  <span className="font-semibold whitespace-nowrap">หลัง :</span>
+                  <div className="min-w-[140px] flex-1">
+                    <Select2
+                      value={rearTyreSku}
+                      onChange={(option) => handleTyreSelect('rear', option as any)}
+                      options={tyreOptions}
+                      isSearchable
+                      placeholder="ขนาด/ยี่ห้อ/รุ่น"
+                      required={false}
+                      iconWidth="2"
+                      iconHeight="2"
+                      className={`${select2WrapperClass}`}
+                      classNameSelect={`${select2ControlClass}`}
+                      boxDecorationClass={select2BoxClass}
                     />
                   </div>
+                  <span className="font-semibold whitespace-nowrap">DOT :</span>
+                  <input
+                    type="text"
+                    className="w-[70px] text-start border border-gray-200 p-1 rounded"
+                    placeholder="หลังซ้าย"
+                    {...register('quotation.order_list.order_list_tyre.rear.dotLeft')}
+                  />
+                  <input
+                    type="text"
+                    className="w-[70px] text-end border border-gray-200 p-1 rounded"
+                    placeholder="หลังขวา"
+                    {...register('quotation.order_list.order_list_tyre.rear.dotRight')}
+                  />
                 </div>
               </td>
               <td className="p-1 align-top">
