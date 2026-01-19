@@ -25,7 +25,7 @@ export default function CheckTheCarCondition({ register, control, setValue }: Pr
     name: 'carCondition.FuelLevel',
   });
   return (
-    <div className="col-span-7 space-y-2">
+    <div className="col-span-12 space-y-2">
       <div className="col-span-4 border border-gray-400 p-1">
         <div className="mb-2 grid grid-cols-3 gap-1 text-[10px]">
           <div className="flex-col">
@@ -213,538 +213,589 @@ export default function CheckTheCarCondition({ register, control, setValue }: Pr
         <input type="checkbox" {...register('is_sefety_check')} /> ไม่ทำ Safety Check (เฉพาะข้อ 1-9)
       </div>
       {/* Middle Column - Service List */}
-      <div className="col-span-4 border border-gray-400 p-2">
-        <div className="flex grid-cols-2 gap-0 -m-2">
-          <div className="flex">
-            <div className="bg-green-600 text-center text-[11px] font-bold  py-1 mb-2 text-white w-[26ch]">
-              รายการตรวจเช็กเบื้องต้น
-            </div>
-            <div className="bg-green-500 text-center text-[11px] font-bold py-1 mb-2 text-white w-[4ch]">
-              ปกติ
-            </div>
-          </div>
-          <div className="bg-yellow-400 text-center text-[11px] flex-grow font-bold py-1 mb-2">
-            รายละเอียด / ความผิดปกติ
-          </div>
-        </div>
-        <div className="w-full relative">
-          <div className="absolute top-0 bottom-0 w-[226px] left-[15px] text-center right-0 bottom-10 h-6 bg-green-500 text-white text-[11px] font-medium  px-1 rotate-90 origin-[0_0]">
-            <span className="-rotate-180 block pb-1 font-medium text-xs">
-              ตรวจทุกคันเมื่อเข้าซ่อม
-            </span>
-          </div>
-          <div id="checklist01" className="flex text-[10px] ml-4">
-            <div className="bg-green-50 p-1 w-[3ch]">1.</div>
-            <div className="border-b border-r border-gray-200 px-1 py-0.75 w-[30ch] overflow-ellipsis">
-              ระบบไฟฟ้ารอบคัน
-            </div>
-            <div className="border-b border-r border-gray-200  p-1 w-[5ch]">
-              <input
-                disabled={!acceptAll || safetyCheck}
-                type="checkbox"
-                {...register('CheckTheCarCondition.itemsNo1.normalChecked')}
-              />{' '}
-            </div>
-            <div className="border-b px-1 py-0.75 w-[70ch] overflow-ellipsis flex gap-1 text-[9px]">
-              <label className="flex items-center gap-1">
-                <input
-                  disabled={!acceptAll || safetyCheck}
-                  type="checkbox"
-                  {...register('CheckTheCarCondition.itemsNo1.abnormalChecked')}
-                />{' '}
-                ไฟ{' '}
-                <input
-                  disabled={!acceptAll || safetyCheck}
-                  type="text"
-                  className="w-[100px] border-b border-gray-200 "
-                  {...register('CheckTheCarCondition.itemsNo1.note')}
-                />{' '}
-                ไม่ติด
-              </label>
-            </div>
-          </div>
-          <div id="checklist02" className="flex text-[10px] ml-4">
-            <div className="bg-green-50 px-1 py-0.75 w-[3ch]">2.</div>
-            <div className="border-b border-r border-gray-200 px-1 py-0.75 w-[30ch] overflow-ellipsis">
-              ระบบไฟฟ้าหน้าปัด
-            </div>
-            <div className="border-b border-r border-gray-200 px-1 py-0.75 w-[5ch]">
-              <input
-                disabled={!acceptAll || safetyCheck}
-                type="checkbox"
-                {...register('CheckTheCarCondition.itemsNo2.normalChecked')}
-              />
-              {''}
-            </div>
-            <div className="border-b px-1 py-0.75 w-[70ch] overflow-ellipsis flex gap-1 text-[9px]">
-              <label className="flex items-center gap-1">
-                <input
-                  disabled={!acceptAll || safetyCheck}
-                  type="checkbox"
-                  {...register('CheckTheCarCondition.itemsNo2.abnormalChecked')}
-                />{' '}
-                ไฟ{' '}
-                <input
-                  disabled={!acceptAll || safetyCheck}
-                  type="text"
-                  className="w-[100px] border-b border-gray-200 "
-                  {...register('CheckTheCarCondition.itemsNo2.note')}
-                />
-                ติดค้าง
-              </label>
-            </div>
-          </div>
-          <div id="checklist03" className="flex text-[10px] ml-4">
-            <div className="bg-green-50 px-1 py-0.75 w-[3ch]">3.</div>
-            <div className="border-b border-r border-gray-200 px-1 py-0.75 w-[30ch] overflow-ellipsis">
-              ทดสอบปัดน้ำฝน
-            </div>
-            <div className="border-b border-r border-gray-200 px-1 py-0.75 w-[5ch]">
-              <input
-                disabled={!acceptAll || safetyCheck}
-                type="checkbox"
-                {...register('CheckTheCarCondition.itemsNo3.normalChecked')}
-              />
-              {''}
-            </div>
-            <div className="border-b px-1 py-0.75 w-[70ch] overflow-ellipsis flex gap-1 text-[9px]">
-              <label className="flex items-center gap-1">
-                <input
-                  disabled={!acceptAll || safetyCheck}
-                  type="checkbox"
-                  {...register('CheckTheCarCondition.itemsNo3.abnormalChecked')}
-                />{' '}
-                ปัดไม่สะอาด
-              </label>
-            </div>
-          </div>
-          <div id="checklist04" className="flex text-[10px] ml-4">
-            <div className="bg-green-50 px-1 py-0.75 w-[3ch]">4.</div>
-            <div className="border-b border-r border-gray-200 px-1 py-0.75 w-[30ch] overflow-ellipsis">
-              สภาพยางรถยนต์ คู่หน้า
-            </div>
-            <div className="border-b border-r border-gray-200 px-1 py-0.75 w-[5ch]">
-              <input
-                disabled={!acceptAll || safetyCheck}
-                type="checkbox"
-                {...register('CheckTheCarCondition.itemsNo4.normalChecked')}
-              />
-              {''}
-            </div>
-            <div className="border-b px-1 py-0.75 w-[70ch] overflow-ellipsis flex gap-1 text-[9px]">
-              <label className="flex items-center gap-1">
-                <input
-                  disabled={!acceptAll || safetyCheck}
-                  type="checkbox"
-                  {...register('CheckTheCarCondition.itemsNo4.val1')}
-                />{' '}
-                แตกลายงา
-              </label>
-              <label className="flex items-center gap-1">
-                <input
-                  disabled={!acceptAll || safetyCheck}
-                  type="checkbox"
-                  {...register('CheckTheCarCondition.itemsNo4.val2')}
-                />{' '}
-                สึกไม่เรียบ
-              </label>
-              <label className="flex items-center gap-1">
-                <input
-                  disabled={!acceptAll || safetyCheck}
-                  type="checkbox"
-                  {...register('CheckTheCarCondition.itemsNo4.val3')}
-                />{' '}
-                บาดดำ
-              </label>
-            </div>
-          </div>
-          <div id="checklist05" className="flex text-[10px] ml-4">
-            <div className="bg-green-50 px-1 py-0.75 w-[3ch]">5.</div>
-            <div className="border-b border-r border-gray-200 px-1 py-0.75 w-[30ch] overflow-ellipsis">
-              สภาพยางรถยนต์ คู่หลัง
-            </div>
-            <div className="border-b border-r border-gray-200 px-1 py-0.75 w-[5ch]">
-              <input
-                disabled={!acceptAll || safetyCheck}
-                type="checkbox"
-                {...register('CheckTheCarCondition.itemsNo5.normalChecked')}
-              />
-              {''}
-            </div>
-            <div className="border-b px-1 py-0.75 w-[70ch] overflow-ellipsis flex gap-1 text-[9px]">
-              <label className="flex items-center gap-1">
-                <input
-                  disabled={!acceptAll || safetyCheck}
-                  type="checkbox"
-                  {...register('CheckTheCarCondition.itemsNo5.val1')}
-                />{' '}
-                แตกลายงา
-              </label>
-              <label className="flex items-center gap-1">
-                <input
-                  disabled={!acceptAll || safetyCheck}
-                  type="checkbox"
-                  {...register('CheckTheCarCondition.itemsNo5.val2')}
-                />{' '}
-                สึกไม่เรียบ
-              </label>
-              <label className="flex items-center gap-1">
-                <input
-                  disabled={!acceptAll || safetyCheck}
-                  type="checkbox"
-                  {...register('CheckTheCarCondition.itemsNo5.val3')}
-                />{' '}
-                บาดดำ
-              </label>
-            </div>
-          </div>
-          <div id="checklist06" className="flex text-[10px] ml-4">
-            <div className="bg-green-50 px-1 py-0.75 w-[3ch]">6.</div>
-            <div className="border-b border-r border-gray-200 px-1 py-0.75 w-[30ch] overflow-ellipsis">
-              ผ้าเบรก คู่หน้า
-            </div>
-            <div className="border-b border-r border-gray-200 px-1 py-0.75 w-[5ch]">
-              <input
-                disabled={!acceptAll || safetyCheck}
-                type="checkbox"
-                {...register('CheckTheCarCondition.itemsNo6.normalChecked')}
-              />
-              {''}
-            </div>
-            <div className="border-b px-1 py-0.75 w-[70ch] overflow-ellipsis flex gap-1 text-[9px]">
-              <label className="flex items-center gap-1">
-                <input
-                  disabled={!acceptAll || safetyCheck}
-                  type="checkbox"
-                  {...register('CheckTheCarCondition.itemsNo6.val1')}
-                />
-                {''} ร้าว
-              </label>
-              <label className="flex items-center gap-1">
-                <input
-                  disabled={!acceptAll || safetyCheck}
-                  type="checkbox"
-                  {...register('CheckTheCarCondition.itemsNo6.val2')}
-                />
-                {''} ลึกเอียง
-              </label>
-              <label className="flex items-center gap-1">
-                <input
-                  disabled={!acceptAll || safetyCheck}
-                  type="checkbox"
-                  {...register('CheckTheCarCondition.itemsNo6.val3')}
-                />
-                {''} บางกว่ามาตรฐาน
-              </label>
-            </div>
-          </div>
-          <div id="checklist07" className="flex text-[10px] ml-4">
-            <div className="bg-green-50 px-1 py-0.75 w-[3ch]">7.</div>
-            <div className="border-b border-r border-gray-200 px-1 py-0.75 w-[30ch] overflow-ellipsis">
-              ผ้าเบรก คู่หลัง
-            </div>
-            <div className="border-b border-r border-gray-200 px-1 py-0.75 w-[5ch]">
-              <input
-                disabled={!acceptAll || safetyCheck}
-                type="checkbox"
-                {...register('CheckTheCarCondition.itemsNo7.normalChecked')}
-              />
-              {''}
-            </div>
-            <div className="border-b px-1 py-0.75 w-[70ch] overflow-ellipsis flex gap-1 text-[9px]">
-              <label className="flex items-center gap-1">
-                <input
-                  disabled={!acceptAll || safetyCheck}
-                  type="checkbox"
-                  {...register('CheckTheCarCondition.itemsNo7.val1')}
-                />
-                {''} ร้าว
-              </label>
-              <label className="flex items-center gap-1">
-                <input
-                  disabled={!acceptAll || safetyCheck}
-                  type="checkbox"
-                  {...register('CheckTheCarCondition.itemsNo7.val2')}
-                />
-                {''} ลึกเอียง
-              </label>
-              <label className="flex items-center gap-1">
-                <input
-                  disabled={!acceptAll || safetyCheck}
-                  type="checkbox"
-                  {...register('CheckTheCarCondition.itemsNo7.val3')}
-                />
-                {''} บางกว่ามาตรฐาน
-              </label>
-            </div>
-          </div>
-          <div id="checklist08" className="flex text-[10px] ml-4">
-            <div className="bg-green-50 px-1 py-0.75 w-[3ch]">8.</div>
-            <div className="border-b border-r border-gray-200 px-1 py-0.75 w-[30ch] overflow-ellipsis">
-              จานเบรก คู่หน้า
-            </div>
-            <div className="border-b border-r border-gray-200 px-1 py-0.75 w-[5ch]">
-              <input
-                disabled={!acceptAll || safetyCheck}
-                type="checkbox"
-                {...register('CheckTheCarCondition.itemsNo8.normalChecked')}
-              />
-              {''}
-            </div>
-            <div className="border-b px-1 py-0.75 w-[70ch] overflow-ellipsis flex gap-1 text-[9px]">
-              <label className="flex items-center gap-1">
-                <input
-                  disabled={!acceptAll || safetyCheck}
-                  type="checkbox"
-                  {...register('CheckTheCarCondition.itemsNo8.val1')}
-                />
-                {''} ร้าว
-              </label>
-              <label className="flex items-center gap-1">
-                <input
-                  disabled={!acceptAll || safetyCheck}
-                  type="checkbox"
-                  {...register('CheckTheCarCondition.itemsNo8.val2')}
-                />
-                {''} ผิวไม่เรียบ
-              </label>
-              <label className="flex items-center gap-1">
-                <input
-                  disabled={!acceptAll || safetyCheck}
-                  type="checkbox"
-                  {...register('CheckTheCarCondition.itemsNo8.val3')}
-                />
-                {''} บางกว่ามาตรฐาน
-              </label>
-            </div>
-          </div>
-          <div id="checklist09" className="flex text-[10px] ml-4">
-            <div className="bg-green-50 px-1 py-0.75 w-[3ch]">9.</div>
-            <div className="border-b border-r border-gray-200 px-1 py-0.75 w-[30ch] overflow-ellipsis">
-              จานเบรก คู่หลัง
-            </div>
-            <div className="border-b border-r border-gray-200 px-1 py-0.75 w-[5ch]">
-              <input
-                disabled={!acceptAll || safetyCheck}
-                type="checkbox"
-                {...register('CheckTheCarCondition.itemsNo9.normalChecked')}
-              />
-              {''}
-            </div>
-            <div className="border-b px-1 py-0.75 w-[70ch] overflow-ellipsis flex gap-1 text-[9px]">
-              <label className="flex items-center gap-1">
-                <input
-                  disabled={!acceptAll || safetyCheck}
-                  type="checkbox"
-                  {...register('CheckTheCarCondition.itemsNo9.val1')}
-                />
-                {''} ร้าว
-              </label>
-              <label className="flex items-center gap-1">
-                <input
-                  disabled={!acceptAll || safetyCheck}
-                  type="checkbox"
-                  {...register('CheckTheCarCondition.itemsNo9.val2')}
-                />
-                {''} ผิวไม่เรียบ
-              </label>
-              <label className="flex items-center gap-1">
-                <input
-                  disabled={!acceptAll || safetyCheck}
-                  type="checkbox"
-                  {...register('CheckTheCarCondition.itemsNo9.val3')}
-                />
-                {''} บางกว่ามาตรฐาน
-              </label>
-            </div>
-          </div>
-        </div>
-        {/* ห้องเครื่องยนต์ */}
-        <div className="w-full relative border-t border-gray-400">
-          <div className="absolute top-0 bottom-0 w-[232px] left-[15px] text-center right-0 bottom-10 h-6 bg-blue-600 text-white text-[11px] font-medium  px-1 rotate-90 origin-[0_0]">
-            <span className="-rotate-180 block pb-1 font-medium text-xs">กรองแอร์</span>
-          </div>
+      <div>
+        <table className="w-full border-collapse border border-gray-400 text-[9px]">
+          <thead>
+            <tr>
+              <th
+                colSpan={2}
+                className="w-[5%] font-bold border border-gray-400 p-1 bg-green-600"
+              ></th>
+              <th className="w-[30%] font-bold border border-gray-400 p-1 bg-green-600">
+                รายการตรวจเช็คเบื้องต้น
+              </th>
+              <th className="w-[5%] font-bold border border-gray-400 p-1 bg-green-500">ปกติ</th>
+              <th className="w-[55%] font-bold border border-gray-400 p-1 !bg-yellow-400">
+                รายละเอียด / ความผิดปกติ
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td
+                rowSpan={9}
+                className="w-[3%] border border-gray-400 p-0 align-middle bg-green-500 text-white relative"
+              >
+                <div className="absolute inset-0 flex items-center justify-center rotate-90">
+                  <span className="w-full flex items-center justify-center  font-medium px-2 py-1 whitespace-nowrap -rotate-180 block text-[12px]">
+                    ตรวจทุกคันเมื่อเข้าซ่อม
+                  </span>
+                </div>
+              </td>
 
-          <div id="checklist10" className="flex text-[10px] ml-4">
-            <div className="bg-green-50 px-1 py-0.75 w-[3ch]">10.</div>
-            <div className="border-b border-r border-gray-200 px-1 py-0.75 w-[30ch] overflow-ellipsis">
-              ระบบไฟฟ้ารอบคัน
-            </div>
-            <div className="border-b border-r border-gray-200 px-1 py-0.75 w-[5ch]">
-              <input
-                disabled={!acceptAll}
-                type="checkbox"
-                {...register('CheckTheCarCondition.itemsNo10.normalChecked')}
-              />
-              {''}
-            </div>
-            <div className="border-b px-1 py-0.75 w-[70ch] overflow-ellipsis flex gap-1 text-[9px]">
-              <label className="flex items-center gap-1">
+              <td className="w-[2%] border border-gray-400 p-1 text-center">1</td>
+              <td className="w-[30%] border border-gray-400 p-1">ระบบไฟฟ้ารอบคัน</td>
+              <td className="w-[5%] border border-gray-400 p-1 text-center">
                 <input
-                  disabled={!acceptAll}
+                  disabled={!acceptAll || safetyCheck}
                   type="checkbox"
-                  {...register('CheckTheCarCondition.itemsNo10.abnormalChecked')}
+                  {...register('CheckTheCarCondition.itemsNo1.normalChecked')}
                 />
-                {''} ควรเปลี่ยนเนื่องจาก
-              </label>
-              (
-              <label className="flex items-center gap-1">
+              </td>
+              <td className="p-1 flex items-center gap-4 border border-gray-400">
+                <label className="flex items-center gap-1">
+                  <input
+                    disabled={!acceptAll || safetyCheck}
+                    type="checkbox"
+                    {...register('CheckTheCarCondition.itemsNo1.abnormalChecked')}
+                  />{' '}
+                  ไฟ{' '}
+                  <input
+                    disabled={!acceptAll || safetyCheck}
+                    type="text"
+                    className="w-[100px] border-b border-gray-200 "
+                    {...register('CheckTheCarCondition.itemsNo1.note')}
+                  />{' '}
+                  ไม่ติด
+                </label>
+              </td>
+            </tr>
+            <tr>
+              <td className="w-[2%] border border-gray-400 p-1 text-center">2</td>
+              <td className="w-[30%] border border-gray-400 p-1">ระบบไฟฟ้าหน้าปัด</td>
+              <td className="w-[5%] border border-gray-400 p-1 text-center">
                 <input
-                  disabled={!acceptAll}
-                  type="radio"
-                  value={'1'}
-                  {...register('CheckTheCarCondition.itemsNo10.radioChecked')}
-                />{' '}
-                อุดตัน/ดำ
-              </label>
-              <label className="flex items-center gap-1">
-                <input
-                  disabled={!acceptAll}
-                  type="radio"
-                  value={'2'}
-                  {...register('CheckTheCarCondition.itemsNo10.radioChecked')}
-                />{' '}
-                เสียรูป
-              </label>
-              )
-            </div>
-          </div>
-          <div id="checklist11" className="flex text-[10px] ml-4">
-            <div className="bg-green-50 px-1 py-0.75 w-[3ch]">11.</div>
-            <div className="border-b border-r border-gray-200 px-1 py-0.75 w-[30ch] overflow-ellipsis">
-              แบตเตอรี่
-            </div>
-            <div className="border-b border-r border-gray-200 px-1 py-0.75 w-[5ch]">
-              <input
-                disabled={!acceptAll}
-                type="checkbox"
-                {...register('CheckTheCarCondition.itemsNo11.normalChecked')}
-              />
-              {''}
-            </div>
-            <div className="border-b px-1 py-0.75 w-[70ch] overflow-ellipsis flex gap-1 text-[9px]">
-              <label className="flex items-center gap-1">
-                <input
-                  disabled={!acceptAll}
+                  disabled={!acceptAll || safetyCheck}
                   type="checkbox"
-                  {...register('CheckTheCarCondition.itemsNo11.val1')}
-                />{' '}
-                เติมน้ำกลั่น
-              </label>
+                  {...register('CheckTheCarCondition.itemsNo2.normalChecked')}
+                />
+              </td>
+              <td className="p-1 flex items-center gap-4 border border-gray-400">
+                <label className="flex items-center gap-1">
+                  <input
+                    disabled={!acceptAll || safetyCheck}
+                    type="checkbox"
+                    {...register('CheckTheCarCondition.itemsNo2.abnormalChecked')}
+                  />{' '}
+                  ไฟ{' '}
+                  <input
+                    disabled={!acceptAll || safetyCheck}
+                    type="text"
+                    className="w-[100px] border-b border-gray-200 "
+                    {...register('CheckTheCarCondition.itemsNo2.note')}
+                  />
+                  ติดค้าง
+                </label>
+              </td>
+            </tr>
+            <tr>
+              <td className="w-[2%] border border-gray-400 p-1 text-center">3</td>
+              <td className="w-[30%] border border-gray-400 p-1">ทดสอบปัดน้ำฝน</td>
+              <td className="w-[5%] border border-gray-400 p-1 text-center">
+                <input
+                  disabled={!acceptAll || safetyCheck}
+                  type="checkbox"
+                  {...register('CheckTheCarCondition.itemsNo3.normalChecked')}
+                />
+              </td>
+              <td className="p-1 flex items-center gap-4 border border-gray-400">
+                <label className="flex items-center gap-1">
+                  <input
+                    disabled={!acceptAll || safetyCheck}
+                    type="checkbox"
+                    {...register('CheckTheCarCondition.itemsNo3.abnormalChecked')}
+                  />{' '}
+                  ปัดไม่สะอาด
+                </label>
+              </td>
+            </tr>
+            <tr>
+              <td className="w-[2%] border border-gray-400 p-1 text-center">4</td>
+              <td className="w-[30%] border border-gray-400 p-1">สภาพยางรถยนต์ คู่หน้า</td>
+              <td className="w-[5%] border border-gray-400 p-1 text-center">
+                <input
+                  disabled={!acceptAll || safetyCheck}
+                  type="checkbox"
+                  {...register('CheckTheCarCondition.itemsNo4.normalChecked')}
+                />
+              </td>
+              <td className="p-1 flex items-center gap-4 border border-gray-400">
+                <label className="flex items-center gap-1">
+                  <input
+                    disabled={!acceptAll || safetyCheck}
+                    type="checkbox"
+                    {...register('CheckTheCarCondition.itemsNo4.val1')}
+                  />{' '}
+                  แตกลายงา
+                </label>
+                <label className="flex items-center gap-1">
+                  <input
+                    disabled={!acceptAll || safetyCheck}
+                    type="checkbox"
+                    {...register('CheckTheCarCondition.itemsNo4.val2')}
+                  />{' '}
+                  สึกไม่เรียบ
+                </label>
+                <label className="flex items-center gap-1">
+                  <input
+                    disabled={!acceptAll || safetyCheck}
+                    type="checkbox"
+                    {...register('CheckTheCarCondition.itemsNo4.val3')}
+                  />{' '}
+                  บาดดำ
+                </label>
+              </td>
+            </tr>
+            <tr>
+              <td className="w-[2%] border border-gray-400 p-1 text-center">5</td>
+              <td className="w-[30%] border border-gray-400 p-1">สภาพยางรถยนต์ คู่หลัง</td>
+              <td className="w-[5%] border border-gray-400 p-1 text-center">
+                <input
+                  disabled={!acceptAll || safetyCheck}
+                  type="checkbox"
+                  {...register('CheckTheCarCondition.itemsNo5.normalChecked')}
+                />
+              </td>
+              <td className="p-1 flex items-center gap-4 border border-gray-400">
+                <label className="flex items-center gap-1">
+                  <input
+                    disabled={!acceptAll || safetyCheck}
+                    type="checkbox"
+                    {...register('CheckTheCarCondition.itemsNo5.val1')}
+                  />{' '}
+                  แตกลายงา
+                </label>
+                <label className="flex items-center gap-1">
+                  <input
+                    disabled={!acceptAll || safetyCheck}
+                    type="checkbox"
+                    {...register('CheckTheCarCondition.itemsNo5.val2')}
+                  />{' '}
+                  สึกไม่เรียบ
+                </label>
+                <label className="flex items-center gap-1">
+                  <input
+                    disabled={!acceptAll || safetyCheck}
+                    type="checkbox"
+                    {...register('CheckTheCarCondition.itemsNo5.val3')}
+                  />{' '}
+                  บาดดำ
+                </label>
+              </td>
+            </tr>
+            <tr>
+              <td className="w-[2%] border border-gray-400 p-1 text-center">6</td>
+              <td className="w-[30%] border border-gray-400 p-1">ผ้าเบรก คู่หน้า</td>
+              <td className="w-[5%] border border-gray-400 p-1 text-center">
+                <input
+                  disabled={!acceptAll || safetyCheck}
+                  type="checkbox"
+                  {...register('CheckTheCarCondition.itemsNo6.normalChecked')}
+                />
+              </td>
+              <td className="p-1 flex items-center gap-4 border border-gray-400">
+                <label className="flex items-center gap-1">
+                  <input
+                    disabled={!acceptAll || safetyCheck}
+                    type="checkbox"
+                    {...register('CheckTheCarCondition.itemsNo6.val1')}
+                  />
+                  {''} ร้าว
+                </label>
+                <label className="flex items-center gap-1">
+                  <input
+                    disabled={!acceptAll || safetyCheck}
+                    type="checkbox"
+                    {...register('CheckTheCarCondition.itemsNo6.val2')}
+                  />
+                  {''} ลึกเอียง
+                </label>
+                <label className="flex items-center gap-1">
+                  <input
+                    disabled={!acceptAll || safetyCheck}
+                    type="checkbox"
+                    {...register('CheckTheCarCondition.itemsNo6.val3')}
+                  />
+                  {''} บางกว่ามาตรฐาน
+                </label>
+              </td>
+            </tr>
+            <tr>
+              <td className="w-[2%] border border-gray-400 p-1 text-center">7</td>
+              <td className="w-[30%] border border-gray-400 p-1">ผ้าเบรก คู่หลัง</td>
+              <td className="w-[5%] border border-gray-400 p-1 text-center">
+                <input
+                  disabled={!acceptAll || safetyCheck}
+                  type="checkbox"
+                  {...register('CheckTheCarCondition.itemsNo7.normalChecked')}
+                />
+              </td>
+              <td className="p-1 flex items-center gap-4 border border-gray-400">
+                <label className="flex items-center gap-1">
+                  <input
+                    disabled={!acceptAll || safetyCheck}
+                    type="checkbox"
+                    {...register('CheckTheCarCondition.itemsNo7.val1')}
+                  />
+                  {''} ร้าว
+                </label>
+                <label className="flex items-center gap-1">
+                  <input
+                    disabled={!acceptAll || safetyCheck}
+                    type="checkbox"
+                    {...register('CheckTheCarCondition.itemsNo7.val2')}
+                  />
+                  {''} ลึกเอียง
+                </label>
+                <label className="flex items-center gap-1">
+                  <input
+                    disabled={!acceptAll || safetyCheck}
+                    type="checkbox"
+                    {...register('CheckTheCarCondition.itemsNo7.val3')}
+                  />
+                  {''} บางกว่ามาตรฐาน
+                </label>
+              </td>
+            </tr>
+            <tr>
+              <td className="w-[2%] border border-gray-400 p-1 text-center">8</td>
+              <td className="w-[30%] border border-gray-400 p-1">จานเบรก คู่หน้า</td>
+              <td className="w-[5%] border border-gray-400 p-1 text-center">
+                <input
+                  disabled={!acceptAll || safetyCheck}
+                  type="checkbox"
+                  {...register('CheckTheCarCondition.itemsNo8.normalChecked')}
+                />
+              </td>
+              <td className="p-1 flex items-center gap-4 border border-gray-400">
+                <label className="flex items-center gap-1">
+                  <input
+                    disabled={!acceptAll || safetyCheck}
+                    type="checkbox"
+                    {...register('CheckTheCarCondition.itemsNo8.val1')}
+                  />
+                  {''} ร้าว
+                </label>
+                <label className="flex items-center gap-1">
+                  <input
+                    disabled={!acceptAll || safetyCheck}
+                    type="checkbox"
+                    {...register('CheckTheCarCondition.itemsNo8.val2')}
+                  />
+                  {''} ผิวไม่เรียบ
+                </label>
+                <label className="flex items-center gap-1">
+                  <input
+                    disabled={!acceptAll || safetyCheck}
+                    type="checkbox"
+                    {...register('CheckTheCarCondition.itemsNo8.val3')}
+                  />
+                  {''} บางกว่ามาตรฐาน
+                </label>
+              </td>
+            </tr>
+            <tr>
+              <td className="w-[2%] border border-gray-400 p-1 text-center">9</td>
+              <td className="w-[30%] border border-gray-400 p-1">จานเบรก คู่หลัง</td>
+              <td className="w-[5%] border border-gray-400 p-1 text-center">
+                <input
+                  disabled={!acceptAll || safetyCheck}
+                  type="checkbox"
+                  {...register('CheckTheCarCondition.itemsNo9.normalChecked')}
+                />
+              </td>
+              <td className="p-1 flex items-center gap-4 border border-gray-400">
+                <label className="flex items-center gap-1">
+                  <input
+                    disabled={!acceptAll || safetyCheck}
+                    type="checkbox"
+                    {...register('CheckTheCarCondition.itemsNo9.val1')}
+                  />
+                  {''} ร้าว
+                </label>
+                <label className="flex items-center gap-1">
+                  <input
+                    disabled={!acceptAll || safetyCheck}
+                    type="checkbox"
+                    {...register('CheckTheCarCondition.itemsNo9.val2')}
+                  />
+                  {''} ผิวไม่เรียบ
+                </label>
+                <label className="flex items-center gap-1">
+                  <input
+                    disabled={!acceptAll || safetyCheck}
+                    type="checkbox"
+                    {...register('CheckTheCarCondition.itemsNo9.val3')}
+                  />
+                  {''} บางกว่ามาตรฐาน
+                </label>
+              </td>
+            </tr>
+            {/* ข้อ 10 */}
+            <tr>
+              <td
+                rowSpan={9}
+                className="w-[3%] border border-gray-400 p-0 align-middle bg-blue-600 text-white relative"
+              >
+                <div className="absolute inset-0 flex items-center justify-center rotate-90">
+                  <span className="w-full flex items-center justify-center  font-medium px-2 py-1 whitespace-nowrap -rotate-180 block text-[12px]">
+                    กรองแอร์
+                  </span>
+                </div>
+              </td>
 
-              <label className="flex items-center gap-1">
+              <td className="w-[2%] border border-gray-400 p-1 text-center">10</td>
+              <td className="w-[30%] border border-gray-400 p-1">ระบบไฟฟ้ารอบคัน</td>
+              <td className="w-[5%] border border-gray-400 p-1 text-center">
                 <input
                   disabled={!acceptAll}
                   type="checkbox"
-                  {...register('CheckTheCarCondition.itemsNo11.val2')}
-                />{' '}
-                บวม
-              </label>
-              <label className="flex items-center gap-1">
+                  {...register('CheckTheCarCondition.itemsNo10.normalChecked')}
+                />
+              </td>
+              <td className="p-1 flex items-center gap-4 border border-gray-400">
+                <label className="flex items-center gap-1">
+                  <input
+                    disabled={!acceptAll}
+                    type="checkbox"
+                    {...register('CheckTheCarCondition.itemsNo10.abnormalChecked')}
+                  />
+                  {''} ควรเปลี่ยนเนื่องจาก
+                </label>
+                (
+                <label className="flex items-center gap-1">
+                  <input
+                    disabled={!acceptAll}
+                    type="radio"
+                    value={'1'}
+                    {...register('CheckTheCarCondition.itemsNo10.radioChecked')}
+                  />{' '}
+                  อุดตัน/ดำ
+                </label>
+                <label className="flex items-center gap-1">
+                  <input
+                    disabled={!acceptAll}
+                    type="radio"
+                    value={'2'}
+                    {...register('CheckTheCarCondition.itemsNo10.radioChecked')}
+                  />{' '}
+                  เสียรูป
+                </label>
+                )
+              </td>
+            </tr>
+            <tr>
+              <td className="w-[2%] border border-gray-400 p-1 text-center">11</td>
+              <td className="w-[30%] border border-gray-400 p-1">แบตเตอรี่</td>
+              <td className="w-[5%] border border-gray-400 p-1 text-center">
                 <input
                   disabled={!acceptAll}
                   type="checkbox"
-                  {...register('CheckTheCarCondition.itemsNo11.val3')}
-                />{' '}
-                CCA ต่ำ
-              </label>
-            </div>
-          </div>
-          <div id="checklist12" className="flex text-[10px] ml-4">
-            <div className="bg-green-50 px-1 py-0.75 w-[3ch]">12.</div>
-            <div className="border-b border-r border-gray-200 px-1 py-0.75 w-[30ch] overflow-ellipsis">
-              น้ำมันเบรก/คลัตซ์ (ถ้ามี)
-            </div>
-            <div className="border-b border-r border-gray-200 px-1 py-0.75 w-[5ch]">
-              <input
-                disabled={!acceptAll}
-                type="checkbox"
-                {...register('CheckTheCarCondition.itemsNo12.normalChecked')}
-              />
-              {''}
-            </div>
-            <div className="border-b px-1 py-0.75 w-[70ch] overflow-ellipsis flex gap-1 text-[9px]">
-              <label className="flex items-center gap-1">
-                <input
-                  disabled={!acceptAll}
-                  type="checkbox"
-                  {...register('CheckTheCarCondition.itemsNo12.val1')}
-                />{' '}
-                พร่องควรเช็กระบบ
-              </label>
+                  {...register('CheckTheCarCondition.itemsNo11.normalChecked')}
+                />
+              </td>
+              <td className="p-1 flex items-center gap-4 border border-gray-400">
+                <label className="flex items-center gap-1">
+                  <input
+                    disabled={!acceptAll}
+                    type="checkbox"
+                    {...register('CheckTheCarCondition.itemsNo11.val1')}
+                  />{' '}
+                  เติมน้ำกลั่น
+                </label>
 
-              <label className="flex items-center gap-1">
+                <label className="flex items-center gap-1">
+                  <input
+                    disabled={!acceptAll}
+                    type="checkbox"
+                    {...register('CheckTheCarCondition.itemsNo11.val2')}
+                  />{' '}
+                  บวม
+                </label>
+                <label className="flex items-center gap-1">
+                  <input
+                    disabled={!acceptAll}
+                    type="checkbox"
+                    {...register('CheckTheCarCondition.itemsNo11.val3')}
+                  />{' '}
+                  CCA ต่ำ
+                </label>
+              </td>
+            </tr>
+            <tr>
+              <td className="w-[2%] border border-gray-400 p-1 text-center">12</td>
+              <td className="w-[30%] border border-gray-400 p-1">น้ำมันเบรก/คลัตซ์ (ถ้ามี)</td>
+              <td className="w-[5%] border border-gray-400 p-1 text-center">
                 <input
                   disabled={!acceptAll}
                   type="checkbox"
-                  {...register('CheckTheCarCondition.itemsNo12.val2')}
-                />{' '}
-                ดำ ควรเปลี่ยน
-              </label>
-            </div>
-          </div>
-          <div id="checklist13" className="flex text-[10px] ml-4">
-            <div className="bg-green-50 px-1 py-0.75 w-[3ch]">13.</div>
-            <div className="border-b border-r border-gray-200 px-1 py-0.75 w-[30ch] overflow-ellipsis">
-              กรองอากาศ
-            </div>
-            <div className="border-b border-r border-gray-200 px-1 py-0.75 w-[5ch]">
-              <input
-                disabled={!acceptAll}
-                type="checkbox"
-                {...register('CheckTheCarCondition.itemsNo13.normalChecked')}
-              />
-              {''}
-            </div>
-            <div className="border-b px-1 py-0.75 w-[70ch] overflow-ellipsis flex gap-1 text-[9px]">
-              <label className="flex items-center gap-1">
-                <input
-                  disabled={!acceptAll}
-                  type="checkbox"
-                  {...register('CheckTheCarCondition.itemsNo13.val1')}
-                />{' '}
-                สกปรก (ทำความสะอาดเรียบร้อย)
-              </label>
+                  {...register('CheckTheCarCondition.itemsNo12.normalChecked')}
+                />
+              </td>
+              <td className="p-1 flex items-center gap-4 border border-gray-400">
+                <label className="flex items-center gap-1">
+                  <input
+                    disabled={!acceptAll}
+                    type="checkbox"
+                    {...register('CheckTheCarCondition.itemsNo12.val1')}
+                  />{' '}
+                  พร่องควรเช็กระบบ
+                </label>
 
-              <label className="flex items-center gap-1">
+                <label className="flex items-center gap-1">
+                  <input
+                    disabled={!acceptAll}
+                    type="checkbox"
+                    {...register('CheckTheCarCondition.itemsNo12.val2')}
+                  />{' '}
+                  ดำ ควรเปลี่ยน
+                </label>
+              </td>
+            </tr>
+            <tr>
+              <td className="w-[2%] border border-gray-400 p-1 text-center">13</td>
+              <td className="w-[30%] border border-gray-400 p-1">กรองอากาศ</td>
+              <td className="w-[5%] border border-gray-400 p-1 text-center">
                 <input
                   disabled={!acceptAll}
                   type="checkbox"
-                  {...register('CheckTheCarCondition.itemsNo13.val2')}
-                />{' '}
-                อุดตันควรเปลี่ยน
-              </label>
-            </div>
-          </div>
-          <div id="checklist14" className="flex text-[10px] ml-4">
-            <div className="bg-green-50 px-1 py-0.75 w-[3ch]">14.</div>
-            <div className="border-b border-r border-gray-200 px-1 py-0.75 w-[30ch] overflow-ellipsis">
-              น้ำหล่อเย็น
-            </div>
-            <div className="border-b border-r border-gray-200 flex items-center px-1 py-0.75 w-[5ch]">
-              <input
-                disabled={!acceptAll}
-                type="checkbox"
-                {...register('CheckTheCarCondition.itemsNo14.normalChecked')}
-              />
-              {''}
-            </div>
-            <div className="border-b px-1 py-0.75 w-[70ch] overflow-ellipsis flex gap-1 text-[9px]">
-              <label className="flex gap-1">
+                  {...register('CheckTheCarCondition.itemsNo13.normalChecked')}
+                />
+              </td>
+              <td className="p-1 flex items-center gap-4 border border-gray-400">
+                <label className="flex items-center gap-1">
+                  <input
+                    disabled={!acceptAll}
+                    type="checkbox"
+                    {...register('CheckTheCarCondition.itemsNo13.val1')}
+                  />{' '}
+                  สกปรก (ทำความสะอาดเรียบร้อย)
+                </label>
+
+                <label className="flex items-center gap-1">
+                  <input
+                    disabled={!acceptAll}
+                    type="checkbox"
+                    {...register('CheckTheCarCondition.itemsNo13.val2')}
+                  />{' '}
+                  อุดตันควรเปลี่ยน
+                </label>
+              </td>
+            </tr>
+            <tr>
+              <td className="w-[2%] border border-gray-400 p-1 text-center">14</td>
+              <td className="w-[30%] border border-gray-400 p-1">น้ำหล่อเย็น</td>
+              <td className="w-[5%] border border-gray-400 p-1 text-center">
                 <input
                   disabled={!acceptAll}
                   type="checkbox"
-                  {...register('CheckTheCarCondition.itemsNo14.abnormalChecked')}
-                />{' '}
-                ควรเปลี่ยน (ทำความสะอาดเรียบร้อย)
-              </label>
-              <div className="flex-col">
+                  {...register('CheckTheCarCondition.itemsNo14.normalChecked')}
+                />
+              </td>
+              <td className="p-1 flex items-center gap-4 border border-gray-400">
+                <label className="flex gap-1">
+                  <input
+                    disabled={!acceptAll}
+                    type="checkbox"
+                    {...register('CheckTheCarCondition.itemsNo14.abnormalChecked')}
+                  />{' '}
+                  ควรเปลี่ยน (ทำความสะอาดเรียบร้อย)
+                </label>
+                <div className="flex-col">
+                  <label className="flex items-center gap-1 mb-1 whitespace-nowrap">
+                    <input
+                      disabled={!acceptAll}
+                      type="radio"
+                      value={'1'}
+                      {...register('CheckTheCarCondition.itemsNo14.radioChecked')}
+                    />
+                    สีเปลี่ยน
+                  </label>
+                  <label className="flex items-center gap-1 whitespace-nowrap">
+                    <input
+                      disabled={!acceptAll}
+                      type="radio"
+                      value={'2'}
+                      {...register('CheckTheCarCondition.itemsNo14.radioChecked')}
+                    />
+                    ควรตรวจสอบรอยรั่วซึม
+                  </label>
+                </div>
+              </td>
+            </tr>
+            <tr>
+              <td className="w-[2%] border border-gray-400 p-1 text-center">15</td>
+              <td className="w-[30%] border border-gray-400 p-1">น้ำมันเครื่อง</td>
+              <td className="w-[5%] border border-gray-400 p-1 text-center">
+                <input
+                  disabled={!acceptAll}
+                  type="checkbox"
+                  {...register('CheckTheCarCondition.itemsNo15.normalChecked')}
+                />
+              </td>
+              <td className="p-1 flex items-center gap-4 border border-gray-400">
+                <label className="flex gap-1 items-center">
+                  <input
+                    disabled={!acceptAll}
+                    type="checkbox"
+                    {...register('CheckTheCarCondition.itemsNo15.val1')}
+                  />{' '}
+                  รั่วซึม
+                </label>
+                <label className="flex items-center gap-1 whitespace-nowrap">
+                  <input
+                    disabled={!acceptAll}
+                    type="checkbox"
+                    {...register('CheckTheCarCondition.itemsNo15.val2')}
+                  />
+                  ขาด/เกิน ควรตรวจสอบระบบ
+                </label>
+              </td>
+            </tr>
+            <tr>
+              <td className="w-[2%] border border-gray-400 p-1 text-center">16</td>
+              <td className="w-[30%] border border-gray-400 p-1">น้ำมันพวงมาลัยพาวเวอร์</td>
+              <td className="w-[5%] border border-gray-400 p-1 text-center">
+                <input
+                  disabled={!acceptAll}
+                  type="checkbox"
+                  {...register('CheckTheCarCondition.itemsNo16.normalChecked')}
+                />
+              </td>
+              <td className="p-1 flex items-center gap-4 border border-gray-400">
+                <label className="flex gap-1 items-center">
+                  <input
+                    disabled={!acceptAll}
+                    type="checkbox"
+                    {...register('CheckTheCarCondition.itemsNo16.val1')}
+                  />{' '}
+                  รั่วซึม
+                </label>
+                <label className="flex items-center gap-1 whitespace-nowrap">
+                  <input
+                    disabled={!acceptAll}
+                    type="checkbox"
+                    {...register('CheckTheCarCondition.itemsNo16.val2')}
+                  />
+                  ควรเปลี่ยน
+                </label>
+                (
                 <label className="flex items-center gap-1 mb-1 whitespace-nowrap">
                   <input
                     disabled={!acceptAll}
                     type="radio"
                     value={'1'}
-                    {...register('CheckTheCarCondition.itemsNo14.radioChecked')}
+                    {...register('CheckTheCarCondition.itemsNo16.radioChecked')}
                   />
                   สีเปลี่ยน
                 </label>
@@ -753,377 +804,431 @@ export default function CheckTheCarCondition({ register, control, setValue }: Pr
                     disabled={!acceptAll}
                     type="radio"
                     value={'2'}
-                    {...register('CheckTheCarCondition.itemsNo14.radioChecked')}
+                    {...register('CheckTheCarCondition.itemsNo16.radioChecked')}
                   />
-                  ควรตรวจสอบรอยรั่วซึม
+                  ขาดควรตรวจ
                 </label>
-              </div>
-            </div>
-          </div>
-          <div id="checklist15" className="flex text-[10px] ml-4">
-            <div className="bg-green-50 px-1 py-0.75 w-[3ch]">15.</div>
-            <div className="border-b border-r border-gray-200 px-1 py-0.75 w-[30ch] overflow-ellipsis">
-              น้ำมันเครื่อง
-            </div>
-            <div className="border-b border-r border-gray-200 px-1 py-0.75 w-[5ch]">
-              <input
-                disabled={!acceptAll}
-                type="checkbox"
-                {...register('CheckTheCarCondition.itemsNo15.normalChecked')}
-              />
-              {''}
-            </div>
-            <div className="border-b px-1 py-0.75 w-[70ch] overflow-ellipsis flex gap-1 text-[9px]">
-              <label className="flex gap-1 items-center">
+                )
+              </td>
+            </tr>
+            <tr>
+              <td className="w-[2%] border border-gray-400 p-1 text-center">17</td>
+              <td className="w-[30%] border border-gray-400 p-1">น้ำมันเกียร์อัตโนมัติ (ถ้ามี)</td>
+              <td className="w-[5%] border border-gray-400 p-1 text-center">
                 <input
                   disabled={!acceptAll}
                   type="checkbox"
-                  {...register('CheckTheCarCondition.itemsNo15.val1')}
-                />{' '}
-                รั่วซึม
-              </label>
-              <label className="flex items-center gap-1 whitespace-nowrap">
-                <input
-                  disabled={!acceptAll}
-                  type="checkbox"
-                  {...register('CheckTheCarCondition.itemsNo15.val2')}
+                  {...register('CheckTheCarCondition.itemsNo17.normalChecked')}
                 />
-                ขาด/เกิน ควรตรวจสอบระบบ
-              </label>
-            </div>
-          </div>
-          <div id="checklist16" className="flex text-[10px] ml-4">
-            <div className="bg-green-50 px-1 py-0.75 w-[3ch]">16.</div>
-            <div className="border-b border-r border-gray-200 px-1 py-0.75 w-[30ch] overflow-ellipsis">
-              น้ำมันพวงมาลัยพาวเวอร์
-            </div>
-            <div className="border-b border-r border-gray-200 px-1 py-0.75 w-[5ch]">
-              <input
-                disabled={!acceptAll}
-                type="checkbox"
-                {...register('CheckTheCarCondition.itemsNo16.normalChecked')}
-              />
-              {''}
-            </div>
-            <div className="border-b px-1 py-0.75 w-[70ch] overflow-ellipsis flex gap-1 text-[9px]">
-              <label className="flex gap-1 items-center">
-                <input
-                  disabled={!acceptAll}
-                  type="checkbox"
-                  {...register('CheckTheCarCondition.itemsNo16.val1')}
-                />{' '}
-                รั่วซึม
-              </label>
-              <label className="flex items-center gap-1 whitespace-nowrap">
-                <input
-                  disabled={!acceptAll}
-                  type="checkbox"
-                  {...register('CheckTheCarCondition.itemsNo16.val2')}
-                />
-                ควรเปลี่ยน
-              </label>
-              (
-              <label className="flex items-center gap-1 mb-1 whitespace-nowrap">
-                <input
-                  disabled={!acceptAll}
-                  type="radio"
-                  value={'1'}
-                  {...register('CheckTheCarCondition.itemsNo16.radioChecked')}
-                />
-                สีเปลี่ยน
-              </label>
-              <label className="flex items-center gap-1 whitespace-nowrap">
-                <input
-                  disabled={!acceptAll}
-                  type="radio"
-                  value={'2'}
-                  {...register('CheckTheCarCondition.itemsNo16.radioChecked')}
-                />
-                ขาดควรตรวจ
-              </label>
-              )
-            </div>
-          </div>
-          <div id="checklist17" className="flex text-[10px] ml-4">
-            <div className="bg-green-50 px-1 py-0.75 w-[3ch]">17.</div>
-            <div className="border-b border-r border-gray-200 px-1 py-0.75 w-[30ch] overflow-ellipsis">
-              น้ำมันเกียร์อัตโนมัติ (ถ้ามี)
-            </div>
-            <div className="border-b border-r border-gray-200 px-1 py-0.75 w-[5ch]">
-              <input
-                disabled={!acceptAll}
-                type="checkbox"
-                {...register('CheckTheCarCondition.itemsNo17.normalChecked')}
-              />
-              {''}
-            </div>
-            <div className="border-b px-1 py-0.75 w-[70ch] overflow-ellipsis flex gap-1 text-[9px]">
-              <label className="flex gap-1 items-center">
-                <input
-                  disabled={!acceptAll}
-                  type="checkbox"
-                  {...register('CheckTheCarCondition.itemsNo17.val1')}
-                />{' '}
-                รั่วซึม
-              </label>
-              <label className="flex items-center gap-1 whitespace-nowrap">
-                <input
-                  disabled={!acceptAll}
-                  type="checkbox"
-                  {...register('CheckTheCarCondition.itemsNo17.val2')}
-                />
-                ควรเปลี่ยน
-              </label>
-              (
-              <label className="flex items-center gap-1 mb-1 whitespace-nowrap">
-                <input
-                  disabled={!acceptAll}
-                  type="radio"
-                  value={'1'}
-                  {...register('CheckTheCarCondition.itemsNo17.radioChecked')}
-                />
-                สีเปลี่ยน
-              </label>
-              <label className="flex items-center gap-1 whitespace-nowrap">
-                <input
-                  disabled={!acceptAll}
-                  type="radio"
-                  value={'2'}
-                  {...register('CheckTheCarCondition.itemsNo17.radioChecked')}
-                />
-                ขาดควรตรวจ
-              </label>
-              )
-            </div>
-          </div>
-          <div id="checklist18" className="flex text-[10px] ml-4">
-            <div className="bg-green-50 px-1 py-0.75 w-[3ch]">18.</div>
-            <div className="border-b border-r border-gray-200 px-1 py-0.75 w-[30ch] overflow-ellipsis">
-              สายพานหน้าเครื่อง/ลูกรอก
-            </div>
-            <div className="border-b border-r border-gray-200 px-1 py-0.75 w-[5ch]">
-              <input
-                disabled={!acceptAll}
-                type="checkbox"
-                {...register('CheckTheCarCondition.itemsNo18.normalChecked')}
-              />
-              {''}
-            </div>
-            <div className="border-b px-1 py-0.75 w-[70ch] overflow-ellipsis flex gap-1 text-[9px]">
-              <label className="flex gap-1 items-center">
-                <input
-                  disabled={!acceptAll}
-                  type="checkbox"
-                  {...register('CheckTheCarCondition.itemsNo18.abnormalChecked')}
-                />{' '}
-                ควรเปลี่ยน
-              </label>
-              (
-              <label className="flex items-center gap-1 mb-1 whitespace-nowrap">
-                <input
-                  disabled={!acceptAll}
-                  type="radio"
-                  value={'1'}
-                  {...register('CheckTheCarCondition.itemsNo18.radioChecked')}
-                />
-                แตกลายงา/ขาด
-              </label>
-              <label className="flex items-center gap-1 whitespace-nowrap">
-                <input
-                  disabled={!acceptAll}
-                  type="radio"
-                  value={'2'}
-                  {...register('CheckTheCarCondition.itemsNo18.radioChecked')}
-                />
-                จมร่อง
-              </label>
-              <label className="flex items-center gap-1 whitespace-nowrap">
-                <input
-                  disabled={!acceptAll}
-                  type="radio"
-                  value={'3'}
-                  {...register('CheckTheCarCondition.itemsNo18.radioChecked')}
-                />
-                เสียงดัง
-              </label>
-              )
-            </div>
-          </div>
-        </div>
-
-        {/* ช่วงล่าง */}
-        <div className="w-full relative border-t border-gray-400">
-          <div className="absolute top-0 bottom-0 w-[205px] left-[15px] text-center right-0 bottom-10 h-6 bg-gray-400 text-white text-[11px] font-medium  px-1 rotate-90 origin-[0_0]">
-            <span className="-rotate-180 block pb-1 font-medium text-xs">ช่วงล่าง</span>
-          </div>
-
-          <div id="checklist19" className="flex text-[10px] ml-4">
-            <div className="bg-green-50 px-1 py-0.75 w-[3ch]">19.</div>
-            <div className="border-b border-r border-gray-200 px-1 py-0.75 w-[30ch] overflow-ellipsis">
-              ลูกปืนล้อ
-            </div>
-            <div className="border-b border-r border-gray-200 px-1 py-0.75 w-[5ch]">
-              <input
-                disabled={!acceptAll}
-                type="checkbox"
-                {...register('CheckTheCarCondition.itemsNo19.normalChecked')}
-              />
-              {''}
-            </div>
-            <div className="border-b px-1 py-0.75 w-[70ch] overflow-ellipsis flex gap-1 text-[9px]">
-              <label className="flex items-center gap-1">
-                <input
-                  disabled={!acceptAll}
-                  type="checkbox"
-                  {...register('CheckTheCarCondition.itemsNo19.val1')}
-                />{' '}
-                คู่หน้า
-              </label>
-              <label className="flex items-center gap-1">
-                <input
-                  disabled={!acceptAll}
-                  type="checkbox"
-                  {...register('CheckTheCarCondition.itemsNo19.val2')}
-                />{' '}
-                คู่หลัง
-              </label>
-              <label className="flex items-center gap-1">
-                <input
-                  disabled={!acceptAll}
-                  type="checkbox"
-                  {...register('CheckTheCarCondition.itemsNo19.val3')}
-                />{' '}
-                ควรเปลี่ยน
-              </label>
-            </div>
-          </div>
-          <div id="checklist20" className="flex text-[10px] ml-4">
-            <div className="bg-green-50 px-1 py-0.75 w-[3ch]">20.</div>
-            <div className="border-b border-r border-gray-200 px-1 py-0.75 w-[30ch] overflow-ellipsis">
-              โช๊คอัพ
-            </div>
-            <div className="border-b border-r border-gray-200 px-1 py-0.75 w-[5ch]">
-              <input
-                disabled={!acceptAll}
-                type="checkbox"
-                {...register('CheckTheCarCondition.itemsNo20.normalChecked')}
-              />
-              {''}
-            </div>
-            <div className="border-b px-1 py-0.75 w-[70ch] overflow-ellipsis flex gap-1 text-[9px]">
-              <label className="flex items-center gap-1">
-                <input
-                  disabled={!acceptAll}
-                  type="checkbox"
-                  {...register('CheckTheCarCondition.itemsNo20.val1')}
-                />{' '}
-                คู่หน้า
-              </label>
-              <label className="flex items-center gap-1">
-                <input
-                  disabled={!acceptAll}
-                  type="checkbox"
-                  {...register('CheckTheCarCondition.itemsNo20.val2')}
-                />{' '}
-                คู่หลัง
-              </label>
-              <label className="flex items-center gap-1">
-                <input
-                  disabled={!acceptAll}
-                  type="checkbox"
-                  {...register('CheckTheCarCondition.itemsNo20.val3')}
-                />{' '}
-                ควรเปลี่ยน
-              </label>
-              (
-              <label className="flex items-center gap-1 whitespace-nowrap">
-                <input
-                  disabled={!acceptAll}
-                  type="radio"
-                  value={'1'}
-                  {...register('CheckTheCarCondition.itemsNo20.radioChecked')}
-                />
-                รั่วซึม
-              </label>
-              <label className="flex items-center gap-1 whitespace-nowrap">
-                <input
-                  disabled={!acceptAll}
-                  type="radio"
-                  value={'2'}
-                  {...register('CheckTheCarCondition.itemsNo20.radioChecked')}
-                />
-                อื่นๆ
-              </label>
-              )
-            </div>
-          </div>
-          <div id="checklist21" className="flex text-[10px] ml-4">
-            <div className="bg-green-50 px-1 py-0.75 w-[3ch]">21.</div>
-            <div className="border-b border-r border-gray-200 px-1 py-0.75 w-[30ch] overflow-ellipsis">
-              ลูกหมากปีกนก
-            </div>
-            <div className="border-b border-r border-gray-200 px-1 py-0.75 w-[5ch]">
-              <input
-                disabled={!acceptAll}
-                type="checkbox"
-                {...register('CheckTheCarCondition.itemsNo21.normalChecked')}
-              />
-              {''}
-            </div>
-            <div className="border-b px-1 py-0.75 w-[70ch] overflow-ellipsis flex gap-1 text-[9px]">
-              <div className="flex-col">
-                <div className="flex gap-1">
-                  <label className="flex items-center gap-1 mb-1">
-                    <input
-                      disabled={!acceptAll}
-                      type="checkbox"
-                      {...register('CheckTheCarCondition.itemsNo21.topleft')}
-                    />{' '}
-                    บนซ้าย
-                  </label>
-                  <label className="flex items-center gap-1">
-                    <input
-                      disabled={!acceptAll}
-                      type="checkbox"
-                      {...register('CheckTheCarCondition.itemsNo21.topright')}
-                    />{' '}
-                    บนขวา
-                  </label>
-                </div>
-                <div className="flex gap-1">
-                  <label className="flex items-center gap-1 mb-1">
-                    <input
-                      disabled={!acceptAll}
-                      type="checkbox"
-                      {...register('CheckTheCarCondition.itemsNo21.bottomleft')}
-                    />{' '}
-                    ล่างซ้าย
-                  </label>
-                  <label className="flex items-center gap-1">
-                    <input
-                      disabled={!acceptAll}
-                      type="checkbox"
-                      {...register('CheckTheCarCondition.itemsNo21.bottomright')}
-                    />{' '}
-                    ล่างขวา
-                  </label>
-                </div>
-              </div>
-              <label className="flex items-center gap-1 mx-1">
-                <input
-                  disabled={!acceptAll}
-                  type="checkbox"
-                  {...register('CheckTheCarCondition.itemsNo21.val1')}
-                />{' '}
-                ควรเปลี่ยน
-              </label>
-              <div className="flex-col">
-                <label className="flex items-center gap-1 whitespace-nowrap mb-1">
+              </td>
+              <td className="p-1 flex items-center gap-4 border border-gray-400">
+                <label className="flex gap-1 items-center">
+                  <input
+                    disabled={!acceptAll}
+                    type="checkbox"
+                    {...register('CheckTheCarCondition.itemsNo17.val1')}
+                  />{' '}
+                  รั่วซึม
+                </label>
+                <label className="flex items-center gap-1 whitespace-nowrap">
+                  <input
+                    disabled={!acceptAll}
+                    type="checkbox"
+                    {...register('CheckTheCarCondition.itemsNo17.val2')}
+                  />
+                  ควรเปลี่ยน
+                </label>
+                (
+                <label className="flex items-center gap-1 mb-1 whitespace-nowrap">
                   <input
                     disabled={!acceptAll}
                     type="radio"
                     value={'1'}
-                    {...register('CheckTheCarCondition.itemsNo21.radioChecked')}
+                    {...register('CheckTheCarCondition.itemsNo17.radioChecked')}
+                  />
+                  สีเปลี่ยน
+                </label>
+                <label className="flex items-center gap-1 whitespace-nowrap">
+                  <input
+                    disabled={!acceptAll}
+                    type="radio"
+                    value={'2'}
+                    {...register('CheckTheCarCondition.itemsNo17.radioChecked')}
+                  />
+                  ขาดควรตรวจ
+                </label>
+                )
+              </td>
+            </tr>
+            <tr>
+              <td className="w-[2%] border border-gray-400 p-1 text-center">18</td>
+              <td className="w-[30%] border border-gray-400 p-1">สายพานหน้าเครื่อง/ลูกรอก</td>
+              <td className="w-[5%] border border-gray-400 p-1 text-center">
+                <input
+                  disabled={!acceptAll}
+                  type="checkbox"
+                  {...register('CheckTheCarCondition.itemsNo18.normalChecked')}
+                />
+              </td>
+              <td className="p-1 flex items-center gap-4 border border-gray-400">
+                <label className="flex gap-1 items-center">
+                  <input
+                    disabled={!acceptAll}
+                    type="checkbox"
+                    {...register('CheckTheCarCondition.itemsNo18.abnormalChecked')}
+                  />{' '}
+                  ควรเปลี่ยน
+                </label>
+                (
+                <label className="flex items-center gap-1 mb-1 whitespace-nowrap">
+                  <input
+                    disabled={!acceptAll}
+                    type="radio"
+                    value={'1'}
+                    {...register('CheckTheCarCondition.itemsNo18.radioChecked')}
+                  />
+                  แตกลายงา/ขาด
+                </label>
+                <label className="flex items-center gap-1 whitespace-nowrap">
+                  <input
+                    disabled={!acceptAll}
+                    type="radio"
+                    value={'2'}
+                    {...register('CheckTheCarCondition.itemsNo18.radioChecked')}
+                  />
+                  จมร่อง
+                </label>
+                <label className="flex items-center gap-1 whitespace-nowrap">
+                  <input
+                    disabled={!acceptAll}
+                    type="radio"
+                    value={'3'}
+                    {...register('CheckTheCarCondition.itemsNo18.radioChecked')}
+                  />
+                  เสียงดัง
+                </label>
+                )
+              </td>
+            </tr>
+            {/* ข้อ 19 */}
+            <tr>
+              <td
+                rowSpan={9}
+                className="w-[3%] border border-gray-400 p-0 align-middle bg-gray-400 text-white relative"
+              >
+                <div className="absolute inset-0 flex items-center justify-center rotate-90">
+                  <span className="w-full flex items-center justify-center  font-medium px-2 py-1 whitespace-nowrap -rotate-180 block text-[12px]">
+                    ช่วงล่าง
+                  </span>
+                </div>
+              </td>
+
+              <td className="w-[2%] border border-gray-400 p-1 text-center">19</td>
+              <td className="w-[30%] border border-gray-400 p-1">ลูกปืนล้อ</td>
+              <td className="w-[5%] border border-gray-400 p-1 text-center">
+                <input
+                  disabled={!acceptAll}
+                  type="checkbox"
+                  {...register('CheckTheCarCondition.itemsNo19.normalChecked')}
+                />
+              </td>
+              <td className="p-1 flex items-center gap-4 border border-gray-400">
+                <label className="flex items-center gap-1">
+                  <input
+                    disabled={!acceptAll}
+                    type="checkbox"
+                    {...register('CheckTheCarCondition.itemsNo19.val1')}
+                  />{' '}
+                  คู่หน้า
+                </label>
+                <label className="flex items-center gap-1">
+                  <input
+                    disabled={!acceptAll}
+                    type="checkbox"
+                    {...register('CheckTheCarCondition.itemsNo19.val2')}
+                  />{' '}
+                  คู่หลัง
+                </label>
+                <label className="flex items-center gap-1">
+                  <input
+                    disabled={!acceptAll}
+                    type="checkbox"
+                    {...register('CheckTheCarCondition.itemsNo19.val3')}
+                  />{' '}
+                  ควรเปลี่ยน
+                </label>
+              </td>
+            </tr>
+            <tr>
+              <td className="w-[2%] border border-gray-400 p-1 text-center">20</td>
+              <td className="w-[30%] border border-gray-400 p-1">โช๊คอัพ</td>
+              <td className="w-[5%] border border-gray-400 p-1 text-center">
+                <input
+                  disabled={!acceptAll}
+                  type="checkbox"
+                  {...register('CheckTheCarCondition.itemsNo20.normalChecked')}
+                />
+              </td>
+              <td className="p-1 flex items-center gap-4 border border-gray-400">
+                <label className="flex items-center gap-1">
+                  <input
+                    disabled={!acceptAll}
+                    type="checkbox"
+                    {...register('CheckTheCarCondition.itemsNo20.val1')}
+                  />{' '}
+                  คู่หน้า
+                </label>
+                <label className="flex items-center gap-1">
+                  <input
+                    disabled={!acceptAll}
+                    type="checkbox"
+                    {...register('CheckTheCarCondition.itemsNo20.val2')}
+                  />{' '}
+                  คู่หลัง
+                </label>
+                <label className="flex items-center gap-1">
+                  <input
+                    disabled={!acceptAll}
+                    type="checkbox"
+                    {...register('CheckTheCarCondition.itemsNo20.val3')}
+                  />{' '}
+                  ควรเปลี่ยน
+                </label>
+                (
+                <label className="flex items-center gap-1 whitespace-nowrap">
+                  <input
+                    disabled={!acceptAll}
+                    type="radio"
+                    value={'1'}
+                    {...register('CheckTheCarCondition.itemsNo20.radioChecked')}
+                  />
+                  รั่วซึม
+                </label>
+                <label className="flex items-center gap-1 whitespace-nowrap">
+                  <input
+                    disabled={!acceptAll}
+                    type="radio"
+                    value={'2'}
+                    {...register('CheckTheCarCondition.itemsNo20.radioChecked')}
+                  />
+                  อื่นๆ
+                </label>
+                )
+              </td>
+            </tr>
+            <tr>
+              <td className="w-[2%] border border-gray-400 p-1 text-center">21</td>
+              <td className="w-[30%] border border-gray-400 p-1">ลูกหมากปีกนก</td>
+              <td className="w-[5%] border border-gray-400 p-1 text-center">
+                <input
+                  disabled={!acceptAll}
+                  type="checkbox"
+                  {...register('CheckTheCarCondition.itemsNo21.normalChecked')}
+                />
+              </td>
+              <td className="p-1 flex items-center gap-4 border border-gray-400">
+                <div className="flex-col">
+                  <div className="flex gap-1">
+                    <label className="flex items-center gap-1 mb-1">
+                      <input
+                        disabled={!acceptAll}
+                        type="checkbox"
+                        {...register('CheckTheCarCondition.itemsNo21.topleft')}
+                      />{' '}
+                      บนซ้าย
+                    </label>
+                    <label className="flex items-center gap-1">
+                      <input
+                        disabled={!acceptAll}
+                        type="checkbox"
+                        {...register('CheckTheCarCondition.itemsNo21.topright')}
+                      />{' '}
+                      บนขวา
+                    </label>
+                  </div>
+                  <div className="flex gap-1">
+                    <label className="flex items-center gap-1 mb-1">
+                      <input
+                        disabled={!acceptAll}
+                        type="checkbox"
+                        {...register('CheckTheCarCondition.itemsNo21.bottomleft')}
+                      />{' '}
+                      ล่างซ้าย
+                    </label>
+                    <label className="flex items-center gap-1">
+                      <input
+                        disabled={!acceptAll}
+                        type="checkbox"
+                        {...register('CheckTheCarCondition.itemsNo21.bottomright')}
+                      />{' '}
+                      ล่างขวา
+                    </label>
+                  </div>
+                </div>
+                <label className="flex items-center gap-1 mx-1">
+                  <input
+                    disabled={!acceptAll}
+                    type="checkbox"
+                    {...register('CheckTheCarCondition.itemsNo21.val1')}
+                  />{' '}
+                  ควรเปลี่ยน
+                </label>
+                <div className="flex-col">
+                  <label className="flex items-center gap-1 whitespace-nowrap mb-1">
+                    <input
+                      disabled={!acceptAll}
+                      type="radio"
+                      value={'1'}
+                      {...register('CheckTheCarCondition.itemsNo21.radioChecked')}
+                    />
+                    หลวม
+                  </label>
+                  <label className="flex items-center gap-1 whitespace-nowrap">
+                    <input
+                      disabled={!acceptAll}
+                      type="radio"
+                      value={'2'}
+                      {...register('CheckTheCarCondition.itemsNo21.radioChecked')}
+                    />
+                    ยางกันหุ้มขาด
+                  </label>
+                </div>
+              </td>
+            </tr>
+            <tr>
+              <td className="w-[2%] border border-gray-400 p-1 text-center">22</td>
+              <td className="w-[30%] border border-gray-400 p-1">ลูกหมากบังคับเลี้ยว</td>
+              <td className="w-[5%] border border-gray-400 p-1 text-center">
+                <input
+                  disabled={!acceptAll}
+                  type="checkbox"
+                  {...register('CheckTheCarCondition.itemsNo22.normalChecked')}
+                />
+              </td>
+              <td className="p-1 flex items-center gap-4 border border-gray-400">
+                <div className="flex-col">
+                  <div className="flex gap-1">
+                    <label className="flex items-center gap-1 mb-1">
+                      <input
+                        disabled={!acceptAll}
+                        type="checkbox"
+                        {...register('CheckTheCarCondition.itemsNo22.topleft')}
+                      />{' '}
+                      บนซ้าย
+                    </label>
+                    <label className="flex items-center gap-1">
+                      <input
+                        disabled={!acceptAll}
+                        type="checkbox"
+                        {...register('CheckTheCarCondition.itemsNo22.topright')}
+                      />{' '}
+                      บนขวา
+                    </label>
+                  </div>
+                  <div className="flex gap-1">
+                    <label className="flex items-center gap-1 mb-1">
+                      <input
+                        disabled={!acceptAll}
+                        type="checkbox"
+                        {...register('CheckTheCarCondition.itemsNo22.bottomleft')}
+                      />{' '}
+                      ล่างซ้าย
+                    </label>
+                    <label className="flex items-center gap-1">
+                      <input
+                        disabled={!acceptAll}
+                        type="checkbox"
+                        {...register('CheckTheCarCondition.itemsNo22.bottomright')}
+                      />{' '}
+                      ล่างขวา
+                    </label>
+                  </div>
+                </div>
+                <label className="flex items-center gap-1 mx-1">
+                  <input
+                    disabled={!acceptAll}
+                    type="checkbox"
+                    {...register('CheckTheCarCondition.itemsNo22.val1')}
+                  />{' '}
+                  ควรเปลี่ยน
+                </label>
+                <div className="flex-col">
+                  <label className="flex items-center gap-1 whitespace-nowrap mb-1">
+                    <input
+                      disabled={!acceptAll}
+                      type="radio"
+                      value={'1'}
+                      {...register('CheckTheCarCondition.itemsNo22.radioChecked')}
+                    />
+                    หลวม
+                  </label>
+                  <label className="flex items-center gap-1 whitespace-nowrap">
+                    <input
+                      disabled={!acceptAll}
+                      type="radio"
+                      value={'2'}
+                      {...register('CheckTheCarCondition.itemsNo22.radioChecked')}
+                    />
+                    ยางกันหุ้มขาด
+                  </label>
+                </div>
+              </td>
+            </tr>
+            <tr>
+              <td className="w-[2%] border border-gray-400 p-1 text-center">23</td>
+              <td className="w-[30%] border border-gray-400 p-1">เพลาขับ/หน้า/หลัง(ถ้ามี)</td>
+              <td className="w-[5%] border border-gray-400 p-1 text-center">
+                <input
+                  disabled={!acceptAll}
+                  type="checkbox"
+                  {...register('CheckTheCarCondition.itemsNo23.normalChecked')}
+                />
+              </td>
+              <td className="p-1 flex items-center gap-4 border border-gray-400">
+                <label className="flex items-center gap-1 mx-1">
+                  <input
+                    disabled={!acceptAll}
+                    type="checkbox"
+                    {...register('CheckTheCarCondition.itemsNo23.val1')}
+                  />{' '}
+                  ควรเปลี่ยน ยางกันฝุ่นขาด
+                </label>
+                <label className="flex items-center gap-1 mx-1">
+                  <input
+                    disabled={!acceptAll}
+                    type="checkbox"
+                    {...register('CheckTheCarCondition.itemsNo23.val2')}
+                  />{' '}
+                  ควรซ่อม เนื่องจากเสียงดัง
+                </label>
+              </td>
+            </tr>
+            <tr>
+              <td className="w-[2%] border border-gray-400 p-1 text-center">24</td>
+              <td className="w-[30%] border border-gray-400 p-1">กากบาทเพลากลาง/ลูกปืน</td>
+              <td className="w-[5%] border border-gray-400 p-1 text-center">
+                <input
+                  disabled={!acceptAll}
+                  type="checkbox"
+                  {...register('CheckTheCarCondition.itemsNo24.normalChecked')}
+                />
+              </td>
+              <td className="p-1 flex items-center gap-4 border border-gray-400">
+                <label className="flex items-center gap-1 mx-1">
+                  <input
+                    disabled={!acceptAll}
+                    type="checkbox"
+                    {...register('CheckTheCarCondition.itemsNo24.abnormalChecked')}
+                  />{' '}
+                  ควรเปลี่ยน
+                </label>
+                (
+                <label className="flex items-center gap-1 whitespace-nowrap mb-sm-n1">
+                  <input
+                    disabled={!acceptAll}
+                    type="radio"
+                    value={'1'}
+                    {...register('CheckTheCarCondition.itemsNo24.radioChecked')}
                   />
                   หลวม
                 </label>
@@ -1132,80 +1237,48 @@ export default function CheckTheCarCondition({ register, control, setValue }: Pr
                     disabled={!acceptAll}
                     type="radio"
                     value={'2'}
-                    {...register('CheckTheCarCondition.itemsNo21.radioChecked')}
+                    {...register('CheckTheCarCondition.itemsNo24.radioChecked')}
                   />
-                  ยางกันหุ้มขาด
+                  เสียรูป
                 </label>
-              </div>
-            </div>
-          </div>
-          <div id="checklist22" className="flex text-[10px] ml-4">
-            <div className="bg-green-50 px-1 py-0.75 w-[3ch]">22.</div>
-            <div className="border-b border-r border-gray-200 px-1 py-0.75 w-[30ch] overflow-ellipsis">
-              ลูกหมากบังคับเลี้ยว
-            </div>
-            <div className="border-b border-r border-gray-200 px-1 py-0.75 w-[5ch]">
-              <input
-                disabled={!acceptAll}
-                type="checkbox"
-                {...register('CheckTheCarCondition.itemsNo22.normalChecked')}
-              />
-              {''}
-            </div>
-            <div className="border-b px-1 py-0.75 w-[70ch] overflow-ellipsis flex gap-1 text-[9px]">
-              <div className="flex-col">
-                <div className="flex gap-1">
-                  <label className="flex items-center gap-1 mb-1">
-                    <input
-                      disabled={!acceptAll}
-                      type="checkbox"
-                      {...register('CheckTheCarCondition.itemsNo22.topleft')}
-                    />{' '}
-                    บนซ้าย
-                  </label>
-                  <label className="flex items-center gap-1">
-                    <input
-                      disabled={!acceptAll}
-                      type="checkbox"
-                      {...register('CheckTheCarCondition.itemsNo22.topright')}
-                    />{' '}
-                    บนขวา
-                  </label>
-                </div>
-                <div className="flex gap-1">
-                  <label className="flex items-center gap-1 mb-1">
-                    <input
-                      disabled={!acceptAll}
-                      type="checkbox"
-                      {...register('CheckTheCarCondition.itemsNo22.bottomleft')}
-                    />{' '}
-                    ล่างซ้าย
-                  </label>
-                  <label className="flex items-center gap-1">
-                    <input
-                      disabled={!acceptAll}
-                      type="checkbox"
-                      {...register('CheckTheCarCondition.itemsNo22.bottomright')}
-                    />{' '}
-                    ล่างขวา
-                  </label>
-                </div>
-              </div>
-              <label className="flex items-center gap-1 mx-1">
+                <label className="flex items-center gap-1 whitespace-nowrap">
+                  <input
+                    disabled={!acceptAll}
+                    type="radio"
+                    value={'3'}
+                    {...register('CheckTheCarCondition.itemsNo24.radioChecked')}
+                  />
+                  ดัง
+                </label>
+                )
+              </td>
+            </tr>
+            <tr>
+              <td className="w-[2%] border border-gray-400 p-1 text-center">25</td>
+              <td className="w-[30%] border border-gray-400 p-1">บูชต่างๆ</td>
+              <td className="w-[5%] border border-gray-400 p-1 text-center">
                 <input
                   disabled={!acceptAll}
                   type="checkbox"
-                  {...register('CheckTheCarCondition.itemsNo22.val1')}
-                />{' '}
-                ควรเปลี่ยน
-              </label>
-              <div className="flex-col">
-                <label className="flex items-center gap-1 whitespace-nowrap mb-1">
+                  {...register('CheckTheCarCondition.itemsNo25.normalChecked')}
+                />
+              </td>
+              <td className="p-1 flex items-center gap-4 border border-gray-400">
+                <label className="flex items-center gap-1 mx-1">
+                  <input
+                    disabled={!acceptAll}
+                    type="checkbox"
+                    {...register('CheckTheCarCondition.itemsNo25.abnormalChecked')}
+                  />{' '}
+                  ควรเปลี่ยน
+                </label>
+                (
+                <label className="flex items-center gap-1 whitespace-nowrap mb-sm-n1">
                   <input
                     disabled={!acceptAll}
                     type="radio"
                     value={'1'}
-                    {...register('CheckTheCarCondition.itemsNo22.radioChecked')}
+                    {...register('CheckTheCarCondition.itemsNo25.radioChecked')}
                   />
                   หลวม
                 </label>
@@ -1214,153 +1287,26 @@ export default function CheckTheCarCondition({ register, control, setValue }: Pr
                     disabled={!acceptAll}
                     type="radio"
                     value={'2'}
-                    {...register('CheckTheCarCondition.itemsNo22.radioChecked')}
+                    {...register('CheckTheCarCondition.itemsNo25.radioChecked')}
                   />
-                  ยางกันหุ้มขาด
+                  เสียรูป
                 </label>
-              </div>
-            </div>
-          </div>
-          <div id="checklist23" className="flex text-[10px] ml-4">
-            <div className="bg-green-50 px-1 py-0.75 w-[3ch]">23.</div>
-            <div className="border-b border-r border-gray-200 px-1 py-0.75 w-[30ch] overflow-ellipsis">
-              เพลาขับ/หน้า/หลัง(ถ้ามี)
-            </div>
-            <div className="border-b border-r border-gray-200 px-1 py-0.75 w-[5ch]">
-              <input
-                disabled={!acceptAll}
-                type="checkbox"
-                {...register('CheckTheCarCondition.itemsNo23.normalChecked')}
-              />
-              {''}
-            </div>
-            <div className="border-b px-1 py-0.75 w-[70ch] overflow-ellipsis flex gap-1 text-[9px]">
-              <label className="flex items-center gap-1 mx-1">
-                <input
-                  disabled={!acceptAll}
-                  type="checkbox"
-                  {...register('CheckTheCarCondition.itemsNo23.val1')}
-                />{' '}
-                ควรเปลี่ยน ยางกันฝุ่นขาด
-              </label>
-              <label className="flex items-center gap-1 mx-1">
-                <input
-                  disabled={!acceptAll}
-                  type="checkbox"
-                  {...register('CheckTheCarCondition.itemsNo23.val2')}
-                />{' '}
-                ควรซ่อม เนื่องจากเสียงดัง
-              </label>
-            </div>
-          </div>
-          <div id="checklist24" className="flex text-[10px] ml-4">
-            <div className="bg-green-50 px-1 py-0.75 w-[3ch]">24.</div>
-            <div className="border-b border-r border-gray-200 px-1 py-0.75 w-[30ch] overflow-ellipsis">
-              กากบาทเพลากลาง/ลูกปืน
-            </div>
-            <div className="border-b border-r border-gray-200 px-1 py-0.75 w-[5ch]">
-              <input
-                disabled={!acceptAll}
-                type="checkbox"
-                {...register('CheckTheCarCondition.itemsNo24.normalChecked')}
-              />
-              {''}
-            </div>
-            <div className="border-b px-1 py-0.75 w-[70ch] overflow-ellipsis flex gap-1 text-[9px]">
-              <label className="flex items-center gap-1 mx-1">
-                <input
-                  disabled={!acceptAll}
-                  type="checkbox"
-                  {...register('CheckTheCarCondition.itemsNo24.abnormalChecked')}
-                />{' '}
-                ควรเปลี่ยน
-              </label>
-              (
-              <label className="flex items-center gap-1 whitespace-nowrap mb-sm-n1">
-                <input
-                  disabled={!acceptAll}
-                  type="radio"
-                  value={'1'}
-                  {...register('CheckTheCarCondition.itemsNo24.radioChecked')}
-                />
-                หลวม
-              </label>
-              <label className="flex items-center gap-1 whitespace-nowrap">
-                <input
-                  disabled={!acceptAll}
-                  type="radio"
-                  value={'2'}
-                  {...register('CheckTheCarCondition.itemsNo24.radioChecked')}
-                />
-                เสียรูป
-              </label>
-              <label className="flex items-center gap-1 whitespace-nowrap">
-                <input
-                  disabled={!acceptAll}
-                  type="radio"
-                  value={'3'}
-                  {...register('CheckTheCarCondition.itemsNo24.radioChecked')}
-                />
-                ดัง
-              </label>
-              )
-            </div>
-          </div>
-          <div id="checklist25" className="flex text-[10px] ml-4">
-            <div className="bg-green-50 px-1 py-0.75 w-[3ch]">25.</div>
-            <div className="border-b border-r border-gray-200 px-1 py-0.75 w-[30ch] overflow-ellipsis">
-              บูชต่างๆ
-            </div>
-            <div className="border-b border-r border-gray-200 px-1 py-0.75 w-[5ch]">
-              <input
-                disabled={!acceptAll}
-                type="checkbox"
-                {...register('CheckTheCarCondition.itemsNo25.normalChecked')}
-              />
-              {''}
-            </div>
-            <div className="border-b px-1 py-0.75 w-[70ch] overflow-ellipsis flex gap-1 text-[9px]">
-              <label className="flex items-center gap-1 mx-1">
-                <input
-                  disabled={!acceptAll}
-                  type="checkbox"
-                  {...register('CheckTheCarCondition.itemsNo25.abnormalChecked')}
-                />{' '}
-                ควรเปลี่ยน
-              </label>
-              (
-              <label className="flex items-center gap-1 whitespace-nowrap mb-sm-n1">
-                <input
-                  disabled={!acceptAll}
-                  type="radio"
-                  value={'1'}
-                  {...register('CheckTheCarCondition.itemsNo25.radioChecked')}
-                />
-                หลวม
-              </label>
-              <label className="flex items-center gap-1 whitespace-nowrap">
-                <input
-                  disabled={!acceptAll}
-                  type="radio"
-                  value={'2'}
-                  {...register('CheckTheCarCondition.itemsNo25.radioChecked')}
-                />
-                เสียรูป
-              </label>
-              <label className="flex items-center gap-1 whitespace-nowrap">
-                <input
-                  disabled={!acceptAll}
-                  type="radio"
-                  value={'3'}
-                  {...register('CheckTheCarCondition.itemsNo25.radioChecked')}
-                />
-                ดัง
-              </label>
-              )
-            </div>
-          </div>
-        </div>
+                <label className="flex items-center gap-1 whitespace-nowrap">
+                  <input
+                    disabled={!acceptAll}
+                    type="radio"
+                    value={'3'}
+                    {...register('CheckTheCarCondition.itemsNo25.radioChecked')}
+                  />
+                  ดัง
+                </label>
+                )
+              </td>
+            </tr>
+          </tbody>
+        </table>
       </div>
+
       {/* Note */}
       <div className="-mt-2 bg-green-600 text-white p-2 text-[10px]">
         <div className="flex items-start gap-2">
