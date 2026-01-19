@@ -119,7 +119,7 @@ export default function PMPCheckSheetNoPlanPage() {
                         checksheetList: Array<any>;
                     }>;
                 }>(`/v1/maintenance-plan/list-check-sheet?${queryParams.toString()}`, 'GET');
-                console.log("fetch response ----> ", response);
+
                 if (response && response.total > 0) {
                     const { data } = response;
                     // set index
