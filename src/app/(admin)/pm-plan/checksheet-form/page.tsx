@@ -392,7 +392,7 @@ export default function PMPCheckSheetPage() {
                     'createdBy': 'create_by_name',
                 };
 
-                const orderField = sortColumn ? (sortFieldMap[sortColumn] || sortColumn) : 'running_no';
+                const orderField = sortColumn ? (sortFieldMap[sortColumn] || sortColumn) : 'checksheet_name';
                 const sortDir = sortDirection || 'desc';
 
                 // Build query parameters
@@ -508,6 +508,16 @@ export default function PMPCheckSheetPage() {
         // Trigger refetch when search term changes
         // DataTableApi will call fetchChecksheetList with current pagination/sort state
     }, [activeSearchTerm, fetchChecksheetList]);
+
+    // Reset DataTable saved sort once to apply new default ordering
+    useEffect(() => {
+        if (typeof window !== 'undefined') {
+            const pathname = window.location.pathname;
+            const stateKey = `datatable_checksheetTable_${pathname.replace(/\//g, '_')}_state`;
+            sessionStorage.removeItem(stateKey);
+        }
+        setTableKey((prev) => prev + 1);
+    }, []);
 
     // Fetch checksheet list on component mount
     useEffect(() => {
@@ -1436,9 +1446,13 @@ export default function PMPCheckSheetPage() {
 
             // ถ้าเลือก "ระบุค่า" ต้องกรอก min_value และ max_value และ min <= max
             if (item.inspectionType === 'textNote') {
-                const minValue = item.min_value ? String(item.min_value).trim() : '';
-                const maxValue = item.max_value ? String(item.max_value).trim() : '';
-                if (!minValue || !maxValue) {
+                const minValue = item.min_value !== null && item.min_value !== undefined
+                    ? String(item.min_value).trim()
+                    : '';
+                const maxValue = item.max_value !== null && item.max_value !== undefined
+                    ? String(item.max_value).trim()
+                    : '';
+                if (minValue === '' || maxValue === '') {
                     return false;
                 }
                 // ตรวจสอบว่า min <= max (ไม่ให้ค่าสลับกัน)
@@ -2685,7 +2699,7 @@ export default function PMPCheckSheetPage() {
                             totalCount={totalItemsChecksheets}
                             isLoading={isLoadingChecksheets}
                             emptyMessage="ไม่พบข้อมูลเช็คชีท"
-                            defaultSortColumn="id"
+                            defaultSortColumn="name"
                             defaultSortDirection="desc"
                             stateSave={true}
                             stateDuration={0}

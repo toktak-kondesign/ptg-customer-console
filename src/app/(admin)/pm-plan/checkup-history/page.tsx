@@ -89,6 +89,8 @@ export default function PMPCheckupHistory() {
     endDate: '',
     status: '',
   });
+  const [appliedSearchParams, setAppliedSearchParams] = useState(searchParams);
+  const [tableKey, setTableKey] = useState(0);
 
   const [startCalendarOpen, setStartCalendarOpen] = useState(false);
   const [endCalendarOpen, setEndCalendarOpen] = useState(false);
@@ -246,22 +248,16 @@ export default function PMPCheckupHistory() {
     }) => {
       fetchCheckupHistory({
         ...params,
-        dataSearch: searchParams,
+        dataSearch: appliedSearchParams,
       });
     },
-    [fetchCheckupHistory, searchParams]
+    [fetchCheckupHistory, appliedSearchParams]
   );
 
   // Handle search
-  const handleSearch = async () => {
-    // Reset to page 1 and fetch with search params
-    fetchCheckupHistory({
-      page: 1,
-      pageSize: perPage,
-      sortColumn: null,
-      sortDirection: 'desc',
-      dataSearch: searchParams,
-    });
+  const handleSearch = () => {
+    setAppliedSearchParams(searchParams);
+    setTableKey((prev) => prev + 1);
   };
 
   // Handle reset
@@ -274,14 +270,8 @@ export default function PMPCheckupHistory() {
       status: '',
     };
     setSearchParams(resetParams);
-    // Fetch all data after reset
-    fetchCheckupHistory({
-      page: 1,
-      pageSize: perPage,
-      sortColumn: null,
-      sortDirection: 'desc',
-      dataSearch: resetParams,
-    });
+    setAppliedSearchParams(resetParams);
+    setTableKey((prev) => prev + 1);
   };
 
   // Format date as Buddhist Era (BE)
@@ -837,6 +827,7 @@ export default function PMPCheckupHistory() {
       <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6  text-sm">
         <div className="w-full overflow-x-auto">
           <DataTable
+            key={tableKey}
             columns={columns}
             data={checkupHistory}
             initialPageSize={10}
