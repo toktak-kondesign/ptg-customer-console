@@ -3502,15 +3502,15 @@ export default function BuildingNConstructionFormPage() {
                                                 <th rowSpan={3} className="border border-gray-300 px-2 py-2 text-center min-w-[200px]">รายการ</th>
                                                 <th rowSpan={3} className="border border-gray-300 px-2 py-2 text-center w-20">ปริมาณ</th>
                                                 <th rowSpan={3} className="border border-gray-300 px-2 py-2 text-center w-16">หน่วย</th>
-                                                <th colSpan={7} className="border border-gray-300 px-2 py-2 text-center !bg-yellow-100">
+                                                <th colSpan={9} className="border border-gray-300 px-2 py-2 text-center !bg-yellow-100">
                                                     B: ค่าใช้จ่ายจริง
                                                 </th>
                                             </tr>
 
                                             <tr>
-                                                <th colSpan={2} className="border border-gray-300 px-2 py-1 text-center bg-orange-100">ค่าวัสดุ</th>
+                                                <th colSpan={3} className="border border-gray-300 px-2 py-1 text-center bg-orange-100">ค่าวัสดุ</th>
 
-                                                <th colSpan={2} className="border border-gray-300 px-2 py-1 text-center">
+                                                <th colSpan={3} className="border border-gray-300 px-2 py-1 text-center">
                                                     ราคาค่าแรง
                                                 </th>
                                                 <th rowSpan={2} className="border border-gray-300 px-2 py-1 text-center !bg-gray-100">
@@ -3521,8 +3521,10 @@ export default function BuildingNConstructionFormPage() {
                                             <tr className="bg-gray-50 text-[10px]">
                                                 <th className="border border-gray-300 px-1 py-1 text-center !bg-gray-50">ราคา/หน่วย</th>
                                                 <th className="border border-gray-300 px-1 py-1 text-center !bg-gray-50">รวมค่าวัสดุ</th>
+                                                <th className="border border-gray-300 px-1 py-1 text-center !bg-gray-50">รวมค่าวัสดุ+vat</th>
                                                 <th className="border border-gray-300 px-1 py-1 text-center !bg-gray-50">ราคา/หน่วย</th>
                                                 <th className="border border-gray-300 px-1 py-1 text-center !bg-gray-50">รวมค่าแรง</th>
+                                                <th className="border border-gray-300 px-1 py-1 text-center !bg-gray-50">รวมค่าแรง+vat</th>
                                             </tr>
                                         </thead>
                                         <tbody>
@@ -3545,11 +3547,15 @@ export default function BuildingNConstructionFormPage() {
                                                             p.partNum === 9999999 || p.partDescription === 'ค่าแรง'
                                                         );
 
-                                                        // คำนวณยอดรวมวัสดุ (รวม VAT)
-                                                        const totalMaterial = materialProducts.reduce((sum: number, p: SyncPoProduct) => sum + (p.amount || 0) + (p.vat || 0), 0);
-                                                        // คำนวณยอดรวมค่าแรง (รวม VAT)
-                                                        const totalLabor = laborProducts.reduce((sum: number, p: SyncPoProduct) => sum + (p.amount || 0) + (p.vat || 0), 0);
-                                                        const grandTotal = totalMaterial + totalLabor;
+                                                        // คำนวณยอดรวมวัสดุ (แยกก่อน VAT และรวม VAT)
+                                                        const totalMaterialAmount = materialProducts.reduce((sum: number, p: SyncPoProduct) => sum + (p.amount || 0), 0);
+                                                        const totalMaterialWithVat = materialProducts.reduce((sum: number, p: SyncPoProduct) => sum + (p.amount || 0) + (p.vat || 0), 0);
+
+                                                        // คำนวณยอดรวมค่าแรง (แยกก่อน VAT และรวม VAT)
+                                                        const totalLaborAmount = laborProducts.reduce((sum: number, p: SyncPoProduct) => sum + (p.amount || 0), 0);
+                                                        const totalLaborWithVat = laborProducts.reduce((sum: number, p: SyncPoProduct) => sum + (p.amount || 0) + (p.vat || 0), 0);
+
+                                                        const grandTotal = totalMaterialWithVat + totalLaborWithVat;
 
                                                         return (
                                                             <React.Fragment key={`sync-po-category-${category.mainCate_id}-${categoryIndex}`}>
@@ -3564,12 +3570,18 @@ export default function BuildingNConstructionFormPage() {
                                                                     {/* ค่าวัสดุ */}
                                                                     <td className="border border-gray-300 px-2 py-2 text-right">-</td>
                                                                     <td className="border border-gray-300 px-2 py-2 text-right">
-                                                                        {totalMaterial > 0 ? totalMaterial.toLocaleString('th-TH', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : ''}
+                                                                        {totalMaterialAmount > 0 ? totalMaterialAmount.toLocaleString('th-TH', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : ''}
+                                                                    </td>
+                                                                    <td className="border border-gray-300 px-2 py-2 text-right">
+                                                                        {totalMaterialWithVat > 0 ? totalMaterialWithVat.toLocaleString('th-TH', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : ''}
                                                                     </td>
                                                                     {/* ค่าแรง */}
                                                                     <td className="border border-gray-300 px-2 py-2 text-right">-</td>
                                                                     <td className="border border-gray-300 px-2 py-2 text-right">
-                                                                        {totalLabor > 0 ? totalLabor.toLocaleString('th-TH', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : ''}
+                                                                        {totalLaborAmount > 0 ? totalLaborAmount.toLocaleString('th-TH', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : ''}
+                                                                    </td>
+                                                                    <td className="border border-gray-300 px-2 py-2 text-right">
+                                                                        {totalLaborWithVat > 0 ? totalLaborWithVat.toLocaleString('th-TH', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : ''}
                                                                     </td>
                                                                     {/* รวม */}
                                                                     <td className="border border-gray-300 px-2 py-2 text-right bg-yellow-50 font-semibold">
@@ -3580,15 +3592,18 @@ export default function BuildingNConstructionFormPage() {
 
                                                                 {/* Child Rows - Products (วัสดุ) */}
                                                                 {materialProducts.map((product: SyncPoProduct, productIndex: number) => {
-                                                                    const productTotal = (product.amount || (product.pricePerUnit * product.orderQty)) + (product.vat || 0);
+                                                                    const productAmount = product.amount || (product.pricePerUnit * product.orderQty);
+                                                                    const productTotal = productAmount + (product.vat || 0);
                                                                     return (
                                                                         <tr key={`sync-po-product-${product.poRef || productIndex}-${productIndex}`} className="text-[#777]">
                                                                             <td className="border border-gray-300 px-2 py-1"></td>
                                                                             <td className="border border-gray-300 px-2 py-1 pl-6">
-                                                                                - {product.partDescription}
-                                                                                {product.partNum && product.partNum !== 9999999 && (
-                                                                                    <div className="text-orange-500 text-xs ml-1.5">({product.partNum})</div>
-                                                                                )}
+                                                                                <div className="flex flex-col">
+                                                                                    <span>- {product.partDescription}</span>
+                                                                                    {product.partNum && product.partNum !== 9999999 && (
+                                                                                        <div className="text-orange-500 text-[10px] leading-tight ml-3">({product.partNum})</div>
+                                                                                    )}
+                                                                                </div>
                                                                             </td>
                                                                             <td className="border border-gray-300 px-2 py-1 text-right">
                                                                                 {product.orderQty > 0 ? product.orderQty.toFixed(2) : ''}
@@ -3599,9 +3614,13 @@ export default function BuildingNConstructionFormPage() {
                                                                                 {product.pricePerUnit > 0 ? product.pricePerUnit.toLocaleString('th-TH', { minimumFractionDigits: 2 }) : ''}
                                                                             </td>
                                                                             <td className="border border-gray-300 px-2 py-1 text-right">
+                                                                                {productAmount > 0 ? productAmount.toLocaleString('th-TH', { minimumFractionDigits: 2 }) : ''}
+                                                                            </td>
+                                                                            <td className="border border-gray-300 px-2 py-1 text-right">
                                                                                 {productTotal > 0 ? productTotal.toLocaleString('th-TH', { minimumFractionDigits: 2 }) : ''}
                                                                             </td>
                                                                             {/* ค่าแรง */}
+                                                                            <td className="border border-gray-300 px-2 py-1 text-right">-</td>
                                                                             <td className="border border-gray-300 px-2 py-1 text-right">-</td>
                                                                             <td className="border border-gray-300 px-2 py-1 text-right">-</td>
                                                                             {/* รวม */}
@@ -3617,7 +3636,8 @@ export default function BuildingNConstructionFormPage() {
 
                                                                 {/* แสดงค่าแรงถ้ามี */}
                                                                 {laborProducts.map((product: SyncPoProduct, productIndex: number) => {
-                                                                    const productTotal = (product.amount || product.pricePerUnit) + (product.vat || 0);
+                                                                    const productAmount = product.amount || product.pricePerUnit;
+                                                                    const productTotal = productAmount + (product.vat || 0);
                                                                     return (
                                                                         <tr key={`sync-po-labor-${product.poRef || productIndex}-${productIndex}`} className="text-[#777]">
                                                                             <td className="border border-gray-300 px-2 py-1"></td>
@@ -3629,9 +3649,13 @@ export default function BuildingNConstructionFormPage() {
                                                                             {/* ค่าวัสดุ */}
                                                                             <td className="border border-gray-300 px-2 py-1 text-right">-</td>
                                                                             <td className="border border-gray-300 px-2 py-1 text-right">-</td>
+                                                                            <td className="border border-gray-300 px-2 py-1 text-right">-</td>
                                                                             {/* ค่าแรง */}
                                                                             <td className="border border-gray-300 px-2 py-1 text-right">
                                                                                 {product.pricePerUnit > 0 ? product.pricePerUnit.toLocaleString('th-TH', { minimumFractionDigits: 2 }) : ''}
+                                                                            </td>
+                                                                            <td className="border border-gray-300 px-2 py-1 text-right">
+                                                                                {productAmount > 0 ? productAmount.toLocaleString('th-TH', { minimumFractionDigits: 2 }) : ''}
                                                                             </td>
                                                                             <td className="border border-gray-300 px-2 py-1 text-right">
                                                                                 {productTotal > 0 ? productTotal.toLocaleString('th-TH', { minimumFractionDigits: 2 }) : ''}
@@ -3654,22 +3678,34 @@ export default function BuildingNConstructionFormPage() {
 
                                             {/* Grand Total Row */}
                                             {(() => {
-                                                // คำนวณยอดรวมจาก sync-po data (รวม VAT)
-                                                let grandTotalMaterial = 0;
-                                                let grandTotalLabor = 0;
+                                                // คำนวณยอดรวมจาก sync-po data (amount/vat แยกกันเพื่อทำแถว +VAT)
+                                                let grandTotalMaterialAmount = 0;
+                                                let grandTotalMaterialWithVat = 0;
+                                                let grandTotalLaborAmount = 0;
+                                                let grandTotalLaborWithVat = 0;
 
                                                 syncPoData.forEach((category: SyncPoCategory) => {
-                                                    const materialTotal = category.products
+                                                    const materialAmount = category.products
+                                                        .filter((p: SyncPoProduct) => p.partNum !== 9999999 && p.partDescription !== 'ค่าแรง')
+                                                        .reduce((s: number, p: SyncPoProduct) => s + (p.amount || 0), 0);
+                                                    const materialWithVat = category.products
                                                         .filter((p: SyncPoProduct) => p.partNum !== 9999999 && p.partDescription !== 'ค่าแรง')
                                                         .reduce((s: number, p: SyncPoProduct) => s + (p.amount || 0) + (p.vat || 0), 0);
-                                                    const laborTotal = category.products
+
+                                                    const laborAmount = category.products
+                                                        .filter((p: SyncPoProduct) => p.partNum === 9999999 || p.partDescription === 'ค่าแรง')
+                                                        .reduce((s: number, p: SyncPoProduct) => s + (p.amount || 0), 0);
+                                                    const laborWithVat = category.products
                                                         .filter((p: SyncPoProduct) => p.partNum === 9999999 || p.partDescription === 'ค่าแรง')
                                                         .reduce((s: number, p: SyncPoProduct) => s + (p.amount || 0) + (p.vat || 0), 0);
-                                                    grandTotalMaterial += materialTotal;
-                                                    grandTotalLabor += laborTotal;
+
+                                                    grandTotalMaterialAmount += materialAmount;
+                                                    grandTotalMaterialWithVat += materialWithVat;
+                                                    grandTotalLaborAmount += laborAmount;
+                                                    grandTotalLaborWithVat += laborWithVat;
                                                 });
 
-                                                const syncPoTotal = grandTotalMaterial + grandTotalLabor;
+                                                const syncPoTotal = grandTotalMaterialWithVat + grandTotalLaborWithVat;
 
                                                 if (syncPoTotal === 0) return null;
 
@@ -3686,12 +3722,18 @@ export default function BuildingNConstructionFormPage() {
                                                         {/* ค่าวัสดุ */}
                                                         <td className="border border-gray-300 px-2 py-2 text-right">-</td>
                                                         <td className="border border-gray-300 px-2 py-2 text-right">
-                                                            {grandTotalMaterial > 0 ? grandTotalMaterial.toLocaleString('th-TH', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : ''}
+                                                            {grandTotalMaterialAmount > 0 ? grandTotalMaterialAmount.toLocaleString('th-TH', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : '-'}
+                                                        </td>
+                                                        <td className="border border-gray-300 px-2 py-2 text-right">
+                                                            {grandTotalMaterialWithVat > 0 ? grandTotalMaterialWithVat.toLocaleString('th-TH', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : '-'}
                                                         </td>
                                                         {/* ค่าแรง */}
                                                         <td className="border border-gray-300 px-2 py-2 text-right">-</td>
                                                         <td className="border border-gray-300 px-2 py-2 text-right">
-                                                            {grandTotalLabor > 0 ? grandTotalLabor.toLocaleString('th-TH', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : ''}
+                                                            {grandTotalLaborAmount > 0 ? grandTotalLaborAmount.toLocaleString('th-TH', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : '-'}
+                                                        </td>
+                                                        <td className="border border-gray-300 px-2 py-2 text-right">
+                                                            {grandTotalLaborWithVat > 0 ? grandTotalLaborWithVat.toLocaleString('th-TH', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : '-'}
                                                         </td>
                                                         {/* รวม */}
                                                         <td className="border border-gray-300 px-2 py-2 text-right bg-yellow-100 font-bold">

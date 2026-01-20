@@ -101,39 +101,47 @@ export default function ActualExpenseSyncPoTable(props: {
     fetchSyncPoData();
   }, [enabled, data, serviceReqId]);
 
-  const totalColumns = 11;
+  const totalColumns = 13;
 
-  // คำนวณยอดรวมวัสดุทั้งหมด (รวม VAT)
-  const grandTotalMaterial = useMemo(() => {
-    if (!Array.isArray(syncPoData)) return 0;
-    return syncPoData.reduce((sum, category) => {
-      const materialProducts = (category?.products ?? []).filter(
-        (p: SyncPoProduct) => p.partNum !== 9999999 && p.partDescription !== 'ค่าแรง',
-      );
-      const totalMaterial = materialProducts.reduce(
-        (s: number, p: SyncPoProduct) => s + (Number(p.amount) || 0) + (Number(p.vat) || 0),
-        0,
-      );
-      return sum + totalMaterial;
-    }, 0);
+  // คำนวณยอดรวมต่างๆ
+  const totals = useMemo(() => {
+    let materialAmount = 0;
+    let materialWithVat = 0;
+    let laborAmount = 0;
+    let laborWithVat = 0;
+
+    if (Array.isArray(syncPoData)) {
+      syncPoData.forEach((category) => {
+        const products = category?.products ?? [];
+        
+        const mProducts = products.filter(
+          (p: SyncPoProduct) => p.partNum !== 9999999 && p.partDescription !== 'ค่าแรง',
+        );
+        mProducts.forEach((p) => {
+          materialAmount += (Number(p.amount) || 0);
+          materialWithVat += (Number(p.amount) || 0) + (Number(p.vat) || 0);
+        });
+
+        const lProducts = products.filter(
+          (p: SyncPoProduct) => p.partNum === 9999999 || p.partDescription === 'ค่าแรง',
+        );
+        lProducts.forEach((p) => {
+          laborAmount += (Number(p.amount) || 0);
+          laborWithVat += (Number(p.amount) || 0) + (Number(p.vat) || 0);
+        });
+      });
+    }
+
+    return {
+      materialAmount,
+      materialWithVat,
+      laborAmount,
+      laborWithVat,
+      grandTotalAll: materialWithVat + laborWithVat,
+    };
   }, [syncPoData]);
 
-  // คำนวณยอดรวมค่าแรงทั้งหมด (รวม VAT)
-  const grandTotalLabor = useMemo(() => {
-    if (!Array.isArray(syncPoData)) return 0;
-    return syncPoData.reduce((sum, category) => {
-      const laborProducts = (category?.products ?? []).filter(
-        (p: SyncPoProduct) => p.partNum === 9999999 || p.partDescription === 'ค่าแรง',
-      );
-      const totalLabor = laborProducts.reduce(
-        (s: number, p: SyncPoProduct) => s + (Number(p.amount) || 0) + (Number(p.vat) || 0),
-        0,
-      );
-      return sum + totalLabor;
-    }, 0);
-  }, [syncPoData]);
-
-  const grandTotalAll = grandTotalMaterial + grandTotalLabor;
+  const { materialAmount, materialWithVat, laborAmount, laborWithVat, grandTotalAll } = totals;
 
   return (
     <div className={className || ''}>
@@ -155,13 +163,13 @@ export default function ActualExpenseSyncPoTable(props: {
             <th rowSpan={3} className="border border-gray-300 px-2 py-2 text-center w-16">
               หน่วย
             </th>
-            <th colSpan={7} className="border border-gray-300 px-2 py-2 text-center !bg-yellow-100">
+            <th colSpan={9} className="border border-gray-300 px-2 py-2 text-center !bg-yellow-100">
               B: ค่าใช้จ่ายจริง
             </th>
           </tr>
           <tr>
-            <th colSpan={2} className="border border-gray-300 px-2 py-1 text-center bg-orange-100">ค่าวัสดุ</th>
-            <th colSpan={2} className="border border-gray-300 px-2 py-1 text-center">
+            <th colSpan={3} className="border border-gray-300 px-2 py-1 text-center bg-orange-100">ค่าวัสดุ</th>
+            <th colSpan={3} className="border border-gray-300 px-2 py-1 text-center">
               ราคาค่าแรง
             </th>
             <th rowSpan={2} className="border border-gray-300 px-2 py-1 text-center !bg-gray-100">
@@ -172,8 +180,10 @@ export default function ActualExpenseSyncPoTable(props: {
           <tr className="bg-gray-50 text-[10px]">
             <th className="border border-gray-300 px-1 py-1 text-center !bg-gray-50">ราคา/หน่วย</th>
             <th className="border border-gray-300 px-1 py-1 text-center !bg-gray-50">รวมค่าวัสดุ</th>
+            <th className="border border-gray-300 px-1 py-1 text-center !bg-gray-50">รวมค่าวัสดุ+vat</th>
             <th className="border border-gray-300 px-1 py-1 text-center !bg-gray-50">ราคา/หน่วย</th>
             <th className="border border-gray-300 px-1 py-1 text-center !bg-gray-50">รวมค่าแรง</th>
+            <th className="border border-gray-300 px-1 py-1 text-center !bg-gray-50">รวมค่าแรง+vat</th>
           </tr>
         </thead>
 
@@ -207,17 +217,26 @@ export default function ActualExpenseSyncPoTable(props: {
                   (p: SyncPoProduct) => p.partNum === 9999999 || p.partDescription === 'ค่าแรง',
                 );
 
-                // คำนวณยอดรวมวัสดุ (รวม VAT)
-                const totalMaterial = materialProducts.reduce(
+                // คำนวณยอดรวมวัสดุ (แยกก่อน VAT และรวม VAT)
+                const totalMaterialAmount = materialProducts.reduce(
+                  (sum: number, p: SyncPoProduct) => sum + (Number(p.amount) || 0),
+                  0,
+                );
+                const totalMaterialWithVat = materialProducts.reduce(
                   (sum: number, p: SyncPoProduct) => sum + (Number(p.amount) || 0) + (Number(p.vat) || 0),
                   0,
                 );
-                // คำนวณยอดรวมค่าแรง (รวม VAT)
-                const totalLabor = laborProducts.reduce(
+                
+                // คำนวณยอดรวมค่าแรง (แยกก่อน VAT และรวม VAT)
+                const totalLaborAmount = laborProducts.reduce(
+                  (sum: number, p: SyncPoProduct) => sum + (Number(p.amount) || 0),
+                  0,
+                );
+                const totalLaborWithVat = laborProducts.reduce(
                   (sum: number, p: SyncPoProduct) => sum + (Number(p.amount) || 0) + (Number(p.vat) || 0),
                   0,
                 );
-                const grandTotal = totalMaterial + totalLabor;
+                const grandTotal = totalMaterialWithVat + totalLaborWithVat;
 
                 return (
                   <React.Fragment key={`sync-po-category-${category.mainCate_id}-${categoryIndex}`}>
@@ -236,8 +255,16 @@ export default function ActualExpenseSyncPoTable(props: {
                       {/* Material */}
                       <td className="border border-gray-300 px-2 py-2 text-right">-</td>
                       <td className="border border-gray-300 px-2 py-2 text-right">
-                        {totalMaterial > 0
-                          ? totalMaterial.toLocaleString('th-TH', {
+                        {totalMaterialAmount > 0
+                          ? totalMaterialAmount.toLocaleString('th-TH', {
+                            minimumFractionDigits: 2,
+                            maximumFractionDigits: 2,
+                          })
+                          : ''}
+                      </td>
+                      <td className="border border-gray-300 px-2 py-2 text-right">
+                        {totalMaterialWithVat > 0
+                          ? totalMaterialWithVat.toLocaleString('th-TH', {
                             minimumFractionDigits: 2,
                             maximumFractionDigits: 2,
                           })
@@ -246,8 +273,16 @@ export default function ActualExpenseSyncPoTable(props: {
                       {/* Labor */}
                       <td className="border border-gray-300 px-2 py-2 text-right">-</td>
                       <td className="border border-gray-300 px-2 py-2 text-right">
-                        {totalLabor > 0
-                          ? totalLabor.toLocaleString('th-TH', {
+                        {totalLaborAmount > 0
+                          ? totalLaborAmount.toLocaleString('th-TH', {
+                            minimumFractionDigits: 2,
+                            maximumFractionDigits: 2,
+                          })
+                          : ''}
+                      </td>
+                      <td className="border border-gray-300 px-2 py-2 text-right">
+                        {totalLaborWithVat > 0
+                          ? totalLaborWithVat.toLocaleString('th-TH', {
                             minimumFractionDigits: 2,
                             maximumFractionDigits: 2,
                           })
@@ -268,10 +303,10 @@ export default function ActualExpenseSyncPoTable(props: {
 
                     {/* Material products */}
                     {materialProducts.map((product: SyncPoProduct, productIndex: number) => {
-                      const productTotal =
+                      const productAmount =
                         (Number(product.amount) ||
-                          (Number(product.pricePerUnit) || 0) * (Number(product.orderQty) || 0)) +
-                        (Number(product.vat) || 0);
+                          (Number(product.pricePerUnit) || 0) * (Number(product.orderQty) || 0));
+                      const productTotal = productAmount + (Number(product.vat) || 0);
 
                       return (
                         <tr
@@ -280,12 +315,14 @@ export default function ActualExpenseSyncPoTable(props: {
                         >
                           <td className="border border-gray-300 px-2 py-1"></td>
                           <td className="border border-gray-300 px-2 py-1 pl-6">
-                            - {product.partDescription}
-                            {product.partNum && product.partNum !== 9999999 && (
-                              <div className="text-orange-500 text-xs ml-1.5">
-                                ({product.partNum})
-                              </div>
-                            )}
+                            <div className="flex flex-col">
+                              <span>- {product.partDescription}</span>
+                              {product.partNum && product.partNum !== 9999999 && (
+                                <div className="text-orange-500 text-[10px] leading-tight ml-3">
+                                  ({product.partNum})
+                                </div>
+                              )}
+                            </div>
                           </td>
                           <td className="border border-gray-300 px-2 py-1 text-right">
                             {Number(product.orderQty) > 0 ? Number(product.orderQty).toFixed(2) : ''}
@@ -302,11 +339,17 @@ export default function ActualExpenseSyncPoTable(props: {
                               : ''}
                           </td>
                           <td className="border border-gray-300 px-2 py-1 text-right">
+                            {productAmount > 0
+                              ? productAmount.toLocaleString('th-TH', { minimumFractionDigits: 2 })
+                              : ''}
+                          </td>
+                          <td className="border border-gray-300 px-2 py-1 text-right">
                             {productTotal > 0
                               ? productTotal.toLocaleString('th-TH', { minimumFractionDigits: 2 })
                               : ''}
                           </td>
                           {/* Labor */}
+                          <td className="border border-gray-300 px-2 py-1 text-right">-</td>
                           <td className="border border-gray-300 px-2 py-1 text-right">-</td>
                           <td className="border border-gray-300 px-2 py-1 text-right">-</td>
                           {/* Total */}
@@ -325,10 +368,10 @@ export default function ActualExpenseSyncPoTable(props: {
 
                     {/* Labor products */}
                     {laborProducts.map((product: SyncPoProduct, productIndex: number) => {
-                      const productTotal =
+                      const productAmount =
                         (Number(product.amount) ||
-                          (Number(product.pricePerUnit) || 0) * (Number(product.orderQty) || 0)) +
-                        (Number(product.vat) || 0);
+                          (Number(product.pricePerUnit) || 0) * (Number(product.orderQty) || 0));
+                      const productTotal = productAmount + (Number(product.vat) || 0);
 
                       return (
                         <tr
@@ -344,12 +387,18 @@ export default function ActualExpenseSyncPoTable(props: {
                           {/* Material */}
                           <td className="border border-gray-300 px-2 py-1 text-right">-</td>
                           <td className="border border-gray-300 px-2 py-1 text-right">-</td>
+                          <td className="border border-gray-300 px-2 py-1 text-right">-</td>
                           {/* Labor */}
                           <td className="border border-gray-300 px-2 py-1 text-right">
                             {Number(product.pricePerUnit) > 0
                               ? Number(product.pricePerUnit).toLocaleString('th-TH', {
                                 minimumFractionDigits: 2,
                               })
+                              : ''}
+                          </td>
+                          <td className="border border-gray-300 px-2 py-1 text-right">
+                            {productAmount > 0
+                              ? productAmount.toLocaleString('th-TH', { minimumFractionDigits: 2 })
                               : ''}
                           </td>
                           <td className="border border-gray-300 px-2 py-1 text-right">
@@ -382,8 +431,16 @@ export default function ActualExpenseSyncPoTable(props: {
                 {/* Material */}
                 <td className="border border-gray-300 px-2 py-2 text-right">-</td>
                 <td className="border border-gray-300 px-2 py-2 text-right">
-                  {grandTotalMaterial > 0
-                    ? grandTotalMaterial.toLocaleString('th-TH', {
+                  {materialAmount > 0
+                    ? materialAmount.toLocaleString('th-TH', {
+                      minimumFractionDigits: 2,
+                      maximumFractionDigits: 2,
+                    })
+                    : ''}
+                </td>
+                <td className="border border-gray-300 px-2 py-2 text-right">
+                  {materialWithVat > 0
+                    ? materialWithVat.toLocaleString('th-TH', {
                       minimumFractionDigits: 2,
                       maximumFractionDigits: 2,
                     })
@@ -392,8 +449,16 @@ export default function ActualExpenseSyncPoTable(props: {
                 {/* Labor */}
                 <td className="border border-gray-300 px-2 py-2 text-right">-</td>
                 <td className="border border-gray-300 px-2 py-2 text-right">
-                  {grandTotalLabor > 0
-                    ? grandTotalLabor.toLocaleString('th-TH', {
+                  {laborAmount > 0
+                    ? laborAmount.toLocaleString('th-TH', {
+                      minimumFractionDigits: 2,
+                      maximumFractionDigits: 2,
+                    })
+                    : ''}
+                </td>
+                <td className="border border-gray-300 px-2 py-2 text-right">
+                  {laborWithVat > 0
+                    ? laborWithVat.toLocaleString('th-TH', {
                       minimumFractionDigits: 2,
                       maximumFractionDigits: 2,
                     })
