@@ -195,6 +195,7 @@ export default function PMPCheckSheetPage() {
     const [editingChecksheetId, setEditingChecksheetId] = useState<number | null>(null);
     const [editingChecksheetIdString, setEditingChecksheetIdString] = useState<string | null>(null);
     const [originalFormData, setOriginalFormData] = useState<CheckSheetFormData | null>(null);
+    const [originalFormSnapshot, setOriginalFormSnapshot] = useState<string>('');
 
     // State for view details modal
     const [showDetailsModal, setShowDetailsModal] = useState(false);
@@ -860,6 +861,7 @@ export default function PMPCheckSheetPage() {
     const handleAddChecksheet = () => {
         setEditingChecksheetId(null);
         setOriginalFormData(null); // Clear original data for new entry
+        setOriginalFormSnapshot('');
 
         // Revoke blob URLs before resetting
         if (formData.inspectionImage?.blobUrl) {
@@ -1032,6 +1034,7 @@ export default function PMPCheckSheetPage() {
         setFormData(newFormData);
         // Save original data for comparison
         setOriginalFormData(deepCopyFormData(newFormData));
+        setOriginalFormSnapshot(createFormSnapshot(newFormData));
         setInspectionImagePreview(inspectionImagePreviewUrl);
         setShowModal(true);
     };
@@ -1365,6 +1368,51 @@ export default function PMPCheckSheetPage() {
         };
     };
 
+    const normalizeImageForSnapshot = (image: ImageBlob | null | undefined) => {
+        if (!image) return null;
+        return {
+            fileName: image.fileName,
+            blobSize: image.blob?.size ?? 0,
+            blobUrl: image.blobUrl ?? ''
+        };
+    };
+
+    const createFormSnapshot = (data: CheckSheetFormData): string => {
+        const snapshot = {
+            name: data.name.trim(),
+            checksheet_score: data.checksheet_score,
+            revisionNo: data.revisionNo.trim(),
+            documentNo: data.documentNo.trim(),
+            checksheet_description: data.checksheet_description.trim(),
+            inspectionImage: normalizeImageForSnapshot(data.inspectionImage),
+            inspectionItems: data.inspectionItems.map(item => ({
+                id: item.id,
+                point: item.point.trim(),
+                standard: item.standard.trim(),
+                method: item.method.trim(),
+                abnormalAction: item.abnormalAction.trim(),
+                priority: item.priority.trim(),
+                inspectionType: item.inspectionType,
+                min_value: item.min_value,
+                max_value: item.max_value,
+                photo: normalizeImageForSnapshot(item.photo),
+                photoRequired: item.photoRequired,
+                measurementRequired: item.measurementRequired
+            })),
+            spareParts: data.spareParts.map(part => ({
+                id: part.id,
+                name: part.name,
+                quantity: part.quantity
+            })),
+            estimatedTime: {
+                hours: data.estimatedTime.hours,
+                minutes: data.estimatedTime.minutes
+            }
+        };
+
+        return JSON.stringify(snapshot);
+    };
+
     // Validation function for main form
     const isMainFormValid = () => {
         // Check required fields: name, revisionNo
@@ -1406,124 +1454,10 @@ export default function PMPCheckSheetPage() {
 
     // Function to check if form data has been modified
     const hasFormDataChanged = (): boolean => {
-        if (!editingChecksheetId || !originalFormData) {
-            return false; // Not in edit mode or no original data
+        if (!editingChecksheetId || !originalFormSnapshot) {
+            return false; // Not in edit mode or no original snapshot
         }
-
-        // Compare basic fields
-        if (formData.name !== originalFormData.name ||
-            formData.revisionNo !== originalFormData.revisionNo ||
-            formData.documentNo !== originalFormData.documentNo ||
-            formData.checksheet_score !== originalFormData.checksheet_score ||
-            formData.checksheet_description !== originalFormData.checksheet_description) {
-            return true;
-        }
-
-        // Compare inspection items count
-        if (formData.inspectionItems.length !== originalFormData.inspectionItems.length) {
-            return true;
-        }
-
-        // Compare each inspection item
-        for (let i = 0; i < formData.inspectionItems.length; i++) {
-            const current = formData.inspectionItems[i];
-            const original = originalFormData.inspectionItems[i];
-
-            if (!original) {
-                return true; // New item added
-            }
-
-            if (current.point !== original.point ||
-                current.standard !== original.standard ||
-                current.method !== original.method ||
-                current.abnormalAction !== original.abnormalAction ||
-                current.min_value !== original.min_value ||
-                current.max_value !== original.max_value ||
-                current.inspectionType !== original.inspectionType ||
-                current.photoRequired !== original.photoRequired) {
-                return true;
-            }
-
-            // ตรวจสอบการเปลี่ยนแปลงรูปภาพ (photo)
-            // ตรวจสอบว่ามีรูปภาพโดยดูที่ blob size หรือ blobUrl (กรณีโหลดจาก API)
-            const currentHasPhoto = current.photo !== null && (
-                (current.photo.blob && current.photo.blob.size > 0) ||
-                (current.photo.blobUrl && current.photo.blobUrl.trim() !== '')
-            );
-            const originalHasPhoto = original.photo !== null && (
-                (original.photo.blob && original.photo.blob.size > 0) ||
-                (original.photo.blobUrl && original.photo.blobUrl.trim() !== '')
-            );
-
-            // ถ้ามีการเพิ่ม/ลบรูปภาพ
-            if (currentHasPhoto !== originalHasPhoto) {
-                return true;
-            }
-
-            // ถ้าทั้งสองมีรูปภาพ ตรวจสอบว่าเปลี่ยนรูปภาพหรือไม่ (เปรียบเทียบ fileName, blob size หรือ blobUrl)
-            if (currentHasPhoto && originalHasPhoto) {
-                const currentPhotoBlobSize = current.photo!.blob?.size || 0;
-                const originalPhotoBlobSize = original.photo!.blob?.size || 0;
-                const currentPhotoBlobUrl = current.photo!.blobUrl || '';
-                const originalPhotoBlobUrl = original.photo!.blobUrl || '';
-
-                if (current.photo!.fileName !== original.photo!.fileName ||
-                    currentPhotoBlobSize !== originalPhotoBlobSize ||
-                    currentPhotoBlobUrl !== originalPhotoBlobUrl) {
-                    return true;
-                }
-            }
-        }
-
-        // Compare spare parts
-        if (formData.spareParts.length !== originalFormData.spareParts.length) {
-            return true;
-        }
-
-        for (let i = 0; i < formData.spareParts.length; i++) {
-            const current = formData.spareParts[i];
-            const original = originalFormData.spareParts[i];
-
-            if (!original) {
-                return true;
-            }
-
-            if (current.name !== original.name || current.quantity !== original.quantity) {
-                return true;
-            }
-        }
-
-        // Compare inspection image
-        // ตรวจสอบว่ามีรูปภาพโดยดูที่ blob size หรือ blobUrl (กรณีโหลดจาก API)
-        const currentHasInspectionImage = formData.inspectionImage !== null && (
-            (formData.inspectionImage.blob && formData.inspectionImage.blob.size > 0) ||
-            (formData.inspectionImage.blobUrl && formData.inspectionImage.blobUrl.trim() !== '')
-        );
-        const originalHasInspectionImage = originalFormData.inspectionImage !== null && (
-            (originalFormData.inspectionImage.blob && originalFormData.inspectionImage.blob.size > 0) ||
-            (originalFormData.inspectionImage.blobUrl && originalFormData.inspectionImage.blobUrl.trim() !== '')
-        );
-
-        // ถ้ามีการเพิ่ม/ลบรูปภาพหลัก
-        if (currentHasInspectionImage !== originalHasInspectionImage) {
-            return true;
-        }
-
-        // ถ้าทั้งสองมีรูปภาพ ตรวจสอบว่าเปลี่ยนรูปภาพหรือไม่ (เปรียบเทียบ fileName, blob size หรือ blobUrl)
-        if (currentHasInspectionImage && originalHasInspectionImage) {
-            const currentBlobSize = formData.inspectionImage!.blob?.size || 0;
-            const originalBlobSize = originalFormData.inspectionImage!.blob?.size || 0;
-            const currentBlobUrl = formData.inspectionImage!.blobUrl || '';
-            const originalBlobUrl = originalFormData.inspectionImage!.blobUrl || '';
-
-            if (formData.inspectionImage!.fileName !== originalFormData.inspectionImage!.fileName ||
-                currentBlobSize !== originalBlobSize ||
-                currentBlobUrl !== originalBlobUrl) {
-                return true;
-            }
-        }
-
-        return false; // No changes detected
+        return createFormSnapshot(formData) !== originalFormSnapshot;
     };
 
     // Validation function for individual form
@@ -1787,6 +1721,7 @@ export default function PMPCheckSheetPage() {
                 setEditingChecksheetId(null);
                 setEditingChecksheetIdString('');
                 setOriginalFormData(null);
+                setOriginalFormSnapshot('');
                 setInspectionImagePreview(null);
 
                 // Reset form data
@@ -1965,6 +1900,7 @@ export default function PMPCheckSheetPage() {
         setShowModal(false);
         setEditingChecksheetId(null);
         setOriginalFormData(null); // Clear original data
+        setOriginalFormSnapshot('');
         setInspectionImagePreview(null);
         setFormData({
             name: '',
@@ -2012,6 +1948,7 @@ export default function PMPCheckSheetPage() {
         setShowModal(false);
         setEditingChecksheetId(null);
         setOriginalFormData(null); // Clear original data
+        setOriginalFormSnapshot('');
         setInspectionImagePreview(null);
     };
 
