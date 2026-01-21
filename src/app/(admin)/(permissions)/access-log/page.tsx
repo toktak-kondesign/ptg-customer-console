@@ -186,6 +186,12 @@ export default function UserAccessLogPage() {
     setRefetchTrigger((prev) => prev + 1);
   };
 
+  // Add: helpers for clearer option hierarchy (no reliance on optgroup styling)
+  const INDENT = '\u00A0\u00A0\u00A0\u00A0'; // 4 NBSP
+  const groupLabel = (text: string) => `หมวดเมนู: ${text}`;
+  const parentLabel = (text: string) => `${INDENT}↳ ${text}`;
+  const singleLabel = (text: string) => `• ${text}`;
+
   return (
     <div className="p-4">
       <PageBreadCrumb
@@ -263,21 +269,24 @@ export default function UserAccessLogPage() {
                 >
                   <option value="">ทั้งหมด</option>
                   {moduleData &&
-                    moduleData.map((module: module, index: number) => (
-                      <React.Fragment key={index}>
+                    moduleData.map((module: module) => (
+                      <React.Fragment key={module.id}>
                         {module.is_dropdown === 1 ? (
-                          <optgroup label={module.text}>
-                            {module.parant &&
-                              module.parant.map((parant: Parant, parantIndex: number) => (
-                                <option key={parantIndex} value={parant.id}>
-                                  - {parant.text}
+                          <optgroup label={groupLabel(module.text)}>
+                            {module.parant?.length ? (
+                              module.parant.map((parant: Parant) => (
+                                <option key={parant.id} value={String(parant.id)}>
+                                  {parentLabel(parant.text)}
                                 </option>
-                              ))}
+                              ))
+                            ) : (
+                              <option disabled value="">
+                                {INDENT}(ไม่มีเมนูย่อย)
+                              </option>
+                            )}
                           </optgroup>
                         ) : (
-                          <option value={module.id} style={{ fontWeight: 'bold' }}>
-                            {module.text}
-                          </option>
+                          <option value={String(module.id)}>{singleLabel(module.text)}</option>
                         )}
                       </React.Fragment>
                     ))}
