@@ -14,14 +14,9 @@ import { FiEdit3 } from 'react-icons/fi';
 import { Modal } from '@/components/ui/modal';
 import { VehicleReceiptApi } from '@/services/vehicle-receipt-api';
 import type { CustomerOption } from '@/types/vehicle-receipt';
-
-interface CarTypeOption {
-  id: string;
-  text: string;
-  status?: number | string;
-  is_cs?: number | string;
-  rank_no?: number;
-}
+import DatepickerSearch from '@/components/form/DatepickerSearch';
+import dayjs from 'dayjs';
+import Swal from 'sweetalert2';
 
 interface SelectOption {
   value: string;
@@ -56,18 +51,21 @@ interface ApiResponse {
   page: number;
   pageSize: number;
 }
-
+interface carTypeApiResponseItem {
+  id: string;
+  text: string;
+}
 export default function CS_historysPage() {
   const router = useRouter();
-  const [keyword, setKeyword] = useState('');
-  const [carType, setCarType] = useState('');
-  const [startDate, setStartDate] = useState('');
-  const [endDate, setEndDate] = useState('');
+  // const [keyword, setKeyword] = useState('');
+  // const [carType, setCarType] = useState('');
+  // const [startDate, setStartDate] = useState('');
+  // const [endDate, setEndDate] = useState('');
   const [appliedFilters, setAppliedFilters] = useState({
     keyword: '',
-    carType: '',
-    startDate: '',
-    endDate: '',
+    carType_id: '',
+    startDate: dayjs().format('YYYY-MM-DD'),
+    endDate: dayjs().format('YYYY-MM-DD'),
   });
   const [tableVersion, setTableVersion] = useState(0);
   const [tableData, setTableData] = useState<ServiceHistoryRow[]>([]);
@@ -84,37 +82,46 @@ export default function CS_historysPage() {
   const [selectedCustomerValue, setSelectedCustomerValue] = useState<string>('');
   const [isSavingCustomer, setIsSavingCustomer] = useState(false);
 
-  const fetchCarTypeOptions = useCallback(async (search: string): Promise<SelectOption[]> => {
-    try {
-      const response = await callApi<CarTypeOption[]>(`${API_BASE_URL}/v1/select/carType`, 'POST', {
-        length: '-1',
-        search: search ?? '',
-      });
+  const [isSearch, setIsSearch] = useState(false);
 
-      if (!Array.isArray(response)) {
+  const formatDateToGregorian = (date: dayjs.Dayjs) => {
+    return date.format('YYYY-MM-DD');
+  };
+
+  const fetchcarTypeData = async (query: string): Promise<SelectOption[]> => {
+    try {
+      const res = await callApi<carTypeApiResponseItem[]>(
+        `${API_BASE_URL}/v1/select/carTypeVehicleReceipt`,
+        'POST',
+        { length: '-1', search: query },
+      );
+
+      if (!Array.isArray(res)) {
+        console.warn('Unexpected API response format.');
         return [];
       }
 
-      return response
-        .filter((item) => {
-          const status = typeof item.status === 'string' ? parseInt(item.status, 10) : item.status;
-          const isCustomerService =
-            typeof item.is_cs === 'string' ? parseInt(item.is_cs, 10) : item.is_cs;
-          return status === 0 && isCustomerService === 1;
-        })
-        .sort((a, b) => (a.rank_no ?? 0) - (b.rank_no ?? 0))
-        .map((item) => ({
-          value: item.id,
-          label: item.text || item.id,
-        }));
-    } catch (error) {
-      console.error('Failed to fetch car types:', error);
+      return res.map((item) => ({
+        value: item.id,
+        label: item.text,
+      }));
+    } catch (error: any) {
+      if (error?.response?.status === 404) {
+        console.error('Device Type data not found (404).');
+      } else {
+        console.error('Failed to fetch DeviceType:', error);
+      }
+
       return [];
     }
-  }, []);
-
+  };
   const fetchServiceHistory = useCallback(
-    async (params: {
+    async ({
+      page,
+      pageSize,
+      sortColumn,
+      sortDirection,
+    }: {
       page: number;
       pageSize: number;
       sortColumn: string | null;
@@ -122,25 +129,22 @@ export default function CS_historysPage() {
     }) => {
       setIsLoading(true);
       try {
-        const response = await callApi<ApiResponse>(
-          `${API_BASE_URL}/v1/CustomerService/vehicle-receipt/list`,
-          'POST',
-          {
-            page: params.page,
-            pageSize: params.pageSize,
-            sortColumn: params.sortColumn,
-            sortDirection: params.sortDirection,
-            filters: {
-              keyword: appliedFilters.keyword,
-              carType: appliedFilters.carType,
-              startDate: appliedFilters.startDate,
-              endDate: appliedFilters.endDate,
-            },
-          },
-        );
+        const query = new URLSearchParams({
+          page: page.toString(),
+          perPage: pageSize.toString(),
+          order: sortColumn || '',
+          sort: sortDirection,
+          search: appliedFilters.keyword,
+          carType_id: appliedFilters.carType_id,
+          startDate: appliedFilters.startDate,
+          endDate: appliedFilters.endDate,
+        });
 
+        const response = await callApi<ApiResponse>(
+          `${API_BASE_URL}/v1/CustomerService/vehicle-receipt/list?${query.toString()}`,
+        );
         if (response && response.data) {
-          console.log('Fetched service history data:', response.data);
+          console.log('Fetched service history data:', response);
           setTableData(response.data);
           setTotalCount(response.total || 0);
         } else {
@@ -148,14 +152,14 @@ export default function CS_historysPage() {
           setTotalCount(0);
         }
       } catch (error) {
-        console.error('Failed to fetch service history:', error);
+        // console.error('Failed to fetch service history:', error);
         setTableData([]);
         setTotalCount(0);
       } finally {
         setIsLoading(false);
       }
     },
-    [appliedFilters],
+    [isSearch],
   );
 
   const fetchCustomerOptions = useCallback(async (query: string) => {
@@ -224,17 +228,29 @@ export default function CS_historysPage() {
       await VehicleReceiptApi.saveApi(
         updated as unknown as Parameters<typeof VehicleReceiptApi.saveApi>[0],
       );
-      alert('บันทึกลูกค้าเรียบร้อยแล้ว');
-      handleCloseCustomerModal();
-      fetchServiceHistory({
-        page: currentPage,
-        pageSize,
-        sortColumn,
-        sortDirection,
+      Swal.fire({
+        title: 'สำเร็จ!',
+        text: 'บันทึกลูกค้าเรียบร้อยแล้ว',
+        icon: 'success',
+        showConfirmButton: false,
+        timer: 1500,
+        timerProgressBar: true,
+      }).then(() => {
+        handleCloseCustomerModal();
+        fetchServiceHistory({
+          page: currentPage,
+          pageSize,
+          sortColumn,
+          sortDirection,
+        });
       });
     } catch (error) {
-      console.error('Failed to update customer:', error);
-      alert('เกิดข้อผิดพลาดในการบันทึกลูกค้า');
+      Swal.fire({
+        title: 'เกิดข้อผิดพลาด!',
+        text: 'ไม่สามารถบันทึกลูกค้าได้ กรุณาลองใหม่อีกครั้ง',
+        icon: 'error',
+        confirmButtonText: 'ตกลง',
+      });
     } finally {
       setIsSavingCustomer(false);
     }
@@ -261,28 +277,21 @@ export default function CS_historysPage() {
 
   const handleSearch = () => {
     setCurrentPage(1);
-    setAppliedFilters({
-      keyword,
-      carType,
-      startDate,
-      endDate,
-    });
+    setAppliedFilters({ ...appliedFilters });
     setTableVersion((prev) => prev + 1);
+    setIsSearch((prev) => !prev);
   };
 
   const handleReset = () => {
-    setKeyword('');
-    setCarType('');
-    setStartDate('');
-    setEndDate('');
     setAppliedFilters({
       keyword: '',
-      carType: '',
-      startDate: '',
-      endDate: '',
+      carType_id: '',
+      startDate: dayjs().format('YYYY-MM-DD'),
+      endDate: dayjs().format('YYYY-MM-DD'),
     });
     setCurrentPage(1);
     setTableVersion((prev) => prev + 1);
+    setIsSearch((prev) => !prev);
   };
 
   const handleFetchData = useCallback(
@@ -348,29 +357,52 @@ export default function CS_historysPage() {
 
   const handleCancelHistory = useCallback(
     async (id: string | number) => {
-      if (confirm('คุณต้องการยกเลิกรายการนี้หรือไม่?')) {
-        try {
-          await callApi(`${API_BASE_URL}/v1/CustomerService/vehicle-receipt/cancel`, 'POST', {
-            id,
-          });
-          alert('ยกเลิกรายการเรียบร้อยแล้ว');
-          const nextPage = tableData.length <= 1 && currentPage > 1 ? currentPage - 1 : currentPage;
-          if (nextPage !== currentPage) {
-            setCurrentPage(nextPage);
-            return;
-          }
+      Swal.fire({
+        title: 'ยืนยันการยกเลิก?',
+        text: 'คุณต้องการยกเลิกใบรับรถนี้หรือไม่?',
+        icon: 'warning',
+        showCancelButton: true,
+        confirmButtonText: 'ใช่, ยกเลิก',
+        cancelButtonText: 'ไม่, ยกเลิก',
+      }).then(async (result) => {
+        if (result.isConfirmed) {
+          try {
+            await callApi(
+              `${API_BASE_URL}/v1/CustomerService/vehicle-receipt/delete/` + id,
+              'DELETE',
+            );
+            Swal.fire({
+              title: 'สำเร็จ!',
+              text: 'ยกเลิกรายการเรียบร้อยแล้ว',
+              icon: 'success',
+              showConfirmButton: false,
+              timer: 1500,
+              timerProgressBar: true,
+            }).then(() => {
+              const nextPage =
+                tableData.length <= 1 && currentPage > 1 ? currentPage - 1 : currentPage;
+              if (nextPage !== currentPage) {
+                setCurrentPage(nextPage);
+                return;
+              }
 
-          fetchServiceHistory({
-            page: nextPage,
-            pageSize,
-            sortColumn,
-            sortDirection,
-          });
-        } catch (error) {
-          console.error('Failed to cancel service history:', error);
-          alert('เกิดข้อผิดพลาดในการยกเลิกรายการ');
+              fetchServiceHistory({
+                page: nextPage,
+                pageSize,
+                sortColumn,
+                sortDirection,
+              });
+            });
+          } catch (error) {
+            Swal.fire({
+              title: 'เกิดข้อผิดพลาด!',
+              text: 'ไม่สามารถยกเลิกรายการได้ กรุณาลองใหม่อีกครั้ง',
+              icon: 'error',
+              confirmButtonText: 'ตกลง',
+            });
+          }
         }
-      }
+      });
     },
     [currentPage, pageSize, sortColumn, sortDirection, fetchServiceHistory, tableData.length],
   );
@@ -381,16 +413,28 @@ export default function CS_historysPage() {
         await callApi(`${API_BASE_URL}/v1/CustomerService/vehicle-receipt/approve-repair`, 'POST', {
           id,
         });
-        alert('อนุมัติส่งซ่อมเรียบร้อยแล้ว');
-        fetchServiceHistory({
-          page: currentPage,
-          pageSize,
-          sortColumn,
-          sortDirection,
+        Swal.fire({
+          title: 'สำเร็จ!',
+          text: 'อนุมัติส่งซ่อมเรียบร้อยแล้ว',
+          icon: 'success',
+          showConfirmButton: false,
+          timer: 1500,
+          timerProgressBar: true,
+        }).then(() => {
+          fetchServiceHistory({
+            page: currentPage,
+            pageSize,
+            sortColumn,
+            sortDirection,
+          });
         });
       } catch (error) {
-        console.error('Failed to approve repair:', error);
-        alert('เกิดข้อผิดพลาดในการอนุมัติส่งซ่อม');
+        Swal.fire({
+          title: 'เกิดข้อผิดพลาด!',
+          text: 'ไม่สามารถอนุมัติส่งซ่อมได้ กรุณาลองใหม่อีกครั้ง',
+          icon: 'error',
+          confirmButtonText: 'ตกลง',
+        });
       }
     },
     [currentPage, pageSize, sortColumn, sortDirection, fetchServiceHistory],
@@ -585,8 +629,13 @@ export default function CS_historysPage() {
               <Label className="block text-sm font-medium mb-0">คำค้น</Label>
               <input
                 type="text"
-                value={keyword}
-                onChange={(event) => setKeyword(event.target.value)}
+                value={appliedFilters.keyword}
+                onChange={(event) =>
+                  setAppliedFilters((prevData) => ({
+                    ...prevData,
+                    keyword: event.target.value,
+                  }))
+                }
                 placeholder="ระบุเลขใบรับรถ, ทะเบียนรถ หรือ ชื่อลูกค้า"
                 className="w-full h-11 bg-white rounded-md border px-3 text-sm focus:border-green-500 focus:ring-2 focus:ring-green-200"
                 onKeyDown={(e) => {
@@ -600,40 +649,44 @@ export default function CS_historysPage() {
             <div className="lg:col-span-6">
               <Label className="block text-sm font-medium mb-0">ประเภทรถ</Label>
               <Select2
-                value={carType}
-                onChange={(value) => setCarType(value)}
-                fetchOptions={fetchCarTypeOptions}
-                isSearchable
-                placeholder="เลือกประเภทรถ"
-                className="!h-11 bg-white !border-0"
+                value={appliedFilters.carType_id}
+                onChange={(value) => {
+                  setAppliedFilters((prevData) => ({
+                    ...prevData,
+                    carType_id: value,
+                  }));
+                }}
+                fetchOptions={fetchcarTypeData}
+                isSearchable={true}
+                placeholder="ประเภทรถ"
               />
             </div>
 
             <div className="lg:col-span-4">
-              <Label className="block text-sm font-medium mb-2">
-                วันที่เข้ารับบริการ (เริ่มต้น)
-              </Label>
-              <input
-                type="date"
-                value={startDate}
-                onChange={(event) => setStartDate(event.target.value)}
-                className="w-full h-11 bg-white rounded-md border px-3 text-sm focus:border-green-500 focus:ring-2 focus:ring-green-200"
-                max={endDate || undefined}
-                aria-label="วันที่เข้ารับบริการ (เริ่มต้น)"
+              <DatepickerSearch
+                label="วันที่เข้ารับบริการ (เริ่มต้น)"
+                defaultDate={appliedFilters.startDate}
+                formatCallback={formatDateToGregorian}
+                onDateChange={(date) => {
+                  setAppliedFilters((prevData) => ({
+                    ...prevData,
+                    startDate: date,
+                  }));
+                }}
               />
             </div>
 
             <div className="lg:col-span-4">
-              <Label className="block text-sm font-medium mb-2">
-                วันที่เข้ารับบริการ (สิ้นสุด)
-              </Label>
-              <input
-                type="date"
-                value={endDate}
-                onChange={(event) => setEndDate(event.target.value)}
-                className="w-full h-11 bg-white rounded-md border px-3 text-sm focus:border-green-500 focus:ring-2 focus:ring-green-200"
-                min={startDate || undefined}
-                aria-label="วันที่เข้ารับบริการ (สิ้นสุด)"
+              <DatepickerSearch
+                label="วันที่เข้ารับบริการ (สิ้นสุด)"
+                defaultDate={appliedFilters.endDate}
+                formatCallback={formatDateToGregorian}
+                onDateChange={(date) => {
+                  setAppliedFilters((prevData) => ({
+                    ...prevData,
+                    endDate: date,
+                  }));
+                }}
               />
             </div>
             <div className="lg:col-span-4 flex flex-wrap gap-3 justify-end items-end">
