@@ -57,10 +57,6 @@ interface carTypeApiResponseItem {
 }
 export default function CS_historysPage() {
   const router = useRouter();
-  // const [keyword, setKeyword] = useState('');
-  // const [carType, setCarType] = useState('');
-  // const [startDate, setStartDate] = useState('');
-  // const [endDate, setEndDate] = useState('');
   const [appliedFilters, setAppliedFilters] = useState({
     keyword: '',
     carType_id: '',
@@ -81,19 +77,22 @@ export default function CS_historysPage() {
   const [customerOptions, setCustomerOptions] = useState<CustomerOption[]>([]);
   const [selectedCustomerValue, setSelectedCustomerValue] = useState<string>('');
   const [isSavingCustomer, setIsSavingCustomer] = useState(false);
+  const [carTypeOptions, setCarTypeOptions] = useState<SelectOption[]>([]);
 
   const [isSearch, setIsSearch] = useState(false);
 
   const formatDateToGregorian = (date: dayjs.Dayjs) => {
     return date.format('YYYY-MM-DD');
   };
-
-  const fetchcarTypeData = async (query: string): Promise<SelectOption[]> => {
+  useEffect(() => {
+    fetchcarTypeData();
+  }, []);
+  const fetchcarTypeData = useCallback(async () => {
     try {
       const res = await callApi<carTypeApiResponseItem[]>(
         `${API_BASE_URL}/v1/select/carTypeVehicleReceipt`,
         'POST',
-        { length: '-1', search: query },
+        { length: '-1', search: '' },
       );
 
       if (!Array.isArray(res)) {
@@ -101,10 +100,11 @@ export default function CS_historysPage() {
         return [];
       }
 
-      return res.map((item) => ({
+      const item = res.map((item) => ({
         value: item.id,
         label: item.text,
       }));
+      setCarTypeOptions(item);
     } catch (error: any) {
       if (error?.response?.status === 404) {
         console.error('Device Type data not found (404).');
@@ -114,7 +114,7 @@ export default function CS_historysPage() {
 
       return [];
     }
-  };
+  }, []);
   const fetchServiceHistory = useCallback(
     async ({
       page,
@@ -308,24 +308,6 @@ export default function CS_historysPage() {
     },
     [],
   );
-
-  const formatDateDisplay = useCallback((isoDate: string) => {
-    if (!isoDate) {
-      return '-';
-    }
-
-    const date = new Date(isoDate);
-    if (Number.isNaN(date.getTime())) {
-      return isoDate;
-    }
-
-    return date.toLocaleDateString('th-TH', {
-      year: 'numeric',
-      month: '2-digit',
-      day: '2-digit',
-    });
-  }, []);
-
   const formatCurrency = useCallback((amount: number) => {
     if (Number.isNaN(amount)) {
       return '-';
@@ -465,9 +447,7 @@ export default function CS_historysPage() {
         align: 'center',
         nowrap: true,
         sortable: true,
-        renderCell: (value) => (
-          <span className="whitespace-nowrap">{formatDateDisplay(String(value))}</span>
-        ),
+        renderCell: (value) => <span className="whitespace-nowrap">{value}</span>,
       },
       {
         id: 'posCustomer_name',
@@ -604,7 +584,6 @@ export default function CS_historysPage() {
     ],
     [
       formatCurrency,
-      formatDateDisplay,
       handleCancelHistory,
       handleEditHistory,
       handleApproveRepair,
@@ -648,18 +627,24 @@ export default function CS_historysPage() {
 
             <div className="lg:col-span-6">
               <Label className="block text-sm font-medium mb-0">ประเภทรถ</Label>
-              <Select2
+              <select
+                className="w-full h-11 bg-white rounded-md border px-3 text-sm focus:border-green-500 focus:ring-2 focus:ring-green-200"
                 value={appliedFilters.carType_id}
-                onChange={(value) => {
+                onChange={(e) => {
+                  const value = e.target.value;
                   setAppliedFilters((prevData) => ({
                     ...prevData,
                     carType_id: value,
                   }));
                 }}
-                fetchOptions={fetchcarTypeData}
-                isSearchable={true}
-                placeholder="ประเภทรถ"
-              />
+              >
+                <option value="">ประเภทรถทั้งหมด</option>
+                {carTypeOptions.map((option) => (
+                  <option key={option.value} value={option.value}>
+                    {option.label}
+                  </option>
+                ))}
+              </select>
             </div>
 
             <div className="lg:col-span-4">
