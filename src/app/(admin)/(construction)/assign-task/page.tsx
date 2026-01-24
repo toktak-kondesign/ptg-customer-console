@@ -16,6 +16,7 @@ import { Tooltip } from '@/components/ui/tooltip/Tooltip';
 import callApi, { API_BASE_URL } from '@/services/api';
 import ConstructPrintModal from '@/components/pdf/ConstructPrintModal';
 import ConstructPrintModalApprove from '@/components/pdf/ConstructPrintModalApprove';
+import { AnyMxRecord } from 'node:dns';
 
 // Interface for API response
 interface AssignTaskResponse {
@@ -79,7 +80,7 @@ export default function AssignTaskPage() {
   const [error, setError] = useState<string | null>(null);
   const [totalCount, setTotalCount] = useState<number>(0);
   const [refetchTrigger, setRefetchTrigger] = useState<number>(0);
-  const [searchParams, setSearchParams] = useState<SearchParams>({
+  const [searchParams, setSearchParams] = useState<any>({
     includes_list: 1,
     perPage: 10,
     page: 1,
@@ -117,11 +118,25 @@ export default function AssignTaskPage() {
         });
 
         // Add search params
+        console.log('searchParams => searchParams : ', searchParams);
         if (searchParams.ticket_no) queryParams.append('ticket_no', searchParams.ticket_no);
         if (searchParams.status) queryParams.append('status', String(searchParams.status));
         if (searchParams.start_date) queryParams.append('start_date', searchParams.start_date);
         if (searchParams.end_date) queryParams.append('end_date', searchParams.end_date);
         if (searchParams.project_id) queryParams.append('project_id', searchParams.project_id);
+        if (searchParams.project_status_id) queryParams.append('projectStatus_id', searchParams.project_status_id);
+        // EquipID
+        if (searchParams.equip_id) queryParams.append('EquipID', searchParams.equip_id);
+        // bill_company_id
+        if (searchParams.company_id) queryParams.append('bill_company_id', searchParams.company_id);
+        // engineer
+        if (searchParams.engineer_id) queryParams.append('engineer_id', searchParams.engineer_id);
+        // foreman
+        if (searchParams.foreman_id) queryParams.append('foreman', searchParams.foreman_id);
+        // estimated_cost
+        if (searchParams.estimated_cost) queryParams.append('estimated_cost', searchParams.estimated_cost);
+        // actual_cost
+        if (searchParams.actual_cost) queryParams.append('actual_cost', searchParams.actual_cost);
 
         const url = `/v1/brc/management-list?${queryParams.toString()}`;
         const response = await callApi<AssignTaskResponse>(url, 'GET');
@@ -211,7 +226,7 @@ export default function AssignTaskPage() {
       (newParams.project_id === undefined || newParams.project_id === '') &&
       (newParams.start_date === undefined || newParams.start_date === '') &&
       (newParams.end_date === undefined || newParams.end_date === '');
-
+    console.log('handleSearch => newParams : ', newParams);
     let updatedParams;
     if (isReset) {
       updatedParams = {
@@ -223,7 +238,7 @@ export default function AssignTaskPage() {
     } else {
       // For normal search, merge with existing params
       updatedParams = { ...searchParams, ...newParams, page: 1 };
-
+      console.log('handleSearch => updatedParams : ', updatedParams);
       // If status is explicitly set to undefined, remove it from params
       if (newParams.status === undefined) {
         const { status, ...paramsWithoutStatus } = updatedParams;

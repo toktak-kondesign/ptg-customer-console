@@ -695,7 +695,7 @@ export default function PMPCheckupHistory() {
               onChange={(e) =>
                 setSearchParams((prev) => ({ ...prev, searchTerm: e.target.value.trim() }))
               }
-              placeholder="ระบุเลขที่ใบงาน PM, เลขอุปกรณ์"
+              placeholder="ระบุเลขที่ใบงาน PM, เลขอุปกรณ์, ชื่อเช็คชีท"
               className="w-full px-3 py-2.5 border border-gray-300 rounded-lg dark:bg-gray-700 dark:border-gray-600 dark:text-white focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-sm"
             />
           </div>
