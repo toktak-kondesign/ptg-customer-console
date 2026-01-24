@@ -101,6 +101,7 @@ export const checkTheCarCondition = z.object({
       Brand: z.string().optional(),
       xBrand_c: z.string().optional(),
       xColor_c: z.string().optional(),
+      color_name: z.string().optional(),
       equipType_code: z.string().optional(),
       xFuelType_c: z.array(z.string()).optional(),
       carType_id: z.array(z.string()).optional(),

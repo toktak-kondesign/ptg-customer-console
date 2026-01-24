@@ -70,7 +70,7 @@ export default function CS_historysPage() {
   const [currentPage, setCurrentPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
   const [sortColumn, setSortColumn] = useState<string | null>(null);
-  const [sortDirection, setSortDirection] = useState<'asc' | 'desc'>('asc');
+  const [sortDirection, setSortDirection] = useState<'asc' | 'desc'>('desc');
 
   const [isCustomerModalOpen, setIsCustomerModalOpen] = useState(false);
   const [activeCustomerRow, setActiveCustomerRow] = useState<ServiceHistoryRow | null>(null);

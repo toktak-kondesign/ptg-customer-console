@@ -20,13 +20,13 @@ export default function FooterSignatures({ register, control, setValue }: any) {
         <div className="-mt-2 bg-green-600 text-white p-2 text-[10px]">
           <div className="flex items-start gap-2">
             <label className="flex items-center gap-1 mx-1">
-              <input type="radio" value={'1'} {...register('is_consent_to_use')} />{' '}
+              <input type="checkbox" {...register('is_consent_to_use')} />{' '}
               ยินยอมให้ใช้ข้อมูลส่วนบุคคลของท่านเพื่อประโยชน์
               ต่อการรับประกันการบริการและสิทธิประโยชน์ทางการตลาด
             </label>
-            <label className="flex items-center gap-1 mx-1 whitespace-nowrap">
+            {/* <label className="flex items-center gap-1 mx-1 whitespace-nowrap">
               <input type="radio" value={'2'} {...register('is_consent_to_use')} /> ไม่ยินยอม
-            </label>
+            </label> */}
           </div>
         </div>
       </div>

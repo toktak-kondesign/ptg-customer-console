@@ -47,7 +47,8 @@ export default function ServiceType({
           xVehicleID_c: equipmentsSelect?.xVehicleID_c ?? '',
           Brand: equipmentsSelect?.Brand ?? '',
           xBrand_c: equipmentsSelect?.xBrand_c ?? '',
-          xColor_c: equipmentsSelect?.color_name ?? '',
+          xColor_c: equipmentsSelect?.xColor_c ?? '',
+          color_name: equipmentsSelect?.color_name ?? '',
           equipType_code: equipmentsSelect?.equipType_code ?? '',
           xFuelType_c: equipmentsSelect?.xFuelType_c ? [].concat(equipmentsSelect.xFuelType_c) : [],
           carType_id: equipmentsSelect?.carType_id ? [].concat(equipmentsSelect.carType_id) : [],
@@ -153,7 +154,7 @@ export default function ServiceType({
                 <input
                   readOnly
                   type="text"
-                  {...register('ServiceType.equipmentsDetail.xColor_c')}
+                  {...register('ServiceType.equipmentsDetail.color_name')}
                   className="w-full border-b border-gray-300 px-1 py-0.75 text-[10px]"
                   aria-label="สี"
                 />
