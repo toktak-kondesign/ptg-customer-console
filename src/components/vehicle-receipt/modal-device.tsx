@@ -25,6 +25,11 @@ interface FuelTypeItem {
   id: string;
   text: string;
 }
+// ✅ add car color response type
+interface CarColorApiResponseItem {
+  id: string;
+  text: string;
+}
 
 type ModalDeviceProps = {
   open: boolean;
@@ -44,6 +49,7 @@ type MinimalInsertItem = {
   // hidden defaults
   StatusID: string;
   equipType_code: string;
+  xColor_c: string; // สี
 };
 
 export default function ModalDevice({ open, onClose, onSuccess }: ModalDeviceProps) {
@@ -51,7 +57,7 @@ export default function ModalDevice({ open, onClose, onSuccess }: ModalDevicePro
   const [isLoading, setIsLoading] = useState(false);
   const [fuelTypes, setFuelTypes] = useState<FuelTypeItem[]>([]);
 
-  const [formData, setFormData] = useState<MinimalInsertItem>({
+  const getInitialFormData = (): MinimalInsertItem => ({
     Description: '',
     xVehicleID_c: '',
     Brand: '',
@@ -61,7 +67,25 @@ export default function ModalDevice({ open, onClose, onSuccess }: ModalDevicePro
     xFuelType_c: '',
     StatusID: 'PTG1',
     equipType_code: '',
+    xColor_c: '',
   });
+
+  const [formData, setFormData] = useState<MinimalInsertItem>(getInitialFormData());
+
+  const handleClose = () => {
+    setIsLoading(false);
+    setFuelTypes([]);
+    setFormData(getInitialFormData());
+    onClose();
+  };
+
+  // ✅ reset values when modal open/close toggles
+  useEffect(() => {
+    setIsLoading(false);
+    setFormData(getInitialFormData());
+    if (!open) setFuelTypes([]); // optional: clear options on close
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open]);
 
   const fetchDeviceTypeData = async (query: string): Promise<SelectOption[]> => {
     try {
@@ -81,6 +105,21 @@ export default function ModalDevice({ open, onClose, onSuccess }: ModalDevicePro
     try {
       const res = await callApi<CarTypeApiResponseItem[]>(
         `${API_BASE_URL}/v1/select/carType`,
+        'POST',
+        { length: '-1', search: query },
+      );
+      if (!Array.isArray(res)) return [];
+      return res.map((item) => ({ value: item.id, label: item.text }));
+    } catch {
+      return [];
+    }
+  };
+
+  // ✅ add fetch car color options
+  const fetchCarColorData = async (query: string): Promise<SelectOption[]> => {
+    try {
+      const res = await callApi<CarColorApiResponseItem[]>(
+        `${API_BASE_URL}/v1/select/carColor`,
         'POST',
         { length: '-1', search: query },
       );
@@ -126,17 +165,13 @@ export default function ModalDevice({ open, onClose, onSuccess }: ModalDevicePro
   useEffect(() => {
     if (!open) return;
 
-    setFormData((prev) => ({
-      ...prev,
-      StatusID: prev.StatusID || 'PTG1',
-    }));
+    setFormData((prev) => ({ ...prev, StatusID: prev.StatusID || 'PTG1' }));
 
     const ensureEquipType = async () => {
-      if (formData.equipType_code) return;
       const opts = await fetchDeviceTypeData('');
-      if (opts[0]?.value) {
-        setFormData((prev) => ({ ...prev, equipType_code: opts[0].value }));
-      }
+      const first = opts[0]?.value;
+      if (!first) return;
+      setFormData((prev) => (prev.equipType_code ? prev : { ...prev, equipType_code: first }));
     };
 
     ensureEquipType();
@@ -185,7 +220,7 @@ export default function ModalDevice({ open, onClose, onSuccess }: ModalDevicePro
         });
 
         onSuccess?.();
-        onClose();
+        handleClose(); // ✅ reset + close
       }
     } catch (error: any) {
       showApiErrorAlert(error);
@@ -207,7 +242,7 @@ export default function ModalDevice({ open, onClose, onSuccess }: ModalDevicePro
           <h2 className="text-base font-semibold">เพิ่มข้อมูลรถ</h2>
           <button
             type="button"
-            onClick={onClose}
+            onClick={handleClose} // ✅ use reset+close
             className="rounded px-2 py-1 text-sm hover:bg-gray-100 dark:hover:bg-gray-700"
           >
             ปิด
@@ -299,6 +334,21 @@ export default function ModalDevice({ open, onClose, onSuccess }: ModalDevicePro
               </div>
             </div>
 
+            {/* ✅ สีรถ (carColor) */}
+            <div className="flex items-center gap-4">
+              <label className="w-3/12 text-sm font-medium">สีรถ :</label>
+              <div className="w-9/12">
+                <Select2
+                  value={formData.xColor_c}
+                  onChange={(value) => setFormData((prev) => ({ ...prev, xColor_c: value }))}
+                  fetchOptions={fetchCarColorData}
+                  isSearchable
+                  placeholder="เลือกสีรถ"
+                  required={false}
+                />
+              </div>
+            </div>
+
             <div className="flex items-center gap-4">
               <label className="w-3/12 text-sm font-medium">ประเภทรถ :</label>
               <div className="w-9/12">
@@ -347,7 +397,7 @@ export default function ModalDevice({ open, onClose, onSuccess }: ModalDevicePro
               <Button
                 type="button"
                 className="bg-red-800 hover:bg-red-600 transition-colors text-white"
-                onClick={onClose}
+                onClick={handleClose} // ✅ use reset+close
                 disabled={isLoading}
               >
                 ยกเลิก
