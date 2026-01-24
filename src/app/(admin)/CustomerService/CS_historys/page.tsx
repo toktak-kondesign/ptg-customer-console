@@ -60,8 +60,8 @@ export default function CS_historysPage() {
   const [appliedFilters, setAppliedFilters] = useState({
     keyword: '',
     carType_id: '',
-    startDate: dayjs().format('YYYY-MM-DD'),
-    endDate: dayjs().format('YYYY-MM-DD'),
+    startDate: '',
+    endDate: '',
   });
   const [tableVersion, setTableVersion] = useState(0);
   const [tableData, setTableData] = useState<ServiceHistoryRow[]>([]);
@@ -286,8 +286,8 @@ export default function CS_historysPage() {
     setAppliedFilters({
       keyword: '',
       carType_id: '',
-      startDate: dayjs().format('YYYY-MM-DD'),
-      endDate: dayjs().format('YYYY-MM-DD'),
+      startDate: '',
+      endDate: '',
     });
     setCurrentPage(1);
     setTableVersion((prev) => prev + 1);
@@ -649,6 +649,7 @@ export default function CS_historysPage() {
 
             <div className="lg:col-span-4">
               <DatepickerSearch
+                key={tableVersion}
                 label="วันที่เข้ารับบริการ (เริ่มต้น)"
                 defaultDate={appliedFilters.startDate}
                 formatCallback={formatDateToGregorian}
@@ -663,6 +664,7 @@ export default function CS_historysPage() {
 
             <div className="lg:col-span-4">
               <DatepickerSearch
+                key={tableVersion}
                 label="วันที่เข้ารับบริการ (สิ้นสุด)"
                 defaultDate={appliedFilters.endDate}
                 formatCallback={formatDateToGregorian}
@@ -772,7 +774,7 @@ export default function CS_historysPage() {
       <Modal
         isOpen={isCustomerModalOpen}
         onClose={handleCloseCustomerModal}
-        className="max-w-[700px] m-4"
+        className="max-w-[700px] m-4 !z-[1050]"
         disableBackdropClose={isSavingCustomer}
         disableEscClose={isSavingCustomer}
       >
