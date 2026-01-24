@@ -53,7 +53,7 @@ export default function BOQMDApprovePage() {
   const [error, setError] = useState<string | null>(null);
   const [totalCount, setTotalCount] = useState<number>(0);
   const [refetchTrigger, setRefetchTrigger] = useState<number>(0);
-  const [searchParams, setSearchParams] = useState<SearchParams>({
+  const [searchParams, setSearchParams] = useState<any>({
     includes_list: 1,
     perPage: 10,
     page: 1,
@@ -95,6 +95,19 @@ export default function BOQMDApprovePage() {
         if (searchParams.start_date) queryParams.append('start_date', searchParams.start_date);
         if (searchParams.end_date) queryParams.append('end_date', searchParams.end_date);
         if (searchParams.project_id) queryParams.append('project_id', searchParams.project_id);
+        if (searchParams.project_status_id) queryParams.append('projectStatus_id', searchParams.project_status_id);
+        // EquipID
+        if (searchParams.equip_id) queryParams.append('EquipID', searchParams.equip_id);
+        // bill_company_id
+        if (searchParams.company_id) queryParams.append('bill_company_id', searchParams.company_id);
+        // engineer
+        if (searchParams.engineer_id) queryParams.append('engineer_id', searchParams.engineer_id);
+        // foreman
+        if (searchParams.foreman_id) queryParams.append('foreman', searchParams.foreman_id);
+        // estimated_cost
+        if (searchParams.estimated_cost) queryParams.append('estimated_cost', searchParams.estimated_cost);
+        // actual_cost
+        if (searchParams.actual_cost) queryParams.append('actual_cost', searchParams.actual_cost);
 
         const url = `/v1/brc/management-list?${queryParams.toString()}`;
         const response = await callApi<BOQResponse>(url, 'GET');

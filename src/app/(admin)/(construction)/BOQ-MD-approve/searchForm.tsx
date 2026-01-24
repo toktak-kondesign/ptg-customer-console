@@ -10,6 +10,14 @@ import { getServiceStatusesByRunningNos } from '@/components/pj/constant';
 import AsyncSelect from 'react-select/async';
 import { SingleValue } from 'react-select';
 import callApi, { API_BASE_URL } from '@/services/api';
+import SelectActualCost from '@/components/select/SelectActualCost';
+import SelectEstimatedCost from '@/components/select/SelectEstimatedCost';
+import SelectEquip from '@/components/select/SelectEquip';
+import SelectCompany from '@/components/select/SelectCompany';
+import SelectEngineer from '@/components/select/SelectEngineer';
+import SelectForeman from '@/components/select/SelectForeman';
+import SelectRepairType from '@/components/select/SelectRepairType';
+import SelectPMProjectStatus from '@/components/select/SelectPMProjectStatus';
 
 // Configure dayjs
 dayjs.extend(buddhistEra);
@@ -35,6 +43,15 @@ export default function SearchForm({ onSearch }: SearchFormProps) {
     value: '8',
     label: getServiceStatusesByRunningNos([8])[0]?.serviceStatus_name ?? '',
   });
+
+  const [selectedOptionEstimatedCost, setSelectedOptionEstimatedCost] = useState<SingleValue<ReactSelectOption>>(null);
+  const [selectedOptionActualCost, setSelectedOptionActualCost] = useState<SingleValue<ReactSelectOption>>(null);
+  const [selectedOptionEquip, setSelectedOptionEquip] = useState<SingleValue<ReactSelectOption>>(null);
+  const [selectedOptionCompany, setSelectedOptionCompany] = useState<SingleValue<ReactSelectOption>>(null);
+  const [selectedOptionEngineer, setSelectedOptionEngineer] = useState<SingleValue<ReactSelectOption>>(null);
+  const [selectedOptionForeman, setSelectedOptionForeman] = useState<SingleValue<ReactSelectOption>>(null);
+  const [selectedOptionRepairType, setSelectedOptionRepairType] = useState<SingleValue<ReactSelectOption>>(null);
+  const [selectedOptionPMProjectStatus, setSelectedOptionPMProjectStatus] = useState<SingleValue<ReactSelectOption>>(null);
 
   // Refs for calendar positioning
   const startDateRef = useRef<HTMLInputElement>(null);
@@ -162,6 +179,33 @@ export default function SearchForm({ onSearch }: SearchFormProps) {
     if (isoEndDate) {
       searchParams.end_date = isoEndDate;
    }
+   if (selectedOptionEstimatedCost?.value) {
+    searchParams.estimated_cost = selectedOptionEstimatedCost.value;
+  }
+
+  if (selectedOptionActualCost?.value) {
+    searchParams.actual_cost = selectedOptionActualCost.value;
+  }
+
+  if (selectedOptionEquip?.value) {
+    searchParams.equip_id = selectedOptionEquip.value;
+  }
+
+  if (selectedOptionCompany?.value) {
+    searchParams.company_id = selectedOptionCompany.value;
+  }
+
+  if (selectedOptionEngineer?.value) {
+    searchParams.engineer_id = selectedOptionEngineer.value;
+  }
+
+  if (selectedOptionForeman?.value) {
+    searchParams.foreman_id = selectedOptionForeman.value;
+  }
+
+  if (selectedOptionPMProjectStatus?.value) {
+    searchParams.project_status_id = selectedOptionPMProjectStatus.value;
+  }
 
     if (onSearch) {
       onSearch(searchParams);
@@ -296,7 +340,7 @@ console.log('reset status=8', statusFilter);
   return (
     <div className="px-6 py-2 rounded-lg border shadow-sm bg-gray-50 border-gray-100 dark:bg-gray-800 text-sm">
       <form key={formKey}>
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
           <div>
             <Label>ค้นหา</Label>
             <Input
@@ -328,6 +372,46 @@ console.log('reset status=8', statusFilter);
             />
           </div>
           <div>
+            <label className="mb-1 block text-sm font-medium">
+                  ระบุประเภท
+                </label>
+                <SelectRepairType
+                  value={selectedOptionRepairType}
+                  onChange={setSelectedOptionRepairType}
+                />
+          </div>
+          <div>
+            <Label>อาคาร / สถานที่</Label>
+            <SelectEquip
+              value={selectedOptionEquip}
+              onChange={setSelectedOptionEquip}
+              repairTypeId={selectedOptionRepairType?.value ?? null}
+            />
+          </div>
+          <div>
+            <Label>บริษัท</Label>
+            <SelectCompany
+              value={selectedOptionCompany}
+              onChange={setSelectedOptionCompany}
+            />
+          </div>
+          <div>
+            <Label>วิศวกร</Label>
+            <SelectEngineer
+              value={selectedOptionEngineer}
+              onChange={setSelectedOptionEngineer}
+              companyId={selectedOptionCompany?.value ?? null}
+            />
+          </div>
+          <div>
+            <Label>ผู้ควบคุมงาน</Label>
+            <SelectForeman
+              value={selectedOptionForeman}
+              onChange={setSelectedOptionForeman}
+              companyId={selectedOptionCompany?.value ?? null}
+            />
+          </div>
+          <div>
             <Label>สถานะ</Label>
             <AsyncSelect<ReactSelectOption, false>
               instanceId="status-select"
@@ -348,6 +432,27 @@ console.log('reset status=8', statusFilter);
                 menuPortal: (base) => ({ ...base, zIndex: 9999 }),
                 menu: (base) => ({ ...base, zIndex: 9999 }),
               }}
+            />
+          </div>
+          <div>
+            <Label>สถานะโครงการ</Label>
+            <SelectPMProjectStatus
+              value={selectedOptionPMProjectStatus}
+              onChange={setSelectedOptionPMProjectStatus}
+            />
+          </div>
+          <div>
+            <Label>ประมาณการ (บาท)</Label>
+            <SelectEstimatedCost
+              value={selectedOptionEstimatedCost}
+              onChange={setSelectedOptionEstimatedCost}
+            />
+          </div>
+          <div>
+            <Label>ค่าใช้จ่ายจริง(บาท)</Label>
+            <SelectActualCost
+              value={selectedOptionActualCost}
+              onChange={setSelectedOptionActualCost}
             />
           </div>
         </div>
