@@ -18,7 +18,8 @@ import FooterSignatures from '@/components/vehicle-receipt/FooterSignatures';
 import Toast from '@/components/ui/toast/Toast';
 import { useToast } from '@/hooks/useToast';
 import { useParams, useRouter } from 'next/navigation';
-
+import { Modal } from '@/components/ui/modal';
+import ModalDevice from '@/components/vehicle-receipt/modal-device';
 export default function VehicleReceiptPage() {
   const params = useParams();
   const router = useRouter();
@@ -31,6 +32,8 @@ export default function VehicleReceiptPage() {
   const [logoUrl, setLogoUrl] = useState<string>('/images/logo/logo.png');
   const [isLoading, setIsLoading] = useState(false);
   const [editMode, setEditMode] = useState(false);
+  const [equipmentsModalOpen, setEquipmentsModalOpen] = useState(false);
+  const [refreshEquipmentsKey, setRefreshEquipmentsKey] = useState(0);
   const id = params?.id as string;
   // const isEditMode = id !== 'new';
   // New State
@@ -49,6 +52,13 @@ export default function VehicleReceiptPage() {
     hour: '2-digit',
     minute: '2-digit',
     hour12: false,
+  });
+
+  const createItemDefault = (valCount: number) => ({
+    ...Object.fromEntries(Array.from({ length: valCount }, (_, i) => [`val${i + 1}`, false])),
+    qty: 0,
+    unit_price: 0,
+    totalprice: 0,
   });
 
   const formCheckCarCondition = useForm({
@@ -212,70 +222,14 @@ export default function VehicleReceiptPage() {
               unit_price: 0,
               totalprice: 0,
             },
-            itemsNo1: {
-              val1: false,
-              val2: false,
-              val3: false,
-              val4: false,
-              val5: false,
-              qty: 0,
-              unit_price: 0,
-              totalprice: 0,
-            },
-            itemsNo2: {
-              val1: false,
-              val2: false,
-              val3: false,
-              qty: 0,
-              unit_price: 0,
-              totalprice: 0,
-            },
-            itemsNo3: {
-              val1: false,
-              qty: 0,
-              unit_price: 0,
-              totalprice: 0,
-            },
-            itemsNo4: {
-              val1: false,
-              val2: false,
-              val3: false,
-              val4: false,
-              qty: 0,
-              unit_price: 0,
-              totalprice: 0,
-            },
-            itemsNo5: {
-              val1: false,
-              val2: false,
-              val3: false,
-              val4: false,
-              qty: 0,
-              unit_price: 0,
-              totalprice: 0,
-            },
-            itemsNo6: {
-              val1: false,
-              val2: false,
-              val3: false,
-              qty: 0,
-              unit_price: 0,
-              totalprice: 0,
-            },
-            itemsNo7: {
-              val1: false,
-              val2: false,
-              val3: false,
-              qty: 0,
-              unit_price: 0,
-              totalprice: 0,
-            },
-            itemsNo8: {
-              val1: false,
-              qty: 0,
-              unit_price: 0,
-              totalprice: 0,
-            },
+            itemsNo1: createItemDefault(5),
+            itemsNo2: createItemDefault(3),
+            itemsNo3: createItemDefault(2),
+            itemsNo4: createItemDefault(4),
+            itemsNo5: createItemDefault(4),
+            itemsNo6: createItemDefault(3),
+            itemsNo7: createItemDefault(3),
+            itemsNo8: createItemDefault(1),
           },
         },
       },
@@ -398,6 +352,25 @@ export default function VehicleReceiptPage() {
 
           showSuccess(csServiceReqStatus_id === 1 ? 'บันทึกแบบร่างสำเร็จ' : 'บันทึกข้อมูลสำเร็จ');
 
+          // If this form is opened inside an iframe modal, notify the parent to close the modal.
+          try {
+            if (window.self !== window.top) {
+              window.parent.postMessage(
+                {
+                  type: 'PMS_VEHICLE_RECEIPT_SAVED',
+                  payload: {
+                    csServiceReqStatus_id,
+                    csServiceReq_id: response?.csServiceReq_id,
+                  },
+                },
+                window.location.origin,
+              );
+              return;
+            }
+          } catch {
+            // ignore
+          }
+
           // Redirect หรือทำอะไรต่อหลังบันทึกสำเร็จ
           router.push('/CustomerService/CS_historys');
         } catch (error: any) {
@@ -474,7 +447,13 @@ export default function VehicleReceiptPage() {
             ></Header>
             {/* Service Type */}
 
-            <ServiceType register={register} control={control} setValue={setValue}></ServiceType>
+            <ServiceType
+              register={register}
+              control={control}
+              setValue={setValue}
+              refreshEquipmentsKey={refreshEquipmentsKey}
+              onOpenEquipmentsModal={() => setEquipmentsModalOpen(true)}
+            ></ServiceType>
             {/* Customer Info */}
             <CustomerInfo register={register} control={control} setValue={setValue}></CustomerInfo>
             {/* Vehicle Details */}
@@ -500,6 +479,44 @@ export default function VehicleReceiptPage() {
           </div>
         </div>
       </div>
+      {/* <Modal
+        isOpen={true}
+        onClose={() => ''}
+        className="w-[96vw] max-w-6xl h-[90vh] overflow-hidden"
+        disableBackdropClose
+        disableEscClose
+      >
+        <div className="flex h-[90vh] flex-col">
+          <div className="flex items-center justify-between border-b border-gray-200 px-4 py-2">
+            <div className="text-sm font-semibold text-gray-800">
+              Customer Service / Vehicle Receipt Form
+            </div>
+            <a
+              href="/device-list/form/new"
+              target="_blank"
+              rel="noreferrer"
+              className="text-xs text-blue-600 underline"
+            >
+              เปิดในแท็บใหม่
+            </a>
+          </div>
+          <iframe
+            key={'#' + Date.now()}
+            title="CustomerService Vehicle Receipt Form"
+            src="/device-list/form/new"
+            className="h-full w-full"
+          />
+        </div>
+      </Modal> */}
+      {/* ✅ use modal-device.tsx */}
+      <ModalDevice
+        open={equipmentsModalOpen}
+        onClose={() => setEquipmentsModalOpen(false)}
+        onSuccess={() => {
+          setRefreshEquipmentsKey((k) => k + 1);
+          setEquipmentsModalOpen(false);
+        }}
+      />
     </div>
   );
 }

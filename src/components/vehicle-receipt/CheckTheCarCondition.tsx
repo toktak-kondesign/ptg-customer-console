@@ -1308,7 +1308,7 @@ export default function CheckTheCarCondition({ register, control, setValue }: Pr
       </div>
 
       {/* Note */}
-      <div className="-mt-2 bg-green-600 text-white p-2 text-[10px]">
+      {/* <div className="-mt-2 bg-green-600 text-white p-2 text-[10px]">
         <div className="flex items-start gap-2">
           <label className="flex items-center gap-1 mx-1">
             <input type="radio" value={'1'} {...register('is_consent_to_use')} />{' '}
@@ -1319,7 +1319,7 @@ export default function CheckTheCarCondition({ register, control, setValue }: Pr
             <input type="radio" value={'2'} {...register('is_consent_to_use')} /> ไม่ยินยอม
           </label>
         </div>
-      </div>
+      </div> */}
     </div>
   );
 }

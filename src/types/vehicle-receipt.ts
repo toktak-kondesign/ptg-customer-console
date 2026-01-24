@@ -77,6 +77,8 @@ export interface ServiceTypeProps {
   control: Control<FormValues>;
   setValue: UseFormSetValue<FormValues>;
   errors: FieldErrors<FormValues>;
+  refreshEquipmentsKey: number;
+  onOpenEquipmentsModal: () => void;
 }
 
 // เริ่มสร้างข้อมูลใหม่
@@ -100,6 +102,7 @@ export interface EquipmentsProps {
   xFuelType_c?: [];
   xColor_c?: string;
   repair_type_id?: string;
+  color_name?: string;
 }
 export interface OrderRepairInformationProps {
   onDataChange?: (data: OrderData) => void;

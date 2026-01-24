@@ -37,6 +37,50 @@ export const radioItem = z.object({
   abnormalChecked: z.boolean().optional(),
   radioChecked: z.string().optional(),
 });
+
+// Helper function
+const priceSchema = {
+  qty: numberFromInput,
+  unit_price: numberFromInput,
+  totalprice: numberFromInput,
+};
+const toppingsSchema = {
+  code: z.string().optional(),
+  stock: numberFromInput,
+  cost: numberFromInput,
+  price: numberFromInput,
+};
+const QuotationSchema = {
+  code: z.string().optional(),
+  stock: numberFromInput,
+  cost: numberFromInput,
+  price: numberFromInput,
+  note: z.string().optional(),
+  discount: numberFromInput,
+  discount_type: z.string().default(''),
+  status_serial_number: booleanFromInput,
+  serial_number: z.string().optional(),
+  attribute_status: booleanFromInput,
+  sku_code: z.string().optional(),
+  enable_topping: booleanFromInput,
+  toppings: toppingsSchema,
+  total: numberFromInput,
+};
+
+const booleanVals = (count: number) =>
+  Object.fromEntries(Array.from({ length: count }, (_, i) => [`val${i + 1}`, booleanFromInput]));
+const createItemSchema = (valCount: number) =>
+  z.object({
+    ...booleanVals(valCount),
+    ...priceSchema,
+  });
+const createItemQuotationSchema = () =>
+  z.object({
+    checked: booleanFromInput,
+    ...QuotationSchema,
+  });
+
+// End Helper
 export const checkTheCarCondition = z.object({
   csServiceReq_id: z.string().optional(),
   serviceHistory: z.string().default('2'), // 1 = เคย, 2 = ไม่เคย
@@ -288,70 +332,14 @@ export const checkTheCarCondition = z.object({
           totalprice: numberFromInput,
         }),
 
-        itemsNo1: z.object({
-          val1: booleanFromInput,
-          val2: booleanFromInput,
-          val3: booleanFromInput,
-          val4: booleanFromInput,
-          val5: booleanFromInput,
-          qty: numberFromInput,
-          unit_price: numberFromInput,
-          totalprice: numberFromInput,
-        }),
-        itemsNo2: z.object({
-          val1: booleanFromInput,
-          val2: booleanFromInput,
-          val3: booleanFromInput,
-          qty: numberFromInput,
-          unit_price: numberFromInput,
-          totalprice: numberFromInput,
-        }),
-        itemsNo3: z.object({
-          val1: booleanFromInput,
-          qty: numberFromInput,
-          unit_price: numberFromInput,
-          totalprice: numberFromInput,
-        }),
-        itemsNo4: z.object({
-          val1: booleanFromInput,
-          val2: booleanFromInput,
-          val3: booleanFromInput,
-          val4: booleanFromInput,
-          qty: numberFromInput,
-          unit_price: numberFromInput,
-          totalprice: numberFromInput,
-        }),
-        itemsNo5: z.object({
-          val1: booleanFromInput,
-          val2: booleanFromInput,
-          val3: booleanFromInput,
-          val4: booleanFromInput,
-          qty: numberFromInput,
-          unit_price: numberFromInput,
-          totalprice: numberFromInput,
-        }),
-        itemsNo6: z.object({
-          val1: booleanFromInput,
-          val2: booleanFromInput,
-          val3: booleanFromInput,
-          qty: numberFromInput,
-          unit_price: numberFromInput,
-          totalprice: numberFromInput,
-        }),
-        itemsNo7: z.object({
-          val1: booleanFromInput,
-          val2: booleanFromInput,
-          val3: booleanFromInput,
-          qty: numberFromInput,
-          unit_price: numberFromInput,
-          totalprice: numberFromInput,
-        }),
-        itemsNo8: z.object({
-          val1: booleanFromInput,
-          qty: numberFromInput,
-          unit_price: numberFromInput,
-          totalprice: numberFromInput,
-        }),
+        itemsNo1: createItemQuotationSchema(),
+        itemsNo2: createItemQuotationSchema(),
+        itemsNo3: createItemQuotationSchema(),
+        itemsNo4: createItemQuotationSchema(),
+        itemsNo5: createItemQuotationSchema(),
+        itemsNo6: createItemQuotationSchema(),
+        itemsNo7: createItemQuotationSchema(),
+        itemsNo8: createItemQuotationSchema(),
       }),
     }),
   }),

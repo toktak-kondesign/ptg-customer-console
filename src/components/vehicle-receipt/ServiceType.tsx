@@ -3,10 +3,21 @@ import Select2 from '@/components/ui/select/Select2ApiPMCar';
 import { ServiceTypeProps, selectProps, EquipmentsProps } from '@/types/vehicle-receipt';
 import { VehicleReceiptApi } from '@/services/vehicle-receipt-api';
 import { useWatch } from 'react-hook-form';
-export default function ServiceType({ register, control, setValue, errors }: ServiceTypeProps) {
+
+export default function ServiceType({
+  register,
+  control,
+  setValue,
+  errors,
+  refreshEquipmentsKey,
+  onOpenEquipmentsModal,
+}: ServiceTypeProps) {
   const [equipmentsOptions, setEquipmentsOptions] = useState<EquipmentsProps[]>([]);
   const [fuelTypesOption, setFuelTypes] = useState<Array<selectProps>>([]);
   const [carTypeOption, setCarType] = useState<Array<selectProps>>([]);
+  useEffect(() => {
+    fetchEquipments('');
+  }, [refreshEquipmentsKey]);
   const serviceType = useWatch({
     control,
     name: 'ServiceType',
@@ -36,7 +47,7 @@ export default function ServiceType({ register, control, setValue, errors }: Ser
           xVehicleID_c: equipmentsSelect?.xVehicleID_c ?? '',
           Brand: equipmentsSelect?.Brand ?? '',
           xBrand_c: equipmentsSelect?.xBrand_c ?? '',
-          xColor_c: equipmentsSelect?.xColor_c ?? '',
+          xColor_c: equipmentsSelect?.color_name ?? '',
           equipType_code: equipmentsSelect?.equipType_code ?? '',
           xFuelType_c: equipmentsSelect?.xFuelType_c ? [].concat(equipmentsSelect.xFuelType_c) : [],
           carType_id: equipmentsSelect?.carType_id ? [].concat(equipmentsSelect.carType_id) : [],
@@ -76,26 +87,26 @@ export default function ServiceType({ register, control, setValue, errors }: Ser
   }, [errors]);
   return (
     <>
-      <div className="grid grid-cols-12 gap-2 mb-2 pt-2 -mt-2 print:pt-0 print:-mt-2">
-        <div className="col-span-12 flex items-center gap-2">
-          <div className="flex col-span-8 w-[30ch]">
-            <label className="bg-green-600 text-white px-2 py-1 rounded text-[12px] font-bold whitespace-nowrap">
-              ประวัติการเข้ารับบริการ
-            </label>
-            <div className="flex items-center gap-1 text-[12px] w-full">
-              <div className="flex gap-2 px-2">
-                <label className="flex items-center gap-1">
-                  <input type="radio" value={1} {...register('serviceHistory')} /> เคย
-                </label>
-                <label className="flex items-center gap-1">
-                  <input type="radio" value={2} {...register('serviceHistory')} /> ไม่เคย
-                </label>
+      <>
+        <div className="grid grid-cols-12 gap-2 mb-2 pt-2 -mt-2 print:pt-0 print:-mt-2">
+          <div className="col-span-12 flex items-center gap-2">
+            <div className="flex col-span-8 w-[30ch]">
+              <label className="bg-green-600 text-white px-2 py-1 rounded text-[12px] font-bold whitespace-nowrap">
+                ประวัติการเข้ารับบริการ
+              </label>
+              <div className="flex items-center gap-1 text-[12px] w-full">
+                <div className="flex gap-2 px-2">
+                  <label className="flex items-center gap-1">
+                    <input type="radio" value={1} {...register('serviceHistory')} /> เคย
+                  </label>
+                  <label className="flex items-center gap-1">
+                    <input type="radio" value={2} {...register('serviceHistory')} /> ไม่เคย
+                  </label>
+                </div>
               </div>
             </div>
           </div>
-        </div>
-        <div className="col-span-12 flex items-center gap-2">
-          <div className="flex col-span-8 w-[30ch]">
+          <div className="col-span-12 flex items-center gap-2">
             <label className="bg-green-600 text-white px-2 py-1 rounded text-[12px] font-bold whitespace-nowrap">
               ทะเบียนรถ
             </label>
@@ -106,6 +117,7 @@ export default function ServiceType({ register, control, setValue, errors }: Ser
                 options={[]}
                 fetchOptions={fetchEquipments}
                 isSearchable={true}
+                onAddNew={onOpenEquipmentsModal}
                 placeholder="ค้นหาทะเบียนรถ/เบอร์รถ"
                 required={false}
                 className="!h-8 !py-0 !text-[11px] !border-b w-full"
@@ -114,80 +126,82 @@ export default function ServiceType({ register, control, setValue, errors }: Ser
               />
             </div>
           </div>
-          <div className="flex flex-grow gap-1 text-[12px] col-span-4">
-            <div className="flex w-[50%] whitespace-nowrap">
-              ยี่ห้อรถ
-              <input
-                readOnly
-                type="text"
-                {...register('ServiceType.equipmentsDetail.Brand')}
-                className="w-full border-b border-gray-300 px-1 py-0.75 text-[10px]"
-                aria-label="ยี่ห้อรถ"
-              />
-            </div>
-            <div className="flex w-[35%]">
-              รุ่น
-              <input
-                readOnly
-                type="text"
-                {...register('ServiceType.equipmentsDetail.xBrand_c')}
-                className="w-full border-b border-gray-300 px-1 py-0.75 text-[10px]"
-                aria-label="รุ่น"
-              />
-            </div>
-            <div className="flex w-[20%]">
-              สี
-              <input
-                readOnly
-                type="text"
-                {...register('ServiceType.equipmentsDetail.xColor_c')}
-                className="w-full border-b border-gray-300 px-1 py-0.75 text-[10px]"
-                aria-label="สี"
-              />
+          <div className="col-span-12 flex items-center gap-2">
+            <div className="flex flex-grow gap-1 text-[12px] col-span-4">
+              <div className="flex w-[50%] whitespace-nowrap">
+                ยี่ห้อรถ
+                <input
+                  readOnly
+                  type="text"
+                  {...register('ServiceType.equipmentsDetail.Brand')}
+                  className="w-full border-b border-gray-300 px-1 py-0.75 text-[10px]"
+                  aria-label="ยี่ห้อรถ"
+                />
+              </div>
+              <div className="flex w-[35%]">
+                รุ่น
+                <input
+                  readOnly
+                  type="text"
+                  {...register('ServiceType.equipmentsDetail.xBrand_c')}
+                  className="w-full border-b border-gray-300 px-1 py-0.75 text-[10px]"
+                  aria-label="รุ่น"
+                />
+              </div>
+              <div className="flex w-[20%]">
+                สี
+                <input
+                  readOnly
+                  type="text"
+                  {...register('ServiceType.equipmentsDetail.xColor_c')}
+                  className="w-full border-b border-gray-300 px-1 py-0.75 text-[10px]"
+                  aria-label="สี"
+                />
+              </div>
             </div>
           </div>
         </div>
-      </div>
-      <div className="grid grid-cols-12 gap-2 mb-2">
-        <div className="col-span-6 flex items-center gap-2">
-          <label className="flex items-center gap-1 text-[12px]">
-            ระบบรถ
-            {fuelTypesOption.map((row) => (
-              <React.Fragment key={row.id}>
-                <input
-                  type="checkbox"
-                  checked={xFuelType.includes(row.id)}
-                  // onChange={(e) => handleFuelTypeChange(row.id, e.target.checked)}
-                  readOnly
-                  onClick={(e) => {
-                    e.preventDefault();
-                  }}
-                />
-                {row.text}
-              </React.Fragment>
-            ))}
-          </label>
+        <div className="grid grid-cols-12 gap-2 mb-2">
+          <div className="col-span-6 flex items-center gap-2">
+            <label className="flex items-center gap-1 text-[12px]">
+              ระบบรถ
+              {fuelTypesOption.map((row) => (
+                <React.Fragment key={row.id}>
+                  <input
+                    type="checkbox"
+                    checked={xFuelType.includes(row.id)}
+                    // onChange={(e) => handleFuelTypeChange(row.id, e.target.checked)}
+                    readOnly
+                    onClick={(e) => {
+                      e.preventDefault();
+                    }}
+                  />
+                  {row.text}
+                </React.Fragment>
+              ))}
+            </label>
+          </div>
+          <div className="col-span-6 flex items-center gap-2">
+            <label className="flex items-center gap-1 text-[12px]">
+              ประเภทรถ
+              {carTypeOption.map((row) => (
+                <React.Fragment key={row.id}>
+                  <input
+                    type="checkbox"
+                    checked={carType.includes(row.id)}
+                    // onChange={(e) => handleCarTypeChange(row.id, e.target.checked)}
+                    readOnly
+                    onClick={(e) => {
+                      e.preventDefault();
+                    }}
+                  />
+                  {row.text}
+                </React.Fragment>
+              ))}
+            </label>
+          </div>
         </div>
-        <div className="col-span-6 flex items-center gap-2">
-          <label className="flex items-center gap-1 text-[12px]">
-            ประเภทรถ
-            {carTypeOption.map((row) => (
-              <React.Fragment key={row.id}>
-                <input
-                  type="checkbox"
-                  checked={carType.includes(row.id)}
-                  // onChange={(e) => handleCarTypeChange(row.id, e.target.checked)}
-                  readOnly
-                  onClick={(e) => {
-                    e.preventDefault();
-                  }}
-                />
-                {row.text}
-              </React.Fragment>
-            ))}
-          </label>
-        </div>
-      </div>
+      </>
     </>
   );
 }

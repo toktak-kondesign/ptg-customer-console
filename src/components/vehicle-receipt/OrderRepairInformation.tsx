@@ -1,10 +1,17 @@
-import React, { useEffect, useState, useCallback } from 'react';
+import React, { useEffect, useState, useCallback, useMemo } from 'react';
 // import { OrderRepairInformationProps, OrderData } from '@/types/vehicle-receipt';
 import Image from 'next/image';
 import { VehicleReceiptApi } from '@/services/vehicle-receipt-api';
 // import Select2 from '@/components/ui/select/Select2Api';
 import Select2 from '@/components/ui/select/Select2ApiPMCar';
-import { Control, UseFormRegister, FieldErrors, useWatch, UseFormSetValue } from 'react-hook-form';
+import {
+  Control,
+  UseFormRegister,
+  FieldErrors,
+  useWatch,
+  UseFormSetValue,
+  Controller,
+} from 'react-hook-form';
 import { z } from 'zod';
 import { checkTheCarCondition } from '@/schemas/vehicle-receipt/checkTheCarCondition';
 
@@ -17,131 +24,33 @@ type Props = {
   isChecked?: boolean;
 };
 
-const select2WrapperClass = 'text-[6px]';
+const select2WrapperClass = '';
 const select2ControlClass =
   '!min-h-[24px] !rounded !border !border-gray-300 !bg-white !px-1 !py-1 !shadow-none focus:!border-green-500 focus:!ring-2 focus:!ring-green-200';
 const select2BoxClass = '!p-0 !shadow-none !border-0';
 
-type TyreOption = { value: string; label: string; price: number };
-
-type TyrePosition = 'front' | 'rear';
+const parseNumber = (value: unknown) => {
+  if (typeof value === 'number' && Number.isFinite(value)) return value;
+  if (value === null || value === undefined) return 0;
+  const n = Number(String(value).replace(/,/g, '').trim());
+  return Number.isFinite(n) ? n : 0;
+};
 
 export default function OrderRepairInformation({ register, control, setValue }: Props) {
-  const [tyreOptions, setTyreOptions] = useState<TyreOption[]>([]);
+  const [CateTRYE, setCateTRYE] = useState<any>([]);
+  const [CateBRAKES, setCateBRAKES] = useState<any>([]);
 
-  const normalize = (v: unknown) => String(v ?? '').trim();
-
-  const tyreFieldNames = {
-    frontSkuCode: 'quotation.order_list.order_list_tyre.front.sku_code',
-    rearSkuCode: 'quotation.order_list.order_list_tyre.rear.sku_code',
-    frontQty: 'quotation.order_list.order_list_tyre.front.qty',
-    rearQty: 'quotation.order_list.order_list_tyre.rear.qty',
-    frontUnitPrice: 'quotation.order_list.order_list_tyre.front.unit_price',
-    rearUnitPrice: 'quotation.order_list.order_list_tyre.rear.unit_price',
-    frontTotalPrice: 'quotation.order_list.order_list_tyre.front.totalprice',
-    rearTotalPrice: 'quotation.order_list.order_list_tyre.rear.totalprice',
-  } as const;
-
-  // ✅ keep as string (Select2ApiPMCar commonly expects string value)
-  const frontTyreSku = normalize(useWatch({ control, name: tyreFieldNames.frontSkuCode }) ?? '');
-  const rearTyreSku = normalize(useWatch({ control, name: tyreFieldNames.rearSkuCode }) ?? '');
-
-  const frontSelectedOption = tyreOptions.find((o) => o.value === frontTyreSku) ?? null;
-  const rearSelectedOption = tyreOptions.find((o) => o.value === rearTyreSku) ?? null;
-
-  const frontQty = useWatch({ control, name: tyreFieldNames.frontQty }) ?? '';
-  const rearQty = useWatch({ control, name: tyreFieldNames.rearQty }) ?? '';
-  const frontUnitPrice = useWatch({ control, name: tyreFieldNames.frontUnitPrice }) ?? '';
-  const rearUnitPrice = useWatch({ control, name: tyreFieldNames.rearUnitPrice }) ?? '';
-  const frontTotalPrice = useWatch({ control, name: tyreFieldNames.frontTotalPrice }) ?? '';
-  const rearTotalPrice = useWatch({ control, name: tyreFieldNames.rearTotalPrice }) ?? '';
-
-  // --- itemsNo1..8 auto-calc (from values user typed) ---
-  const itemPriceInputNames = [
-    'quotation.order_list.order_list_tyre.itemsNo1.qty',
-    'quotation.order_list.order_list_tyre.itemsNo1.unit_price',
-    'quotation.order_list.order_list_tyre.itemsNo2.qty',
-    'quotation.order_list.order_list_tyre.itemsNo2.unit_price',
-    'quotation.order_list.order_list_tyre.itemsNo3.qty',
-    'quotation.order_list.order_list_tyre.itemsNo3.unit_price',
-    'quotation.order_list.order_list_tyre.itemsNo4.qty',
-    'quotation.order_list.order_list_tyre.itemsNo4.unit_price',
-    'quotation.order_list.order_list_tyre.itemsNo5.qty',
-    'quotation.order_list.order_list_tyre.itemsNo5.unit_price',
-    'quotation.order_list.order_list_tyre.itemsNo6.qty',
-    'quotation.order_list.order_list_tyre.itemsNo6.unit_price',
-    'quotation.order_list.order_list_tyre.itemsNo7.qty',
-    'quotation.order_list.order_list_tyre.itemsNo7.unit_price',
-    'quotation.order_list.order_list_tyre.itemsNo8.qty',
-    'quotation.order_list.order_list_tyre.itemsNo8.unit_price',
-  ] as const;
-
-  const itemTotalNames = [
-    'quotation.order_list.order_list_tyre.itemsNo1.totalprice',
-    'quotation.order_list.order_list_tyre.itemsNo2.totalprice',
-    'quotation.order_list.order_list_tyre.itemsNo3.totalprice',
-    'quotation.order_list.order_list_tyre.itemsNo4.totalprice',
-    'quotation.order_list.order_list_tyre.itemsNo5.totalprice',
-    'quotation.order_list.order_list_tyre.itemsNo6.totalprice',
-    'quotation.order_list.order_list_tyre.itemsNo7.totalprice',
-    'quotation.order_list.order_list_tyre.itemsNo8.totalprice',
-  ] as const;
-
-  const itemPriceInputs = useWatch({ control, name: itemPriceInputNames }) ?? [];
-  const itemTotals = useWatch({ control, name: itemTotalNames }) ?? [];
-
-  const toNumber = (v: unknown) => {
-    const n =
-      typeof v === 'number'
-        ? v
-        : Number(
-            String(v ?? '')
-              .replace(/,/g, '')
-              .trim(),
-          );
-    return Number.isFinite(n) ? n : 0;
-  };
-  const toMoney = (n: number) => (Number.isFinite(n) ? n.toFixed(2) : '0.00');
-
+  const TYRE_BASE = 'quotation.order_list.order_list_tyre' as const;
   const fetchCategory = useCallback(async () => {
     try {
-      const data = await VehicleReceiptApi.fetchCategory();
-      const selectOptions: TyreOption[] = [];
-
-      if (data && data.status === 'success' && Array.isArray(data.data) && data.data.length > 0) {
-        data.data.forEach((item: any) => {
-          if (item.name === 'TRYE / ยาง' && item.products?.length > 0) {
-            item.products.forEach((product: any) => {
-              if (product.sku_list?.length > 0) {
-                product.sku_list.forEach((sku: any) => {
-                  // ✅ robust fallback (edit data might store sku_code, while API might return sku/sku_code/etc.)
-                  const skuCode =
-                    sku.sku_code ?? sku.skuCode ?? sku.sku ?? sku.code ?? skuIdFallback(sku);
-                  const value = normalize(skuCode);
-                  if (!value) return;
-
-                  selectOptions.push({
-                    value,
-                    price: toNumber(sku.price),
-                    label: `${product.name} ${sku.options?.[0]?.name || ''} ${
-                      sku.options?.[1]?.name || ''
-                    }`.trim(),
-                  });
-                });
-              }
-            });
-          }
-        });
-      }
-
-      setTyreOptions(selectOptions);
-
-      function skuIdFallback(sku: any) {
-        return sku.id ?? sku._id ?? sku.options?.[0]?._id ?? '';
-      }
-    } catch {
-      setTyreOptions([]);
-    }
+      const result = await VehicleReceiptApi.fetchCategory();
+      const res = Array.isArray(result) ? result : (result as any)?.data || [];
+      console.log('fetchCategory res', res);
+      const grouped = normalizeCategory(res);
+      console.log('grouped', grouped);
+      // setCateTRYE(grouped.filter((item: any) => item.name === 'TRYE / ยาง'));
+      // setCateBRAKES(grouped.filter((item: any) => item.name === 'BRAKES / ระบบเบรค'));
+    } catch {}
   }, []);
 
   useEffect(() => {
@@ -155,73 +64,162 @@ export default function OrderRepairInformation({ register, control, setValue }: 
     };
   }, [fetchCategory]);
 
-  const handleTyreSelect = useCallback(
-    (position: TyrePosition, option: TyreOption | string | null) => {
-      // ✅ support both string and object
-      const skuCode = normalize(typeof option === 'string' ? option : option?.value);
-      const selected =
-        typeof option === 'string'
-          ? tyreOptions.find((o) => o.value === skuCode)
-          : (option ?? null);
+  const tyreSkuOptions = useMemo(() => {
+    const category = Array.isArray(CateTRYE) ? CateTRYE[0] : undefined;
+    const products = category?.products ?? [];
+    const options: Array<{ value: string; label: string }> = [];
 
-      const unitPrice = selected?.price ?? 0;
-
-      setValue(
-        position === 'front'
-          ? (tyreFieldNames.frontSkuCode as any)
-          : (tyreFieldNames.rearSkuCode as any),
-        skuCode,
-        { shouldDirty: true, shouldTouch: true, shouldValidate: true },
-      );
-
-      setValue(
-        position === 'front'
-          ? (tyreFieldNames.frontUnitPrice as any)
-          : (tyreFieldNames.rearUnitPrice as any),
-        toMoney(unitPrice),
-        { shouldDirty: true, shouldTouch: true, shouldValidate: true },
-      );
-    },
-    [setValue, tyreFieldNames, tyreOptions],
-  );
-
-  useEffect(() => {
-    const computed = toMoney(toNumber(frontQty) * toNumber(frontUnitPrice));
-    if (computed !== String(frontTotalPrice ?? '')) {
-      setValue(tyreFieldNames.frontTotalPrice as any, computed, {
-        shouldDirty: true,
-        shouldTouch: false,
-        shouldValidate: false,
-      });
-    }
-  }, [frontQty, frontUnitPrice, frontTotalPrice, setValue, tyreFieldNames.frontTotalPrice]);
-
-  useEffect(() => {
-    const computed = toMoney(toNumber(rearQty) * toNumber(rearUnitPrice));
-    if (computed !== String(rearTotalPrice ?? '')) {
-      setValue(tyreFieldNames.rearTotalPrice as any, computed, {
-        shouldDirty: true,
-        shouldTouch: false,
-        shouldValidate: false,
-      });
-    }
-  }, [rearQty, rearUnitPrice, rearTotalPrice, setValue, tyreFieldNames.rearTotalPrice]);
-
-  useEffect(() => {
-    for (let i = 0; i < 8; i++) {
-      const qty = itemPriceInputs[i * 2];
-      const unit = itemPriceInputs[i * 2 + 1];
-      const computed = toMoney(toNumber(qty) * toNumber(unit));
-      const current = String(itemTotals[i] ?? '');
-      if (computed !== current) {
-        setValue(itemTotalNames[i] as any, computed, {
-          shouldDirty: true,
-          shouldTouch: false,
-          shouldValidate: false,
-        });
+    for (const product of products) {
+      const skuList = product?.sku_list ?? [];
+      for (const sku of skuList) {
+        const label = `${product?.name ?? ''}${sku?.name ? ` - ${sku.name}` : ''}`.trim();
+        options.push({ value: String(sku?.id ?? ''), label: label || '-' });
       }
     }
-  }, [itemPriceInputs, itemTotals, itemTotalNames, setValue]);
+
+    return options.filter((o) => o.value);
+  }, [CateTRYE]);
+
+  const tyreSkuById = useMemo(() => {
+    const category = Array.isArray(CateTRYE) ? CateTRYE[0] : undefined;
+    const products = category?.products ?? [];
+    const map: Record<
+      string,
+      {
+        price?: number;
+        cost?: number;
+        sku_code?: string;
+        code?: string;
+      }
+    > = {};
+
+    for (const product of products) {
+      const skuList = product?.sku_list ?? [];
+      for (const sku of skuList) {
+        const id = String(sku?.id ?? '');
+        if (!id) continue;
+        map[id] = {
+          price: sku?.price,
+          cost: sku?.cost,
+          sku_code: sku?.sku_code,
+          code: sku?.code,
+        };
+      }
+    }
+
+    return map;
+  }, [CateTRYE]);
+
+  const tyreOrder = useWatch({ control, name: `${TYRE_BASE}` as any });
+  const totalAmountWatched = useWatch({ control, name: 'total_amount' as any });
+
+  useEffect(() => {
+    if (!tyreOrder) return;
+
+    const tyreChecked = !!tyreOrder?.check_tyre;
+
+    const frontQty = tyreChecked ? parseNumber(tyreOrder?.front?.qty) : 0;
+    const frontUnitPrice = tyreChecked ? parseNumber(tyreOrder?.front?.unit_price) : 0;
+    const frontTotal = frontQty * frontUnitPrice;
+
+    const rearQty = tyreChecked ? parseNumber(tyreOrder?.rear?.qty) : 0;
+    const rearUnitPrice = tyreChecked ? parseNumber(tyreOrder?.rear?.unit_price) : 0;
+    const rearTotal = rearQty * rearUnitPrice;
+
+    const serviceItems = [
+      tyreOrder?.itemsNo1,
+      tyreOrder?.itemsNo2,
+      tyreOrder?.itemsNo3,
+      tyreOrder?.itemsNo4,
+      tyreOrder?.itemsNo5,
+      tyreOrder?.itemsNo6,
+      tyreOrder?.itemsNo7,
+      tyreOrder?.itemsNo8,
+    ];
+
+    let servicesSum = 0;
+    serviceItems.forEach((item, idx) => {
+      const isChecked = !!item?.checked;
+      const stock = parseNumber(item?.stock);
+      const price = parseNumber(item?.price);
+      const total = isChecked ? stock * price : 0;
+      servicesSum += total;
+
+      const currentTotal = parseNumber(item?.total);
+      if (currentTotal !== total) {
+        setValue(`${TYRE_BASE}.itemsNo${idx + 1}.total` as any, total);
+      }
+    });
+
+    if (parseNumber(tyreOrder?.front?.totalprice) !== frontTotal) {
+      setValue(`${TYRE_BASE}.front.totalprice` as any, frontTotal);
+    }
+    if (parseNumber(tyreOrder?.rear?.totalprice) !== rearTotal) {
+      setValue(`${TYRE_BASE}.rear.totalprice` as any, rearTotal);
+    }
+
+    const totalAmount = frontTotal + rearTotal + servicesSum;
+    if (parseNumber(totalAmountWatched) !== totalAmount) {
+      setValue('total_amount' as any, totalAmount);
+    }
+  }, [TYRE_BASE, setValue, tyreOrder, totalAmountWatched]);
+
+  const normalizeCategory = (list: any[]) => {
+    const mainCategories = list.filter((item) => item.parent_id == null);
+
+    const childCategories = list.filter((item) => item.parent_id != null);
+
+    return mainCategories.map((main) => ({
+      id: main._id,
+      name: main.name,
+      products: (main.products ?? []).map((product: any) => ({
+        id: product._id,
+        name: product.name,
+        sku_list: (product.sku_list ?? []).map((sku: any) => ({
+          id: sku._id,
+          name: sku.options?.[0]?.name ?? '',
+          cateId: sku.options?.[1]?._id ?? '',
+          cateName: sku.options?.[1]?.name ?? '',
+          note: '-',
+          discount: 0,
+          discount_type: product.discount_type ?? 1,
+          code: product.code ?? '',
+          stock: 0,
+          cost: sku.cost,
+          price: sku.price,
+          status_serial_number: false,
+          serial_number: 'false',
+          attribute_status: product.attribute_status || false,
+          sku_code: sku.sku_code,
+          enable_topping: product.enable_topping || false,
+          toppings: [],
+        })),
+      })),
+      children: childCategories
+        .filter((child) => child.parent_id === main._id)
+        .map((child) => ({
+          id: child._id,
+          name: child.name,
+          products: (child.products ?? []).map((product: any) => ({
+            id: product._id,
+            name: product.name ?? '',
+            note: '-',
+            discount: 0,
+            discount_type: product.discount_type ?? 1,
+            code: product.code ?? '',
+            stock: 0,
+            cost: product.cost,
+            price: product.price,
+            status_serial_number: false,
+            serial_number: 'false',
+            attribute_status: product.attribute_status || false,
+            sku_code: '-',
+            enable_topping: product.enable_topping || false,
+            toppings: [],
+          })),
+        })),
+    }));
+  };
 
   return (
     <div className="col-span-12 space-y-2">
@@ -262,29 +260,41 @@ export default function OrderRepairInformation({ register, control, setValue }: 
             <tr>
               <td rowSpan={2} className="p-1 align-top">
                 <label className="flex items-center gap-1 mr-2">
-                  <input
-                    type="checkbox"
-                    {...register('quotation.order_list.order_list_tyre.check_tyre')}
-                  />{' '}
-                  ยาง
+                  <input type="checkbox" {...register(`${TYRE_BASE}.check_tyre` as any)} /> ยาง
                 </label>
               </td>
               <td className="p-1">
                 <div className="flex items-center gap-2">
                   <span className="font-semibold whitespace-nowrap">หน้า :</span>
                   <div className="min-w-[140px] flex-1">
-                    <Select2
-                      value={frontTyreSku}
-                      onChange={(option) => handleTyreSelect('front', option as any)}
-                      options={tyreOptions}
-                      isSearchable
-                      placeholder="ขนาด/ยี่ห้อ/รุ่น"
-                      required={false}
-                      iconWidth="2"
-                      iconHeight="2"
-                      className={`${select2WrapperClass}`}
-                      classNameSelect={`${select2ControlClass}`}
-                      boxDecorationClass={select2BoxClass}
+                    <Controller
+                      control={control}
+                      name={`${TYRE_BASE}.front.product_id` as any}
+                      render={({ field }) => (
+                        <Select2
+                          value={field.value ?? ''}
+                          onChange={(value) => {
+                            field.onChange(value);
+                            const sku = tyreSkuById[value];
+                            if (!sku) return;
+                            setValue(`${TYRE_BASE}.front.unit_price` as any, sku.price ?? 0);
+                            setValue(`${TYRE_BASE}.front.price` as any, sku.price ?? 0);
+                            setValue(`${TYRE_BASE}.front.cost` as any, sku.cost ?? 0);
+                            setValue(`${TYRE_BASE}.front.sku_code` as any, sku.sku_code ?? '');
+                            setValue(`${TYRE_BASE}.front.code` as any, sku.code ?? '');
+                          }}
+                          options={tyreSkuOptions}
+                          disabled={!tyreOrder?.check_tyre}
+                          isSearchable
+                          placeholder="ขนาด/ยี่ห้อ/รุ่น"
+                          required={false}
+                          iconWidth="2"
+                          iconHeight="2"
+                          className={`${select2WrapperClass}`}
+                          classNameSelect={`${select2ControlClass}`}
+                          boxDecorationClass={select2BoxClass}
+                        />
+                      )}
                     />
                   </div>
                   <span className="font-semibold whitespace-nowrap">DOT :</span>
@@ -292,13 +302,15 @@ export default function OrderRepairInformation({ register, control, setValue }: 
                     type="text"
                     className="w-[70px] text-start border border-gray-200 p-1 rounded"
                     placeholder="หน้าซ้าย"
-                    {...register('quotation.order_list.order_list_tyre.front.dotLeft')}
+                    disabled={!tyreOrder?.check_tyre}
+                    {...register(`${TYRE_BASE}.front.dotLeft` as any)}
                   />
                   <input
                     type="text"
                     className="w-[70px] text-end border border-gray-200 p-1 rounded"
                     placeholder="หน้าขวา"
-                    {...register('quotation.order_list.order_list_tyre.front.dotRight')}
+                    disabled={!tyreOrder?.check_tyre}
+                    {...register(`${TYRE_BASE}.front.dotRight` as any)}
                   />
                 </div>
               </td>
@@ -308,7 +320,8 @@ export default function OrderRepairInformation({ register, control, setValue }: 
                   inputMode="decimal"
                   className="w-full text-center border-b border-gray-200"
                   placeholder=""
-                  {...register('quotation.order_list.order_list_tyre.front.qty')}
+                  disabled={!tyreOrder?.check_tyre}
+                  {...register(`${TYRE_BASE}.front.qty` as any)}
                 />
               </td>
               <td className="p-1 align-top">
@@ -317,8 +330,8 @@ export default function OrderRepairInformation({ register, control, setValue }: 
                   inputMode="decimal"
                   className="w-full text-center border-b border-gray-200"
                   placeholder=""
-                  {...register('quotation.order_list.order_list_tyre.front.unit_price')}
                   readOnly
+                  {...register(`${TYRE_BASE}.front.unit_price` as any)}
                 />
               </td>
               <td className="p-1 align-top">
@@ -327,8 +340,8 @@ export default function OrderRepairInformation({ register, control, setValue }: 
                   inputMode="decimal"
                   className="w-full text-center border-b border-gray-200"
                   placeholder=""
-                  {...register('quotation.order_list.order_list_tyre.front.totalprice')}
                   readOnly
+                  {...register(`${TYRE_BASE}.front.totalprice` as any)}
                 />
               </td>
             </tr>
@@ -337,18 +350,34 @@ export default function OrderRepairInformation({ register, control, setValue }: 
                 <div className="flex items-center gap-2">
                   <span className="font-semibold whitespace-nowrap">หลัง :</span>
                   <div className="min-w-[140px] flex-1">
-                    <Select2
-                      value={rearTyreSku}
-                      onChange={(option) => handleTyreSelect('rear', option as any)}
-                      options={tyreOptions}
-                      isSearchable
-                      placeholder="ขนาด/ยี่ห้อ/รุ่น"
-                      required={false}
-                      iconWidth="2"
-                      iconHeight="2"
-                      className={`${select2WrapperClass}`}
-                      classNameSelect={`${select2ControlClass}`}
-                      boxDecorationClass={select2BoxClass}
+                    <Controller
+                      control={control}
+                      name={`${TYRE_BASE}.rear.product_id` as any}
+                      render={({ field }) => (
+                        <Select2
+                          value={field.value ?? ''}
+                          onChange={(value) => {
+                            field.onChange(value);
+                            const sku = tyreSkuById[value];
+                            if (!sku) return;
+                            setValue(`${TYRE_BASE}.rear.unit_price` as any, sku.price ?? 0);
+                            setValue(`${TYRE_BASE}.rear.price` as any, sku.price ?? 0);
+                            setValue(`${TYRE_BASE}.rear.cost` as any, sku.cost ?? 0);
+                            setValue(`${TYRE_BASE}.rear.sku_code` as any, sku.sku_code ?? '');
+                            setValue(`${TYRE_BASE}.rear.code` as any, sku.code ?? '');
+                          }}
+                          options={tyreSkuOptions}
+                          disabled={!tyreOrder?.check_tyre}
+                          isSearchable
+                          placeholder="ขนาด/ยี่ห้อ/รุ่น"
+                          required={false}
+                          iconWidth="2"
+                          iconHeight="2"
+                          className={`${select2WrapperClass}`}
+                          classNameSelect={`${select2ControlClass}`}
+                          boxDecorationClass={select2BoxClass}
+                        />
+                      )}
                     />
                   </div>
                   <span className="font-semibold whitespace-nowrap">DOT :</span>
@@ -356,13 +385,15 @@ export default function OrderRepairInformation({ register, control, setValue }: 
                     type="text"
                     className="w-[70px] text-start border border-gray-200 p-1 rounded"
                     placeholder="หลังซ้าย"
-                    {...register('quotation.order_list.order_list_tyre.rear.dotLeft')}
+                    disabled={!tyreOrder?.check_tyre}
+                    {...register(`${TYRE_BASE}.rear.dotLeft` as any)}
                   />
                   <input
                     type="text"
                     className="w-[70px] text-end border border-gray-200 p-1 rounded"
                     placeholder="หลังขวา"
-                    {...register('quotation.order_list.order_list_tyre.rear.dotRight')}
+                    disabled={!tyreOrder?.check_tyre}
+                    {...register(`${TYRE_BASE}.rear.dotRight` as any)}
                   />
                 </div>
               </td>
@@ -372,7 +403,8 @@ export default function OrderRepairInformation({ register, control, setValue }: 
                   inputMode="decimal"
                   className="w-full text-center border-b border-gray-200"
                   placeholder=""
-                  {...register('quotation.order_list.order_list_tyre.rear.qty')}
+                  disabled={!tyreOrder?.check_tyre}
+                  {...register(`${TYRE_BASE}.rear.qty` as any)}
                 />
               </td>
               <td className="p-1 align-top">
@@ -381,7 +413,7 @@ export default function OrderRepairInformation({ register, control, setValue }: 
                   inputMode="decimal"
                   className="w-full text-center border-b border-gray-200"
                   placeholder=""
-                  {...register('quotation.order_list.order_list_tyre.rear.unit_price')}
+                  {...register(`${TYRE_BASE}.rear.unit_price` as any)}
                   readOnly
                 />
               </td>
@@ -391,7 +423,7 @@ export default function OrderRepairInformation({ register, control, setValue }: 
                   inputMode="decimal"
                   className="w-full text-center border-b border-gray-200"
                   placeholder=""
-                  {...register('quotation.order_list.order_list_tyre.rear.totalprice')}
+                  {...register(`${TYRE_BASE}.rear.totalprice` as any)}
                   readOnly
                 />
               </td>
@@ -401,40 +433,23 @@ export default function OrderRepairInformation({ register, control, setValue }: 
             <tr>
               <td className="p-1">
                 <label className="flex items-center gap-1 mr-2">
-                  <input
-                    type="checkbox"
-                    {...register('quotation.order_list.order_list_tyre.itemsNo1.val1')}
-                  />
+                  <input type="checkbox" {...register(`${TYRE_BASE}.itemsNo1.checked` as any)} />
                   สลับยาง/ถ่วงล้อ
                 </label>
               </td>
               <td className="p-1">
                 <div className="flex  border-r border-b border-gray-200 p-0.75">
                   <label className="flex items-center gap-1 mr-2">
-                    <input
-                      type="checkbox"
-                      {...register('quotation.order_list.order_list_tyre.itemsNo1.val2')}
-                    />
+                    <input type="checkbox" />
                     แม๊ก
                   </label>
                   <label className="flex items-center gap-1 mr-2">
-                    <input
-                      type="checkbox"
-                      {...register('quotation.order_list.order_list_tyre.itemsNo1.val3')}
-                    />
+                    <input type="checkbox" />
                     กระทะ
                   </label>
-                  <label className="flex items-center gap-1 text-[6px]">
-                    <input
-                      type="checkbox"
-                      {...register('quotation.order_list.order_list_tyre.itemsNo1.val4')}
-                    />{' '}
-                    2 ล้อ
-                    <input
-                      type="checkbox"
-                      {...register('quotation.order_list.order_list_tyre.itemsNo1.val5')}
-                    />{' '}
-                    4 ล้อ
+                  <label className="flex items-center gap-1 ">
+                    <input type="checkbox" /> 2 ล้อ
+                    <input type="checkbox" /> 4 ล้อ
                   </label>
                 </div>
               </td>
@@ -444,7 +459,8 @@ export default function OrderRepairInformation({ register, control, setValue }: 
                   inputMode="decimal"
                   className="w-full text-center border-b border-gray-200"
                   placeholder=""
-                  {...register('quotation.order_list.order_list_tyre.itemsNo1.qty')}
+                  disabled={!tyreOrder?.itemsNo1?.checked}
+                  {...register(`${TYRE_BASE}.itemsNo1.stock` as any)}
                 />
               </td>
               <td className="p-1 align-top">
@@ -453,7 +469,7 @@ export default function OrderRepairInformation({ register, control, setValue }: 
                   inputMode="decimal"
                   className="w-full text-center border-b border-gray-200"
                   placeholder=""
-                  {...register('quotation.order_list.order_list_tyre.itemsNo1.unit_price')}
+                  {...register(`${TYRE_BASE}.itemsNo1.price` as any)}
                   readOnly
                 />
               </td>
@@ -463,7 +479,7 @@ export default function OrderRepairInformation({ register, control, setValue }: 
                   inputMode="decimal"
                   className="w-full text-center border-b border-gray-200"
                   placeholder=""
-                  {...register('quotation.order_list.order_list_tyre.itemsNo1.totalprice')}
+                  {...register(`${TYRE_BASE}.itemsNo1.total` as any)}
                   readOnly
                 />
               </td>
@@ -472,26 +488,15 @@ export default function OrderRepairInformation({ register, control, setValue }: 
             <tr>
               <td className="p-1">
                 <label className="flex items-center gap-1 mr-2">
-                  <input
-                    type="checkbox"
-                    {...register('quotation.order_list.order_list_tyre.itemsNo2.val1')}
-                  />
+                  <input type="checkbox" {...register(`${TYRE_BASE}.itemsNo2.checked` as any)} />
                   ตั้งศูนย์
                 </label>
               </td>
               <td className="p-1">
                 <div className="flex  border-r border-b border-gray-200 p-0.75">
-                  <label className="flex items-center gap-1 text-[6px]">
-                    <input
-                      type="checkbox"
-                      {...register('quotation.order_list.order_list_tyre.itemsNo2.val2')}
-                    />{' '}
-                    2 ล้อ
-                    <input
-                      type="checkbox"
-                      {...register('quotation.order_list.order_list_tyre.itemsNo2.val3')}
-                    />{' '}
-                    4 ล้อ
+                  <label className="flex items-center gap-1 ">
+                    <input type="checkbox" /> 2 ล้อ
+                    <input type="checkbox" /> 4 ล้อ
                   </label>
                 </div>
               </td>
@@ -501,7 +506,8 @@ export default function OrderRepairInformation({ register, control, setValue }: 
                   inputMode="decimal"
                   className="w-full text-center border-b border-gray-200"
                   placeholder=""
-                  {...register('quotation.order_list.order_list_tyre.itemsNo2.qty')}
+                  disabled={!tyreOrder?.itemsNo2?.checked}
+                  {...register(`${TYRE_BASE}.itemsNo2.stock` as any)}
                 />
               </td>
               <td className="p-1 align-top">
@@ -510,7 +516,7 @@ export default function OrderRepairInformation({ register, control, setValue }: 
                   inputMode="decimal"
                   className="w-full text-center border-b border-gray-200"
                   placeholder=""
-                  {...register('quotation.order_list.order_list_tyre.itemsNo2.unit_price')}
+                  {...register(`${TYRE_BASE}.itemsNo2.price` as any)}
                   readOnly
                 />
               </td>
@@ -520,7 +526,7 @@ export default function OrderRepairInformation({ register, control, setValue }: 
                   inputMode="decimal"
                   className="w-full text-center border-b border-gray-200"
                   placeholder=""
-                  {...register('quotation.order_list.order_list_tyre.itemsNo2.totalprice')}
+                  {...register(`${TYRE_BASE}.itemsNo2.total` as any)}
                   readOnly
                 />
               </td>
@@ -529,10 +535,7 @@ export default function OrderRepairInformation({ register, control, setValue }: 
             <tr>
               <td className="p-1">
                 <label className="flex items-center gap-1 mr-2">
-                  <input
-                    type="checkbox"
-                    {...register('quotation.order_list.order_list_tyre.itemsNo3.val1')}
-                  />
+                  <input type="checkbox" {...register(`${TYRE_BASE}.itemsNo3.checked` as any)} />
                   ถอดใส่ยาง
                 </label>
               </td>
@@ -543,7 +546,8 @@ export default function OrderRepairInformation({ register, control, setValue }: 
                   inputMode="decimal"
                   className="w-full text-center border-b border-gray-200"
                   placeholder=""
-                  {...register('quotation.order_list.order_list_tyre.itemsNo3.qty')}
+                  disabled={!tyreOrder?.itemsNo3?.checked}
+                  {...register(`${TYRE_BASE}.itemsNo3.stock` as any)}
                 />
               </td>
               <td className="p-1 align-top">
@@ -552,7 +556,7 @@ export default function OrderRepairInformation({ register, control, setValue }: 
                   inputMode="decimal"
                   className="w-full text-center border-b border-gray-200"
                   placeholder=""
-                  {...register('quotation.order_list.order_list_tyre.itemsNo3.unit_price')}
+                  {...register(`${TYRE_BASE}.itemsNo3.price` as any)}
                   readOnly
                 />
               </td>
@@ -562,7 +566,7 @@ export default function OrderRepairInformation({ register, control, setValue }: 
                   inputMode="decimal"
                   className="w-full text-center border-b border-gray-200"
                   placeholder=""
-                  {...register('quotation.order_list.order_list_tyre.itemsNo3.totalprice')}
+                  {...register(`${TYRE_BASE}.itemsNo3.total` as any)}
                   readOnly
                 />
               </td>
@@ -571,30 +575,17 @@ export default function OrderRepairInformation({ register, control, setValue }: 
             <tr>
               <td className="p-1">
                 <label className="flex items-center gap-1 mr-2">
-                  <input
-                    type="checkbox"
-                    {...register('quotation.order_list.order_list_tyre.itemsNo4.val1')}
-                  />
+                  <input type="checkbox" {...register(`${TYRE_BASE}.itemsNo4.checked` as any)} />
                   ปะยาง
                 </label>
               </td>
               <td className="p-1">
                 <div className="flex  border-r border-b border-gray-200 p-0.75">
-                  <label className="flex items-center gap-1 text-[6px]">
-                    <input
-                      type="checkbox"
-                      {...register('quotation.order_list.order_list_tyre.itemsNo4.val2')}
-                    />
+                  <label className="flex items-center gap-1 ">
+                    <input type="checkbox" />
                     ดอกเห็ด PRP
-                    <input
-                      type="checkbox"
-                      {...register('quotation.order_list.order_list_tyre.itemsNo4.val3')}
-                    />{' '}
-                    แผ่นปะ
-                    <input
-                      type="checkbox"
-                      {...register('quotation.order_list.order_list_tyre.itemsNo4.val4')}
-                    />
+                    <input type="checkbox" /> แผ่นปะ
+                    <input type="checkbox" />
                     ใยไหม
                   </label>
                 </div>
@@ -605,7 +596,8 @@ export default function OrderRepairInformation({ register, control, setValue }: 
                   inputMode="decimal"
                   className="w-full text-center border-b border-gray-200"
                   placeholder=""
-                  {...register('quotation.order_list.order_list_tyre.itemsNo4.qty')}
+                  disabled={!tyreOrder?.itemsNo4?.checked}
+                  {...register(`${TYRE_BASE}.itemsNo4.stock` as any)}
                 />
               </td>
               <td className="p-1 align-top">
@@ -614,7 +606,7 @@ export default function OrderRepairInformation({ register, control, setValue }: 
                   inputMode="decimal"
                   className="w-full text-center border-b border-gray-200"
                   placeholder=""
-                  {...register('quotation.order_list.order_list_tyre.itemsNo4.unit_price')}
+                  {...register(`${TYRE_BASE}.itemsNo4.price` as any)}
                   readOnly
                 />
               </td>
@@ -624,7 +616,7 @@ export default function OrderRepairInformation({ register, control, setValue }: 
                   inputMode="decimal"
                   className="w-full text-center border-b border-gray-200"
                   placeholder=""
-                  {...register('quotation.order_list.order_list_tyre.itemsNo4.totalprice')}
+                  {...register(`${TYRE_BASE}.itemsNo4.total` as any)}
                   readOnly
                 />
               </td>
@@ -633,30 +625,18 @@ export default function OrderRepairInformation({ register, control, setValue }: 
             <tr>
               <td className="p-1">
                 <label className="flex items-center gap-1 mr-2">
-                  <input
-                    type="checkbox"
-                    {...register('quotation.order_list.order_list_tyre.itemsNo5.val1')}
-                  />
+                  <input type="checkbox" {...register(`${TYRE_BASE}.itemsNo5.checked` as any)} />
                   จุ๊บ
                 </label>
               </td>
               <td className="p-1">
                 <div className="flex  border-r border-b border-gray-200 p-0.75">
-                  <label className="flex items-center gap-1 text-[6px]">
-                    <input
-                      type="checkbox"
-                      {...register('quotation.order_list.order_list_tyre.itemsNo5.val2')}
-                    />
+                  <label className="flex items-center gap-1 ">
+                    <input type="checkbox" />
                     เหล็ก
-                    <input
-                      type="checkbox"
-                      {...register('quotation.order_list.order_list_tyre.itemsNo5.val3')}
-                    />
+                    <input type="checkbox" />
                     ยาง
-                    <input
-                      type="checkbox"
-                      {...register('quotation.order_list.order_list_tyre.itemsNo5.val4')}
-                    />
+                    <input type="checkbox" />
                     เซนเซอร์
                   </label>
                 </div>
@@ -667,7 +647,8 @@ export default function OrderRepairInformation({ register, control, setValue }: 
                   inputMode="decimal"
                   className="w-full text-center border-b border-gray-200"
                   placeholder=""
-                  {...register('quotation.order_list.order_list_tyre.itemsNo5.qty')}
+                  disabled={!tyreOrder?.itemsNo5?.checked}
+                  {...register(`${TYRE_BASE}.itemsNo5.stock` as any)}
                 />
               </td>
               <td className="p-1 align-top">
@@ -676,7 +657,7 @@ export default function OrderRepairInformation({ register, control, setValue }: 
                   inputMode="decimal"
                   className="w-full text-center border-b border-gray-200"
                   placeholder=""
-                  {...register('quotation.order_list.order_list_tyre.itemsNo5.unit_price')}
+                  {...register(`${TYRE_BASE}.itemsNo5.price` as any)}
                   readOnly
                 />
               </td>
@@ -686,7 +667,7 @@ export default function OrderRepairInformation({ register, control, setValue }: 
                   inputMode="decimal"
                   className="w-full text-center border-b border-gray-200"
                   placeholder=""
-                  {...register('quotation.order_list.order_list_tyre.itemsNo5.totalprice')}
+                  {...register(`${TYRE_BASE}.itemsNo5.total` as any)}
                   readOnly
                 />
               </td>
@@ -695,25 +676,16 @@ export default function OrderRepairInformation({ register, control, setValue }: 
             <tr>
               <td className="p-1">
                 <label className="flex items-center gap-1 mr-2">
-                  <input
-                    type="checkbox"
-                    {...register('quotation.order_list.order_list_tyre.itemsNo6.val1')}
-                  />
+                  <input type="checkbox" {...register(`${TYRE_BASE}.itemsNo6.checked` as any)} />
                   ยางเก่า
                 </label>
               </td>
               <td className="p-1">
                 <div className="flex  border-r border-b border-gray-200 p-0.75">
-                  <label className="flex items-center gap-1 text-[6px]">
-                    <input
-                      type="checkbox"
-                      {...register('quotation.order_list.order_list_tyre.itemsNo6.val2')}
-                    />
+                  <label className="flex items-center gap-1 ">
+                    <input type="checkbox" />
                     นำกลับ
-                    <input
-                      type="checkbox"
-                      {...register('quotation.order_list.order_list_tyre.itemsNo6.val3')}
-                    />
+                    <input type="checkbox" />
                     ทิ้งไว้ที่ร้าน
                   </label>
                 </div>
@@ -724,7 +696,8 @@ export default function OrderRepairInformation({ register, control, setValue }: 
                   inputMode="decimal"
                   className="w-full text-center border-b border-gray-200"
                   placeholder=""
-                  {...register('quotation.order_list.order_list_tyre.itemsNo6.qty')}
+                  disabled={!tyreOrder?.itemsNo6?.checked}
+                  {...register(`${TYRE_BASE}.itemsNo6.stock` as any)}
                 />
               </td>
               <td className="p-1 align-top">
@@ -733,7 +706,7 @@ export default function OrderRepairInformation({ register, control, setValue }: 
                   inputMode="decimal"
                   className="w-full text-center border-b border-gray-200"
                   placeholder=""
-                  {...register('quotation.order_list.order_list_tyre.itemsNo6.unit_price')}
+                  {...register(`${TYRE_BASE}.itemsNo6.price` as any)}
                   readOnly
                 />
               </td>
@@ -743,7 +716,7 @@ export default function OrderRepairInformation({ register, control, setValue }: 
                   inputMode="decimal"
                   className="w-full text-center border-b border-gray-200"
                   placeholder=""
-                  {...register('quotation.order_list.order_list_tyre.itemsNo6.totalprice')}
+                  {...register(`${TYRE_BASE}.itemsNo6.total` as any)}
                   readOnly
                 />
               </td>
@@ -752,25 +725,16 @@ export default function OrderRepairInformation({ register, control, setValue }: 
             <tr>
               <td className="p-1">
                 <label className="flex items-center gap-1 mr-2">
-                  <input
-                    type="checkbox"
-                    {...register('quotation.order_list.order_list_tyre.itemsNo7.val1')}
-                  />
+                  <input type="checkbox" {...register(`${TYRE_BASE}.itemsNo7.checked` as any)} />
                   เติมลม
                 </label>
               </td>
               <td className="p-1">
                 <div className="flex  border-r border-b border-gray-200 p-0.75">
-                  <label className="flex items-center gap-1 text-[6px]">
-                    <input
-                      type="checkbox"
-                      {...register('quotation.order_list.order_list_tyre.itemsNo7.val2')}
-                    />
+                  <label className="flex items-center gap-1 ">
+                    <input type="checkbox" />
                     ธรรมดา
-                    <input
-                      type="checkbox"
-                      {...register('quotation.order_list.order_list_tyre.itemsNo7.val3')}
-                    />
+                    <input type="checkbox" />
                     ไนโตรเจน
                   </label>
                 </div>
@@ -781,7 +745,8 @@ export default function OrderRepairInformation({ register, control, setValue }: 
                   inputMode="decimal"
                   className="w-full text-center border-b border-gray-200"
                   placeholder=""
-                  {...register('quotation.order_list.order_list_tyre.itemsNo7.qty')}
+                  disabled={!tyreOrder?.itemsNo7?.checked}
+                  {...register(`${TYRE_BASE}.itemsNo7.stock` as any)}
                 />
               </td>
               <td className="p-1 align-top">
@@ -790,7 +755,7 @@ export default function OrderRepairInformation({ register, control, setValue }: 
                   inputMode="decimal"
                   className="w-full text-center border-b border-gray-200"
                   placeholder=""
-                  {...register('quotation.order_list.order_list_tyre.itemsNo7.unit_price')}
+                  {...register(`${TYRE_BASE}.itemsNo7.price` as any)}
                   readOnly
                 />
               </td>
@@ -800,7 +765,7 @@ export default function OrderRepairInformation({ register, control, setValue }: 
                   inputMode="decimal"
                   className="w-full text-center border-b border-gray-200"
                   placeholder=""
-                  {...register('quotation.order_list.order_list_tyre.itemsNo7.totalprice')}
+                  {...register(`${TYRE_BASE}.itemsNo7.total` as any)}
                   readOnly
                 />
               </td>
@@ -809,10 +774,7 @@ export default function OrderRepairInformation({ register, control, setValue }: 
             <tr>
               <td className="p-1">
                 <label className="flex items-center gap-1 mr-2">
-                  <input
-                    type="checkbox"
-                    {...register('quotation.order_list.order_list_tyre.itemsNo8.val1')}
-                  />
+                  <input type="checkbox" {...register(`${TYRE_BASE}.itemsNo8.checked` as any)} />
                   ขันปอนด์ล้อ
                 </label>
               </td>
@@ -823,7 +785,8 @@ export default function OrderRepairInformation({ register, control, setValue }: 
                   inputMode="decimal"
                   className="w-full text-center border-b border-gray-200"
                   placeholder=""
-                  {...register('quotation.order_list.order_list_tyre.itemsNo8.qty')}
+                  disabled={!tyreOrder?.itemsNo8?.checked}
+                  {...register(`${TYRE_BASE}.itemsNo8.stock` as any)}
                 />
               </td>
               <td className="p-1 align-top">
@@ -832,7 +795,7 @@ export default function OrderRepairInformation({ register, control, setValue }: 
                   inputMode="decimal"
                   className="w-full text-center border-b border-gray-200"
                   placeholder=""
-                  {...register('quotation.order_list.order_list_tyre.itemsNo8.unit_price')}
+                  {...register(`${TYRE_BASE}.itemsNo8.price` as any)}
                   readOnly
                 />
               </td>
@@ -842,7 +805,7 @@ export default function OrderRepairInformation({ register, control, setValue }: 
                   inputMode="decimal"
                   className="w-full text-center border-b border-gray-200"
                   placeholder=""
-                  {...register('quotation.order_list.order_list_tyre.itemsNo8.totalprice')}
+                  {...register(`${TYRE_BASE}.itemsNo8.total` as any)}
                   readOnly
                 />
               </td>
@@ -1224,7 +1187,7 @@ export default function OrderRepairInformation({ register, control, setValue }: 
                 </label>
               </td>
               <td className="p-1">
-                <label className="flex items-center gap-1 text-[6px]">
+                <label className="flex items-center gap-1 ">
                   <input type="radio" />
                   น้ำยาล้างเบรก
                 </label>
@@ -1267,11 +1230,11 @@ export default function OrderRepairInformation({ register, control, setValue }: 
               <td className="p-1">
                 <div className="grid grids-col-2 gap-2">
                   <div className="flex">
-                    <label className="flex items-center gap-1 text-[6px] mr-2">
+                    <label className="flex items-center gap-1  mr-2">
                       <input type="radio" />
                       หน้า
                     </label>
-                    <label className="flex items-center gap-1 text-[6px]">
+                    <label className="flex items-center gap-1 ">
                       <input type="radio" />
                       หลัง
                     </label>
@@ -1316,11 +1279,11 @@ export default function OrderRepairInformation({ register, control, setValue }: 
               <td className="p-1">
                 <div className="grid grids-col-2 gap-2">
                   <div className="flex">
-                    <label className="flex items-center gap-1 text-[6px] mr-2">
+                    <label className="flex items-center gap-1  mr-2">
                       <input type="radio" />
                       หน้า
                     </label>
-                    <label className="flex items-center gap-1 text-[6px]">
+                    <label className="flex items-center gap-1 ">
                       <input type="radio" />
                       หลัง
                     </label>
@@ -1657,16 +1620,18 @@ export default function OrderRepairInformation({ register, control, setValue }: 
         {/* Service Items Column */}
         <div className="col-span-12 space-y-0">
           {/* Total */}
-          <div className="flex w-full justify-end items-end bg-yellow-400 text-center text-xs font-bold px-3 py-0.5">
-            <span className="whitespace-nowrap"> จำนวนเงินรวมทั้งสิ้น (บาท)</span>
-            <span className="whitespace-nowrap">
-              {' '}
-              <input
-                type="text"
-                className="w-full text-end border-b text-3xl border-yellow-500"
-                placeholder="0.00"
-              />{' '}
+          <div className="flex w-full items-center justify-between rounded-md bg-yellow-100 px-4 py-2">
+            <span className="text-sm font-semibold text-yellow-800 whitespace-nowrap">
+              จำนวนเงินรวมทั้งสิ้น (บาท)
             </span>
+
+            <input
+              type="text"
+              className="w-48 bg-transparent text-right text-3xl font-bold text-yellow-900 border-none outline-none"
+              placeholder="0.00"
+              readOnly
+              {...register('total_amount' as any)}
+            />
           </div>
         </div>
       </div>
