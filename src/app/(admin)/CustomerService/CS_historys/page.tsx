@@ -774,7 +774,7 @@ export default function CS_historysPage() {
       <Modal
         isOpen={isCustomerModalOpen}
         onClose={handleCloseCustomerModal}
-        className="max-w-[700px] m-4 !z-[1050]"
+        className="max-w-[700px] m-4"
         disableBackdropClose={isSavingCustomer}
         disableEscClose={isSavingCustomer}
       >
