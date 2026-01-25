@@ -1,28 +1,29 @@
-"use client";
-import * as React from "react";
-import { useState, useCallback, ChangeEvent } from "react";
-import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { faPaperclip } from "@fortawesome/free-solid-svg-icons";
-import { useRouter } from "next/navigation";
-import PageBreadCrumb from "@/components/common/PageBreadCrumb";
-import Button from "@/components/ui/button/Button";
-import DataTable, { RowData } from "@/components/ui/table/DataTableApi";
-import TableActions from "@/components/ui/table/TableActions";
-import { Modal } from "@/components/ui/modal";
-import StatusServiceBadge from "@/components/ui/badges/StatusServiceBadge";
-import callApi, { API_BASE_URL } from "@/services/api";
-import Input from "@/components/form/input/InputField";
-import AsyncSelect from "react-select/async";
-import { SingleValue } from "react-select";
-import DatepickerSearch from "@/components/form/DatepickerSearch";
-import dayjs from "dayjs";
-import { Tooltip } from "@/components/ui/tooltip/Tooltip";
-import { usePermissions } from "@/context/PermissionContext";
-import ConstructPrintModal from "@/components/pdf/ConstructPrintModal";
-import TextArea from "@/components/form/input/TextArea";
-import Swal, { SweetAlertResult } from "sweetalert2";
-import { showApiErrorAlert } from "@/utils/errorHandler";
-import Star from "@/components/ui/badges/StarDisplay";
+'use client';
+import * as React from 'react';
+import { useState, useCallback, ChangeEvent } from 'react';
+import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
+import { faPaperclip } from '@fortawesome/free-solid-svg-icons';
+import { useRouter } from 'next/navigation';
+import PageBreadCrumb from '@/components/common/PageBreadCrumb';
+import Button from '@/components/ui/button/Button';
+import DataTable, { RowData } from '@/components/ui/table/DataTableApi';
+import TableActions from '@/components/ui/table/TableActions';
+import { Modal } from '@/components/ui/modal';
+import StatusServiceBadge from '@/components/ui/badges/StatusServiceBadge';
+import callApi, { API_BASE_URL } from '@/services/api';
+import Input from '@/components/form/input/InputField';
+import AsyncSelect from 'react-select/async';
+import { SingleValue } from 'react-select';
+import DatepickerSearch from '@/components/form/DatepickerSearch';
+import dayjs from 'dayjs';
+import { Tooltip } from '@/components/ui/tooltip/Tooltip';
+import { usePermissions } from '@/context/PermissionContext';
+import ConstructPrintModal from '@/components/pdf/ConstructPrintModal';
+import TextArea from '@/components/form/input/TextArea';
+import Swal, { SweetAlertResult } from 'sweetalert2';
+import { showApiErrorAlert } from '@/utils/errorHandler';
+import Star from '@/components/ui/badges/StarDisplay';
+import { set } from 'zod';
 export interface ResponseRepairRecords {
   total: number;
   perPage: string;
@@ -165,6 +166,7 @@ interface Search {
   end_date: string;
   equip_id: string | null;
   project_status_id: string | null;
+  repairType_id: string | null;
 }
 
 export interface Option {
@@ -184,7 +186,7 @@ export default function RepairBuildingConstructPage() {
   const [rating, setRating] = useState(0);
   const [hover, setHover] = useState(0);
   const [resetKey, setResetKey] = useState(0);
-  const [comment, setComment] = useState("");
+  const [comment, setComment] = useState('');
   const [data, setData] = useState<RowData[]>([]);
   const [serviceReccords, setServiceReccords] = useState<ServiceRecords[]>([]);
   const [selectedOptionProject, setSelectedOptionProject] =
@@ -193,41 +195,38 @@ export default function RepairBuildingConstructPage() {
     useState<SingleValue<ReactSelectOption>>(null);
   const [selectedRecord, setSelectedRecord] = useState<any>(null);
   const [isPrintModalOpen, setIsPrintModalOpen] = useState(false);
-  const [assessmentId, setAssessmentId] = useState<string | number | null>(
-    null
-  );
+  const [assessmentId, setAssessmentId] = useState<string | number | null>(null);
   const [selectedOptionRepairType, setSelectedOptionRepairType] =
     useState<SingleValue<ReactSelectOption>>(null);
-  const [
-    selectedOptionRepairProjectStatus,
-    setSelectedOptionRepairProjectStatus,
-  ] = useState<SingleValue<ReactSelectOption>>(null);
-  const [equipmentDetail, setEquipmentDetail] =
-    useState<SingleValue<Equipment>>(null);
+  const [selectedOptionRepairProjectStatus, setSelectedOptionRepairProjectStatus] =
+    useState<SingleValue<ReactSelectOption>>(null);
+  const [equipmentDetail, setEquipmentDetail] = useState<SingleValue<Equipment>>(null);
   const [repairOptions, setRepairOptions] = useState<Option[]>([]);
 
   const [pendingRecord, setPendingRecord] = useState<RowData | null>(null);
   const [activeRow, setActiveRow] = useState<RowData | null>(null);
   const [isPickAssignOpen, setIsPickAssignOpen] = useState<boolean>(false);
   const [search, setSearch] = useState<Search>({
-    search: "",
-    status: "",
-    project_id: "",
-    start_date: "",
-    end_date: "",
-    equip_id: "",
-    project_status_id: "",
+    search: '',
+    status: '',
+    project_id: '',
+    start_date: '',
+    end_date: '',
+    equip_id: '',
+    project_status_id: '',
+    repairType_id: '',
   });
 
   const handleResetForm = () => {
     setSearch({
-      search: "",
-      status: "",
-      project_id: "",
-      start_date: "",
-      end_date: "",
-      equip_id: "",
-      project_status_id: "",
+      search: '',
+      status: '',
+      project_id: '',
+      start_date: '',
+      end_date: '',
+      equip_id: '',
+      project_status_id: '',
+      repairType_id: '',
     });
 
     setSelectedOptionProject(null);
@@ -241,13 +240,13 @@ export default function RepairBuildingConstructPage() {
     setRating(0);
     setHover(0);
     setAssessmentId(null);
-    setComment("");
+    setComment('');
   };
 
   // Handler for print
   const handlePrint = (id: string | number) => {
     const found = data.find((item) => item.serviceReq_id === id);
-    console.log("found", found);
+    console.log('found', found);
 
     if (!found) return;
 
@@ -255,7 +254,7 @@ export default function RepairBuildingConstructPage() {
       Array.isArray((found as any).serviceReqAssignData) &&
       (found as any).serviceReqAssignData.length > 0;
 
-    console.log("hasAssign", hasAssign);
+    console.log('hasAssign', hasAssign);
     if (hasAssign) {
       // เปิด modal ให้เลือกรายการ ticket_no_assign ก่อน
       setPendingRecord(found);
@@ -284,32 +283,32 @@ export default function RepairBuildingConstructPage() {
     setIsOpen(false);
 
     Swal.fire({
-      title: "ยืนยันการประเมินความพึงพอใจ?",
-      text: "คุณต้องการบันทึกประเมินความพึงพอใจใช่หรือไม่?",
-      icon: "warning",
+      title: 'ยืนยันการประเมินความพึงพอใจ?',
+      text: 'คุณต้องการบันทึกประเมินความพึงพอใจใช่หรือไม่?',
+      icon: 'warning',
       showCancelButton: true,
-      confirmButtonColor: "#3085d6",
-      cancelButtonColor: "#d33",
-      confirmButtonText: "ยืนยัน",
-      cancelButtonText: "ยกเลิก",
+      confirmButtonColor: '#3085d6',
+      cancelButtonColor: '#d33',
+      confirmButtonText: 'ยืนยัน',
+      cancelButtonText: 'ยกเลิก',
     }).then(async (result: SweetAlertResult) => {
       if (result.isConfirmed && assessmentId !== null) {
         setLoading(true);
         try {
           const formData = new FormData();
-          formData.append("is_assessment", "1");
-          formData.append("assessment_remark", comment);
-          formData.append("assessment_star", rating.toString());
+          formData.append('is_assessment', '1');
+          formData.append('assessment_remark', comment);
+          formData.append('assessment_star', rating.toString());
           const response = await callApi(
             `${API_BASE_URL}/v1/repair-building-construct/assessment/${assessmentId}`, // หรือส่งใน body ก็ได้
-            "POST",
-            formData
+            'POST',
+            formData,
           );
           if (response) {
             Swal.fire({
-              title: "ประเมินความพึงพอใจสำเร็จ",
-              text: "ดำเนินการบันทึกประเมินความพึงพอใจเรียบร้อยแล้ว",
-              icon: "success",
+              title: 'ประเมินความพึงพอใจสำเร็จ',
+              text: 'ดำเนินการบันทึกประเมินความพึงพอใจเรียบร้อยแล้ว',
+              icon: 'success',
               showConfirmButton: false,
               timer: 1500,
               timerProgressBar: true,
@@ -317,7 +316,7 @@ export default function RepairBuildingConstructPage() {
               setIsOpen(false);
               setRating(0);
               setHover(0);
-              setComment("");
+              setComment('');
               setAssessmentId(null);
               setRefetchTrigger((prev) => prev + 1);
             });
@@ -337,9 +336,9 @@ export default function RepairBuildingConstructPage() {
     setIsOpenCancel(false);
     if (!comment.trim()) {
       Swal.fire({
-        icon: "warning",
-        title: "กรุณาระบุเหตุผล",
-        text: "คุณต้องกรอกเหตุผลในการยกเลิกก่อนดำเนินการต่อ",
+        icon: 'warning',
+        title: 'กรุณาระบุเหตุผล',
+        text: 'คุณต้องกรอกเหตุผลในการยกเลิกก่อนดำเนินการต่อ',
       }).then(() => {
         setIsOpenCancel(true);
       });
@@ -347,37 +346,37 @@ export default function RepairBuildingConstructPage() {
     }
 
     Swal.fire({
-      title: "ยืนยันการยกเลิก?",
-      text: "คุณต้องการยกเลิกใช่หรือไม่?",
-      icon: "warning",
+      title: 'ยืนยันการยกเลิก?',
+      text: 'คุณต้องการยกเลิกใช่หรือไม่?',
+      icon: 'warning',
       showCancelButton: true,
-      confirmButtonColor: "#3085d6",
-      cancelButtonColor: "#d33",
-      confirmButtonText: "ยืนยัน",
-      cancelButtonText: "ยกเลิก",
+      confirmButtonColor: '#3085d6',
+      cancelButtonColor: '#d33',
+      confirmButtonText: 'ยืนยัน',
+      cancelButtonText: 'ยกเลิก',
     }).then(async (result: SweetAlertResult) => {
       if (result.isConfirmed && cancelId !== null) {
         setLoading(true);
         try {
           const formData = new FormData();
-          formData.append("cancel_reason", comment);
+          formData.append('cancel_reason', comment);
           const response = await callApi(
             `${API_BASE_URL}/v1/repair-building-construct/delete/${cancelId}`, // หรือส่งใน body ก็ได้
-            "POST",
-            formData
+            'POST',
+            formData,
           );
           if (response) {
             Swal.fire({
-              title: "ยกเลิกสำเร็จ",
-              text: "ดำเนินการยกเลิกเรียบร้อยแล้ว",
-              icon: "success",
+              title: 'ยกเลิกสำเร็จ',
+              text: 'ดำเนินการยกเลิกเรียบร้อยแล้ว',
+              icon: 'success',
               showConfirmButton: false,
               timer: 1500,
               timerProgressBar: true,
             }).then(() => {
               setActiveRow(null);
               setIsOpenCancel(false);
-              setComment("");
+              setComment('');
               setCancelId(null); // clear ID หลังยกเลิก
               setRefetchTrigger((prev) => prev + 1);
             });
@@ -403,25 +402,26 @@ export default function RepairBuildingConstructPage() {
       page: number;
       pageSize: number;
       sortColumn: string | null;
-      sortDirection: "asc" | "desc";
+      sortDirection: 'asc' | 'desc';
     }) => {
       setLoading(true);
       const query = new URLSearchParams({
         page: page.toString(),
         perPage: pageSize.toString(),
-        order: sortColumn || "",
+        order: sortColumn || '',
         sort: sortDirection,
-        search: search.search.trim() ?? "",
-        project_id: search.project_id ?? "",
-        serviceStatus_id: search.status ?? "",
-        start_date: search.start_date ?? "",
-        end_date: search.end_date ?? "",
-        projectStatus_id: search.project_status_id ?? "",
-        EquipID: search.equip_id ?? "",
+        search: search.search.trim() ?? '',
+        project_id: search.project_id ?? '',
+        serviceStatus_id: search.status ?? '',
+        start_date: search.start_date ?? '',
+        end_date: search.end_date ?? '',
+        projectStatus_id: search.project_status_id ?? '',
+        EquipID: search.equip_id ?? '',
+        repairType_id: search.repairType_id ?? '',
       });
 
       const response = await callApi<ResponseRepairRecords>(
-        `${API_BASE_URL}/v1/repair-building-construct/list?${query.toString()}`
+        `${API_BASE_URL}/v1/repair-building-construct/list?${query.toString()}`,
       );
       const enrichedData = response.data.map((serviceRecords, index) => ({
         ...serviceRecords,
@@ -432,7 +432,7 @@ export default function RepairBuildingConstructPage() {
       setTotalCount(response.total);
       setLoading(false);
     },
-    [refetchTrigger]
+    [refetchTrigger],
   );
 
   const handleInputChange = (e: ChangeEvent<HTMLInputElement>) => {
@@ -440,27 +440,17 @@ export default function RepairBuildingConstructPage() {
     setSearch((prevData) => ({
       ...prevData,
       [name]:
-        type === "radio"
-          ? parseInt(value)
-          : type === "checkbox"
-          ? checked
-            ? 1
-            : 0
-          : value.trim(), // ★ ตัดช่องว่างหน้าและหลังทุกครั้งที่พิมพ์
+        type === 'radio' ? parseInt(value) : type === 'checkbox' ? (checked ? 1 : 0) : value.trim(), // ★ ตัดช่องว่างหน้าและหลังทุกครั้งที่พิมพ์
     }));
   };
 
   const loadProjectOptions = (
     inputValue: string,
-    callback: (options: ReactSelectOption[]) => void
+    callback: (options: ReactSelectOption[]) => void,
   ) => {
-    callApi<ReactSelectOption[]>(
-      `${API_BASE_URL}/v1/select/project-information`,
-      "POST",
-      {
-        search: inputValue,
-      }
-    ).then((data) => {
+    callApi<ReactSelectOption[]>(`${API_BASE_URL}/v1/select/project-information`, 'POST', {
+      search: inputValue,
+    }).then((data) => {
       const options = data.map((item: any) => ({
         value: item.id,
         label: item.text,
@@ -471,16 +461,12 @@ export default function RepairBuildingConstructPage() {
 
   const loadRepairStatusOptions = (
     inputValue: string,
-    callback: (options: ReactSelectOption[]) => void
+    callback: (options: ReactSelectOption[]) => void,
   ) => {
-    callApi<ReactSelectOption[]>(
-      `${API_BASE_URL}/v1/select/pjServiceStatus`,
-      "POST",
-      {
-        search: inputValue,
-        // status: "1,2,3,4,5,8,10,13,14,15",
-      }
-    ).then((data) => {
+    callApi<ReactSelectOption[]>(`${API_BASE_URL}/v1/select/pjServiceStatus`, 'POST', {
+      search: inputValue,
+      // status: "1,2,3,4,5,8,10,13,14,15",
+    }).then((data) => {
       const options = data.map((item: any) => ({
         value: item.id,
         label: item.text,
@@ -491,16 +477,12 @@ export default function RepairBuildingConstructPage() {
 
   const loadRepairProjectStatusOptions = (
     inputValue: string,
-    callback: (options: ReactSelectOption[]) => void
+    callback: (options: ReactSelectOption[]) => void,
   ) => {
-    callApi<ReactSelectOption[]>(
-      `${API_BASE_URL}/v1/select/PJprojectStatus`,
-      "POST",
-      {
-        search: inputValue,
-        // status: "1,2,3,4,5,8,10,13,14,15",
-      }
-    ).then((data) => {
+    callApi<ReactSelectOption[]>(`${API_BASE_URL}/v1/select/PJprojectStatus`, 'POST', {
+      search: inputValue,
+      // status: "1,2,3,4,5,8,10,13,14,15",
+    }).then((data) => {
       const options = data.map((item: any) => ({
         value: item.id,
         label: item.text,
@@ -510,21 +492,21 @@ export default function RepairBuildingConstructPage() {
   };
 
   const formatDateToGregorian = (date: dayjs.Dayjs) => {
-    return date.format("YYYY-MM-DD");
+    return date.format('YYYY-MM-DD');
   };
 
   const handleCloseCancelModal = () => {
     setIsOpenCancel(false);
-    setComment("");
+    setComment('');
     setActiveRow(null);
     setCancelId(null);
   };
 
   const loadRepairTypeOptions = (
     inputValue: string,
-    callback: (options: ReactSelectOption[]) => void
+    callback: (options: ReactSelectOption[]) => void,
   ) => {
-    callApi<any[]>(`${API_BASE_URL}/v1/select/repair_type`, "POST", {
+    callApi<any[]>(`${API_BASE_URL}/v1/select/repair_type`, 'POST', {
       search: inputValue,
       is_flagtype: 3,
     })
@@ -543,10 +525,10 @@ export default function RepairBuildingConstructPage() {
     if (!repairTypeId) return setRepairOptions([]);
     const data = await callApi<any[]>(
       `${API_BASE_URL}/v1/select/repairListByRepairType/${repairTypeId}`,
-      "POST"
+      'POST',
     );
     const mapped: Option[] = data.map((d) => ({
-      id: String(d.id ?? d.value ?? ""),
+      id: String(d.id ?? d.value ?? ''),
       text: d.text,
     }));
     setRepairOptions(mapped);
@@ -554,13 +536,13 @@ export default function RepairBuildingConstructPage() {
 
   const loadEquipmentOptions = async (
     inputValue: string,
-    repairTypeId: string
+    repairTypeId: string,
   ): Promise<Equipment[]> => {
     if (!repairTypeId) return [];
     const data = await callApi<Equipment[]>(
       `${API_BASE_URL}/v1/select/PJEquipmentsByRepair_list/${repairTypeId}`,
-      "POST",
-      { search: inputValue, length: "-1" }
+      'POST',
+      { search: inputValue, length: '-1' },
     );
     return data.map((item) => ({
       ...item,
@@ -575,7 +557,7 @@ export default function RepairBuildingConstructPage() {
         key={
           (selectedRecord as any)?.ticket_no_assign ||
           (selectedRecord as any)?.ticket_no ||
-          "no-ticket"
+          'no-ticket'
         }
         isOpen={isPrintModalOpen}
         onClose={() => setIsPrintModalOpen(false)}
@@ -586,64 +568,53 @@ export default function RepairBuildingConstructPage() {
             id: selectedRecord?.serviceReq_id,
 
             create_date: selectedRecord?.create_date
-              ? selectedRecord.create_date.split(" ")[0]
-              : "-",
+              ? selectedRecord.create_date.split(' ')[0]
+              : '-',
             create_time: selectedRecord?.create_date
-              ? selectedRecord.create_date.split(" ")[1] || "-"
-              : "-",
+              ? selectedRecord.create_date.split(' ')[1] || '-'
+              : '-',
 
-            username: selectedRecord?.action_name || "-",
-            user_code: selectedRecord?.empCode || "-",
-            position: selectedRecord?.positions || "-",
-            part_name: selectedRecord?.part_name || "-",
-            department: selectedRecord?.department_name || "-",
-            phone: selectedRecord?.user_phone || "-",
+            username: selectedRecord?.action_name || '-',
+            user_code: selectedRecord?.empCode || '-',
+            position: selectedRecord?.positions || '-',
+            part_name: selectedRecord?.part_name || '-',
+            department: selectedRecord?.department_name || '-',
+            phone: selectedRecord?.user_phone || '-',
 
             // ใช้ ticket_no_assign ถ้ามี ไม่งั้น fallback ไป ticket_no เดิม
             ticket_no: (selectedRecord as any)?.ticket_no_assign
               ? (selectedRecord as any).ticket_no_assign
-              : (selectedRecord as any)?.ticket_no || "-",
+              : (selectedRecord as any)?.ticket_no || '-',
 
             // เก็บช่องนี้ไว้เผื่อ Template ภายใน PrintModal ต้องการแยกแสดง
-            ticket_no_assign: (selectedRecord as any)?.ticket_no_assign || "-",
-            ticket_no_assign_origin:
-              (selectedRecord as any)?.ticket_no_assign || null,
+            ticket_no_assign: (selectedRecord as any)?.ticket_no_assign || '-',
+            ticket_no_assign_origin: (selectedRecord as any)?.ticket_no_assign || null,
 
-            ticket_no_assign_alt:
-              (selectedRecord as any)?.ticket_no_assign || undefined,
+            ticket_no_assign_alt: (selectedRecord as any)?.ticket_no_assign || undefined,
 
             // วันเวลาจาก assignment ถ้ามี (จะถูก set ตอน proceedPrintWithAssign)
             assigned_date:
-              (selectedRecord as any)?.assigned_date ||
-              selectedRecord?.assigned_date ||
-              "-",
+              (selectedRecord as any)?.assigned_date || selectedRecord?.assigned_date || '-',
             estimate_date:
-              (selectedRecord as any)?.estimate_date ||
-              selectedRecord?.estimate_date ||
-              "-",
+              (selectedRecord as any)?.estimate_date || selectedRecord?.estimate_date || '-',
 
-            status: selectedRecord?.status || "-",
+            status: selectedRecord?.status || '-',
 
             // รายการงาน แทนที่ด้วยของ assignment ที่เลือกถ้ามี
-            serviceReq_assignList: Array.isArray(
-              (selectedRecord as any)?.serviceReq_assignList
-            )
+            serviceReq_assignList: Array.isArray((selectedRecord as any)?.serviceReq_assignList)
               ? (selectedRecord as any).serviceReq_assignList
               : [],
 
-            diagnosis:
-              (selectedRecord as any)?.diagnosis ??
-              selectedRecord?.diagnosis ??
-              "-",
+            diagnosis: (selectedRecord as any)?.diagnosis ?? selectedRecord?.diagnosis ?? '-',
             carry_out_repairs:
               (selectedRecord as any)?.carry_out_repairs ??
               selectedRecord?.carry_out_repairs ??
-              "-",
+              '-',
 
-            serviceReq_date: selectedRecord?.serviceReq_date || "-",
+            serviceReq_date: selectedRecord?.serviceReq_date || '-',
             staff_list: Array.isArray((selectedRecord as any)?.staff_list)
               ? (selectedRecord as any).staff_list.map(
-                  (staff: any) => `${staff.firstName_th} ${staff.lastName_th}`
+                  (staff: any) => `${staff.firstName_th} ${staff.lastName_th}`,
                 )
               : [],
           },
@@ -651,11 +622,7 @@ export default function RepairBuildingConstructPage() {
         }}
       />
 
-      <Modal
-        isOpen={isOpen}
-        onClose={() => setIsOpen(false)}
-        className="max-w-[584px] p-5 lg:p-8"
-      >
+      <Modal isOpen={isOpen} onClose={() => setIsOpen(false)} className="max-w-[584px] p-5 lg:p-8">
         <h4 className="mb-6 text-lg font-medium text-gray-800 dark:text-white/90">
           ประเมินความพึงพอใจ
         </h4>
@@ -672,9 +639,7 @@ export default function RepairBuildingConstructPage() {
             >
               <svg
                 className={`h-8 w-8 transition-colors ${
-                  (hover || rating) >= star
-                    ? "text-yellow-400"
-                    : "text-gray-300"
+                  (hover || rating) >= star ? 'text-yellow-400' : 'text-gray-300'
                 }`}
                 fill="currentColor"
                 viewBox="0 0 20 20"
@@ -716,9 +681,7 @@ export default function RepairBuildingConstructPage() {
         onClose={handleCloseCancelModal}
         className="max-w-[584px] p-5 lg:p-8"
       >
-        <h4 className="mb-6 text-lg font-medium text-gray-800 dark:text-white/90">
-          ยกเลิก
-        </h4>
+        <h4 className="mb-6 text-lg font-medium text-gray-800 dark:text-white/90">ยกเลิก</h4>
 
         <p>เลขที่แจ้งซ่อม : {activeRow?.ticket_no}</p>
         <p>วันที่แจ้ง : {activeRow?.create_date}</p>
@@ -731,7 +694,7 @@ export default function RepairBuildingConstructPage() {
         <TextArea
           rows={4}
           placeholder="ระบุเหตุผลที่ต้องการยกเลิก..."
-          value={comment || ""}
+          value={comment || ''}
           onChange={(value) => setComment(value)}
         />
 
@@ -756,8 +719,8 @@ export default function RepairBuildingConstructPage() {
 
       <PageBreadCrumb
         pageTitle="แจ้งซ่อมอาคารและก่อสร้าง"
-        pageName={["งานซ่อมอาคารและก่อสร้าง", "แจ้งซ่อมอาคารและก่อสร้าง"]}
-        paths={["", ""]}
+        pageName={['งานซ่อมอาคารและก่อสร้าง', 'แจ้งซ่อมอาคารและก่อสร้าง']}
+        paths={['', '']}
       />
       <div className="rounded-lg bg-white p-6 shadow dark:bg-gray-800">
         {/* Search and Filter */}
@@ -781,9 +744,7 @@ export default function RepairBuildingConstructPage() {
                 />
               </div>
               <div>
-                <label className="mb-1 block text-sm font-medium">
-                  โครงการ
-                </label>
+                <label className="mb-1 block text-sm font-medium">โครงการ</label>
                 <AsyncSelect<ReactSelectOption, false>
                   instanceId="repair-type-select"
                   cacheOptions
@@ -799,9 +760,7 @@ export default function RepairBuildingConstructPage() {
                   value={selectedOptionProject}
                   placeholder="ทั้งหมด"
                   isClearable={true}
-                  menuPortalTarget={
-                    typeof window !== "undefined" ? document.body : null
-                  }
+                  menuPortalTarget={typeof window !== 'undefined' ? document.body : null}
                   styles={{
                     menuPortal: (base) => ({ ...base, zIndex: 9999 }),
                     menu: (base) => ({ ...base, zIndex: 9999 }),
@@ -809,9 +768,7 @@ export default function RepairBuildingConstructPage() {
                 />
               </div>
               <div>
-                <label className="mb-1 block text-sm font-medium">
-                  สถานะการอนุมัติ
-                </label>
+                <label className="mb-1 block text-sm font-medium">สถานะการอนุมัติ</label>
                 <AsyncSelect<ReactSelectOption, false>
                   instanceId="repair-status-select"
                   cacheOptions
@@ -827,9 +784,7 @@ export default function RepairBuildingConstructPage() {
                   value={selectedOptionRepairStatus}
                   placeholder="ทั้งหมด"
                   isClearable={true}
-                  menuPortalTarget={
-                    typeof window !== "undefined" ? document.body : null
-                  }
+                  menuPortalTarget={typeof window !== 'undefined' ? document.body : null}
                   styles={{
                     menuPortal: (base) => ({ ...base, zIndex: 9999 }),
                     menu: (base) => ({ ...base, zIndex: 9999 }),
@@ -840,9 +795,7 @@ export default function RepairBuildingConstructPage() {
 
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
               <div>
-                <label className="mb-1 block text-sm font-medium">
-                  สถานะโครงการ
-                </label>
+                <label className="mb-1 block text-sm font-medium">สถานะโครงการ</label>
                 <AsyncSelect<ReactSelectOption, false>
                   instanceId="repair-pj-status-select"
                   cacheOptions
@@ -858,9 +811,7 @@ export default function RepairBuildingConstructPage() {
                   value={selectedOptionRepairProjectStatus}
                   placeholder="ทั้งหมด"
                   isClearable={true}
-                  menuPortalTarget={
-                    typeof window !== "undefined" ? document.body : null
-                  }
+                  menuPortalTarget={typeof window !== 'undefined' ? document.body : null}
                   styles={{
                     menuPortal: (base) => ({ ...base, zIndex: 9999 }),
                     menu: (base) => ({ ...base, zIndex: 9999 }),
@@ -868,18 +819,20 @@ export default function RepairBuildingConstructPage() {
                 />
               </div>
               <div>
-                <label className="mb-1 block text-sm font-medium">
-                  ระบุประเภท
-                </label>
+                <label className="mb-1 block text-sm font-medium">ระบุประเภท</label>
                 <AsyncSelect<ReactSelectOption, false>
                   instanceId="repair-type-select"
                   cacheOptions
                   defaultOptions
                   loadOptions={loadRepairTypeOptions}
                   onChange={(option) => {
+                    setSearch((prevParams) => ({
+                      ...prevParams,
+                      repairType_id: option?.value || null,
+                    }));
                     setSelectedOptionRepairType(option);
                     setEquipmentDetail(null);
-                    loadRepairItemOptions(option?.value || "");
+                    loadRepairItemOptions(option?.value || '');
                   }}
                   value={selectedOptionRepairType}
                   placeholder="กรุณาพิมพ์คำค้น"
@@ -887,19 +840,14 @@ export default function RepairBuildingConstructPage() {
                 />
               </div>
               <div>
-                <label className="mb-1 block text-sm font-medium">
-                  อาคาร & ก่อสร้าง
-                </label>
+                <label className="mb-1 block text-sm font-medium">อาคาร & ก่อสร้าง</label>
                 <AsyncSelect<Equipment, false>
                   instanceId="repair-item-select"
-                  key={selectedOptionRepairType?.value || "no-type"}
+                  key={selectedOptionRepairType?.value || 'no-type'}
                   cacheOptions
                   defaultOptions={!!selectedOptionRepairType}
                   loadOptions={(inputValue) =>
-                    loadEquipmentOptions(
-                      inputValue,
-                      selectedOptionRepairType?.value || ""
-                    )
+                    loadEquipmentOptions(inputValue, selectedOptionRepairType?.value || '')
                   }
                   onChange={(option) => {
                     setEquipmentDetail(option);
@@ -997,7 +945,7 @@ export default function RepairBuildingConstructPage() {
               size="sm"
               variant="secondary"
               className="mt-6"
-              onClick={() => router.push("/repair-building-construct/form/new")}
+              onClick={() => router.push('/repair-building-construct/form/new')}
             >
               <svg
                 xmlns="http://www.w3.org/2000/svg"
@@ -1007,11 +955,7 @@ export default function RepairBuildingConstructPage() {
                 stroke="currentColor"
                 className="size-6"
               >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  d="M12 4.5v15m7.5-7.5h-15"
-                />
+                <path strokeLinecap="round" strokeLinejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
               </svg>
               เพิ่มรายการแจ้งซ่อม
             </Button>
@@ -1024,16 +968,16 @@ export default function RepairBuildingConstructPage() {
             id="user-groups-table"
             columns={[
               {
-                id: "id",
-                label: "ลำดับ",
-                align: "center",
+                id: 'id',
+                label: 'ลำดับ',
+                align: 'center',
                 sortable: true,
-                sortField: "running_no",
+                sortField: 'running_no',
               },
               {
-                id: "ticket_no",
-                label: "เลขที่แจ้งซ่อม",
-                align: "left",
+                id: 'ticket_no',
+                label: 'เลขที่แจ้งซ่อม',
+                align: 'left',
                 nowrap: true,
                 sortable: true,
                 renderCell: (value, row: RowData) => (
@@ -1041,43 +985,43 @@ export default function RepairBuildingConstructPage() {
                     href={`/repair-building-construct/view/${row.serviceReq_id}?mode=view&no=`}
                     target="_blank"
                     rel="noopener noreferrer"
-                    style={{ color: "#0d6efd", textDecoration: "underline" }}
+                    style={{ color: '#0d6efd', textDecoration: 'underline' }}
                   >
                     {value}
                   </a>
                 ),
               },
               {
-                id: "create_date",
-                label: "วันที่แจ้งซ่อม",
-                align: "left",
+                id: 'create_date',
+                label: 'วันที่แจ้งซ่อม',
+                align: 'left',
                 nowrap: true,
                 sortable: true,
                 renderCell: (value) => <p>{value && `${value} น.`}</p>,
               },
               {
-                id: "service_contact",
-                label: "ผู้ขอรับบริการ",
-                align: "left",
+                id: 'service_contact',
+                label: 'ผู้ขอรับบริการ',
+                align: 'left',
                 nowrap: true,
                 sortable: true,
                 renderCell: (_, row: RowData) => {
                   const text = `${row.action_name}<br/>
-                                        ตำแหน่ง ${row.user_positions || "-"}<br />
+                                        ตำแหน่ง ${row.user_positions || '-'}<br />
                                         <span style="color:#858585">แผนก ${
-                                          row.department_name || "-"
+                                          row.department_name || '-'
                                         }</span><br />
                                         <span style="color:#858585">โทร. ${
-                                          row.user_phone || "-"
+                                          row.user_phone || '-'
                                         }</span>`;
                   return <div dangerouslySetInnerHTML={{ __html: text }} />;
                 },
               },
               {
-                id: "problem",
-                label: "ปัญหาที่แจ้งซ่อม",
-                align: "left",
-                width: "200px",
+                id: 'problem',
+                label: 'ปัญหาที่แจ้งซ่อม',
+                align: 'left',
+                width: '200px',
                 sortable: true,
                 renderCell: (_, row) => {
                   const assignList = row.serviceReqList;
@@ -1093,9 +1037,8 @@ export default function RepairBuildingConstructPage() {
                     >
                       {assignList.map((assign: ServiceReqList, idx: number) => {
                         const hasFiles =
-                          Array.isArray(assign.FileData) &&
-                          assign.FileData.length > 0;
-                        const detailText = assign.problem_detail ?? "";
+                          Array.isArray(assign.FileData) && assign.FileData.length > 0;
+                        const detailText = assign.problem_detail ?? '';
 
                         return (
                           <div key={idx} className="mb-2">
@@ -1103,38 +1046,31 @@ export default function RepairBuildingConstructPage() {
                             <span
                               className="text-cyan-600"
                               style={{
-                                display: "inline-flex",
-                                alignItems: "center",
+                                display: 'inline-flex',
+                                alignItems: 'center',
                                 gap: 4,
                               }}
                             >
                               {assign.xVehicleID_c} | {assign.EquipDescription}
                               {hasFiles ? (
-                                <FontAwesomeIcon
-                                  icon={faPaperclip}
-                                  className="w-4 h-4"
-                                />
+                                <FontAwesomeIcon icon={faPaperclip} className="w-4 h-4" />
                               ) : null}
                             </span>
 
                             {/* บรรทัดสอง: แผนก : <department_name> (ใช้ข้อมูลจาก row) */}
                             {row.department_name && (
-                              <div className="text-gray-700">
-                                แผนก : {row.department_name}
-                              </div>
+                              <div className="text-gray-700">แผนก : {row.department_name}</div>
                             )}
 
                             {/* รายละเอียดปัญหา แบบ tooltip + line-clamp-3 */}
                             {detailText ? (
                               <Tooltip
                                 side="top"
-                                content={
-                                  <div className="text-sm">{detailText}</div>
-                                }
+                                content={<div className="text-sm">{detailText}</div>}
                               >
                                 <p
                                   className="max-w-sm text-sm text-gray-400 line-clamp-3 text-start overflow-hidden cursor-help"
-                                  style={{ wordBreak: "break-word" }}
+                                  style={{ wordBreak: 'break-word' }}
                                 >
                                   {detailText}
                                 </p>
@@ -1155,9 +1091,9 @@ export default function RepairBuildingConstructPage() {
                 },
               },
               {
-                id: "repair_location",
-                label: "สถานที่",
-                align: "center",
+                id: 'repair_location',
+                label: 'สถานที่',
+                align: 'center',
                 sortable: true,
                 renderCell: (_, row) => {
                   const assignList = row.serviceReqList;
@@ -1173,7 +1109,7 @@ export default function RepairBuildingConstructPage() {
                     >
                       {assignList.map((assign: ServiceReqList, idx: number) => (
                         <div key={idx} className="mb-1">
-                          {assign.EquipDescription ?? "-"}
+                          {assign.EquipDescription ?? '-'}
                         </div>
                       ))}
                     </div>
@@ -1181,23 +1117,15 @@ export default function RepairBuildingConstructPage() {
                 },
               },
               {
-                id: "status",
-                label: "สถานะ",
-                align: "center",
+                id: 'status',
+                label: 'สถานะ',
+                align: 'center',
                 sortable: true,
                 renderCell: (value, row: RowData) => (
                   <>
-                    {value ? (
-                      <StatusServiceBadge status={value.toString()} />
-                    ) : (
-                      ""
-                    )}
+                    {value ? <StatusServiceBadge status={value.toString()} /> : ''}
                     <br />
-                    {row.is_assessment ? (
-                      <Star rating={row.assessment_star} />
-                    ) : (
-                      ""
-                    )}
+                    {row.is_assessment ? <Star rating={row.assessment_star} /> : ''}
 
                     {/* MODIFIED: Added mx-auto to center this div block */}
                     <div className="relative group max-w-[200px] mx-auto">
@@ -1206,10 +1134,10 @@ export default function RepairBuildingConstructPage() {
                         dangerouslySetInnerHTML={{
                           __html:
                             row.serviceStatus_id === 11
-                              ? row.cancel_reason ?? ""
+                              ? (row.cancel_reason ?? '')
                               : row.serviceStatus_id === 9
-                              ? row.approve_remark ?? ""
-                              : "",
+                                ? (row.approve_remark ?? '')
+                                : '',
                         }}
                       />
 
@@ -1222,8 +1150,8 @@ export default function RepairBuildingConstructPage() {
                               row.serviceStatus_id === 11
                                 ? row.cancel_reason
                                 : row.serviceStatus_id === 9
-                                ? row.approve_remark
-                                : "",
+                                  ? row.approve_remark
+                                  : '',
                           }}
                         />
                       ) : null}
@@ -1232,41 +1160,31 @@ export default function RepairBuildingConstructPage() {
                 ),
               },
               {
-                id: "actions",
-                label: "ดำเนินการ",
-                align: "center",
+                id: 'actions',
+                label: 'ดำเนินการ',
+                align: 'center',
                 nowrap: true,
                 sortable: false,
                 renderCell: (_, row) =>
                   row.projectStatus_id == 3 ? (
                     <TableActions
                       id={row.serviceReq_id} // Encrypt the ID for security in URLs
-                      viewHref={
-                        read_p ? "/repair-building-construct/view" : undefined
-                      }
+                      viewHref={read_p ? '/repair-building-construct/view' : undefined}
                       onPrint={update_p ? (id) => handlePrint(id) : undefined}
-                      onRate={
-                        update_p && !row.is_assessment
-                          ? (id) => handleRate(id)
-                          : undefined
-                      }
+                      onRate={update_p && !row.is_assessment ? (id) => handleRate(id) : undefined}
                     />
                   ) : (
                     <TableActions
                       id={row.serviceReq_id} // Encrypt the ID for security in URLs
-                      viewHref={
-                        read_p ? "/repair-building-construct/view" : undefined
-                      }
+                      viewHref={read_p ? '/repair-building-construct/view' : undefined}
                       editHref={
                         update_p && row.serviceStatus_id <= 3
-                          ? "/repair-building-construct/form"
+                          ? '/repair-building-construct/form'
                           : undefined
                       }
                       onPrint={update_p ? (id) => handlePrint(id) : undefined}
                       onCancel={
-                        update_p && row.serviceStatus_id <= 1
-                          ? (id) => onCancel(row)
-                          : undefined
+                        update_p && row.serviceStatus_id <= 1 ? (id) => onCancel(row) : undefined
                       }
                     />
                   ),
