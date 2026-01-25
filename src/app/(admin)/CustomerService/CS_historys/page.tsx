@@ -456,7 +456,6 @@ export default function CS_historysPage() {
         nowrap: true,
         renderCell: (_value, row) => {
           const record = row as ServiceHistoryRow;
-          console.log('Rendering customer cell for record:', record);
           return (
             <div className="space-y-1">
               <div className="font-medium text-gray-900">
