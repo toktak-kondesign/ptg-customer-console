@@ -5838,7 +5838,7 @@ export default function BuildingNConstructionFormPage() {
                                                                 <tr className="text-[#444]">
                                                                     <td className="border border-gray-300 px-2 py-1 text-cyan-900">{child.itemNo}</td>
                                                                     <td className="border border-gray-300 px-2 py-1 pl-2 text-cyan-900 font-medium">
-                                                                        <div className="flex">
+                                                                        <div className="flex items-start">
                                                                             <span 
                                                                                 className={`flex-1 ${!isViewMode ? 'cursor-pointer hover:text-blue-600 transition-colors' : ''}`}
                                                                                 onClick={!isViewMode ? () => handleEditChildItem(parent, child) : undefined}
@@ -5903,6 +5903,7 @@ export default function BuildingNConstructionFormPage() {
 
                                                                 {/* Grandchild Rows (Level 3) */}
                                                                 {child.children.map((grandchild) => (
+                                                                    
                                                                     <tr key={grandchild.id} className="text-[#777]">
                                                                         <td className="border border-gray-300 px-2 py-1"></td>
                                                                         <td className="border border-gray-300 px-2 py-1 pl-6 text-gray-500">
@@ -5914,7 +5915,7 @@ export default function BuildingNConstructionFormPage() {
                                                                                 - {grandchild.name}
                                                                             </span>
                                                                             {grandchild.partNo && (
-                                                                                <div className="text-orange-500 text-xs ml-1.5">({grandchild.partNo})</div>
+                                                                                <div className="text-orange-500 text-xs ml-1.5">({grandchild.partNo}) </div>
                                                                             )}
                                                                         </td>
                                                                         <td className="border border-gray-300 px-2 py-1 text-right">

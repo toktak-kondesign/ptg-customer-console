@@ -499,7 +499,7 @@ export default function BOQAdministrationDirectorCheckPage() {
               {
                 id: 'estimated_cost',
                 label: 'ราคาประมาณการ',
-                align: 'center',
+                align: 'right',
                 nowrap: true,
                 sortable: true,
                 renderCell: (value) => {
@@ -521,9 +521,24 @@ export default function BOQAdministrationDirectorCheckPage() {
               {
                 id: 'actual_cost',
                 label: 'ค่าใช้จ่ายจริง',
-                align: 'center',
+                align: 'right',
                 nowrap: true,
                 sortable: true,
+                renderCell: (value) => {
+                  if (value === null || value === undefined) {
+                    return <div>-</div>;
+                  }
+                  const numValue = typeof value === 'number' ? value : parseFloat(String(value));
+                  if (isNaN(numValue)) {
+                    return <div>-</div>;
+                  }
+                  return <div dangerouslySetInnerHTML={{
+                    __html: numValue.toLocaleString('th-TH', {
+                      minimumFractionDigits: 2,
+                      maximumFractionDigits: 2
+                    })
+                  }} />;
+                },
               },
               {
                 id: 'difference',

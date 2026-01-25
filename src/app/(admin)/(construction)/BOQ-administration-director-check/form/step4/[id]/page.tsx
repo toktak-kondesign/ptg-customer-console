@@ -2605,7 +2605,7 @@ export default function BuildingNConstructionFormPage() {
                                                 {/* <span className="ml-2 text-sm text-gray-900">{repairRequestData?.bill_company_name || '-'}</span> */}
                                                 <Select2
                                                     value={employeeInfo?.company_id ?? ''}
-                                                    disabled={true}
+                                                    // disabled={true}
                                                     onChange={(value) => {
                                                         setEmployeeInfo((prevData) => ({
                                                             ...prevData,
