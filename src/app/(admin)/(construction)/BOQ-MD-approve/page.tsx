@@ -492,11 +492,115 @@ export default function BOQMDApprovePage() {
                 }
               },
               {
+                id: 'actual_cost',
+                label: 'ค่าใช้จ่ายจริง',
+                align: 'right',
+                nowrap: true,
+                sortable: true,
+                renderCell: (value) => {
+                  if (value === null || value === undefined) {
+                    return <div>-</div>;
+                  }
+                  const numValue = typeof value === 'number' ? value : parseFloat(String(value));
+                  if (isNaN(numValue)) {
+                    return <div>-</div>;
+                  }
+                  return <div dangerouslySetInnerHTML={{
+                    __html: numValue.toLocaleString('th-TH', {
+                      minimumFractionDigits: 2,
+                      maximumFractionDigits: 2
+                    })
+                  }} />;
+                },
+              },
+              {
+                id: 'difference',
+                label: 'ผลต่าง',
+                align: 'left',
+                nowrap: true,
+                sortable: true,
+                renderCell: (value, row: RowData) => {
+                  const estimated_cost = typeof row.estimated_cost === 'number'
+                    ? row.estimated_cost
+                    : typeof row.estimated_cost === 'string'
+                      ? parseFloat(row.estimated_cost) || 0
+                      : 0;
+
+                  const actual_cost = typeof row.actual_cost === 'number'
+                    ? row.actual_cost
+                    : typeof row.actual_cost === 'string'
+                      ? parseFloat(row.actual_cost) || 0
+                      : 0;
+
+                  const difference = estimated_cost !== 0
+                    ? ((estimated_cost - actual_cost) / estimated_cost) * 100
+                    : 0;
+
+                  return <div dangerouslySetInnerHTML={{ __html: String(difference.toFixed(2)) + " %" }} />;
+                },
+              },
+              {
+                id: 'contractor',
+                label: 'ผู้รับเหมา',
+                align: 'center',
+                nowrap: true,
+                sortable: true,
+              },
+              {
+                id: 'estimate_days',
+                label: 'ระยะเวลาตามแผน',
+                align: 'center',
+                nowrap: true,
+                sortable: true,
+                renderCell: (value) => <div dangerouslySetInnerHTML={{ __html: String(value) + " วัน" }} />,
+              },
+              {
+                id: 'plan_real',
+                label: 'ระยะเวลาตามจริง',
+                align: 'center',
+                nowrap: true,
+                sortable: true,
+              },
+              {
+                id: 'engineer_name',
+                label: 'วิศวกร',
+                align: 'center',
+                nowrap: true,
+                sortable: true,
+              },
+              {
                 id: 'status',
                 label: 'สถานะ',
                 align: 'center',
                 sortable: true,
                 renderCell: (value) => <StatusServiceBadge status={value as string} />,
+              },
+              {
+                id: 'projectStatus',
+                label: 'สถานะโครงการ',
+                align: 'left',
+                sortable: true,
+                nowrap: false,
+                width: '200px',
+                renderCell: (_, row) => {
+                  const projectStatusId = (row as any).projectStatus_id;
+                  const closeRemark = (row as any).close_remark;
+                  const projectStatusMap: { [key: number]: string } = {
+                    1: 'รออนุมัติโครงการ',
+                    2: 'อยู่ระหว่างดำเนินงาน',
+                    3: 'ดำเนินการแล้วเสร็จ',
+                    4: 'ยกเลิก',
+                  };
+                  const statusText = projectStatusId ? projectStatusMap[projectStatusId] || '-' : '-';
+                  const remarkText = closeRemark || '-';
+                  return (
+                    <div className="text-left text-xs" style={{ minWidth: '200px', width: '200px', display: 'block' }}>
+                      <div><strong>สถานะ :</strong> {statusText}</div>
+                      <div><strong>หมายเหตุ :</strong> {remarkText}</div>
+                    </div>
+                  );
+                },
+                ...({ tdStyle: { minWidth: '200px', width: '200px' } } as any),
               },
               {
                 id: 'approve_by_name_step6',
