@@ -104,7 +104,7 @@ export default function ModalDevice({ open, onClose, onSuccess }: ModalDevicePro
   const fetchCarTypeData = async (query: string): Promise<SelectOption[]> => {
     try {
       const res = await callApi<CarTypeApiResponseItem[]>(
-        `${API_BASE_URL}/v1/select/carType`,
+        `${API_BASE_URL}/v1/select/carTypeVehicleReceipt`,
         'POST',
         { length: '-1', search: query },
       );
@@ -137,12 +137,12 @@ export default function ModalDevice({ open, onClose, onSuccess }: ModalDevicePro
     const run = async () => {
       try {
         const [oil, gas] = await Promise.all([
-          callApi<FuelTypeItem[]>(`${API_BASE_URL}/v1/select/fuel_type`, 'POST', {
+          callApi<FuelTypeItem[]>(`${API_BASE_URL}/v1/select/fuel_typeVehicleReceipt`, 'POST', {
             search: '',
             groupFuelType: 1,
             length: '',
           }),
-          callApi<FuelTypeItem[]>(`${API_BASE_URL}/v1/select/fuel_type`, 'POST', {
+          callApi<FuelTypeItem[]>(`${API_BASE_URL}/v1/select/fuel_typeVehicleReceipt`, 'POST', {
             search: '',
             groupFuelType: 2,
             length: '',
