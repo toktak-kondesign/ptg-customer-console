@@ -89,6 +89,8 @@ export default function PMCheckupReportView() {
     const id = params?.id as string;
     const [isLoading, setIsLoading] = useState(true);
     const printRef = useRef<HTMLDivElement>(null);
+    const [revisionNo, setRevisionNo] = useState<string>('');
+    const [createDate, setCreateDate] = useState<string>('');
     const [reportData, setReportData] = useState<CheckupReportData>({
         id: 0,
         workOrderNo: '-',
@@ -123,6 +125,10 @@ export default function PMCheckupReportView() {
                 console.log('res:', response);
                 const { data }: any = response;
                 if (data) {
+                    // เก็บ revision_no และ create_date สำหรับแสดงใน footer
+                    setRevisionNo(data.revision_no || '');
+                    setCreateDate(data.create_date || '');
+
                     // Transform API response to match your CheckupReportData type
                     setReportData({
                         id: data.running_no || 0,
@@ -260,7 +266,7 @@ export default function PMCheckupReportView() {
             </div>
 
             {/* Report Content */}
-            <div ref={printRef} className="max-w-[210mm] mx-auto bg-white shadow-lg my-8 print:my-0 print:shadow-none print:max-w-full">
+            <div ref={printRef} className="max-w-[210mm] mx-auto bg-white shadow-lg my-8 print:my-0 print:shadow-none print:max-w-full print-content-wrapper">
                  <div className="pdfPMHeader !z-0 !h-[50px]"></div>
                                 <div className="flex justify-between items-start">
                                     {reportData.company_image && (
@@ -411,7 +417,7 @@ export default function PMCheckupReportView() {
 
                     {/* Signature Section - Only on last page */}
                     <div className="signature-container">
-                        <div className="mt-12 text-right text-xs fix-signature">
+                        <div className="text-right text-xs fix-signature">
                             <div className="inline-block">
                                 <div className="mb-16">ลายชื่อผู้บันทึก</div>
                                 <div className="border-t border-gray-400 pt-2">
@@ -419,16 +425,27 @@ export default function PMCheckupReportView() {
                                 </div>
                             </div>
                         </div>
-                        <div className="-mt-2 text-left text-xs fix-signature-left">
-                            FM-QA-73, Rev.07, 10/12/68
-                        </div>
+                    </div>
+                </div>
+
+                {/* Footer - แสดงทุกหน้า (doc_no, revision_no) */}
+                <div className="print-footer-every-page">
+                    <div className="text-left text-xs print-footer-left">
+                        {(() => {
+                            // Format: {doc_no}, {revision_no}
+                            const docNo = reportData.workOrderNo || '';
+                            const rev = revisionNo ? `${revisionNo.padStart(2, '0')}` : '';
+                            
+                            const parts = [docNo, rev].filter(Boolean);
+                            return parts.join(', ') || '';
+                        })()}
                     </div>
                 </div>
             </div>
 
             {/* Print Styles */}
             <style jsx global>{`
-                 @media print {
+                @media print {
                     .no-print {
                         display: none !important;
                     }
@@ -440,26 +457,80 @@ export default function PMCheckupReportView() {
                         margin: 0.5cm;
                         size: A4;
                     }
-                    /* Signature container - fixed at bottom of last page */
-                    .signature-container {
-                        page-break-inside: avoid;
-                        break-inside: avoid-page;
-                        display: block;
-                        position: relative;
+
+                    /* ยกเลิกการบังคับความสูง และ flex ในโหมดพิมพ์เพื่อให้เบราว์เซอร์ตัดหน้าตามจริง */
+                    .print-content-wrapper {
+                        min-height: 28cm !important; /* บังคับความสูงขั้นต่ำเพื่อดันลายเซ็นลงล่างสุด */
+                        position: relative !important;
+                        padding-bottom: 60px !important; /* เว้นที่ไว้ให้ footer/signature */
+                        display: block !important;
                     }
-                    .fix-signature {
-                        position: fixed;
-                        bottom: 10px;
-                        right: 10px;
-                        page-break-inside: avoid;
-                        break-inside: avoid-page;
-                    }
-                    .fix-signature-left {
+                    
+                    /* Footer - แสดงทุกหน้า (doc_no, revision_no) - ตำแหน่งท้ายกระดาษซ้าย */
+                    .print-footer-every-page {
                         position: fixed;
                         bottom: 10px;
                         left: 10px;
+                        z-index: 1000;
+                        display: block !important;
+                    }
+                    
+                    /* Signature container - เกาะขอบล่างของเนื้อหาสุดท้ายในโหมดพิมพ์ */
+                    .signature-container {
+                        position: absolute !important;
+                        bottom: 10px !important;
+                        right: 10px !important;
+                        display: block !important;
                         page-break-inside: avoid;
-                        break-inside: avoid-page;
+                    }
+                    
+                    .fix-signature {
+                        position: static !important;
+                    }
+                }
+
+                /* สำหรับหน้าปกติ (ไม่ใช่ print) - แสดง footer */
+                .print-content-wrapper {
+                    position: relative;
+                    min-height: 297mm; /* ขนาด A4 เพื่อให้ footer อยู่ล่างสุด */
+                    display: flex;
+                    flex-direction: column;
+                }
+                
+                .print-footer-every-page {
+                    position: absolute;
+                    bottom: 20px;
+                    left: 20px;
+                    z-index: 10;
+                    display: block !important;
+                }
+
+                .signature-container {
+                    position: absolute;
+                    bottom: 20px;
+                    right: 20px;
+                    z-index: 10;
+                }
+
+                .signature-container .fix-signature {
+                    position: relative;
+                    bottom: 0;
+                    right: 0;
+                }
+                
+                .print-footer-left {
+                    font-size: 10px;
+                    color: #666;
+                }
+                
+                @media print {
+                    .print-footer-every-page {
+                        position: fixed;
+                        bottom: 10px;
+                        left: 10px;
+                        display: block !important;
+                        background-color: transparent;
+                        padding: 0;
                     }
                 }
             `}</style>
