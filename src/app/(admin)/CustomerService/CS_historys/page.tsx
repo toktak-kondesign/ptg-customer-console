@@ -456,6 +456,7 @@ export default function CS_historysPage() {
         nowrap: true,
         renderCell: (_value, row) => {
           const record = row as ServiceHistoryRow;
+          console.log('Rendering customer cell for record:', record);
           return (
             <div className="space-y-1">
               <div className="font-medium text-gray-900">
@@ -783,6 +784,13 @@ export default function CS_historysPage() {
             <h4 className="mb-2 text-xl font-semibold text-gray-800 dark:text-white/90">
               เลือกลูกค้า
             </h4>
+            <p className="mb-4 text-sm text-gray-500 dark:text-gray-400">
+              ทะเบียน: {activeCustomerRow?.xVehicleID_c || '-'}
+            </p>
+            <p className="mb-4 text-sm text-gray-500 dark:text-gray-400">
+              ข้อมูลรถ: {activeCustomerRow?.EquipDescription || '-'} /{' '}
+              {activeCustomerRow?.Brand || '-'} / {activeCustomerRow?.xBrand_c || '-'}
+            </p>
             <p className="mb-4 text-sm text-gray-500 dark:text-gray-400">
               ใบรับรถ: {activeCustomerRow?.csTicket_no || '-'}
             </p>
