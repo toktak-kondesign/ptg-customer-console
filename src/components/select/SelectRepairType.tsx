@@ -47,10 +47,10 @@ const SelectRepairType: React.FC<SelectRepairTypeProps> = ({ value, onChange }) 
       defaultOptions
       loadOptions={loadRepairTypeOptions}
       onChange={(option) => {
-        const selectedOption = option as SingleValue<ReactSelectOption>;
+        const selectedOption = (option ?? null) as SingleValue<ReactSelectOption>;
         onChange(selectedOption);
       }}
-      value={value}
+      value={value ?? null}
       placeholder="กรุณาพิมพ์คำค้น"
       isClearable={true}
       menuPortalTarget={typeof window !== 'undefined' ? document.body : null}

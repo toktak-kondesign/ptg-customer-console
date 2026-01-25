@@ -137,7 +137,8 @@ export default function AssignTaskPage() {
         if (searchParams.estimated_cost) queryParams.append('estimated_cost', searchParams.estimated_cost);
         // actual_cost
         if (searchParams.actual_cost) queryParams.append('actual_cost', searchParams.actual_cost);
-
+        // repair_type_id
+        if (searchParams.repair_type_id) queryParams.append('repair_type_id', searchParams.repair_type_id);
         const url = `/v1/brc/management-list?${queryParams.toString()}`;
         const response = await callApi<AssignTaskResponse>(url, 'GET');
 
@@ -226,8 +227,9 @@ export default function AssignTaskPage() {
       (newParams.project_id === undefined || newParams.project_id === '') &&
       (newParams.start_date === undefined || newParams.start_date === '') &&
       (newParams.end_date === undefined || newParams.end_date === '');
-    console.log('handleSearch => newParams : ', newParams);
-    let updatedParams;
+   console.log('handleSearch => newParams : ', newParams);
+   console.log('handleSearch => ...searchParams : ', searchParams);
+    let updatedParams: any;
     if (isReset) {
       updatedParams = {
         includes_list: 1,
@@ -238,7 +240,14 @@ export default function AssignTaskPage() {
     } else {
       // For normal search, merge with existing params
       updatedParams = { ...searchParams, ...newParams, page: 1 };
-      console.log('handleSearch => updatedParams : ', updatedParams);
+      
+      // Remove keys that are null or undefined to clear them from searchParams
+      Object.keys(updatedParams).forEach((key: string) => {
+        if (updatedParams[key] === null || updatedParams[key] === undefined) {
+          delete updatedParams[key];
+        }
+      });
+      
       // If status is explicitly set to undefined, remove it from params
       if (newParams.status === undefined) {
         const { status, ...paramsWithoutStatus } = updatedParams;

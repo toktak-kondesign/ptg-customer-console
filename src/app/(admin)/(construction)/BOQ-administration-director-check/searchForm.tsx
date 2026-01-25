@@ -128,13 +128,9 @@ const [selectedOptionEstimatedCost, setSelectedOptionEstimatedCost] = useState<S
   const handleSearchSubmit = () => {
     const searchParams: any = {};
 
-    if (searchTerm) {
-      searchParams.ticket_no = searchTerm;
-    }
-
-    if (selectedOptionProject?.value) {
-      searchParams.project_id = selectedOptionProject.value;
-    }
+    // Always include ticket_no and project_id, even if null, so they can be cleared from searchParams
+    searchParams.ticket_no = searchTerm || null;
+    searchParams.project_id = selectedOptionProject?.value ?? null;
 
     if (selectedOptionStatus?.value) {
       if (selectedOptionStatus.value === 'all') {
@@ -145,9 +141,10 @@ const [selectedOptionEstimatedCost, setSelectedOptionEstimatedCost] = useState<S
       }
     }
 
-    if (selectedOptionSupervisor?.value && selectedOptionSupervisor.value !== 'all') {
-      searchParams.engineer = selectedOptionSupervisor.value;
-    }
+    // Always include engineer (supervisor), even if null, so it can be cleared from searchParams
+    searchParams.engineer = (selectedOptionSupervisor?.value && selectedOptionSupervisor.value !== 'all') 
+      ? selectedOptionSupervisor.value 
+      : null;
 
     // Handle price range swap if end price is less than start price
     let effectivePriceStart = priceStart;
@@ -168,13 +165,9 @@ const [selectedOptionEstimatedCost, setSelectedOptionEstimatedCost] = useState<S
       }
     }
 
-    if (effectivePriceStart) {
-      searchParams.price_start = effectivePriceStart;
-    }
-
-    if (effectivePriceEnd) {
-      searchParams.price_end = effectivePriceEnd;
-    }
+    // Always include price range, even if null, so they can be cleared from searchParams
+    searchParams.price_start = effectivePriceStart || null;
+    searchParams.price_end = effectivePriceEnd || null;
 
     let isoStartDate: string | null = null;
     let isoEndDate: string | null = null;
@@ -207,46 +200,23 @@ const [selectedOptionEstimatedCost, setSelectedOptionEstimatedCost] = useState<S
       }
     }
 
-    // Add dates to search params
-    if (isoStartDate) {
-      searchParams.start_date = isoStartDate;
-    }
-
-    if (isoEndDate) {
-      searchParams.end_date = isoEndDate;
-    }
+    // Always include dates, even if null, so they can be cleared from searchParams
+    searchParams.start_date = isoStartDate ?? null;
+    searchParams.end_date = isoEndDate ?? null;
 
     if (searchParams?.status && searchParams?.status == 12){
       delete searchParams.status;
     }
 
-    if (selectedOptionEstimatedCost?.value) {
-      searchParams.estimated_cost = selectedOptionEstimatedCost.value;
-    }
-
-    if (selectedOptionActualCost?.value) {
-      searchParams.actual_cost = selectedOptionActualCost.value;
-    }
-
-    if (selectedOptionEquip?.value) {
-      searchParams.equip_id = selectedOptionEquip.value;
-    }
-
-    if (selectedOptionCompany?.value) {
-      searchParams.company_id = selectedOptionCompany.value;
-    }
-
-    if (selectedOptionEngineer?.value) {
-      searchParams.engineer_id = selectedOptionEngineer.value;
-    }
-
-    if (selectedOptionForeman?.value) {
-      searchParams.foreman_id = selectedOptionForeman.value;
-    }
-
-    if (selectedOptionPMProjectStatus?.value) {
-      searchParams.project_status_id = selectedOptionPMProjectStatus.value;
-    }
+    // Always include these fields, even if null/undefined, so they can be cleared from searchParams
+    searchParams.estimated_cost = selectedOptionEstimatedCost?.value ?? null;
+    searchParams.actual_cost = selectedOptionActualCost?.value ?? null;
+    searchParams.repair_type_id = selectedOptionRepairType?.value ?? null;
+    searchParams.equip_id = selectedOptionEquip?.value ?? null;
+    searchParams.company_id = selectedOptionCompany?.value ?? null;
+    searchParams.engineer_id = selectedOptionEngineer?.value ?? null;
+    searchParams.foreman_id = selectedOptionForeman?.value ?? null;
+    searchParams.project_status_id = selectedOptionPMProjectStatus?.value ?? null;
 
     if (onSearch) {
       onSearch(searchParams);
@@ -482,14 +452,14 @@ const [selectedOptionEstimatedCost, setSelectedOptionEstimatedCost] = useState<S
                   ระบุประเภท
                 </label>
                 <SelectRepairType
-                  value={selectedOptionRepairType}
-                  onChange={setSelectedOptionRepairType}
+                  value={selectedOptionRepairType ?? null}
+                  onChange={(v) => setSelectedOptionRepairType(v ?? null)}
                 />
           </div>
           <div>
             <Label>อาคาร / สถานที่</Label>
             <SelectEquip
-              value={selectedOptionEquip}
+              value={selectedOptionEquip ?? null}
               onChange={setSelectedOptionEquip}
               repairTypeId={selectedOptionRepairType?.value ?? null}
             />
@@ -511,7 +481,12 @@ const [selectedOptionEstimatedCost, setSelectedOptionEstimatedCost] = useState<S
           </div>
          <div>
             <Label>ผู้ควบคุมงาน</Label>
-            <AsyncSelect<ReactSelectOption, false>
+            <SelectForeman
+              value={selectedOptionForeman}
+              onChange={setSelectedOptionForeman}
+              companyId={selectedOptionCompany?.value ?? null}
+            />
+            {/* <AsyncSelect<ReactSelectOption, false>
               instanceId="supervisor-select"
               cacheOptions
               defaultOptions={supervisorDefaultOptions}
@@ -528,7 +503,7 @@ const [selectedOptionEstimatedCost, setSelectedOptionEstimatedCost] = useState<S
                 menuPortal: (base) => ({ ...base, zIndex: 9999 }),
                 menu: (base) => ({ ...base, zIndex: 9999 }),
               }}
-            />
+            /> */}
           </div>
           <div>
             <Label>สถานะ</Label>
@@ -572,6 +547,7 @@ const [selectedOptionEstimatedCost, setSelectedOptionEstimatedCost] = useState<S
               onChange={setSelectedOptionActualCost}
             />
           </div>
+          <div></div>
           <div>
             <label
               className="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400"
@@ -654,7 +630,7 @@ const [selectedOptionEstimatedCost, setSelectedOptionEstimatedCost] = useState<S
             </div>
           )}
 
-          <div>
+          {/* <div>
             <Label>ราคาประมาณการ</Label>
             <div className="flex items-center gap-2">
               <Input
@@ -678,14 +654,10 @@ const [selectedOptionEstimatedCost, setSelectedOptionEstimatedCost] = useState<S
                 className="w-1/2 !h-10"
               />
             </div>
-          </div>
-        </div>
+          </div> */}
 
-        <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-4 gap-4 mt-4">
-          <div> </div>
-          <div> </div>
-          <div> </div>
-          <div className="flex items-center justify-end ">
+          <div></div>
+          <div className="flex items-center justify-end pt-4">
             <button
               type="button"
               id="search"
@@ -733,6 +705,13 @@ const [selectedOptionEstimatedCost, setSelectedOptionEstimatedCost] = useState<S
               <span className="text-sm whitespace-nowrap">ล้างค่า</span>
             </button>
           </div>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-4 gap-4 mt-4">
+          <div> </div>
+          <div> </div>
+          <div> </div>
+          
         </div>
       </form >
     </div >

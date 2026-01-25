@@ -60,10 +60,10 @@ const SelectEquip: React.FC<SelectEquipProps> = ({ value, onChange, repairTypeId
       defaultOptions
       loadOptions={loadEquipOptions(repairTypeId)}
       onChange={(option) => {
-        const selectedOption = option as SingleValue<ReactSelectOption>;
+        const selectedOption = (option ?? null) as SingleValue<ReactSelectOption>;
         onChange(selectedOption);
       }}
-      value={value}
+      value={value ?? null}
       placeholder="ทั้งหมด"
       isClearable={true}
       isDisabled={!repairTypeId}

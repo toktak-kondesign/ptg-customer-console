@@ -108,7 +108,8 @@ export default function BOQMDApprovePage() {
         if (searchParams.estimated_cost) queryParams.append('estimated_cost', searchParams.estimated_cost);
         // actual_cost
         if (searchParams.actual_cost) queryParams.append('actual_cost', searchParams.actual_cost);
-
+        // repair_type_id
+        if (searchParams.repair_type_id) queryParams.append('repair_type_id', searchParams.repair_type_id);
         const url = `/v1/brc/management-list?${queryParams.toString()}`;
         const response = await callApi<BOQResponse>(url, 'GET');
 
@@ -211,7 +212,7 @@ export default function BOQMDApprovePage() {
       (newParams.start_date === undefined || newParams.start_date === '') &&
       (newParams.end_date === undefined || newParams.end_date === '');
 
-    let updatedParams;
+    let updatedParams: any;
     if (isReset) {
       updatedParams = {
         includes_list: 1,
@@ -223,6 +224,13 @@ export default function BOQMDApprovePage() {
       // For normal search, merge with existing params
       updatedParams = { ...searchParams, ...newParams, page: 1 };
       updatedParams.status = newParams.status;
+      
+      // Remove keys that are null or undefined to clear them from searchParams
+      Object.keys(updatedParams).forEach((key: string) => {
+        if (updatedParams[key] === null || updatedParams[key] === undefined) {
+          delete updatedParams[key];
+        }
+      });
     }
 
     setSearchParams(updatedParams);

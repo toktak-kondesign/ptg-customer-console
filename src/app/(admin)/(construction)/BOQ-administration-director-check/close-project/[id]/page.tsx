@@ -1263,6 +1263,28 @@ export default function BuildingNConstructionFormPage() {
         return projectItems.reduce((sum, parent) => sum + parent.sumAllTotal, 0);
     };
 
+    // คำนวณยอดรวมจาก syncPoData (ใช้ logic เดียวกับที่แสดงในแถวรวม)
+    const calculateSyncPoTotal = (): number => {
+        let grandTotalMaterialWithVat = 0;
+        let grandTotalLaborWithVat = 0;
+
+        syncPoData.forEach((category: SyncPoCategory) => {
+            const products = category.products || [];
+            const materialWithVat = products
+                .filter((p: SyncPoProduct) => p.partNum !== 9999999 && p.partDescription !== 'ค่าแรง')
+                .reduce((s: number, p: SyncPoProduct) => s + (p.amount || 0) + (p.vat || 0), 0);
+
+            const laborWithVat = products
+                .filter((p: SyncPoProduct) => p.partNum === 9999999 || p.partDescription === 'ค่าแรง')
+                .reduce((s: number, p: SyncPoProduct) => s + (p.amount || 0) + (p.vat || 0), 0);
+
+            grandTotalMaterialWithVat += materialWithVat;
+            grandTotalLaborWithVat += laborWithVat;
+        });
+
+        return grandTotalMaterialWithVat + grandTotalLaborWithVat;
+    };
+
     // Fetch companies data for Select2 component
     const fetchCompaniesData = async (query: string): Promise<SelectOption[]> => {
         try {
@@ -2897,6 +2919,17 @@ export default function BuildingNConstructionFormPage() {
                 ? actualEndDateObj.format('YYYY-MM-DD HH:mm:ss')
                 : '';
 
+            // คำนวณผลรวมทั้งสิ้น (ใช้ค่าจากแถวรวมเดิม)
+            const projectTotal = calculateGrandTotal(); // จากแถวรวมในแท็บ "ประมาณการ"
+            const syncPoTotal = calculateSyncPoTotal(); // จากแถวรวมในแท็บ "ค่าใช้จ่ายจริง"
+            const totalAll = projectTotal + syncPoTotal; // ผลรวมทั้งสิ้น
+
+            console.log('ผลรวมทั้งสิ้น:', {
+                projectTotal: projectTotal.toLocaleString('th-TH', { minimumFractionDigits: 2, maximumFractionDigits: 2 }),
+                syncPoTotal: syncPoTotal.toLocaleString('th-TH', { minimumFractionDigits: 2, maximumFractionDigits: 2 }),
+                totalAll: totalAll.toLocaleString('th-TH', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+            });
+
             let reqCloseServiceReq: any = {
                 serviceReq_id: serviceReqId,
                 projectStatus_id: buildingType,
@@ -2904,8 +2937,9 @@ export default function BuildingNConstructionFormPage() {
                 actual_start_date: actualStartDateFormatted,
                 actual_end_date: actualEndDateFormatted,
                 actual_days: Number(actualWorkDays) || 0,
+                actual_cost: syncPoTotal, // เพิ่มผลรวมทั้งสิ้นใน request
             };
-
+            
             await callApi('/v1/brc/close-servicereq', 'POST', reqCloseServiceReq);
 
             Swal.fire({

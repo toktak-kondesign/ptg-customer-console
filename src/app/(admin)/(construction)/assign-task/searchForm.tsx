@@ -124,13 +124,11 @@ export default function SearchForm({ onSearch }: SearchFormProps) {
   const handleSearchSubmit = () => {
     const searchParams: any = {};
 
-    if (searchTerm) {
-      searchParams.ticket_no = searchTerm;
-    }
+    // Always include ticket_no, even if empty, so it can be cleared from searchParams
+    searchParams.ticket_no = searchTerm || null;
 
-    if (selectedOptionProject?.value) {
-      searchParams.project_id = selectedOptionProject.value;
-    }
+    // Always include project_id, even if null, so it can be cleared from searchParams
+    searchParams.project_id = selectedOptionProject?.value ?? null;
 
     if (selectedOptionRepairStatus?.value === 'all') {
       // ถ้าเลือก "ทั้งหมด" ให้ส่ง [5, 6, 7, 8, 9, 10]
@@ -174,42 +172,19 @@ export default function SearchForm({ onSearch }: SearchFormProps) {
       }
     }
 
-    // Add dates to search params
-    if (isoStartDate) {
-      searchParams.start_date = isoStartDate;
-    }
+    // Always include dates, even if null, so they can be cleared from searchParams
+    searchParams.start_date = isoStartDate ?? null;
+    searchParams.end_date = isoEndDate ?? null;
 
-    if (isoEndDate) {
-      searchParams.end_date = isoEndDate;
-    }
-
-    if (selectedOptionEstimatedCost?.value) {
-      searchParams.estimated_cost = selectedOptionEstimatedCost.value;
-    }
-
-    if (selectedOptionActualCost?.value) {
-      searchParams.actual_cost = selectedOptionActualCost.value;
-    }
-
-    if (selectedOptionEquip?.value) {
-      searchParams.equip_id = selectedOptionEquip.value;
-    }
-
-    if (selectedOptionCompany?.value) {
-      searchParams.company_id = selectedOptionCompany.value;
-    }
-
-    if (selectedOptionEngineer?.value) {
-      searchParams.engineer_id = selectedOptionEngineer.value;
-    }
-
-    if (selectedOptionForeman?.value) {
-      searchParams.foreman_id = selectedOptionForeman.value;
-    }
-
-    if (selectedOptionPMProjectStatus?.value) {
-      searchParams.project_status_id = selectedOptionPMProjectStatus.value;
-    }
+    // Always include these fields, even if null/undefined, so they can be cleared from searchParams
+    searchParams.estimated_cost = selectedOptionEstimatedCost?.value ?? null;
+    searchParams.actual_cost = selectedOptionActualCost?.value ?? null;
+    searchParams.repair_type_id = selectedOptionRepairType?.value ?? null;
+    searchParams.equip_id = selectedOptionEquip?.value ?? null;
+    searchParams.company_id = selectedOptionCompany?.value ?? null;
+    searchParams.engineer_id = selectedOptionEngineer?.value ?? null;
+    searchParams.foreman_id = selectedOptionForeman?.value ?? null;
+    searchParams.project_status_id = selectedOptionPMProjectStatus?.value ?? null;
     console.log('searchParams', searchParams);
     if (onSearch) {
       onSearch(searchParams);
@@ -405,14 +380,14 @@ export default function SearchForm({ onSearch }: SearchFormProps) {
                   ระบุประเภท
                 </label>
                 <SelectRepairType
-                  value={selectedOptionRepairType}
-                  onChange={setSelectedOptionRepairType}
+                  value={selectedOptionRepairType ?? null}
+                  onChange={(v) => setSelectedOptionRepairType(v ?? null)}
                 />
           </div>
           <div>
             <Label>อาคาร / สถานที่</Label>
             <SelectEquip
-              value={selectedOptionEquip}
+              value={selectedOptionEquip ?? null}
               onChange={setSelectedOptionEquip}
               repairTypeId={selectedOptionRepairType?.value ?? null}
             />
@@ -557,18 +532,9 @@ export default function SearchForm({ onSearch }: SearchFormProps) {
               </div>
             </div>
           </div>
-        </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 mt-4">
-          <div>
-            
-          </div>
-          <div>
-            
-          </div>
-
-          {/* Calendar Popup */}
-          {calendarOpen && (
+            <div></div>
+           {/* Calendar Popup */}
+           {calendarOpen && (
             <div
               ref={calendarRef}
               className="absolute z-50 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg shadow-lg p-4"
@@ -625,6 +591,17 @@ export default function SearchForm({ onSearch }: SearchFormProps) {
               <span className="text-sm whitespace-nowrap">ล้างค่า</span>
             </button>
           </div>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 mt-4">
+          <div>
+            
+          </div>
+          <div>
+            
+          </div>
+
+         
         </div>
       </form>
     </div>
