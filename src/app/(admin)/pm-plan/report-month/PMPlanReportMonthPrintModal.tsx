@@ -207,12 +207,12 @@ export default function PMPlanReportMonthPrintModal({ isOpen, onClose, data }: P
                             </tr>
                             <tr className="bg-gray-100">
                                 <th className="border-l border-t border-r border-b border-gray-400 p-1 text-center w-[30px]">ที่</th>
-                                <th className="border-t border-r border-b border-gray-400 p-1 text-left min-w-[120px]">รายการ</th>
+                                <th className="border-t border-r border-b border-gray-400 p-1 text-center min-w-[120px]">รายการ</th>
                                 {Array.from({ length: 31 }, (_, i) => i + 1).map((day) => (
                                     <th key={day} className="border-t border-r border-b border-gray-400 p-0 text-center w-[20px]">{day}</th>
                                 ))}
-                                <th className="border-t border-r border-b border-gray-400 p-1 text-left w-[80px]">วิธีการ</th>
-                                <th className="border-t border-r border-b border-gray-400 p-1 text-left min-w-[300px]">มาตรฐาน</th>
+                                <th className="border-t border-r border-b border-gray-400 p-1 text-center w-[200px] min-w-[200px]">วิธีการ</th>
+                                <th className="border-t border-r border-b border-gray-400 p-1 text-center min-w-[250px]">มาตรฐาน</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -239,8 +239,8 @@ export default function PMPlanReportMonthPrintModal({ isOpen, onClose, data }: P
                                             )}
                                         </td>
                                     ))}
-                                    <td className="border-r border-b border-gray-400 p-1 align-top">{row.method}</td>
-                                    <td className="border-r border-b border-gray-400 p-1 align-top min-w-[300px]">{row.standard}</td>
+                                    <td className="border-r border-b border-gray-400 p-1 align-top w-[200px] min-w-[200px]">{row.method}</td>
+                                    <td className="border-r border-b border-gray-400 p-1 align-top min-w-[250px]">{row.standard}</td>
                                 </tr>
                             ))}
                         </tbody>

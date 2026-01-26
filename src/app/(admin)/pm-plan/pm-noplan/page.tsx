@@ -41,14 +41,14 @@ export default function PMPCheckSheetNoPlanPage() {
         {
             id: 'action',
             label: 'ดำเนินการ',
-            align: 'right',
-            width: '80px',
+            align: 'center',
+            width: 'auto',
             renderCell: (value, row) => {
-                return <>
+                return <div className="flex justify-center items-center w-full">
                     <Button
                         variant="outline"
                         size='sm'
-                        className=""
+                        className="whitespace-nowrap"
                         onClick={() => {
                             setSelectedChecksheet(row.checksheet_id);
                             setIsOpenModal(true);
@@ -56,7 +56,7 @@ export default function PMPCheckSheetNoPlanPage() {
                     >
                         เริ่มบันทึกแผน
                     </Button>
-                </>;
+                </div>;
             }
         },
     ]
@@ -81,7 +81,7 @@ export default function PMPCheckSheetNoPlanPage() {
                     'name': 'checksheet_name',
                 };
 
-                const orderField = sortColumn ? (sortFieldMap[sortColumn] || sortColumn) : 'running_no';
+                const orderField = sortColumn ? (sortFieldMap[sortColumn] || sortColumn) : 'checksheet_name';
                 const sortDir = sortDirection || 'desc';
 
                 // Build query parameters

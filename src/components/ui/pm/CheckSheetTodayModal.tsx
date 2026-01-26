@@ -520,7 +520,7 @@ export default function CheckSheetTodayModal({ checksheetId, isOpen, onClose }: 
                                             <span className="text-gray-600 dark:text-gray-400 min-w-[120px]">
                                                 เลขที่อุปกรณ์
                                             </span>
-                                            <div>
+                                            <div className="flex-1 max-w-md">
                                                 <Select2
                                                     options={selectOptionsEquiptments}
                                                     value={selectedEquipment}
@@ -530,11 +530,17 @@ export default function CheckSheetTodayModal({ checksheetId, isOpen, onClose }: 
                                                 />
                                             </div>
                                         </div>
+                                        <div className="flex">
+                                            <span className="text-gray-600 dark:text-gray-400 min-w-[120px]">คำอธิบาย</span>
+                                            <span className="text-gray-800 dark:text-gray-200">
+                                                : {decodeHtmlEntities(recordingData?.checksheet_description) || '-'}
+                                            </span>
+                                        </div>
                                     </div>
                                 </div>
                                 {recordingData?.checkpoint_image && (
-                                    <div className="flex justify-between items-center -mt-4">
-                                        <div className="w-64 h-64 relative overflow-hidden rounded-lg border border-gray-200 dark:border-gray-700">
+                                    <div className="flex justify-end items-center -mt-4">
+                                        <div className="w-full h-64 relative rounded-lg border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900">
                                             <Image
                                                 src={getImageUrl(recordingData.checkpoint_image)}
                                                 alt="Image"
@@ -545,7 +551,7 @@ export default function CheckSheetTodayModal({ checksheetId, isOpen, onClose }: 
                                                         0,
                                                     )
                                                 }
-                                                className="cursor-pointer hover:opacity-80 transition-opacity object-cover"
+                                                className="cursor-pointer hover:opacity-80 transition-opacity object-contain"
                                             />
                                         </div>
                                     </div>

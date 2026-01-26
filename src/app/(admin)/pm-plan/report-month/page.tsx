@@ -1093,8 +1093,8 @@ export default function PMPlanReportMonthPage() {
                                                     {day}
                                                 </th>
                                             ))}
-                                            <th className="border-b border-r border-t border-gray-300 dark:border-gray-600 px-3 py-2 text-center font-bold text-gray-900 dark:text-white bg-gray-50 dark:bg-gray-700 min-w-[120px] align-middle">วิธีการ</th>
-                                            <th className="border-b border-r border-t border-gray-300 dark:border-gray-600 px-3 py-2 text-center font-bold text-gray-900 dark:text-white !bg-gray-50 dark:!bg-gray-700 min-w-[400px] align-middle">มาตราฐานการตรวจ</th>
+                                            <th className="border-b border-r border-t border-gray-300 dark:border-gray-600 px-3 py-2 text-center font-bold text-gray-900 dark:text-white bg-gray-50 dark:bg-gray-700 w-[200px] min-w-[200px] align-middle">วิธีการ</th>
+                                            <th className="border-b border-r border-t border-gray-300 dark:border-gray-600 px-3 py-2 text-center font-bold text-gray-900 dark:text-white !bg-gray-50 dark:!bg-gray-700 min-w-[250px] align-middle">มาตราฐานการตรวจ</th>
                                         </tr>
                                     </thead>
                                     <tbody>
@@ -1138,10 +1138,10 @@ export default function PMPlanReportMonthPage() {
                                                         )}
                                                     </td>
                                                 ))}
-                                                <td className="border-b border-r border-gray-300 dark:border-gray-600 px-3 py-2 text-gray-900 dark:text-white align-top">
+                                                <td className="border-b border-r border-gray-300 dark:border-gray-600 px-3 py-2 text-gray-900 dark:text-white align-top w-[200px] min-w-[200px]">
                                                     {row.method}
                                                 </td>
-                                                <td className="border-b border-r border-gray-300 dark:border-gray-600 px-3 py-2 text-gray-900 dark:text-white align-top min-w-[400px]">
+                                                <td className="border-b border-r border-gray-300 dark:border-gray-600 px-3 py-2 text-gray-900 dark:text-white align-top min-w-[250px]">
                                                     {row.standard}
                                                 </td>
                                             </tr>
