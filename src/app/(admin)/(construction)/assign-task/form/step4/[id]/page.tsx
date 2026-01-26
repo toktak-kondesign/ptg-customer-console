@@ -319,6 +319,8 @@ interface GrandchildItem {
   partNo: string;
   supplierId?: string;
   supplierName?: string;
+  companyId?: string;
+  companyName?: string;
   quantity: number;
   unit: string;
   pricePerUnit: number;
@@ -604,6 +606,7 @@ export default function BuildingNConstructionFormPage() {
   const [partItems, setPartItems] = useState<PartItem[]>([]);
   const [isLoadingParts, setIsLoadingParts] = useState<boolean>(false);
   const [companyCode, setCompanyCode] = useState<string>('PTG24'); // Default เป็น PTG24
+  const companyCodeRef = useRef<string>('PTG24'); // Ref สำหรับเก็บ companyCode เพื่อให้ closure อ่านค่าใหม่ได้
   const companiesMapRef = useRef<Map<string, string>>(new Map()); // Map company_id -> code (ใช้ ref เพื่อไม่ให้ trigger re-render)
 
   // ไม่โหลดรายการอะไหล่ทันทีเมื่อเข้าหน้าแล้ว - ต้องพิมพ์อย่างน้อย 3 ตัวอักษรก่อนถึงจะยิง API
@@ -1146,6 +1149,7 @@ export default function BuildingNConstructionFormPage() {
           });
         }
         console.log('Resolving company code for', companyId, '->', code);
+        companyCodeRef.current = code;
         setCompanyCode(code);
 
         // Set default project from API data
@@ -1765,8 +1769,9 @@ export default function BuildingNConstructionFormPage() {
           // Debounce: wait 500ms before calling API
           searchTimeout = setTimeout(async () => {
             try {
-              // Call API with searchTerm
-              const searchResults = await loadPartsWithSearch(term, companyCode);
+              // Call API with searchTerm - ใช้ companyCodeRef.current เพื่อให้ได้ค่าใหม่ล่าสุด
+              const currentCompanyCode = companyCodeRef.current || 'PTG24';
+              const searchResults = await loadPartsWithSearch(term, currentCompanyCode);
 
               // Convert search results to options format
               const searchPartOptions = searchResults
@@ -1894,7 +1899,8 @@ export default function BuildingNConstructionFormPage() {
                 throw new Error('Token not found in auth response');
               }
 
-              const currentCompanyCode = companyCode || 'PTG24';
+              // ใช้ companyCodeRef.current เพื่อให้ได้ค่าใหม่ล่าสุด
+              const currentCompanyCode = companyCodeRef.current || 'PTG24';
               const url = `${APPROVAL_API_BASE_URL}/v1/supplier/supplierActive/${currentCompanyCode}`;
 
               const response = await fetch(url, {
@@ -2333,6 +2339,8 @@ export default function BuildingNConstructionFormPage() {
     const initialUnit = grandchild.unit || initialPart?.unitText || '';
     const initialSupplierId = grandchild.supplierId || '';
     const initialSupplierName = grandchild.supplierName || '';
+    const initialCompanyId = grandchild.companyId || '';
+    const initialCompanyName = grandchild.companyName || '';
 
     const { value: formValues } = await Swal.fire({
       title: `แก้ไขรายการ - ${child.name}`,
@@ -2340,9 +2348,95 @@ export default function BuildingNConstructionFormPage() {
                 <div style="text-align: left;">
                     <h2 style="color: #059669; margin-bottom: 16px;">${child.itemNo} ${child.name}</h2>
                     <div class="form-group">
+                        <label class="form-label">Company</label>
+                        <div id="child-company-select" style="position: relative; min-width: 0; max-width: 100%;">
+                            <input type="hidden" id="child-company" value="" />
+                            <div
+                                id="child-company-selected"
+                                style="
+                                    width: 100%;
+                                    max-width: 100%;
+                                    padding: 3px 12px;
+                                    border: 2px solid #d1d5db;
+                                    border-radius: 0.75rem;
+                                    background: #ffffff;
+                                    min-height: 44px;
+                                    display: flex;
+                                    align-items: center;
+                                    justify-content: space-between;
+                                    color: #6b7280;
+                                    cursor: pointer;
+                                    box-sizing: border-box;
+                                    font-size: 14px;
+                                    line-height: 1.25;
+                                    overflow: hidden;
+                                    white-space: nowrap;
+                                    flex-wrap: nowrap;
+                                "
+                            >
+                                <span id="child-company-selected-label" style="flex: 1; min-width: 0; display: inline-block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding-right: 10px;">เลือก Company</span>
+                                <span style="display:flex; align-items:center; gap:12px; flex-shrink: 0;">
+                                    <button
+                                        type="button"
+                                        id="child-company-clear"
+                                        aria-label="clear"
+                                        style="
+                                            width: 28px;
+                                            height: 28px;
+                                            border-radius: 9999px;
+                                            border: none;
+                                            background: transparent;
+                                            color: #9ca3af;
+                                            cursor: pointer;
+                                            display: none;
+                                            font-size: 16px;
+                                            line-height: 28px;
+                                        "
+                                    >×</button>
+                                    <span id="child-company-arrow" style="color:#111827; font-size:16px; line-height: 1;">▾</span>
+                                </span>
+                            </div>
+                            <div
+                                id="child-company-dropdown"
+                                style="
+                                    position: absolute;
+                                    top: calc(100% + 6px);
+                                    left: 0;
+                                    right: 0;
+                                    background: #ffffff;
+                                    border: 1px solid #e5e7eb;
+                                    border-radius: 0.75rem;
+                                    box-shadow: 0 12px 28px rgba(0,0,0,0.12);
+                                    z-index: 1000;
+                                    display: none;
+                                    overflow: hidden;
+                                "
+                            >
+                                <div style="padding: 10px;">
+                                    <input
+                                        id="child-company-search"
+                                        placeholder="ค้นหา..."
+                                        style="
+                                            width: 100%;
+                                            padding: 10px 12px;
+                                            border: 2px solid #3b82f6;
+                                            border-radius: 0.75rem;
+                                            outline: none;
+                                            box-sizing: border-box;
+                                            font-size: 14px;
+                                            line-height: 1.25;
+                                        "
+                                    />
+                                </div>
+                                <div id="child-company-list" style="max-height: 260px; overflow-y: auto; padding: 6px 0;"></div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="form-group">
                         <label class="form-label">ชื่อรายการย่อย <span style="color: #ef4444;">*</span></label>
                         <input id="child-name" class="compact-input" placeholder="ระบุชื่อรายการย่อย" value="${String(grandchild.name ?? '').replace(/"/g, '&quot;')}" />
                     </div>
+                    
                     <div class="form-group">
                             <label class="form-label">รหัสสินค้า <span style="color: #ef4444;">*</span></label>
                             <div id="child-part-select" style="position: relative; min-width: 0; max-width: 100%;">
@@ -2555,6 +2649,8 @@ export default function BuildingNConstructionFormPage() {
       willClose: (popupEl) => {
         const p = popupEl as any;
         if (p?._onOutsidePointerDown) document.removeEventListener('pointerdown', p._onOutsidePointerDown, true);
+        if (p?._onSupplierOutsidePointerDown) document.removeEventListener('pointerdown', p._onSupplierOutsidePointerDown, true);
+        if (p?._onCompanyOutsidePointerDown) document.removeEventListener('pointerdown', p._onCompanyOutsidePointerDown, true);
         if (p?._onResize) window.removeEventListener('resize', p._onResize);
         if (p?._onScroll) window.removeEventListener('scroll', p._onScroll, true);
         if (p?._detachDropdown) p._detachDropdown();
@@ -2774,8 +2870,9 @@ export default function BuildingNConstructionFormPage() {
           // Debounce: wait 500ms before calling API
           searchTimeout = setTimeout(async () => {
             try {
-              // Call API with searchTerm
-              const searchResults = await loadPartsWithSearch(term, companyCode);
+              // Call API with searchTerm - ใช้ companyCodeRef.current เพื่อให้ได้ค่าใหม่ล่าสุด
+              const currentCompanyCode = companyCodeRef.current || 'PTG24';
+              const searchResults = await loadPartsWithSearch(term, currentCompanyCode);
 
               // Convert search results to options format
               const searchPartOptions = searchResults
@@ -2910,7 +3007,8 @@ export default function BuildingNConstructionFormPage() {
                 throw new Error('Token not found in auth response');
               }
 
-              const currentCompanyCode = companyCode || 'PTG24';
+              // ใช้ companyCodeRef.current เพื่อให้ได้ค่าใหม่ล่าสุด
+              const currentCompanyCode = companyCodeRef.current || 'PTG24';
               const url = `${APPROVAL_API_BASE_URL}/v1/supplier/supplierActive/${currentCompanyCode}`;
 
               const response = await fetch(url, {
@@ -3160,6 +3258,252 @@ export default function BuildingNConstructionFormPage() {
             supplierSetOpen(false);
           }
         }
+
+        // ========== Company Dropdown Logic ==========
+        const companySearchInput = popup.querySelector('#child-company-search') as HTMLInputElement | null;
+        const companyListContainer = popup.querySelector('#child-company-list') as HTMLDivElement | null;
+        const companyDropdown = popup.querySelector('#child-company-dropdown') as HTMLDivElement | null;
+        const companyHiddenInput = popup.querySelector('#child-company') as HTMLInputElement | null;
+        const companySelectedDisplay = popup.querySelector('#child-company-selected') as HTMLDivElement | null;
+        const companySelectedLabelEl = popup.querySelector('#child-company-selected-label') as HTMLSpanElement | null;
+        const companyClearBtn = popup.querySelector('#child-company-clear') as HTMLButtonElement | null;
+        const companyArrowEl = popup.querySelector('#child-company-arrow') as HTMLSpanElement | null;
+
+        if (!companySearchInput || !companyListContainer || !companyDropdown || !companyHiddenInput || !companySelectedDisplay || !companySelectedLabelEl || !companyClearBtn || !companyArrowEl) {
+          // ถ้าไม่มี company elements ก็ข้ามไป
+        } else {
+          // Function สำหรับเรียก API company
+          const fetchCompanies = async (searchText: string = '') => {
+            try {
+              const companies = await fetchCompaniesData(searchText);
+              return companies;
+            } catch (error) {
+              console.error('Error fetching companies:', error);
+              return [];
+            }
+          };
+
+          let companySelectedValue = initialCompanyId || '';
+          let companySelectedLabel = initialCompanyName || 'เลือก Company';
+          let companyOptions: Array<{ value: string; label: string }> = [];
+          let companyFilteredOptions: Array<{ value: string; label: string }> = [];
+          let isCompanyOpen = false;
+          let companyLoading = false;
+
+          const companySetSelected = (value: string, label: string) => {
+            companySelectedValue = value;
+            companySelectedLabel = label || 'เลือก Company';
+            companyHiddenInput.value = companySelectedValue;
+            // เก็บ companyName ใน data attribute เพื่อใช้ใน preConfirm
+            companyHiddenInput.setAttribute('data-company-name', companySelectedLabel);
+            companySelectedLabelEl.textContent = companySelectedValue ? companySelectedLabel : 'เลือก Company';
+            companySelectedLabelEl.style.color = companySelectedValue ? '#111827' : '#6b7280';
+            companyClearBtn.style.display = companySelectedValue ? 'inline-block' : 'none';
+            companySelectedLabelEl.title = companySelectedValue ? companySelectedLabel : '';
+            companySelectedDisplay.title = companySelectedValue ? companySelectedLabel : '';
+            
+            // หา code จาก companiesMapRef และ set companyCode
+            console.log(value, "valuevaluevaluevalue");
+            console.log(companiesMapRef)
+            if (value) {
+              const code = companiesMapRef.current.get(value) || 'PTG24';
+              console.log("codecodecodecode : ", code)
+              companyCodeRef.current = code;
+              setCompanyCode(code);
+            }
+          };
+
+          const companyPositionDropdown = () => {
+            const rect = companySelectedDisplay.getBoundingClientRect();
+            companyDropdown.style.position = 'fixed';
+            companyDropdown.style.top = `${rect.bottom + 6}px`;
+            companyDropdown.style.left = `${rect.left}px`;
+            companyDropdown.style.width = `${rect.width}px`;
+            companyDropdown.style.zIndex = '20000';
+          };
+
+          const companyAttachDropdownToBody = () => {
+            if (companyDropdown.parentElement !== document.body) {
+              document.body.appendChild(companyDropdown);
+            }
+            companyPositionDropdown();
+          };
+
+          const companyDetachDropdown = () => {
+            const originalParent = companyDropdown.parentElement?.parentElement;
+            if (originalParent && companyDropdown.parentElement === document.body) {
+              const companySelectDiv = popup.querySelector('#child-company-select');
+              if (companySelectDiv) {
+                companySelectDiv.appendChild(companyDropdown);
+              }
+            }
+            companyDropdown.style.position = 'absolute';
+            companyDropdown.style.top = 'calc(100% + 6px)';
+            companyDropdown.style.left = '0';
+            companyDropdown.style.right = '0';
+            companyDropdown.style.width = '';
+            companyDropdown.style.zIndex = '1000';
+          };
+
+          const companyHandleWindowReposition = () => {
+            if (isCompanyOpen) companyPositionDropdown();
+          };
+
+          const companySetOpen = (open: boolean) => {
+            isCompanyOpen = open;
+            companyDropdown.style.display = open ? 'block' : 'none';
+            companySelectedDisplay.style.borderColor = open ? '#3b82f6' : '#d1d5db';
+            companyArrowEl.textContent = open ? '▴' : '▾';
+            if (open) {
+              companyAttachDropdownToBody();
+              window.addEventListener('resize', companyHandleWindowReposition);
+              window.addEventListener('scroll', companyHandleWindowReposition, true);
+              companySearchInput.focus();
+            } else {
+              window.removeEventListener('resize', companyHandleWindowReposition);
+              window.removeEventListener('scroll', companyHandleWindowReposition, true);
+              companyDetachDropdown();
+            }
+          };
+
+          const companyRenderList = () => {
+            companyListContainer.innerHTML = '';
+
+            if (companyLoading) {
+              const loading = document.createElement('div');
+              loading.style.padding = '10px 14px';
+              loading.style.color = '#6b7280';
+              loading.style.fontSize = '14px';
+              loading.style.textAlign = 'center';
+              loading.textContent = 'กำลังโหลด...';
+              companyListContainer.appendChild(loading);
+              return;
+            }
+
+            if (companyFilteredOptions.length === 0) {
+              const noResult = document.createElement('div');
+              noResult.style.padding = '10px 14px';
+              noResult.style.color = '#6b7280';
+              noResult.style.fontSize = '14px';
+              noResult.style.lineHeight = '1.25';
+              noResult.textContent = 'ไม่พบข้อมูล';
+              companyListContainer.appendChild(noResult);
+              return;
+            }
+
+            companyFilteredOptions.forEach((option) => {
+              const item = document.createElement('div');
+              item.style.padding = '8px 12px';
+              item.style.cursor = 'pointer';
+              item.style.borderRadius = '10px';
+              item.style.margin = '0 10px';
+              item.style.fontSize = '14px';
+              item.style.lineHeight = '1.25';
+              item.textContent = option.label;
+
+              if (option.value === companySelectedValue) {
+                item.style.backgroundColor = '#3b82f6';
+                item.style.color = 'white';
+              } else {
+                item.style.backgroundColor = 'white';
+                item.style.color = '#111827';
+              }
+
+              item.addEventListener('mouseenter', () => {
+                if (option.value !== companySelectedValue) {
+                  item.style.backgroundColor = '#eff6ff';
+                }
+              });
+
+              item.addEventListener('mouseleave', () => {
+                if (option.value !== companySelectedValue) {
+                  item.style.backgroundColor = 'white';
+                }
+              });
+
+              item.addEventListener('click', () => {
+                companySetSelected(option.value, option.label);
+                companySetOpen(false);
+              });
+
+              companyListContainer.appendChild(item);
+            });
+          };
+
+          // Load companies on open
+          const loadCompanies = async (searchText: string = '') => {
+            companyLoading = true;
+            companyRenderList();
+            companyOptions = await fetchCompanies(searchText);
+            companyFilteredOptions = [...companyOptions];
+            companyLoading = false;
+            companyRenderList();
+
+            // ถ้ามี initialCompanyId ให้เลือก company นั้น
+            if (initialCompanyId && companyOptions.length > 0) {
+              const initialCompany = companyOptions.find(opt => opt.value === initialCompanyId);
+              if (initialCompany) {
+                companySetSelected(initialCompany.value, initialCompany.label);
+              }
+            }
+          };
+
+          companySelectedDisplay.addEventListener('click', (e) => {
+            e.stopPropagation();
+            if (!isCompanyOpen && companyOptions.length === 0) {
+              loadCompanies();
+            }
+            companySetOpen(!isCompanyOpen);
+          });
+
+          companySearchInput.addEventListener('input', async () => {
+            const term = companySearchInput.value.trim();
+            companyLoading = true;
+            companyRenderList();
+            companyOptions = await fetchCompanies(term);
+            companyFilteredOptions = [...companyOptions];
+            companyLoading = false;
+            companyRenderList();
+            companySetOpen(true);
+          });
+
+          companyClearBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            companySetSelected('', 'เลือก Company');
+            companyHiddenInput.removeAttribute('data-company-name');
+            companySearchInput.value = '';
+            companyFilteredOptions = [...companyOptions];
+            companyRenderList();
+            companySetOpen(true);
+          });
+
+          const companyOnOutsidePointerDown = (e: Event) => {
+            if (!isCompanyOpen) return;
+            const target = e.target as Node | null;
+            if (!target) return;
+            if (companySelectedDisplay.contains(target) || companyDropdown.contains(target)) {
+              return;
+            }
+            companySetOpen(false);
+          };
+          document.addEventListener('pointerdown', companyOnOutsidePointerDown, true);
+          (popup as any)._onCompanyOutsidePointerDown = companyOnOutsidePointerDown;
+
+          // Initialize company dropdown
+          if (initialCompanyId && initialCompanyName) {
+            // Set company จากข้อมูลเดิมทันที (ไม่ต้องรอ load)
+            companySetSelected(initialCompanyId, initialCompanyName);
+            companySetOpen(false);
+            // Load companies เพื่อให้สามารถค้นหาและเปลี่ยนได้
+            loadCompanies();
+          } else if (initialCompanyId) {
+            // ถ้ามีแค่ companyId ให้ load companies และหา company ที่ตรงกัน
+            loadCompanies();
+          } else {
+            companySetSelected('', 'เลือก Company');
+            companySetOpen(false);
+          }
+        }
       },
       preConfirm: () => {
         const name = (document.getElementById('child-name') as HTMLInputElement)?.value;
@@ -3167,6 +3511,9 @@ export default function BuildingNConstructionFormPage() {
         const supplierInput = document.getElementById('child-supplier') as HTMLInputElement;
         const supplierId = supplierInput?.value || '';
         const supplierName = supplierInput?.getAttribute('data-supplier-name') || '';
+        const companyInput = document.getElementById('child-company') as HTMLInputElement;
+        const companyId = companyInput?.value || '';
+        const companyName = companyInput?.getAttribute('data-company-name') || '';
         const quantity = parseFloat((document.getElementById('child-quantity') as HTMLInputElement)?.value || '0');
         const unit = (document.getElementById('child-unit') as HTMLInputElement)?.value;
         const pricePerUnit = parseFloat((document.getElementById('child-price') as HTMLInputElement)?.value || '0');
@@ -3194,6 +3541,8 @@ export default function BuildingNConstructionFormPage() {
           partNo,
           supplierId,
           supplierName,
+          companyId,
+          companyName,
           quantity,
           unit,
           units: unit || '',
@@ -3231,6 +3580,8 @@ export default function BuildingNConstructionFormPage() {
         ium: formValues.ium || formValues.unit || '',
         supplierId: formValues.supplierId,
         supplierName: formValues.supplierName,
+        companyId: formValues.companyId,
+        companyName: formValues.companyName,
         material_price_per_unit: formValues.pricePerUnit,
         labor_price_per_unit: formValues.laborPricePerUnit,
       });
@@ -4998,51 +5349,51 @@ export default function BuildingNConstructionFormPage() {
                             const prevCompanyId = employeeInfo?.company_id;
 
                             // ถ้าเปลี่ยนบริษัท ให้แสดง modal แจ้งเตือน
-                            if (prevCompanyId && prevCompanyId !== value) {
-                              const result = await Swal.fire({
-                                title: 'ยืนยันการเปลี่ยนบริษัท',
-                                html: `
-                                                                    <div style="text-align: left; padding: 10px;">
-                                                                        <p style="color: #dc2626; font-weight: 600; margin-bottom: 12px;">
-                                                                            กรณีที่มีการเปลี่ยนบริษัทข้อมูลสินค้าที่ผูกไว้จะถูกลบทิ้ง และจะต้องเลือกรายการเพื่อผูกสินค้าใหม่
-                                                                        </p>
-                                                                    </div>
-                                                                `,
-                                icon: 'warning',
-                                showCancelButton: true,
-                                confirmButtonText: 'ยืนยันเปลี่ยน',
-                                cancelButtonText: 'ยกเลิก',
-                                confirmButtonColor: '#3085d6',
-                                cancelButtonColor: '#d33',
-                                reverseButtons: true,
-                                allowOutsideClick: false,
-                                allowEscapeKey: true,
-                              });
+                            // if (prevCompanyId && prevCompanyId !== value) {
+                            //   const result = await Swal.fire({
+                            //     title: 'ยืนยันการเปลี่ยนบริษัท',
+                            //     html: `
+                            //                                         <div style="text-align: left; padding: 10px;">
+                            //                                             <p style="color: #dc2626; font-weight: 600; margin-bottom: 12px;">
+                            //                                                 กรณีที่มีการเปลี่ยนบริษัทข้อมูลสินค้าที่ผูกไว้จะถูกลบทิ้ง และจะต้องเลือกรายการเพื่อผูกสินค้าใหม่
+                            //                                             </p>
+                            //                                         </div>
+                            //                                     `,
+                            //     icon: 'warning',
+                            //     showCancelButton: true,
+                            //     confirmButtonText: 'ยืนยันเปลี่ยน',
+                            //     cancelButtonText: 'ยกเลิก',
+                            //     confirmButtonColor: '#3085d6',
+                            //     cancelButtonColor: '#d33',
+                            //     reverseButtons: true,
+                            //     allowOutsideClick: false,
+                            //     allowEscapeKey: true,
+                            //   });
 
-                              // ถ้ายกเลิก ให้ไม่เปลี่ยนอะไร
-                              if (!result.isConfirmed) {
-                                return;
-                              }
+                            //   // ถ้ายกเลิก ให้ไม่เปลี่ยนอะไร
+                            //   if (!result.isConfirmed) {
+                            //     return;
+                            //   }
 
-                              // ยิง API เพื่อเคลียร์ partnumber เมื่อเปลี่ยนบริษัท
-                              try {
-                                const serviceReqId = repairRequestData?.serviceReq_id || id;
-                                if (serviceReqId) {
-                                  await callApi('/v1/brc/engineer-clear-partnumber', 'POST', {
-                                    serviceReq_id: serviceReqId
-                                  });
-                                }
-                              } catch (error: any) {
-                                console.error('Error clearing partnumber:', error);
-                                Swal.fire({
-                                  title: 'เกิดข้อผิดพลาด!',
-                                  text: error.response?.data?.message || error.message || 'ไม่สามารถเคลียร์ข้อมูลสินค้าได้',
-                                  icon: 'error',
-                                  confirmButtonText: 'ตกลง',
-                                });
-                                return; // หยุดการทำงานถ้า API error
-                              }
-                            }
+                            //   // ยิง API เพื่อเคลียร์ partnumber เมื่อเปลี่ยนบริษัท
+                            //   try {
+                            //     const serviceReqId = repairRequestData?.serviceReq_id || id;
+                            //     if (serviceReqId) {
+                            //       await callApi('/v1/brc/engineer-clear-partnumber', 'POST', {
+                            //         serviceReq_id: serviceReqId
+                            //       });
+                            //     }
+                            //   } catch (error: any) {
+                            //     console.error('Error clearing partnumber:', error);
+                            //     Swal.fire({
+                            //       title: 'เกิดข้อผิดพลาด!',
+                            //       text: error.response?.data?.message || error.message || 'ไม่สามารถเคลียร์ข้อมูลสินค้าได้',
+                            //       icon: 'error',
+                            //       confirmButtonText: 'ตกลง',
+                            //     });
+                            //     return; // หยุดการทำงานถ้า API error
+                            //   }
+                            // }
 
                             setEmployeeInfo((prevData) => ({
                               ...prevData,
@@ -5051,28 +5402,29 @@ export default function BuildingNConstructionFormPage() {
 
                             // หา code จาก companiesMapRef และ set companyCode
                             const code = companiesMapRef.current.get(value) || 'PTG24';
+                            companyCodeRef.current = code;
                             setCompanyCode(code);
 
                             // ถ้าเปลี่ยนบริษัท ให้เคลียร์ฟิลด์ที่เกี่ยวข้องใน projectItems
-                            if (prevCompanyId && prevCompanyId !== value) {
-                              setProjectItems((prevItems) =>
-                                prevItems.map((parent) => ({
-                                  ...parent,
-                                  children: parent.children.map((child) => ({
-                                    ...child,
-                                    children: child.children.map((grandchild) => ({
-                                      ...grandchild,
-                                      partNo: '', // ref_productCode
-                                      name: grandchild.name.includes(' - ') ? grandchild.name.split(' - ')[0] : grandchild.name, // ref_productDescription - เก็บเฉพาะส่วนแรก
-                                      unit: '', // units
-                                      supplierId: undefined,
-                                      supplierName: undefined,
-                                      tier: undefined,
-                                    })),
-                                  })),
-                                }))
-                              );
-                            }
+                            // if (prevCompanyId && prevCompanyId !== value) {
+                            //   setProjectItems((prevItems) =>
+                            //     prevItems.map((parent) => ({
+                            //       ...parent,
+                            //       children: parent.children.map((child) => ({
+                            //         ...child,
+                            //         children: child.children.map((grandchild) => ({
+                            //           ...grandchild,
+                            //           partNo: '', // ref_productCode
+                            //           name: grandchild.name.includes(' - ') ? grandchild.name.split(' - ')[0] : grandchild.name, // ref_productDescription - เก็บเฉพาะส่วนแรก
+                            //           unit: '', // units
+                            //           supplierId: undefined,
+                            //           supplierName: undefined,
+                            //           tier: undefined,
+                            //         })),
+                            //       })),
+                            //     }))
+                            //   );
+                            // }
                           }}
                           className="w-full"
                           fetchOptions={fetchCompaniesData}
