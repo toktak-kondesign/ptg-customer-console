@@ -1625,8 +1625,9 @@ export default function ListCheckPage() {
             width: '80px',
             // verticalAlign: 'top',
             renderCell: (value, row) => {
-                const index = checkListData.findIndex(item => item.id === row.id);
-                return <div className="whitespace-nowrap">{index + 1}</div>;
+                const index = listData.findIndex(item => item.id === row.id);
+                const globalIndex = (currentPage - 1) * pageSize + index + 1;
+                return <div className="whitespace-nowrap">{globalIndex}</div>;
             }
         },
         {
