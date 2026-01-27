@@ -205,9 +205,10 @@ export default function PMPlanReportMonthPage() {
                 return [];
             }
 
-            const apiUrl = `/v1/equip/get-equipments-select?${params.toString()}`;
+            // const apiUrl = `/v1/equip/get-equipments-select?${params.toString()}`;
+            const apiUrl = `/v1/select/equiptment-by-company-id`;
             console.log('📡 Calling equipment API:', apiUrl);
-            const response = await callApi<any>(apiUrl, 'GET');
+            const response = await callApi<any>(apiUrl, 'POST',{search: query, length: '50'});
             console.log('✅ Equipment API response:', response);
 
             // Handle different response structures
@@ -216,21 +217,21 @@ export default function PMPlanReportMonthPage() {
                 // If response has data property, use it
                 data = response.data || response.result || response;
             }
-
+            console.log('🟢 Equipment API response:', data);
             if (data && Array.isArray(data) && data.length > 0) {
                 // Store equipment data for equipment_id lookup
                 const equipmentMap = new Map();
                 const options = data.map((item: any) => {
-                    const equipmentId = item.equipment_id || item.Id || item.id || item.value || '';
-                    const equipmentDescription = item.equipment_description || item.text || item.label || item.name || '';
+                    const equipmentId = item.EquipID || item.Id || item.id || item.value || '';
+                    const equipmentDescription = item.Description || item.text || item.label || item.name || '';
                     const label = equipmentId && equipmentDescription
                         ? `${equipmentId} | ${equipmentDescription}`
                         : equipmentDescription || equipmentId || '';
-                    const value = item.Id || item.equipment_id || item.id || item.value;
+                    const value = item.id || item.EquipID || item.id || item.value;
                     // Store equipment data with equipment_id
                     equipmentMap.set(value, {
                         ...item,
-                        equipment_id: item.equipment_id || item.Id || item.id,
+                        equipment_id: item.EquipID || item.id || item.id,
                     });
                     return {
                         value: value,
@@ -386,13 +387,15 @@ export default function PMPlanReportMonthPage() {
                     // Get checksheet name from response (checksheet_name or doc_no)
                     const checksheetName = item.checksheet_name || item.text || item.label || item.name || '';
                     const docNo = item.doc_no || '';
+                    const frequency_name = item.frequency_name || '';
+                    const assignee_name = item.assignee_name || '';
 
                     // Create label: use checksheet_name if available, otherwise use doc_no, otherwise use checksheet_id
                     let label = checksheetName || docNo || checksheetId;
 
                     // Add doc_no to label if checksheet_name exists and doc_no is different
                     if (checksheetName && docNo && checksheetName !== docNo) {
-                        label = `${docNo} - ${checksheetName}`;
+                        label = `${frequency_name} | ${checksheetName} | ${assignee_name}`;
                     } else if (docNo && !checksheetName) {
                         label = docNo;
                     }
@@ -812,6 +815,17 @@ export default function PMPlanReportMonthPage() {
         };
     }, [monthYearPickerOpen]);
 
+    const renderCheckSheetName = (checksheetName: string) => {
+        let checksheetNameArray = checksheetName.split(' | ');
+        return (
+            <>
+                {/* <span>{checksheetNameArray[0]}</span> */}
+                <span>{checksheetNameArray[1]}</span>
+                {/* <span>{checksheetNameArray[2]}</span> */}
+            </>
+        );
+    };
+
     return (
         <div>
             <PageBreadCrumb
@@ -1012,7 +1026,7 @@ export default function PMPlanReportMonthPage() {
                             </div>
                             <div>
                                 <span className="text-gray-600 dark:text-gray-400">ชื่อเช็คชีท :</span>
-                                <span className="ml-2 text-gray-900 dark:text-white font-medium">{searchResult.checksheetName}</span>
+                                <span className="ml-2 text-gray-900 dark:text-white font-medium">{renderCheckSheetName(searchResult.checksheetName)}</span>
                             </div>
                             <div>
                                 <span className="text-gray-600 dark:text-gray-400">ฝ่าย :</span>
