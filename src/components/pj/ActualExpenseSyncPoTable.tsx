@@ -101,7 +101,7 @@ export default function ActualExpenseSyncPoTable(props: {
     fetchSyncPoData();
   }, [enabled, data, serviceReqId]);
 
-  const totalColumns = 13;
+  const totalColumns = 12;
 
   // คำนวณยอดรวมต่างๆ
   const totals = useMemo(() => {
@@ -163,7 +163,7 @@ export default function ActualExpenseSyncPoTable(props: {
             <th rowSpan={3} className="border border-gray-300 px-2 py-2 text-center w-16">
               หน่วย
             </th>
-            <th colSpan={9} className="border border-gray-300 px-2 py-2 text-center !bg-yellow-100">
+            <th colSpan={8} className="border border-gray-300 px-2 py-2 text-center !bg-yellow-100">
               B: ค่าใช้จ่ายจริง
             </th>
           </tr>
@@ -237,69 +237,74 @@ export default function ActualExpenseSyncPoTable(props: {
                   0,
                 );
                 const grandTotal = totalMaterialWithVat + totalLaborWithVat;
+                const validCategoryIndex = syncPoData
+                  .slice(0, categoryIndex)
+                  .filter((cat) => cat.mainCate_id != 0).length;
 
                 return (
                   <React.Fragment key={`sync-po-category-${category.mainCate_id}-${categoryIndex}`}>
                     {/* Category row */}
-                    <tr className="bg-gray-50 font-bold">
-                      <td className="border border-gray-300 px-2 py-2 text-center">
-                        {categoryIndex + 1}
-                      </td>
-                      <td className="border border-gray-300 px-2 py-2">{category.mainCate_name}</td>
-                      <td className="border border-gray-300 px-2 py-2 text-right">
-                        {Number(category.total_quantity) > 0
-                          ? Number(category.total_quantity).toFixed(2)
-                          : ''}
-                      </td>
-                      <td className="border border-gray-300 px-2 py-2 text-center">-</td>
-                      {/* Material */}
-                      <td className="border border-gray-300 px-2 py-2 text-right">-</td>
-                      <td className="border border-gray-300 px-2 py-2 text-right">
-                        {totalMaterialAmount > 0
-                          ? totalMaterialAmount.toLocaleString('th-TH', {
-                            minimumFractionDigits: 2,
-                            maximumFractionDigits: 2,
-                          })
-                          : ''}
-                      </td>
-                      <td className="border border-gray-300 px-2 py-2 text-right">
-                        {totalMaterialWithVat > 0
-                          ? totalMaterialWithVat.toLocaleString('th-TH', {
-                            minimumFractionDigits: 2,
-                            maximumFractionDigits: 2,
-                          })
-                          : ''}
-                      </td>
-                      {/* Labor */}
-                      <td className="border border-gray-300 px-2 py-2 text-right">-</td>
-                      <td className="border border-gray-300 px-2 py-2 text-right">
-                        {totalLaborAmount > 0
-                          ? totalLaborAmount.toLocaleString('th-TH', {
-                            minimumFractionDigits: 2,
-                            maximumFractionDigits: 2,
-                          })
-                          : ''}
-                      </td>
-                      <td className="border border-gray-300 px-2 py-2 text-right">
-                        {totalLaborWithVat > 0
-                          ? totalLaborWithVat.toLocaleString('th-TH', {
-                            minimumFractionDigits: 2,
-                            maximumFractionDigits: 2,
-                          })
-                          : ''}
-                      </td>
-                      {/* Total */}
-                      <td className="border border-gray-300 px-2 py-2 text-right bg-yellow-50 font-semibold">
-                        {grandTotal > 0
-                          ? grandTotal.toLocaleString('th-TH', {
-                            minimumFractionDigits: 2,
-                            maximumFractionDigits: 2,
-                          })
-                          : ''}
-                      </td>
-                      {/* คำอธิบาย */}
-                      <td className="border border-gray-300 px-2 py-1 text-left"></td>
-                    </tr>
+                    {category.mainCate_id != 0 ? (
+                      <tr className="bg-gray-50 font-bold">
+                        <td className="border border-gray-300 px-2 py-2 text-center">
+                          {validCategoryIndex + 1}
+                        </td>
+                        <td className="border border-gray-300 px-2 py-2">{category.mainCate_name}</td>
+                        <td className="border border-gray-300 px-2 py-2 text-right">
+                          {Number(category.total_quantity) > 0
+                            ? Number(category.total_quantity).toFixed(2)
+                            : ''}
+                        </td>
+                        <td className="border border-gray-300 px-2 py-2 text-center">-</td>
+                        {/* Material */}
+                        <td className="border border-gray-300 px-2 py-2 text-right">-</td>
+                        <td className="border border-gray-300 px-2 py-2 text-right">
+                          {totalMaterialAmount > 0
+                            ? totalMaterialAmount.toLocaleString('th-TH', {
+                              minimumFractionDigits: 2,
+                              maximumFractionDigits: 2,
+                            })
+                            : ''}
+                        </td>
+                        <td className="border border-gray-300 px-2 py-2 text-right">
+                          {totalMaterialWithVat > 0
+                            ? totalMaterialWithVat.toLocaleString('th-TH', {
+                              minimumFractionDigits: 2,
+                              maximumFractionDigits: 2,
+                            })
+                            : ''}
+                        </td>
+                        {/* Labor */}
+                        <td className="border border-gray-300 px-2 py-2 text-right">-</td>
+                        <td className="border border-gray-300 px-2 py-2 text-right">
+                          {totalLaborAmount > 0
+                            ? totalLaborAmount.toLocaleString('th-TH', {
+                              minimumFractionDigits: 2,
+                              maximumFractionDigits: 2,
+                            })
+                            : ''}
+                        </td>
+                        <td className="border border-gray-300 px-2 py-2 text-right">
+                          {totalLaborWithVat > 0
+                            ? totalLaborWithVat.toLocaleString('th-TH', {
+                              minimumFractionDigits: 2,
+                              maximumFractionDigits: 2,
+                            })
+                            : ''}
+                        </td>
+                        {/* Total */}
+                        <td className="border border-gray-300 px-2 py-2 text-right bg-yellow-50 font-semibold">
+                          {grandTotal > 0
+                            ? grandTotal.toLocaleString('th-TH', {
+                              minimumFractionDigits: 2,
+                              maximumFractionDigits: 2,
+                            })
+                            : ''}
+                        </td>
+                        {/* คำอธิบาย */}
+                        <td className="border border-gray-300 px-2 py-1 text-left"></td>
+                      </tr>
+                    ) : null}
 
                     {/* Material products */}
                     {materialProducts.map((product: SyncPoProduct, productIndex: number) => {
@@ -317,11 +322,14 @@ export default function ActualExpenseSyncPoTable(props: {
                           <td className="border border-gray-300 px-2 py-1 pl-6">
                             <div className="flex flex-col">
                               <span>- {product.partDescription}</span>
-                              {product.partNum && product.partNum !== 9999999 && (
+                              {product.partNum &&
+                              String(product.partNum).trim() !== '' &&
+                              Number(product.partNum) !== 9999999 &&
+                              Number(product.partNum) !== 0 ? (
                                 <div className="text-orange-500 text-[10px] leading-tight ml-3">
                                   ({product.partNum})
                                 </div>
-                              )}
+                              ) : null}
                             </div>
                           </td>
                           <td className="border border-gray-300 px-2 py-1 text-right">
@@ -360,7 +368,7 @@ export default function ActualExpenseSyncPoTable(props: {
                           </td>
                           {/* คำอธิบาย */}
                           <td className="border border-gray-300 px-2 py-1 text-left">
-                            {product.remark || ''}
+                            {product.poRef || ''}
                           </td>
                         </tr>
                       );
@@ -414,7 +422,7 @@ export default function ActualExpenseSyncPoTable(props: {
                           </td>
                           {/* คำอธิบาย */}
                           <td className="border border-gray-300 px-2 py-1 text-left">
-                            {product.remark || ''}
+                            {product.poRef || ''}
                           </td>
                         </tr>
                       );
@@ -426,7 +434,7 @@ export default function ActualExpenseSyncPoTable(props: {
               {/* Grand total */}
               <tr className="font-semibold bg-gray-100">
                 <td colSpan={4} className="border border-gray-300 px-2 py-2">
-                  รวม
+                  <span className="block text-right">รวม</span>
                 </td>
                 {/* Material */}
                 <td className="border border-gray-300 px-2 py-2 text-right">-</td>

@@ -803,6 +803,11 @@ export default function ConstructPrintModalApprove({
             approve_date_step6: response.approve_date_step6
               ? formatThaiDateBE(response.approve_date_step6)
               : "",
+            // ผู้อนุมัติ (step5) + วันที่อนุมัติ (step5)
+            approve_by_name_step5: response.approve_by_name_step5 || "",
+            approve_date_step5: response.approve_date_step5
+              ? formatThaiDateBE(response.approve_date_step5)
+              : "",
             // ชื่อในวงเล็บของ "ผจก.ฝ่ายอำนวยการ"
             approve_by_name_step2: response.approve_by_name_step2 || "",
           };
@@ -1088,7 +1093,7 @@ export default function ConstructPrintModalApprove({
                 <div style={{ width: 260 }}>
                   <UnderlineField
                     label="วันที่"
-                    value={section1?.approve_date_step6 || printDate}
+                    value={section1?.approve_date_step6 || section1?.approve_date_step5 || printDate}
                     align="center"
                   />
                 </div>

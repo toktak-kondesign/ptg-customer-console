@@ -1529,7 +1529,7 @@ export default function BuildingNConstructionFormPage() {
                     }
                 );
                 console.log('Sync PO response:', response);
-                
+
                 // เก็บข้อมูลจาก response
                 // รองรับโครงสร้าง: { success: true, data: { message: "Success", data: [...] }, status_code: 200 }
                 if (response?.data?.data && Array.isArray(response.data.data)) {
@@ -2476,7 +2476,7 @@ export default function BuildingNConstructionFormPage() {
                 pageName={[
                     'งานซ่อมอาคารและก่อสร้าง',
                     'ตรวจสอบ BOQ (ฝ่ายอำนวยการ)',
-                    'ผู้จัดการฝ่ายอนุมัติ BOQ'
+                    'เจ้าหน้าที่ตรวจสอบ BOQ'
                 ]}
                 paths={['', '/assign-task/', '']}
             />
@@ -3726,7 +3726,7 @@ export default function BuildingNConstructionFormPage() {
                                             <FontAwesomeIcon icon={faPlus} className="w-4 h-4 mr-2" />
                                             เพิ่มรายการ
                                         </button>
-                                </div>
+                                    </div>
                                     <table className="min-w-full border-collapse border border-gray-300 text-xs mt-4">
                                         <thead className="bg-red-100">
                                             <tr>
@@ -3770,10 +3770,10 @@ export default function BuildingNConstructionFormPage() {
                                                     {/* แสดงข้อมูลจาก sync-po API */}
                                                     {syncPoData.map((category, categoryIndex) => {
                                                         // แยก products เป็นวัสดุและค่าแรง
-                                                        const materialProducts = category.products.filter((p: SyncPoProduct) => 
+                                                        const materialProducts = category.products.filter((p: SyncPoProduct) =>
                                                             p.partNum !== 9999999 && p.partDescription !== 'ค่าแรง'
                                                         );
-                                                        const laborProducts = category.products.filter((p: SyncPoProduct) => 
+                                                        const laborProducts = category.products.filter((p: SyncPoProduct) =>
                                                             p.partNum === 9999999 || p.partDescription === 'ค่าแรง'
                                                         );
 

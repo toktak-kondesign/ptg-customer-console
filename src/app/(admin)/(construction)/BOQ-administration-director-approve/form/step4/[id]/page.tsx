@@ -274,6 +274,7 @@ interface RepairRequestDetailResponse {
     serviceStatus_id: number;
     repair_type_id: string;
     project_id: string | null;
+    ref_project_name?: string | null;
     bill_company_id: string | null;
     bill_company_name: string | null;
     estimate_start_date: string | null;
@@ -1109,47 +1110,47 @@ export default function BuildingNConstructionFormPage() {
     };
 
     // แก้ไข Child Item
-    const handleUpdateChildItem = (parentId: string, childId: string, field: keyof ChildItem, value: any) => {
-        setProjectItems(prevItems =>
-            prevItems.map(parent => {
-                if (parent.id === parentId) {
-                    const updatedChildren = parent.children.map(child => {
-                        if (child.id === childId) {
-                            const updatedChild = { ...child, [field]: value };
-                            // คำนวณยอดรวมอัตโนมัติ
-                            if (field === 'quantity' || field === 'pricePerUnit') {
-                                updatedChild.total = updatedChild.quantity * updatedChild.pricePerUnit;
-                            }
-                            if (field === 'quantity' || field === 'materialPricePerUnit') {
-                                updatedChild.materialTotal = updatedChild.quantity * updatedChild.materialPricePerUnit;
-                            }
-                            if (field === 'quantity' || field === 'laborPricePerUnit') {
-                                updatedChild.laborTotal = updatedChild.quantity * updatedChild.laborPricePerUnit;
-                            }
-                            if (field === 'quantity' || field === 'laborExternalPricePerUnit') {
-                                updatedChild.laborExternalTotal = updatedChild.quantity * updatedChild.laborExternalPricePerUnit;
-                            }
-                            if (field === 'quantity' || field === 'otherPricePerUnit') {
-                                updatedChild.otherTotal = updatedChild.quantity * updatedChild.otherPricePerUnit;
-                            }
-                            return updatedChild;
-                        }
-                        return child;
-                    });
+    // const handleUpdateChildItem = (parentId: string, childId: string, field: keyof ChildItem, value: any) => {
+    //     setProjectItems(prevItems =>
+    //         prevItems.map(parent => {
+    //             if (parent.id === parentId) {
+    //                 const updatedChildren = parent.children.map(child => {
+    //                     if (child.id === childId) {
+    //                         const updatedChild = { ...child, [field]: value };
+    //                         // คำนวณยอดรวมอัตโนมัติ
+    //                         if (field === 'quantity' || field === 'pricePerUnit') {
+    //                             updatedChild.total = updatedChild.quantity * updatedChild.pricePerUnit;
+    //                         }
+    //                         if (field === 'quantity' || field === 'materialPricePerUnit') {
+    //                             updatedChild.materialTotal = updatedChild.quantity * updatedChild.materialPricePerUnit;
+    //                         }
+    //                         if (field === 'quantity' || field === 'laborPricePerUnit') {
+    //                             updatedChild.laborTotal = updatedChild.quantity * updatedChild.laborPricePerUnit;
+    //                         }
+    //                         if (field === 'quantity' || field === 'laborExternalPricePerUnit') {
+    //                             updatedChild.laborExternalTotal = updatedChild.quantity * updatedChild.laborExternalPricePerUnit;
+    //                         }
+    //                         if (field === 'quantity' || field === 'otherPricePerUnit') {
+    //                             updatedChild.otherTotal = updatedChild.quantity * updatedChild.otherPricePerUnit;
+    //                         }
+    //                         return updatedChild;
+    //                     }
+    //                     return child;
+    //                 });
 
-                    // อัปเดต totalPrice ของ parent
-                    const newTotalPrice = updatedChildren.reduce((sum, child) => sum + child.total, 0);
+    //                 // อัปเดต totalPrice ของ parent
+    //                 const newTotalPrice = updatedChildren.reduce((sum, child) => sum + child.total, 0);
 
-                    return {
-                        ...parent,
-                        children: updatedChildren,
-                        totalPrice: newTotalPrice,
-                    };
-                }
-                return parent;
-            })
-        );
-    };
+    //                 return {
+    //                     ...parent,
+    //                     children: updatedChildren,
+    //                     totalPrice: newTotalPrice,
+    //                 };
+    //             }
+    //             return parent;
+    //         })
+    //     );
+    // };
 
     // ลบ Child Item
     const handleDeleteChildItem = (parentId: string, childId: string) => {
@@ -2088,7 +2089,7 @@ export default function BuildingNConstructionFormPage() {
                     // approve_remark: approveRemark.trim() || '',
                 });
 
-                if(response.status === 200) {
+                if (response.status === 200) {
                     Swal.fire({
                         title: 'บันทึกสำเร็จ!',
                         text: 'อนุมัติ BOQ เรียบร้อยแล้ว',
@@ -2403,6 +2404,12 @@ export default function BuildingNConstructionFormPage() {
                                             )}
                                         </div>
                                     </div>
+                                    {repairRequestData?.ref_project_name ? (
+                                        <div className="py-1">
+                                            <span className="text-sm font-bold text-gray-700">อยู่ภายใต้โครงการ:</span>
+                                            <div className='mt-1'>{repairRequestData.ref_project_name}</div>
+                                        </div>
+                                    ) : null}
 
                                     <div className="py-1">
                                         <div className="px-2 py-2 bg-green-50 border border-green-200 flex items-center gap-2">

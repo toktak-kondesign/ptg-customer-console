@@ -298,6 +298,7 @@ interface RepairRequestDetailResponse {
     serviceStatus_id: number;
     repair_type_id: string;
     project_id: string | null;
+    ref_project_name?: string | null;
     bill_company_id: string | null;
     bill_company_name: string | null;
     projectStatus_id?: number | null;
@@ -2470,6 +2471,12 @@ export default function BuildingNConstructionFormPage() {
                                             )}
                                         </div>
                                     </div>
+                                    {repairRequestData?.ref_project_name ? (
+                                        <div className="py-1">
+                                            <span className="text-sm font-bold text-gray-700">อยู่ภายใต้โครงการ:</span>
+                                            <div className='mt-1'>{repairRequestData.ref_project_name}</div>
+                                        </div>
+                                    ) : null}
 
                                     <div className="py-1">
                                         <div className="px-2 py-2 bg-green-50 border border-green-200">
@@ -3358,9 +3365,11 @@ export default function BuildingNConstructionFormPage() {
                                                                     <td className="border border-gray-300 px-2 py-1"></td>
                                                                     <td className="border border-gray-300 px-2 py-1 pl-6 text-gray-500">
                                                                         - {grandchild.name}
-                                                                        {grandchild.partNo && (
-                                                                            <div className="text-orange-500 text-xs ml-1.5">({grandchild.partNo})</div>
-                                                                        )}
+                                                                        {grandchild.partNo &&
+                                                                            String(grandchild.partNo).trim() !== '' &&
+                                                                            String(grandchild.partNo).trim() !== '0' ? (
+                                                                                <div className="text-orange-500 text-xs ml-1.5">({grandchild.partNo})</div>
+                                                                            ) : null}
                                                                     </td>
                                                                     <td className="border border-gray-300 px-2 py-1 text-right">
                                                                         {grandchild.quantity > 0 ? grandchild.quantity.toFixed(2) : ''}
@@ -3502,7 +3511,7 @@ export default function BuildingNConstructionFormPage() {
                                                 <th rowSpan={3} className="border border-gray-300 px-2 py-2 text-center min-w-[200px]">รายการ</th>
                                                 <th rowSpan={3} className="border border-gray-300 px-2 py-2 text-center w-20">ปริมาณ</th>
                                                 <th rowSpan={3} className="border border-gray-300 px-2 py-2 text-center w-16">หน่วย</th>
-                                                <th colSpan={9} className="border border-gray-300 px-2 py-2 text-center !bg-yellow-100">
+                                            <th colSpan={8} className="border border-gray-300 px-2 py-2 text-center !bg-yellow-100">
                                                     B: ค่าใช้จ่ายจริง
                                                 </th>
                                             </tr>
@@ -3556,12 +3565,14 @@ export default function BuildingNConstructionFormPage() {
                                                         const totalLaborWithVat = laborProducts.reduce((sum: number, p: SyncPoProduct) => sum + (p.amount || 0) + (p.vat || 0), 0);
 
                                                         const grandTotal = totalMaterialWithVat + totalLaborWithVat;
+                                                        const validCategoryIndex = syncPoData.slice(0, categoryIndex).filter(cat => cat.mainCate_id != 0).length;
 
                                                         return (
                                                             <React.Fragment key={`sync-po-category-${category.mainCate_id}-${categoryIndex}`}>
-                                                                {/* Parent Row - mainCate_name */}
+                                                            {/* Parent Row - mainCate_name */}
+                                                            {category.mainCate_id != 0 ? (
                                                                 <tr className="bg-gray-50 font-bold">
-                                                                    <td className="border border-gray-300 px-2 py-2 text-center">{categoryIndex + 1}</td>
+                                                                    <td className="border border-gray-300 px-2 py-2 text-center">{validCategoryIndex + 1}</td>
                                                                     <td className="border border-gray-300 px-2 py-2">{category.mainCate_name}</td>
                                                                     <td className="border border-gray-300 px-2 py-2 text-right">
                                                                         {category.total_quantity > 0 ? category.total_quantity.toFixed(2) : ''}
@@ -3587,8 +3598,9 @@ export default function BuildingNConstructionFormPage() {
                                                                     <td className="border border-gray-300 px-2 py-2 text-right bg-yellow-50 font-semibold">
                                                                         {grandTotal > 0 ? grandTotal.toLocaleString('th-TH', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : ''}
                                                                     </td>
-                                                                    <td className="border border-gray-300 px-2 py-1 text-left"></td>
-                                                                </tr>
+                                                                <td className="border border-gray-300 px-2 py-1 text-left"></td>
+                                                            </tr>
+                                                            ) : null}
 
                                                                 {/* Child Rows - Products (วัสดุ) */}
                                                                 {materialProducts.map((product: SyncPoProduct, productIndex: number) => {
@@ -3600,9 +3612,14 @@ export default function BuildingNConstructionFormPage() {
                                                                             <td className="border border-gray-300 px-2 py-1 pl-6">
                                                                                 <div className="flex flex-col">
                                                                                     <span>- {product.partDescription}</span>
-                                                                                    {product.partNum && product.partNum !== 9999999 && (
-                                                                                        <div className="text-orange-500 text-[10px] leading-tight ml-3">({product.partNum})</div>
-                                                                                    )}
+                                                                                {product.partNum &&
+                                                                                    String(product.partNum).trim() !== '' &&
+                                                                                    Number(product.partNum) !== 9999999 &&
+                                                                                    Number(product.partNum) !== 0 ? (
+                                                                                        <div className="text-orange-500 text-[10px] leading-tight ml-3">
+                                                                                            ({product.partNum})
+                                                                                        </div>
+                                                                                    ) : null}
                                                                                 </div>
                                                                             </td>
                                                                             <td className="border border-gray-300 px-2 py-1 text-right">
@@ -3628,7 +3645,7 @@ export default function BuildingNConstructionFormPage() {
                                                                                 {productTotal > 0 ? productTotal.toLocaleString('th-TH', { minimumFractionDigits: 2 }) : ''}
                                                                             </td>
                                                                             <td className="border border-gray-300 px-2 py-1 text-left">
-                                                                                {product.remark || ''}
+                                                                                {product.poRef || ''}
                                                                             </td>
                                                                         </tr>
                                                                     );
@@ -3665,7 +3682,7 @@ export default function BuildingNConstructionFormPage() {
                                                                                 {productTotal > 0 ? productTotal.toLocaleString('th-TH', { minimumFractionDigits: 2 }) : ''}
                                                                             </td>
                                                                             <td className="border border-gray-300 px-2 py-1 text-left">
-                                                                                {product.remark || ''}
+                                                                                {product.poRef || ''}
                                                                             </td>
                                                                         </tr>
                                                                     );

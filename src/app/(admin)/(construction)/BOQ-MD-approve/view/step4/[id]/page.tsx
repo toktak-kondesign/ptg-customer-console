@@ -277,6 +277,7 @@ interface RepairRequestDetailResponse {
     serviceStatus_id: number;
     repair_type_id: string;
     project_id: string | null;
+    ref_project_name?: string | null;
     bill_company_id: string | null;
     bill_company_name: string | null;
     estimate_start_date: string | null;
@@ -2560,6 +2561,12 @@ export default function BuildingNConstructionFormPage() {
                                             )}
                                         </div>
                                     </div>
+                                    {repairRequestData?.ref_project_name ? (
+                                        <div className="py-1">
+                                            <span className="text-sm font-bold text-gray-700">อยู่ภายใต้โครงการ:</span>
+                                            <div className='mt-1'>{repairRequestData.ref_project_name}</div>
+                                        </div>
+                                    ) : null}
 
                                     <div className="py-1">
                                         <div className="px-2 py-2 bg-green-50 border border-green-200">
@@ -3339,7 +3346,7 @@ export default function BuildingNConstructionFormPage() {
                                                     ราคาค่าแรง
                                                 </th>
                                                 <th rowSpan={2} className="border border-gray-300 px-1 py-1 text-center noBG_noShadow">ผลรวมทั้งสิ้น</th>
-                                                <th colSpan={!isViewMode ? 2 : 0} rowSpan={2} className="border border-gray-300 px-1 py-1 text-center noBG_noShadow">คำอธิบาย</th>
+                                                <th colSpan={!isViewMode ? 2 : 1} rowSpan={2} className="border border-gray-300 px-1 py-1 text-center noBG_noShadow">คำอธิบาย</th>
                                             </tr>
 
                                             <tr className="bg-gray-50 text-[10px]">
@@ -3518,10 +3525,10 @@ export default function BuildingNConstructionFormPage() {
                                                                     <td className="border border-gray-300 px-2 py-1 text-right bg-gray-200">
                                                                         {child.children.reduce((sum, gc) => sum + gc.sumAllTotal, 0).toLocaleString('th-TH', { minimumFractionDigits: 2 })}
                                                                     </td>
+                                                                    <td className="border border-gray-300 px-2 py-1 !bg-gray-200"></td>
                                                                     {!isViewMode && (
                                                                         <td className="w-[16px] px-1 py-1 bg-gray-200"></td>
                                                                     )}
-                                                                    <td className="border border-gray-300 px-2 py-1 !bg-gray-200"></td>
                                                                 </tr>
                                                             )}
 
@@ -3552,10 +3559,10 @@ export default function BuildingNConstructionFormPage() {
                                                                     sum + child.children.reduce((childSum, gc) => childSum + gc.sumAllTotal, 0), 0
                                                                 ).toLocaleString('th-TH', { minimumFractionDigits: 2 })}
                                                             </td>
+                                                            <td className="border border-gray-300 px-2 py-2 !bg-yellow-100"></td>
                                                             {!isViewMode && (
                                                                 <td className="w-[16px] px-1 py-2 bg-yellow-100"></td>
                                                             )}
-                                                            <td className="border border-gray-300 px-2 py-2 !bg-yellow-100"></td>
                                                         </tr>
                                                     )}
                                                 </React.Fragment>
@@ -3578,7 +3585,9 @@ export default function BuildingNConstructionFormPage() {
                                                     {calculateGrandTotal().toLocaleString('th-TH', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                                                 </td>
                                                 <td className="border border-gray-300 px-2 py-2 text-right font-semibold !bg-gray-100"></td>
-                                                <td className="border border-gray-300 px-2 py-2 text-right font-semibold !bg-gray-100"></td>
+                                                {!isViewMode && (
+                                                    <td className="border border-gray-300 px-2 py-2 text-right font-semibold !bg-gray-100"></td>
+                                                )}
                                             </tr>
                                         </tbody>
                                     </table>
