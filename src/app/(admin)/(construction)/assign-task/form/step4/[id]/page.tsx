@@ -327,9 +327,11 @@ interface GrandchildItem {
   total: number;
   laborPricePerUnit: number;
   laborTotal: number;
+  laborUnit?: string; // หน่วยของค่าแรง
   sumAllTotal: number;
   description: string;
   tier?: string; // สำหรับเก็บ tier จาก supplier
+  isOther?: boolean; // สำหรับเก็บสถานะ checkbox "Other"
 }
 
 // Interface สำหรับ Child Item (รายการย่อยระดับที่ 2)
@@ -1297,7 +1299,7 @@ export default function BuildingNConstructionFormPage() {
                     <h2 style="color: #059669; margin-bottom: 16px;">${child.itemNo} ${child.name}</h2>
 
                     <div class="form-group">
-                        <label class="form-label">Company</label>
+                        <label class="form-label">รายการ/สินค้าบริษัท <span style="color: #ef4444;">*</span></label>
                         <div id="child-company-select" style="position: relative; min-width: 0; max-width: 100%;">
                             <input type="hidden" id="child-company" value="" />
                             <div
@@ -1323,7 +1325,7 @@ export default function BuildingNConstructionFormPage() {
                                     flex-wrap: nowrap;
                                 "
                             >
-                                <span id="child-company-selected-label" style="flex: 1; min-width: 0; display: inline-block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding-right: 10px;">เลือก Company</span>
+                                <span id="child-company-selected-label" style="flex: 1; min-width: 0; display: inline-block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding-right: 10px;">เลือกรายการ/สินค้าบริษัท</span>
                                 <span style="display:flex; align-items:center; gap:12px; flex-shrink: 0;">
                                     <button
                                         type="button"
@@ -1383,7 +1385,13 @@ export default function BuildingNConstructionFormPage() {
                     </div>
                     
                     <div class="form-group">
-                        <label class="form-label">ชื่อรายการย่อย <span style="color: #ef4444;">*</span></label>
+                        <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px;">
+                            <label class="form-label" style="margin: 0;">ชื่อรายการย่อย <span style="color: #ef4444;">*</span></label>
+                            <label style="display: flex; align-items: center; gap: 6px; margin: 0; cursor: pointer; white-space: nowrap;">
+                                <input type="checkbox" id="child-is-other" style="width: 16px; height: 16px; cursor: pointer;" />
+                                <span style="font-size: 14px;">Other</span>
+                            </label>
+                        </div>
                         <input id="child-name" class="compact-input" placeholder="ระบุชื่อรายการย่อย" />
                     </div>
                     
@@ -1581,9 +1589,15 @@ export default function BuildingNConstructionFormPage() {
 
                     <div class="section-divider">
                         <div class="section-title text-base">ราคาค่าแรง</div>
-                        <div class="form-group">
-                            <label class="form-label">ราคาต่อหน่วย (บาท)</label>
-                            <input id="child-labor" type="number" class="compact-input" placeholder="0.00" step="0.01" value="0" />
+                        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+                            <div class="form-group">
+                                <label class="form-label">ราคาต่อหน่วย (บาท)</label>
+                                <input id="child-labor" type="number" class="compact-input" placeholder="0.00" step="0.01" value="0" />
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">หน่วย</label>
+                                <input id="labor_unit" type="text" class="compact-input" placeholder="หน่วย" />
+                            </div>
                         </div>
                     </div>
                 </div>
@@ -1622,6 +1636,49 @@ export default function BuildingNConstructionFormPage() {
         }
       },
       didOpen: (popup) => {
+        // หา confirm button เพื่อ disable/enable
+        const confirmButton = popup.querySelector('.swal2-confirm') as HTMLButtonElement | null;
+        
+        // Function เพื่อตรวจสอบว่าฟิลด์ required ครบหรือไม่
+        const checkRequiredFields = () => {
+          const nameInput = popup.querySelector('#child-name') as HTMLInputElement | null;
+          const partNoInput = popup.querySelector('#child-code') as HTMLInputElement | null;
+          const supplierInput = popup.querySelector('#child-supplier') as HTMLInputElement | null;
+          const companyInput = popup.querySelector('#child-company') as HTMLInputElement | null;
+          const isOtherCheckbox = popup.querySelector('#child-is-other') as HTMLInputElement | null;
+          const isOther = isOtherCheckbox?.checked || false;
+
+          const name = nameInput?.value?.trim() || '';
+          const partNo = partNoInput?.value || '';
+          const supplierId = supplierInput?.value || '';
+          const companyId = companyInput?.value || '';
+
+          // ถ้า Other ไม่ติ๊ก: ต้องมี name, partNo, supplierId, companyId
+          // ถ้า Other ติ๊ก: ต้องมี name, supplierId (partNo และ companyId ไม่ต้อง)
+          if (isOther) {
+            return name && supplierId;
+          } else {
+            return name && partNo && supplierId && companyId;
+          }
+        };
+
+        // Function เพื่อ update state ของปุ่มบันทึก
+        const updateConfirmButton = () => {
+          if (confirmButton) {
+            const isValid = checkRequiredFields();
+            confirmButton.disabled = !isValid;
+            confirmButton.style.opacity = isValid ? '1' : '0.5';
+            confirmButton.style.cursor = isValid ? 'pointer' : 'not-allowed';
+          }
+        };
+
+        // Disable ปุ่มบันทึกตอนเริ่มต้น
+        if (confirmButton) {
+          confirmButton.disabled = true;
+          confirmButton.style.opacity = '0.5';
+          confirmButton.style.cursor = 'not-allowed';
+        }
+
         const searchInput = popup.querySelector('#child-code-search') as HTMLInputElement | null;
         const listContainer = popup.querySelector('#child-code-list') as HTMLDivElement | null;
         const dropdown = popup.querySelector('#child-code-dropdown') as HTMLDivElement | null;
@@ -1696,6 +1753,9 @@ export default function BuildingNConstructionFormPage() {
           if (unitInput) {
             unitInput.value = selectedValue ? (unitText || '') : '';
           }
+
+          // Update confirm button state
+          updateConfirmButton();
         };
 
         // ทำให้ dropdown ไม่โดนทับ/ไม่ถูก clip: ตอนเปิดย้าย dropdown ไปอยู่ที่ body + position fixed
@@ -2051,6 +2111,9 @@ export default function BuildingNConstructionFormPage() {
             supplierClearBtn.style.display = supplierSelectedValue ? 'inline-block' : 'none';
             supplierSelectedLabelEl.title = supplierSelectedValue ? supplierSelectedLabel : '';
             supplierSelectedDisplay.title = supplierSelectedValue ? supplierSelectedLabel : '';
+            
+            // Update confirm button state
+            updateConfirmButton();
           };
 
           const supplierPositionDropdown = () => {
@@ -2250,30 +2313,50 @@ export default function BuildingNConstructionFormPage() {
           };
 
           let companySelectedValue = '';
-          let companySelectedLabel = 'เลือก Company';
+          let companySelectedLabel = 'เลือกรายการ/สินค้าบริษัท';
           let companyOptions: Array<{ value: string; label: string }> = [];
           let companyFilteredOptions: Array<{ value: string; label: string }> = [];
           let isCompanyOpen = false;
           let companyLoading = false;
+          const defaultCompanyId = employeeInfo?.company_id || '';
+          const defaultCompanyName = employeeInfo?.company_name || '';
 
           const companySetSelected = (value: string, label: string) => {
+            const previousValue = companySelectedValue;
             companySelectedValue = value;
-            companySelectedLabel = label || 'เลือก Company';
+            companySelectedLabel = label || 'เลือกรายการ/สินค้าบริษัท';
             companyHiddenInput.value = companySelectedValue;
             // เก็บ companyName ใน data attribute เพื่อใช้ใน preConfirm
             companyHiddenInput.setAttribute('data-company-name', companySelectedLabel);
-            companySelectedLabelEl.textContent = companySelectedValue ? companySelectedLabel : 'เลือก Company';
+            companySelectedLabelEl.textContent = companySelectedValue ? companySelectedLabel : 'เลือกรายการ/สินค้าบริษัท';
             companySelectedLabelEl.style.color = companySelectedValue ? '#111827' : '#6b7280';
-            companyClearBtn.style.display = companySelectedValue ? 'inline-block' : 'none';
+            // ซ่อนปุ่ม clear เสมอ (ไม่ให้เคลียร์ได้)
+            companyClearBtn.style.display = 'none';
             companySelectedLabelEl.title = companySelectedValue ? companySelectedLabel : '';
             companySelectedDisplay.title = companySelectedValue ? companySelectedLabel : '';
-            
+
+            // ถ้าเปลี่ยน company ให้เคลียร์รหัสสินค้า
+            if (value && previousValue && value !== previousValue) {
+              const partSearchInput = popup.querySelector('#child-code-search') as HTMLInputElement | null;
+              if (hiddenInput) hiddenInput.value = '';
+              if (selectedLabelEl) {
+                selectedLabelEl.textContent = 'เลือก รหัสสินค้า';
+                selectedLabelEl.style.color = '#6b7280';
+              }
+              if (clearBtn) clearBtn.style.display = 'none';
+              if (unitInput) unitInput.value = '';
+              if (partSearchInput) partSearchInput.value = '';
+            }
+
             // หา code จาก companiesMapRef และ set companyCode
             if (value) {
               const code = companiesMapRef.current.get(value) || 'PTG24';
               companyCodeRef.current = code;
               setCompanyCode(code);
             }
+
+            // Update confirm button state
+            updateConfirmButton();
           };
 
           const companyPositionDropdown = () => {
@@ -2424,7 +2507,7 @@ export default function BuildingNConstructionFormPage() {
 
           companyClearBtn.addEventListener('click', (e) => {
             e.stopPropagation();
-            companySetSelected('', 'เลือก Company');
+            companySetSelected('', 'เลือกรายการ/สินค้าบริษัท');
             companyHiddenInput.removeAttribute('data-company-name');
             companySearchInput.value = '';
             companyFilteredOptions = [...companyOptions];
@@ -2444,9 +2527,90 @@ export default function BuildingNConstructionFormPage() {
           document.addEventListener('pointerdown', companyOnOutsidePointerDown, true);
           (popup as any)._onCompanyOutsidePointerDown = companyOnOutsidePointerDown;
 
-          // Initialize company dropdown
-          companySetSelected('', 'เลือก Company');
-          companySetOpen(false);
+          // Initialize company dropdown with default value from employeeInfo
+          if (defaultCompanyId && defaultCompanyName) {
+            // Load companies first, then set default value
+            loadCompanies().then(() => {
+              const defaultCompany = companyOptions.find(opt => opt.value === defaultCompanyId);
+              if (defaultCompany) {
+                companySetSelected(defaultCompany.value, defaultCompany.label);
+              } else {
+                // If not found in options, set directly
+                companySetSelected(defaultCompanyId, defaultCompanyName);
+              }
+              companySetOpen(false);
+            });
+          } else {
+            companySetSelected('', 'เลือกรายการ/สินค้าบริษัท');
+            companySetOpen(false);
+          }
+
+          // ========== Other Checkbox Logic ==========
+          const otherCheckbox = popup.querySelector('#child-is-other') as HTMLInputElement | null;
+
+          if (otherCheckbox && selectedDisplay) {
+            // หา form-group ที่มี "รายการ/สินค้าบริษัท" และ "รหัสสินค้า"
+            const companyFormGroup = popup.querySelector('#child-company-select')?.closest('.form-group') as HTMLElement | null;
+            const partFormGroup = popup.querySelector('#child-part-select')?.closest('.form-group') as HTMLElement | null;
+
+            const toggleFields = (isChecked: boolean) => {
+              if (isChecked) {
+                // ซ่อน form-group ทั้งหมด
+                if (companyFormGroup) {
+                  companyFormGroup.style.display = 'none';
+                }
+                if (partFormGroup) {
+                  partFormGroup.style.display = 'none';
+                }
+                // Clear values
+                if (hiddenInput) hiddenInput.value = '';
+                if (selectedLabelEl) {
+                  selectedLabelEl.textContent = 'เลือก รหัสสินค้า';
+                  selectedLabelEl.style.color = '#6b7280';
+                }
+                if (clearBtn) clearBtn.style.display = 'none';
+                if (companyHiddenInput) companyHiddenInput.value = '';
+                if (companySelectedLabelEl) {
+                  companySelectedLabelEl.textContent = 'เลือกรายการ/สินค้าบริษัท';
+                  companySelectedLabelEl.style.color = '#6b7280';
+                }
+                if (companyClearBtn) companyClearBtn.style.display = 'none';
+              } else {
+                // แสดง form-group ทั้งหมด
+                if (companyFormGroup) {
+                  companyFormGroup.style.display = '';
+                }
+                if (partFormGroup) {
+                  partFormGroup.style.display = '';
+                }
+              }
+
+              // Update confirm button state
+              updateConfirmButton();
+            };
+
+            // Set initial state
+            toggleFields(otherCheckbox.checked);
+
+            // Add event listener
+            otherCheckbox.addEventListener('change', (e) => {
+              const isChecked = (e.target as HTMLInputElement).checked;
+              toggleFields(isChecked);
+            });
+          }
+
+          // ========== Name Input Event Listener ==========
+          const nameInput = popup.querySelector('#child-name') as HTMLInputElement | null;
+          if (nameInput) {
+            nameInput.addEventListener('input', () => {
+              updateConfirmButton();
+            });
+          }
+
+          // Check initial state and enable button if valid (after default values are set)
+          setTimeout(() => {
+            updateConfirmButton();
+          }, 100);
         }
       },
       preConfirm: () => {
@@ -2458,10 +2622,12 @@ export default function BuildingNConstructionFormPage() {
         const companyInput = document.getElementById('child-company') as HTMLInputElement;
         const companyId = companyInput?.value || '';
         const companyName = companyInput?.getAttribute('data-company-name') || '';
+        const isOther = (document.getElementById('child-is-other') as HTMLInputElement)?.checked || false;
         const quantity = parseFloat((document.getElementById('child-quantity') as HTMLInputElement)?.value || '0');
         const unit = (document.getElementById('child-unit') as HTMLInputElement)?.value;
         const pricePerUnit = parseFloat((document.getElementById('child-price') as HTMLInputElement)?.value || '0');
         const laborPricePerUnit = parseFloat((document.getElementById('child-labor') as HTMLInputElement)?.value || '0');
+        const laborUnit = (document.getElementById('labor_unit') as HTMLInputElement)?.value || '';
 
         if (!name || !partNo) {
           Swal.showValidationMessage('กรุณาระบุชื่อรายการและรหัสสินค้า');
@@ -2480,6 +2646,9 @@ export default function BuildingNConstructionFormPage() {
         });
         const ium = selectedPart ? (selectedPart.ium ?? selectedPart.uom ?? selectedPart.uomDesc ?? '').trim() : '';
 
+        // หา purchaseCompanyCode จาก companiesMapRef
+        const purchaseCompanyCode = companyId ? (companiesMapRef.current.get(companyId) || companyCodeRef.current || 'PTG24') : (companyCodeRef.current || 'PTG24');
+
         return {
           name,
           partNo,
@@ -2487,12 +2656,16 @@ export default function BuildingNConstructionFormPage() {
           supplierName,
           companyId,
           companyName,
+          isOther,
           quantity,
           unit,
           units: unit || '', // units สำหรับ API
           ium: ium || unit || '', // ium สำหรับ API
           pricePerUnit,
           laborPricePerUnit,
+          laborUnit,
+          purchaseCompanyId: companyId,
+          purchaseCompanyCode,
         };
       },
     });
@@ -2518,12 +2691,14 @@ export default function BuildingNConstructionFormPage() {
           supplierName: formValues.supplierName || undefined,
           companyId: formValues.companyId || undefined,
           companyName: formValues.companyName || undefined,
+          isOther: formValues.isOther || false,
           quantity: formValues.quantity,
           unit: formValues.unit || '',
           pricePerUnit: formValues.pricePerUnit,
           total: materialTotal,
           laborPricePerUnit: formValues.laborPricePerUnit,
           laborTotal: laborTotal,
+          laborUnit: formValues.laborUnit || undefined,
           sumAllTotal: sumAllTotal,
           description: '',
         };
@@ -2590,8 +2765,12 @@ export default function BuildingNConstructionFormPage() {
             supplierName: formValues.supplierName,
             companyId: formValues.companyId,
             companyName: formValues.companyName,
+            is_other: formValues.isOther ? 1 : 0,
             material_price_per_unit: formValues.pricePerUnit,
             labor_price_per_unit: formValues.laborPricePerUnit,
+            labor_unit: formValues.laborUnit || '',
+            purchaseCompanyId: formValues.purchaseCompanyId || '',
+            purchaseCompanyCode: formValues.purchaseCompanyCode || '',
           },
         );
 
@@ -2676,7 +2855,7 @@ export default function BuildingNConstructionFormPage() {
                 <div style="text-align: left;">
                     <h2 style="color: #059669; margin-bottom: 16px;">${child.itemNo} ${child.name}</h2>
                     <div class="form-group">
-                        <label class="form-label">Company</label>
+                        <label class="form-label">รายการ/สินค้าบริษัท <span style="color: #ef4444;">*</span></label>
                         <div id="child-company-select" style="position: relative; min-width: 0; max-width: 100%;">
                             <input type="hidden" id="child-company" value="" />
                             <div
@@ -2702,7 +2881,7 @@ export default function BuildingNConstructionFormPage() {
                                     flex-wrap: nowrap;
                                 "
                             >
-                                <span id="child-company-selected-label" style="flex: 1; min-width: 0; display: inline-block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding-right: 10px;">เลือก Company</span>
+                                <span id="child-company-selected-label" style="flex: 1; min-width: 0; display: inline-block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding-right: 10px;">เลือกรายการ/สินค้าบริษัท</span>
                                 <span style="display:flex; align-items:center; gap:12px; flex-shrink: 0;">
                                     <button
                                         type="button"
@@ -2761,7 +2940,13 @@ export default function BuildingNConstructionFormPage() {
                         </div>
                     </div>
                     <div class="form-group">
-                        <label class="form-label">ชื่อรายการย่อย <span style="color: #ef4444;">*</span></label>
+                        <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px;">
+                            <label class="form-label" style="margin: 0;">ชื่อรายการย่อย <span style="color: #ef4444;">*</span></label>
+                            <label style="display: flex; align-items: center; gap: 6px; margin: 0; cursor: pointer; white-space: nowrap;">
+                                <input type="checkbox" id="child-is-other" style="width: 16px; height: 16px; cursor: pointer;" ${grandchild.isOther ? 'checked' : ''} />
+                                <span style="font-size: 14px;">Other</span>
+                            </label>
+                        </div>
                         <input id="child-name" class="compact-input" placeholder="ระบุชื่อรายการย่อย" value="${String(grandchild.name ?? '').replace(/"/g, '&quot;')}" />
                     </div>
                     
@@ -2958,9 +3143,15 @@ export default function BuildingNConstructionFormPage() {
 
                     <div class="section-divider">
                         <div class="section-title text-base">ราคาค่าแรง</div>
-                        <div class="form-group">
-                            <label class="form-label">ราคาต่อหน่วย (บาท)</label>
-                            <input id="child-labor" type="number" class="compact-input" placeholder="0.00" step="0.01" value="${Number(grandchild.laborPricePerUnit ?? 0) || 0}" />
+                        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+                            <div class="form-group">
+                                <label class="form-label">ราคาต่อหน่วย (บาท)</label>
+                                <input id="child-labor" type="number" class="compact-input" placeholder="0.00" step="0.01" value="${Number(grandchild.laborPricePerUnit ?? 0) || 0}" />
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">หน่วย</label>
+                                <input id="labor_unit" type="text" class="compact-input" placeholder="หน่วย" value="${String(grandchild.laborUnit ?? '').replace(/"/g, '&quot;')}" />
+                            </div>
                         </div>
                     </div>
                 </div>
@@ -2984,6 +3175,49 @@ export default function BuildingNConstructionFormPage() {
         if (p?._detachDropdown) p._detachDropdown();
       },
       didOpen: (popup) => {
+        // หา confirm button เพื่อ disable/enable
+        const confirmButton = popup.querySelector('.swal2-confirm') as HTMLButtonElement | null;
+        
+        // Function เพื่อตรวจสอบว่าฟิลด์ required ครบหรือไม่
+        const checkRequiredFields = () => {
+          const nameInput = popup.querySelector('#child-name') as HTMLInputElement | null;
+          const partNoInput = popup.querySelector('#child-code') as HTMLInputElement | null;
+          const supplierInput = popup.querySelector('#child-supplier') as HTMLInputElement | null;
+          const companyInput = popup.querySelector('#child-company') as HTMLInputElement | null;
+          const isOtherCheckbox = popup.querySelector('#child-is-other') as HTMLInputElement | null;
+          const isOther = isOtherCheckbox?.checked || false;
+
+          const name = nameInput?.value?.trim() || '';
+          const partNo = partNoInput?.value || '';
+          const supplierId = supplierInput?.value || '';
+          const companyId = companyInput?.value || '';
+
+          // ถ้า Other ไม่ติ๊ก: ต้องมี name, partNo, supplierId, companyId
+          // ถ้า Other ติ๊ก: ต้องมี name, supplierId (partNo และ companyId ไม่ต้อง)
+          if (isOther) {
+            return name && supplierId;
+          } else {
+            return name && partNo && supplierId && companyId;
+          }
+        };
+
+        // Function เพื่อ update state ของปุ่มบันทึก
+        const updateConfirmButton = () => {
+          if (confirmButton) {
+            const isValid = checkRequiredFields();
+            confirmButton.disabled = !isValid;
+            confirmButton.style.opacity = isValid ? '1' : '0.5';
+            confirmButton.style.cursor = isValid ? 'pointer' : 'not-allowed';
+          }
+        };
+
+        // Disable ปุ่มบันทึกตอนเริ่มต้น
+        if (confirmButton) {
+          confirmButton.disabled = true;
+          confirmButton.style.opacity = '0.5';
+          confirmButton.style.cursor = 'not-allowed';
+        }
+
         // reuse logic โดยการ copy ส่วนสำคัญจาก add (dropdown + validations)
         const searchInput = popup.querySelector('#child-code-search') as HTMLInputElement | null;
         const listContainer = popup.querySelector('#child-code-list') as HTMLDivElement | null;
@@ -3046,6 +3280,9 @@ export default function BuildingNConstructionFormPage() {
           if (unitInput) {
             unitInput.value = selectedValue ? (unitText || '') : '';
           }
+
+          // Update confirm button state
+          updateConfirmButton();
         };
 
         // positioning + body portal
@@ -3393,6 +3630,9 @@ export default function BuildingNConstructionFormPage() {
             supplierClearBtn.style.display = supplierSelectedValue ? 'inline-block' : 'none';
             supplierSelectedLabelEl.title = supplierSelectedValue ? supplierSelectedLabel : '';
             supplierSelectedDisplay.title = supplierSelectedValue ? supplierSelectedLabel : '';
+            
+            // Update confirm button state
+            updateConfirmButton();
           };
 
           const supplierPositionDropdown = () => {
@@ -3612,24 +3852,41 @@ export default function BuildingNConstructionFormPage() {
           };
 
           let companySelectedValue = initialCompanyId || '';
-          let companySelectedLabel = initialCompanyName || 'เลือก Company';
+          let companySelectedLabel = initialCompanyName || 'เลือกรายการ/สินค้าบริษัท';
           let companyOptions: Array<{ value: string; label: string }> = [];
           let companyFilteredOptions: Array<{ value: string; label: string }> = [];
           let isCompanyOpen = false;
           let companyLoading = false;
+          const defaultCompanyId = (!initialCompanyId && employeeInfo?.company_id) ? employeeInfo.company_id : '';
+          const defaultCompanyName = (!initialCompanyName && employeeInfo?.company_name) ? employeeInfo.company_name : '';
 
           const companySetSelected = (value: string, label: string) => {
+            const previousValue = companySelectedValue;
             companySelectedValue = value;
-            companySelectedLabel = label || 'เลือก Company';
+            companySelectedLabel = label || 'เลือกรายการ/สินค้าบริษัท';
             companyHiddenInput.value = companySelectedValue;
             // เก็บ companyName ใน data attribute เพื่อใช้ใน preConfirm
             companyHiddenInput.setAttribute('data-company-name', companySelectedLabel);
-            companySelectedLabelEl.textContent = companySelectedValue ? companySelectedLabel : 'เลือก Company';
+            companySelectedLabelEl.textContent = companySelectedValue ? companySelectedLabel : 'เลือกรายการ/สินค้าบริษัท';
             companySelectedLabelEl.style.color = companySelectedValue ? '#111827' : '#6b7280';
-            companyClearBtn.style.display = companySelectedValue ? 'inline-block' : 'none';
+            // ซ่อนปุ่ม clear เสมอ (ไม่ให้เคลียร์ได้)
+            companyClearBtn.style.display = 'none';
             companySelectedLabelEl.title = companySelectedValue ? companySelectedLabel : '';
             companySelectedDisplay.title = companySelectedValue ? companySelectedLabel : '';
-            
+
+            // ถ้าเปลี่ยน company ให้เคลียร์รหัสสินค้า
+            if (value && previousValue && value !== previousValue) {
+              const partSearchInput = popup.querySelector('#child-code-search') as HTMLInputElement | null;
+              if (hiddenInput) hiddenInput.value = '';
+              if (selectedLabelEl) {
+                selectedLabelEl.textContent = 'เลือก รหัสสินค้า';
+                selectedLabelEl.style.color = '#6b7280';
+              }
+              if (clearBtn) clearBtn.style.display = 'none';
+              if (unitInput) unitInput.value = '';
+              if (partSearchInput) partSearchInput.value = '';
+            }
+
             // หา code จาก companiesMapRef และ set companyCode
             console.log(value, "valuevaluevaluevalue");
             console.log(companiesMapRef)
@@ -3797,12 +4054,8 @@ export default function BuildingNConstructionFormPage() {
 
           companyClearBtn.addEventListener('click', (e) => {
             e.stopPropagation();
-            companySetSelected('', 'เลือก Company');
-            companyHiddenInput.removeAttribute('data-company-name');
-            companySearchInput.value = '';
-            companyFilteredOptions = [...companyOptions];
-            companyRenderList();
-            companySetOpen(true);
+            // ไม่ให้ clear ได้เลย
+            return;
           });
 
           const companyOnOutsidePointerDown = (e: Event) => {
@@ -3828,9 +4081,92 @@ export default function BuildingNConstructionFormPage() {
             // ถ้ามีแค่ companyId ให้ load companies และหา company ที่ตรงกัน
             loadCompanies();
           } else {
-            companySetSelected('', 'เลือก Company');
-            companySetOpen(false);
+            // ถ้าไม่มี initialCompanyId ให้ใช้ค่า default จาก employeeInfo
+            const defaultCompanyId = employeeInfo?.company_id || '';
+            const defaultCompanyName = employeeInfo?.company_name || '';
+            
+            if (defaultCompanyId && defaultCompanyName) {
+              // Load companies first, then set default value
+              loadCompanies().then(() => {
+                const defaultCompany = companyOptions.find(opt => opt.value === defaultCompanyId);
+                if (defaultCompany) {
+                  companySetSelected(defaultCompany.value, defaultCompany.label);
+                } else {
+                  // If not found in options, set directly
+                  companySetSelected(defaultCompanyId, defaultCompanyName);
+                }
+                companySetOpen(false);
+              });
+            } else {
+              companySetSelected('', 'เลือกรายการ/สินค้าบริษัท');
+              companySetOpen(false);
+            }
           }
+
+          // ========== Other Checkbox Logic ==========
+          const otherCheckbox = popup.querySelector('#child-is-other') as HTMLInputElement | null;
+
+          if (otherCheckbox && selectedDisplay) {
+            // หา form-group ที่มี "รายการ/สินค้าบริษัท" และ "รหัสสินค้า"
+            const companyFormGroup = popup.querySelector('#child-company-select')?.closest('.form-group') as HTMLElement | null;
+            const partFormGroup = popup.querySelector('#child-part-select')?.closest('.form-group') as HTMLElement | null;
+
+            const toggleFields = (isChecked: boolean) => {
+              if (isChecked) {
+                // ซ่อน form-group ทั้งหมด
+                if (companyFormGroup) {
+                  companyFormGroup.style.display = 'none';
+                }
+                if (partFormGroup) {
+                  partFormGroup.style.display = 'none';
+                }
+                // Clear values if not already set
+                if (!hiddenInput?.value && selectedLabelEl) {
+                  selectedLabelEl.textContent = 'เลือก รหัสสินค้า';
+                  selectedLabelEl.style.color = '#6b7280';
+                }
+                if (clearBtn) clearBtn.style.display = 'none';
+                if (!companyHiddenInput?.value && companySelectedLabelEl) {
+                  companySelectedLabelEl.textContent = 'เลือกรายการ/สินค้าบริษัท';
+                  companySelectedLabelEl.style.color = '#6b7280';
+                }
+                if (companyClearBtn) companyClearBtn.style.display = 'none';
+              } else {
+                // แสดง form-group ทั้งหมด
+                if (companyFormGroup) {
+                  companyFormGroup.style.display = '';
+                }
+                if (partFormGroup) {
+                  partFormGroup.style.display = '';
+                }
+              }
+
+              // Update confirm button state
+              updateConfirmButton();
+            };
+
+            // Set initial state based on checkbox
+            toggleFields(otherCheckbox.checked);
+
+            // Add event listener
+            otherCheckbox.addEventListener('change', (e) => {
+              const isChecked = (e.target as HTMLInputElement).checked;
+              toggleFields(isChecked);
+            });
+          }
+
+          // ========== Name Input Event Listener ==========
+          const nameInput = popup.querySelector('#child-name') as HTMLInputElement | null;
+          if (nameInput) {
+            nameInput.addEventListener('input', () => {
+              updateConfirmButton();
+            });
+          }
+
+          // Check initial state and enable button if valid
+          setTimeout(() => {
+            updateConfirmButton();
+          }, 100);
         }
       },
       preConfirm: () => {
@@ -3842,10 +4178,12 @@ export default function BuildingNConstructionFormPage() {
         const companyInput = document.getElementById('child-company') as HTMLInputElement;
         const companyId = companyInput?.value || '';
         const companyName = companyInput?.getAttribute('data-company-name') || '';
+        const isOther = (document.getElementById('child-is-other') as HTMLInputElement)?.checked || false;
         const quantity = parseFloat((document.getElementById('child-quantity') as HTMLInputElement)?.value || '0');
         const unit = (document.getElementById('child-unit') as HTMLInputElement)?.value;
         const pricePerUnit = parseFloat((document.getElementById('child-price') as HTMLInputElement)?.value || '0');
         const laborPricePerUnit = parseFloat((document.getElementById('child-labor') as HTMLInputElement)?.value || '0');
+        const laborUnit = (document.getElementById('labor_unit') as HTMLInputElement)?.value || '';
 
         if (!name || !partNo) {
           Swal.showValidationMessage('กรุณาระบุชื่อรายการและรหัสสินค้า');
@@ -3864,6 +4202,9 @@ export default function BuildingNConstructionFormPage() {
         });
         const ium = selectedPart ? (selectedPart.ium ?? selectedPart.uom ?? selectedPart.uomDesc ?? '').trim() : '';
 
+        // หา purchaseCompanyCode จาก companiesMapRef
+        const purchaseCompanyCode = companyId ? (companiesMapRef.current.get(companyId) || companyCodeRef.current || 'PTG24') : (companyCodeRef.current || 'PTG24');
+
         return {
           name,
           partNo,
@@ -3871,12 +4212,16 @@ export default function BuildingNConstructionFormPage() {
           supplierName,
           companyId,
           companyName,
+          isOther,
           quantity,
           unit,
           units: unit || '',
           ium: ium || unit || '',
           pricePerUnit,
           laborPricePerUnit,
+          laborUnit,
+          purchaseCompanyId: companyId,
+          purchaseCompanyCode,
         };
       },
     });
@@ -3910,8 +4255,12 @@ export default function BuildingNConstructionFormPage() {
         supplierName: formValues.supplierName,
         companyId: formValues.companyId,
         companyName: formValues.companyName,
+        is_other: formValues.isOther ? 1 : 0,
         material_price_per_unit: formValues.pricePerUnit,
         labor_price_per_unit: formValues.laborPricePerUnit,
+        labor_unit: formValues.laborUnit || '',
+        purchaseCompanyId: formValues.purchaseCompanyId || '',
+        purchaseCompanyCode: formValues.purchaseCompanyCode || '',
       });
 
       await refreshBoqByServiceReqId(serviceReqId);
@@ -4323,12 +4672,16 @@ export default function BuildingNConstructionFormPage() {
             partNo: String(item?.ref_productCode ?? ''),
             supplierId: item?.supplierId ? String(item.supplierId) : undefined,
             supplierName: item?.supplierName ? String(item.supplierName) : undefined,
+            companyId: item?.companyId ? String(item.companyId) : undefined,
+            companyName: item?.companyName ? String(item.companyName) : undefined,
+            isOther: item?.is_other === true || item?.isOther === true || false,
             quantity,
             unit: String(item?.units ?? ''),
             pricePerUnit: materialPricePerUnit,
             total: materialTotal,
             laborPricePerUnit,
             laborTotal,
+            laborUnit: item?.labor_unit ? String(item.labor_unit) : undefined,
             sumAllTotal,
             description: '',
             tier: item?.tier ? String(item.tier) : undefined,
