@@ -204,6 +204,7 @@ interface SyncPoProduct {
     vat: number;
     remark: string;
     poRef: string;
+    poStatus?: string;
 }
 
 interface SyncPoCategory {
@@ -3770,7 +3771,12 @@ export default function BuildingNConstructionFormPage() {
                                                                                     {productTotal > 0 ? productTotal.toLocaleString('th-TH', { minimumFractionDigits: 2 }) : ''}
                                                                                 </td>
                                                                                 <td className="border border-gray-300 px-2 py-1 text-left">
-                                                                                    {product.poRef || ''}
+                                                                                    <div className="flex flex-col">
+                                                                                        {product.poRef && <span>{product.poRef}</span>}
+                                                                                        {product.poStatus && (
+                                                                                            <span className="text-orange-500 text-[10px] leading-tight">{product.poStatus}</span>
+                                                                                        )}
+                                                                                    </div>
                                                                                 </td>
                                                                             </tr>
                                                                         );
@@ -3807,7 +3813,12 @@ export default function BuildingNConstructionFormPage() {
                                                                                     {productTotal > 0 ? productTotal.toLocaleString('th-TH', { minimumFractionDigits: 2 }) : ''}
                                                                                 </td>
                                                                                 <td className="border border-gray-300 px-2 py-1 text-left">
-                                                                                    {product.poRef || ''}
+                                                                                    <div className="flex flex-col">
+                                                                                        {product.poRef && <span>{product.poRef}</span>}
+                                                                                        {product.poStatus && (
+                                                                                            <span className="text-orange-500 text-[10px] leading-tight">{product.poStatus}</span>
+                                                                                        )}
+                                                                                    </div>
                                                                                 </td>
                                                                             </tr>
                                                                         );

@@ -66,24 +66,78 @@ const PMPlanTable = forwardRef<PMPlanTableRef, Props>(({
             id: 'machineName',
             label: 'ชื่อเครื่องจักร',
             align: 'left',
-            renderCell: (value: string | number, row: any) => (
-                <>
-                    <div
-                        style={{ color: "blue", cursor: "pointer", display: "inline" }}
-                        className="whitespace-nowrap"
-                        onClick={() => router.push(`/pm-plan/checksheet-plan/view-checksheet-pm/${row.ckByEquipments_id}`)}
-                    >
-                        {value}
+            width: '300px',
+            renderCell: (value: string | number, row: any) => {
+                // ฟังก์ชันสำหรับ decode HTML entities ทั้งหมด (ทำงานได้ทั้ง client และ server)
+                const decodeHtmlEntities = (text: string | number | null | undefined): string => {
+                    if (!text) return '';
+                    const textStr = String(text);
+
+                    // ใช้วิธีที่ปลอดภัยสำหรับทั้ง client และ server
+                    if (typeof window !== 'undefined') {
+                        // Client-side: ใช้ textarea เพื่อ decode HTML entities ทั้งหมด
+                        const textarea = document.createElement('textarea');
+                        textarea.innerHTML = textStr;
+                        return textarea.value;
+                    } else {
+                        // Server-side: แทนที่ HTML entities ทั้งหมด
+                        // รองรับทั้ง named entities และ numeric entities
+                        return textStr
+                            // Named entities
+                            .replace(/&amp;/g, '&')
+                            .replace(/&lt;/g, '<')
+                            .replace(/&gt;/g, '>')
+                            .replace(/&quot;/g, '"')
+                            .replace(/&apos;/g, "'")
+                            .replace(/&#39;/g, "'")
+                            .replace(/&#x27;/g, "'")
+                            .replace(/&nbsp;/g, ' ')
+                            .replace(/&copy;/g, '©')
+                            .replace(/&reg;/g, '®')
+                            .replace(/&trade;/g, '™')
+                            .replace(/&hellip;/g, '…')
+                            .replace(/&mdash;/g, '—')
+                            .replace(/&ndash;/g, '–')
+                            .replace(/&lsquo;/g, '\u2018')
+                            .replace(/&rsquo;/g, '\u2019')
+                            .replace(/&ldquo;/g, '\u201C')
+                            .replace(/&rdquo;/g, '\u201D')
+                            // Numeric entities (decimal)
+                            .replace(/&#(\d+);/g, (match, dec) => String.fromCharCode(parseInt(dec, 10)))
+                            // Numeric entities (hexadecimal)
+                            .replace(/&#x([0-9a-fA-F]+);/g, (match, hex) => String.fromCharCode(parseInt(hex, 16)));
+                    }
+                };
+
+                const decodedValue = decodeHtmlEntities(value);
+                const decodedCompanyName = decodeHtmlEntities(row.companyName);
+                const decodedPartName = decodeHtmlEntities(row.part_name);
+                const decodedDepartmentName = decodeHtmlEntities(row.department_name);
+
+                return (
+                    <div style={{ minWidth: '280px', width: '100%' }}>
+                        <div
+                            style={{ color: "blue", cursor: "pointer", display: "inline" }}
+                            onClick={() => router.push(`/pm-plan/checksheet-plan/view-checksheet-pm/${row.ckByEquipments_id}`)}
+                        >
+                            {decodedValue || 'ไม่ระบุ'}
+                        </div>
+                        <div style={{ marginTop: "5px", fontSize: "12px", color: "#999" }}>
+                            {decodedCompanyName && <div>{decodedCompanyName}</div>}
+                            {(decodedPartName || decodedDepartmentName) && (
+                                <div>
+                                    {decodedPartName && `- ${decodedPartName}`}
+                                    {decodedPartName && decodedDepartmentName && ' / '}
+                                    {decodedDepartmentName && !decodedPartName && '- '}
+                                    {decodedDepartmentName}
+                                </div>
+                            )}
+                        </div>
                     </div>
-                    <div style={{ marginTop: "5px", fontSize: "12px", color: "#999" }}>
-                       <div> {row.companyName ? `${row.companyName} ` : ''}</div>
-                       <div> {row.part_name ? `- ${row.part_name} ` : ''}
-                       {row.department_name ? ` / ${row.department_name}` : ''}</div>
-                    </div>
-                </>
-            ),
+                );
+            },
             sortable: true,
-            nowrap: true
+            nowrap: false
         },
         // {
         //     id: 'pmNo',

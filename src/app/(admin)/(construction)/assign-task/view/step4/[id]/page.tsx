@@ -292,6 +292,7 @@ interface SyncPoProduct {
     vat: number;
     remark: string;
     poRef?: string;
+    poStatus?: string;
 }
 
 interface SyncPoCategory {
@@ -3448,10 +3449,10 @@ export default function BuildingNConstructionFormPage() {
                                                                                     {grandchild.partNo &&
                                                                                         String(grandchild.partNo).trim() !== '' &&
                                                                                         String(grandchild.partNo).trim() !== '0' ? (
-                                                                                            <div className="text-orange-500 text-[10px] leading-tight ml-3">
-                                                                                                ({grandchild.partNo})
-                                                                                            </div>
-                                                                                        ) : null}
+                                                                                        <div className="text-orange-500 text-[10px] leading-tight ml-3">
+                                                                                            ({grandchild.partNo})
+                                                                                        </div>
+                                                                                    ) : null}
                                                                                 </div>
                                                                             </td>
                                                                             <td className="border border-gray-300 px-2 py-1 text-right">
@@ -3698,9 +3699,9 @@ export default function BuildingNConstructionFormPage() {
                                                                                     <div className="flex flex-col">
                                                                                         <span>{product.partDescription}</span>
                                                                                         {product.partNum &&
-                                                                                        String(product.partNum).trim() !== '' &&
-                                                                                        Number(product.partNum) !== 9999999 &&
-                                                                                        Number(product.partNum) !== 0 ? (
+                                                                                            String(product.partNum).trim() !== '' &&
+                                                                                            Number(product.partNum) !== 9999999 &&
+                                                                                            Number(product.partNum) !== 0 ? (
                                                                                             <div className="text-orange-500 text-[10px] leading-tight">
                                                                                                 ({product.partNum})
                                                                                             </div>
@@ -3731,7 +3732,12 @@ export default function BuildingNConstructionFormPage() {
                                                                                 {productTotal > 0 ? productTotal.toLocaleString('th-TH', { minimumFractionDigits: 2 }) : ''}
                                                                             </td>
                                                                             <td className="border border-gray-300 px-2 py-1 text-left">
-                                                                                {product.poRef || ''}
+                                                                                <div className="flex flex-col">
+                                                                                    {product.poRef && <span>{product.poRef}</span>}
+                                                                                    {product.poStatus && (
+                                                                                        <span className="text-orange-500 text-[10px] leading-tight">{product.poStatus}</span>
+                                                                                    )}
+                                                                                </div>
                                                                             </td>
                                                                         </tr>
                                                                     );
@@ -3767,7 +3773,12 @@ export default function BuildingNConstructionFormPage() {
                                                                                 {productTotal > 0 ? productTotal.toLocaleString('th-TH', { minimumFractionDigits: 2 }) : ''}
                                                                             </td>
                                                                             <td className="border border-gray-300 px-2 py-1 text-left">
-                                                                                {product.poRef || ''}
+                                                                                <div className="flex flex-col">
+                                                                                    {product.poRef && <span>{product.poRef}</span>}
+                                                                                    {product.poStatus && (
+                                                                                        <span className="text-orange-500 text-[10px] leading-tight">{product.poStatus}</span>
+                                                                                    )}
+                                                                                </div>
                                                                             </td>
                                                                         </tr>
                                                                     );

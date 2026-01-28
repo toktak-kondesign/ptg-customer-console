@@ -283,6 +283,7 @@ interface SyncPoProduct {
     vat: number;
     remark: string;
     poRef?: string;
+    poStatus?: string;
     uuid?: string;
 }
 
@@ -2591,7 +2592,14 @@ export default function BuildingNConstructionFormPage() {
                 </button>
             </div>
         }
-        return remark
+        return (
+            <div className="flex flex-col">
+                {remark && <span>{remark}</span>}
+                {product.poStatus && (
+                    <span className="text-orange-500 text-xs leading-tight">{product.poStatus}</span>
+                )}
+            </div>
+        )
     }
 
     const handleEditProduct = async (product: SyncPoProduct, mainCateId: number) => {
@@ -2939,7 +2947,7 @@ export default function BuildingNConstructionFormPage() {
                 actual_days: Number(actualWorkDays) || 0,
                 actual_cost: syncPoTotal, // เพิ่มผลรวมทั้งสิ้นใน request
             };
-            
+
             await callApi('/v1/brc/close-servicereq', 'POST', reqCloseServiceReq);
 
             Swal.fire({
@@ -4419,11 +4427,11 @@ export default function BuildingNConstructionFormPage() {
                                                         // คำนวณยอดรวมวัสดุ (แยกก่อน VAT และรวม VAT)
                                                         const totalMaterialAmount = materialProducts.reduce((sum: number, p: SyncPoProduct) => sum + (p.amount || 0), 0);
                                                         const totalMaterialWithVat = materialProducts.reduce((sum: number, p: SyncPoProduct) => sum + (p.amount || 0) + (p.vat || 0), 0);
-                                                        
+
                                                         // คำนวณยอดรวมค่าแรง (แยกก่อน VAT และรวม VAT)
                                                         const totalLaborAmount = laborProducts.reduce((sum: number, p: SyncPoProduct) => sum + (p.amount || 0), 0);
                                                         const totalLaborWithVat = laborProducts.reduce((sum: number, p: SyncPoProduct) => sum + (p.amount || 0) + (p.vat || 0), 0);
-                                                        
+
                                                         const categoryGrandTotal = totalMaterialWithVat + totalLaborWithVat;
 
                                                         return (
@@ -4569,7 +4577,7 @@ export default function BuildingNConstructionFormPage() {
                                                                             </td>
                                                                             <td className="border border-gray-300 px-2 py-1 text-left">
                                                                                 {/* {product.remark || ''} */}
-                                                                                {renderActionButton(category.mainCate_id, product, product.remark || '')}
+                                                                                {renderActionButton(category.mainCate_id, product, product.poRef || '')}
                                                                             </td>
                                                                         </tr>
                                                                     );

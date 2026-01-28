@@ -14,6 +14,7 @@ export interface SyncPoProduct {
   vat: number;
   remark: string;
   poRef?: string;
+  poStatus?: string;
 }
 
 export interface SyncPoCategory {
@@ -368,7 +369,12 @@ export default function ActualExpenseSyncPoTable(props: {
                           </td>
                           {/* คำอธิบาย */}
                           <td className="border border-gray-300 px-2 py-1 text-left">
-                            {product.poRef || ''}
+                            <div className="flex flex-col">
+                              {product.poRef && <span>{product.poRef}</span>}
+                              {product.poStatus && (
+                                <span className="text-orange-500 text-[10px] leading-tight">{product.poStatus}</span>
+                              )}
+                            </div>
                           </td>
                         </tr>
                       );
@@ -422,7 +428,12 @@ export default function ActualExpenseSyncPoTable(props: {
                           </td>
                           {/* คำอธิบาย */}
                           <td className="border border-gray-300 px-2 py-1 text-left">
-                            {product.poRef || ''}
+                            <div className="flex flex-col">
+                              {product.poRef && <span>{product.poRef}</span>}
+                              {product.poStatus && (
+                                <span className="text-orange-500 text-[10px] leading-tight">{product.poStatus}</span>
+                              )}
+                            </div>
                           </td>
                         </tr>
                       );
