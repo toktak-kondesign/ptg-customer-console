@@ -109,7 +109,7 @@ export default function PMPlanReportMonthPage() {
     // Fetch company options
     const fetchCompanyOptions = useCallback(async () => {
         try {
-            const response = await callApi<any>('/v1/select/company', 'POST');
+            const response = await callApi<any>('/v1/select/companysByLogin', 'POST');
             if (response && Array.isArray(response) && response.length > 0) {
                 const options = response.map((item: any) => ({
                     value: item.id,

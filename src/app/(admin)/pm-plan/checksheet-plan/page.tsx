@@ -961,7 +961,7 @@ export default function PMPCheckSheetPage() {
 
     const fetchSelectCompany = async () => {
         try {
-            const res = await callApi<any>('/v1/select/company', 'POST');
+            const res = await callApi<any>('/v1/select/companysByLogin', 'POST');
 
             if (!Array.isArray(res)) {
                 console.warn("Unexpected API response format.");
