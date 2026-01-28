@@ -56,6 +56,9 @@ interface CheckupHistoryApiItem {
   pass_status: string;
   serviceReqRunning_no: number;
   ticket_no: string;
+  company_name: string;
+  part_name: string;
+  department_name: string;
 }
 
 interface CheckupHistoryData extends RowData {
@@ -77,6 +80,9 @@ interface CheckupHistoryData extends RowData {
   performedBy: string;
   serviceReqRunning_no: number;
   ticket_no: string;
+  company_name: string;
+  part_name: string;
+  department_name: string;
 }
 
 export default function PMPCheckupHistory() {
@@ -135,6 +141,9 @@ export default function PMPCheckupHistory() {
       pdf_file: item.pdf_file || '',
       pdf_file_url: item.pdf_file_url || '',
       equipType_id: item.equipType_id || '',
+      company_name: item.company_name || '',
+      part_name: item.part_name || '',
+      department_name: item.department_name || '',
     }));
   };
 
@@ -634,6 +643,21 @@ export default function PMPCheckupHistory() {
       align: 'center',
       nowrap: true,
       renderCell: (value, row) => <div className="whitespace-nowrap">{value}</div>,
+    },
+    {
+      id: 'performedBy',
+      label: 'หน่วยงานที่รับผิดชอบ',
+      align: 'center',
+      nowrap: true,
+      renderCell: (value, row) => {
+        console.log('🟢 row:', row);
+        return (
+        <div className="whitespace-nowrap">
+          <div>{row.company_name}</div>
+            {row.part_name ? `${row.part_name} ` : ''}
+            {row.department_name ? ` | ${row.department_name}` : ''}
+        </div>
+    )}
     },
     {
       id: 'actions',

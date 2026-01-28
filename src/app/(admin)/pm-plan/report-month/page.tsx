@@ -48,7 +48,9 @@ export default function PMPlanReportMonthPage() {
     const [searchResult, setSearchResult] = useState<{
         company: string;
         equipmentType: string;
+        equipmentTypeName: string;
         equipment: string;
+        equipDescription: string;
         location: string;
         checksheetName: string;
         part: string;
@@ -301,6 +303,7 @@ export default function PMPlanReportMonthPage() {
                     }
                 });
                 const options = Array.from(uniqueEquipments.values());
+                console.log('🟢 Equipment equipmentData:', equipmentData);
                 setEquipmentDataMap(equipmentData);
                 return options;
             } else {
@@ -696,14 +699,17 @@ export default function PMPlanReportMonthPage() {
             const checksheetByEquipment = response?.data?.checksheetByEquipment;
 
             // Set search result with data from API response or fallback to form data
+            
             setSearchResult({
                 company: selectedCompany?.label || '-',
                 equipmentType: checksheetByEquipment?.equipType_code && equipmentData?.equip_type_name
                     ? `${checksheetByEquipment.equipType_code} - ${equipmentData.equip_type_name}`
                     : checksheetByEquipment?.equipType_code || equipmentData?.equip_type_name || '-',
+                equipmentTypeName: checksheetByEquipment?.equipType_name || '-',
                 equipment: equipmentData?.equipment_id && equipmentData?.equipment_description
                     ? `${equipmentData.equipment_id} - ${equipmentData.equipment_description}`
                     : equipmentData?.equipment_id || equipmentData?.equipment_description || '-',
+                equipDescription: checksheetByEquipment?.EquipDescription || '-',
                 location: equipmentData?.equip_loc_name || '-',
                 checksheetName: checksheetOption?.label || equipmentData?.checksheet_name || '-',
                 part: selectedPart?.label || equipmentData?.part_name || '-',
@@ -728,9 +734,11 @@ export default function PMPlanReportMonthPage() {
             setSearchResult({
                 company: selectedCompany?.label || '-',
                 equipmentType: equipmentData?.equip_type_name || '-',
+                equipmentTypeName: equipmentData?.equipType_name || '-',
                 equipment: equipmentData?.equipment_id && equipmentData?.equipment_description
                     ? `${equipmentData.equipment_id} - ${equipmentData.equipment_description}`
                     : equipmentData?.equipment_id || equipmentData?.equipment_description || '-',
+                equipDescription: equipmentData?.EquipDescription || '-',
                 location: equipmentData?.equip_loc_name || '-',
                 checksheetName: checksheetOption?.label || equipmentData?.checksheet_name || '-',
                 part: selectedPart?.label || equipmentData?.part_name || '-',
@@ -1014,11 +1022,11 @@ export default function PMPlanReportMonthPage() {
                             </div>
                             <div>
                                 <span className="text-gray-600 dark:text-gray-400">ประเภทอุปกรณ์ :</span>
-                                <span className="ml-2 text-gray-900 dark:text-white font-medium">{searchResult.equipmentType}</span>
+                                <span className="ml-2 text-gray-900 dark:text-white font-medium">{searchResult.equipmentType} - {searchResult?.equipmentTypeName}</span>
                             </div>
                             <div>
                                 <span className="text-gray-600 dark:text-gray-400">อุปกรณ์ :</span>
-                                <span className="ml-2 text-gray-900 dark:text-white font-medium">{searchResult.equipment}</span>
+                                <span className="ml-2 text-gray-900 dark:text-white font-medium">{searchResult.equipment} | {searchResult?.equipDescription}</span>
                             </div>
                             <div>
                                 <span className="text-gray-600 dark:text-gray-400">ตำแหน่งที่ตั้ง :</span>
