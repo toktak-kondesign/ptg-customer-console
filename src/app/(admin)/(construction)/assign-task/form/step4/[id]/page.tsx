@@ -332,6 +332,7 @@ interface GrandchildItem {
   description: string;
   tier?: string; // สำหรับเก็บ tier จาก supplier
   isOther?: boolean; // สำหรับเก็บสถานะ checkbox "Other"
+  purchaseCompanyCode?: string;
 }
 
 // Interface สำหรับ Child Item (รายการย่อยระดับที่ 2)
@@ -1136,7 +1137,7 @@ export default function BuildingNConstructionFormPage() {
         });
 
         let code = 'PTG24';
-        // Resolve and set companyCode
+        // Resolve and set companyCode จาก /v1/select/company
         const companyRes = await callApi<CompanyApiResponseItem[]>(
           `${API_BASE_URL}/v1/select/company`,
           'POST',
@@ -1145,8 +1146,11 @@ export default function BuildingNConstructionFormPage() {
 
         if (Array.isArray(companyRes)) {
           companyRes.forEach((item) => {
-            if (item.id === companyId) {
-              code = item.code || 'PTG24';
+            const id = String(item.id);
+            const c = item.code || 'PTG24';
+            companiesMapRef.current.set(id, c);
+            if (id === String(companyId)) {
+              code = c;
             }
           });
         }
@@ -2569,11 +2573,11 @@ export default function BuildingNConstructionFormPage() {
                   selectedLabelEl.style.color = '#6b7280';
                 }
                 if (clearBtn) clearBtn.style.display = 'none';
-                if (companyHiddenInput) companyHiddenInput.value = '';
-                if (companySelectedLabelEl) {
-                  companySelectedLabelEl.textContent = 'เลือกรายการ/สินค้าบริษัท';
-                  companySelectedLabelEl.style.color = '#6b7280';
-                }
+                // if (companyHiddenInput) companyHiddenInput.value = '';
+                // if (companySelectedLabelEl) {
+                //   companySelectedLabelEl.textContent = 'เลือกรายการ/สินค้าบริษัท';
+                //   companySelectedLabelEl.style.color = '#6b7280';
+                // }
                 if (companyClearBtn) companyClearBtn.style.display = 'none';
               } else {
                 // แสดง form-group ทั้งหมด
@@ -2629,7 +2633,7 @@ export default function BuildingNConstructionFormPage() {
         const laborPricePerUnit = parseFloat((document.getElementById('child-labor') as HTMLInputElement)?.value || '0');
         const laborUnit = (document.getElementById('labor_unit') as HTMLInputElement)?.value || '';
 
-        if (!name || !partNo) {
+        if (!isOther && (!name || !partNo)) {
           Swal.showValidationMessage('กรุณาระบุชื่อรายการและรหัสสินค้า');
           return false;
         }
@@ -2646,12 +2650,15 @@ export default function BuildingNConstructionFormPage() {
         });
         const ium = selectedPart ? (selectedPart.ium ?? selectedPart.uom ?? selectedPart.uomDesc ?? '').trim() : '';
 
-        // หา purchaseCompanyCode จาก companiesMapRef
-        const purchaseCompanyCode = companyId ? (companiesMapRef.current.get(companyId) || companyCodeRef.current || 'PTG24') : (companyCodeRef.current || 'PTG24');
+        // purchaseCompanyId / purchaseCompanyCode เอามาจาก รายการ/สินค้าบริษัท (companyId ในโมดัล)
+        const purchaseCompanyId = companyId ?? '';
+        const purchaseCompanyCode = purchaseCompanyId
+          ? (companiesMapRef.current.get(String(purchaseCompanyId)) || companyCodeRef.current || 'PTG24')
+          : (companyCodeRef.current || 'PTG24');
 
         return {
-          name,
-          partNo,
+          name: name || '',
+          partNo: isOther ? '' : (partNo || ''),
           supplierId,
           supplierName,
           companyId,
@@ -2664,7 +2671,7 @@ export default function BuildingNConstructionFormPage() {
           pricePerUnit,
           laborPricePerUnit,
           laborUnit,
-          purchaseCompanyId: companyId,
+          purchaseCompanyId,
           purchaseCompanyCode,
         };
       },
@@ -4202,8 +4209,11 @@ export default function BuildingNConstructionFormPage() {
         });
         const ium = selectedPart ? (selectedPart.ium ?? selectedPart.uom ?? selectedPart.uomDesc ?? '').trim() : '';
 
-        // หา purchaseCompanyCode จาก companiesMapRef
-        const purchaseCompanyCode = companyId ? (companiesMapRef.current.get(companyId) || companyCodeRef.current || 'PTG24') : (companyCodeRef.current || 'PTG24');
+        // purchaseCompanyId / purchaseCompanyCode เอามาจาก รายการ/สินค้าบริษัท (companyId ในโมดัล)
+        const purchaseCompanyId = companyId ?? '';
+        const purchaseCompanyCode = purchaseCompanyId
+          ? (companiesMapRef.current.get(String(purchaseCompanyId)) || companyCodeRef.current || 'PTG24')
+          : (companyCodeRef.current || 'PTG24');
 
         return {
           name,
@@ -4220,7 +4230,7 @@ export default function BuildingNConstructionFormPage() {
           pricePerUnit,
           laborPricePerUnit,
           laborUnit,
-          purchaseCompanyId: companyId,
+          purchaseCompanyId,
           purchaseCompanyCode,
         };
       },
@@ -4654,6 +4664,7 @@ export default function BuildingNConstructionFormPage() {
     return apiData.map((main: any) => {
       const childItems: ChildItem[] = (main?.children ?? []).map((cate: any) => {
         const grandChildren: GrandchildItem[] = (cate?.children ?? []).map((item: any) => {
+          console.log("itemitemitemitem => ", item)
           const quantity = Number(item?.quantity ?? 0) || 0;
           const materialPricePerUnit = Number(item?.material_price_per_unit ?? 0) || 0;
           const materialTotal =
@@ -4674,7 +4685,7 @@ export default function BuildingNConstructionFormPage() {
             supplierName: item?.supplierName ? String(item.supplierName) : undefined,
             companyId: item?.companyId ? String(item.companyId) : undefined,
             companyName: item?.companyName ? String(item.companyName) : undefined,
-            isOther: item?.is_other === true || item?.isOther === true || false,
+            isOther: item?.is_other === 1 ? true: false,
             quantity,
             unit: String(item?.units ?? ''),
             pricePerUnit: materialPricePerUnit,
@@ -4685,6 +4696,8 @@ export default function BuildingNConstructionFormPage() {
             sumAllTotal,
             description: '',
             tier: item?.tier ? String(item.tier) : undefined,
+            purchaseCompanyCode: item?.purchaseCompanyCode ? String(item.purchaseCompanyCode) : undefined,
+            
           };
         });
 
@@ -5865,8 +5878,9 @@ export default function BuildingNConstructionFormPage() {
 
       // เก็บ code ไว้ใน ref map สำหรับใช้ภายหลัง (ไม่ trigger re-render)
       res.forEach((item) => {
-        if (item.code) {
-          companiesMapRef.current.set(item.id, item.code);
+        const c = item.code || '';
+        if (c) {
+          companiesMapRef.current.set(String(item.id), c);
         }
       });
 
@@ -6935,6 +6949,7 @@ export default function BuildingNConstructionFormPage() {
                                 </tr>
 
                                 {/* Grandchild Rows (Level 3) */}
+                                {/* {console.log('grandchild => ', child.children)} */}
                                 {child.children.map((grandchild) => (
 
                                   <tr key={grandchild.id} className="text-[#777]">
@@ -6947,9 +6962,16 @@ export default function BuildingNConstructionFormPage() {
                                       >
                                         - {grandchild.name}
                                       </span>
-                                      {grandchild.partNo && (
+                                      {/* {grandchild.partNo && (
                                         <div className="text-orange-500 text-xs ml-1.5">({grandchild.partNo}) </div>
-                                      )}
+                                      )} */}
+                                      {grandchild?.isOther === true ? (
+                                        <div className="text-orange-500 text-xs ml-1.5">({grandchild?.purchaseCompanyCode} | Other) </div>
+                                      ):
+                                      grandchild.partNo && (
+                                        <div className="text-orange-500 text-xs ml-1.5">({grandchild?.purchaseCompanyCode} | {grandchild.partNo}) </div>
+                                      )
+                                      }
                                     </td>
                                     <td className="border border-gray-300 px-2 py-1 text-right">
                                       {grandchild.quantity > 0 ? grandchild.quantity.toFixed(2) : ''}
