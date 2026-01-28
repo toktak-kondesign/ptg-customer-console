@@ -12,6 +12,8 @@ interface PMPlanReportMonthPrintModalProps {
         company: string;
         equipmentType: string;
         equipment: string;
+        equipDescription: string;
+        equipmentTypeName: string;
         location: string;
         checksheetName: string;
         part: string;
@@ -62,6 +64,16 @@ export default function PMPlanReportMonthPrintModal({ isOpen, onClose, data }: P
     }, [isOpen, data, handlePrint, onClose]);
 
     if (!data || !isOpen) return null;
+
+    const renderCheckSheetName = (checksheetName: string) => {
+        let checksheetNameArray = checksheetName.split(' | ');
+        return (
+            <>
+                {/* <span>{checksheetNameArray[0]}</span> */}
+                <span>{checksheetNameArray[1]}</span>
+            </>
+        );
+    };
 
     return (
         <div style={{ position: 'fixed', left: '-9999px', top: '-9999px', visibility: 'hidden' }}>
@@ -157,11 +169,11 @@ export default function PMPlanReportMonthPrintModal({ isOpen, onClose, data }: P
                 <div className="grid grid-cols-3 gap-x-8 gap-y-4 mb-8 text-xs">
                     <div>
                         <div className="text-[#4e89a8] font-semibold mb-1">ประเภทอุปกรณ์</div>
-                        <div className="text-gray-900">{data.equipmentType || '-'}</div>
+                        <div className="text-gray-900">{data.equipmentType+' - '+data?.equipmentTypeName || '-'}</div>
                     </div>
                     <div>
                         <div className="text-[#4e89a8] font-semibold mb-1">อุปกรณ์</div>
-                        <div className="text-gray-900">{data.equipment || '-'}</div>
+                        <div className="text-gray-900">{data.equipment+' | '+data.equipDescription || '-'}</div>
                     </div>
                     <div>
                         <div className="text-[#4e89a8] font-semibold mb-1">ตำแหน่งที่ตั้ง</div>
@@ -169,7 +181,7 @@ export default function PMPlanReportMonthPrintModal({ isOpen, onClose, data }: P
                     </div>
                     <div>
                         <div className="text-[#4e89a8] font-semibold mb-1">ชื่อเช็คชีท</div>
-                        <div className="text-gray-900">{data.checksheetName || '-'}</div>
+                        <div className="text-gray-900">{renderCheckSheetName(data.checksheetName) || '-'}</div>
                     </div>
                     <div>
                         <div className="text-[#4e89a8] font-semibold mb-1">ฝ่าย</div>

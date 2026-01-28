@@ -1202,7 +1202,9 @@ export default function PMPlanReportMonthPage() {
                     data={{
                         company: searchResult.company,
                         equipmentType: searchResult.equipmentType,
+                        equipmentTypeName: searchResult.equipmentTypeName,
                         equipment: searchResult.equipment,
+                        equipDescription: searchResult.equipDescription,
                         location: searchResult.location,
                         checksheetName: searchResult.checksheetName,
                         part: searchResult.part,
