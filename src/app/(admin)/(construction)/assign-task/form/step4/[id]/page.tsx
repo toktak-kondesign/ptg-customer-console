@@ -333,6 +333,7 @@ interface GrandchildItem {
   tier?: string; // สำหรับเก็บ tier จาก supplier
   isOther?: boolean; // สำหรับเก็บสถานะ checkbox "Other"
   purchaseCompanyCode?: string;
+  purchaseCompanyId?: string;
 }
 
 // Interface สำหรับ Child Item (รายการย่อยระดับที่ 2)
@@ -1492,8 +1493,70 @@ export default function BuildingNConstructionFormPage() {
                             <input id="child-quantity" type="number" class="compact-input" placeholder="0" step="0.01" value="0" />
                         </div>
                         <div class="form-group">
-                            <label class="form-label">หน่วย</label>
+                            <label class="form-label" id="child-unit-label">หน่วย</label>
                             <input id="child-unit" class="compact-input" placeholder="เช่น ตร.ว, ตร.ม" disabled />
+                            <div id="child-unit-dropdown-container" style="display: none;">
+                                <div id="child-unit-select" style="position: relative; min-width: 0; max-width: 100%;">
+                                    <input type="hidden" id="child-unit-hidden" value="" />
+                                    <div
+                                        id="child-unit-selected"
+                                        style="
+                                            width: 100%;
+                                            max-width: 100%;
+                                            padding: 3px 12px;
+                                            border: 2px solid #d1d5db;
+                                            border-radius: 0.75rem;
+                                            background: #ffffff;
+                                            min-height: 44px;
+                                            display: flex;
+                                            align-items: center;
+                                            justify-content: space-between;
+                                            color: #6b7280;
+                                            cursor: pointer;
+                                            box-sizing: border-box;
+                                            font-size: 14px;
+                                            line-height: 1.25;
+                                        "
+                                    >
+                                        <span id="child-unit-selected-label" style="flex: 1; min-width: 0; display: inline-block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding-right: 10px;">เลือกหน่วย</span>
+                                        <span id="child-unit-arrow" style="color:#111827; font-size:16px; line-height: 1;">▾</span>
+                                    </div>
+                                    <div
+                                        id="child-unit-dropdown"
+                                        style="
+                                            position: absolute;
+                                            top: calc(100% + 6px);
+                                            left: 0;
+                                            right: 0;
+                                            background: #ffffff;
+                                            border: 1px solid #e5e7eb;
+                                            border-radius: 0.75rem;
+                                            box-shadow: 0 12px 28px rgba(0,0,0,0.12);
+                                            z-index: 1000;
+                                            display: none;
+                                            overflow: hidden;
+                                        "
+                                    >
+                                        <div style="padding: 10px;">
+                                            <input
+                                                id="child-unit-search"
+                                                placeholder="ค้นหา..."
+                                                style="
+                                                    width: 100%;
+                                                    padding: 10px 12px;
+                                                    border: 2px solid #3b82f6;
+                                                    border-radius: 0.75rem;
+                                                    outline: none;
+                                                    box-sizing: border-box;
+                                                    font-size: 14px;
+                                                    line-height: 1.25;
+                                                "
+                                            />
+                                        </div>
+                                        <div id="child-unit-list" style="max-height: 260px; overflow-y: auto; padding: 6px 0;"></div>
+                                    </div>
+                                </div>
+                            </div>
                         </div>
                     </div>
 
@@ -1629,6 +1692,9 @@ export default function BuildingNConstructionFormPage() {
         if (p?._onCompanyOutsidePointerDown) {
           document.removeEventListener('pointerdown', p._onCompanyOutsidePointerDown, true);
         }
+        if (p?._onUnitOutsidePointerDown) {
+          document.removeEventListener('pointerdown', p._onUnitOutsidePointerDown, true);
+        }
         if (p?._onResize) {
           window.removeEventListener('resize', p._onResize);
         }
@@ -1642,7 +1708,7 @@ export default function BuildingNConstructionFormPage() {
       didOpen: (popup) => {
         // หา confirm button เพื่อ disable/enable
         const confirmButton = popup.querySelector('.swal2-confirm') as HTMLButtonElement | null;
-        
+
         // Function เพื่อตรวจสอบว่าฟิลด์ required ครบหรือไม่
         const checkRequiredFields = () => {
           const nameInput = popup.querySelector('#child-name') as HTMLInputElement | null;
@@ -2115,7 +2181,7 @@ export default function BuildingNConstructionFormPage() {
             supplierClearBtn.style.display = supplierSelectedValue ? 'inline-block' : 'none';
             supplierSelectedLabelEl.title = supplierSelectedValue ? supplierSelectedLabel : '';
             supplierSelectedDisplay.title = supplierSelectedValue ? supplierSelectedLabel : '';
-            
+
             // Update confirm button state
             updateConfirmButton();
           };
@@ -2557,6 +2623,11 @@ export default function BuildingNConstructionFormPage() {
             const companyFormGroup = popup.querySelector('#child-company-select')?.closest('.form-group') as HTMLElement | null;
             const partFormGroup = popup.querySelector('#child-part-select')?.closest('.form-group') as HTMLElement | null;
 
+            // หา elements สำหรับหน่วย
+            const unitInput = popup.querySelector('#child-unit') as HTMLInputElement | null;
+            const unitLabel = popup.querySelector('#child-unit-label') as HTMLLabelElement | null;
+            const unitDropdownContainer = popup.querySelector('#child-unit-dropdown-container') as HTMLElement | null;
+
             const toggleFields = (isChecked: boolean) => {
               if (isChecked) {
                 // ซ่อน form-group ทั้งหมด
@@ -2573,12 +2644,31 @@ export default function BuildingNConstructionFormPage() {
                   selectedLabelEl.style.color = '#6b7280';
                 }
                 if (clearBtn) clearBtn.style.display = 'none';
-                // if (companyHiddenInput) companyHiddenInput.value = '';
-                // if (companySelectedLabelEl) {
-                //   companySelectedLabelEl.textContent = 'เลือกรายการ/สินค้าบริษัท';
-                //   companySelectedLabelEl.style.color = '#6b7280';
-                // }
                 if (companyClearBtn) companyClearBtn.style.display = 'none';
+
+                // แสดง dropdown หน่วยและซ่อน input
+                if (unitInput) {
+                  unitInput.style.display = 'none';
+                }
+                if (unitDropdownContainer) {
+                  unitDropdownContainer.style.display = 'block';
+                }
+                // เพิ่ม * ใน label หน่วย
+                if (unitLabel) {
+                  // ลบ asterisk เดิมที่มี class 'unit-required-star' ออกก่อนเสมอ
+                  const existingStars = unitLabel.querySelectorAll('.unit-required-star');
+                  existingStars.forEach((s) => s.remove());
+                  // ค้นหาแบบเดิมเผื่อมีตกค้าง
+                  const oldStars = unitLabel.querySelectorAll('span[style*="color: #ef4444"], span[style*="color:#ef4444"]');
+                  oldStars.forEach((s) => s.remove());
+
+                  // เพิ่ม asterisk ใหม่พร้อมระบุ class name
+                  const star = document.createElement('span');
+                  star.className = 'unit-required-star';
+                  star.style.color = '#ef4444';
+                  star.textContent = ' *';
+                  unitLabel.appendChild(star);
+                }
               } else {
                 // แสดง form-group ทั้งหมด
                 if (companyFormGroup) {
@@ -2586,6 +2676,23 @@ export default function BuildingNConstructionFormPage() {
                 }
                 if (partFormGroup) {
                   partFormGroup.style.display = '';
+                }
+
+                // ซ่อน dropdown หน่วยและแสดง input
+                if (unitInput) {
+                  unitInput.style.display = 'block';
+                }
+                if (unitDropdownContainer) {
+                  unitDropdownContainer.style.display = 'none';
+                }
+                // ลบ * ออกจาก label หน่วย
+                if (unitLabel) {
+                  // ลบ asterisk ทั้งหมดที่มี class name นี้
+                  const stars = unitLabel.querySelectorAll('.unit-required-star');
+                  stars.forEach((s) => s.remove());
+                  // ค้นหาแบบเดิมเผื่อมีตกค้าง
+                  const oldStars = unitLabel.querySelectorAll('span[style*="color: #ef4444"], span[style*="color:#ef4444"]');
+                  oldStars.forEach((s) => s.remove());
                 }
               }
 
@@ -2601,6 +2708,213 @@ export default function BuildingNConstructionFormPage() {
               const isChecked = (e.target as HTMLInputElement).checked;
               toggleFields(isChecked);
             });
+          }
+
+          // ========== Unit Dropdown Logic (เมื่อ Other ติ๊ก) ==========
+          const unitDropdownContainer = popup.querySelector('#child-unit-dropdown-container') as HTMLElement | null;
+          const unitSearchInput = popup.querySelector('#child-unit-search') as HTMLInputElement | null;
+          const unitListContainer = popup.querySelector('#child-unit-list') as HTMLDivElement | null;
+          const unitDropdown = popup.querySelector('#child-unit-dropdown') as HTMLDivElement | null;
+          const unitHiddenInput = popup.querySelector('#child-unit-hidden') as HTMLInputElement | null;
+          const unitSelectedDisplay = popup.querySelector('#child-unit-selected') as HTMLDivElement | null;
+          const unitSelectedLabelEl = popup.querySelector('#child-unit-selected-label') as HTMLSpanElement | null;
+          const unitArrowEl = popup.querySelector('#child-unit-arrow') as HTMLSpanElement | null;
+
+          // ฟังก์ชันสำหรับดึงข้อมูล UOM จาก API
+          const fetchUOM = async (searchTerm: string = ''): Promise<Array<{ value: string; label: string }>> => {
+            try {
+              const username = user?.username || user?.user_name || '';
+              if (!username) {
+                return [];
+              }
+
+              const tokenVal = encrypt(username);
+
+              // เรียก API เพื่อแปลง tokenVal เป็น token จริง
+              const authResponse = await fetch(
+                `${APPROVAL_API_BASE_URL}/v1/auth/employee/encuserlogin/${tokenVal}`,
+                {
+                  method: 'POST',
+                  headers: {
+                    accept: '*/*',
+                  },
+                }
+              );
+
+              if (!authResponse.ok) {
+                throw new Error(`Failed to get auth token: ${authResponse.status}`);
+              }
+
+              const authData = await authResponse.json();
+              const actualToken = authData?.results?.token;
+
+              if (!actualToken) {
+                throw new Error('Token not found in auth response');
+              }
+
+              // เรียก API getUOM
+              const response = await fetch(
+                `${APPROVAL_API_BASE_URL}/v1/master/getUOM`,
+                {
+                  method: 'POST',
+                  headers: {
+                    accept: '*/*',
+                    'Content-Type': 'application/json',
+                    Authorization: `Bearer ${actualToken}`,
+                  },
+                  body: JSON.stringify({
+                    searchTerm: searchTerm,
+                  }),
+                }
+              );
+
+              if (!response.ok) {
+                throw new Error(`Failed to load UOM: ${response.status}`);
+              }
+
+              const apiResponse = await response.json();
+              const uomList = apiResponse?.results || apiResponse?.data || (Array.isArray(apiResponse) ? apiResponse : []);
+
+              // แปลงข้อมูลเป็น format ที่ใช้ได้
+              return Array.isArray(uomList)
+                ? uomList.map((item: any) => ({
+                  value: item.uomCode || item.uom || item.code || item.value || String(item),
+                  label: item.uomDesc || item.uomName || item.name || item.label || String(item),
+                }))
+                : [];
+            } catch (error) {
+              console.error('Error loading UOM:', error);
+              return [];
+            }
+          };
+
+          // Setup unit dropdown (ถ้ามี)
+          if (unitDropdownContainer && unitSearchInput && unitListContainer && unitDropdown && unitHiddenInput && unitSelectedDisplay && unitSelectedLabelEl && unitArrowEl) {
+            let unitSelectedValue = '';
+            let unitSelectedLabel = 'เลือกหน่วย';
+            let unitOptions: Array<{ value: string; label: string }> = [];
+            let unitFilteredOptions: Array<{ value: string; label: string }> = [];
+            let isUnitOpen = false;
+            let unitLoading = false;
+
+            const unitSetSelected = (value: string, label: string) => {
+              unitSelectedValue = value;
+              unitSelectedLabel = label || 'เลือกหน่วย';
+              unitHiddenInput.value = unitSelectedValue;
+              unitHiddenInput.setAttribute('data-unit-desc', unitSelectedLabel);
+              unitSelectedLabelEl.textContent = unitSelectedValue ? unitSelectedLabel : 'เลือกหน่วย';
+              unitSelectedLabelEl.style.color = unitSelectedValue ? '#111827' : '#6b7280';
+              unitSetOpen(false);
+
+              // Update confirm button state
+              updateConfirmButton();
+            };
+
+            const unitSetOpen = (open: boolean) => {
+              isUnitOpen = open;
+              unitDropdown.style.display = open ? 'block' : 'none';
+            };
+
+            const unitRenderList = () => {
+              if (!unitListContainer) return;
+              unitListContainer.innerHTML = '';
+
+              if (unitLoading) {
+                const loadingItem = document.createElement('div');
+                loadingItem.style.padding = '12px';
+                loadingItem.style.textAlign = 'center';
+                loadingItem.style.color = '#6b7280';
+                loadingItem.textContent = 'กำลังโหลด...';
+                unitListContainer.appendChild(loadingItem);
+                return;
+              }
+
+              if (unitFilteredOptions.length === 0) {
+                const emptyItem = document.createElement('div');
+                emptyItem.style.padding = '12px';
+                emptyItem.style.textAlign = 'center';
+                emptyItem.style.color = '#6b7280';
+                emptyItem.textContent = 'ไม่พบข้อมูล';
+                unitListContainer.appendChild(emptyItem);
+                return;
+              }
+
+              unitFilteredOptions.forEach((option) => {
+                const item = document.createElement('div');
+                item.style.padding = '10px 12px';
+                item.style.cursor = 'pointer';
+                item.style.fontSize = '14px';
+                item.style.borderBottom = '1px solid #f3f4f6';
+                item.textContent = option.label;
+
+                if (option.value === unitSelectedValue) {
+                  item.style.backgroundColor = '#3b82f6';
+                  item.style.color = 'white';
+                } else {
+                  item.style.backgroundColor = 'white';
+                  item.style.color = '#111827';
+                }
+
+                item.addEventListener('mouseenter', () => {
+                  if (option.value !== unitSelectedValue) {
+                    item.style.backgroundColor = '#eff6ff';
+                  }
+                });
+
+                item.addEventListener('mouseleave', () => {
+                  if (option.value !== unitSelectedValue) {
+                    item.style.backgroundColor = 'white';
+                  }
+                });
+
+                item.addEventListener('click', () => {
+                  unitSetSelected(option.value, option.label);
+                });
+
+                unitListContainer.appendChild(item);
+              });
+            };
+
+            // Load UOM on open
+            const loadUOM = async (searchText: string = '') => {
+              unitLoading = true;
+              unitRenderList();
+              unitOptions = await fetchUOM(searchText);
+              unitFilteredOptions = [...unitOptions];
+              unitLoading = false;
+              unitRenderList();
+            };
+
+            unitSelectedDisplay.addEventListener('click', (e) => {
+              e.stopPropagation();
+              if (!isUnitOpen && unitOptions.length === 0) {
+                loadUOM();
+              }
+              unitSetOpen(!isUnitOpen);
+            });
+
+            unitSearchInput.addEventListener('input', async () => {
+              const term = unitSearchInput.value.trim();
+              unitLoading = true;
+              unitRenderList();
+              unitOptions = await fetchUOM(term);
+              unitFilteredOptions = [...unitOptions];
+              unitLoading = false;
+              unitRenderList();
+              unitSetOpen(true);
+            });
+
+            const unitOnOutsidePointerDown = (e: Event) => {
+              if (!isUnitOpen) return;
+              const target = e.target as Node | null;
+              if (!target) return;
+              if (unitSelectedDisplay.contains(target) || unitDropdown.contains(target)) {
+                return;
+              }
+              unitSetOpen(false);
+            };
+            document.addEventListener('pointerdown', unitOnOutsidePointerDown, true);
+            (popup as any)._onUnitOutsidePointerDown = unitOnOutsidePointerDown;
           }
 
           // ========== Name Input Event Listener ==========
@@ -2628,7 +2942,13 @@ export default function BuildingNConstructionFormPage() {
         const companyName = companyInput?.getAttribute('data-company-name') || '';
         const isOther = (document.getElementById('child-is-other') as HTMLInputElement)?.checked || false;
         const quantity = parseFloat((document.getElementById('child-quantity') as HTMLInputElement)?.value || '0');
-        const unit = (document.getElementById('child-unit') as HTMLInputElement)?.value;
+
+        // อ่านค่าหน่วย: ถ้า Other ติ๊กอ่านจาก dropdown, ถ้าไม่ติ๊กอ่านจาก input
+        const unitInput = document.getElementById('child-unit') as HTMLInputElement;
+        const unitHiddenInput = document.getElementById('child-unit-hidden') as HTMLInputElement;
+        const unit = isOther ? (unitHiddenInput?.value || '') : (unitInput?.value || '');
+        const unitDesc = isOther ? (unitHiddenInput?.getAttribute('data-unit-desc') || '') : '';
+
         const pricePerUnit = parseFloat((document.getElementById('child-price') as HTMLInputElement)?.value || '0');
         const laborPricePerUnit = parseFloat((document.getElementById('child-labor') as HTMLInputElement)?.value || '0');
         const laborUnit = (document.getElementById('labor_unit') as HTMLInputElement)?.value || '';
@@ -2638,8 +2958,18 @@ export default function BuildingNConstructionFormPage() {
           return false;
         }
 
+        if (isOther && !name) {
+          Swal.showValidationMessage('กรุณาระบุชื่อรายการ');
+          return false;
+        }
+
         if (!supplierId) {
           Swal.showValidationMessage('กรุณาเลือก Supplier');
+          return false;
+        }
+
+        if (isOther && !unit) {
+          Swal.showValidationMessage('กรุณาเลือกหน่วย');
           return false;
         }
 
@@ -2651,23 +2981,24 @@ export default function BuildingNConstructionFormPage() {
         const ium = selectedPart ? (selectedPart.ium ?? selectedPart.uom ?? selectedPart.uomDesc ?? '').trim() : '';
 
         // purchaseCompanyId / purchaseCompanyCode เอามาจาก รายการ/สินค้าบริษัท (companyId ในโมดัล)
-        const purchaseCompanyId = companyId ?? '';
-        const purchaseCompanyCode = purchaseCompanyId
+        // ถ้า Other ติ๊ก ส่ง null
+        const purchaseCompanyId = isOther ? null : (companyId || null);
+        const purchaseCompanyCode = isOther ? null : (purchaseCompanyId
           ? (companiesMapRef.current.get(String(purchaseCompanyId)) || companyCodeRef.current || 'PTG24')
-          : (companyCodeRef.current || 'PTG24');
+          : (companyCodeRef.current || 'PTG24'));
 
         return {
           name: name || '',
-          partNo: isOther ? '' : (partNo || ''),
+          partNo: isOther ? null : (partNo || null),
           supplierId,
           supplierName,
-          companyId,
-          companyName,
+          companyId: isOther ? null : (companyId || null),
+          companyName: isOther ? null : (companyName || null),
           isOther,
           quantity,
           unit,
-          units: unit || '', // units สำหรับ API
-          ium: ium || unit || '', // ium สำหรับ API
+          units: isOther ? unitDesc : (unit || ''), // ถ้า Other ส่ง unitDesc (uomDesc)
+          ium: isOther ? unitDesc : (ium || unit || ''), // ถ้า Other ส่ง unitDesc (uomDesc)
           pricePerUnit,
           laborPricePerUnit,
           laborUnit,
@@ -2756,29 +3087,32 @@ export default function BuildingNConstructionFormPage() {
 
       try {
         // เรียก API เพิ่ม BOQ Level 3
+        // สร้าง payload พื้นฐาน
+        const payload: any = {
+          serviceReq_id: serviceReqId,
+          mainCate_id: mainCateId,
+          cate_id: cateId,
+          list_name: formValues.name,
+          ref_productCode: formValues.isOther ? null : (formValues.partNo || null),
+          quantity: formValues.quantity,
+          units: formValues.units || formValues.unit || '',
+          ium: formValues.ium || formValues.unit || '',
+          supplierId: formValues.supplierId,
+          supplierName: formValues.supplierName,
+          companyId: formValues.isOther ? null : (formValues.companyId || null),
+          companyName: formValues.isOther ? null : (formValues.companyName || null),
+          is_other: formValues.isOther ? 1 : 0,
+          material_price_per_unit: formValues.pricePerUnit,
+          labor_price_per_unit: formValues.laborPricePerUnit,
+          labor_unit: formValues.laborUnit || '',
+          purchaseCompanyId: formValues.isOther ? null : (formValues.purchaseCompanyId || null),
+          purchaseCompanyCode: formValues.isOther ? null : (formValues.purchaseCompanyCode || null),
+        };
+
         await callApi<any>(
           '/v1/read-excel/add-boq-l3',
           'POST',
-          {
-            serviceReq_id: serviceReqId,
-            mainCate_id: mainCateId,
-            cate_id: cateId,
-            list_name: formValues.name,
-            ref_productCode: formValues.partNo,
-            quantity: formValues.quantity,
-            units: formValues.units || formValues.unit || '',
-            ium: formValues.ium || formValues.unit || '',
-            supplierId: formValues.supplierId,
-            supplierName: formValues.supplierName,
-            companyId: formValues.companyId,
-            companyName: formValues.companyName,
-            is_other: formValues.isOther ? 1 : 0,
-            material_price_per_unit: formValues.pricePerUnit,
-            labor_price_per_unit: formValues.laborPricePerUnit,
-            labor_unit: formValues.laborUnit || '',
-            purchaseCompanyId: formValues.purchaseCompanyId || '',
-            purchaseCompanyCode: formValues.purchaseCompanyCode || '',
-          },
+          payload,
         );
 
         // ดึงข้อมูล BOQ ทั้งชุดใหม่จาก API เพื่ออัปเดตตาราง
@@ -2825,11 +3159,12 @@ export default function BuildingNConstructionFormPage() {
     // สำหรับ prefill ข้อมูลเดิม: สร้าง option สำหรับ partNo ที่มีอยู่แล้ว
     let initialPart: { value: string; label: string; displayLabel: string; unitText: string } | undefined;
     if (grandchild.partNo) {
-      // หาจาก partItems ที่มีอยู่แล้ว (ถ้ามี) เพื่อ prefill
+      // 1. พยายามหาจาก partItems ที่มีอยู่แล้ว (cache)
       const existingPart = partItems.find((p: PartItem) => {
         const code = p.partNum?.trim() ?? p.partNo ?? p.code ?? p.itemCode ?? '';
         return code === grandchild.partNo;
       });
+
       if (existingPart) {
         const code = existingPart.partNum?.trim() ?? existingPart.partNo ?? existingPart.code ?? existingPart.itemCode ?? '';
         const name = existingPart.partDescription?.trim() ?? existingPart.partName ?? existingPart.name ?? existingPart.itemName ?? '';
@@ -2837,23 +3172,50 @@ export default function BuildingNConstructionFormPage() {
         const displayLabel = name ? `${code} | ${name}` : code;
         const unitText = (existingPart.uomDesc ?? existingPart.ium ?? existingPart.uom ?? '').trim();
         initialPart = { value: code, label, displayLabel, unitText };
-        // เพิ่มเข้า partOptions เพื่อให้แสดงใน dropdown
-        partOptions.push(initialPart);
       } else {
-        // ถ้าไม่เจอใน partItems ให้สร้างจากข้อมูลที่มี
-        initialPart = {
-          value: grandchild.partNo,
-          label: grandchild.partNo,
-          displayLabel: grandchild.partNo,
-          unitText: grandchild.unit || ''
-        };
+        // 2. ถ้าไม่เจอใน cache ให้พยายามยิง API ดึงข้อมูลจริงจาก ERP
+        const targetCompanyCode = grandchild.purchaseCompanyCode || companyCodeRef.current || 'PTG24';
+        try {
+          // ยิง API getParts ด้วยรหัสสินค้าเพื่อเอาข้อมูลที่ถูกต้อง
+          const realParts = await loadPartsWithSearch(grandchild.partNo, targetCompanyCode);
+          const realPart = realParts.find(p => (p.partNum?.trim() ?? p.partNo ?? p.code ?? p.itemCode ?? '') === grandchild.partNo);
+
+          if (realPart) {
+            const code = realPart.partNum?.trim() ?? realPart.partNo ?? realPart.code ?? realPart.itemCode ?? '';
+            const name = realPart.partDescription?.trim() ?? realPart.partName ?? realPart.name ?? realPart.itemName ?? '';
+            const label = name ? `${code} | ${name}` : code;
+            initialPart = {
+              value: code,
+              label,
+              displayLabel: label,
+              unitText: (realPart.uomDesc ?? realPart.ium ?? realPart.uom ?? '').trim()
+            };
+          }
+        } catch (err) {
+          console.error('Error fetching real part data:', err);
+        }
+
+        // 3. ถ้ายังไม่เจอ (API ไม่คืนค่า) ให้ใช้ข้อมูลจาก BOQ เป็น fallback
+        if (!initialPart) {
+          const code = grandchild.partNo;
+          const name = grandchild.description || grandchild.name || '';
+          initialPart = {
+            value: code,
+            label: name ? `${code} | ${name}` : code,
+            displayLabel: name ? `${code} | ${name}` : code,
+            unitText: grandchild.unit || ''
+          };
+        }
+      }
+
+      if (initialPart) {
         partOptions.push(initialPart);
       }
     }
     const initialUnit = grandchild.unit || initialPart?.unitText || '';
     const initialSupplierId = grandchild.supplierId || '';
     const initialSupplierName = grandchild.supplierName || '';
-    const initialCompanyId = grandchild.companyId || '';
+    const initialCompanyId = grandchild.purchaseCompanyId || grandchild.companyId || '';
     const initialCompanyName = grandchild.companyName || '';
 
     const { value: formValues } = await Swal.fire({
@@ -3049,8 +3411,70 @@ export default function BuildingNConstructionFormPage() {
                             <input id="child-quantity" type="number" class="compact-input" placeholder="0" step="0.01" value="${Number(grandchild.quantity ?? 0) || 0}" />
                         </div>
                         <div class="form-group">
-                            <label class="form-label">หน่วย</label>
+                            <label class="form-label" id="child-unit-label">หน่วย</label>
                             <input id="child-unit" class="compact-input" placeholder="เช่น ตร.ว, ตร.ม" value="${String(initialUnit ?? '').replace(/"/g, '&quot;')}" disabled />
+                            <div id="child-unit-dropdown-container" style="display: none;">
+                                <div id="child-unit-select" style="position: relative; min-width: 0; max-width: 100%;">
+                                    <input type="hidden" id="child-unit-hidden" value="${grandchild.isOther ? String(initialUnit ?? '').replace(/"/g, '&quot;') : ''}" />
+                                    <div
+                                        id="child-unit-selected"
+                                        style="
+                                            width: 100%;
+                                            max-width: 100%;
+                                            padding: 3px 12px;
+                                            border: 2px solid #d1d5db;
+                                            border-radius: 0.75rem;
+                                            background: #ffffff;
+                                            min-height: 44px;
+                                            display: flex;
+                                            align-items: center;
+                                            justify-content: space-between;
+                                            color: #6b7280;
+                                            cursor: pointer;
+                                            box-sizing: border-box;
+                                            font-size: 14px;
+                                            line-height: 1.25;
+                                        "
+                                    >
+                                        <span id="child-unit-selected-label" style="flex: 1; min-width: 0; display: inline-block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding-right: 10px;">${grandchild.isOther && initialUnit ? String(initialUnit).replace(/"/g, '&quot;') : 'เลือกหน่วย'}</span>
+                                        <span id="child-unit-arrow" style="color:#111827; font-size:16px; line-height: 1;">▾</span>
+                                    </div>
+                                    <div
+                                        id="child-unit-dropdown"
+                                        style="
+                                            position: absolute;
+                                            top: calc(100% + 6px);
+                                            left: 0;
+                                            right: 0;
+                                            background: #ffffff;
+                                            border: 1px solid #e5e7eb;
+                                            border-radius: 0.75rem;
+                                            box-shadow: 0 12px 28px rgba(0,0,0,0.12);
+                                            z-index: 1000;
+                                            display: none;
+                                            overflow: hidden;
+                                        "
+                                    >
+                                        <div style="padding: 10px;">
+                                            <input
+                                                id="child-unit-search"
+                                                placeholder="ค้นหา..."
+                                                style="
+                                                    width: 100%;
+                                                    padding: 10px 12px;
+                                                    border: 2px solid #3b82f6;
+                                                    border-radius: 0.75rem;
+                                                    outline: none;
+                                                    box-sizing: border-box;
+                                                    font-size: 14px;
+                                                    line-height: 1.25;
+                                                "
+                                            />
+                                        </div>
+                                        <div id="child-unit-list" style="max-height: 260px; overflow-y: auto; padding: 6px 0;"></div>
+                                    </div>
+                                </div>
+                            </div>
                         </div>
                     </div>
 
@@ -3177,6 +3601,7 @@ export default function BuildingNConstructionFormPage() {
         if (p?._onOutsidePointerDown) document.removeEventListener('pointerdown', p._onOutsidePointerDown, true);
         if (p?._onSupplierOutsidePointerDown) document.removeEventListener('pointerdown', p._onSupplierOutsidePointerDown, true);
         if (p?._onCompanyOutsidePointerDown) document.removeEventListener('pointerdown', p._onCompanyOutsidePointerDown, true);
+        if (p?._onUnitOutsidePointerDown) document.removeEventListener('pointerdown', p._onUnitOutsidePointerDown, true);
         if (p?._onResize) window.removeEventListener('resize', p._onResize);
         if (p?._onScroll) window.removeEventListener('scroll', p._onScroll, true);
         if (p?._detachDropdown) p._detachDropdown();
@@ -3184,7 +3609,7 @@ export default function BuildingNConstructionFormPage() {
       didOpen: (popup) => {
         // หา confirm button เพื่อ disable/enable
         const confirmButton = popup.querySelector('.swal2-confirm') as HTMLButtonElement | null;
-        
+
         // Function เพื่อตรวจสอบว่าฟิลด์ required ครบหรือไม่
         const checkRequiredFields = () => {
           const nameInput = popup.querySelector('#child-name') as HTMLInputElement | null;
@@ -3194,15 +3619,20 @@ export default function BuildingNConstructionFormPage() {
           const isOtherCheckbox = popup.querySelector('#child-is-other') as HTMLInputElement | null;
           const isOther = isOtherCheckbox?.checked || false;
 
+          // ตรวจสอบหน่วย (ถ้า Other ติ๊ก ต้องอ่านจาก dropdown, ถ้าไม่ติ๊กอ่านจาก input)
+          const unitInput = popup.querySelector('#child-unit') as HTMLInputElement | null;
+          const unitHiddenInput = popup.querySelector('#child-unit-hidden') as HTMLInputElement | null;
+          const unit = isOther ? (unitHiddenInput?.value || '') : (unitInput?.value || '');
+
           const name = nameInput?.value?.trim() || '';
           const partNo = partNoInput?.value || '';
           const supplierId = supplierInput?.value || '';
           const companyId = companyInput?.value || '';
 
           // ถ้า Other ไม่ติ๊ก: ต้องมี name, partNo, supplierId, companyId
-          // ถ้า Other ติ๊ก: ต้องมี name, supplierId (partNo และ companyId ไม่ต้อง)
+          // ถ้า Other ติ๊ก: ต้องมี name, supplierId, unit (partNo และ companyId ไม่ต้อง)
           if (isOther) {
-            return name && supplierId;
+            return name && supplierId && unit;
           } else {
             return name && partNo && supplierId && companyId;
           }
@@ -3637,7 +4067,7 @@ export default function BuildingNConstructionFormPage() {
             supplierClearBtn.style.display = supplierSelectedValue ? 'inline-block' : 'none';
             supplierSelectedLabelEl.title = supplierSelectedValue ? supplierSelectedLabel : '';
             supplierSelectedDisplay.title = supplierSelectedValue ? supplierSelectedLabel : '';
-            
+
             // Update confirm button state
             updateConfirmButton();
           };
@@ -4091,7 +4521,7 @@ export default function BuildingNConstructionFormPage() {
             // ถ้าไม่มี initialCompanyId ให้ใช้ค่า default จาก employeeInfo
             const defaultCompanyId = employeeInfo?.company_id || '';
             const defaultCompanyName = employeeInfo?.company_name || '';
-            
+
             if (defaultCompanyId && defaultCompanyName) {
               // Load companies first, then set default value
               loadCompanies().then(() => {
@@ -4118,6 +4548,11 @@ export default function BuildingNConstructionFormPage() {
             const companyFormGroup = popup.querySelector('#child-company-select')?.closest('.form-group') as HTMLElement | null;
             const partFormGroup = popup.querySelector('#child-part-select')?.closest('.form-group') as HTMLElement | null;
 
+            // หา elements สำหรับหน่วย
+            const unitInput = popup.querySelector('#child-unit') as HTMLInputElement | null;
+            const unitLabel = popup.querySelector('#child-unit-label') as HTMLLabelElement | null;
+            const unitDropdownContainer = popup.querySelector('#child-unit-dropdown-container') as HTMLElement | null;
+
             const toggleFields = (isChecked: boolean) => {
               if (isChecked) {
                 // ซ่อน form-group ทั้งหมด
@@ -4138,6 +4573,30 @@ export default function BuildingNConstructionFormPage() {
                   companySelectedLabelEl.style.color = '#6b7280';
                 }
                 if (companyClearBtn) companyClearBtn.style.display = 'none';
+
+                // แสดง dropdown หน่วยและซ่อน input
+                if (unitInput) {
+                  unitInput.style.display = 'none';
+                }
+                if (unitDropdownContainer) {
+                  unitDropdownContainer.style.display = 'block';
+                }
+                // เพิ่ม * ใน label หน่วย
+                if (unitLabel) {
+                  // ลบ asterisk เดิมที่มี class 'unit-required-star' ออกก่อนเสมอ
+                  const existingStars = unitLabel.querySelectorAll('.unit-required-star');
+                  existingStars.forEach((s) => s.remove());
+                  // ค้นหาแบบเดิมเผื่อมีตกค้าง
+                  const oldStars = unitLabel.querySelectorAll('span[style*="color: #ef4444"], span[style*="color:#ef4444"]');
+                  oldStars.forEach((s) => s.remove());
+
+                  // เพิ่ม asterisk ใหม่พร้อมระบุ class name
+                  const star = document.createElement('span');
+                  star.className = 'unit-required-star';
+                  star.style.color = '#ef4444';
+                  star.textContent = ' *';
+                  unitLabel.appendChild(star);
+                }
               } else {
                 // แสดง form-group ทั้งหมด
                 if (companyFormGroup) {
@@ -4145,6 +4604,23 @@ export default function BuildingNConstructionFormPage() {
                 }
                 if (partFormGroup) {
                   partFormGroup.style.display = '';
+                }
+
+                // ซ่อน dropdown หน่วยและแสดง input
+                if (unitInput) {
+                  unitInput.style.display = 'block';
+                }
+                if (unitDropdownContainer) {
+                  unitDropdownContainer.style.display = 'none';
+                }
+                // ลบ * ออกจาก label หน่วย
+                if (unitLabel) {
+                  // ลบ asterisk ทั้งหมดที่มี class name นี้
+                  const stars = unitLabel.querySelectorAll('.unit-required-star');
+                  stars.forEach((s) => s.remove());
+                  // ค้นหาแบบเดิมเผื่อมีตกค้าง
+                  const oldStars = unitLabel.querySelectorAll('span[style*="color: #ef4444"], span[style*="color:#ef4444"]');
+                  oldStars.forEach((s) => s.remove());
                 }
               }
 
@@ -4160,6 +4636,221 @@ export default function BuildingNConstructionFormPage() {
               const isChecked = (e.target as HTMLInputElement).checked;
               toggleFields(isChecked);
             });
+          }
+
+          // ========== Unit Dropdown Logic (เมื่อ Other ติ๊ก) ==========
+          const unitDropdownContainer = popup.querySelector('#child-unit-dropdown-container') as HTMLElement | null;
+          const unitSearchInput = popup.querySelector('#child-unit-search') as HTMLInputElement | null;
+          const unitListContainer = popup.querySelector('#child-unit-list') as HTMLDivElement | null;
+          const unitDropdown = popup.querySelector('#child-unit-dropdown') as HTMLDivElement | null;
+          const unitHiddenInput = popup.querySelector('#child-unit-hidden') as HTMLInputElement | null;
+          const unitSelectedDisplay = popup.querySelector('#child-unit-selected') as HTMLDivElement | null;
+          const unitSelectedLabelEl = popup.querySelector('#child-unit-selected-label') as HTMLSpanElement | null;
+          const unitArrowEl = popup.querySelector('#child-unit-arrow') as HTMLSpanElement | null;
+
+          // ฟังก์ชันสำหรับดึงข้อมูล UOM จาก API
+          const fetchUOM = async (searchTerm: string = ''): Promise<Array<{ value: string; label: string }>> => {
+            try {
+              const username = user?.username || user?.user_name || '';
+              if (!username) {
+                return [];
+              }
+
+              const tokenVal = encrypt(username);
+
+              // เรียก API เพื่อแปลง tokenVal เป็น token จริง
+              const authResponse = await fetch(
+                `${APPROVAL_API_BASE_URL}/v1/auth/employee/encuserlogin/${tokenVal}`,
+                {
+                  method: 'POST',
+                  headers: {
+                    accept: '*/*',
+                  },
+                }
+              );
+
+              if (!authResponse.ok) {
+                throw new Error(`Failed to get auth token: ${authResponse.status}`);
+              }
+
+              const authData = await authResponse.json();
+              const actualToken = authData?.results?.token;
+
+              if (!actualToken) {
+                throw new Error('Token not found in auth response');
+              }
+
+              // เรียก API getUOM
+              const response = await fetch(
+                `${APPROVAL_API_BASE_URL}/v1/master/getUOM`,
+                {
+                  method: 'POST',
+                  headers: {
+                    accept: '*/*',
+                    'Content-Type': 'application/json',
+                    Authorization: `Bearer ${actualToken}`,
+                  },
+                  body: JSON.stringify({
+                    searchTerm: searchTerm,
+                  }),
+                }
+              );
+
+              if (!response.ok) {
+                throw new Error(`Failed to load UOM: ${response.status}`);
+              }
+
+              const apiResponse = await response.json();
+              const uomList = apiResponse?.results || apiResponse?.data || (Array.isArray(apiResponse) ? apiResponse : []);
+
+              // แปลงข้อมูลเป็น format ที่ใช้ได้
+              return Array.isArray(uomList)
+                ? uomList.map((item: any) => ({
+                  value: item.uomCode || item.uom || item.code || item.value || String(item),
+                  label: item.uomDesc || item.uomName || item.name || item.label || String(item),
+                }))
+                : [];
+            } catch (error) {
+              console.error('Error loading UOM:', error);
+              return [];
+            }
+          };
+
+          // Setup unit dropdown (ถ้ามี)
+          if (unitDropdownContainer && unitSearchInput && unitListContainer && unitDropdown && unitHiddenInput && unitSelectedDisplay && unitSelectedLabelEl && unitArrowEl) {
+            let unitSelectedValue = grandchild.isOther ? (initialUnit || '') : '';
+            let unitSelectedLabel = grandchild.isOther && initialUnit ? initialUnit : 'เลือกหน่วย';
+            let unitOptions: Array<{ value: string; label: string }> = [];
+            let unitFilteredOptions: Array<{ value: string; label: string }> = [];
+            let isUnitOpen = false;
+            let unitLoading = false;
+
+            // Set initial value
+            if (grandchild.isOther && initialUnit) {
+              unitHiddenInput.value = initialUnit;
+              unitHiddenInput.setAttribute('data-unit-desc', initialUnit);
+              unitSelectedLabelEl.textContent = initialUnit;
+              unitSelectedLabelEl.style.color = '#111827';
+            }
+
+            const unitSetSelected = (value: string, label: string) => {
+              unitSelectedValue = value;
+              unitSelectedLabel = label || 'เลือกหน่วย';
+              unitHiddenInput.value = unitSelectedValue;
+              unitHiddenInput.setAttribute('data-unit-desc', unitSelectedLabel);
+              unitSelectedLabelEl.textContent = unitSelectedValue ? unitSelectedLabel : 'เลือกหน่วย';
+              unitSelectedLabelEl.style.color = unitSelectedValue ? '#111827' : '#6b7280';
+              unitSetOpen(false);
+
+              // Update confirm button state
+              updateConfirmButton();
+            };
+
+            const unitSetOpen = (open: boolean) => {
+              isUnitOpen = open;
+              unitDropdown.style.display = open ? 'block' : 'none';
+            };
+
+            const unitRenderList = () => {
+              if (!unitListContainer) return;
+              unitListContainer.innerHTML = '';
+
+              if (unitLoading) {
+                const loadingItem = document.createElement('div');
+                loadingItem.style.padding = '12px';
+                loadingItem.style.textAlign = 'center';
+                loadingItem.style.color = '#6b7280';
+                loadingItem.textContent = 'กำลังโหลด...';
+                unitListContainer.appendChild(loadingItem);
+                return;
+              }
+
+              if (unitFilteredOptions.length === 0) {
+                const emptyItem = document.createElement('div');
+                emptyItem.style.padding = '12px';
+                emptyItem.style.textAlign = 'center';
+                emptyItem.style.color = '#6b7280';
+                emptyItem.textContent = 'ไม่พบข้อมูล';
+                unitListContainer.appendChild(emptyItem);
+                return;
+              }
+
+              unitFilteredOptions.forEach((option) => {
+                const item = document.createElement('div');
+                item.style.padding = '10px 12px';
+                item.style.cursor = 'pointer';
+                item.style.fontSize = '14px';
+                item.style.borderBottom = '1px solid #f3f4f6';
+                item.textContent = option.label;
+
+                if (option.value === unitSelectedValue) {
+                  item.style.backgroundColor = '#3b82f6';
+                  item.style.color = 'white';
+                } else {
+                  item.style.backgroundColor = 'white';
+                  item.style.color = '#111827';
+                }
+
+                item.addEventListener('mouseenter', () => {
+                  if (option.value !== unitSelectedValue) {
+                    item.style.backgroundColor = '#eff6ff';
+                  }
+                });
+
+                item.addEventListener('mouseleave', () => {
+                  if (option.value !== unitSelectedValue) {
+                    item.style.backgroundColor = 'white';
+                  }
+                });
+
+                item.addEventListener('click', () => {
+                  unitSetSelected(option.value, option.label);
+                });
+
+                unitListContainer.appendChild(item);
+              });
+            };
+
+            // Load UOM on open
+            const loadUOM = async (searchText: string = '') => {
+              unitLoading = true;
+              unitRenderList();
+              unitOptions = await fetchUOM(searchText);
+              unitFilteredOptions = [...unitOptions];
+              unitLoading = false;
+              unitRenderList();
+            };
+
+            unitSelectedDisplay.addEventListener('click', (e) => {
+              e.stopPropagation();
+              if (!isUnitOpen && unitOptions.length === 0) {
+                loadUOM();
+              }
+              unitSetOpen(!isUnitOpen);
+            });
+
+            unitSearchInput.addEventListener('input', async () => {
+              const term = unitSearchInput.value.trim();
+              unitLoading = true;
+              unitRenderList();
+              unitOptions = await fetchUOM(term);
+              unitFilteredOptions = [...unitOptions];
+              unitLoading = false;
+              unitRenderList();
+              unitSetOpen(true);
+            });
+
+            const unitOnOutsidePointerDown = (e: Event) => {
+              if (!isUnitOpen) return;
+              const target = e.target as Node | null;
+              if (!target) return;
+              if (unitSelectedDisplay.contains(target) || unitDropdown.contains(target)) {
+                return;
+              }
+              unitSetOpen(false);
+            };
+            document.addEventListener('pointerdown', unitOnOutsidePointerDown, true);
+            (popup as any)._onUnitOutsidePointerDown = unitOnOutsidePointerDown;
           }
 
           // ========== Name Input Event Listener ==========
@@ -4187,18 +4878,34 @@ export default function BuildingNConstructionFormPage() {
         const companyName = companyInput?.getAttribute('data-company-name') || '';
         const isOther = (document.getElementById('child-is-other') as HTMLInputElement)?.checked || false;
         const quantity = parseFloat((document.getElementById('child-quantity') as HTMLInputElement)?.value || '0');
-        const unit = (document.getElementById('child-unit') as HTMLInputElement)?.value;
+
+        // อ่านค่าหน่วย: ถ้า Other ติ๊กอ่านจาก dropdown, ถ้าไม่ติ๊กอ่านจาก input
+        const unitInput = document.getElementById('child-unit') as HTMLInputElement;
+        const unitHiddenInput = document.getElementById('child-unit-hidden') as HTMLInputElement;
+        const unit = isOther ? (unitHiddenInput?.value || '') : (unitInput?.value || '');
+        const unitDesc = isOther ? (unitHiddenInput?.getAttribute('data-unit-desc') || '') : '';
+
         const pricePerUnit = parseFloat((document.getElementById('child-price') as HTMLInputElement)?.value || '0');
         const laborPricePerUnit = parseFloat((document.getElementById('child-labor') as HTMLInputElement)?.value || '0');
         const laborUnit = (document.getElementById('labor_unit') as HTMLInputElement)?.value || '';
 
-        if (!name || !partNo) {
+        if (!isOther && (!name || !partNo)) {
           Swal.showValidationMessage('กรุณาระบุชื่อรายการและรหัสสินค้า');
+          return false;
+        }
+
+        if (isOther && !name) {
+          Swal.showValidationMessage('กรุณาระบุชื่อรายการ');
           return false;
         }
 
         if (!supplierId) {
           Swal.showValidationMessage('กรุณาเลือก Supplier');
+          return false;
+        }
+
+        if (isOther && !unit) {
+          Swal.showValidationMessage('กรุณาเลือกหน่วย');
           return false;
         }
 
@@ -4210,14 +4917,15 @@ export default function BuildingNConstructionFormPage() {
         const ium = selectedPart ? (selectedPart.ium ?? selectedPart.uom ?? selectedPart.uomDesc ?? '').trim() : '';
 
         // purchaseCompanyId / purchaseCompanyCode เอามาจาก รายการ/สินค้าบริษัท (companyId ในโมดัล)
-        const purchaseCompanyId = companyId ?? '';
-        const purchaseCompanyCode = purchaseCompanyId
+        // ถ้า Other ติ๊ก ส่ง null
+        const purchaseCompanyId = isOther ? null : (companyId || null);
+        const purchaseCompanyCode = isOther ? null : (purchaseCompanyId
           ? (companiesMapRef.current.get(String(purchaseCompanyId)) || companyCodeRef.current || 'PTG24')
-          : (companyCodeRef.current || 'PTG24');
+          : (companyCodeRef.current || 'PTG24'));
 
         return {
           name,
-          partNo,
+          partNo: isOther ? '' : (partNo || ''),
           supplierId,
           supplierName,
           companyId,
@@ -4225,8 +4933,8 @@ export default function BuildingNConstructionFormPage() {
           isOther,
           quantity,
           unit,
-          units: unit || '',
-          ium: ium || unit || '',
+          units: isOther ? unitDesc : (unit || ''), // ถ้า Other ส่ง unitDesc (uomDesc)
+          ium: isOther ? unitDesc : (ium || unit || ''), // ถ้า Other ส่ง unitDesc (uomDesc)
           pricePerUnit,
           laborPricePerUnit,
           laborUnit,
@@ -4253,25 +4961,28 @@ export default function BuildingNConstructionFormPage() {
     });
 
     try {
-      await callApi<any>('/v1/read-excel/edit-boq-l3', 'POST', {
+      // สร้าง payload พื้นฐาน
+      const payload: any = {
         id: listId,
         mainCate_id: mainCateId,
         list_name: formValues.name,
-        ref_productCode: formValues.partNo,
+        ref_productCode: formValues.isOther ? null : (formValues.partNo || null),
         quantity: formValues.quantity,
         units: formValues.units || formValues.unit || '',
         ium: formValues.ium || formValues.unit || '',
         supplierId: formValues.supplierId,
         supplierName: formValues.supplierName,
-        companyId: formValues.companyId,
-        companyName: formValues.companyName,
+        companyId: formValues.isOther ? null : (formValues.companyId || null),
+        companyName: formValues.isOther ? null : (formValues.companyName || null),
         is_other: formValues.isOther ? 1 : 0,
         material_price_per_unit: formValues.pricePerUnit,
         labor_price_per_unit: formValues.laborPricePerUnit,
         labor_unit: formValues.laborUnit || '',
-        purchaseCompanyId: formValues.purchaseCompanyId || '',
-        purchaseCompanyCode: formValues.purchaseCompanyCode || '',
-      });
+        purchaseCompanyId: formValues.isOther ? null : (formValues.purchaseCompanyId || null),
+        purchaseCompanyCode: formValues.isOther ? null : (formValues.purchaseCompanyCode || null),
+      };
+
+      await callApi<any>('/v1/read-excel/edit-boq-l3', 'POST', payload);
 
       await refreshBoqByServiceReqId(serviceReqId);
       Swal.fire({ title: 'บันทึกสำเร็จ!', icon: 'success', timer: 1200, showConfirmButton: false });
@@ -4683,9 +5394,9 @@ export default function BuildingNConstructionFormPage() {
             partNo: String(item?.ref_productCode ?? ''),
             supplierId: item?.supplierId ? String(item.supplierId) : undefined,
             supplierName: item?.supplierName ? String(item.supplierName) : undefined,
-            companyId: item?.companyId ? String(item.companyId) : undefined,
+            companyId: (item?.purchaseCompanyId || item?.companyId) ? String(item?.purchaseCompanyId || item?.companyId) : undefined,
             companyName: item?.companyName ? String(item.companyName) : undefined,
-            isOther: item?.is_other === 1 ? true: false,
+            isOther: item?.is_other === 1 ? true : false,
             quantity,
             unit: String(item?.units ?? ''),
             pricePerUnit: materialPricePerUnit,
@@ -4694,10 +5405,10 @@ export default function BuildingNConstructionFormPage() {
             laborTotal,
             laborUnit: item?.labor_unit ? String(item.labor_unit) : undefined,
             sumAllTotal,
-            description: '',
+            description: String(item?.list_name ?? ''), // เก็บชื่อรายการไว้ใน description สำหรับแสดงใน label รหัสสินค้า
             tier: item?.tier ? String(item.tier) : undefined,
             purchaseCompanyCode: item?.purchaseCompanyCode ? String(item.purchaseCompanyCode) : undefined,
-            
+            purchaseCompanyId: item?.purchaseCompanyId ? String(item.purchaseCompanyId) : undefined,
           };
         });
 
@@ -6965,13 +7676,9 @@ export default function BuildingNConstructionFormPage() {
                                       {/* {grandchild.partNo && (
                                         <div className="text-orange-500 text-xs ml-1.5">({grandchild.partNo}) </div>
                                       )} */}
-                                      {grandchild?.isOther === true ? (
-                                        <div className="text-orange-500 text-xs ml-1.5">({grandchild?.purchaseCompanyCode} | Other) </div>
-                                      ):
-                                      grandchild.partNo && (
+                                      {grandchild?.isOther !== true && grandchild.partNo && (
                                         <div className="text-orange-500 text-xs ml-1.5">({grandchild?.purchaseCompanyCode} | {grandchild.partNo}) </div>
-                                      )
-                                      }
+                                      )}
                                     </td>
                                     <td className="border border-gray-300 px-2 py-1 text-right">
                                       {grandchild.quantity > 0 ? grandchild.quantity.toFixed(2) : ''}

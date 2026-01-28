@@ -200,6 +200,8 @@ interface GrandchildItem {
     laborTotal: number;
     sumAllTotal: number;
     description: string;
+    isOther?: boolean;
+    purchaseCompanyCode?: string;
 }
 
 // Interface สำหรับ Child Item (รายการย่อยระดับที่ 2)
@@ -761,6 +763,8 @@ export default function BuildingNConstructionFormPage() {
                         laborTotal,
                         sumAllTotal,
                         description: '',
+                        isOther: item?.is_other === 1,
+                        purchaseCompanyCode: item?.purchaseCompanyCode ? String(item.purchaseCompanyCode) : undefined,
                     };
                 });
 
@@ -2100,7 +2104,7 @@ export default function BuildingNConstructionFormPage() {
                     ticket_no: ticketNo,
                     approve_remark: approveRemark.trim() || null,
                 });
-                if(response.status === 200) {
+                if (response.status === 200) {
                     Swal.fire({
                         title: 'บันทึกสำเร็จ!',
                         text: 'อนุมัติ BOQ เรียบร้อยแล้ว',
@@ -3357,10 +3361,16 @@ export default function BuildingNConstructionFormPage() {
                                                                 <tr key={grandchild.id} className="text-[#777]">
                                                                     <td className="border border-gray-300 px-2 py-1"></td>
                                                                     <td className="border border-gray-300 px-2 py-1 pl-6 text-gray-500">
-                                                                        - {grandchild.name}
-                                                                        {grandchild.partNo && (
-                                                                            <div className="text-orange-500 text-xs ml-1.5">({grandchild.partNo})</div>
-                                                                        )}
+                                                                        <div className="flex flex-col">
+                                                                            <span>- {grandchild.name}</span>
+                                                                            {grandchild?.isOther !== true && grandchild.partNo &&
+                                                                                String(grandchild.partNo).trim() !== '' &&
+                                                                                String(grandchild.partNo).trim() !== '0' ? (
+                                                                                <div className="text-orange-500 text-[10px] leading-tight ml-3">
+                                                                                    ({grandchild?.purchaseCompanyCode ? `${grandchild.purchaseCompanyCode} | ` : ''}{grandchild.partNo})
+                                                                                </div>
+                                                                            ) : null}
+                                                                        </div>
                                                                     </td>
                                                                     <td className="border border-gray-300 px-2 py-1 text-right">
                                                                         {grandchild.quantity > 0 ? grandchild.quantity.toFixed(2) : ''}

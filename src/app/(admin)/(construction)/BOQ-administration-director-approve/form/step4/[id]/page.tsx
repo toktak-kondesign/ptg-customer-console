@@ -217,6 +217,8 @@ interface GrandchildItem {
     laborTotal: number;
     sumAllTotal: number;
     description: string;
+    isOther?: boolean;
+    purchaseCompanyCode?: string;
 }
 // Interface สำหรับ Parent Item (รายการหลักระดับที่ 1)
 interface ParentItem {
@@ -764,6 +766,8 @@ export default function BuildingNConstructionFormPage() {
                         laborTotal,
                         sumAllTotal,
                         description: '',
+                        isOther: item?.is_other === 1,
+                        purchaseCompanyCode: item?.purchaseCompanyCode ? String(item.purchaseCompanyCode) : undefined,
                     };
                 });
 
@@ -3306,8 +3310,10 @@ export default function BuildingNConstructionFormPage() {
                                                                     <td className="border border-gray-300 px-2 py-1"></td>
                                                                     <td className="border border-gray-300 px-2 py-1 pl-6 text-gray-500">
                                                                         - {grandchild.name}
-                                                                        {grandchild.partNo && (
-                                                                            <div className="text-orange-500 text-xs ml-1.5">({grandchild.partNo})</div>
+                                                                        {grandchild?.isOther !== true && grandchild.partNo && (
+                                                                            <div className="text-orange-500 text-xs ml-1.5">
+                                                                                ({grandchild?.purchaseCompanyCode ? `${grandchild.purchaseCompanyCode} | ` : ''}{grandchild.partNo})
+                                                                            </div>
                                                                         )}
                                                                     </td>
                                                                     <td className="border border-gray-300 px-2 py-1 text-right">

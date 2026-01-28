@@ -279,6 +279,8 @@ interface GrandchildItem {
     laborTotal: number;
     sumAllTotal: number;
     description: string;
+    isOther?: boolean;
+    purchaseCompanyCode?: string;
 }
 
 // Interface สำหรับข้อมูลจาก sync-po API
@@ -1208,6 +1210,8 @@ export default function BuildingNConstructionFormPage() {
                         laborTotal,
                         sumAllTotal,
                         description: '',
+                        isOther: item?.is_other === 1,
+                        purchaseCompanyCode: item?.purchaseCompanyCode ? String(item.purchaseCompanyCode) : undefined,
                     };
                 });
 
@@ -3446,11 +3450,11 @@ export default function BuildingNConstructionFormPage() {
                                                                             <td className="border border-gray-300 px-2 py-1 pl-6 text-gray-500">
                                                                                 <div className="flex flex-col">
                                                                                     <span>- {grandchild.name}</span>
-                                                                                    {grandchild.partNo &&
+                                                                                    {grandchild?.isOther !== true && grandchild.partNo &&
                                                                                         String(grandchild.partNo).trim() !== '' &&
                                                                                         String(grandchild.partNo).trim() !== '0' ? (
                                                                                         <div className="text-orange-500 text-[10px] leading-tight ml-3">
-                                                                                            ({grandchild.partNo})
+                                                                                            ({grandchild?.purchaseCompanyCode ? `${grandchild.purchaseCompanyCode} | ` : ''}{grandchild.partNo})
                                                                                         </div>
                                                                                     ) : null}
                                                                                 </div>
