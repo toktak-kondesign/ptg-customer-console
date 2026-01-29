@@ -154,7 +154,11 @@ export default function OrderRepairInformation({
     //     })),
     // }));
   };
-  const getProductData = (group: string, cate: string, productName: string) => {
+  type ProductNameInput = string | string[];
+  const getProductData = (group: string, cate: string, productName?: ProductNameInput) => {
+    const names = Array.isArray(productName) ? productName : productName ? [productName] : [];
+    console.log('names', names);
+    let finalCate = cate;
     const groupData = dataApi.find((item: any) => item.name === group);
     if (!groupData) return;
     const cateData = groupData.products.find((item: any) => item.name === cate);
@@ -176,9 +180,14 @@ export default function OrderRepairInformation({
         toppings: [],
       };
     } else {
-      const skuData = cateData.sku_list?.find((sku: any) =>
-        sku.options?.some((opt: any) => opt.name === productName),
-      );
+      // const skuData = cateData.sku_list?.find((sku: any) =>
+      //   sku.options?.some((opt: any) => opt.name === names),
+      // );
+      const skuData = cateData.sku_list?.find((sku: any) => {
+        if (names.length === 0) return true;
+        const optionNames = sku.options?.map((o: any) => o.name) || [];
+        return names.every((n) => optionNames.includes(n));
+      });
       console.log('Selected SKU', skuData);
       skuDataFinal = {
         code: cateData?.code || '',
@@ -195,8 +204,17 @@ export default function OrderRepairInformation({
         toppings: [],
       };
     }
+    switch (cate) {
+      case 'จานเบรค':
+        finalCate = names[0] || cate;
+        break;
+    }
+    console.log('finalCate', finalCate);
     const orderList = getValues('quotation.order_list') || [];
-    const index = orderList.findIndex((item: any) => item.label === cate);
+    const index = orderList.findIndex((item: any) => item.label === finalCate);
+
+    console.log('index', index);
+    console.log(`orderList[${index}]`, orderList[index]);
 
     if (index !== -1) {
       setValue(`quotation.order_list.${index}`, {
@@ -548,7 +566,14 @@ export default function OrderRepairInformation({
             <tr>
               <td className="p-1">
                 <label className="flex items-center gap-1 mr-2">
-                  <input type="checkbox" {...register(`quotation.order_list.3.checked` as any)} />
+                  <input
+                    type="checkbox"
+                    {...register(`quotation.order_list.3.checked` as any, {
+                      onChange: (e) => {
+                        getProductData('TRYE / ยาง', 'ถอดใส่ยาง');
+                      },
+                    })}
+                  />
                   ถอดใส่ยาง
                 </label>
               </td>
@@ -560,6 +585,7 @@ export default function OrderRepairInformation({
                   className="w-full text-center border-b border-gray-200"
                   placeholder=""
                   disabled={!watch(`quotation.order_list.3.checked`)}
+                  {...register(`quotation.order_list.3.stock` as any)}
                 />
               </td>
               <td className="p-1 align-top">
@@ -569,6 +595,7 @@ export default function OrderRepairInformation({
                   className="w-full text-center border-b border-gray-200"
                   placeholder=""
                   readOnly
+                  {...register(`quotation.order_list.3.price` as any)}
                 />
               </td>
               <td className="p-1 align-top">
@@ -578,6 +605,7 @@ export default function OrderRepairInformation({
                   className="w-full text-center border-b border-gray-200"
                   placeholder=""
                   readOnly
+                  {...register(`quotation.order_list.3.total` as any)}
                 />
               </td>
             </tr>
@@ -740,12 +768,18 @@ export default function OrderRepairInformation({
                       type="radio"
                       name="group"
                       disabled={!watch(`quotation.order_list.6.checked`)}
+                      onChange={() => {
+                        getProductData('TRYE / ยาง', 'ยางเก่า', 'นำกลับ');
+                      }}
                     />
                     นำกลับ
                     <input
                       type="radio"
                       name="group"
                       disabled={!watch(`quotation.order_list.6.checked`)}
+                      onChange={() => {
+                        getProductData('TRYE / ยาง', 'ยางเก่า', 'ทิ้งไว้ที่ร้าน');
+                      }}
                     />
                     ทิ้งไว้ที่ร้าน
                   </label>
@@ -758,6 +792,7 @@ export default function OrderRepairInformation({
                   className="w-full text-center border-b border-gray-200"
                   placeholder=""
                   disabled={!watch(`quotation.order_list.6.checked`)}
+                  {...register(`quotation.order_list.6.stick` as any)}
                 />
               </td>
               <td className="p-1 align-top">
@@ -767,6 +802,7 @@ export default function OrderRepairInformation({
                   className="w-full text-center border-b border-gray-200"
                   placeholder=""
                   readOnly
+                  {...register(`quotation.order_list.6.price` as any)}
                 />
               </td>
               <td className="p-1 align-top">
@@ -776,6 +812,7 @@ export default function OrderRepairInformation({
                   className="w-full text-center border-b border-gray-200"
                   placeholder=""
                   readOnly
+                  {...register(`quotation.order_list.6.total` as any)}
                 />
               </td>
             </tr>
@@ -794,12 +831,18 @@ export default function OrderRepairInformation({
                       type="radio"
                       name="group"
                       disabled={!watch(`quotation.order_list.7.checked`)}
+                      onChange={() => {
+                        getProductData('TRYE / ยาง', 'เติมลม', 'ธรรมดา');
+                      }}
                     />
                     ธรรมดา
                     <input
                       type="radio"
                       name="group"
                       disabled={!watch(`quotation.order_list.7.checked`)}
+                      onChange={() => {
+                        getProductData('TRYE / ยาง', 'เติมลม', 'ในโตรเจน');
+                      }}
                     />
                     ไนโตรเจน
                   </label>
@@ -812,6 +855,7 @@ export default function OrderRepairInformation({
                   className="w-full text-center border-b border-gray-200"
                   placeholder=""
                   disabled={!watch(`quotation.order_list.7.checked`)}
+                  {...register(`quotation.order_list.7.stock` as any)}
                 />
               </td>
               <td className="p-1 align-top">
@@ -821,6 +865,7 @@ export default function OrderRepairInformation({
                   className="w-full text-center border-b border-gray-200"
                   placeholder=""
                   readOnly
+                  {...register(`quotation.order_list.7.price` as any)}
                 />
               </td>
               <td className="p-1 align-top">
@@ -830,6 +875,7 @@ export default function OrderRepairInformation({
                   className="w-full text-center border-b border-gray-200"
                   placeholder=""
                   readOnly
+                  {...register(`quotation.order_list.7.total` as any)}
                 />
               </td>
             </tr>
@@ -837,7 +883,14 @@ export default function OrderRepairInformation({
             <tr>
               <td className="p-1">
                 <label className="flex items-center gap-1 mr-2">
-                  <input type="checkbox" {...register(`quotation.order_list.8.checked` as any)} />
+                  <input
+                    type="checkbox"
+                    {...register(`quotation.order_list.8.checked` as any, {
+                      onChange: (e) => {
+                        getProductData('TRYE / ยาง', 'ขันปอนด์ล้อ');
+                      },
+                    })}
+                  />
                   ขันปอนด์ล้อ
                 </label>
               </td>
@@ -849,6 +902,7 @@ export default function OrderRepairInformation({
                   className="w-full text-center border-b border-gray-200"
                   placeholder=""
                   disabled={!watch(`quotation.order_list.8.checked`)}
+                  {...register(`quotation.order_list.8.stock` as any)}
                 />
               </td>
               <td className="p-1 align-top">
@@ -858,6 +912,7 @@ export default function OrderRepairInformation({
                   className="w-full text-center border-b border-gray-200"
                   placeholder=""
                   readOnly
+                  {...register(`quotation.order_list.8.price` as any)}
                 />
               </td>
               <td className="p-1 align-top">
@@ -867,6 +922,7 @@ export default function OrderRepairInformation({
                   className="w-full text-center border-b border-gray-200"
                   placeholder=""
                   readOnly
+                  {...register(`quotation.order_list.8.total` as any)}
                 />
               </td>
             </tr>
@@ -1264,7 +1320,13 @@ export default function OrderRepairInformation({
               </td>
               <td className="p-1">
                 <label className="flex items-center gap-1 ">
-                  <input type="radio" disabled={!watch(`quotation.order_list.17.checked`)} />
+                  <input
+                    type="radio"
+                    disabled={!watch(`quotation.order_list.17.checked`)}
+                    onChange={() => {
+                      getProductData('BRAKES / ระบบเบรค', 'ตรวจเข็คทำความสะอาดเบรค');
+                    }}
+                  />
                   น้ำยาล้างเบรก
                 </label>
               </td>
@@ -1275,6 +1337,7 @@ export default function OrderRepairInformation({
                   className="w-full text-center border-b border-gray-200"
                   placeholder=""
                   disabled={!watch(`quotation.order_list.17.checked`)}
+                  {...register(`quotation.order_list.17.stock` as any)}
                 />
               </td>
               <td className="p-1 align-top">
@@ -1284,6 +1347,7 @@ export default function OrderRepairInformation({
                   className="w-full text-center border-b border-gray-200"
                   placeholder=""
                   readOnly
+                  {...register(`quotation.order_list.17.price` as any)}
                 />
               </td>
               <td className="p-1 align-top">
@@ -1293,6 +1357,7 @@ export default function OrderRepairInformation({
                   className="w-full text-center border-b border-gray-200"
                   placeholder=""
                   readOnly
+                  {...register(`quotation.order_list.17.total` as any)}
                 />
               </td>
             </tr>
@@ -1308,11 +1373,23 @@ export default function OrderRepairInformation({
                 <div className="grid grids-col-2 gap-2">
                   <div className="flex">
                     <label className="flex items-center gap-1  mr-2">
-                      <input type="checkbox" disabled={!watch(`quotation.order_list.18.checked`)} />
+                      <input
+                        type="checkbox"
+                        disabled={!watch(`quotation.order_list.18.checked`)}
+                        onChange={() => {
+                          getProductData('BRAKES / ระบบเบรค', 'จานเบรค', ['เจียจาน', 'หน้า']);
+                        }}
+                      />
                       หน้า
                     </label>
                     <label className="flex items-center gap-1 ">
-                      <input type="checkbox" disabled={!watch(`quotation.order_list.18.checked`)} />
+                      <input
+                        type="checkbox"
+                        disabled={!watch(`quotation.order_list.18.checked`)}
+                        onChange={() => {
+                          getProductData('BRAKES / ระบบเบรค', 'จานเบรค', ['เจียจาน', 'หลัง']);
+                        }}
+                      />
                       หลัง
                     </label>
                   </div>
@@ -1325,6 +1402,7 @@ export default function OrderRepairInformation({
                   className="w-full text-center border-b border-gray-200"
                   placeholder=""
                   disabled={!watch(`quotation.order_list.18.checked`)}
+                  {...register(`quotation.order_list.18.stock` as any)}
                 />
               </td>
               <td className="p-1 align-top">
@@ -1334,6 +1412,7 @@ export default function OrderRepairInformation({
                   className="w-full text-center border-b border-gray-200"
                   placeholder=""
                   readOnly
+                  {...register(`quotation.order_list.18.price` as any)}
                 />
               </td>
               <td className="p-1 align-top">
@@ -1343,6 +1422,7 @@ export default function OrderRepairInformation({
                   className="w-full text-center border-b border-gray-200"
                   placeholder=""
                   readOnly
+                  {...register(`quotation.order_list.18.total` as any)}
                 />
               </td>
             </tr>
@@ -1358,11 +1438,23 @@ export default function OrderRepairInformation({
                 <div className="grid grids-col-2 gap-2">
                   <div className="flex">
                     <label className="flex items-center gap-1  mr-2">
-                      <input type="checkbox" disabled={!watch(`quotation.order_list.19.checked`)} />
+                      <input
+                        type="checkbox"
+                        disabled={!watch(`quotation.order_list.19.checked`)}
+                        onChange={() => {
+                          getProductData('BRAKES / ระบบเบรค', 'จานเบรค', ['เปลี่ยนจาน', 'หน้า']);
+                        }}
+                      />
                       หน้า
                     </label>
                     <label className="flex items-center gap-1 ">
-                      <input type="checkbox" disabled={!watch(`quotation.order_list.19.checked`)} />
+                      <input
+                        type="checkbox"
+                        disabled={!watch(`quotation.order_list.19.checked`)}
+                        onChange={() => {
+                          getProductData('BRAKES / ระบบเบรค', 'จานเบรค', ['เปลี่ยนจาน', 'หน้า']);
+                        }}
+                      />
                       หลัง
                     </label>
                   </div>
@@ -1375,6 +1467,7 @@ export default function OrderRepairInformation({
                   className="w-full text-center border-b border-gray-200"
                   placeholder=""
                   disabled={!watch(`quotation.order_list.19.checked`)}
+                  {...register(`quotation.order_list.19.stock` as any)}
                 />
               </td>
               <td className="p-1 align-top">
@@ -1384,6 +1477,7 @@ export default function OrderRepairInformation({
                   className="w-full text-center border-b border-gray-200"
                   placeholder=""
                   readOnly
+                  {...register(`quotation.order_list.19.price` as any)}
                 />
               </td>
               <td className="p-1 align-top">
@@ -1393,6 +1487,7 @@ export default function OrderRepairInformation({
                   className="w-full text-center border-b border-gray-200"
                   placeholder=""
                   readOnly
+                  {...register(`quotation.order_list.19.total` as any)}
                 />
               </td>
             </tr>
@@ -1400,7 +1495,14 @@ export default function OrderRepairInformation({
             <tr>
               <td className="p-1">
                 <label className="flex items-center gap-1 mr-2">
-                  <input type="checkbox" {...register(`quotation.order_list.20.checked` as any)} />
+                  <input
+                    type="checkbox"
+                    {...register(`quotation.order_list.20.checked` as any, {
+                      onChange: (e) => {
+                        getProductData('BRAKES / ระบบเบรค', 'น้ำมันเบรค DOT');
+                      },
+                    })}
+                  />
                   น้ำมันเบรก DOT
                 </label>
               </td>
@@ -1412,6 +1514,7 @@ export default function OrderRepairInformation({
                   className="w-full text-center border-b border-gray-200"
                   placeholder=""
                   disabled={!watch(`quotation.order_list.20.checked`)}
+                  {...register(`quotation.order_list.20.stock` as any)}
                 />
               </td>
               <td className="p-1 align-top">
@@ -1421,6 +1524,7 @@ export default function OrderRepairInformation({
                   className="w-full text-center border-b border-gray-200"
                   placeholder=""
                   readOnly
+                  {...register(`quotation.order_list.20.price` as any)}
                 />
               </td>
               <td className="p-1 align-top">
@@ -1430,6 +1534,7 @@ export default function OrderRepairInformation({
                   className="w-full text-center border-b border-gray-200"
                   placeholder=""
                   readOnly
+                  {...register(`quotation.order_list.20.total` as any)}
                 />
               </td>
             </tr>
@@ -1490,7 +1595,14 @@ export default function OrderRepairInformation({
             <tr>
               <td className="p-1">
                 <label className="flex items-center gap-1 mr-2">
-                  <input type="checkbox" {...register(`quotation.order_list.22.checked` as any)} />
+                  <input
+                    type="checkbox"
+                    {...register(`quotation.order_list.22.checked` as any, {
+                      onChange: (e) => {
+                        getProductData('ELECTRICITY / ไฟฟ้า', 'น้ำกลั่น');
+                      },
+                    })}
+                  />
                   น้ำกลั่น
                 </label>
               </td>
@@ -1502,6 +1614,7 @@ export default function OrderRepairInformation({
                   className="w-full text-center border-b border-gray-200"
                   placeholder=""
                   disabled={!watch(`quotation.order_list.22.checked`)}
+                  {...register(`quotation.order_list.22.stock` as any)}
                 />
               </td>
               <td className="p-1 align-top">
@@ -1511,6 +1624,7 @@ export default function OrderRepairInformation({
                   className="w-full text-center border-b border-gray-200"
                   placeholder=""
                   readOnly
+                  {...register(`quotation.order_list.22.price` as any)}
                 />
               </td>
               <td className="p-1 align-top">
@@ -1520,6 +1634,7 @@ export default function OrderRepairInformation({
                   className="w-full text-center border-b border-gray-200"
                   placeholder=""
                   readOnly
+                  {...register(`quotation.order_list.22.total` as any)}
                 />
               </td>
             </tr>
@@ -1527,7 +1642,14 @@ export default function OrderRepairInformation({
             <tr>
               <td className="p-1">
                 <label className="flex items-center gap-1 mr-2">
-                  <input type="checkbox" {...register(`quotation.order_list.23.checked` as any)} />
+                  <input
+                    type="checkbox"
+                    {...register(`quotation.order_list.23.checked` as any, {
+                      onChange: (e) => {
+                        getProductData('ELECTRICITY / ไฟฟ้า', 'หลอดไฟ');
+                      },
+                    })}
+                  />
                   หลอดไฟ
                 </label>
               </td>
@@ -1539,6 +1661,7 @@ export default function OrderRepairInformation({
                   className="w-full text-center border-b border-gray-200"
                   placeholder=""
                   disabled={!watch(`quotation.order_list.23.checked`)}
+                  {...register(`quotation.order_list.23.stock` as any)}
                 />
               </td>
               <td className="p-1 align-top">
@@ -1548,6 +1671,7 @@ export default function OrderRepairInformation({
                   className="w-full text-center border-b border-gray-200"
                   placeholder=""
                   readOnly
+                  {...register(`quotation.order_list.23.price` as any)}
                 />
               </td>
               <td className="p-1 align-top">
@@ -1557,6 +1681,7 @@ export default function OrderRepairInformation({
                   className="w-full text-center border-b border-gray-200"
                   placeholder=""
                   readOnly
+                  {...register(`quotation.order_list.23.total` as any)}
                 />
               </td>
             </tr>
@@ -1564,7 +1689,14 @@ export default function OrderRepairInformation({
             <tr>
               <td className="p-1">
                 <label className="flex items-center gap-1 mr-2">
-                  <input type="checkbox" {...register(`quotation.order_list.24.checked` as any)} />
+                  <input
+                    type="checkbox"
+                    {...register(`quotation.order_list.24.checked` as any, {
+                      onChange: (e) => {
+                        getProductData('ELECTRICITY / ไฟฟ้า', 'ใบปัดน้ำฝน');
+                      },
+                    })}
+                  />
                   ใบปัดน้ำฝน
                 </label>
               </td>
@@ -1576,6 +1708,7 @@ export default function OrderRepairInformation({
                   className="w-full text-center border-b border-gray-200"
                   placeholder=""
                   disabled={!watch(`quotation.order_list.24.checked`)}
+                  {...register(`quotation.order_list.24.stock` as any)}
                 />
               </td>
               <td className="p-1 align-top">
@@ -1585,6 +1718,7 @@ export default function OrderRepairInformation({
                   className="w-full text-center border-b border-gray-200"
                   placeholder=""
                   readOnly
+                  {...register(`quotation.order_list.24.price` as any)}
                 />
               </td>
               <td className="p-1 align-top">
@@ -1594,6 +1728,7 @@ export default function OrderRepairInformation({
                   className="w-full text-center border-b border-gray-200"
                   placeholder=""
                   readOnly
+                  {...register(`quotation.order_list.24.total` as any)}
                 />
               </td>
             </tr>

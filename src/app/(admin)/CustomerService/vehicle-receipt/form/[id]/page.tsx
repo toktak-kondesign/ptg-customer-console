@@ -160,7 +160,7 @@ export default function VehicleReceiptPage() {
     },
     {
       id: 21,
-      label: 'น้ำมันเบรก DOT',
+      label: 'น้ำมันเบรค DOT',
       csRepairList_type_id: 'BB40C95B-FF8A-4D5B-B45B-90FB70F3DB97',
     },
     {
