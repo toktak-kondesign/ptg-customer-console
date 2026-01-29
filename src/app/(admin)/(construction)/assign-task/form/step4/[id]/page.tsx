@@ -5405,7 +5405,7 @@ export default function BuildingNConstructionFormPage() {
             laborTotal,
             laborUnit: item?.labor_unit ? String(item.labor_unit) : undefined,
             sumAllTotal,
-            description: String(item?.list_name ?? ''), // เก็บชื่อรายการไว้ใน description สำหรับแสดงใน label รหัสสินค้า
+            description: item?.description ? String(item.description) : '', // ไม่เอา list_name มาแสดงในช่องคำอธิบายตามที่ผู้ใช้แจ้ง แต่ถ้ามี description จริงให้แสดง
             tier: item?.tier ? String(item.tier) : undefined,
             purchaseCompanyCode: item?.purchaseCompanyCode ? String(item.purchaseCompanyCode) : undefined,
             purchaseCompanyId: item?.purchaseCompanyId ? String(item.purchaseCompanyId) : undefined,
