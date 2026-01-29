@@ -1192,6 +1192,26 @@ export default function BuildingNConstructionFormPage() {
                     const sumAllTotal =
                         Number(item?.total_all ?? 0) || materialTotal + laborTotal;
 
+                    // บาง env อาจส่งชื่อ field ต่างกัน (camelCase / snake_case)
+                    const rawPurchaseCompanyCode =
+                        item?.purchaseCompanyCode ??
+                        item?.purchase_company_code ??
+                        item?.purchaseCompany_code ??
+                        item?.companyCode ??
+                        item?.company_code ??
+                        null;
+                    const normalizedPurchaseCompanyCode =
+                        rawPurchaseCompanyCode === null || rawPurchaseCompanyCode === undefined
+                            ? undefined
+                            : String(rawPurchaseCompanyCode).trim();
+                    const purchaseCompanyCode =
+                        normalizedPurchaseCompanyCode &&
+                            normalizedPurchaseCompanyCode !== '' &&
+                            normalizedPurchaseCompanyCode !== '0' &&
+                            normalizedPurchaseCompanyCode.toLowerCase() !== 'null'
+                            ? normalizedPurchaseCompanyCode
+                            : undefined;
+
                     return {
                         id: `grandchild-${item?.list_id ?? `${main?.mainCate_id}-${cate?.cate_id}-${item?.list_name}`}`,
                         name: String(item?.list_name ?? ''),
@@ -1205,7 +1225,7 @@ export default function BuildingNConstructionFormPage() {
                         sumAllTotal,
                         description: '',
                         isOther: item?.is_other === 1,
-                        purchaseCompanyCode: item?.purchaseCompanyCode ? String(item.purchaseCompanyCode) : undefined,
+                        purchaseCompanyCode,
                     };
                 });
 
