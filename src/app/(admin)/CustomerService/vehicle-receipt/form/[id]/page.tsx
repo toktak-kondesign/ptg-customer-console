@@ -6,7 +6,7 @@ import { useAuth } from '@/context/auth/AuthContext';
 import { VehicleReceiptApi } from '@/services/vehicle-receipt-api';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { z } from 'zod';
+import { check, z } from 'zod';
 
 import ZoomController from '@/components/vehicle-receipt/ZoomController';
 import Header from '@/components/vehicle-receipt/Header';
@@ -57,6 +57,161 @@ export default function VehicleReceiptPage() {
     unit_price: 0,
     totalprice: 0,
   });
+  const ORDER_MASTER = [
+    {
+      id: 1,
+      label: 'ยาง',
+      csRepairList_type_id: 'BB40C95B-FF8A-4D5B-B45B-90FB70F3DB97',
+    },
+    {
+      id: 2,
+      label: 'สลับยาง/ถ่วงล้อ',
+      csRepairList_type_id: 'BB40C95B-FF8A-4D5B-B45B-90FB70F3DB97',
+    },
+    {
+      id: 3,
+      label: 'ตั้งศูนย์',
+      csRepairList_type_id: 'BB40C95B-FF8A-4D5B-B45B-90FB70F3DB97',
+    },
+    {
+      id: 4,
+      label: 'ถอดใส่ยาง',
+      csRepairList_type_id: 'BB40C95B-FF8A-4D5B-B45B-90FB70F3DB97',
+    },
+    {
+      id: 5,
+      label: 'ปะยาง',
+      csRepairList_type_id: 'BB40C95B-FF8A-4D5B-B45B-90FB70F3DB97',
+    },
+    {
+      id: 6,
+      label: 'จุ๊บ',
+      csRepairList_type_id: 'BB40C95B-FF8A-4D5B-B45B-90FB70F3DB97',
+    },
+    {
+      id: 7,
+      label: 'ยางเก่า',
+      csRepairList_type_id: 'BB40C95B-FF8A-4D5B-B45B-90FB70F3DB97',
+    },
+    {
+      id: 8,
+      label: 'เติมลม',
+      csRepairList_type_id: 'BB40C95B-FF8A-4D5B-B45B-90FB70F3DB97',
+    },
+    {
+      id: 9,
+      label: 'ขันปอนด์ล้อ',
+      csRepairList_type_id: 'BB40C95B-FF8A-4D5B-B45B-90FB70F3DB97',
+    },
+    {
+      id: 10,
+      label: 'น้ำมันเครื่อง',
+      csRepairList_type_id: 'BB40C95B-FF8A-4D5B-B45B-90FB70F3DB97',
+    },
+    {
+      id: 11,
+      label: 'ไส้กรองน้ำมันเครื่อง',
+      csRepairList_type_id: 'BB40C95B-FF8A-4D5B-B45B-90FB70F3DB97',
+    },
+    {
+      id: 12,
+      label: 'ไส้กรองอากาศ',
+      csRepairList_type_id: 'BB40C95B-FF8A-4D5B-B45B-90FB70F3DB97',
+    },
+    {
+      id: 13,
+      label: 'ไส้กรองแอร์',
+      csRepairList_type_id: 'BB40C95B-FF8A-4D5B-B45B-90FB70F3DB97',
+    },
+    {
+      id: 14,
+      label: 'น้ำมันเกียร์',
+      csRepairList_type_id: 'BB40C95B-FF8A-4D5B-B45B-90FB70F3DB97',
+    },
+    {
+      id: 15,
+      label: 'น้ำมันเฟืองท้าย',
+      csRepairList_type_id: 'BB40C95B-FF8A-4D5B-B45B-90FB70F3DB97',
+    },
+    {
+      id: 16,
+      label: 'ผ้าเบรกหน้า',
+      csRepairList_type_id: 'BB40C95B-FF8A-4D5B-B45B-90FB70F3DB97',
+    },
+    {
+      id: 17,
+      label: 'ผ้าเบรกหลัง',
+      csRepairList_type_id: 'BB40C95B-FF8A-4D5B-B45B-90FB70F3DB97',
+    },
+    {
+      id: 18,
+      label: 'ตรวจเช็กทำความสะอาดเบรก',
+      csRepairList_type_id: 'BB40C95B-FF8A-4D5B-B45B-90FB70F3DB97',
+    },
+    {
+      id: 19,
+      label: 'เจียจาน',
+      csRepairList_type_id: 'BB40C95B-FF8A-4D5B-B45B-90FB70F3DB97',
+    },
+    {
+      id: 20,
+      label: 'เปลี่ยนจาน',
+      csRepairList_type_id: 'BB40C95B-FF8A-4D5B-B45B-90FB70F3DB97',
+    },
+    {
+      id: 21,
+      label: 'น้ำมันเบรก DOT',
+      csRepairList_type_id: 'BB40C95B-FF8A-4D5B-B45B-90FB70F3DB97',
+    },
+    {
+      id: 22,
+      label: 'แบตเตอรี่',
+      csRepairList_type_id: 'BB40C95B-FF8A-4D5B-B45B-90FB70F3DB97',
+    },
+    {
+      id: 23,
+      label: 'น้ำกลั่น',
+      csRepairList_type_id: 'BB40C95B-FF8A-4D5B-B45B-90FB70F3DB97',
+    },
+    {
+      id: 24,
+      label: 'หลอดไฟ',
+      csRepairList_type_id: 'BB40C95B-FF8A-4D5B-B45B-90FB70F3DB97',
+    },
+    {
+      id: 25,
+      label: 'ใบปัดน้ำฝน',
+      csRepairList_type_id: 'BB40C95B-FF8A-4D5B-B45B-90FB70F3DB97',
+    },
+    {
+      id: 26,
+      label: 'โช๊คอัพหน้า',
+      csRepairList_type_id: 'BB40C95B-FF8A-4D5B-B45B-90FB70F3DB97',
+    },
+    {
+      id: 27,
+      label: 'โช๊คอัพหลัง',
+      csRepairList_type_id: 'BB40C95B-FF8A-4D5B-B45B-90FB70F3DB97',
+    },
+  ];
+  const BasicInspectionMasTer = [
+    {
+      label: 'ระบบไฟฟ้ารอบคัน',
+      optionCount: 1,
+    },
+    {
+      label: 'ระบบไฟฟ้าหน้าปัด',
+      optionCount: 1,
+    },
+    {
+      label: 'ทดสอบปัดน้ำฝน',
+      optionCount: 1,
+    },
+    {
+      label: 'สภาพยางรถยนต์ คู่หน้า',
+      optionCount: 3,
+    },
+  ];
 
   // ✅ fallback schema to avoid "Invalid element at key 'toppings'"
   // (lets the page build/run; you can later restore real schema after fixing it)
@@ -174,66 +329,38 @@ export default function VehicleReceiptPage() {
         itemsNo24: { normalChecked: false, abnormalChecked: false, radioChecked: '' },
         itemsNo25: { normalChecked: false, abnormalChecked: false, radioChecked: '' },
       },
+      BasicInspection: BasicInspectionMasTer.map((item) => ({
+        checked: false,
+        label: item.label,
+        options: Array.from({ length: item.optionCount }).map(() => ({
+          checked: false,
+          text: '',
+        })),
+      })),
       quotation: {
         member_code: '',
         note: '',
         discount: 0,
         discount_type: '',
-        order_list: {
-          order_list_tyre: {
-            check_tyre: false,
-            front: {
-              product_id: '',
-              dotLeft: '',
-              dotRight: '',
-              note: '',
-              discount: 0,
-              discount_type: '',
-              code: '',
-              stock: 0,
-              cost: 0,
-              price: 0,
-              status_serial_number: false,
-              serial_number: '',
-              attribute_status: '',
-              sku_code: '',
-              enable_topping: false,
-              toppings: [],
-              qty: 0,
-              unit_price: 0,
-              totalprice: 0,
-            },
-            rear: {
-              product_id: '',
-              dotLeft: '',
-              dotRight: '',
-              note: '',
-              discount: 0,
-              discount_type: '',
-              code: '',
-              stock: 0,
-              cost: 0,
-              price: 0,
-              status_serial_number: false,
-              serial_number: '',
-              attribute_status: '',
-              sku_code: '',
-              enable_topping: false,
-              toppings: [],
-              qty: 0,
-              unit_price: 0,
-              totalprice: 0,
-            },
-            itemsNo1: createItemDefault(5),
-            itemsNo2: createItemDefault(3),
-            itemsNo3: createItemDefault(2),
-            itemsNo4: createItemDefault(4),
-            itemsNo5: createItemDefault(4),
-            itemsNo6: createItemDefault(3),
-            itemsNo7: createItemDefault(3),
-            itemsNo8: createItemDefault(1),
-          },
-        },
+        order_list: ORDER_MASTER.map((item) => ({
+          id: item.id,
+          label: item.label,
+          csRepairList_type_id: item.csRepairList_type_id,
+          code: '',
+          stock: 0,
+          cost: '',
+          price: 0,
+          total: 0,
+          note: '',
+          discount: 0,
+          discount_type: null,
+          status_serial_number: false,
+          serial_number: false,
+          attribute_status: false,
+          sku_code: '',
+          enable_toppings: false,
+          toppings: [],
+        })),
       },
       total_amount: 0,
       remark: '',
@@ -246,6 +373,7 @@ export default function VehicleReceiptPage() {
     handleSubmit,
     setValue, // 👈 ต้องมี
     watch, // (แนะนำ)
+    getValues,
     formState: { errors },
   } = formCheckCarCondition;
 
@@ -472,6 +600,7 @@ export default function VehicleReceiptPage() {
                 register={register}
                 control={control}
                 setValue={setValue}
+                getValues={getValues}
                 watch={watch}
               />
             </div>

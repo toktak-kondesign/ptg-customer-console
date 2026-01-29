@@ -21,77 +21,104 @@ const numberFromInput = z
   }, z.number().finite())
   .default(0);
 
+// add small aliases for readability + consistency
+const bool = booleanFromInput;
+
 export const normalItem = z.object({
-  normalChecked: z.boolean().optional(),
+  normalChecked: bool,
   checkedArray: z.array(z.string()).optional(),
 });
 
 export const normalAbnormalItem = z.object({
-  normalChecked: z.boolean().optional(),
-  abnormalChecked: z.boolean().optional(),
+  normalChecked: bool,
+  abnormalChecked: bool,
   note: z.string().optional(),
 });
 
 export const radioItem = z.object({
-  normalChecked: z.boolean().optional(),
-  abnormalChecked: z.boolean().optional(),
+  normalChecked: bool,
+  abnormalChecked: bool,
   radioChecked: z.string().optional(),
 });
 
-// Helper function
-const priceSchema = {
-  qty: numberFromInput,
-  unit_price: numberFromInput,
-  totalprice: numberFromInput,
-};
-const toppingsSchema = {
+const toppingsItemSchema = z.object({
   code: z.string().optional(),
   stock: numberFromInput,
   cost: numberFromInput,
   price: numberFromInput,
-};
-const QuotationSchema = {
-  code: z.string().optional(),
-  stock: numberFromInput,
-  cost: numberFromInput,
-  price: numberFromInput,
-  note: z.string().optional(),
-  discount: numberFromInput,
-  discount_type: z.string().default(''),
-  status_serial_number: booleanFromInput,
-  serial_number: z.string().optional(),
-  attribute_status: booleanFromInput,
-  sku_code: z.string().optional(),
-  enable_topping: booleanFromInput,
-  toppings: toppingsSchema,
-  total: numberFromInput,
-};
+});
 
-const booleanVals = (count: number) =>
-  Object.fromEntries(Array.from({ length: count }, (_, i) => [`val${i + 1}`, booleanFromInput]));
-const createItemSchema = (valCount: number) =>
-  z.object({
-    ...booleanVals(valCount),
-    ...priceSchema,
-  });
-const createItemQuotationSchema = () =>
-  z.object({
-    checked: booleanFromInput,
-    ...QuotationSchema,
-  });
+// accept toppings as [] | object | "" | null/undefined -> []
+const toppingsSchema = z
+  .preprocess((val) => {
+    if (val === '' || val === null || val === undefined) return [];
+    if (Array.isArray(val)) return val;
+    if (typeof val === 'object') return [val];
+    return val;
+  }, z.array(toppingsItemSchema))
+  .default([]);
 
-// End Helper
+// New: normalized quotation item (drop legacy fields: checked/total)
+const quotationItemSchema = z
+  .object({
+    csRepairList_type_id: z.string().optional(),
+    checked: booleanFromInput.optional(), // legacy
+    label: z.string().optional(),
+    total: numberFromInput.optional(), // legacy
+    code: z.string().optional(),
+    stock: numberFromInput,
+    cost: numberFromInput,
+    price: numberFromInput,
+    note: z.string().optional(),
+    discount: numberFromInput,
+    discount_type: numberFromInput,
+    status_serial_number: booleanFromInput,
+    serial_number: z.string().optional(),
+    attribute_status: booleanFromInput,
+    sku_code: z.string().optional(),
+    enable_topping: booleanFromInput,
+    toppings: toppingsSchema,
+  })
+  .transform(({ checked: _checked, total: _total, ...rest }) => rest);
+
+// Accept legacy order_list object (itemsNo1..N) OR new array; normalize to array
+const quotationOrderListSchema = z.preprocess((val) => {
+  if (Array.isArray(val)) return val;
+
+  if (val && typeof val === 'object') {
+    const values = Object.values(val as Record<string, unknown>).filter((v) => v != null);
+
+    // if legacy items have "checked", keep only checked=true; otherwise keep all
+    return values.filter((v: any) => {
+      if (!v || typeof v !== 'object') return false;
+      if (!('checked' in v)) return true;
+      const c = (v as any).checked;
+      if (c === undefined) return true;
+      if (typeof c === 'boolean') return c;
+      if (typeof c === 'number') return c === 1;
+      if (typeof c === 'string') {
+        const s = c.trim().toLowerCase();
+        return s === '1' || s === 'true' || s === 'on' || s === 'yes';
+      }
+      return Boolean(c);
+    });
+  }
+
+  return [];
+}, z.array(quotationItemSchema));
+
 export const checkTheCarCondition = z.object({
   csServiceReq_id: z.string().optional(),
   serviceHistory: z.string().default('2'), // 1 = เคย, 2 = ไม่เคย
-  AcceptDataInfo: z.boolean().default(false),
-  UnAcceptDataInfo: z.boolean().default(false),
+  AcceptDataInfo: bool.default(false),
+  UnAcceptDataInfo: bool.default(false),
 
   csServiceReq_date: z.string().optional(),
   csServiceReq_time: z.string().optional(),
   is_consent_to_use: z.string().default(''),
-  is_consent_to_check: z.boolean().optional(),
-  is_sefety_check: z.boolean().optional(),
+  is_consent_to_check: bool,
+  is_sefety_check: bool,
+
   ServiceType: z.object({
     Equipments_id: z.string().min(1, 'กรุณาเลือกทะเบียนรถ'),
     equipmentsDetail: z.object({
@@ -129,7 +156,7 @@ export const checkTheCarCondition = z.object({
     Sparetire: z.string().optional(), //ยางอะไหล่
     Currentmileage: z.string().optional(), //เลขไมล์ปัจจุบัน
     Nextmileagere: z.string().optional(), //เลขไมล์ครั้งถัดไป
-    FuelLevel: z.number().default(0), //ระดับเชื้อเพลิง
+    FuelLevel: numberFromInput, //ระดับเชื้อเพลิง
     Oldtiresize: z.object({
       front: z.string().optional(),
       rear: z.string().optional(),
@@ -142,206 +169,97 @@ export const checkTheCarCondition = z.object({
       spare: z.string().optional(),
     }),
   }),
+
   CheckTheCarCondition: z.object({
     itemsNo1: normalAbnormalItem,
     itemsNo2: normalAbnormalItem,
     itemsNo3: normalAbnormalItem.omit({ note: true }), // ไม่มี note
 
-    itemsNo4: z.object({
-      normalChecked: z.boolean().optional(),
-      val1: z.boolean().optional(),
-      val2: z.boolean().optional(),
-      val3: z.boolean().optional(),
-    }),
-    itemsNo5: z.object({
-      normalChecked: z.boolean().optional(),
-      val1: z.boolean().optional(),
-      val2: z.boolean().optional(),
-      val3: z.boolean().optional(),
-    }),
-    itemsNo6: z.object({
-      normalChecked: z.boolean().optional(),
-      val1: z.boolean().optional(),
-      val2: z.boolean().optional(),
-      val3: z.boolean().optional(),
-    }),
-    itemsNo7: z.object({
-      normalChecked: z.boolean().optional(),
-      val1: z.boolean().optional(),
-      val2: z.boolean().optional(),
-      val3: z.boolean().optional(),
-    }),
-    itemsNo8: z.object({
-      normalChecked: z.boolean().optional(),
-      val1: z.boolean().optional(),
-      val2: z.boolean().optional(),
-      val3: z.boolean().optional(),
-    }),
-    itemsNo9: z.object({
-      normalChecked: z.boolean().optional(),
-      val1: z.boolean().optional(),
-      val2: z.boolean().optional(),
-      val3: z.boolean().optional(),
-    }),
+    itemsNo4: z.object({ normalChecked: bool, val1: bool, val2: bool, val3: bool }),
+    itemsNo5: z.object({ normalChecked: bool, val1: bool, val2: bool, val3: bool }),
+    itemsNo6: z.object({ normalChecked: bool, val1: bool, val2: bool, val3: bool }),
+    itemsNo7: z.object({ normalChecked: bool, val1: bool, val2: bool, val3: bool }),
+    itemsNo8: z.object({ normalChecked: bool, val1: bool, val2: bool, val3: bool }),
+    itemsNo9: z.object({ normalChecked: bool, val1: bool, val2: bool, val3: bool }),
+
     itemsNo10: radioItem,
-    itemsNo11: z.object({
-      normalChecked: z.boolean().optional(),
-      val1: z.boolean().optional(),
-      val2: z.boolean().optional(),
-      val3: z.boolean().optional(),
-    }),
-    itemsNo12: z.object({
-      normalChecked: z.boolean().optional(),
-      val1: z.boolean().optional(),
-      val2: z.boolean().optional(),
-    }),
-    itemsNo13: z.object({
-      normalChecked: z.boolean().optional(),
-      val1: z.boolean().optional(),
-      val2: z.boolean().optional(),
-    }),
+
+    itemsNo11: z.object({ normalChecked: bool, val1: bool, val2: bool, val3: bool }),
+    itemsNo12: z.object({ normalChecked: bool, val1: bool, val2: bool }),
+    itemsNo13: z.object({ normalChecked: bool, val1: bool, val2: bool }),
+
     itemsNo14: radioItem,
-    itemsNo15: z.object({
-      normalChecked: z.boolean().optional(),
-      val1: z.boolean().optional(),
-      val2: z.boolean().optional(),
-    }),
+
+    itemsNo15: z.object({ normalChecked: bool, val1: bool, val2: bool }),
     itemsNo16: z.object({
-      normalChecked: z.boolean().optional(),
-      val1: z.boolean().optional(),
-      val2: z.boolean().optional(),
+      normalChecked: bool,
+      val1: bool,
+      val2: bool,
       radioChecked: z.string().optional(),
     }),
     itemsNo17: z.object({
-      normalChecked: z.boolean().optional(),
-      val1: z.boolean().optional(),
-      val2: z.boolean().optional(),
+      normalChecked: bool,
+      val1: bool,
+      val2: bool,
       radioChecked: z.string().optional(),
     }),
+
     itemsNo18: radioItem,
-    itemsNo19: z.object({
-      normalChecked: z.boolean().optional(),
-      val1: z.boolean().optional(),
-      val2: z.boolean().optional(),
-      val3: z.boolean().optional(),
-    }),
+
+    itemsNo19: z.object({ normalChecked: bool, val1: bool, val2: bool, val3: bool }),
+
     itemsNo20: z.object({
-      normalChecked: z.boolean().optional(),
-      val1: z.boolean().optional(),
-      val2: z.boolean().optional(),
-      val3: z.boolean().optional(),
+      normalChecked: bool,
+      val1: bool,
+      val2: bool,
+      val3: bool,
       radioChecked: z.string().optional(),
     }),
+
     itemsNo21: z.object({
-      normalChecked: z.boolean().optional(),
-      topleft: z.boolean().optional(),
-      topright: z.boolean().optional(),
-      bottomleft: z.boolean().optional(),
-      bottomright: z.boolean().optional(),
-      val1: z.boolean().optional(),
+      normalChecked: bool,
+      topleft: bool,
+      topright: bool,
+      bottomleft: bool,
+      bottomright: bool,
+      val1: bool,
       radioChecked: z.string().optional(),
     }),
     itemsNo22: z.object({
-      normalChecked: z.boolean().optional(),
-      topleft: z.boolean().optional(),
-      topright: z.boolean().optional(),
-      bottomleft: z.boolean().optional(),
-      bottomright: z.boolean().optional(),
-      val1: z.boolean().optional(),
+      normalChecked: bool,
+      topleft: bool,
+      topright: bool,
+      bottomleft: bool,
+      bottomright: bool,
+      val1: bool,
       radioChecked: z.string().optional(),
     }),
-    itemsNo23: z.object({
-      normalChecked: z.boolean().optional(),
-      val1: z.boolean().optional(),
-      val2: z.boolean().optional(),
-    }),
+
+    itemsNo23: z.object({ normalChecked: bool, val1: bool, val2: bool }),
+
     itemsNo24: radioItem,
     itemsNo25: radioItem,
   }),
+
   total_amount: numberFromInput,
   remark: z.string().optional(),
-  csServiceReqStatus_id: z.number().default(1), // สถานะคำขอบริการ 1=รอรับรถ 2=รับรถแล้ว 3=ยกเลิก
+  csServiceReqStatus_id: z
+    .preprocess(
+      (val) =>
+        val === '' || val === null || val === undefined
+          ? 1
+          : typeof val === 'string'
+            ? Number(val.replace(/,/g, '').trim())
+            : val,
+      z.number().finite(),
+    )
+    .default(1), // accept "1" too
 
   quotation: z.object({
     member_code: z.string().optional(),
     note: z.string().optional(),
     discount: numberFromInput,
-    discount_type: z.string().optional(),
-    order_list: z.object({
-      order_list_tyre: z.object({
-        check_tyre: booleanFromInput, // was z.boolean().optional()
-
-        front: z.object({
-          product_id: z.string().optional(),
-          dotLeft: z.string().optional(),
-          dotRight: z.string().optional(),
-          note: z.string().optional(),
-          discount: numberFromInput,
-          discount_type: z.string().default(''),
-          code: z.string().optional(),
-          stock: numberFromInput,
-          cost: numberFromInput,
-          price: numberFromInput,
-          status_serial_number: booleanFromInput,
-          serial_number: z.string().optional(),
-          attribute_status: z.string().optional(),
-          sku_code: z.string().optional(),
-          enable_topping: booleanFromInput,
-          toppings: z
-            .array(
-              z.object({
-                code: z.string().optional(),
-                stock: z.number().default(0),
-                cost: z.number().default(0),
-                price: z.number().default(0),
-              }),
-            )
-            .optional(),
-          qty: numberFromInput,
-          unit_price: numberFromInput,
-          totalprice: numberFromInput,
-        }),
-
-        rear: z.object({
-          product_id: z.string().optional(),
-          dotLeft: z.string().optional(),
-          dotRight: z.string().optional(),
-          note: z.string().optional(),
-          discount: numberFromInput,
-          discount_type: z.string().default(''),
-          code: z.string().optional(),
-          stock: numberFromInput,
-          cost: numberFromInput,
-          price: numberFromInput,
-          status_serial_number: booleanFromInput,
-          serial_number: z.string().optional(),
-          attribute_status: z.string().optional(),
-          sku_code: z.string().optional(),
-          enable_topping: booleanFromInput,
-          toppings: z
-            .array(
-              z.object({
-                code: z.string().optional(),
-                stock: z.number().default(0),
-                cost: z.number().default(0),
-                price: z.number().default(0),
-              }),
-            )
-            .optional(),
-          qty: numberFromInput,
-          unit_price: numberFromInput,
-          totalprice: numberFromInput,
-        }),
-
-        itemsNo1: createItemQuotationSchema(),
-        itemsNo2: createItemQuotationSchema(),
-        itemsNo3: createItemQuotationSchema(),
-        itemsNo4: createItemQuotationSchema(),
-        itemsNo5: createItemQuotationSchema(),
-        itemsNo6: createItemQuotationSchema(),
-        itemsNo7: createItemQuotationSchema(),
-        itemsNo8: createItemQuotationSchema(),
-      }),
-    }),
+    discount_type: numberFromInput, // was z.string().optional()
+    order_list: quotationOrderListSchema.default([]),
   }),
 });
