@@ -336,11 +336,10 @@ interface GrandchildItem {
   purchaseCompanyId?: string;
 }
 
-// Interface สำหรับ Child Item (รายการย่อยระดับที่ 2)
+// Interface สำหรับ Child Item (รายการย่อยระดับที่ 3 - cate)
 interface ChildItem {
   id: string;
   itemNo: number | string;
-  // อ้างอิง cate_id จาก API (Level 2) ถ้ามี
   cateId?: number;
   name: string;
   quantity: number;
@@ -354,11 +353,19 @@ interface ChildItem {
   children: GrandchildItem[];
 }
 
-// Interface สำหรับ Parent Item (รายการหลักระดับที่ 1)
+// Interface สำหรับ Section Item (cateL1 - หมวดงาน เช่น งานโครงสร้างหลังคา, งานพื้น)
+interface SectionItem {
+  id: string;
+  itemNo: number | string;
+  cateL1Id?: number;
+  name: string;
+  children: ChildItem[];
+}
+
+// Interface สำหรับ Parent Item (รายการหลักระดับที่ 1 - mainCate)
 interface ParentItem {
   id: string;
   itemNo: number | string;
-  // อ้างอิง mainCate_id จาก API (Level 1) ถ้ามี
   mainCateId?: number;
   name: string;
   quantity: number;
@@ -369,7 +376,7 @@ interface ParentItem {
   laborTotal: number;
   sumAllTotal: number;
   description: string;
-  children: ChildItem[];
+  children: SectionItem[];
   isEditing?: boolean;
 }
 
@@ -462,9 +469,14 @@ export default function BuildingNConstructionFormPage() {
       description: '',
       children: [
         {
-          id: 'child-1-1',
-          itemNo: '01.02',
-          name: 'งานเสาเข็ม',
+          id: 'section-1-1',
+          itemNo: '01',
+          name: 'รายการงาน',
+          children: [
+            {
+              id: 'child-1-1',
+              itemNo: '01.02',
+              name: 'งานเสาเข็ม',
           quantity: 0,
           unit: '',
           pricePerUnit: 0,
@@ -488,11 +500,11 @@ export default function BuildingNConstructionFormPage() {
               description: '',
             }
           ]
-        },
-        {
-          id: 'child-1-2',
-          itemNo: '01.04',
-          name: 'งานคอนกรีตโครงสร้าง',
+            },
+            {
+              id: 'child-1-2',
+              itemNo: '01.04',
+              name: 'งานคอนกรีตโครงสร้าง',
           quantity: 0,
           unit: '',
           pricePerUnit: 0,
@@ -558,8 +570,9 @@ export default function BuildingNConstructionFormPage() {
             },
           ]
         },
+          ],
+        },
       ],
-
     },
     {
       id: 'parent-2',
@@ -575,9 +588,14 @@ export default function BuildingNConstructionFormPage() {
       description: '',
       children: [
         {
-          id: 'child-2-1',
-          itemNo: '09.01',
-          name: 'ค่าดำเนินการ',
+          id: 'section-2-1',
+          itemNo: '09',
+          name: 'รายการงาน',
+          children: [
+            {
+              id: 'child-2-1',
+              itemNo: '09.01',
+              name: 'ค่าดำเนินการ',
           quantity: 0,
           unit: '',
           pricePerUnit: 0,
@@ -601,6 +619,8 @@ export default function BuildingNConstructionFormPage() {
               description: '',
             }
           ]
+            },
+          ],
         },
       ],
     },
@@ -909,7 +929,7 @@ export default function BuildingNConstructionFormPage() {
       try {
         // ยิง API เพิ่มหมวดหลัก (Level 1)
         await callApi<any>(
-          '/v1/read-excel/add-boq-l1',
+          '/v1/boq-upload-excel/add-boq',
           'POST',
           {
             serviceReq_id: serviceReqId,
@@ -921,7 +941,7 @@ export default function BuildingNConstructionFormPage() {
         // ดึงข้อมูล BOQ ทั้งชุดใหม่จาก API เพื่ออัปเดตตาราง
         try {
           const res = await callApi<any>(
-            `/v1/read-excel/sum-all?serviceReq_id=${encodeURIComponent(serviceReqId)}`,
+            `/v1/boq-upload-excel/sum-all?serviceReq_id=${encodeURIComponent(serviceReqId)}`,
             'GET',
           );
           if (res?.data) {
@@ -1006,18 +1026,19 @@ export default function BuildingNConstructionFormPage() {
           Swal.showValidationMessage('กรุณาระบุหมวดเลขย่อยและชื่อรายการ');
           return false;
         }
-
+        
+        // console.log("numNo : ", numNo);
         // ตรวจสอบว่าเป็นตัวเลขบวกเท่านั้น
-        const numNo = Number(no);
-        if (isNaN(numNo) || numNo <= 0 || !Number.isInteger(numNo)) {
-          Swal.showValidationMessage('หมวดเลขย่อยต้องเป็นตัวเลขจำนวนเต็มบวกเท่านั้น');
-          return false;
-        }
+        // const numNo = Number(no);
+        // if (isNaN(numNo) || numNo <= 0 || !Number.isInteger(numNo)) {
+        //   Swal.showValidationMessage('หมวดเลขย่อยต้องเป็นตัวเลขจำนวนเต็มบวกเท่านั้น');
+        //   return false;
+        // }
 
-        // ตรวจสอบว่าซ้ำกับ children ที่มีอยู่หรือไม่
+        // ตรวจสอบว่าซ้ำกับ sections (cateL1) ที่มีอยู่หรือไม่
         const expectedItemNo = `${parent.itemNo}.${no}`;
-        const existingChildNos = parent.children.map(child => String(child.itemNo));
-        if (existingChildNos.includes(expectedItemNo)) {
+        const existingSectionNos = parent.children.map((sec: SectionItem) => String(sec.itemNo));
+        if (existingSectionNos.includes(expectedItemNo)) {
           Swal.showValidationMessage(`หมวดเลขย่อย ${expectedItemNo} มีอยู่แล้ว กรุณาใช้หมายเลขอื่น`);
           return false;
         }
@@ -1032,25 +1053,17 @@ export default function BuildingNConstructionFormPage() {
 
       // ถ้าไม่มีข้อมูลอ้างอิงจาก API ให้ fallback เป็นการเพิ่มในหน้า UI อย่างเดียว
       if (!serviceReqId || !mainCateId) {
-        const newChildItem: ChildItem = {
-          id: `child-${Date.now()}`,
+        const newSectionItem: SectionItem = {
+          id: `section-${Date.now()}`,
           itemNo: `${parent.itemNo}.${formValues.no}`,
           name: formValues.itemName,
-          quantity: 0,
-          unit: '',
-          pricePerUnit: 0,
-          total: 0,
-          laborPricePerUnit: 0,
-          laborTotal: 0,
-          sumAllTotal: 0,
-          description: `ผู้รับผิดชอบ: ${formValues.workerPtg ? 'PTG' : ''}${formValues.workerPtg && formValues.workerContractor ? ', ' : ''}${formValues.workerContractor ? 'ผู้รับเหมา' : ''}`,
           children: [],
         };
 
         setProjectItems(prevItems =>
           prevItems.map(item =>
             item.id === parent.id
-              ? { ...item, children: [...item.children, newChildItem] }
+              ? { ...item, children: [...item.children, newSectionItem] }
               : item
           )
         );
@@ -1068,14 +1081,15 @@ export default function BuildingNConstructionFormPage() {
       try {
         // ยิง API เพิ่มหมวดงานระดับ 2
         await callApi<any>(
-          '/v1/read-excel/add-boq-l2',
+          '/v1/boq-upload-excel/add-boq-l1',
           'POST',
           {
             serviceReq_id: serviceReqId,
             mainCate_id: mainCateId,
             // ให้รูปแบบใกล้เคียง API เดิม เช่น 01.04.
-            mainCate_no: `${parent.itemNo}.${formValues.no}.`,
-            cate_name: formValues.itemName,
+            // mainCateL1_no: `${parent.itemNo}.${formValues.no}.`,
+            mainCateL1_no: `${formValues.no}`,
+            cateL1_name: formValues.itemName,
             is_responsible_supplier: formValues.workerContractor ? 1 : 0,
             is_responsible_ptg: formValues.workerPtg ? 1 : 0,
           },
@@ -1084,7 +1098,7 @@ export default function BuildingNConstructionFormPage() {
         // ดึงข้อมูล BOQ ทั้งชุดใหม่จาก API เพื่ออัปเดตตาราง
         try {
           const res = await callApi<any>(
-            `/v1/read-excel/sum-all?serviceReq_id=${encodeURIComponent(serviceReqId)}`,
+            `/v1/boq-upload-excel/sum-all?serviceReq_id=${encodeURIComponent(serviceReqId)}`,
             'GET',
           );
           if (res?.data) {
@@ -1125,7 +1139,7 @@ export default function BuildingNConstructionFormPage() {
     try {
       const url = `/v1/brc/management-list-by-servicereq_id/${serviceReqId}`;
       const response = await callApi<RepairRequestDetailResponse>(url, 'GET');
-      console.log("response : ", response);
+      
       if (response) {
         setRepairRequestData(response);
 
@@ -1155,7 +1169,7 @@ export default function BuildingNConstructionFormPage() {
             }
           });
         }
-        console.log('Resolving company code for', companyId, '->', code);
+        // console.log('Resolving company code for', companyId, '->', code);
         companyCodeRef.current = code;
         setCompanyCode(code);
 
@@ -1239,7 +1253,7 @@ export default function BuildingNConstructionFormPage() {
 
     try {
       await callApi<any>(
-        `/v1/read-excel/delete-boq-l1/${mainCateId}`,
+        `/v1/boq-upload-excel/delete-boq-l1/${mainCateId}`,
         'DELETE',
         { id: mainCateId },
       );
@@ -1253,7 +1267,8 @@ export default function BuildingNConstructionFormPage() {
 
   // คำนวณยอดรวมของ Parent Item จาก Children
   const calculateParentTotal = (parentItem: ParentItem): number => {
-    return parentItem.children.reduce((sum, child) => sum + child.total, 0);
+    return parentItem.children.reduce((sum, sec) =>
+      sum + (sec as SectionItem).children.reduce((c, ch) => c + ch.total, 0), 0);
   };
 
   const extractNumericIdFromPrefixedId = (value: string, prefix: string): number | null => {
@@ -1266,7 +1281,7 @@ export default function BuildingNConstructionFormPage() {
   const refreshBoqByServiceReqId = async (serviceReqId: string) => {
     try {
       const res = await callApi<any>(
-        `/v1/read-excel/sum-all?serviceReq_id=${encodeURIComponent(serviceReqId)}`,
+        `/v1/boq-upload-excel/sum-all?serviceReq_id=${encodeURIComponent(serviceReqId)}`,
         'GET',
       );
       if (Array.isArray(res?.data) && res.data.length > 0) {
@@ -1277,6 +1292,139 @@ export default function BuildingNConstructionFormPage() {
       }
     } catch (err) {
       console.error('Error refreshing BOQ sum-all:', err);
+    }
+  };
+
+  // เพิ่ม Child (cate) ภายใต้ Section (cateL1)
+  const handleAddChildUnderSection = async (parent: ParentItem, section: SectionItem) => {
+    
+    const { value: formValues } = await Swal.fire({
+      title: `เพิ่มรายการ - ${section.name}`,
+      html: `
+        <div style="text-align: left;">
+          <div class="form-group flex gap-4 mt-4">
+            <div class="flex flex-col gap-1" style="width: 35%;">
+              <label class="form-label">เลขที่ <span style="color: #ef4444;">*</span></label>
+              <input id="child-no" class="compact-input" placeholder="เช่น 1.1.1" />
+            </div>
+            <div class="flex flex-col gap-1" style="flex: 1;">
+              <label class="form-label">ชื่อรายการ <span style="color: #ef4444;">*</span></label>
+              <input id="child-name" class="compact-input" placeholder="ระบุชื่อรายการ" />
+            </div>
+          </div>
+        </div>
+      `,
+      width: '500px',
+      focusConfirm: false,
+      showCancelButton: true,
+      confirmButtonText: 'เพิ่ม',
+      cancelButtonText: 'ยกเลิก',
+      preConfirm: () => {
+        const no = (document.getElementById('child-no') as HTMLInputElement)?.value?.trim();
+        const name = (document.getElementById('child-name') as HTMLInputElement)?.value?.trim();
+        if (!no || !name) {
+          Swal.showValidationMessage('กรุณาระบุเลขที่และชื่อรายการ');
+          return false;
+        }
+        return { no, name };
+      },
+    });
+    if (!formValues) return;
+    const newChild: ChildItem = {
+      id: `child-${Date.now()}`,
+      itemNo: formValues.no,
+      name: formValues.name,
+      quantity: 0,
+      unit: '',
+      pricePerUnit: 0,
+      total: 0,
+      laborPricePerUnit: 0,
+      laborTotal: 0,
+      sumAllTotal: 0,
+      description: '',
+      children: [],
+    };
+
+    // call api add-boq-l2
+    let body = {serviceReq_id: repairRequestData?.serviceReq_id || id,
+  mainCate_id: parent.mainCateId,
+  cateL1_id: section.cateL1Id ?? extractNumericIdFromPrefixedId(section.id, 'section-'),
+  mainCate_no: formValues.no,
+  cate_name: formValues.name,
+  quantityL2: formValues.quantity,
+  unitL2: formValues.unit
+  }
+    await callApi<any>('/v1/boq-upload-excel/add-boq-l2', 'POST', body).then(res => {
+      
+      setProjectItems(prev =>
+        prev.map(p => (p.id === parent.id
+          ? { ...p, children: p.children.map((sec: SectionItem) => sec.id === section.id ? { ...sec, children: [...sec.children, newChild] } : sec) }
+          : p)),
+      );
+      Swal.fire('เพิ่มรายการสำเร็จ!', '', 'success');
+      fetchBoqSumAllOnInit();
+    }).catch(err => {
+      console.error("error : ", err)
+      Swal.fire('เพิ่มรายการไม่สำเร็จ!', err?.message || 'ไม่สามารถเพิ่มรายการได้', 'error');
+    });
+    
+  };
+
+  // แก้ไข Section (cateL1)
+  const handleEditSectionItem = async (parent: ParentItem, section: SectionItem) => {
+    const { value: formValues } = await Swal.fire({
+      title: 'แก้ไขหมวดงาน',
+      html: `
+        <div style="text-align: left;">
+          <div class="form-group flex gap-4 mt-4">
+            <div class="flex flex-col gap-1" style="width: 35%;">
+              <label class="form-label">เลขที่ <span style="color: #ef4444;">*</span></label>
+              <input id="section-no" class="compact-input" value="${String(section.itemNo ?? '').replace(/"/g, '&quot;')}" />
+            </div>
+            <div class="flex flex-col gap-1" style="flex: 1;">
+              <label class="form-label">ชื่อหมวด <span style="color: #ef4444;">*</span></label>
+              <input id="section-name" class="compact-input" value="${String(section.name ?? '').replace(/"/g, '&quot;')}" />
+            </div>
+          </div>
+        </div>
+      `,
+      width: '500px',
+      focusConfirm: false,
+      showCancelButton: true,
+      confirmButtonText: 'บันทึก',
+      cancelButtonText: 'ยกเลิก',
+      preConfirm: () => {
+        const no = (document.getElementById('section-no') as HTMLInputElement)?.value?.trim();
+        const name = (document.getElementById('section-name') as HTMLInputElement)?.value?.trim();
+        if (!no || !name) {
+          Swal.showValidationMessage('กรุณาระบุเลขที่และชื่อหมวด');
+          return false;
+        }
+        return { no, name };
+      },
+    });
+    if (!formValues) return;
+    const serviceReqId = repairRequestData?.serviceReq_id || id;
+    const cateL1Id = section.cateL1Id ?? extractNumericIdFromPrefixedId(section.id, 'section-');
+    if (serviceReqId && cateL1Id) {
+      try {
+        await callApi<any>('/v1/boq-upload-excel/edit-boq-l1', 'POST', {
+          cateL1_id: cateL1Id,
+          mainCateL1_no: normalizeNoWithTrailingDot(formValues.no),
+          cateL1_name: formValues.name,
+        });
+        await refreshBoqByServiceReqId(serviceReqId);
+        Swal.fire('บันทึกสำเร็จ!', '', 'success');
+      } catch (err: any) {
+        Swal.fire('บันทึกไม่สำเร็จ', err?.message || 'เกิดข้อผิดพลาด', 'error');
+      }
+    } else {
+      setProjectItems(prev =>
+        prev.map(p => (p.id === parent.id
+          ? { ...p, children: p.children.map((sec: SectionItem) => sec.id === section.id ? { ...sec, itemNo: formValues.no, name: formValues.name } : sec) }
+          : p)),
+      );
+      Swal.fire('บันทึกสำเร็จ!', '', 'success');
     }
   };
 
@@ -1815,7 +1963,7 @@ export default function BuildingNConstructionFormPage() {
           clearBtn.style.display = selectedValue ? 'inline-block' : 'none';
           // tooltip เวลา hover (ให้เห็นชื่อเต็ม)
           const titleVal = selectedValue ? selectedLabel : '';
-          console.log('titleVal => ', titleVal);
+          
           selectedLabelEl.title = titleVal;
           selectedDisplay.title = titleVal;
 
@@ -3044,28 +3192,31 @@ export default function BuildingNConstructionFormPage() {
         setProjectItems(prevItems =>
           prevItems.map(parentItem => {
             if (parentItem.id === parent.id) {
-              const updatedChildren = parentItem.children.map(childItem => {
-                if (childItem.id === child.id) {
-                  const updatedGrandchildren = [...childItem.children, newGrandchildItem];
-                  const childTotal = updatedGrandchildren.reduce((sum, gc) => sum + gc.total, 0);
-                  const childLaborTotal = updatedGrandchildren.reduce((sum, gc) => sum + gc.laborTotal, 0);
-                  const childSumAllTotal = updatedGrandchildren.reduce((sum, gc) => sum + gc.sumAllTotal, 0);
-                  return {
-                    ...childItem,
-                    children: updatedGrandchildren,
-                    total: childTotal,
-                    laborTotal: childLaborTotal,
-                    sumAllTotal: childSumAllTotal,
-                  };
-                }
-                return childItem;
-              });
-              const parentTotal = updatedChildren.reduce((sum, c) => sum + c.total, 0);
-              const parentLaborTotal = updatedChildren.reduce((sum, c) => sum + c.laborTotal, 0);
-              const parentSumAllTotal = updatedChildren.reduce((sum, c) => sum + c.sumAllTotal, 0);
+              const updatedSections = parentItem.children.map((section: SectionItem) => ({
+                ...section,
+                children: section.children.map(childItem => {
+                  if (childItem.id === child.id) {
+                    const updatedGrandchildren = [...childItem.children, newGrandchildItem];
+                    const childTotal = updatedGrandchildren.reduce((sum, gc) => sum + gc.total, 0);
+                    const childLaborTotal = updatedGrandchildren.reduce((sum, gc) => sum + gc.laborTotal, 0);
+                    const childSumAllTotal = updatedGrandchildren.reduce((sum, gc) => sum + gc.sumAllTotal, 0);
+                    return {
+                      ...childItem,
+                      children: updatedGrandchildren,
+                      total: childTotal,
+                      laborTotal: childLaborTotal,
+                      sumAllTotal: childSumAllTotal,
+                    };
+                  }
+                  return childItem;
+                }),
+              }));
+              const parentTotal = updatedSections.reduce((s, sec) => s + sec.children.reduce((c, ch) => c + ch.total, 0), 0);
+              const parentLaborTotal = updatedSections.reduce((s, sec) => s + sec.children.reduce((c, ch) => c + ch.laborTotal, 0), 0);
+              const parentSumAllTotal = updatedSections.reduce((s, sec) => s + sec.children.reduce((c, ch) => c + ch.sumAllTotal, 0), 0);
               return {
                 ...parentItem,
-                children: updatedChildren,
+                children: updatedSections,
                 total: parentTotal,
                 laborTotal: parentLaborTotal,
                 sumAllTotal: parentSumAllTotal,
@@ -3110,7 +3261,7 @@ export default function BuildingNConstructionFormPage() {
         };
 
         await callApi<any>(
-          '/v1/read-excel/add-boq-l3',
+          '/v1/boq-upload-excel/add-boq-l3',
           'POST',
           payload,
         );
@@ -3118,7 +3269,7 @@ export default function BuildingNConstructionFormPage() {
         // ดึงข้อมูล BOQ ทั้งชุดใหม่จาก API เพื่ออัปเดตตาราง
         try {
           const res = await callApi<any>(
-            `/v1/read-excel/sum-all?serviceReq_id=${encodeURIComponent(serviceReqId)}`,
+            `/v1/boq-upload-excel/sum-all?serviceReq_id=${encodeURIComponent(serviceReqId)}`,
             'GET',
           );
           if (res?.data) {
@@ -3149,7 +3300,7 @@ export default function BuildingNConstructionFormPage() {
   };
 
   // แก้ไข Grandchild Item (Level 3) - เปิด modal เหมือนปุ่มเพิ่ม แต่ prefill ข้อมูลเดิม
-  const handleEditGrandchildItem = async (parent: ParentItem, child: ChildItem, grandchild: GrandchildItem) => {
+  const handleEditGrandchildItem = async (parent: ParentItem, _section: SectionItem, child: ChildItem, grandchild: GrandchildItem) => {
     // เก็บ username ไว้สำหรับใช้ใน fetchSuppliers
     const currentUsername = user?.username || user?.user_name || '';
 
@@ -4325,11 +4476,11 @@ export default function BuildingNConstructionFormPage() {
             }
 
             // หา code จาก companiesMapRef และ set companyCode
-            console.log(value, "valuevaluevaluevalue");
-            console.log(companiesMapRef)
+            // console.log(value, "valuevaluevaluevalue");
+            // console.log(companiesMapRef)
             if (value) {
               const code = companiesMapRef.current.get(value) || 'PTG24';
-              console.log("codecodecodecode : ", code)
+              // console.log("codecodecodecode : ", code)
               companyCodeRef.current = code;
               setCompanyCode(code);
             }
@@ -4963,7 +5114,7 @@ export default function BuildingNConstructionFormPage() {
     try {
       // สร้าง payload พื้นฐาน
       const payload: any = {
-        id: listId,
+        list_id: listId,
         mainCate_id: mainCateId,
         list_name: formValues.name,
         ref_productCode: formValues.isOther ? null : (formValues.partNo || null),
@@ -4982,7 +5133,7 @@ export default function BuildingNConstructionFormPage() {
         purchaseCompanyCode: formValues.isOther ? null : (formValues.purchaseCompanyCode || null),
       };
 
-      await callApi<any>('/v1/read-excel/edit-boq-l3', 'POST', payload);
+      await callApi<any>('/v1/boq-upload-excel/edit-boq-l3', 'POST', payload);
 
       await refreshBoqByServiceReqId(serviceReqId);
       Swal.fire({ title: 'บันทึกสำเร็จ!', icon: 'success', timer: 1200, showConfirmButton: false });
@@ -5035,10 +5186,46 @@ export default function BuildingNConstructionFormPage() {
   //     );
   // };
 
-  // ลบ Child Item (Level 2) + ยิง API delete-boq-l2
-  const handleDeleteChildItem = async (parentId: string, childId: string) => {
+  // ลบ Section (cateL1)
+  const handleDeleteSectionItem = async (parentId: string, sectionId: string) => {
     const parent = projectItems.find((p) => p.id === parentId);
-    const child = parent?.children.find((c) => c.id === childId);
+    const section = parent?.children.find((c) => c.id === sectionId) as SectionItem | undefined;
+    if (!section) return;
+    const result = await Swal.fire({
+      title: 'ยืนยันการลบ',
+      html: `คุณต้องการลบหมวด "<strong>${section.name}</strong>" หรือไม่?<br/><span class="text-red-600">รายการทั้งหมดภายในจะถูกลบไปด้วย</span>`,
+      icon: 'warning',
+      showCancelButton: true,
+      confirmButtonColor: '#d33',
+      cancelButtonColor: '#3085d6',
+      confirmButtonText: 'ใช่, ลบเลย',
+      cancelButtonText: 'ยกเลิก',
+    });
+    if (!result.isConfirmed) return;
+    const serviceReqId = repairRequestData?.serviceReq_id || id;
+    const cateL1Id = section.cateL1Id ?? extractNumericIdFromPrefixedId(sectionId, 'section-');
+    if (!serviceReqId || !cateL1Id) {
+      setProjectItems((prev) =>
+        prev.map((p) => (p.id === parentId ? { ...p, children: p.children.filter((c) => c.id !== sectionId) } : p)),
+      );
+      await Swal.fire('ลบสำเร็จ!', 'ลบเฉพาะในหน้าเว็บ', 'warning');
+      return;
+    }
+    try {
+      await callApi<any>(`/v1/boq-upload-excel/delete-boq-l1/${cateL1Id}`, 'DELETE', { id: cateL1Id });
+      await refreshBoqByServiceReqId(serviceReqId);
+      Swal.fire('ลบสำเร็จ!', 'รายการถูกลบเรียบร้อยแล้ว', 'success');
+    } catch (err: any) {
+      console.error('Error calling delete-boq-l2:', err);
+      Swal.fire('ลบไม่สำเร็จ', err?.message || 'ไม่สามารถลบได้', 'error');
+    }
+  };
+
+  // ลบ Child Item (cate) - ต้องระบุ sectionId เพื่อหา child ใน section.children
+  const handleDeleteChildItem = async (parentId: string, sectionId: string, childId: string) => {
+    const parent = projectItems.find((p) => p.id === parentId);
+    const section = parent?.children.find((c) => c.id === sectionId) as SectionItem | undefined;
+    const child = section?.children.find((c) => c.id === childId);
     if (!child) return;
 
     const result = await Swal.fire({
@@ -5058,14 +5245,20 @@ export default function BuildingNConstructionFormPage() {
 
     if (!serviceReqId || !cateId) {
       setProjectItems((prev) =>
-        prev.map((p) => (p.id === parentId ? { ...p, children: p.children.filter((c) => c.id !== childId) } : p)),
+        prev.map((p) => {
+          if (p.id !== parentId) return p;
+          const updatedSections = p.children.map((sec: SectionItem) =>
+            sec.id === sectionId ? { ...sec, children: sec.children.filter((c) => c.id !== childId) } : sec,
+          );
+          return { ...p, children: updatedSections };
+        }),
       );
       await Swal.fire('ลบสำเร็จ!', 'ลบเฉพาะในหน้าเว็บ (ไม่พบ id สำหรับยิง API)', 'warning');
       return;
     }
 
     try {
-      await callApi<any>(`/v1/read-excel/delete-boq-l2/${cateId}`, 'DELETE', { id: cateId });
+      await callApi<any>(`/v1/boq-upload-excel/delete-boq-l2/${cateId}`, 'DELETE', { id: cateId });
       await refreshBoqByServiceReqId(serviceReqId);
       Swal.fire('ลบสำเร็จ!', 'รายการถูกลบเรียบร้อยแล้ว', 'success');
     } catch (err: any) {
@@ -5074,10 +5267,11 @@ export default function BuildingNConstructionFormPage() {
     }
   };
 
-  // ลบ Grandchild Item (Level 3) + ยิง API delete-boq-l3
-  const handleDeleteGrandchildItem = async (parentId: string, childId: string, grandchildId: string) => {
+  // ลบ Grandchild Item (list) + ยิง API delete-boq-l3
+  const handleDeleteGrandchildItem = async (parentId: string, sectionId: string, childId: string, grandchildId: string) => {
     const parent = projectItems.find((p) => p.id === parentId);
-    const child = parent?.children.find((c) => c.id === childId);
+    const section = parent?.children.find((c) => c.id === sectionId) as SectionItem | undefined;
+    const child = section?.children.find((c) => c.id === childId);
     const grandchild = child?.children.find((g) => g.id === grandchildId);
     if (!grandchild) return;
 
@@ -5100,10 +5294,14 @@ export default function BuildingNConstructionFormPage() {
       setProjectItems((prev) =>
         prev.map((p) => {
           if (p.id !== parentId) return p;
-          const updatedChildren = p.children.map((c) =>
-            c.id === childId ? { ...c, children: c.children.filter((g) => g.id !== grandchildId) } : c,
+          const updatedSections = p.children.map((sec: SectionItem) =>
+            sec.id === sectionId
+              ? { ...sec, children: sec.children.map((ch) =>
+                  ch.id === childId ? { ...ch, children: ch.children.filter((g) => g.id !== grandchildId) } : ch,
+                ) }
+              : sec,
           );
-          return { ...p, children: updatedChildren };
+          return { ...p, children: updatedSections };
         }),
       );
       await Swal.fire('ลบสำเร็จ!', 'ลบเฉพาะในหน้าเว็บ (ไม่พบ id สำหรับยิง API)', 'warning');
@@ -5111,7 +5309,7 @@ export default function BuildingNConstructionFormPage() {
     }
 
     try {
-      await callApi<any>(`/v1/read-excel/delete-boq-l3/${listId}`, 'DELETE', { id: listId });
+      await callApi<any>(`/v1/boq-upload-excel/delete-boq-l3/${listId}`, 'DELETE', { id: listId });
       await refreshBoqByServiceReqId(serviceReqId);
       Swal.fire('ลบสำเร็จ!', 'รายการถูกลบเรียบร้อยแล้ว', 'success');
     } catch (err: any) {
@@ -5121,7 +5319,7 @@ export default function BuildingNConstructionFormPage() {
   };
 
   const handleEditParentItem = async (parent: ParentItem) => {
-    console.log('parent => ', parent?.mainCateId);
+    
     const { value: formValues } = await Swal.fire({
       title: `แก้ไขหมวดงาน`,
       html: `
@@ -5172,7 +5370,7 @@ export default function BuildingNConstructionFormPage() {
     });
 
     try {
-      await callApi<any>('/v1/read-excel/edit-boq-l1', 'POST', {
+      await callApi<any>('/v1/boq-upload-excel/edit-boq', 'POST', {
         serviceReq_id: serviceReqId,
         mainCate_id: parent.mainCateId,
         mainCate_no: normalizeNoWithTrailingDot(formValues.no),
@@ -5186,7 +5384,7 @@ export default function BuildingNConstructionFormPage() {
     }
   };
 
-  const handleEditChildItem = async (parent: ParentItem, child: ChildItem) => {
+  const handleEditChildItem = async (parent: ParentItem, _section: SectionItem, child: ChildItem) => {
     const currentNo = String(child.itemNo ?? '');
     const currentName = String(child.name ?? '');
     const desc = String(child.description ?? '');
@@ -5247,6 +5445,7 @@ export default function BuildingNConstructionFormPage() {
 
     if (!formValues) return;
     const serviceReqId = repairRequestData?.serviceReq_id || id;
+    
     const cateId = child.cateId ?? extractNumericIdFromPrefixedId(child.id, 'child-');
     if (!serviceReqId || !cateId) {
       Swal.fire('บันทึกไม่สำเร็จ', 'ไม่พบ cateId/serviceReq_id', 'error');
@@ -5260,10 +5459,10 @@ export default function BuildingNConstructionFormPage() {
     });
 
     try {
-      await callApi<any>('/v1/read-excel/edit-boq-l2', 'POST', {
-        id: cateId,
+      await callApi<any>('/v1/boq-upload-excel/edit-boq-l2', 'POST', {
+        cate_id: cateId,
         cate_name: formValues.name,
-        mainCate_no: normalizeNoWithTrailingDot(formValues.no),
+        mainCateL1_no: normalizeNoWithTrailingDot(formValues.no),
         is_responsible_ptg: formValues.workerPtg ? 1 : 0,
         is_responsible_supplier: formValues.workerContractor ? 1 : 0,
       });
@@ -5368,92 +5567,105 @@ export default function BuildingNConstructionFormPage() {
   // ใช้ควบคุมว่าดึงข้อมูลจากไฟล์ BOQ แล้วหรือยัง (ไม่ให้กดซ้ำจนกว่าอัปโหลดไฟล์ใหม่)
   const [hasBoqImported, setHasBoqImported] = useState(false);
 
-  // แปลงข้อมูลจาก API /v1/read-excel/sum-all ให้เป็นโครงสร้างที่ใช้แสดงในตารางค่าใช้จ่าย (projectItems)
+  // แปลงข้อมูลจาก API /v1/boq-upload-excel/sum-all ให้เป็นโครงสร้างที่ใช้แสดงในตารางค่าใช้จ่าย (projectItems)
+  // รองรับโครงสร้าง 4 ระดับ: mainCate -> cateL1 -> cate -> list
+  // รองรับโครงสร้าง 3 ระดับเดิม: mainCate -> cate -> list (จะ wrap cate เป็น Section เดียว)
   const mapBoqApiToProjectItems = (apiData: any[]): ParentItem[] => {
     if (!Array.isArray(apiData)) return [];
 
+    // ตรวจสอบโครงสร้าง: ถ้า main.children[0] มี cateL1_id = โครงสร้าง 4 ระดับ (mainCate->cateL1->cate->list)
+    // ถ้ามี cate_id แต่ไม่มี cateL1_id = โครงสร้าง 3 ระดับ (mainCate->cate->list)
+    const is4Level = (main: any) => {
+      const firstChild = main?.children?.[0];
+      return firstChild && firstChild.cateL1_id != null;
+    };
+
     return apiData.map((main: any) => {
-      const childItems: ChildItem[] = (main?.children ?? []).map((cate: any) => {
-        const grandChildren: GrandchildItem[] = (cate?.children ?? []).map((item: any) => {
-          console.log("itemitemitemitem => ", item)
-          const quantity = Number(item?.quantity ?? 0) || 0;
-          const materialPricePerUnit = Number(item?.material_price_per_unit ?? 0) || 0;
-          const materialTotal =
-            Number(item?.material_price_total ?? 0) ||
-            quantity * materialPricePerUnit;
-          const laborPricePerUnit = Number(item?.labor_price_per_unit ?? 0) || 0;
-          const laborTotal =
-            Number(item?.labor_price_total ?? 0) ||
-            quantity * laborPricePerUnit;
-          const sumAllTotal =
-            Number(item?.total_all ?? 0) || materialTotal + laborTotal;
+      const sections: SectionItem[] = [];
+      const cateL1List = main?.children ?? [];
 
-          return {
-            id: `grandchild-${item?.list_id ?? `${main?.mainCate_id}-${cate?.cate_id}-${item?.list_name}`}`,
-            name: String(item?.list_name ?? ''),
-            partNo: String(item?.ref_productCode ?? ''),
-            supplierId: item?.supplierId ? String(item.supplierId) : undefined,
-            supplierName: item?.supplierName ? String(item.supplierName) : undefined,
-            companyId: (item?.purchaseCompanyId || item?.companyId) ? String(item?.purchaseCompanyId || item?.companyId) : undefined,
-            companyName: item?.companyName ? String(item.companyName) : undefined,
-            isOther: item?.is_other === 1 ? true : false,
-            quantity,
-            unit: String(item?.units ?? ''),
-            pricePerUnit: materialPricePerUnit,
-            total: materialTotal,
-            laborPricePerUnit,
+      for (const cateL1 of cateL1List) {
+        const cateList = is4Level(main) ? (cateL1?.children ?? []) : [cateL1];
+        const childItems: ChildItem[] = [];
+
+        for (const cate of cateList) {
+          const grandChildren: GrandchildItem[] = (cate?.children ?? []).map((item: any) => {
+            const quantity = Number(item?.quantity ?? 0) || 0;
+            const materialPricePerUnit = Number(item?.material_price_per_unit ?? 0) || 0;
+            const materialTotal =
+              Number(item?.material_price_total ?? 0) || quantity * materialPricePerUnit;
+            const laborPricePerUnit = Number(item?.labor_price_per_unit ?? 0) || 0;
+            const laborTotal =
+              Number(item?.labor_price_total ?? 0) || quantity * laborPricePerUnit;
+            const sumAllTotal = Number(item?.total_all ?? 0) || materialTotal + laborTotal;
+
+            return {
+              id: `grandchild-${item?.list_id ?? `${main?.mainCate_id}-${cate?.cate_id}-${item?.list_name}`}`,
+              name: String(item?.list_name ?? ''),
+              partNo: String(item?.ref_productCode ?? ''),
+              supplierId: item?.supplierId ? String(item.supplierId) : undefined,
+              supplierName: item?.supplierName ? String(item.supplierName) : undefined,
+              companyId: (item?.purchaseCompanyId || item?.companyId) ? String(item?.purchaseCompanyId || item?.companyId) : undefined,
+              companyName: item?.companyName ? String(item.companyName) : undefined,
+              isOther: item?.is_other === 1 ? true : false,
+              quantity,
+              unit: String(item?.units ?? ''),
+              pricePerUnit: materialPricePerUnit,
+              total: materialTotal,
+              laborPricePerUnit,
+              laborTotal,
+              laborUnit: item?.labor_unit ? String(item.labor_unit) : undefined,
+              sumAllTotal,
+              description: item?.description ? String(item.description) : '',
+              tier: item?.tier ? String(item.tier) : undefined,
+              purchaseCompanyCode: item?.purchaseCompanyCode ? String(item.purchaseCompanyCode) : undefined,
+              purchaseCompanyId: item?.purchaseCompanyId ? String(item.purchaseCompanyId) : undefined,
+            };
+          });
+
+          const total = grandChildren.reduce((sum, gc) => sum + gc.total, 0);
+          const laborTotal = grandChildren.reduce((sum, gc) => sum + gc.laborTotal, 0);
+          const sumAllTotal = grandChildren.reduce((sum, gc) => sum + gc.sumAllTotal, 0);
+
+          let description = '';
+          const isPtg = Boolean(cate?.is_responsible_ptg);
+          const isSupplier = Boolean(cate?.is_responsible_supplier);
+          if (isPtg && isSupplier) description = 'ผู้รับผิดชอบ: PTG, ผู้รับเหมา';
+          else if (isPtg) description = 'ใช้พนักงาน PTG';
+          else if (isSupplier) description = 'บริษัทผู้รับเหมา';
+
+          childItems.push({
+            id: `child-${cate?.cate_id ?? `${main?.mainCate_id}-${cate?.cate_name}`}`,
+            itemNo: String(cate?.mainCate_no ?? ''),
+            cateId: typeof cate?.cate_id === 'number' ? cate.cate_id : undefined,
+            name: String(cate?.cate_name ?? ''),
+            quantity: Number(cate?.quantityL2 ?? 0) || 0,
+            unit: String(cate?.unitL2 ?? ''),
+            pricePerUnit: 0,
+            total,
+            laborPricePerUnit: 0,
             laborTotal,
-            laborUnit: item?.labor_unit ? String(item.labor_unit) : undefined,
             sumAllTotal,
-            description: item?.description ? String(item.description) : '', // ไม่เอา list_name มาแสดงในช่องคำอธิบายตามที่ผู้ใช้แจ้ง แต่ถ้ามี description จริงให้แสดง
-            tier: item?.tier ? String(item.tier) : undefined,
-            purchaseCompanyCode: item?.purchaseCompanyCode ? String(item.purchaseCompanyCode) : undefined,
-            purchaseCompanyId: item?.purchaseCompanyId ? String(item.purchaseCompanyId) : undefined,
-          };
-        });
-
-        const total = grandChildren.reduce((sum, gc) => sum + gc.total, 0);
-        const laborTotal = grandChildren.reduce((sum, gc) => sum + gc.laborTotal, 0);
-        const sumAllTotal = grandChildren.reduce(
-          (sum, gc) => sum + gc.sumAllTotal,
-          0,
-        );
-
-        // คำอธิบายผู้รับผิดชอบ
-        let description = '';
-        const isPtg = Boolean(cate?.is_responsible_ptg);
-        const isSupplier = Boolean(cate?.is_responsible_supplier);
-        if (isPtg && isSupplier) {
-          description = 'ผู้รับผิดชอบ: PTG, ผู้รับเหมา';
-        } else if (isPtg) {
-          description = 'ใช้พนักงาน PTG';
-        } else if (isSupplier) {
-          description = 'บริษัทผู้รับเหมา';
+            description,
+            children: grandChildren,
+          });
         }
 
-        return {
-          id: `child-${cate?.cate_id ?? `${main?.mainCate_id}-${cate?.cate_name}`}`,
-          itemNo: String(cate?.mainCate_no ?? ''),
-          cateId: typeof cate?.cate_id === 'number' ? cate.cate_id : undefined,
-          name: String(cate?.cate_name ?? ''),
-          quantity: 0,
-          unit: '',
-          pricePerUnit: 0,
-          total,
-          laborPricePerUnit: 0,
-          laborTotal,
-          sumAllTotal,
-          description,
-          children: grandChildren,
-        };
-      });
+        sections.push({
+          id: `section-${cateL1?.cateL1_id ?? cateL1?.cate_id ?? `${main?.mainCate_id}-${cateL1?.cateL1_name ?? cateL1?.cate_name}`}`,
+          itemNo: String(cateL1?.mainCateL1_no ?? cateL1?.mainCate_no ?? ''),
+          cateL1Id: typeof (cateL1?.cateL1_id ?? cateL1?.cate_id) === 'number' ? (cateL1.cateL1_id ?? cateL1.cate_id) : undefined,
+          name: String(cateL1?.cateL1_name ?? cateL1?.cate_name ?? ''),
+          children: childItems,
+        });
+      }
 
-      const parentTotal = childItems.reduce((sum, c) => sum + c.total, 0);
-      const parentLaborTotal = childItems.reduce((sum, c) => sum + c.laborTotal, 0);
-      const parentSumAllTotal = childItems.reduce(
-        (sum, c) => sum + c.sumAllTotal,
-        0,
-      );
+      const parentTotal = sections.reduce((s, sec) =>
+        s + sec.children.reduce((c, ch) => c + ch.total, 0), 0);
+      const parentLaborTotal = sections.reduce((s, sec) =>
+        s + sec.children.reduce((c, ch) => c + ch.laborTotal, 0), 0);
+      const parentSumAllTotal = sections.reduce((s, sec) =>
+        s + sec.children.reduce((c, ch) => c + ch.sumAllTotal, 0), 0);
 
       return {
         id: `parent-${main?.mainCate_id ?? main?.mainCate_name ?? 'unknown'}`,
@@ -5468,7 +5680,7 @@ export default function BuildingNConstructionFormPage() {
         laborTotal: parentLaborTotal,
         sumAllTotal: parentSumAllTotal,
         description: '',
-        children: childItems,
+        children: sections,
       };
     });
   };
@@ -5524,16 +5736,15 @@ export default function BuildingNConstructionFormPage() {
       formData.append('serviceReq_id', id);
 
       // 1) ส่งไฟล์ขึ้นไปประมวลผล sum-all
-      const response = await callApi<any>('/v1/read-excel/sum-all', 'POST', formData);
-      console.log('BOQ Data (upload):', response);
-
+      const response = await callApi<any>('/v1/boq-upload-excel/sum-all', 'POST', formData);
+      
       // 2) ถ้าไม่มี error ให้ยิง API ดึงผลรวมตาม serviceReq_id ต่อ แล้วนำมาแทนที่ projectItems
       try {
         const sumAllView = await callApi<any>(
-          `/v1/read-excel/sum-all?serviceReq_id=${encodeURIComponent(id)}`,
+          `/v1/boq-upload-excel/sum-all?serviceReq_id=${encodeURIComponent(id)}`,
           'GET',
         );
-        console.log('BOQ Data (view by serviceReq_id):', sumAllView);
+        
 
         if (Array.isArray(sumAllView?.data) && sumAllView.data.length > 0) {
           const mappedItems = mapBoqApiToProjectItems(sumAllView.data);
@@ -5603,30 +5814,28 @@ export default function BuildingNConstructionFormPage() {
     }
   }, [isEditMode, id]);
 
+  const fetchBoqSumAllOnInit = async () => {
+    try {
+      const res = await callApi<any>(
+        `/v1/boq-upload-excel/sum-all?serviceReq_id=${encodeURIComponent(id)}`,
+        'GET',
+      );
+      
+
+      if (Array.isArray(res?.data) && res.data.length > 0) {
+        const mappedItems = mapBoqApiToProjectItems(res.data);
+        setProjectItems(mappedItems);
+      } else {
+        // ไม่พบข้อมูลจาก API แสดงเฉพาะหัวตาราง + ข้อความ "ไม่พบรายการค่าใช้จ่าย"
+        setProjectItems([]);
+      }
+    } catch (err) {
+      console.error('Error fetching BOQ sum-all on initial load:', err);
+    }
+  };
   // เรียก API sum-all ตาม serviceReq_id เมื่อเข้าหน้านี้ (ในโหมดแก้ไข)
   useEffect(() => {
     if (!isEditMode || !id || id === 'new' || id === 'view') return;
-
-    const fetchBoqSumAllOnInit = async () => {
-      try {
-        const res = await callApi<any>(
-          `/v1/read-excel/sum-all?serviceReq_id=${encodeURIComponent(id)}`,
-          'GET',
-        );
-        console.log('BOQ Data (initial load by serviceReq_id):', res);
-
-        if (Array.isArray(res?.data) && res.data.length > 0) {
-          const mappedItems = mapBoqApiToProjectItems(res.data);
-          setProjectItems(mappedItems);
-        } else {
-          // ไม่พบข้อมูลจาก API แสดงเฉพาะหัวตาราง + ข้อความ "ไม่พบรายการค่าใช้จ่าย"
-          setProjectItems([]);
-        }
-      } catch (err) {
-        console.error('Error fetching BOQ sum-all on initial load:', err);
-      }
-    };
-
     fetchBoqSumAllOnInit();
   }, [isEditMode, id]);
 
@@ -5940,27 +6149,27 @@ export default function BuildingNConstructionFormPage() {
 
   // Handle date selection
   const handleDateSelect = (date: dayjs.Dayjs) => {
-    console.log('Date selected:', date.format('YYYY-MM-DD'), 'for:', activeCalendar);
+    
 
     if (activeCalendar === 'start') {
       setStartDate(formatToBuddhistDate(date));
       setStartDateObj(date);
-      console.log('Set start date:', date.format('YYYY-MM-DD'));
+      
     } else if (activeCalendar === 'end') {
       setEndDate(formatToBuddhistDate(date));
       setEndDateObj(date);
-      console.log('Set end date:', date.format('YYYY-MM-DD'));
+      
     }
     setCalendarOpen(false);
   };
 
   // Open calendar for specific input
   const openCalendar = (type: 'start' | 'end') => {
-    console.log('Opening calendar for:', type);
-    console.log('Current calendarOpen state:', calendarOpen);
+    // console.log('Opening calendar for:', type);
+    // console.log('Current calendarOpen state:', calendarOpen);
     setActiveCalendar(type);
     setCalendarOpen(true);
-    console.log('Calendar should now be open');
+    // console.log('Calendar should now be open');
   };
 
   // Handle Escape key to close calendar
@@ -5969,7 +6178,7 @@ export default function BuildingNConstructionFormPage() {
 
     const handleEscapeKey = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
-        console.log('Escape key pressed, closing calendar');
+        
         setCalendarOpen(false);
       }
     };
@@ -5983,8 +6192,7 @@ export default function BuildingNConstructionFormPage() {
 
   // Debug: Track calendarOpen state changes
   useEffect(() => {
-    console.log('calendarOpen state changed to:', calendarOpen);
-    console.log('activeCalendar:', activeCalendar);
+    
   }, [calendarOpen, activeCalendar]);
 
   // Store actual dayjs objects for date comparison
@@ -6167,17 +6375,15 @@ export default function BuildingNConstructionFormPage() {
   // Calculate work days when both dates are selected
   useEffect(() => {
     if (startDateObj && endDateObj) {
-      console.log('Calculating work days...');
-      console.log('Start date:', startDateObj.format('YYYY-MM-DD'));
-      console.log('End date:', endDateObj.format('YYYY-MM-DD'));
+      
 
       if (startDateObj.isValid() && endDateObj.isValid()) {
         const days = endDateObj.diff(startDateObj, 'day') + 1; // +1 to include both start and end date
         setWorkDays(days.toString());
-        console.log('Calculated work days:', days);
+        
       }
     } else {
-      console.log('Missing dates:', { startDateObj: !!startDateObj, endDateObj: !!endDateObj });
+      // console.log('Missing dates:', { startDateObj: !!startDateObj, endDateObj: !!endDateObj });
     }
   }, [startDateObj, endDateObj]);
 
@@ -7589,86 +7795,101 @@ export default function BuildingNConstructionFormPage() {
 
                             </tr>
 
-                            {/* Child Rows with Grandchildren */}
-                            {parent.children.map((child) => (
-                              <React.Fragment key={child.id}>
-                                {/* Child Row (Level 2) */}
-                                <tr className="text-[#444]">
-                                  <td className="border border-gray-300 px-2 py-1 text-cyan-900">{child.itemNo}</td>
-                                  <td className="border border-gray-300 px-2 py-1 pl-2 text-cyan-900 font-medium">
-                                    <div className="flex items-start">
-                                      <span
-                                        className={`flex-1 ${!isViewMode ? 'cursor-pointer hover:text-blue-600 transition-colors' : ''}`}
-                                        onClick={!isViewMode ? () => handleEditChildItem(parent, child) : undefined}
-                                        title={!isViewMode ? 'คลิกเพื่อแก้ไขรายการย่อย' : ''}
-                                      >
-                                        {child.name}
-                                      </span>
+                            {/* Section (cateL1) -> Child (cate) -> Grandchild (list) */}
+                            {parent.children.map((section: SectionItem) => (
+                              <React.Fragment key={section.id}>
+                                {/* Section Row (Level 2 - cateL1) - พื้นหลังเหมือน mainCate แต่จางลง 20%, ตัวอักษรสีดำ */}
+                                <tr className="bg-cyan-50 text-black">
+                                  <td className="border border-gray-300 px-2 py-1 text-black font-medium bg-cyan-50">{section.itemNo}</td>
+                                  <td className="border border-gray-300 px-2 py-1 pl-3 text-black font-medium bg-cyan-50">
+                                    <div className="flex items-center justify-between gap-2">
+                                      <span>{section.name}</span>
                                       {!isViewMode && (
                                         <button
                                           type="button"
-                                          className="text-white hover:text-blue-700 transition-colors !bg-green-600 px-1.5 py-1 rounded-full"
-                                          onClick={() => handleAddChildItem(parent, child)}
-                                          title="เพิ่มรายการย่อย"
+                                          className="text-gray-700 hover:text-gray-900 transition-colors text-xs"
+                                          onClick={() => handleAddChildUnderSection(parent, section)}
+                                          title="เพิ่มรายการภายใต้หมวดนี้"
                                         >
-                                          <FontAwesomeIcon icon={faPlus} className="w-4 h-4" />
+                                          <FontAwesomeIcon icon={faPlus} className="w-3 h-3" />
+                                          <span>เพิ่มรายการ</span>
                                         </button>
                                       )}
                                     </div>
                                   </td>
-                                  <td className="border border-gray-300 px-2 py-1 text-right">
-                                    {child.quantity > 0 ? child.quantity.toFixed(2) : ''}
-                                  </td>
-                                  <td className="border border-gray-300 px-2 py-1 text-center">{child.unit}</td>
-                                  <td className="border border-gray-300 px-2 py-1 text-right">
-                                    {child.pricePerUnit > 0 ? child.pricePerUnit.toLocaleString('th-TH', { minimumFractionDigits: 2 }) : ''}
-                                  </td>
-                                  <td className="border border-gray-300 px-2 py-1 text-right">
-                                    {child.pricePerUnit > 0 && child.total > 0 ? child.total.toLocaleString('th-TH', { minimumFractionDigits: 2 }) : ''}
-                                  </td>
-                                  <td className="border border-gray-300 px-2 py-1 text-right">
-                                    {child.laborPricePerUnit > 0 ? child.laborPricePerUnit.toLocaleString('th-TH', { minimumFractionDigits: 2 }) : ''}
-                                  </td>
-                                  <td className="border border-gray-300 px-2 py-1 text-right">
-                                    {child.laborTotal > 0 ? child.laborTotal.toLocaleString('th-TH', { minimumFractionDigits: 2 }) : ''}
-                                  </td>
-                                  <td className="border border-gray-300 px-2 py-1 text-right">{child.total > 0 ? child.total.toLocaleString('th-TH', { minimumFractionDigits: 2 }) : ''}</td>
-                                  <td className="border border-gray-300 px-2 py-2 text-center whitespace-nowrap">{child.description}</td>
+                                  <td colSpan={7} className="border border-gray-300 px-2 py-1 bg-cyan-50"></td>
+                                  <td className="border border-gray-300 px-2 py-2 text-center bg-cyan-50"></td>
                                   {!isViewMode && (
-                                    <td className="w-[16px] px-1 py-1 text-right">
+                                    <td className="w-[16px] px-1 py-1 text-right bg-cyan-50">
                                       <div className="flex items-center justify-end gap-2">
-                                        <button
-                                          type="button"
-                                          className="text-blue-600 hover:text-blue-800 transition-colors"
-                                          onClick={() => handleEditChildItem(parent, child)}
-                                          title="แก้ไขรายการย่อย"
-                                        >
-                                          <FontAwesomeIcon icon={faPenToSquare} className="w-4 h-4" />
-                                        </button>
-                                        <button
-                                          type="button"
-                                          className="text-red-500 hover:text-red-700 transition-colors"
-                                          onClick={() => handleDeleteChildItem(parent.id, child.id)}
-                                          title="ลบรายการย่อย"
-                                        >
-                                          <FontAwesomeIcon icon={faTrash} className="w-4 h-4" />
-                                        </button>
+                                        <button type="button" className="text-blue-600 hover:text-blue-800 transition-colors" onClick={() => handleEditSectionItem(parent, section)} title="แก้ไขหมวด"><FontAwesomeIcon icon={faPenToSquare} className="w-4 h-4" /></button>
+                                        <button type="button" className="text-red-500 hover:text-red-700 transition-colors" onClick={() => handleDeleteSectionItem(parent.id, section.id)} title="ลบหมวด"><FontAwesomeIcon icon={faTrash} className="w-4 h-4" /></button>
                                       </div>
                                     </td>
                                   )}
-
                                 </tr>
+                                {section.children.map((child) => (
+                                  child.name && child.name !== '' && <React.Fragment key={child.id}>
+                                    {/* Child Row (Level 3 - cate) */}
+                                    <tr className="text-[#444]">
+                                      <td className="border border-gray-300 px-2 py-1 text-cyan-900">{child.itemNo}</td>
+                                      <td className="border border-gray-300 px-2 py-1 pl-4 text-cyan-900 font-medium">
+                                        <div className="flex items-start">
+                                          <span
+                                            className={`flex-1 ${!isViewMode ? 'cursor-pointer hover:text-blue-600 transition-colors' : ''}`}
+                                            onClick={!isViewMode ? () => handleEditChildItem(parent, section, child) : undefined}
+                                            title={!isViewMode ? 'คลิกเพื่อแก้ไขรายการย่อย' : ''}
+                                          >
+                                            {child.name}
+                                          </span>
+                                          {!isViewMode && (
+                                            <button
+                                              type="button"
+                                              className="text-white hover:text-blue-700 transition-colors !bg-green-600 px-1.5 py-1 rounded-full"
+                                              onClick={() => handleAddChildItem(parent, child)}
+                                              title="เพิ่มรายการย่อย"
+                                            >
+                                              <FontAwesomeIcon icon={faPlus} className="w-4 h-4" />
+                                            </button>
+                                          )}
+                                        </div>
+                                      </td>
+                                      <td className="border border-gray-300 px-2 py-1 text-right">
+                                        {child.quantity > 0 ? child.quantity.toFixed(2) : ''}
+                                      </td>
+                                      <td className="border border-gray-300 px-2 py-1 text-center">{child.unit}</td>
+                                      <td className="border border-gray-300 px-2 py-1 text-right">
+                                        {child.pricePerUnit > 0 ? child.pricePerUnit.toLocaleString('th-TH', { minimumFractionDigits: 2 }) : ''}
+                                      </td>
+                                      <td className="border border-gray-300 px-2 py-1 text-right">
+                                        {child.pricePerUnit > 0 && child.total > 0 ? child.total.toLocaleString('th-TH', { minimumFractionDigits: 2 }) : ''}
+                                      </td>
+                                      <td className="border border-gray-300 px-2 py-1 text-right">
+                                        {child.laborPricePerUnit > 0 ? child.laborPricePerUnit.toLocaleString('th-TH', { minimumFractionDigits: 2 }) : ''}
+                                      </td>
+                                      <td className="border border-gray-300 px-2 py-1 text-right">
+                                        {child.laborTotal > 0 ? child.laborTotal.toLocaleString('th-TH', { minimumFractionDigits: 2 }) : ''}
+                                      </td>
+                                      <td className="border border-gray-300 px-2 py-1 text-right">{child.total > 0 ? child.total.toLocaleString('th-TH', { minimumFractionDigits: 2 }) : ''}</td>
+                                      <td className="border border-gray-300 px-2 py-2 text-center whitespace-nowrap">{child.description}</td>
+                                      {!isViewMode && (
+                                        <td className="w-[16px] px-1 py-1 text-right">
+                                          <div className="flex items-center justify-end gap-2">
+                                            <button type="button" className="text-blue-600 hover:text-blue-800" onClick={() => handleEditChildItem(parent, section, child)} title="แก้ไขรายการย่อย"><FontAwesomeIcon icon={faPenToSquare} className="w-4 h-4" /></button>
+                                            <button type="button" className="text-red-500 hover:text-red-700" onClick={() => handleDeleteChildItem(parent.id, section.id, child.id)} title="ลบรายการย่อย"><FontAwesomeIcon icon={faTrash} className="w-4 h-4" /></button>
+                                          </div>
+                                        </td>
+                                      )}
+                                    </tr>
 
-                                {/* Grandchild Rows (Level 3) */}
-                                {/* {console.log('grandchild => ', child.children)} */}
-                                {child.children.map((grandchild) => (
-
+                                    {/* Grandchild Rows (Level 4 - list) */}
+                                    {child.children.map((grandchild) => (
                                   <tr key={grandchild.id} className="text-[#777]">
                                     <td className="border border-gray-300 px-2 py-1"></td>
-                                    <td className="border border-gray-300 px-2 py-1 pl-6 text-gray-500">
+                                    <td className="border border-gray-300 px-2 py-1 pl-8 text-gray-500">
                                       <span
                                         className={!isViewMode ? 'cursor-pointer hover:text-blue-600 transition-colors' : ''}
-                                        onClick={!isViewMode ? () => handleEditGrandchildItem(parent, child, grandchild) : undefined}
+                                        onClick={!isViewMode ? () => handleEditGrandchildItem(parent, section, child, grandchild) : undefined}
                                         title={!isViewMode ? 'คลิกเพื่อแก้ไขรายการ' : ''}
                                       >
                                         - {grandchild.name}
@@ -7704,7 +7925,7 @@ export default function BuildingNConstructionFormPage() {
                                           <button
                                             type="button"
                                             className="text-blue-600 hover:text-blue-800 transition-colors"
-                                            onClick={() => handleEditGrandchildItem(parent, child, grandchild)}
+                                            onClick={() => handleEditGrandchildItem(parent, section, child, grandchild)}
                                             title="แก้ไขรายการ"
                                           >
                                             <FontAwesomeIcon icon={faPenToSquare} className="w-4 h-4" />
@@ -7712,7 +7933,7 @@ export default function BuildingNConstructionFormPage() {
                                           <button
                                             type="button"
                                             className="text-red-500 hover:text-red-700 transition-colors"
-                                            onClick={() => handleDeleteGrandchildItem(parent.id, child.id, grandchild.id)}
+                                            onClick={() => handleDeleteGrandchildItem(parent.id, section.id, child.id, grandchild.id)}
                                             title="ลบรายการย่อยระดับ 3"
                                           >
                                             <FontAwesomeIcon icon={faTrash} className="w-4 h-4" />
@@ -7751,6 +7972,8 @@ export default function BuildingNConstructionFormPage() {
 
                               </React.Fragment>
                             ))}
+                                </React.Fragment>
+                              ))}
 
                             {/* แถวสรุปยอดรวมของ Parent (ถ้ามี children) */}
                             {parent.children.length > 0 && (
@@ -7761,19 +7984,19 @@ export default function BuildingNConstructionFormPage() {
                                 <td className="border border-gray-300 px-2 py-2 bg-yellow-100"></td>
                                 <td className="border border-gray-300 px-2 py-2 bg-yellow-100"></td>
                                 <td className="border border-gray-300 px-2 py-2 text-right bg-yellow-100">
-                                  {parent.children.reduce((sum, child) =>
-                                    sum + child.children.reduce((childSum, gc) => childSum + gc.total, 0), 0
+                                  {parent.children.reduce((sum, sec) =>
+                                    sum + (sec as SectionItem).children.reduce((c, ch) => c + ch.children.reduce((g, gc) => g + gc.total, 0), 0), 0
                                   ).toLocaleString('th-TH', { minimumFractionDigits: 2 })}
                                 </td>
                                 <td className="border border-gray-300 px-2 py-2 bg-yellow-100"></td>
                                 <td className="border border-gray-300 px-2 py-2 text-right bg-yellow-100">
-                                  {parent.children.reduce((sum, child) =>
-                                    sum + child.children.reduce((childSum, gc) => childSum + gc.laborTotal, 0), 0
+                                  {parent.children.reduce((sum, sec) =>
+                                    sum + (sec as SectionItem).children.reduce((c, ch) => c + ch.children.reduce((g, gc) => g + gc.laborTotal, 0), 0), 0
                                   ).toLocaleString('th-TH', { minimumFractionDigits: 2 })}
                                 </td>
                                 <td className="border border-gray-300 px-2 py-2 text-right bg-yellow-100">
-                                  {parent.children.reduce((sum, child) =>
-                                    sum + child.children.reduce((childSum, gc) => childSum + gc.sumAllTotal, 0), 0
+                                  {parent.children.reduce((sum, sec) =>
+                                    sum + (sec as SectionItem).children.reduce((c, ch) => c + ch.children.reduce((g, gc) => g + gc.sumAllTotal, 0), 0), 0
                                   ).toLocaleString('th-TH', { minimumFractionDigits: 2 })}
                                 </td>
                                 {!isViewMode && (
