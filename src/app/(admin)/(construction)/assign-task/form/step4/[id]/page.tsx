@@ -477,99 +477,99 @@ export default function BuildingNConstructionFormPage() {
               id: 'child-1-1',
               itemNo: '01.02',
               name: 'งานเสาเข็ม',
-          quantity: 0,
-          unit: '',
-          pricePerUnit: 0,
-          total: 0,
-          laborPricePerUnit: 0,
-          laborTotal: 0,
-          sumAllTotal: 0,
-          description: 'ใช้พนักงาน PTG',
-          children: [
-            {
-              id: 'child-1-1-1',
-              name: 'Pile 0.15x0.15',
-              partNo: 'xx-00001',
-              quantity: 604.80,
-              unit: 'm',
-              pricePerUnit: 200.00,
-              total: 120960.00,
-              laborPricePerUnit: 300.00,
-              laborTotal: 181440.00,
-              sumAllTotal: 302400.00,
-              description: '',
-            }
-          ]
-            },
-            {
-              id: 'child-1-2',
-              itemNo: '01.04',
-              name: 'งานคอนกรีตโครงสร้าง',
-          quantity: 0,
-          unit: '',
-          pricePerUnit: 0,
-          total: 0,
-          laborPricePerUnit: 0,
-          laborTotal: 0,
-          sumAllTotal: 0,
-          description: 'บริษัทผู้รับเหมา',
-          children: [
-            {
-              id: 'child-1-2-1',
-              name: 'Concrete ST.280 ksc.',
-              partNo: 'xx-00002',
-              quantity: 56.38,
-              unit: 'm3',
-              pricePerUnit: 1950.00,
-              total: 109946.85,
-              laborPricePerUnit: 550.00,
-              laborTotal: 31010.65,
-              sumAllTotal: 140957.50,
-              description: '',
-            },
-            {
-              id: 'child-1-2-2',
-              name: 'Lean Concrete',
-              partNo: 'xx-00003',
-              quantity: 9.02,
-              unit: 'm3',
-              pricePerUnit: 1760.00,
-              total: 15866.40,
-              laborPricePerUnit: 550.00,
-              laborTotal: 4958.25,
-              sumAllTotal: 20824.65,
-              description: '',
-            }
-          ]
-        },
-        {
-          id: 'child-1-3',
-          itemNo: '01.05',
-          name: 'งานเหล็กเสริมคอนกรีต',
-          quantity: 0,
-          unit: '',
-          pricePerUnit: 0,
-          total: 0,
-          laborPricePerUnit: 0,
-          laborTotal: 0,
-          sumAllTotal: 0,
-          description: 'ใช้พนักงาน PTG',
-          children: [
-            {
-              id: 'child-1-3-1',
-              name: 'DB 12mm(0.888 kg/m)',
-              partNo: 'xx-20001',
-              quantity: 0.50,
-              unit: 'm3',
+              quantity: 0,
+              unit: '',
               pricePerUnit: 0,
               total: 0,
               laborPricePerUnit: 0,
               laborTotal: 0,
               sumAllTotal: 0,
-              description: '',
+              description: 'ใช้พนักงาน PTG',
+              children: [
+                {
+                  id: 'child-1-1-1',
+                  name: 'Pile 0.15x0.15',
+                  partNo: 'xx-00001',
+                  quantity: 604.80,
+                  unit: 'm',
+                  pricePerUnit: 200.00,
+                  total: 120960.00,
+                  laborPricePerUnit: 300.00,
+                  laborTotal: 181440.00,
+                  sumAllTotal: 302400.00,
+                  description: '',
+                }
+              ]
             },
-          ]
-        },
+            {
+              id: 'child-1-2',
+              itemNo: '01.04',
+              name: 'งานคอนกรีตโครงสร้าง',
+              quantity: 0,
+              unit: '',
+              pricePerUnit: 0,
+              total: 0,
+              laborPricePerUnit: 0,
+              laborTotal: 0,
+              sumAllTotal: 0,
+              description: 'บริษัทผู้รับเหมา',
+              children: [
+                {
+                  id: 'child-1-2-1',
+                  name: 'Concrete ST.280 ksc.',
+                  partNo: 'xx-00002',
+                  quantity: 56.38,
+                  unit: 'm3',
+                  pricePerUnit: 1950.00,
+                  total: 109946.85,
+                  laborPricePerUnit: 550.00,
+                  laborTotal: 31010.65,
+                  sumAllTotal: 140957.50,
+                  description: '',
+                },
+                {
+                  id: 'child-1-2-2',
+                  name: 'Lean Concrete',
+                  partNo: 'xx-00003',
+                  quantity: 9.02,
+                  unit: 'm3',
+                  pricePerUnit: 1760.00,
+                  total: 15866.40,
+                  laborPricePerUnit: 550.00,
+                  laborTotal: 4958.25,
+                  sumAllTotal: 20824.65,
+                  description: '',
+                }
+              ]
+            },
+            {
+              id: 'child-1-3',
+              itemNo: '01.05',
+              name: 'งานเหล็กเสริมคอนกรีต',
+              quantity: 0,
+              unit: '',
+              pricePerUnit: 0,
+              total: 0,
+              laborPricePerUnit: 0,
+              laborTotal: 0,
+              sumAllTotal: 0,
+              description: 'ใช้พนักงาน PTG',
+              children: [
+                {
+                  id: 'child-1-3-1',
+                  name: 'DB 12mm(0.888 kg/m)',
+                  partNo: 'xx-20001',
+                  quantity: 0.50,
+                  unit: 'm3',
+                  pricePerUnit: 0,
+                  total: 0,
+                  laborPricePerUnit: 0,
+                  laborTotal: 0,
+                  sumAllTotal: 0,
+                  description: '',
+                },
+              ]
+            },
           ],
         },
       ],
@@ -596,29 +596,29 @@ export default function BuildingNConstructionFormPage() {
               id: 'child-2-1',
               itemNo: '09.01',
               name: 'ค่าดำเนินการ',
-          quantity: 0,
-          unit: '',
-          pricePerUnit: 0,
-          total: 0,
-          laborPricePerUnit: 0,
-          laborTotal: 0,
-          sumAllTotal: 0,
-          description: 'ใช้พนักงาน PTG',
-          children: [
-            {
-              id: 'child-2-1-1',
-              name: 'PVC. WATER STOP 6"',
-              partNo: 'xx-00541',
-              quantity: 45.67,
-              unit: 'm',
-              pricePerUnit: 200.00,
-              total: 9133.00,
-              laborPricePerUnit: 50.00,
-              laborTotal: 2283.25,
-              sumAllTotal: 11416.25,
-              description: '',
-            }
-          ]
+              quantity: 0,
+              unit: '',
+              pricePerUnit: 0,
+              total: 0,
+              laborPricePerUnit: 0,
+              laborTotal: 0,
+              sumAllTotal: 0,
+              description: 'ใช้พนักงาน PTG',
+              children: [
+                {
+                  id: 'child-2-1-1',
+                  name: 'PVC. WATER STOP 6"',
+                  partNo: 'xx-00541',
+                  quantity: 45.67,
+                  unit: 'm',
+                  pricePerUnit: 200.00,
+                  total: 9133.00,
+                  laborPricePerUnit: 50.00,
+                  laborTotal: 2283.25,
+                  sumAllTotal: 11416.25,
+                  description: '',
+                }
+              ]
             },
           ],
         },
@@ -1026,7 +1026,7 @@ export default function BuildingNConstructionFormPage() {
           Swal.showValidationMessage('กรุณาระบุหมวดเลขย่อยและชื่อรายการ');
           return false;
         }
-        
+
         // console.log("numNo : ", numNo);
         // ตรวจสอบว่าเป็นตัวเลขบวกเท่านั้น
         // const numNo = Number(no);
@@ -1139,7 +1139,7 @@ export default function BuildingNConstructionFormPage() {
     try {
       const url = `/v1/brc/management-list-by-servicereq_id/${serviceReqId}`;
       const response = await callApi<RepairRequestDetailResponse>(url, 'GET');
-      
+
       if (response) {
         setRepairRequestData(response);
 
@@ -1297,7 +1297,7 @@ export default function BuildingNConstructionFormPage() {
 
   // เพิ่ม Child (cate) ภายใต้ Section (cateL1)
   const handleAddChildUnderSection = async (parent: ParentItem, section: SectionItem) => {
-    
+
     const { value: formValues } = await Swal.fire({
       title: `เพิ่มรายการ - ${section.name}`,
       html: `
@@ -1346,16 +1346,17 @@ export default function BuildingNConstructionFormPage() {
     };
 
     // call api add-boq-l2
-    let body = {serviceReq_id: repairRequestData?.serviceReq_id || id,
-  mainCate_id: parent.mainCateId,
-  cateL1_id: section.cateL1Id ?? extractNumericIdFromPrefixedId(section.id, 'section-'),
-  mainCate_no: formValues.no,
-  cate_name: formValues.name,
-  quantityL2: formValues.quantity,
-  unitL2: formValues.unit
-  }
+    let body = {
+      serviceReq_id: repairRequestData?.serviceReq_id || id,
+      mainCate_id: parent.mainCateId,
+      cateL1_id: section.cateL1Id ?? extractNumericIdFromPrefixedId(section.id, 'section-'),
+      mainCate_no: formValues.no,
+      cate_name: formValues.name,
+      quantityL2: formValues.quantity,
+      unitL2: formValues.unit
+    }
     await callApi<any>('/v1/boq-upload-excel/add-boq-l2', 'POST', body).then(res => {
-      
+
       setProjectItems(prev =>
         prev.map(p => (p.id === parent.id
           ? { ...p, children: p.children.map((sec: SectionItem) => sec.id === section.id ? { ...sec, children: [...sec.children, newChild] } : sec) }
@@ -1367,7 +1368,7 @@ export default function BuildingNConstructionFormPage() {
       console.error("error : ", err)
       Swal.fire('เพิ่มรายการไม่สำเร็จ!', err?.message || 'ไม่สามารถเพิ่มรายการได้', 'error');
     });
-    
+
   };
 
   // แก้ไข Section (cateL1)
@@ -1963,7 +1964,7 @@ export default function BuildingNConstructionFormPage() {
           clearBtn.style.display = selectedValue ? 'inline-block' : 'none';
           // tooltip เวลา hover (ให้เห็นชื่อเต็ม)
           const titleVal = selectedValue ? selectedLabel : '';
-          
+
           selectedLabelEl.title = titleVal;
           selectedDisplay.title = titleVal;
 
@@ -5296,9 +5297,11 @@ export default function BuildingNConstructionFormPage() {
           if (p.id !== parentId) return p;
           const updatedSections = p.children.map((sec: SectionItem) =>
             sec.id === sectionId
-              ? { ...sec, children: sec.children.map((ch) =>
+              ? {
+                ...sec, children: sec.children.map((ch) =>
                   ch.id === childId ? { ...ch, children: ch.children.filter((g) => g.id !== grandchildId) } : ch,
-                ) }
+                )
+              }
               : sec,
           );
           return { ...p, children: updatedSections };
@@ -5319,7 +5322,7 @@ export default function BuildingNConstructionFormPage() {
   };
 
   const handleEditParentItem = async (parent: ParentItem) => {
-    
+
     const { value: formValues } = await Swal.fire({
       title: `แก้ไขหมวดงาน`,
       html: `
@@ -5445,7 +5448,7 @@ export default function BuildingNConstructionFormPage() {
 
     if (!formValues) return;
     const serviceReqId = repairRequestData?.serviceReq_id || id;
-    
+
     const cateId = child.cateId ?? extractNumericIdFromPrefixedId(child.id, 'child-');
     if (!serviceReqId || !cateId) {
       Swal.fire('บันทึกไม่สำเร็จ', 'ไม่พบ cateId/serviceReq_id', 'error');
@@ -5737,14 +5740,14 @@ export default function BuildingNConstructionFormPage() {
 
       // 1) ส่งไฟล์ขึ้นไปประมวลผล sum-all
       const response = await callApi<any>('/v1/boq-upload-excel/sum-all', 'POST', formData);
-      
+
       // 2) ถ้าไม่มี error ให้ยิง API ดึงผลรวมตาม serviceReq_id ต่อ แล้วนำมาแทนที่ projectItems
       try {
         const sumAllView = await callApi<any>(
           `/v1/boq-upload-excel/sum-all?serviceReq_id=${encodeURIComponent(id)}`,
           'GET',
         );
-        
+
 
         if (Array.isArray(sumAllView?.data) && sumAllView.data.length > 0) {
           const mappedItems = mapBoqApiToProjectItems(sumAllView.data);
@@ -5820,7 +5823,7 @@ export default function BuildingNConstructionFormPage() {
         `/v1/boq-upload-excel/sum-all?serviceReq_id=${encodeURIComponent(id)}`,
         'GET',
       );
-      
+
 
       if (Array.isArray(res?.data) && res.data.length > 0) {
         const mappedItems = mapBoqApiToProjectItems(res.data);
@@ -6149,16 +6152,16 @@ export default function BuildingNConstructionFormPage() {
 
   // Handle date selection
   const handleDateSelect = (date: dayjs.Dayjs) => {
-    
+
 
     if (activeCalendar === 'start') {
       setStartDate(formatToBuddhistDate(date));
       setStartDateObj(date);
-      
+
     } else if (activeCalendar === 'end') {
       setEndDate(formatToBuddhistDate(date));
       setEndDateObj(date);
-      
+
     }
     setCalendarOpen(false);
   };
@@ -6178,7 +6181,7 @@ export default function BuildingNConstructionFormPage() {
 
     const handleEscapeKey = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
-        
+
         setCalendarOpen(false);
       }
     };
@@ -6192,7 +6195,7 @@ export default function BuildingNConstructionFormPage() {
 
   // Debug: Track calendarOpen state changes
   useEffect(() => {
-    
+
   }, [calendarOpen, activeCalendar]);
 
   // Store actual dayjs objects for date comparison
@@ -6375,12 +6378,12 @@ export default function BuildingNConstructionFormPage() {
   // Calculate work days when both dates are selected
   useEffect(() => {
     if (startDateObj && endDateObj) {
-      
+
 
       if (startDateObj.isValid() && endDateObj.isValid()) {
         const days = endDateObj.diff(startDateObj, 'day') + 1; // +1 to include both start and end date
         setWorkDays(days.toString());
-        
+
       }
     } else {
       // console.log('Missing dates:', { startDateObj: !!startDateObj, endDateObj: !!endDateObj });
@@ -6544,6 +6547,50 @@ export default function BuildingNConstructionFormPage() {
           confirmButtonText: 'ตกลง',
         });
         return;
+      }
+
+      // ถ้าเลือก "ส่งตรวจสอบ" ต้องมีรหัสสินค้าให้ครบทุกรายการ
+      // ยกเว้นรายการที่เป็น Other (is_other: 1 / isOther === true) ไม่ต้องบังคับกรอกรหัสสินค้า
+      if (acceptTerms) {
+        const missingPartItems: Array<{ itemNo?: string; name?: string }> = [];
+
+        projectItems.forEach((parent) => {
+          parent.children.forEach((section) => {
+            section.children.forEach((child) => {
+              child.children.forEach((grandchild) => {
+                // เช็คจาก is_other ก่อน:
+                // - is_other == 1 => ไม่ต้องเช็ค partNo
+                // - is_other == 0 => ต้องเช็ค partNo (แม้ isOther จะเป็น true ก็ตาม)
+                const rawIsOther = (grandchild as any)?.is_other;
+                const isOther =
+                  rawIsOther !== null && rawIsOther !== undefined
+                    ? rawIsOther === 1 || rawIsOther === '1' || rawIsOther === true
+                    : grandchild?.isOther === true ||
+                      (grandchild as any)?.isOther === 1 ||
+                      (grandchild as any)?.isOther === '1';
+
+                if (isOther) return;
+                const code = String(grandchild?.partNo ?? '').trim();
+                if (!code || code === '0') {
+                  missingPartItems.push({
+                    itemNo: String(child?.itemNo ?? ''),
+                    name: String(grandchild?.name ?? ''),
+                  });
+                }
+              });
+            });
+          });
+        });
+
+        if (missingPartItems.length > 0) {
+          Swal.fire({
+            title: 'เกิดข้อผิดพลาด!',
+            text: 'กรุณาระบุ รหัสสินค้า ให้ครบทุกรายการ',
+            icon: 'warning',
+            confirmButtonText: 'ตกลง',
+          });
+          return;
+        }
       }
 
       const estimateStartDate = startDateObj && startDateObj.format('YYYY-MM-DD');
@@ -6824,7 +6871,7 @@ export default function BuildingNConstructionFormPage() {
   return (
     <div className="p-4">
       <PageBreadCrumb
-        pageTitle="วิศกรรับงาน/มอบหมายงาน/บันทึก BOQ 555"
+        pageTitle="วิศกรรับงาน/มอบหมายงาน/บันทึก BOQ"
         pageName={[
           'งานซ่อมอาคารและก่อสร้าง',
           'วิศกรรับงาน/มอบหมายงาน/บันทึก BOQ',
@@ -7884,96 +7931,96 @@ export default function BuildingNConstructionFormPage() {
 
                                     {/* Grandchild Rows (Level 4 - list) */}
                                     {child.children.map((grandchild) => (
-                                  <tr key={grandchild.id} className="text-[#777]">
-                                    <td className="border border-gray-300 px-2 py-1"></td>
-                                    <td className="border border-gray-300 px-2 py-1 pl-8 text-gray-500">
-                                      <span
-                                        className={!isViewMode ? 'cursor-pointer hover:text-blue-600 transition-colors' : ''}
-                                        onClick={!isViewMode ? () => handleEditGrandchildItem(parent, section, child, grandchild) : undefined}
-                                        title={!isViewMode ? 'คลิกเพื่อแก้ไขรายการ' : ''}
-                                      >
-                                        - {grandchild.name}
-                                      </span>
-                                      {/* {grandchild.partNo && (
+                                      <tr key={grandchild.id} className="text-[#777]">
+                                        <td className="border border-gray-300 px-2 py-1"></td>
+                                        <td className="border border-gray-300 px-2 py-1 pl-8 text-gray-500">
+                                          <span
+                                            className={!isViewMode ? 'cursor-pointer hover:text-blue-600 transition-colors' : ''}
+                                            onClick={!isViewMode ? () => handleEditGrandchildItem(parent, section, child, grandchild) : undefined}
+                                            title={!isViewMode ? 'คลิกเพื่อแก้ไขรายการ' : ''}
+                                          >
+                                            - {grandchild.name}
+                                          </span>
+                                          {/* {grandchild.partNo && (
                                         <div className="text-orange-500 text-xs ml-1.5">({grandchild.partNo}) </div>
                                       )} */}
-                                      {grandchild?.isOther !== true && grandchild.partNo && (
-                                        <div className="text-orange-500 text-xs ml-1.5">({grandchild?.purchaseCompanyCode} | {grandchild.partNo}) </div>
-                                      )}
-                                    </td>
-                                    <td className="border border-gray-300 px-2 py-1 text-right">
-                                      {grandchild.quantity > 0 ? grandchild.quantity.toFixed(2) : ''}
-                                    </td>
-                                    <td className="border border-gray-300 px-2 py-1 text-center">{grandchild.unit}</td>
-                                    <td className="border border-gray-300 px-2 py-1 text-right">
-                                      {grandchild.pricePerUnit > 0 ? grandchild.pricePerUnit.toLocaleString('th-TH', { minimumFractionDigits: 2 }) : ''}
-                                    </td>
-                                    <td className="border border-gray-300 px-2 py-1 text-right">
-                                      {grandchild.pricePerUnit > 0 && grandchild.total > 0 ? grandchild.total.toLocaleString('th-TH', { minimumFractionDigits: 2 }) : ''}
-                                    </td>
-                                    <td className="border border-gray-300 px-2 py-1 text-right">
-                                      {grandchild.laborPricePerUnit > 0 ? grandchild.laborPricePerUnit.toLocaleString('th-TH', { minimumFractionDigits: 2 }) : ''}
-                                    </td>
-                                    <td className="border border-gray-300 px-2 py-1 text-right">
-                                      {grandchild.laborTotal > 0 ? grandchild.laborTotal.toLocaleString('th-TH', { minimumFractionDigits: 2 }) : ''}
-                                    </td>
-                                    <td className="border border-gray-300 px-2 py-1 text-right">{grandchild.sumAllTotal > 0 ? grandchild.sumAllTotal.toLocaleString('th-TH', { minimumFractionDigits: 2 }) : ''}</td>
-                                    <td className="border border-gray-300 px-2 py-2 text-center">{grandchild.description}</td>
-                                    {!isViewMode && (
-                                      <td className="w-[16px] px-1 py-1 text-right">
-                                        <div className="flex items-center justify-end gap-2">
-                                          <button
-                                            type="button"
-                                            className="text-blue-600 hover:text-blue-800 transition-colors"
-                                            onClick={() => handleEditGrandchildItem(parent, section, child, grandchild)}
-                                            title="แก้ไขรายการ"
-                                          >
-                                            <FontAwesomeIcon icon={faPenToSquare} className="w-4 h-4" />
-                                          </button>
-                                          <button
-                                            type="button"
-                                            className="text-red-500 hover:text-red-700 transition-colors"
-                                            onClick={() => handleDeleteGrandchildItem(parent.id, section.id, child.id, grandchild.id)}
-                                            title="ลบรายการย่อยระดับ 3"
-                                          >
-                                            <FontAwesomeIcon icon={faTrash} className="w-4 h-4" />
-                                          </button>
-                                        </div>
-                                      </td>
+                                          {grandchild?.isOther !== true && grandchild.partNo && (
+                                            <div className="text-orange-500 text-xs ml-1.5">({grandchild?.purchaseCompanyCode} | {grandchild.partNo}) </div>
+                                          )}
+                                        </td>
+                                        <td className="border border-gray-300 px-2 py-1 text-right">
+                                          {grandchild.quantity > 0 ? grandchild.quantity.toFixed(2) : ''}
+                                        </td>
+                                        <td className="border border-gray-300 px-2 py-1 text-center">{grandchild.unit}</td>
+                                        <td className="border border-gray-300 px-2 py-1 text-right">
+                                          {grandchild.pricePerUnit > 0 ? grandchild.pricePerUnit.toLocaleString('th-TH', { minimumFractionDigits: 2 }) : ''}
+                                        </td>
+                                        <td className="border border-gray-300 px-2 py-1 text-right">
+                                          {grandchild.pricePerUnit > 0 && grandchild.total > 0 ? grandchild.total.toLocaleString('th-TH', { minimumFractionDigits: 2 }) : ''}
+                                        </td>
+                                        <td className="border border-gray-300 px-2 py-1 text-right">
+                                          {grandchild.laborPricePerUnit > 0 ? grandchild.laborPricePerUnit.toLocaleString('th-TH', { minimumFractionDigits: 2 }) : ''}
+                                        </td>
+                                        <td className="border border-gray-300 px-2 py-1 text-right">
+                                          {grandchild.laborTotal > 0 ? grandchild.laborTotal.toLocaleString('th-TH', { minimumFractionDigits: 2 }) : ''}
+                                        </td>
+                                        <td className="border border-gray-300 px-2 py-1 text-right">{grandchild.sumAllTotal > 0 ? grandchild.sumAllTotal.toLocaleString('th-TH', { minimumFractionDigits: 2 }) : ''}</td>
+                                        <td className="border border-gray-300 px-2 py-2 text-center">{grandchild.description}</td>
+                                        {!isViewMode && (
+                                          <td className="w-[16px] px-1 py-1 text-right">
+                                            <div className="flex items-center justify-end gap-2">
+                                              <button
+                                                type="button"
+                                                className="text-blue-600 hover:text-blue-800 transition-colors"
+                                                onClick={() => handleEditGrandchildItem(parent, section, child, grandchild)}
+                                                title="แก้ไขรายการ"
+                                              >
+                                                <FontAwesomeIcon icon={faPenToSquare} className="w-4 h-4" />
+                                              </button>
+                                              <button
+                                                type="button"
+                                                className="text-red-500 hover:text-red-700 transition-colors"
+                                                onClick={() => handleDeleteGrandchildItem(parent.id, section.id, child.id, grandchild.id)}
+                                                title="ลบรายการย่อยระดับ 3"
+                                              >
+                                                <FontAwesomeIcon icon={faTrash} className="w-4 h-4" />
+                                              </button>
+                                            </div>
+                                          </td>
+                                        )}
+
+                                      </tr>
+                                    ))}
+
+                                    {/* แถวสรุปยอดรวม grandchildren (ถ้ามี) */}
+                                    {child.children.length > 0 && (
+                                      <tr className="bg-gray-200 font-semibold text-gray-700">
+                                        <td className="border border-gray-300 px-2 py-1 bg-gray-200"></td>
+                                        <td className="border border-gray-300 px-2 py-1 pl-6 text-center bg-gray-200">รวมราคา {child.name}</td>
+                                        <td className="border border-gray-300 px-2 py-1 bg-gray-200"></td>
+                                        <td className="border border-gray-300 px-2 py-1 bg-gray-200"></td>
+                                        <td className="border border-gray-300 px-2 py-1 bg-gray-200"></td>
+                                        <td className="border border-gray-300 px-2 py-1 text-right bg-gray-200">
+                                          {child.children.reduce((sum, gc) => sum + gc.total, 0).toLocaleString('th-TH', { minimumFractionDigits: 2 })}
+                                        </td>
+                                        <td className="border border-gray-300 px-2 py-1 bg-gray-200"></td>
+                                        <td className="border border-gray-300 px-2 py-1 text-right bg-gray-200">
+                                          {child.children.reduce((sum, gc) => sum + gc.laborTotal, 0).toLocaleString('th-TH', { minimumFractionDigits: 2 })}
+                                        </td>
+                                        <td className="border border-gray-300 px-2 py-1 text-right bg-gray-200">
+                                          {child.children.reduce((sum, gc) => sum + gc.sumAllTotal, 0).toLocaleString('th-TH', { minimumFractionDigits: 2 })}
+                                        </td>
+                                        {!isViewMode && (
+                                          <td className="w-[16px] px-1 py-1 bg-gray-200"></td>
+                                        )}
+                                        <td className="border border-gray-300 px-2 py-1 !bg-gray-200"></td>
+                                      </tr>
                                     )}
 
-                                  </tr>
+                                  </React.Fragment>
                                 ))}
-
-                                {/* แถวสรุปยอดรวม grandchildren (ถ้ามี) */}
-                                {child.children.length > 0 && (
-                                  <tr className="bg-gray-200 font-semibold text-gray-700">
-                                    <td className="border border-gray-300 px-2 py-1 bg-gray-200"></td>
-                                    <td className="border border-gray-300 px-2 py-1 pl-6 text-center bg-gray-200">รวมราคา {child.name}</td>
-                                    <td className="border border-gray-300 px-2 py-1 bg-gray-200"></td>
-                                    <td className="border border-gray-300 px-2 py-1 bg-gray-200"></td>
-                                    <td className="border border-gray-300 px-2 py-1 bg-gray-200"></td>
-                                    <td className="border border-gray-300 px-2 py-1 text-right bg-gray-200">
-                                      {child.children.reduce((sum, gc) => sum + gc.total, 0).toLocaleString('th-TH', { minimumFractionDigits: 2 })}
-                                    </td>
-                                    <td className="border border-gray-300 px-2 py-1 bg-gray-200"></td>
-                                    <td className="border border-gray-300 px-2 py-1 text-right bg-gray-200">
-                                      {child.children.reduce((sum, gc) => sum + gc.laborTotal, 0).toLocaleString('th-TH', { minimumFractionDigits: 2 })}
-                                    </td>
-                                    <td className="border border-gray-300 px-2 py-1 text-right bg-gray-200">
-                                      {child.children.reduce((sum, gc) => sum + gc.sumAllTotal, 0).toLocaleString('th-TH', { minimumFractionDigits: 2 })}
-                                    </td>
-                                    {!isViewMode && (
-                                      <td className="w-[16px] px-1 py-1 bg-gray-200"></td>
-                                    )}
-                                    <td className="border border-gray-300 px-2 py-1 !bg-gray-200"></td>
-                                  </tr>
-                                )}
-
                               </React.Fragment>
                             ))}
-                                </React.Fragment>
-                              ))}
 
                             {/* แถวสรุปยอดรวมของ Parent (ถ้ามี children) */}
                             {parent.children.length > 0 && (
