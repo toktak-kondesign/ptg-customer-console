@@ -1,0 +1,521 @@
+'use client';
+import React from 'react';
+import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
+import { faPlus, faTrash } from '@fortawesome/free-solid-svg-icons';
+import callApi from '@/services/api';
+
+export type EstimatedGrandchildItem = {
+  id: string;
+  name: string;
+  partNo?: string | null;
+  quantity: number;
+  unit: string;
+  pricePerUnit: number;
+  total: number;
+  laborPricePerUnit: number;
+  laborTotal: number;
+  sumAllTotal: number;
+  description?: string;
+  isOther?: boolean;
+  purchaseCompanyCode?: string;
+};
+
+export type EstimatedChildItem = {
+  id: string;
+  itemNo: number | string;
+  name: string;
+  quantity: number;
+  unit: string;
+  pricePerUnit: number;
+  total: number;
+  laborPricePerUnit: number;
+  laborTotal: number;
+  sumAllTotal: number;
+  description?: string;
+  children: EstimatedGrandchildItem[];
+  // optional: ใช้กรณี parent.children เป็นแบบ flat แล้วต้อง group เป็น section
+  sectionItemNo?: string;
+  sectionName?: string;
+};
+
+export type EstimatedSectionItem = {
+  id: string;
+  itemNo: number | string;
+  name: string;
+  children: EstimatedChildItem[];
+};
+
+export type EstimatedParentItem = {
+  id: string;
+  itemNo: number | string;
+  name: string;
+  quantity: number;
+  unit: string;
+  pricePerUnit: number;
+  total: number;
+  laborPricePerUnit: number;
+  laborTotal: number;
+  sumAllTotal: number;
+  // รองรับทั้ง children เป็น Section[] หรือ Child[] (บางหน้าทำ flat ไว้)
+  children: Array<EstimatedSectionItem | EstimatedChildItem>;
+};
+
+type GroupedSection = {
+  key: string;
+  itemNo?: string;
+  name?: string;
+  children: EstimatedChildItem[];
+};
+
+function isSection(x: EstimatedSectionItem | EstimatedChildItem): x is EstimatedSectionItem {
+  return (x as EstimatedSectionItem)?.children?.[0] != null && (x as any)?.name != null && (x as any)?.itemNo != null &&
+    // section.children เป็น ChildItem (ต้องมี children: GrandchildItem[])
+    Array.isArray((x as any).children) &&
+    ((x as any).children.length === 0 || Array.isArray((x as any).children[0]?.children));
+}
+
+function parseSectionNoFromItemNo(itemNo: number | string): string | undefined {
+  const str = String(itemNo ?? '').trim();
+  if (!str) return undefined;
+  const parts = str.split('.');
+  if (parts.length < 2) return undefined;
+  return `${parts[0]}.${parts[1]}`;
+}
+
+function normalizeToSections(children: Array<EstimatedSectionItem | EstimatedChildItem>): GroupedSection[] {
+  if (!Array.isArray(children) || children.length === 0) return [];
+
+  // ถ้าเป็นแบบ Section[] อยู่แล้ว แปลงเป็น GroupedSection[] ตรง ๆ
+  if (children.every((c) => isSection(c))) {
+    return (children as EstimatedSectionItem[]).map((sec) => ({
+      key: String(sec.id ?? sec.itemNo ?? ''),
+      itemNo: String(sec.itemNo ?? ''),
+      name: sec.name,
+      children: sec.children ?? [],
+    }));
+  }
+
+  // ถ้าเป็นแบบ flat Child[] => group ตาม sectionItemNo/sectionName (หรือ parse จาก itemNo)
+  const groups: GroupedSection[] = [];
+  const map = new Map<string, GroupedSection>();
+  (children as EstimatedChildItem[]).forEach((child) => {
+    const sectionNo = (child.sectionItemNo && String(child.sectionItemNo).trim() !== '')
+      ? String(child.sectionItemNo).trim()
+      : parseSectionNoFromItemNo(child.itemNo);
+    const key = sectionNo || '__no_section__';
+
+    const existing = map.get(key);
+    if (!existing) {
+      const entry: GroupedSection = {
+        key,
+        itemNo: sectionNo,
+        name: child.sectionName,
+        children: [child],
+      };
+      map.set(key, entry);
+      groups.push(entry);
+    } else {
+      if ((!existing.name || String(existing.name).trim() === '') && child.sectionName) {
+        existing.name = child.sectionName;
+      }
+      existing.children.push(child);
+    }
+  });
+  return groups;
+}
+
+export type EstimatedExpenseTableProps = {
+  // ให้ component ยิง API เอง (เส้นเดียวกับ assign-task/view)
+  serviceReqId?: string;
+  apiPath?: string; // default: /v1/boq-upload-excel/sum-all
+  // เผื่อบางหน้าอยากส่ง data เข้ามาเอง (ถ้าส่งมา จะไม่ fetch)
+  projectItems?: EstimatedParentItem[];
+  isViewMode: boolean;
+  onAddChildItem?: (parentId: string) => void;
+  onDeleteParentItem?: (parentId: string) => void;
+};
+
+export function EstimatedExpenseTable({
+  serviceReqId,
+  apiPath = '/v1/boq-upload-excel/sum-all',
+  projectItems: projectItemsProp,
+  isViewMode,
+  onAddChildItem,
+  onDeleteParentItem,
+}: EstimatedExpenseTableProps) {
+  const [projectItems, setProjectItems] = React.useState<EstimatedParentItem[]>(projectItemsProp ?? []);
+  const [isLoading, setIsLoading] = React.useState(false);
+  const [loadError, setLoadError] = React.useState<string | null>(null);
+
+  const mapBoqApiToProjectItems = React.useCallback((apiData: any[]): EstimatedParentItem[] => {
+    if (!Array.isArray(apiData)) return [];
+
+    const pick = (obj: any, keys: string[]) => {
+      for (const k of keys) {
+        const v = obj?.[k];
+        if (v !== null && v !== undefined) return v;
+      }
+      return undefined;
+    };
+
+    return apiData.map((main: any) => {
+      const sections: EstimatedSectionItem[] = [];
+      const cateL1List = main?.children ?? [];
+
+      for (const cateL1 of cateL1List) {
+        const sectionChildren: EstimatedChildItem[] = [];
+        const cateList = cateL1?.children ?? [];
+
+        for (const cate of cateList) {
+          const grandChildren: EstimatedGrandchildItem[] = (cate?.children ?? []).map((item: any) => {
+            const quantity = Number(item?.quantity ?? 0) || 0;
+            const materialPricePerUnit = Number(item?.material_price_per_unit ?? 0) || 0;
+            const materialTotal = Number(item?.material_price_total ?? 0) || quantity * materialPricePerUnit;
+            const laborPricePerUnit = Number(item?.labor_price_per_unit ?? 0) || 0;
+            const laborTotal = Number(item?.labor_price_total ?? 0) || quantity * laborPricePerUnit;
+            const sumAllTotal = Number(item?.total_all ?? 0) || materialTotal + laborTotal;
+
+            const isOtherRaw = pick(item, ['is_other', 'isOther']);
+            const isOther = isOtherRaw === 1 || isOtherRaw === '1' || isOtherRaw === true;
+
+            return {
+              id: `grandchild-${pick(item, ['list_id', 'listId']) ?? `${pick(main, ['mainCate_id', 'mainCateId'])}-${pick(cate, ['cate_id', 'cateId'])}-${pick(item, ['list_name', 'listName'])}`}`,
+              name: String(pick(item, ['list_name', 'listName']) ?? ''),
+              partNo: pick(item, ['ref_productCode', 'refProductCode']) != null ? String(pick(item, ['ref_productCode', 'refProductCode'])) : null,
+              quantity,
+              unit: String(pick(item, ['units', 'unit', 'ium']) ?? ''),
+              pricePerUnit: materialPricePerUnit,
+              total: materialTotal,
+              laborPricePerUnit,
+              laborTotal,
+              sumAllTotal,
+              description: item?.description ? String(item.description) : '',
+              isOther,
+              purchaseCompanyCode: item?.purchaseCompanyCode ? String(item.purchaseCompanyCode) : undefined,
+            };
+          });
+
+          const total = grandChildren.reduce((sum, gc) => sum + (Number(gc.total) || 0), 0);
+          const laborTotal = grandChildren.reduce((sum, gc) => sum + (Number(gc.laborTotal) || 0), 0);
+          const sumAllTotal = grandChildren.reduce((sum, gc) => sum + (Number(gc.sumAllTotal) || 0), 0);
+
+          let description = '';
+          const isPtg = Boolean(cate?.is_responsible_ptg);
+          const isSupplier = Boolean(cate?.is_responsible_supplier);
+          if (isPtg && isSupplier) description = 'ผู้รับผิดชอบ: PTG, ผู้รับเหมา';
+          else if (isPtg) description = 'ใช้พนักงาน PTG';
+          else if (isSupplier) description = 'บริษัทผู้รับเหมา';
+
+          sectionChildren.push({
+            id: `child-${pick(cate, ['cate_id', 'cateId']) ?? `${pick(main, ['mainCate_id', 'mainCateId'])}-${pick(cate, ['cate_name', 'cateName', 'name'])}`}`,
+            itemNo: String(pick(cate, ['mainCate_no', 'mainCateNo']) ?? ''),
+            name: String(pick(cate, ['cate_name', 'cateName', 'name']) ?? ''),
+            quantity: Number(pick(cate, ['quantityL2', 'quantity_l2', 'quantity']) ?? 0) || 0,
+            unit: String(pick(cate, ['unitL2', 'unit_l2', 'unit']) ?? ''),
+            pricePerUnit: 0,
+            total,
+            laborPricePerUnit: 0,
+            laborTotal,
+            sumAllTotal,
+            description,
+            children: grandChildren,
+          });
+        }
+
+        sections.push({
+          id: `section-${pick(cateL1, ['cateL1_id', 'cateL1Id', 'cate_l1_id']) ?? `${pick(main, ['mainCate_id', 'mainCateId'])}-${pick(cateL1, ['cateL1_name', 'cateL1Name', 'name'])}`}`,
+          itemNo: String(pick(cateL1, ['mainCateL1_no', 'mainCateL1No', 'mainCate_l1_no', 'mainCate_no', 'mainCateNo']) ?? ''),
+          name: String(pick(cateL1, ['cateL1_name', 'cateL1Name', 'cate_l1_name', 'name']) ?? ''),
+          children: sectionChildren,
+        });
+      }
+
+      const parentTotal = sections.reduce((s, sec) => s + sec.children.reduce((c, ch) => c + (Number(ch.total) || 0), 0), 0);
+      const parentLaborTotal = sections.reduce((s, sec) => s + sec.children.reduce((c, ch) => c + (Number(ch.laborTotal) || 0), 0), 0);
+      const parentSumAllTotal = sections.reduce((s, sec) => s + sec.children.reduce((c, ch) => c + (Number(ch.sumAllTotal) || 0), 0), 0);
+
+      return {
+        id: `parent-${pick(main, ['mainCate_id', 'mainCateId']) ?? pick(main, ['mainCate_name', 'mainCateName']) ?? 'unknown'}`,
+        itemNo: String(String(pick(main, ['mainCate_no', 'mainCateNo']) ?? '').replace(/\.$/, '')),
+        name: String(pick(main, ['mainCate_name', 'mainCateName', 'name']) ?? ''),
+        quantity: 0,
+        unit: '',
+        pricePerUnit: 0,
+        total: parentTotal,
+        laborPricePerUnit: 0,
+        laborTotal: parentLaborTotal,
+        sumAllTotal: parentSumAllTotal,
+        children: sections,
+      };
+    });
+  }, []);
+
+  const fetchBoq = React.useCallback(async () => {
+    if (!serviceReqId || serviceReqId === 'new' || serviceReqId === 'view') {
+      setProjectItems([]);
+      return;
+    }
+    setIsLoading(true);
+    setLoadError(null);
+    try {
+      const res = await callApi<any>(`${apiPath}?serviceReq_id=${encodeURIComponent(serviceReqId)}`, 'GET');
+      const data = Array.isArray(res?.data) ? res.data : Array.isArray(res) ? res : [];
+      setProjectItems(mapBoqApiToProjectItems(data));
+    } catch (err: any) {
+      setProjectItems([]);
+      setLoadError(err?.message || 'ไม่สามารถดึงข้อมูล BOQ ได้');
+    } finally {
+      setIsLoading(false);
+    }
+  }, [apiPath, mapBoqApiToProjectItems, serviceReqId]);
+
+  React.useEffect(() => {
+    // ถ้าส่ง projectItems เข้ามาเอง ให้ใช้ของนั้น (ไม่ fetch)
+    if (projectItemsProp) {
+      setProjectItems(projectItemsProp);
+      return;
+    }
+    fetchBoq();
+  }, [fetchBoq, projectItemsProp]);
+
+  const showActions = !isViewMode && (Boolean(onAddChildItem) || Boolean(onDeleteParentItem));
+  const totalColumns = showActions ? 11 : 10;
+
+  const grandTotal = React.useMemo(() => {
+    return (projectItems ?? []).reduce((sum, p) => sum + (Number(p.sumAllTotal) || 0), 0);
+  }, [projectItems]);
+
+  return (
+    <div className="mt-4 overflow-x-auto">
+      {isLoading && (
+        <div className="mb-2 text-sm text-gray-500">กำลังดึงข้อมูล...</div>
+      )}
+      {loadError && (
+        <div className="mb-2 text-sm text-red-600">{loadError}</div>
+      )}
+      <table className="min-w-full border-collapse border border-gray-300 text-sm">
+        <thead className="bg-gray-100">
+          <tr>
+            <th rowSpan={3} className="border border-gray-300 px-2 py-2 text-center w-12">No.</th>
+            <th rowSpan={3} className="border border-gray-300 px-2 py-2 text-center min-w-[200px]">รายการ</th>
+            <th rowSpan={3} className="border border-gray-300 px-2 py-2 text-center w-20">ปริมาณ</th>
+            <th rowSpan={3} className="border border-gray-300 px-2 py-2 text-center w-16">หน่วย</th>
+            <th colSpan={6} className="border border-gray-300 px-2 py-2 text-center bg-green-100">
+              A: ประมาณการมูลค่าโครงการขอเสนออนุมัติ
+            </th>
+          </tr>
+          <tr>
+            <th colSpan={2} className="border border-gray-300 px-2 py-2 text-center bg-blue-50">ค่าวัสดุ</th>
+            <th colSpan={2} className="border border-gray-300 px-2 py-2 text-center bg-green-50">ราคาค่าแรง</th>
+            <th rowSpan={2} className="border border-gray-300 px-1 py-1 text-center noBG_noShadow">ผลรวมทั้งสิ้น</th>
+            <th rowSpan={2} className="border border-gray-300 px-1 py-1 text-center noBG_noShadow">คำอธิบาย</th>
+          </tr>
+          <tr className="bg-gray-50 text-[10px]">
+            <th className="border border-gray-300 px-1 py-1 text-center">ราคา/หน่วย</th>
+            <th className="border border-gray-300 px-1 py-1 text-center">รวมค่าวัสดุ</th>
+            <th className="border border-gray-300 px-1 py-1 text-center">ราคา/หน่วย</th>
+            <th className="border border-gray-300 px-1 py-1 text-center noBG_noShadow">รวมค่าแรง</th>
+          </tr>
+        </thead>
+
+        <tbody>
+          {!projectItems || projectItems.length === 0 ? (
+            <tr>
+              <td colSpan={totalColumns} className="border border-gray-300 px-4 py-6 text-center text-gray-500">
+                ไม่พบรายการค่าใช้จ่าย
+              </td>
+            </tr>
+          ) : (
+            <>
+              {projectItems.map((parent) => {
+                const sections = normalizeToSections(parent.children ?? []);
+                return (
+                  <React.Fragment key={parent.id}>
+                    {/* Parent Row */}
+                    <tr className="bg-gray-50 font-bold">
+                      <td className="border border-gray-300 px-2 py-2 text-center bg-cyan-100">{parent.itemNo}</td>
+                      <td className="border border-gray-300 px-2 py-2 bg-cyan-100">{parent.name}</td>
+                      <td className="border border-gray-300 px-2 py-2 text-right bg-cyan-100">
+                        {parent.quantity > 0 ? Number(parent.quantity).toFixed(2) : ''}
+                      </td>
+                      <td className="border border-gray-300 px-2 py-2 text-center bg-cyan-100">{parent.unit}</td>
+                      <td className="border border-gray-300 px-2 py-2 text-right bg-cyan-100">
+                        {parent.pricePerUnit > 0 ? Number(parent.pricePerUnit).toLocaleString('th-TH', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : ''}
+                      </td>
+                      <td className="border border-gray-300 px-2 py-2 text-right bg-cyan-100">
+                        {parent.total > 0 ? Number(parent.total).toLocaleString('th-TH', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : ''}
+                      </td>
+                      <td className="border border-gray-300 px-2 py-2 text-right bg-cyan-100">
+                        {parent.laborPricePerUnit > 0 ? Number(parent.laborPricePerUnit).toLocaleString('th-TH', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : ''}
+                      </td>
+                      <td className="border border-gray-300 px-2 py-2 text-right bg-cyan-100">
+                        {parent.laborTotal > 0 ? Number(parent.laborTotal).toLocaleString('th-TH', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : ''}
+                      </td>
+                      <td className="border border-gray-300 px-2 py-2 text-right font-semibold bg-cyan-100">
+                        {parent.sumAllTotal > 0 ? Number(parent.sumAllTotal).toLocaleString('th-TH', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : ''}
+                      </td>
+                      {showActions ? (
+                        <td className="w-[16px] px-1 py-2 text-right bg-cyan-100">
+                          <div className="flex items-center gap-2 justify-end">
+                            {onAddChildItem && (
+                              <button
+                                type="button"
+                                className="text-blue-500 hover:text-blue-700 transition-colors"
+                                onClick={() => onAddChildItem(parent.id)}
+                                title="เพิ่มรายการย่อย"
+                              >
+                                <FontAwesomeIcon icon={faPlus} className="w-4 h-4" />
+                              </button>
+                            )}
+                            {onDeleteParentItem && (
+                              <button
+                                type="button"
+                                className="text-red-500 hover:text-red-700 transition-colors"
+                                onClick={() => onDeleteParentItem(parent.id)}
+                                title="ลบรายการ"
+                              >
+                                <FontAwesomeIcon icon={faTrash} className="w-4 h-4" />
+                              </button>
+                            )}
+                          </div>
+                        </td>
+                      ) : null}
+                      <td className="border border-gray-300 px-2 py-2 text-center !bg-cyan-100"></td>
+                    </tr>
+
+                    {/* Sections */}
+                    {sections.map((sec) => (
+                      <React.Fragment key={`${parent.id}-${sec.key}`}>
+                        {sec.key !== '__no_section__' && (
+                          <tr className="bg-cyan-50 text-black">
+                            <td className="border border-gray-300 px-2 py-1 text-black font-medium bg-cyan-50">{sec.itemNo}</td>
+                            <td className="border border-gray-300 px-2 py-1 pl-3 text-black font-medium bg-cyan-50">{sec.name}</td>
+                            <td colSpan={showActions ? 7 : 6} className="border border-gray-300 px-2 py-1 bg-cyan-50"></td>
+                            <td className="border border-gray-300 px-2 py-2 text-center bg-cyan-50"></td>
+                          </tr>
+                        )}
+
+                        {sec.children.map((child) => (
+                          <React.Fragment key={child.id}>
+                            {/* Child Row */}
+                            <tr className="text-[#444]">
+                              <td className="border border-gray-300 px-2 py-1 text-cyan-900">{child.itemNo}</td>
+                              <td className="border border-gray-300 px-2 py-1 pl-4 text-cyan-900 font-medium">{child.name}</td>
+                              <td className="border border-gray-300 px-2 py-1 text-right">{child.quantity > 0 ? Number(child.quantity).toFixed(2) : ''}</td>
+                              <td className="border border-gray-300 px-2 py-1 text-center">{child.unit}</td>
+                              <td className="border border-gray-300 px-2 py-1 text-right">{child.pricePerUnit > 0 ? Number(child.pricePerUnit).toLocaleString('th-TH', { minimumFractionDigits: 2 }) : ''}</td>
+                              <td className="border border-gray-300 px-2 py-1 text-right">{child.total > 0 ? Number(child.total).toLocaleString('th-TH', { minimumFractionDigits: 2 }) : ''}</td>
+                              <td className="border border-gray-300 px-2 py-1 text-right">{child.laborPricePerUnit > 0 ? Number(child.laborPricePerUnit).toLocaleString('th-TH', { minimumFractionDigits: 2 }) : ''}</td>
+                              <td className="border border-gray-300 px-2 py-1 text-right">{child.laborTotal > 0 ? Number(child.laborTotal).toLocaleString('th-TH', { minimumFractionDigits: 2 }) : ''}</td>
+                              <td className="border border-gray-300 px-2 py-1 text-right">{child.sumAllTotal > 0 ? Number(child.sumAllTotal).toLocaleString('th-TH', { minimumFractionDigits: 2 }) : ''}</td>
+                              {showActions ? <td className="w-[16px] px-1 py-1 text-right"></td> : null}
+                              <td className="border border-gray-300 px-2 py-2 text-center">{child.description ?? ''}</td>
+                            </tr>
+
+                            {/* Grandchild Rows */}
+                            {child.children.map((grandchild) => (
+                              <tr key={grandchild.id} className="text-[#777]">
+                                <td className="border border-gray-300 px-2 py-1"></td>
+                                <td className="border border-gray-300 px-2 py-1 pl-6 text-gray-500">
+                                  <div className="flex flex-col">
+                                    <span>- {grandchild.name}</span>
+                                    {grandchild?.isOther !== true &&
+                                      grandchild.partNo &&
+                                      String(grandchild.partNo).trim() !== '' &&
+                                      String(grandchild.partNo).trim() !== '0' ? (
+                                      <div className="text-orange-500 text-[10px] leading-tight ml-3">
+                                        ({grandchild?.purchaseCompanyCode ? `${grandchild.purchaseCompanyCode} | ` : ''}{grandchild.partNo})
+                                      </div>
+                                    ) : null}
+                                  </div>
+                                </td>
+                                <td className="border border-gray-300 px-2 py-1 text-right">{grandchild.quantity > 0 ? Number(grandchild.quantity).toFixed(2) : ''}</td>
+                                <td className="border border-gray-300 px-2 py-1 text-center">{grandchild.unit}</td>
+                                <td className="border border-gray-300 px-2 py-1 text-right">{grandchild.pricePerUnit > 0 ? Number(grandchild.pricePerUnit).toLocaleString('th-TH', { minimumFractionDigits: 2 }) : ''}</td>
+                                <td className="border border-gray-300 px-2 py-1 text-right">{grandchild.total > 0 ? Number(grandchild.total).toLocaleString('th-TH', { minimumFractionDigits: 2 }) : ''}</td>
+                                <td className="border border-gray-300 px-2 py-1 text-right">{grandchild.laborPricePerUnit > 0 ? Number(grandchild.laborPricePerUnit).toLocaleString('th-TH', { minimumFractionDigits: 2 }) : ''}</td>
+                                <td className="border border-gray-300 px-2 py-1 text-right">{grandchild.laborTotal > 0 ? Number(grandchild.laborTotal).toLocaleString('th-TH', { minimumFractionDigits: 2 }) : ''}</td>
+                                <td className="border border-gray-300 px-2 py-1 text-right">{grandchild.sumAllTotal > 0 ? Number(grandchild.sumAllTotal).toLocaleString('th-TH', { minimumFractionDigits: 2 }) : ''}</td>
+                                {showActions ? <td className="w-[16px] px-1 py-1 text-right"></td> : null}
+                                <td className="border border-gray-300 px-2 py-2 text-center">{grandchild.description ?? ''}</td>
+                              </tr>
+                            ))}
+
+                            {/* subtotal grandchild */}
+                            {child.children.length > 0 && (
+                              <tr className="bg-gray-200 font-semibold text-gray-700">
+                                <td className="border border-gray-300 px-2 py-1 bg-gray-200"></td>
+                                <td className="border border-gray-300 px-2 py-1 pl-6 text-center bg-gray-200">รวมราคา {child.name}</td>
+                                <td className="border border-gray-300 px-2 py-1 bg-gray-200"></td>
+                                <td className="border border-gray-300 px-2 py-1 bg-gray-200"></td>
+                                <td className="border border-gray-300 px-2 py-1 bg-gray-200"></td>
+                                <td className="border border-gray-300 px-2 py-1 text-right bg-gray-200">
+                                  {child.children.reduce((sum, gc) => sum + (Number(gc.total) || 0), 0).toLocaleString('th-TH', { minimumFractionDigits: 2 })}
+                                </td>
+                                <td className="border border-gray-300 px-2 py-1 bg-gray-200"></td>
+                                <td className="border border-gray-300 px-2 py-1 text-right bg-gray-200">
+                                  {child.children.reduce((sum, gc) => sum + (Number(gc.laborTotal) || 0), 0).toLocaleString('th-TH', { minimumFractionDigits: 2 })}
+                                </td>
+                                <td className="border border-gray-300 px-2 py-1 text-right bg-gray-200">
+                                  {child.children.reduce((sum, gc) => sum + (Number(gc.sumAllTotal) || 0), 0).toLocaleString('th-TH', { minimumFractionDigits: 2 })}
+                                </td>
+                                {showActions ? <td className="w-[16px] px-1 py-1 bg-gray-200"></td> : null}
+                                <td className="border border-gray-300 px-2 py-1 !bg-gray-200"></td>
+                              </tr>
+                            )}
+                          </React.Fragment>
+                        ))}
+                      </React.Fragment>
+                    ))}
+
+                    {/* Parent total row */}
+                    {sections.length > 0 && (
+                      <tr className="bg-blue-100 font-bold text-gray-800">
+                        <td className="border border-gray-300 px-2 py-2 bg-yellow-100"></td>
+                        <td className="border border-gray-300 px-2 py-2 pl-4 bg-yellow-100">รวม {parent.name}</td>
+                        <td className="border border-gray-300 px-2 py-2 bg-yellow-100"></td>
+                        <td className="border border-gray-300 px-2 py-2 bg-yellow-100"></td>
+                        <td className="border border-gray-300 px-2 py-2 bg-yellow-100"></td>
+                        <td className="border border-gray-300 px-2 py-2 text-right bg-yellow-100">
+                          {sections.reduce((sum, sec) => sum + sec.children.reduce((s, ch) => s + ch.children.reduce((ss, gc) => ss + (Number(gc.total) || 0), 0), 0), 0).toLocaleString('th-TH', { minimumFractionDigits: 2 })}
+                        </td>
+                        <td className="border border-gray-300 px-2 py-2 bg-yellow-100"></td>
+                        <td className="border border-gray-300 px-2 py-2 text-right bg-yellow-100">
+                          {sections.reduce((sum, sec) => sum + sec.children.reduce((s, ch) => s + ch.children.reduce((ss, gc) => ss + (Number(gc.laborTotal) || 0), 0), 0), 0).toLocaleString('th-TH', { minimumFractionDigits: 2 })}
+                        </td>
+                        <td className="border border-gray-300 px-2 py-2 text-right bg-yellow-100">
+                          {sections.reduce((sum, sec) => sum + sec.children.reduce((s, ch) => s + ch.children.reduce((ss, gc) => ss + (Number(gc.sumAllTotal) || 0), 0), 0), 0).toLocaleString('th-TH', { minimumFractionDigits: 2 })}
+                        </td>
+                        {showActions ? <td className="w-[16px] px-1 py-2 bg-yellow-100"></td> : null}
+                        <td className="border border-gray-300 px-2 py-2 !bg-yellow-100"></td>
+                      </tr>
+                    )}
+                  </React.Fragment>
+                );
+              })}
+
+              {/* Grand Total */}
+              <tr className="font-semibold bg-gray-100">
+                <td colSpan={4} className="border border-gray-300 px-2 py-2">
+                  <div className="flex justify-between items-center">
+                    <span>รวม</span>
+                  </div>
+                </td>
+                <td className="border border-gray-300 px-2 py-2 text-right"></td>
+                <td className="border border-gray-300 px-2 py-2 text-center">-</td>
+                <td className="border border-gray-300 px-2 py-2 text-center">-</td>
+                <td className="border border-gray-300 px-2 py-2 text-right"></td>
+                <td className="border border-gray-300 px-2 py-2 text-right bg-yellow-100 font-bold">
+                  {grandTotal.toLocaleString('th-TH', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                </td>
+                {showActions ? <td className="border border-gray-300 px-2 py-2 text-right font-semibold !bg-gray-100"></td> : null}
+                <td className="border border-gray-300 px-2 py-2 text-right font-semibold !bg-gray-100"></td>
+              </tr>
+            </>
+          )}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
