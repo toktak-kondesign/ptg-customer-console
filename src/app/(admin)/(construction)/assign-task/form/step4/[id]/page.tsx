@@ -5626,9 +5626,14 @@ export default function BuildingNConstructionFormPage() {
             };
           });
 
-          const total = grandChildren.reduce((sum, gc) => sum + gc.total, 0);
-          const laborTotal = grandChildren.reduce((sum, gc) => sum + gc.laborTotal, 0);
-          const sumAllTotal = grandChildren.reduce((sum, gc) => sum + gc.sumAllTotal, 0);
+          const aggTotal = grandChildren.reduce((sum, gc) => sum + gc.total, 0);
+          const aggLaborTotal = grandChildren.reduce((sum, gc) => sum + gc.laborTotal, 0);
+          const aggSumAllTotal = grandChildren.reduce((sum, gc) => sum + gc.sumAllTotal, 0);
+          const total = Number(cate?.material_price_total ?? aggTotal) || aggTotal;
+          const laborTotal = Number(cate?.labor_price_total ?? aggLaborTotal) || aggLaborTotal;
+          const sumAllTotal = Number(cate?.total_all ?? aggSumAllTotal) || aggSumAllTotal;
+          const pricePerUnit = Number(cate?.material_price_per_unit ?? 0) || 0;
+          const laborPricePerUnit = Number(cate?.labor_price_per_unit ?? 0) || 0;
 
           let description = '';
           const isPtg = Boolean(cate?.is_responsible_ptg);
@@ -5644,9 +5649,9 @@ export default function BuildingNConstructionFormPage() {
             name: String(cate?.cate_name ?? ''),
             quantity: Number(cate?.quantityL2 ?? 0) || 0,
             unit: String(cate?.unitL2 ?? ''),
-            pricePerUnit: 0,
+            pricePerUnit,
             total,
-            laborPricePerUnit: 0,
+            laborPricePerUnit,
             laborTotal,
             sumAllTotal,
             description,
@@ -7909,7 +7914,7 @@ export default function BuildingNConstructionFormPage() {
                                         {child.pricePerUnit > 0 ? child.pricePerUnit.toLocaleString('th-TH', { minimumFractionDigits: 2 }) : ''}
                                       </td>
                                       <td className="border border-gray-300 px-2 py-1 text-right">
-                                        {child.pricePerUnit > 0 && child.total > 0 ? child.total.toLocaleString('th-TH', { minimumFractionDigits: 2 }) : ''}
+                                        {child.total > 0 ? child.total.toLocaleString('th-TH', { minimumFractionDigits: 2 }) : ''}
                                       </td>
                                       <td className="border border-gray-300 px-2 py-1 text-right">
                                         {child.laborPricePerUnit > 0 ? child.laborPricePerUnit.toLocaleString('th-TH', { minimumFractionDigits: 2 }) : ''}
@@ -7917,7 +7922,7 @@ export default function BuildingNConstructionFormPage() {
                                       <td className="border border-gray-300 px-2 py-1 text-right">
                                         {child.laborTotal > 0 ? child.laborTotal.toLocaleString('th-TH', { minimumFractionDigits: 2 }) : ''}
                                       </td>
-                                      <td className="border border-gray-300 px-2 py-1 text-right">{child.total > 0 ? child.total.toLocaleString('th-TH', { minimumFractionDigits: 2 }) : ''}</td>
+                                      <td className="border border-gray-300 px-2 py-1 text-right">{child.sumAllTotal > 0 ? child.sumAllTotal.toLocaleString('th-TH', { minimumFractionDigits: 2 }) : ''}</td>
                                       <td className="border border-gray-300 px-2 py-2 text-center whitespace-nowrap">{child.description}</td>
                                       {!isViewMode && (
                                         <td className="w-[16px] px-1 py-1 text-right">
