@@ -249,7 +249,8 @@ export default function PMPlistPage() {
                     const nextAppointmentDisplay = logEntry?.next_appointmentDate
                         ? formatDateThai(logEntry.next_appointmentDate)
                         : (record.next_appointmentDate || '');
-                    const nextAppointmentMileageRaw = logEntry?.next_appointment_mileage ?? record.next_appointment_mileage;
+                    const nextAppointmentMileageRaw = record.next_appointment_mileage;
+                    // const nextAppointmentMileageRaw = logEntry?.next_appointment_mileage ?? record.next_appointment_mileage;
                     const nextAppointmentMileageNumber = nextAppointmentMileageRaw
                         ? Number.parseInt(String(nextAppointmentMileageRaw), 10)
                         : null;
