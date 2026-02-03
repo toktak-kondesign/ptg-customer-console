@@ -15,6 +15,7 @@ import PMPlanCard from '@/components/pmplan/PMPlanCard';
 import callApi, { API_BASE_URL } from "@/services/api";
 import Swal from 'sweetalert2';
 import Link from "next/link";
+import DatePickerCalendar from "@/components/calendar/DatePickerCalendar";
 
 // Define data interface for the vehicle maintenance records
 interface MaintenanceRecord {
@@ -1020,12 +1021,17 @@ export default function PMPlistPage() {
             setLastestByDistance(editableLatestDistance);
         }
         if (isEditingLatest && editableLatestDate) {
-            // Convert dd/mm/yyyy to yyyy-mm-dd for API
-            const parts = editableLatestDate.split('/');
-            if (parts.length === 3) {
-                const [day, month, year] = parts;
-                const convertedDate = `${year}-${month.padStart(2, '0')}-${day.padStart(2, '0')}`;
-                setLatestServiceDate(convertedDate);
+            // editableLatestDate may be ISO (YYYY-MM-DD) from DatePickerCalendar
+            // or dd/mm/yyyy from manual input (legacy). Normalize to ISO for API.
+            if (/^\d{4}-\d{2}-\d{2}$/.test(editableLatestDate)) {
+                setLatestServiceDate(editableLatestDate);
+            } else {
+                const parts = editableLatestDate.split('/');
+                if (parts.length === 3) {
+                    const [day, month, year] = parts;
+                    const convertedDate = `${year}-${month.padStart(2, '0')}-${day.padStart(2, '0')}`;
+                    setLatestServiceDate(convertedDate);
+                }
             }
         }
 
@@ -1042,10 +1048,14 @@ export default function PMPlistPage() {
                 
                 let latestDate = latestServiceDate || null;
                 if (isEditingLatest && editableLatestDate) {
-                    const parts = editableLatestDate.split('/');
-                    if (parts.length === 3) {
-                        const [day, month, year] = parts;
-                        latestDate = `${year}-${month.padStart(2, '0')}-${day.padStart(2, '0')}`;
+                    if (/^\d{4}-\d{2}-\d{2}$/.test(editableLatestDate)) {
+                        latestDate = editableLatestDate;
+                    } else {
+                        const parts = editableLatestDate.split('/');
+                        if (parts.length === 3) {
+                            const [day, month, year] = parts;
+                            latestDate = `${year}-${month.padStart(2, '0')}-${day.padStart(2, '0')}`;
+                        }
                     }
                 }
 
@@ -1086,10 +1096,14 @@ export default function PMPlistPage() {
                 
                 let latestDate = latestServiceDate || null;
                 if (isEditingLatest && editableLatestDate) {
-                    const parts = editableLatestDate.split('/');
-                    if (parts.length === 3) {
-                        const [day, month, year] = parts;
-                        latestDate = `${year}-${month.padStart(2, '0')}-${day.padStart(2, '0')}`;
+                    if (/^\d{4}-\d{2}-\d{2}$/.test(editableLatestDate)) {
+                        latestDate = editableLatestDate;
+                    } else {
+                        const parts = editableLatestDate.split('/');
+                        if (parts.length === 3) {
+                            const [day, month, year] = parts;
+                            latestDate = `${year}-${month.padStart(2, '0')}-${day.padStart(2, '0')}`;
+                        }
                     }
                 }
 
@@ -1499,14 +1513,8 @@ export default function PMPlistPage() {
                                                     e.stopPropagation();
                                                     setIsEditingLatest(true);
                                                     setEditableLatestDistance(lastestByDistance === '-' ? '' : lastestByDistance);
-                                                    const dateValue = latestServiceDate ? (() => {
-                                                        const d = new Date(latestServiceDate);
-                                                        const day = String(d.getDate()).padStart(2, '0');
-                                                        const month = String(d.getMonth() + 1).padStart(2, '0');
-                                                        const year = d.getFullYear();
-                                                        return `${day}/${month}/${year}`;
-                                                    })() : '';
-                                                    setEditableLatestDate(dateValue);
+                                                    // Keep ISO format for DatePickerCalendar
+                                                    setEditableLatestDate(latestServiceDate || '');
                                                 }}
                                                 className="text-xs px-2 py-1 bg-white text-amber-900 rounded hover:bg-gray-100 transition"
                                             >
@@ -1559,29 +1567,16 @@ export default function PMPlistPage() {
                                                 {isAdmin && isEditingLatest ? (
                                                     <div className="flex items-center w-full">
                                                         <span className="text-sm font-medium mr-2">วันที่ :</span>
-                                                        <input
-                                                            type="text"
-                                                            value={editableLatestDate}
-                                                            onChange={(e) => {
-                                                                const value = e.target.value;
-                                                                // Allow only numbers and /
-                                                                if (/^[0-9/]*$/.test(value)) {
-                                                                    // Auto-format as dd/mm/yyyy
-                                                                    let formatted = value.replace(/\//g, '');
-                                                                    if (formatted.length >= 2) {
-                                                                        formatted = formatted.slice(0, 2) + '/' + formatted.slice(2);
-                                                                    }
-                                                                    if (formatted.length >= 5) {
-                                                                        formatted = formatted.slice(0, 5) + '/' + formatted.slice(5, 9);
-                                                                    }
-                                                                    setEditableLatestDate(formatted);
-                                                                }
-                                                            }}
-                                                            placeholder="dd/mm/yyyy"
-                                                            maxLength={10}
-                                                            className="flex-1 px-2 py-1 text-emerald-600 text-xl w-[200px] border rounded focus:outline-none focus:border-blue-500 dark:bg-gray-700 dark:border-gray-600"
-                                                        />
-                                                        <Image src="/images/calendar_icon.svg" alt="calendar" width={32} height={32} className="ml-2" />
+                                                        <div className="flex-1">
+                                                            <DatePickerCalendar
+                                                                onSelect={(date: string) => {
+                                                                    // date will be YYYY-MM-DD
+                                                                    setEditableLatestDate(date);
+                                                                }}
+                                                                readonly={false}
+                                                                value={editableLatestDate}
+                                                            />
+                                                        </div>
                                                     </div>
                                                 ) : (
                                                     <span className="items-center text-sm font-medium flex">

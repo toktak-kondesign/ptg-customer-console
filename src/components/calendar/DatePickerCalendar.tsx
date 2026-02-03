@@ -64,8 +64,55 @@ export default function DatePicker({ minDate, onSelect, value, label, id, readon
         if (value) {
             const dayBB = dayjs(value).format('DD/MM/BBBB');
             setDayShow(dayBB);
+        } else {
+            setDayShow('');
         }
     }, [value]);
+
+    const tryEmitIsoDate = (displayValue: string) => {
+        const parts = displayValue.split('/');
+        if (parts.length !== 3) return;
+
+        const [dd, mm, yyyyRaw] = parts;
+        if (dd.length !== 2 || mm.length !== 2 || yyyyRaw.length !== 4) return;
+        if (!/^[0-9]{2}$/.test(dd) || !/^[0-9]{2}$/.test(mm) || !/^[0-9]{4}$/.test(yyyyRaw)) return;
+
+        const day = Number(dd);
+        const month = Number(mm);
+        let year = Number(yyyyRaw);
+
+        if (year >= 2400) {
+            year = year - 543;
+        }
+
+        const iso = `${String(year).padStart(4, '0')}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+        const parsed = dayjs(iso, 'YYYY-MM-DD', true);
+        if (!parsed.isValid()) return;
+
+        onSelect(iso);
+    };
+
+    const handleManualChange = (rawValue: string) => {
+        if (readonly) return;
+
+        if (!/^[0-9/]*$/.test(rawValue)) return;
+
+        let formatted = rawValue.replace(/\//g, '');
+        if (formatted.length > 8) {
+            formatted = formatted.slice(0, 8);
+        }
+        if (formatted.length >= 2) {
+            formatted = formatted.slice(0, 2) + '/' + formatted.slice(2);
+        }
+        if (formatted.length >= 5) {
+            formatted = formatted.slice(0, 5) + '/' + formatted.slice(5);
+        }
+
+        setDayShow(formatted);
+        if (formatted.length === 10) {
+            tryEmitIsoDate(formatted);
+        }
+    };
 
     const handleDateSelect = (dateString: string) => {
         onSelect(dateString);
@@ -83,6 +130,7 @@ export default function DatePicker({ minDate, onSelect, value, label, id, readon
                     value={dayShow}
                     readOnly = {readonly||false}
                     onClick={() => setCalendarOpen(true)}
+                    onChange={(e) => handleManualChange(e.target.value)}
                     placeholder="เลือกวันที่"
                     className="w-full rounded-md border border-gray-300 !bg-white px-3 py-2.5 text-sm cursor-pointer dark:bg-gray-700 dark:border-gray-600 dark:text-white focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
                 />
@@ -100,7 +148,7 @@ export default function DatePicker({ minDate, onSelect, value, label, id, readon
                 createPortal(
                     <div
                         ref={calendarRef}
-                        className="z-[1111] bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg shadow-2xl p-4"
+                        className="z-[100000] bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg shadow-2xl p-4"
                         style={{ position: 'absolute', minWidth: '280px' }}
                     >
                         <DatePickerCalendar onSelect={handleDateSelect} minDate={minDate} initialValue={value} />
