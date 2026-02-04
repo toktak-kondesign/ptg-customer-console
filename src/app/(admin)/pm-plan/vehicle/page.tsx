@@ -516,7 +516,7 @@ export default function PMPlistPage() {
                     : null;
                 const latestServiceDateDisplay = maintenanceRow.latest_serviceDate || '';
                 const nextAppointmentDateDisplay = maintenanceRow.next_appointmentDate || '';
-                const nextAppointmentMileageNumber = maintenanceRow.next_appointmentMileage || null;
+                const nextAppointmentMileageNumber = serviceLogDisplay?.nextAppointmentMileage ?? null;
                 return (
                     <div className="flex items-start">
                         <div>
