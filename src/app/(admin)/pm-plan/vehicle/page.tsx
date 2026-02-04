@@ -514,11 +514,9 @@ export default function PMPlistPage() {
                 const lastestMileage = maintenanceRow.PMServiceLog?.latest_mileage !== undefined 
                     ? Number.parseInt(String(maintenanceRow.PMServiceLog.latest_mileage), 10)
                     : null;
-                const latestServiceDateDisplay = serviceLogDisplay?.latestServiceDate
-                    ?? (maintenanceRow.latest_serviceDate || '');
-                const nextAppointmentDateDisplay = serviceLogDisplay?.nextAppointmentDate
-                    ?? (maintenanceRow.next_appointmentDate || '');
-                const nextAppointmentMileageNumber = serviceLogDisplay?.nextAppointmentMileage ?? null;
+                const latestServiceDateDisplay = maintenanceRow.latest_serviceDate || '';
+                const nextAppointmentDateDisplay = maintenanceRow.next_appointmentDate || '';
+                const nextAppointmentMileageNumber = maintenanceRow.next_appointmentMileage || null;
                 return (
                     <div className="flex items-start">
                         <div>
