@@ -195,9 +195,22 @@ export function EstimatedExpenseTable({
             };
           });
 
-          const total = grandChildren.reduce((sum, gc) => sum + (Number(gc.total) || 0), 0);
-          const laborTotal = grandChildren.reduce((sum, gc) => sum + (Number(gc.laborTotal) || 0), 0);
-          const sumAllTotal = grandChildren.reduce((sum, gc) => sum + (Number(gc.sumAllTotal) || 0), 0);
+          // รวมค่าจากรายการชั้น list (grandChildren)
+          const aggTotal = grandChildren.reduce((sum, gc) => sum + (Number(gc.total) || 0), 0);
+          const aggLaborTotal = grandChildren.reduce((sum, gc) => sum + (Number(gc.laborTotal) || 0), 0);
+          const aggSumAllTotal = grandChildren.reduce((sum, gc) => sum + (Number(gc.sumAllTotal) || 0), 0);
+
+          // ถ้า API ส่งยอดรวมมาที่ระดับ cate ให้ใช้ค่านั้นก่อน (fallback ไปที่ผลรวมจาก list)
+          const total = Number(pick(cate, ['material_price_total', 'materialPriceTotal', 'material_price_total', 'material_priceTotal']) ?? aggTotal) || aggTotal;
+          const laborTotal = Number(pick(cate, ['labor_price_total', 'laborPriceTotal', 'labor_price_total', 'labor_priceTotal']) ?? aggLaborTotal) || aggLaborTotal;
+          const sumAllTotal =
+            Number(pick(cate, ['total_all', 'totalAll']) ?? aggSumAllTotal) ||
+            aggSumAllTotal ||
+            (total + laborTotal);
+
+          // ราคาต่อหน่วยระดับ cate (ถ้ามีจาก API)
+          const pricePerUnit = Number(pick(cate, ['material_price_per_unit', 'materialPricePerUnit', 'material_price_per_unit', 'material_pricePerUnit']) ?? 0) || 0;
+          const laborPricePerUnit = Number(pick(cate, ['labor_price_per_unit', 'laborPricePerUnit', 'labor_price_per_unit', 'labor_pricePerUnit']) ?? 0) || 0;
 
           let description = '';
           const isPtg = Boolean(cate?.is_responsible_ptg);
@@ -212,9 +225,9 @@ export function EstimatedExpenseTable({
             name: String(pick(cate, ['cate_name', 'cateName', 'name']) ?? ''),
             quantity: Number(pick(cate, ['quantityL2', 'quantity_l2', 'quantity']) ?? 0) || 0,
             unit: String(pick(cate, ['unitL2', 'unit_l2', 'unit']) ?? ''),
-            pricePerUnit: 0,
+            pricePerUnit,
             total,
-            laborPricePerUnit: 0,
+            laborPricePerUnit,
             laborTotal,
             sumAllTotal,
             description,
