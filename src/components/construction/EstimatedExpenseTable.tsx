@@ -432,8 +432,11 @@ export function EstimatedExpenseTable({
                                 <td className="border border-gray-300 px-2 py-1 pl-6 text-gray-500">
                                   <div className="flex flex-col">
                                     <span>- {grandchild.name}</span>
-                                    {grandchild?.isOther !== true &&
-                                      grandchild.partNo &&
+                                    {grandchild?.isOther === true ? (
+                                      <div className="text-orange-500 text-[10px] leading-tight ml-3">
+                                        Other
+                                      </div>
+                                    ) : grandchild.partNo &&
                                       String(grandchild.partNo).trim() !== '' &&
                                       String(grandchild.partNo).trim() !== '0' ? (
                                       <div className="text-orange-500 text-[10px] leading-tight ml-3">

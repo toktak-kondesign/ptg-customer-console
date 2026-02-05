@@ -1301,61 +1301,97 @@ export default function BuildingNConstructionFormPage() {
     const { value: formValues } = await Swal.fire({
       title: `เพิ่มรายการ - ${section.name}`,
       html: `
-        <div style="text-align: left;">
-          <div class="form-group flex gap-4 mt-4">
-            <div class="flex flex-col gap-1" style="width: 35%;">
-              <label class="form-label">เลขที่ <span style="color: #ef4444;">*</span></label>
+        <div style="text-align: left; padding: 0 10px;">
+          <div class="form-group flex grid-cols-2 gap-4 mt-4">
+            <div class="flex flex-col gap-1" style="width: 30%;">
+              <label class="form-label">No. <span style="color: #ef4444;">*</span></label>
               <input id="child-no" class="compact-input" placeholder="เช่น 1.1.1" />
             </div>
-            <div class="flex flex-col gap-1" style="flex: 1;">
+            <div class="flex flex-col gap-1" style="width: 70%;">
               <label class="form-label">ชื่อรายการ <span style="color: #ef4444;">*</span></label>
               <input id="child-name" class="compact-input" placeholder="ระบุชื่อรายการ" />
             </div>
           </div>
+          <div class="form-group flex grid-cols-2 gap-4" style="margin-top: 12px;">
+            <div class="flex flex-col gap-1" style="width: 50%;">
+              <label class="form-label">ปริมาณ</label>
+              <input id="child-quantity-l2" type="number" class="compact-input" placeholder="0" step="0.01" value="" />
+            </div>
+            <div class="flex flex-col gap-1" style="width: 50%;">
+              <label class="form-label">หน่วย</label>
+              <input id="child-unit-l2" class="compact-input" placeholder="เช่น ตร.ว, ตร.ม" value="" />
+            </div>
+          </div>
+
+          <div class="form-group text-sm" style="margin-top: 12px;">
+            <label class="form-label" style="margin-bottom: 8px; display: block;">ประเภทผู้รับผิดชอบ</label>
+            <div style="display: flex; flex-direction: column; gap: 8px;">
+              <label style="display: flex; align-items: center; gap: 8px; cursor: pointer;">
+                <input type="checkbox" id="add-child-worker-ptg" style="width: 16px; height: 16px; cursor: pointer;" />
+                <span class="text-sm">ใช้คนงานของ PTG</span>
+              </label>
+              <label style="display: flex; align-items: center; gap: 8px; cursor: pointer;">
+                <input type="checkbox" id="add-child-worker-contractor" style="width: 16px; height: 16px; cursor: pointer;" />
+                <span class="text-sm">บริษัทผู้รับเหมา</span>
+              </label>
+            </div>
+          </div>
         </div>
       `,
-      width: '500px',
+      width: '550px',
       focusConfirm: false,
       showCancelButton: true,
-      confirmButtonText: 'เพิ่ม',
+      confirmButtonText: 'เพิ่มรายการ',
       cancelButtonText: 'ยกเลิก',
+      confirmButtonColor: '#3085d6',
+      customClass: { popup: 'compact-modal' },
       preConfirm: () => {
         const no = (document.getElementById('child-no') as HTMLInputElement)?.value?.trim();
         const name = (document.getElementById('child-name') as HTMLInputElement)?.value?.trim();
+        const quantityInput = (document.getElementById('child-quantity-l2') as HTMLInputElement)?.value;
+        const unit = (document.getElementById('child-unit-l2') as HTMLInputElement)?.value?.trim() ?? '';
+        const quantity = quantityInput !== '' && quantityInput != null ? parseFloat(quantityInput) : 0;
+        const workerPtg = (document.getElementById('add-child-worker-ptg') as HTMLInputElement)?.checked;
+        const workerContractor = (document.getElementById('add-child-worker-contractor') as HTMLInputElement)?.checked;
         if (!no || !name) {
-          Swal.showValidationMessage('กรุณาระบุเลขที่และชื่อรายการ');
+          Swal.showValidationMessage('กรุณาระบุ No. และชื่อรายการ');
           return false;
         }
-        return { no, name };
+        return { no, name, quantity, unit, workerPtg, workerContractor };
       },
     });
     if (!formValues) return;
+    const descParts: string[] = [];
+    if (formValues.workerPtg) descParts.push('ใช้พนักงานของ PTG');
+    if (formValues.workerContractor) descParts.push('บริษัทผู้รับเหมา');
     const newChild: ChildItem = {
       id: `child-${Date.now()}`,
       itemNo: formValues.no,
       name: formValues.name,
-      quantity: 0,
-      unit: '',
+      quantity: formValues.quantity ?? 0,
+      unit: formValues.unit ?? '',
       pricePerUnit: 0,
       total: 0,
       laborPricePerUnit: 0,
       laborTotal: 0,
       sumAllTotal: 0,
-      description: '',
+      description: descParts.join(' '),
       children: [],
     };
 
-    // call api add-boq-l2
-    let body = {
-      serviceReq_id: repairRequestData?.serviceReq_id || id,
+    // call api add-boq-l2 (payload structure aligned with edit-boq-l2)
+    const serviceReqId = repairRequestData?.serviceReq_id || id;
+    await callApi<any>('/v1/boq-upload-excel/add-boq-l2', 'POST', {
+      serviceReq_id: serviceReqId,
       mainCate_id: parent.mainCateId,
       cateL1_id: section.cateL1Id ?? extractNumericIdFromPrefixedId(section.id, 'section-'),
-      mainCate_no: formValues.no,
+      mainCate_no: normalizeNoWithTrailingDot(formValues.no),
       cate_name: formValues.name,
-      quantityL2: formValues.quantity,
-      unitL2: formValues.unit
-    }
-    await callApi<any>('/v1/boq-upload-excel/add-boq-l2', 'POST', body).then(res => {
+      quantityL2: formValues.quantity ?? 0,
+      unitL2: formValues.unit ?? '',
+      is_responsible_ptg: formValues.workerPtg ? 1 : 0,
+      is_responsible_supplier: formValues.workerContractor ? 1 : 0,
+    }).then(res => {
 
       setProjectItems(prev =>
         prev.map(p => (p.id === parent.id
@@ -5390,6 +5426,8 @@ export default function BuildingNConstructionFormPage() {
   const handleEditChildItem = async (parent: ParentItem, _section: SectionItem, child: ChildItem) => {
     const currentNo = String(child.itemNo ?? '');
     const currentName = String(child.name ?? '');
+    const currentQuantity = Number(child.quantity ?? 0) || 0;
+    const currentUnit = String(child.unit ?? '').replace(/"/g, '&quot;');
     const desc = String(child.description ?? '');
     const isPtg = desc.includes('PTG') || desc.includes('ใช้พนักงาน');
     const isSupplier = desc.includes('ผู้รับเหมา');
@@ -5406,6 +5444,17 @@ export default function BuildingNConstructionFormPage() {
                         <div class="flex flex-col gap-1" style="width: 70%;">
                             <label class="form-label">ชื่อรายการ <span style="color: #ef4444;">*</span></label>
                             <input id="edit-child-name" class="compact-input" placeholder="ระบุชื่อรายการ" value="${currentName.replace(/"/g, '&quot;')}" />
+                        </div>
+                    </div>
+
+                    <div class="form-group flex grid-cols-2 gap-4" style="margin-top: 12px;">
+                        <div class="flex flex-col gap-1" style="width: 50%;">
+                            <label class="form-label">ปริมาณ</label>
+                            <input id="edit-child-quantity" type="number" class="compact-input" placeholder="0" step="0.01" value="${currentQuantity > 0 ? Number(currentQuantity).toFixed(2) : ''}" />
+                        </div>
+                        <div class="flex flex-col gap-1" style="width: 50%;">
+                            <label class="form-label">หน่วย</label>
+                            <input id="edit-child-unit" class="compact-input" placeholder="เช่น ตร.ว, ตร.ม" value="${currentUnit}" />
                         </div>
                     </div>
 
@@ -5436,13 +5485,16 @@ export default function BuildingNConstructionFormPage() {
       preConfirm: () => {
         const no = (document.getElementById('edit-child-no') as HTMLInputElement)?.value?.trim();
         const name = (document.getElementById('edit-child-name') as HTMLInputElement)?.value?.trim();
+        const quantityInput = (document.getElementById('edit-child-quantity') as HTMLInputElement)?.value;
+        const unit = (document.getElementById('edit-child-unit') as HTMLInputElement)?.value?.trim() ?? '';
+        const quantity = quantityInput !== '' && quantityInput != null ? parseFloat(quantityInput) : 0;
         const workerPtg = (document.getElementById('edit-worker-ptg') as HTMLInputElement)?.checked;
         const workerContractor = (document.getElementById('edit-worker-contractor') as HTMLInputElement)?.checked;
         if (!no || !name) {
           Swal.showValidationMessage('กรุณาระบุ No. และชื่อรายการ');
           return false;
         }
-        return { no, name, workerPtg, workerContractor };
+        return { no, name, quantityL2: quantity, unitL2: unit, workerPtg, workerContractor };
       },
     });
 
@@ -5466,6 +5518,8 @@ export default function BuildingNConstructionFormPage() {
         cate_id: cateId,
         cate_name: formValues.name,
         mainCateL1_no: normalizeNoWithTrailingDot(formValues.no),
+        quantityL2: formValues.quantityL2,
+        unitL2: formValues.unitL2 ?? '',
         is_responsible_ptg: formValues.workerPtg ? 1 : 0,
         is_responsible_supplier: formValues.workerContractor ? 1 : 0,
       });
@@ -7946,12 +8000,11 @@ export default function BuildingNConstructionFormPage() {
                                           >
                                             - {grandchild.name}
                                           </span>
-                                          {/* {grandchild.partNo && (
-                                        <div className="text-orange-500 text-xs ml-1.5">({grandchild.partNo}) </div>
-                                      )} */}
-                                          {grandchild?.isOther !== true && grandchild.partNo && (
+                                          {grandchild?.isOther === true ? (
+                                            <div className="text-orange-500 text-xs ml-1.5">Other</div>
+                                          ) : grandchild.partNo ? (
                                             <div className="text-orange-500 text-xs ml-1.5">({grandchild?.purchaseCompanyCode} | {grandchild.partNo}) </div>
-                                          )}
+                                          ) : null}
                                         </td>
                                         <td className="border border-gray-300 px-2 py-1 text-right">
                                           {grandchild.quantity > 0 ? grandchild.quantity.toFixed(2) : ''}
