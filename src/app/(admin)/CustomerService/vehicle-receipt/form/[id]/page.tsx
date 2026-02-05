@@ -145,12 +145,12 @@ export default function VehicleReceiptPage() {
     },
     {
       id: 18,
-      label: 'ตรวจเช็กทำความสะอาดเบรก',
+      label: 'ตรวจเข็คทำความสะอาดเบรค',
       csRepairList_type_id: 'BB40C95B-FF8A-4D5B-B45B-90FB70F3DB97',
     },
     {
       id: 19,
-      label: 'เจียจาน',
+      label: 'เจียรจาน',
       csRepairList_type_id: 'BB40C95B-FF8A-4D5B-B45B-90FB70F3DB97',
     },
     {
@@ -341,7 +341,7 @@ export default function VehicleReceiptPage() {
         member_code: '',
         note: '',
         discount: 0,
-        discount_type: '',
+        discount_type: 1,
         order_list: ORDER_MASTER.map((item) => ({
           id: item.id,
           label: item.label,
@@ -351,9 +351,9 @@ export default function VehicleReceiptPage() {
           cost: '',
           price: 0,
           total: 0,
-          note: '',
+          note: '-',
           discount: 0,
-          discount_type: null,
+          discount_type: 1,
           status_serial_number: false,
           serial_number: false,
           attribute_status: false,

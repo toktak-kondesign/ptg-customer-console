@@ -38,6 +38,44 @@ export default function OrderRepairInformation({
   watch,
   getValues,
 }: Props) {
+  const [masterDataOptions, setMasterDataOptions] = useState<any>([
+    {
+      label: 'ยางรถยนต์',
+      items: [],
+    },
+    {
+      label: 'น้ำมันเครื่อง',
+      items: [],
+    },
+    {
+      label: 'ใส้กรองน้ำมันเครื่อง',
+      items: [],
+    },
+    {
+      label: 'ไส้กรองอากาศ',
+      items: [],
+    },
+    {
+      label: 'ไส้กรองแอร์',
+      items: [],
+    },
+    {
+      label: 'น้ำมันเกียร์',
+      items: [],
+    },
+    {
+      label: 'น้ำมันเฟืองท้าย',
+      items: [],
+    },
+    {
+      label: 'BRAKES',
+      items: [],
+    },
+    {
+      label: 'โช๊ค',
+      items: [],
+    },
+  ]);
   const [dataApi, setDataApi] = useState<any>([]);
   const fetchCategory = useCallback(async () => {
     try {
@@ -63,36 +101,132 @@ export default function OrderRepairInformation({
     };
   }, [fetchCategory]);
   useEffect(() => {
-    console.log('dataApi', dataApi);
+    // console.log('dataApi', dataApi);
+    const CATE_TRYE = dataApi.find((item: any) => item.name === 'TRYE / ยาง');
+    const CATE_MAINTENANCE = dataApi.find((item: any) => item.name === 'MAINTENANCE / บำรุงรักษา');
+    const BRAKES = dataApi.find((item: any) => item.name === 'BRAKES / ระบบเบรค');
+    const CATE_SUSPENSION = dataApi.find((item: any) => item.name === 'SUSPENSION / ช่วงล่าง');
+    // console.log('CATE_MAINTENANCE', CATE_MAINTENANCE);
+    // console.log('BRAKES', BRAKES);
+    // console.log('SUSPENSION', CATE_SUSPENSION);
+    const TARGET_LABELS = [
+      'ใส้กรองน้ำมันเครื่อง',
+      'ไส้กรองอากาศ',
+      'ไส้กรองแอร์',
+      'น้ำมันเกียร์',
+      'น้ำมันเฟืองท้าย',
+    ];
+
+    // con
+    if (CATE_MAINTENANCE?.products) {
+      setMasterDataOptions((prev: any[]) =>
+        prev.map((group: any) => {
+          const product = CATE_MAINTENANCE.products.find(
+            (prod: any) => TARGET_LABELS.includes(prod.name) && prod.name === group.label,
+          );
+          // console.log('product', product);
+          if (!product) return group;
+
+          return {
+            ...group,
+            items:
+              product.sku_list?.map((sku: any) => ({
+                label: sku.options?.[0]?.name || '',
+                value: sku._id,
+                item: {
+                  list: sku,
+                },
+              })) || [],
+          };
+        }),
+      );
+      console.log('CATE_SUSPENSION', CATE_SUSPENSION);
+      const item_oil = buildThreeLevelData(CATE_MAINTENANCE, 'น้ำมันเครื่อง');
+      const TRYE = buildThreeLevelData(CATE_TRYE, 'ยางรถยนต์');
+      const SUSPENSION = buildTwoLevelDataproducts(CATE_SUSPENSION, 'โช๊ครถยนต์');
+      console.log('SUSPENSION', SUSPENSION);
+      setMasterDataOptions((prev: any[]) =>
+        prev.map((group: any) => {
+          if (group.label === 'น้ำมันเครื่อง') {
+            return {
+              ...group,
+              items: item_oil.map((io) => ({
+                label: io.group,
+                items: io.subgroups.map((sg: any) => ({
+                  label: sg.subgroup,
+                  items: sg.items,
+                })),
+              })),
+            };
+          }
+
+          // ยางรถยนต์ (item_type)
+          if (group.label === 'ยางรถยนต์') {
+            return {
+              ...group,
+              items: TRYE.map((io: any) => ({
+                label: io.group,
+                items: io.subgroups.map((sg: any) => ({
+                  label: sg.subgroup,
+                  items: sg.items,
+                })),
+              })),
+            };
+          }
+          // โช๊ค
+          if (group.label === 'โช๊ค') {
+            return {
+              ...group,
+              items: SUSPENSION.map((io: any) => ({
+                label: io.group,
+                items: io.items.map((sg: any) => ({
+                  label: sg.label,
+                  items: sg.items,
+                })),
+              })),
+            };
+          }
+
+          return group;
+        }),
+      );
+      // console.log('item_oil', item_oil);
+    }
+    if (BRAKES?.products) {
+      const cate_brakes = BRAKES.products.find((prod: any) => prod.name === 'ผ้าเบรค');
+      const item_brakes: any[] = [];
+      cate_brakes?.sku_list?.forEach((sku: any) => {
+        const cateName = sku.options[0]?.name || '';
+        let cate = item_brakes.find((i) => i.cate === cateName);
+
+        if (!cate) {
+          cate = { cate: cateName, item: [] };
+          item_brakes.push(cate);
+        }
+
+        cate.item.push({
+          label: sku.options[1]?.name || '',
+          value: sku.options[1]?.name || '',
+          list: sku,
+        });
+      });
+      setMasterDataOptions((prev: any[]) =>
+        prev.map((group: any) => {
+          if (group.label !== 'BRAKES') return group;
+          return {
+            ...group,
+            items: item_brakes.map((ib) => ({
+              label: ib.cate,
+              items: ib.item,
+            })),
+          };
+        }),
+      );
+    }
   }, [dataApi]);
-  // const MasterApi = useMemo(
-  //   () => [
-  //     {
-  //       label: 'BRAKES / ระบบเบรค',
-  //       items: [
-  //         {
-  //           label: 'ยาง',
-  //           option: [
-  //             {
-  //               label: 'ยางรถยนต์',
-  //               options:
-  //                 dataApi
-  //                   .find((cat: any) => cat.name === 'TRYE / ยาง')
-  //                   ?.childCategories.map((prod: any) => {
-  //                     console.log('prod', prod);
-  //                     return {
-  //                       label: prod.name,
-  //                       value: prod._id,
-  //                     };
-  //                   }) || [],
-  //             },
-  //           ],
-  //         },
-  //       ],
-  //     },
-  //   ],
-  //   [dataApi],
-  // );
+  useEffect(() => {
+    console.log('masterDataOptions', masterDataOptions);
+  }, [masterDataOptions]);
 
   const normalizeCategory = (list: any[]) => {
     const mainCategories = list.filter((item) => item.parent_id == null);
@@ -103,68 +237,21 @@ export default function OrderRepairInformation({
       ...main,
       childCategories: childCategories.filter((child) => child.parent_id === main._id),
     }));
-    // return mainCategories.map((main) => ({
-    //   id: main._id,
-    //   name: main.name,
-    //   products: (main.products ?? []).map((product: any) => ({
-    //     id: product._id,
-    //     name: product.name,
-    //     sku_list: (product.sku_list ?? []).map((sku: any) => ({
-    //       id: sku._id,
-    //       name: sku.options?.[0]?.name ?? '',
-    //       cateId: sku.options?.[1]?._id ?? '',
-    //       cateName: sku.options?.[1]?.name ?? '',
-    //       note: '-',
-    //       discount: 0,
-    //       discount_type: product.discount_type ?? 1,
-    //       code: product.code ?? '',
-    //       stock: 0,
-    //       cost: sku.cost,
-    //       price: sku.price,
-    //       status_serial_number: false,
-    //       serial_number: 'false',
-    //       attribute_status: product.attribute_status || false,
-    //       sku_code: sku.sku_code,
-    //       enable_topping: product.enable_topping || false,
-    //       toppings: [],
-    //     })),
-    //   })),
-    //   children: childCategories
-    //     .filter((child) => child.parent_id === main._id)
-    //     .map((child) => ({
-    //       id: child._id,
-    //       name: child.name,
-    //       products: (child.products ?? []).map((product: any) => ({
-    //         id: product._id,
-    //         name: product.name ?? '',
-    //         note: '-',
-    //         discount: 0,
-    //         discount_type: product.discount_type ?? 1,
-    //         code: product.code ?? '',
-    //         stock: 0,
-    //         cost: product.cost,
-    //         price: product.price,
-    //         status_serial_number: false,
-    //         serial_number: 'false',
-    //         attribute_status: product.attribute_status || false,
-    //         sku_code: '-',
-    //         enable_topping: product.enable_topping || false,
-    //         toppings: [],
-    //       })),
-    //     })),
-    // }));
   };
   type ProductNameInput = string | string[];
   const getProductData = (group: string, cate: string, productName?: ProductNameInput) => {
     const names = Array.isArray(productName) ? productName : productName ? [productName] : [];
-    console.log('names', names);
+    // console.log('names', names);
     let finalCate = cate;
     const groupData = dataApi.find((item: any) => item.name === group);
     if (!groupData) return;
     const cateData = groupData.products.find((item: any) => item.name === cate);
     if (!cateData) return;
+    console.log('cateData', cateData);
+    // console.log('productName', productName);
+    // console.log('productName', !productName);
     let skuDataFinal: any;
-    if (!productName) {
+    if (names.length === 0) {
       skuDataFinal = {
         code: cateData?.code || '',
         cost: cateData?.cost || 0,
@@ -183,11 +270,20 @@ export default function OrderRepairInformation({
       // const skuData = cateData.sku_list?.find((sku: any) =>
       //   sku.options?.some((opt: any) => opt.name === names),
       // );
+
       const skuData = cateData.sku_list?.find((sku: any) => {
         if (names.length === 0) return true;
         const optionNames = sku.options?.map((o: any) => o.name) || [];
+        console.log('optionNames', optionNames);
+        console.log('names', names);
+        console.log(
+          'names',
+          names.every((n) => optionNames.includes(n)),
+        );
         return names.every((n) => optionNames.includes(n));
       });
+
+      console.log('Selected SKU sku_list', cateData.sku_list);
       console.log('Selected SKU', skuData);
       skuDataFinal = {
         code: cateData?.code || '',
@@ -213,8 +309,8 @@ export default function OrderRepairInformation({
     const orderList = getValues('quotation.order_list') || [];
     const index = orderList.findIndex((item: any) => item.label === finalCate);
 
-    console.log('index', index);
-    console.log(`orderList[${index}]`, orderList[index]);
+    // console.log('index', index);
+    // console.log(`orderList[${index}]`, orderList[index]);
 
     if (index !== -1) {
       setValue(`quotation.order_list.${index}`, {
@@ -222,10 +318,10 @@ export default function OrderRepairInformation({
         ...skuDataFinal,
       });
     }
-    console.log('group', group);
-    console.log('cate', cate);
-    console.log('productName', productName);
-    console.log('Selected cateData', cateData);
+    // console.log('group', group);
+    // console.log('cate', cate);
+    // console.log('productName', productName);
+    // console.log('Selected cateData', cateData);
 
     console.log('skuDataFinal', skuDataFinal);
   };
@@ -248,6 +344,88 @@ export default function OrderRepairInformation({
       }
     });
   }, [stocks, setValue, getValues]);
+
+  const filterProductOptions = (productOptions: any[], productName: string) => {
+    const found = productOptions.find((item: any) => item.label === productName);
+
+    return found?.items || [];
+  };
+  function buildTwoLevelDataproducts(parent: any, cateName: string) {
+    const result: any[] = [];
+
+    const category = parent.products?.find((p: any) => p.name === cateName);
+    if (!category) return result;
+
+    category.sku_list?.forEach((sku: any) => {
+      const subgroupName = sku.options?.[0]?.name || '';
+      const itemName = sku.options?.[1]?.name || '';
+
+      let subgroup = result.find((s: any) => s.group === subgroupName);
+
+      if (!subgroup) {
+        subgroup = {
+          group: subgroupName,
+          items: [],
+        };
+        result.push(subgroup);
+      }
+
+      // ป้องกัน item ซ้ำ
+      if (!subgroup.items.find((i: any) => i.value === sku._id)) {
+        subgroup.items.push({
+          label: itemName,
+          value: sku._id,
+          list: sku,
+        });
+      }
+    });
+
+    return result;
+  }
+
+  function buildThreeLevelData(parent: any, cateName: string) {
+    const result: any[] = [];
+    const category = parent.childCategories?.find((c: any) => c.name === cateName);
+
+    if (!category) return result;
+
+    category.products?.forEach((prod: any) => {
+      // level 1 : group = product.name
+      let group = result.find((g) => g.group === prod.name);
+      if (!group) {
+        group = {
+          group: prod.name,
+          subgroups: [],
+        };
+        result.push(group);
+      }
+
+      // level 2 + 3
+      prod.sku_list?.forEach((sku: any) => {
+        const subgroupName = sku.options?.[0]?.name || '';
+        const itemName = sku.options?.[1]?.name || '';
+
+        let subgroup = group.subgroups.find((s: any) => s.subgroup === subgroupName);
+
+        if (!subgroup) {
+          subgroup = {
+            subgroup: subgroupName,
+            items: [],
+          };
+          group.subgroups.push(subgroup);
+        }
+
+        subgroup.items.push({
+          label: itemName,
+          value: sku._id,
+          list: sku,
+        });
+      });
+    });
+
+    return result;
+  }
+
   return (
     <div className="col-span-12 space-y-2">
       <div>
@@ -995,12 +1173,33 @@ export default function OrderRepairInformation({
                 </label>
               </td>
               <td className="p-1">
-                <input
+                <Select2
+                  value={null}
+                  onChange={(value) => {
+                    getProductData(
+                      'MAINTENANCE / บำรุงรักษา',
+                      'ไส้กรองน้ำมันเครื่อง',
+                      value ? String(value) : '',
+                    );
+                  }}
+                  options={filterProductOptions(masterDataOptions, 'ใส้กรองน้ำมันเครื่อง')}
+                  disabled={!watch(`quotation.order_list.10.checked`)}
+                  isSearchable
+                  placeholder="ยี่ห้อ"
+                  required={false}
+                  iconWidth="2"
+                  iconHeight="2"
+                  className={`${select2WrapperClass}`}
+                  classNameSelect={`${select2ControlClass}`}
+                  boxDecorationClass={select2BoxClass}
+                />
+
+                {/* <input
                   type="text"
                   className="w-full text-center border-b border-gray-200"
                   placeholder="ยี่ห้อ"
                   disabled={!watch(`quotation.order_list.10.checked`)}
-                />
+                /> */}
               </td>
               <td className="p-1 align-top">
                 <input
@@ -1039,11 +1238,31 @@ export default function OrderRepairInformation({
                 </label>
               </td>
               <td className="p-1">
-                <input
+                {/* <input
                   type="text"
                   className="w-full text-center border-b border-gray-200"
                   placeholder="ยี่ห้อ"
                   disabled={!watch(`quotation.order_list.11.checked`)}
+                /> */}
+                <Select2
+                  value={null}
+                  onChange={(value) => {
+                    getProductData(
+                      'MAINTENANCE / บำรุงรักษา',
+                      'ไส้กรองอากาศ',
+                      value ? String(value) : '',
+                    );
+                  }}
+                  options={filterProductOptions(masterDataOptions, 'ไส้กรองอากาศ')}
+                  disabled={!watch(`quotation.order_list.11.checked`)}
+                  isSearchable
+                  placeholder="ยี่ห้อ"
+                  required={false}
+                  iconWidth="2"
+                  iconHeight="2"
+                  className={`${select2WrapperClass}`}
+                  classNameSelect={`${select2ControlClass}`}
+                  boxDecorationClass={select2BoxClass}
                 />
               </td>
               <td className="p-1 align-top">
@@ -1083,11 +1302,31 @@ export default function OrderRepairInformation({
                 </label>
               </td>
               <td className="p-1">
-                <input
+                {/* <input
                   type="text"
                   className="w-full text-center border-b border-gray-200"
                   placeholder="ยี่ห้อ"
                   disabled={!watch(`quotation.order_list.12.checked`)}
+                /> */}
+                <Select2
+                  value={null}
+                  onChange={(value) => {
+                    getProductData(
+                      'MAINTENANCE / บำรุงรักษา',
+                      'ไส้กรองแอร์',
+                      value ? String(value) : '',
+                    );
+                  }}
+                  options={filterProductOptions(masterDataOptions, 'ไส้กรองแอร์')}
+                  disabled={!watch(`quotation.order_list.12.checked`)}
+                  isSearchable
+                  placeholder="ยี่ห้อ"
+                  required={false}
+                  iconWidth="2"
+                  iconHeight="2"
+                  className={`${select2WrapperClass}`}
+                  classNameSelect={`${select2ControlClass}`}
+                  boxDecorationClass={select2BoxClass}
                 />
               </td>
               <td className="p-1 align-top">
@@ -1127,11 +1366,31 @@ export default function OrderRepairInformation({
                 </label>
               </td>
               <td className="p-1">
-                <input
+                {/* <input
                   type="text"
                   className="w-full text-center border-b border-gray-200"
                   placeholder="ยี่ห้อ"
                   disabled={!watch(`quotation.order_list.13.checked`)}
+                /> */}
+                <Select2
+                  value={null}
+                  onChange={(value) => {
+                    getProductData(
+                      'MAINTENANCE / บำรุงรักษา',
+                      'น้ำมันเกียร์',
+                      value ? String(value) : '',
+                    );
+                  }}
+                  options={filterProductOptions(masterDataOptions, 'น้ำมันเกียร์')}
+                  disabled={!watch(`quotation.order_list.13.checked`)}
+                  isSearchable
+                  placeholder="ยี่ห้อ"
+                  required={false}
+                  iconWidth="2"
+                  iconHeight="2"
+                  className={`${select2WrapperClass}`}
+                  classNameSelect={`${select2ControlClass}`}
+                  boxDecorationClass={select2BoxClass}
                 />
               </td>
               <td className="p-1 align-top">
@@ -1171,11 +1430,31 @@ export default function OrderRepairInformation({
                 </label>
               </td>
               <td className="p-1">
-                <input
+                {/* <input
                   type="text"
                   className="w-full text-center border-b border-gray-200"
                   placeholder="ยี่ห้อ"
                   disabled={!watch(`quotation.order_list.14.checked`)}
+                /> */}
+                <Select2
+                  value={null}
+                  onChange={(value) => {
+                    getProductData(
+                      'MAINTENANCE / บำรุงรักษา',
+                      'น้ำมันเฟืองท้าย',
+                      value ? String(value) : '',
+                    );
+                  }}
+                  options={filterProductOptions(masterDataOptions, 'น้ำมันเฟืองท้าย')}
+                  disabled={!watch(`quotation.order_list.14.checked`)}
+                  isSearchable
+                  placeholder="ยี่ห้อ"
+                  required={false}
+                  iconWidth="2"
+                  iconHeight="2"
+                  className={`${select2WrapperClass}`}
+                  classNameSelect={`${select2ControlClass}`}
+                  boxDecorationClass={select2BoxClass}
                 />
               </td>
               <td className="p-1 align-top">
@@ -1361,12 +1640,12 @@ export default function OrderRepairInformation({
                 />
               </td>
             </tr>
-            {/* { 'เจียจาน} */}
+            {/* { 'เจียรจาน} */}
             <tr>
               <td className="p-1">
                 <label className="flex items-center gap-1 mr-2">
                   <input type="checkbox" {...register(`quotation.order_list.18.checked` as any)} />
-                  เจียจาน
+                  เจียรจาน
                 </label>
               </td>
               <td className="p-1">
@@ -1377,7 +1656,7 @@ export default function OrderRepairInformation({
                         type="checkbox"
                         disabled={!watch(`quotation.order_list.18.checked`)}
                         onChange={() => {
-                          getProductData('BRAKES / ระบบเบรค', 'จานเบรค', ['เจียจาน', 'หน้า']);
+                          getProductData('BRAKES / ระบบเบรค', 'จานเบรค', ['เจียรจาน', 'หน้า']);
                         }}
                       />
                       หน้า
@@ -1387,7 +1666,7 @@ export default function OrderRepairInformation({
                         type="checkbox"
                         disabled={!watch(`quotation.order_list.18.checked`)}
                         onChange={() => {
-                          getProductData('BRAKES / ระบบเบรค', 'จานเบรค', ['เจียจาน', 'หลัง']);
+                          getProductData('BRAKES / ระบบเบรค', 'จานเบรค', ['เจียรจาน', 'หลัง']);
                         }}
                       />
                       หลัง
