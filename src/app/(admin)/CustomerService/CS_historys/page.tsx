@@ -25,6 +25,8 @@ interface SelectOption {
 
 type ServiceStatus = 1 | 2 | 3 | 4 | 5;
 
+type SortDirection = 'asc' | 'desc';
+
 interface ServiceHistoryRow extends RowData {
   xVehicleID_c: string;
   EquipDescription: string;
@@ -69,8 +71,8 @@ export default function CS_historysPage() {
   const [isLoading, setIsLoading] = useState(false);
   const [currentPage, setCurrentPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
-  const [sortColumn, setSortColumn] = useState<string | null>(null);
-  const [sortDirection, setSortDirection] = useState<'asc' | 'desc'>('desc');
+  const [sortColumn, setSortColumn] = useState<string | null>('running_no');
+  const [sortDirection, setSortDirection] = useState<SortDirection>('desc');
 
   const [isCustomerModalOpen, setIsCustomerModalOpen] = useState(false);
   const [activeCustomerRow, setActiveCustomerRow] = useState<ServiceHistoryRow | null>(null);
@@ -125,14 +127,14 @@ export default function CS_historysPage() {
       page: number;
       pageSize: number;
       sortColumn: string | null;
-      sortDirection: 'asc' | 'desc';
+      sortDirection: SortDirection;
     }) => {
       setIsLoading(true);
       try {
         const query = new URLSearchParams({
           page: page.toString(),
           perPage: pageSize.toString(),
-          order: sortColumn || '',
+          order: sortColumn ?? 'running_no',
           sort: sortDirection,
           search: appliedFilters.keyword,
           carType_id: appliedFilters.carType_id,
@@ -299,12 +301,16 @@ export default function CS_historysPage() {
       page: number;
       pageSize: number;
       sortColumn: string | null;
-      sortDirection: 'asc' | 'desc';
+      sortDirection: SortDirection;
     }) => {
       setCurrentPage(params.page);
       setPageSize(params.pageSize);
-      setSortColumn(params.sortColumn);
-      setSortDirection(params.sortDirection);
+
+      const effectiveSortColumn = params.sortColumn ?? 'running_no';
+      setSortColumn(effectiveSortColumn);
+
+      // ensure initial/default is desc when no column sort is applied yet
+      setSortDirection(params.sortColumn ? params.sortDirection : 'desc');
     },
     [],
   );
