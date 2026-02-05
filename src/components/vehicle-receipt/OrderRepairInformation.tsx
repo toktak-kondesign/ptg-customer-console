@@ -1,17 +1,11 @@
 import React, { useEffect, useState, useCallback, useMemo } from 'react';
+import { createPortal } from 'react-dom';
 // import { OrderRepairInformationProps, OrderData } from '@/types/vehicle-receipt';
 import Image from 'next/image';
 import { VehicleReceiptApi } from '@/services/vehicle-receipt-api';
 // import Select2 from '@/components/ui/select/Select2Api';
 import Select2 from '@/components/ui/select/Select2ApiPMCar';
-import {
-  Control,
-  UseFormRegister,
-  FieldErrors,
-  useWatch,
-  UseFormSetValue,
-  Controller,
-} from 'react-hook-form';
+import { Control, UseFormRegister, FieldErrors, UseFormSetValue } from 'react-hook-form';
 import { z } from 'zod';
 import { checkTheCarCondition } from '@/schemas/vehicle-receipt/checkTheCarCondition';
 
@@ -26,18 +20,24 @@ type Props = {
   watch: (field: string) => any;
 };
 
+// ✅ move to module-scope (avoid TDZ/runtime issues in modals)
 const select2WrapperClass = '';
 const select2ControlClass =
   '!min-h-[24px] !rounded !border !border-gray-300 !bg-white !px-1 !py-1 !shadow-none focus:!border-green-500 focus:!ring-2 focus:!ring-green-200';
 const select2BoxClass = '!p-0 !shadow-none !border-0';
 
-export default function OrderRepairInformation({
-  register,
-  control,
-  setValue,
-  watch,
-  getValues,
-}: Props) {
+// ✅ prettier Select2 for modals only (avoid affecting table selects)
+const modalSelect2WrapperClass = 'w-full';
+const modalSelect2ControlClass =
+  '!min-h-[44px] !w-full !rounded-xl !border !border-gray-300 !bg-white !px-3 !py-2 !text-[14px] !text-gray-800 !shadow-sm ' +
+  'hover:!border-gray-400 focus:!border-blue-500 focus:!ring-4 focus:!ring-blue-100';
+const modalSelect2BoxClass = '!p-0 !border-0 !shadow-none';
+
+export default function OrderRepairInformation({ register, setValue, watch, getValues }: Props) {
+  const getModalRoot = () => {
+    if (typeof document === 'undefined') return null;
+    return document.getElementById('vehicle-receipt-modal-root') || document.body;
+  };
   const [masterDataOptions, setMasterDataOptions] = useState<any>([
     {
       label: 'ยางรถยนต์',
@@ -173,16 +173,13 @@ export default function OrderRepairInformation({
               })),
             };
           }
-          // โช๊ค
+          // โช๊ค (2-level: กลุ่ม -> SKU)
           if (group.label === 'โช๊ค') {
             return {
               ...group,
               items: SUSPENSION.map((io: any) => ({
                 label: io.group,
-                items: io.items.map((sg: any) => ({
-                  label: sg.label,
-                  items: sg.items,
-                })),
+                items: io.items, // <-- must be [{label,value,list}] for mode:'two'
               })),
             };
           }
@@ -206,10 +203,11 @@ export default function OrderRepairInformation({
 
         cate.item.push({
           label: sku.options[1]?.name || '',
-          value: sku.options[1]?.name || '',
+          value: sku._id, // <-- make value unique + retrievable
           list: sku,
         });
       });
+
       setMasterDataOptions((prev: any[]) =>
         prev.map((group: any) => {
           if (group.label !== 'BRAKES') return group;
@@ -224,6 +222,7 @@ export default function OrderRepairInformation({
       );
     }
   }, [dataApi]);
+
   useEffect(() => {
     console.log('masterDataOptions', masterDataOptions);
   }, [masterDataOptions]);
@@ -247,6 +246,7 @@ export default function OrderRepairInformation({
     if (!groupData) return;
     const cateData = groupData.products.find((item: any) => item.name === cate);
     if (!cateData) return;
+    console.log('names', names);
     console.log('cateData', cateData);
     // console.log('productName', productName);
     // console.log('productName', !productName);
@@ -274,12 +274,12 @@ export default function OrderRepairInformation({
       const skuData = cateData.sku_list?.find((sku: any) => {
         if (names.length === 0) return true;
         const optionNames = sku.options?.map((o: any) => o.name) || [];
-        console.log('optionNames', optionNames);
-        console.log('names', names);
-        console.log(
-          'names',
-          names.every((n) => optionNames.includes(n)),
-        );
+        // console.log('optionNames', optionNames);
+        // console.log('names', names);
+        // console.log(
+        //   'names',
+        //   names.every((n) => optionNames.includes(n)),
+        // );
         return names.every((n) => optionNames.includes(n));
       });
 
@@ -426,8 +426,525 @@ export default function OrderRepairInformation({
     return result;
   }
 
+  // --- Tyre picker state (UI like screenshot) ---
+  type TyreSkuItem = { label: string; value: string; list: any };
+  type TyreSelection = {
+    brand?: string;
+    model?: string;
+    sku?: TyreSkuItem;
+    qty: number;
+  };
+  const [tyreModalOpen, setTyreModalOpen] = useState(false);
+  const [activeAxle, setActiveAxle] = useState<'front' | 'rear'>('front');
+  const [tyreDraft, setTyreDraft] = useState<{ front: TyreSelection; rear: TyreSelection }>({
+    front: { qty: 4 },
+    rear: { qty: 4 },
+  });
+  const [tyreSelected, setTyreSelected] = useState<{ front?: TyreSelection; rear?: TyreSelection }>(
+    {},
+  );
+
+  // --- Generic product picker modal (for 3-level category like engine oil) ---
+  type PickerMode = 'three' | 'two';
+  type PickerSkuItem = { label: string; value: string; list: any };
+  type PickerSelection = {
+    l1?: string;
+    l2?: string;
+    sku?: PickerSkuItem;
+    qty: number;
+  };
+  type PickerConfig = {
+    key: string;
+    title: string;
+    orderIndex: number;
+    mode: PickerMode;
+    treeLabel: string;
+    qtyDefault?: number;
+  };
+
+  const [pickerModalOpen, setPickerModalOpen] = useState(false);
+  const [pickerConfig, setPickerConfig] = useState<PickerConfig | null>(null);
+  const [pickerDraft, setPickerDraft] = useState<PickerSelection>({ qty: 1 });
+  const [pickerSelected, setPickerSelected] = useState<Record<string, PickerSelection>>({});
+
+  const openPicker = (config: PickerConfig) => {
+    setPickerConfig(config);
+    const existing = pickerSelected[config.key];
+    setPickerDraft(
+      existing ?? {
+        qty: typeof config.qtyDefault === 'number' ? config.qtyDefault : 1,
+      },
+    );
+    setPickerModalOpen(true);
+  };
+
+  const pickerTree = useMemo<any[]>(() => {
+    if (!pickerConfig?.treeLabel) return [];
+    const group = masterDataOptions?.find((g: any) => g?.label === pickerConfig.treeLabel);
+    return group?.items || [];
+  }, [masterDataOptions, pickerConfig?.treeLabel]);
+
+  const pickerL1Options = useMemo(
+    () => pickerTree.map((n: any) => ({ label: n.label, value: n.label })),
+    [pickerTree],
+  );
+
+  const pickerL2Options = useMemo(() => {
+    if (pickerConfig?.mode !== 'three') return [];
+    const l1Node = pickerTree.find((n: any) => n.label === pickerDraft.l1);
+    return (l1Node?.items || []).map((n: any) => ({ label: n.label, value: n.label }));
+  }, [pickerTree, pickerDraft.l1, pickerConfig?.mode]);
+
+  const pickerSkuOptions: PickerSkuItem[] = useMemo(() => {
+    const l1Node = pickerTree.find((n: any) => n.label === pickerDraft.l1);
+    if (!l1Node) return [];
+
+    if (pickerConfig?.mode === 'two') {
+      return (l1Node?.items || []) as PickerSkuItem[];
+    }
+
+    const l2Node = (l1Node?.items || []).find((n: any) => n.label === pickerDraft.l2);
+    return (l2Node?.items || []) as PickerSkuItem[];
+  }, [pickerTree, pickerDraft.l1, pickerDraft.l2, pickerConfig?.mode]);
+
+  const pickerUnitPrice = Number(pickerDraft?.sku?.list?.price || 0);
+  const pickerQty = Number(pickerDraft?.qty || 0);
+  const pickerTotal = pickerQty * pickerUnitPrice;
+
+  const renderProductPickerModal = () => {
+    if (!pickerModalOpen || !pickerConfig) return null;
+
+    const setDraft = (patch: Partial<PickerSelection>) =>
+      setPickerDraft((prev) => ({ ...prev, ...patch }));
+
+    const close = () => {
+      setPickerModalOpen(false);
+    };
+
+    const apply = () => {
+      setPickerSelected((prev) => ({ ...prev, [pickerConfig.key]: pickerDraft }));
+
+      const price = Number(pickerDraft?.sku?.list?.price || 0);
+      const qty = Number(pickerDraft?.qty || 0);
+      const orderIndex = pickerConfig.orderIndex;
+
+      setValue(`quotation.order_list.${orderIndex}.checked` as any, true, { shouldDirty: true });
+      setValue(`quotation.order_list.${orderIndex}.stock` as any, qty, { shouldDirty: true });
+      setValue(`quotation.order_list.${orderIndex}.price` as any, price, { shouldDirty: true });
+      setValue(`quotation.order_list.${orderIndex}.total` as any, qty * price, {
+        shouldDirty: true,
+      });
+      setValue(
+        `quotation.order_list.${orderIndex}.sku_code` as any,
+        pickerDraft?.sku?.list?.sku || '',
+        { shouldDirty: true },
+      );
+
+      const noteParts =
+        pickerConfig.mode === 'two'
+          ? [pickerConfig.title, pickerDraft.l1, pickerDraft.sku?.label]
+          : [pickerConfig.title, pickerDraft.l1, pickerDraft.l2, pickerDraft.sku?.label];
+
+      setValue(
+        `quotation.order_list.${orderIndex}.note` as any,
+        noteParts.filter(Boolean).join(' / '),
+        {
+          shouldDirty: true,
+        },
+      );
+
+      close();
+    };
+
+    const modalRoot = getModalRoot();
+    if (!modalRoot) return null;
+
+    return createPortal(
+      <div className="fixed inset-0 z-[999] flex items-center justify-center bg-black/40 p-4">
+        <div className="w-full max-w-[620px] rounded-xl bg-white p-6 shadow-xl">
+          <div className="text-center text-2xl font-bold text-gray-700">{pickerConfig.title}</div>
+
+          <div className="mt-5 grid grid-cols-1 gap-3">
+            <Select2
+              value={pickerDraft.l1 ?? ''}
+              onChange={(value: any) => {
+                const label = value ? String(value) : '';
+                setDraft({ l1: label, l2: undefined, sku: undefined });
+              }}
+              options={pickerL1Options}
+              disabled={false}
+              isSearchable
+              placeholder="เลือกกลุ่ม"
+              required={false}
+              iconWidth="2"
+              iconHeight="2"
+              className={modalSelect2WrapperClass}
+              classNameSelect={modalSelect2ControlClass}
+              boxDecorationClass={modalSelect2BoxClass}
+            />
+
+            {pickerConfig.mode === 'three' ? (
+              <Select2
+                value={pickerDraft.l2 ?? ''}
+                onChange={(value: any) => {
+                  const label = value ? String(value) : '';
+                  setDraft({ l2: label, sku: undefined });
+                }}
+                options={pickerL2Options}
+                disabled={!pickerDraft.l1}
+                isSearchable
+                placeholder="เลือกรุ่น"
+                required={false}
+                iconWidth="2"
+                iconHeight="2"
+                className={modalSelect2WrapperClass}
+                classNameSelect={modalSelect2ControlClass}
+                boxDecorationClass={modalSelect2BoxClass}
+              />
+            ) : null}
+
+            <Select2
+              value={pickerDraft.sku?.value ?? ''}
+              onChange={(value: any) => {
+                const id = value ? String(value) : '';
+                const selected = pickerSkuOptions.find((o) => String(o.value) === id);
+                setDraft({ sku: selected });
+              }}
+              options={pickerSkuOptions.map((o) => ({ label: o.label, value: o.value }))}
+              disabled={pickerConfig.mode === 'three' ? !pickerDraft.l2 : !pickerDraft.l1}
+              isSearchable
+              placeholder="เลือกสินค้า"
+              required={false}
+              iconWidth="2"
+              iconHeight="2"
+              className={modalSelect2WrapperClass}
+              classNameSelect={modalSelect2ControlClass}
+              boxDecorationClass={modalSelect2BoxClass}
+            />
+
+            <div className="mt-2 grid grid-cols-3 gap-2 text-sm">
+              <div className="rounded-lg bg-gray-50 p-3">
+                <div className="text-gray-500">จำนวน</div>
+                <input
+                  type="text"
+                  inputMode="decimal"
+                  className="mt-1 w-full rounded border border-gray-200 p-2 text-right"
+                  value={pickerDraft.qty ?? ''}
+                  onChange={(e) => setDraft({ qty: Number(e.target.value || 0) })}
+                />
+              </div>
+              <div className="rounded-lg bg-gray-50 p-3">
+                <div className="text-gray-500">ราคา/หน่วย</div>
+                <div className="mt-2 text-right text-lg font-bold text-gray-800">
+                  {pickerUnitPrice.toLocaleString(undefined, { minimumFractionDigits: 2 })}
+                </div>
+              </div>
+              <div className="rounded-lg bg-blue-50 p-3">
+                <div className="text-gray-500">รวม</div>
+                <div className="mt-2 text-right text-lg font-extrabold text-red-600">
+                  {pickerTotal.toLocaleString(undefined, { minimumFractionDigits: 2 })}
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div className="mt-6 flex items-center justify-center gap-4">
+            <button
+              type="button"
+              className="rounded-lg bg-blue-600 px-10 py-3 text-lg font-bold text-white"
+              onClick={apply}
+              disabled={
+                !pickerDraft.l1 ||
+                (pickerConfig.mode === 'three' ? !pickerDraft.l2 : false) ||
+                !pickerDraft.sku
+              }
+            >
+              เพิ่มข้อมูล
+            </button>
+            <button
+              type="button"
+              className="rounded-lg bg-gray-600 px-10 py-3 text-lg font-bold text-white"
+              onClick={close}
+            >
+              ยกเลิก
+            </button>
+          </div>
+        </div>
+      </div>,
+      modalRoot,
+    );
+  };
+
+  const tyreTree = useMemo<any[]>(() => {
+    const group = masterDataOptions?.find((g: any) => g?.label === 'ยางรถยนต์');
+    return group?.items || [];
+  }, [masterDataOptions]);
+
+  const openTyreModal = (axle: 'front' | 'rear') => {
+    setActiveAxle(axle);
+    setTyreDraft({
+      front: tyreSelected.front ?? tyreDraft.front,
+      rear: tyreSelected.rear ?? tyreDraft.rear,
+    });
+    setTyreModalOpen(true);
+  };
+
+  const axleSelection = tyreDraft[activeAxle];
+  const brandOptions = useMemo(
+    () => tyreTree.map((b: any) => ({ label: b.label, value: b.label })),
+    [tyreTree],
+  );
+  const modelOptions = useMemo(() => {
+    const brandNode = tyreTree.find((b: any) => b.label === axleSelection.brand);
+    return (brandNode?.items || []).map((m: any) => ({ label: m.label, value: m.label }));
+  }, [tyreTree, axleSelection.brand]);
+  const sizeOptions: TyreSkuItem[] = useMemo(() => {
+    const brandNode = tyreTree.find((b: any) => b.label === axleSelection.brand);
+    const modelNode = (brandNode?.items || []).find((m: any) => m.label === axleSelection.model);
+    return (modelNode?.items || []) as TyreSkuItem[];
+  }, [tyreTree, axleSelection.brand, axleSelection.model]);
+
+  const axleUnitPrice = Number(axleSelection?.sku?.list?.price || 0);
+  const axleQty = Number(axleSelection?.qty || 0);
+  const axleTotal = axleQty * axleUnitPrice;
+
+  const renderTyreModal = () => {
+    if (!tyreModalOpen) return null;
+
+    const setAxleField = (patch: Partial<TyreSelection>) => {
+      setTyreDraft((prev) => ({
+        ...prev,
+        [activeAxle]: { ...prev[activeAxle], ...patch },
+      }));
+    };
+
+    const applySelection = () => {
+      setTyreSelected({ front: tyreDraft.front, rear: tyreDraft.rear });
+
+      // push to form: tyre row = order_list.0
+      const sel = tyreDraft[activeAxle];
+      const price = Number(sel?.sku?.list?.price || 0);
+      const qty = Number(sel?.qty || 0);
+      const orderIndex = 0;
+
+      setValue(`quotation.order_list.${orderIndex}.checked` as any, true, { shouldDirty: true });
+      setValue(`quotation.order_list.${orderIndex}.stock` as any, qty, { shouldDirty: true });
+      setValue(`quotation.order_list.${orderIndex}.price` as any, price, { shouldDirty: true });
+      setValue(`quotation.order_list.${orderIndex}.total` as any, qty * price, {
+        shouldDirty: true,
+      });
+      setValue(`quotation.order_list.${orderIndex}.sku_code` as any, sel?.sku?.list?.sku || '', {
+        shouldDirty: true,
+      });
+      setValue(
+        `quotation.order_list.${orderIndex}.note` as any,
+        ['ยาง', activeAxle === 'front' ? 'หน้า' : 'หลัง', sel.brand, sel.model, sel.sku?.label]
+          .filter(Boolean)
+          .join(' / '),
+        { shouldDirty: true },
+      );
+
+      setTyreModalOpen(false);
+    };
+
+    const modalRoot = getModalRoot();
+    if (!modalRoot) return null;
+
+    return createPortal(
+      <div className="fixed inset-0 z-[999] flex items-center justify-center bg-black/40 p-4">
+        <div className="w-full max-w-[540px] rounded-xl bg-white p-6 shadow-xl">
+          <div className="text-center text-3xl font-bold text-gray-700">เลือกยางรถยนต์</div>
+
+          <div className="mt-5 grid grid-cols-2 gap-4">
+            <button
+              type="button"
+              onClick={() => setActiveAxle('front')}
+              className={[
+                'flex items-center justify-center gap-3 rounded-lg px-4 py-3 text-xl font-bold',
+                activeAxle === 'front' ? 'bg-green-600 text-white' : 'bg-gray-100 text-gray-600',
+              ].join(' ')}
+            >
+              <span className="inline-flex h-6 w-6 items-center justify-center rounded border-2 border-white text-white">
+                ✓
+              </span>
+              ยางหน้า
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setActiveAxle('rear')}
+              className={[
+                'flex items-center justify-center gap-3 rounded-lg px-4 py-3 text-xl font-bold',
+                activeAxle === 'rear' ? 'bg-green-600 text-white' : 'bg-gray-100 text-gray-600',
+              ].join(' ')}
+            >
+              <span className="inline-flex h-6 w-6 items-center justify-center rounded border-2 border-white text-white">
+                ✓
+              </span>
+              ยางหลัง
+            </button>
+          </div>
+
+          <div className="mt-5 grid grid-cols-2 gap-5">
+            <div>
+              <div className="mb-2 text-sm font-semibold text-gray-700">
+                เลือกยี่ห้อยาง <span className="text-red-500">*</span>
+              </div>
+              <Select2
+                value={axleSelection.brand ?? ''}
+                onChange={(value) => {
+                  const brand = value ? String(value) : '';
+                  setAxleField({ brand, model: undefined, sku: undefined });
+                }}
+                options={brandOptions}
+                disabled={false}
+                isSearchable
+                placeholder="ยี่ห้อ"
+                required={false}
+                iconWidth="2"
+                iconHeight="2"
+                className={modalSelect2WrapperClass}
+                classNameSelect={modalSelect2ControlClass}
+                boxDecorationClass={modalSelect2BoxClass}
+              />
+            </div>
+
+            <div>
+              <div className="mb-2 text-sm font-semibold text-gray-700">
+                รุ่น (Model) <span className="text-red-500">*</span>
+              </div>
+              <Select2
+                value={axleSelection.model ?? ''}
+                onChange={(value) => {
+                  const model = value ? String(value) : '';
+                  setAxleField({ model, sku: undefined });
+                }}
+                options={modelOptions}
+                disabled={!axleSelection.brand}
+                isSearchable
+                placeholder="รุ่น"
+                required={false}
+                iconWidth="2"
+                iconHeight="2"
+                className={modalSelect2WrapperClass}
+                classNameSelect={modalSelect2ControlClass}
+                boxDecorationClass={modalSelect2BoxClass}
+              />
+            </div>
+          </div>
+
+          <div className="mt-5">
+            <div className="mb-2 text-sm font-semibold text-gray-700">
+              ขนาด (Size) <span className="text-red-500">*</span>
+            </div>
+
+            <div className="flex flex-wrap gap-3">
+              {sizeOptions.map((s) => {
+                const active = axleSelection?.sku?.value === s.value;
+                return (
+                  <button
+                    key={s.value}
+                    type="button"
+                    onClick={() => setAxleField({ sku: s })}
+                    disabled={!axleSelection.model}
+                    className={[
+                      'rounded-lg px-5 py-3 text-base font-semibold',
+                      active
+                        ? 'bg-blue-600 text-white'
+                        : 'bg-gray-100 text-gray-600 hover:bg-gray-200',
+                      !axleSelection.model ? 'opacity-50 cursor-not-allowed' : '',
+                    ].join(' ')}
+                  >
+                    {s.label}
+                  </button>
+                );
+              })}
+              {axleSelection.model && sizeOptions.length === 0 ? (
+                <div className="text-sm text-gray-500">ไม่พบขนาดในรุ่นนี้</div>
+              ) : null}
+            </div>
+          </div>
+
+          <div className="mt-6 grid grid-cols-2 gap-5">
+            <div>
+              <div className="mb-2 text-sm font-semibold text-gray-700">
+                จำนวน <span className="text-red-500">*</span>
+              </div>
+              <div className="flex items-stretch overflow-hidden rounded-lg border border-gray-200">
+                <button
+                  type="button"
+                  className="w-12 bg-gray-50 text-2xl"
+                  onClick={() => setAxleField({ qty: Math.max(1, axleQty - 1) })}
+                >
+                  −
+                </button>
+                <input
+                  className="w-full text-center text-2xl font-bold outline-none"
+                  inputMode="numeric"
+                  value={axleQty || 0}
+                  onChange={(e) => {
+                    const v = Math.max(0, Number(e.target.value || 0));
+                    setAxleField({ qty: v });
+                  }}
+                />
+                <button
+                  type="button"
+                  className="w-12 bg-gray-50 text-2xl"
+                  onClick={() => setAxleField({ qty: (axleQty || 0) + 1 })}
+                >
+                  +
+                </button>
+              </div>
+              <div className="mt-2 text-sm text-gray-700">
+                ราคา{' '}
+                <span className="ml-2 text-lg font-bold">{axleUnitPrice.toLocaleString()}</span>
+                <span className="text-gray-500"> /หน่วย</span>
+              </div>
+            </div>
+
+            <div className="flex items-center justify-center rounded-lg bg-blue-50 p-4">
+              <div className="text-center">
+                <div className="text-2xl font-bold text-gray-800">ราคารวม</div>
+                <div className="mt-2 text-4xl font-extrabold text-red-600">
+                  {axleTotal.toLocaleString(undefined, { minimumFractionDigits: 2 })}
+                </div>
+                <div className="mt-1 text-base text-gray-700">บาท</div>
+              </div>
+            </div>
+          </div>
+
+          <div className="mt-7 flex items-center justify-center gap-4">
+            <button
+              type="button"
+              className="rounded-lg bg-blue-600 px-10 py-3 text-lg font-bold text-white"
+              onClick={applySelection}
+              disabled={!axleSelection.brand || !axleSelection.model || !axleSelection.sku}
+            >
+              เพิ่มข้อมูล
+            </button>
+            <button
+              type="button"
+              className="rounded-lg bg-gray-600 px-10 py-3 text-lg font-bold text-white"
+              onClick={() => setTyreModalOpen(false)}
+            >
+              ยกเลิก
+            </button>
+          </div>
+        </div>
+      </div>,
+      modalRoot,
+    );
+  };
+
+  // ❌ remove these (they were declared at the bottom of your component):
+  // const select2WrapperClass = '';
+  // const select2ControlClass = '...';
+  // const select2BoxClass = '...';
+
   return (
     <div className="col-span-12 space-y-2">
+      {renderTyreModal()}
+      {renderProductPickerModal()}
       <div>
         <table className="w-full border-collapse border border-gray-400 text-[9px]">
           <thead>
@@ -473,26 +990,31 @@ export default function OrderRepairInformation({
                 <div className="flex items-center gap-2">
                   <span className="font-semibold whitespace-nowrap">หน้า :</span>
                   <div className="min-w-[140px] flex-1">
-                    {/* <Controller
-                      control={control}
-                      name={''}
-                      render={({ field }) => (
-                        <Select2
-                          value={field.value ?? ''}
-                          onChange={(value) => {}}
-                          options={''}
-                          disabled={''}
-                          isSearchable
-                          placeholder="ขนาด/ยี่ห้อ/รุ่น"
-                          required={false}
-                          iconWidth="2"
-                          iconHeight="2"
-                          className={`${select2WrapperClass}`}
-                          classNameSelect={`${select2ControlClass}`}
-                          boxDecorationClass={select2BoxClass}
-                        />
-                      )}
-                    /> */}
+                    <button
+                      type="button"
+                      className="w-full"
+                      disabled={!watch(`quotation.order_list.0.checked`)}
+                      onClick={() => openTyreModal('front')}
+                    >
+                      <input
+                        type="text"
+                        readOnly
+                        className="w-full cursor-pointer rounded border border-gray-200 bg-white p-1 text-left"
+                        placeholder="ขนาด/ยี่ห้อ/รุ่น"
+                        value={
+                          tyreSelected.front?.sku
+                            ? [
+                                tyreSelected.front.brand,
+                                tyreSelected.front.model,
+                                tyreSelected.front.sku?.label,
+                              ]
+                                .filter(Boolean)
+                                .join(' / ')
+                            : ''
+                        }
+                        disabled={!watch(`quotation.order_list.0.checked`)}
+                      />
+                    </button>
                   </div>
                   <span className="font-semibold whitespace-nowrap">DOT :</span>
                   <input
@@ -516,6 +1038,7 @@ export default function OrderRepairInformation({
                   className="w-full text-center border-b border-gray-200"
                   placeholder=""
                   disabled={!watch(`quotation.order_list.0.checked`)}
+                  {...register(`quotation.order_list.0.stock` as any)}
                 />
               </td>
               <td className="p-1 align-top">
@@ -525,6 +1048,7 @@ export default function OrderRepairInformation({
                   className="w-full text-center border-b border-gray-200"
                   placeholder=""
                   readOnly
+                  {...register(`quotation.order_list.0.price` as any)}
                 />
               </td>
               <td className="p-1 align-top">
@@ -534,6 +1058,7 @@ export default function OrderRepairInformation({
                   className="w-full text-center border-b border-gray-200"
                   placeholder=""
                   readOnly
+                  {...register(`quotation.order_list.0.total` as any)}
                 />
               </td>
             </tr>
@@ -542,26 +1067,31 @@ export default function OrderRepairInformation({
                 <div className="flex items-center gap-2">
                   <span className="font-semibold whitespace-nowrap">หลัง :</span>
                   <div className="min-w-[140px] flex-1">
-                    {/* <Controller
-                      control={control}
-                      name={''}
-                      render={({ field }) => (
-                        <Select2
-                          value={field.value ?? ''}
-                          onChange={(value) => {}}
-                          options={''}
-                          disabled={''}
-                          isSearchable
-                          placeholder="ขนาด/ยี่ห้อ/รุ่น"
-                          required={false}
-                          iconWidth="2"
-                          iconHeight="2"
-                          className={`${select2WrapperClass}`}
-                          classNameSelect={`${select2ControlClass}`}
-                          boxDecorationClass={select2BoxClass}
-                        />
-                      )}
-                    /> */}
+                    <button
+                      type="button"
+                      className="w-full"
+                      disabled={!watch(`quotation.order_list.0.checked`)}
+                      onClick={() => openTyreModal('rear')}
+                    >
+                      <input
+                        type="text"
+                        readOnly
+                        className="w-full cursor-pointer rounded border border-gray-200 bg-white p-1 text-left"
+                        placeholder="ขนาด/ยี่ห้อ/รุ่น"
+                        value={
+                          tyreSelected.rear?.sku
+                            ? [
+                                tyreSelected.rear.brand,
+                                tyreSelected.rear.model,
+                                tyreSelected.rear.sku?.label,
+                              ]
+                                .filter(Boolean)
+                                .join(' / ')
+                            : ''
+                        }
+                        disabled={!watch(`quotation.order_list.0.checked`)}
+                      />
+                    </button>
                   </div>
                   <span className="font-semibold whitespace-nowrap">DOT :</span>
                   <input
@@ -584,7 +1114,8 @@ export default function OrderRepairInformation({
                   inputMode="decimal"
                   className="w-full text-center border-b border-gray-200"
                   placeholder=""
-                  disabled={!watch(`quotation.order_list.0.checked`)}
+                  readOnly
+                  value={watch(`quotation.order_list.0.stock` as any) ?? ''}
                 />
               </td>
               <td className="p-1 align-top">
@@ -594,6 +1125,7 @@ export default function OrderRepairInformation({
                   className="w-full text-center border-b border-gray-200"
                   placeholder=""
                   readOnly
+                  value={watch(`quotation.order_list.0.price` as any) ?? ''}
                 />
               </td>
               <td className="p-1 align-top">
@@ -603,6 +1135,7 @@ export default function OrderRepairInformation({
                   className="w-full text-center border-b border-gray-200"
                   placeholder=""
                   readOnly
+                  value={watch(`quotation.order_list.0.total` as any) ?? ''}
                 />
               </td>
             </tr>
@@ -1129,20 +1662,48 @@ export default function OrderRepairInformation({
                 </label>
               </td>
               <td className="p-1">
-                <input
-                  type="text"
-                  className="w-full text-center border-b border-gray-200"
-                  placeholder="ยี่ห้อ/รุ่น/เบอร์"
+                <button
+                  type="button"
+                  className="w-full"
                   disabled={!watch(`quotation.order_list.9.checked`)}
-                />
+                  onClick={() =>
+                    openPicker({
+                      key: 'oil',
+                      title: 'เลือกน้ำมันเครื่อง',
+                      orderIndex: 9,
+                      mode: 'three',
+                      treeLabel: 'น้ำมันเครื่อง',
+                      qtyDefault: 1,
+                    })
+                  }
+                >
+                  <input
+                    type="text"
+                    readOnly
+                    className="w-full cursor-pointer rounded border border-gray-200 bg-white p-1 text-left"
+                    placeholder="ยี่ห้อ/รุ่น/เบอร์"
+                    value={
+                      pickerSelected.oil?.sku
+                        ? [
+                            pickerSelected.oil.l1,
+                            pickerSelected.oil.l2,
+                            pickerSelected.oil.sku?.label,
+                          ]
+                            .filter(Boolean)
+                            .join(' / ')
+                        : ''
+                    }
+                    disabled={!watch(`quotation.order_list.9.checked`)}
+                  />
+                </button>
               </td>
               <td className="p-1 align-top">
                 <input
                   type="text"
                   inputMode="decimal"
                   className="w-full text-center border-b border-gray-200"
-                  placeholder=""
                   disabled={!watch(`quotation.order_list.9.checked`)}
+                  {...register(`quotation.order_list.9.stock` as any)}
                 />
               </td>
               <td className="p-1 align-top">
@@ -1150,8 +1711,8 @@ export default function OrderRepairInformation({
                   type="text"
                   inputMode="decimal"
                   className="w-full text-center border-b border-gray-200"
-                  placeholder=""
                   readOnly
+                  {...register(`quotation.order_list.9.price` as any)}
                 />
               </td>
               <td className="p-1 align-top">
@@ -1159,8 +1720,8 @@ export default function OrderRepairInformation({
                   type="text"
                   inputMode="decimal"
                   className="w-full text-center border-b border-gray-200"
-                  placeholder=""
                   readOnly
+                  {...register(`quotation.order_list.9.total` as any)}
                 />
               </td>
             </tr>
@@ -1510,20 +2071,47 @@ export default function OrderRepairInformation({
                 </label>
               </td>
               <td className="p-1">
-                <input
-                  type="text"
-                  className="w-full text-center border-b border-gray-200"
-                  placeholder="ยี่ห้อ/รุ่น"
+                <button
+                  type="button"
+                  className="w-full"
                   disabled={!watch(`quotation.order_list.15.checked`)}
-                />
+                  onClick={() =>
+                    openPicker({
+                      key: 'brakes_pad_front',
+                      title: 'เลือกผ้าเบรกหน้า',
+                      orderIndex: 15,
+                      mode: 'two',
+                      treeLabel: 'BRAKES',
+                      qtyDefault: 1,
+                    })
+                  }
+                >
+                  <input
+                    type="text"
+                    readOnly
+                    className="w-full cursor-pointer rounded border border-gray-200 bg-white p-1 text-left"
+                    placeholder="ประเภท/รายการ"
+                    value={
+                      pickerSelected.brakes_pad_front?.sku
+                        ? [
+                            pickerSelected.brakes_pad_front.l1,
+                            pickerSelected.brakes_pad_front.sku?.label,
+                          ]
+                            .filter(Boolean)
+                            .join(' / ')
+                        : ''
+                    }
+                    disabled={!watch(`quotation.order_list.15.checked`)}
+                  />
+                </button>
               </td>
               <td className="p-1 align-top">
                 <input
                   type="text"
                   inputMode="decimal"
                   className="w-full text-center border-b border-gray-200"
-                  placeholder=""
                   disabled={!watch(`quotation.order_list.15.checked`)}
+                  {...register(`quotation.order_list.15.stock` as any)}
                 />
               </td>
               <td className="p-1 align-top">
@@ -1531,8 +2119,8 @@ export default function OrderRepairInformation({
                   type="text"
                   inputMode="decimal"
                   className="w-full text-center border-b border-gray-200"
-                  placeholder=""
                   readOnly
+                  {...register(`quotation.order_list.15.price` as any)}
                 />
               </td>
               <td className="p-1 align-top">
@@ -1540,11 +2128,12 @@ export default function OrderRepairInformation({
                   type="text"
                   inputMode="decimal"
                   className="w-full text-center border-b border-gray-200"
-                  placeholder=""
                   readOnly
+                  {...register(`quotation.order_list.15.total` as any)}
                 />
               </td>
             </tr>
+
             {/* { 'ผ้าเบรกหลัง} */}
             <tr>
               <td className="p-1">
@@ -1554,20 +2143,47 @@ export default function OrderRepairInformation({
                 </label>
               </td>
               <td className="p-1">
-                <input
-                  type="text"
-                  className="w-full text-center border-b border-gray-200"
-                  placeholder="ยี่ห้อ/รุ่น"
+                <button
+                  type="button"
+                  className="w-full"
                   disabled={!watch(`quotation.order_list.16.checked`)}
-                />
+                  onClick={() =>
+                    openPicker({
+                      key: 'brakes_pad_rear',
+                      title: 'เลือกผ้าเบรกหลัง',
+                      orderIndex: 16,
+                      mode: 'two',
+                      treeLabel: 'BRAKES',
+                      qtyDefault: 1,
+                    })
+                  }
+                >
+                  <input
+                    type="text"
+                    readOnly
+                    className="w-full cursor-pointer rounded border border-gray-200 bg-white p-1 text-left"
+                    placeholder="ประเภท/รายการ"
+                    value={
+                      pickerSelected.brakes_pad_rear?.sku
+                        ? [
+                            pickerSelected.brakes_pad_rear.l1,
+                            pickerSelected.brakes_pad_rear.sku?.label,
+                          ]
+                            .filter(Boolean)
+                            .join(' / ')
+                        : ''
+                    }
+                    disabled={!watch(`quotation.order_list.16.checked`)}
+                  />
+                </button>
               </td>
               <td className="p-1 align-top">
                 <input
                   type="text"
                   inputMode="decimal"
                   className="w-full text-center border-b border-gray-200"
-                  placeholder=""
                   disabled={!watch(`quotation.order_list.16.checked`)}
+                  {...register(`quotation.order_list.16.stock` as any)}
                 />
               </td>
               <td className="p-1 align-top">
@@ -1575,8 +2191,8 @@ export default function OrderRepairInformation({
                   type="text"
                   inputMode="decimal"
                   className="w-full text-center border-b border-gray-200"
-                  placeholder=""
                   readOnly
+                  {...register(`quotation.order_list.16.price` as any)}
                 />
               </td>
               <td className="p-1 align-top">
@@ -1584,11 +2200,12 @@ export default function OrderRepairInformation({
                   type="text"
                   inputMode="decimal"
                   className="w-full text-center border-b border-gray-200"
-                  placeholder=""
                   readOnly
+                  {...register(`quotation.order_list.16.total` as any)}
                 />
               </td>
             </tr>
+
             {/* { 'ตรวจเช็กทำความสะอาดเบรก} */}
             <tr>
               <td className="p-1">
@@ -1778,7 +2395,7 @@ export default function OrderRepairInformation({
                     type="checkbox"
                     {...register(`quotation.order_list.20.checked` as any, {
                       onChange: (e) => {
-                        getProductData('BRAKES / ระบบเบรค', 'น้ำมันเบรค DOT');
+                        getProductData('BRAKES / ระบบเบรค', 'น้ำมันเบรก DOT');
                       },
                     })}
                   />
@@ -2036,20 +2653,44 @@ export default function OrderRepairInformation({
                 </label>
               </td>
               <td className="p-1">
-                <input
-                  type="text"
-                  className="w-full text-center border-b border-gray-200"
-                  placeholder="ยี่ห้อ/รุ่น"
+                <button
+                  type="button"
+                  className="w-full"
                   disabled={!watch(`quotation.order_list.25.checked`)}
-                />
+                  onClick={() =>
+                    openPicker({
+                      key: 'shock_front',
+                      title: 'เลือกโช๊คอัพหน้า',
+                      orderIndex: 25,
+                      mode: 'two',
+                      treeLabel: 'โช๊ค',
+                      qtyDefault: 1,
+                    })
+                  }
+                >
+                  <input
+                    type="text"
+                    readOnly
+                    className="w-full cursor-pointer rounded border border-gray-200 bg-white p-1 text-left"
+                    placeholder="ยี่ห้อ/รุ่น"
+                    value={
+                      pickerSelected.shock_front?.sku
+                        ? [pickerSelected.shock_front.l1, pickerSelected.shock_front.sku?.label]
+                            .filter(Boolean)
+                            .join(' / ')
+                        : ''
+                    }
+                    disabled={!watch(`quotation.order_list.25.checked`)}
+                  />
+                </button>
               </td>
               <td className="p-1 align-top">
                 <input
                   type="text"
                   inputMode="decimal"
                   className="w-full text-center border-b border-gray-200"
-                  placeholder=""
                   disabled={!watch(`quotation.order_list.25.checked`)}
+                  {...register(`quotation.order_list.25.stock` as any)}
                 />
               </td>
               <td className="p-1 align-top">
@@ -2057,8 +2698,8 @@ export default function OrderRepairInformation({
                   type="text"
                   inputMode="decimal"
                   className="w-full text-center border-b border-gray-200"
-                  placeholder=""
                   readOnly
+                  {...register(`quotation.order_list.25.price` as any)}
                 />
               </td>
               <td className="p-1 align-top">
@@ -2066,11 +2707,12 @@ export default function OrderRepairInformation({
                   type="text"
                   inputMode="decimal"
                   className="w-full text-center border-b border-gray-200"
-                  placeholder=""
                   readOnly
+                  {...register(`quotation.order_list.25.total` as any)}
                 />
               </td>
             </tr>
+
             {/* { 'โช๊คอัพหลัง} */}
             <tr>
               <td className="p-1">
@@ -2080,20 +2722,44 @@ export default function OrderRepairInformation({
                 </label>
               </td>
               <td className="p-1">
-                <input
-                  type="text"
-                  className="w-full text-center border-b border-gray-200"
-                  placeholder="ยี่ห้อ/รุ่น"
+                <button
+                  type="button"
+                  className="w-full"
                   disabled={!watch(`quotation.order_list.26.checked`)}
-                />
+                  onClick={() =>
+                    openPicker({
+                      key: 'shock_rear',
+                      title: 'เลือกโช๊คอัพหลัง',
+                      orderIndex: 26,
+                      mode: 'two',
+                      treeLabel: 'โช๊ค',
+                      qtyDefault: 1,
+                    })
+                  }
+                >
+                  <input
+                    type="text"
+                    readOnly
+                    className="w-full cursor-pointer rounded border border-gray-200 bg-white p-1 text-left"
+                    placeholder="ยี่ห้อ/รุ่น"
+                    value={
+                      pickerSelected.shock_rear?.sku
+                        ? [pickerSelected.shock_rear.l1, pickerSelected.shock_rear.sku?.label]
+                            .filter(Boolean)
+                            .join(' / ')
+                        : ''
+                    }
+                    disabled={!watch(`quotation.order_list.26.checked`)}
+                  />
+                </button>
               </td>
               <td className="p-1 align-top">
                 <input
                   type="text"
                   inputMode="decimal"
                   className="w-full text-center border-b border-gray-200"
-                  placeholder=""
                   disabled={!watch(`quotation.order_list.26.checked`)}
+                  {...register(`quotation.order_list.26.stock` as any)}
                 />
               </td>
               <td className="p-1 align-top">
@@ -2101,8 +2767,8 @@ export default function OrderRepairInformation({
                   type="text"
                   inputMode="decimal"
                   className="w-full text-center border-b border-gray-200"
-                  placeholder=""
                   readOnly
+                  {...register(`quotation.order_list.26.price` as any)}
                 />
               </td>
               <td className="p-1 align-top">
@@ -2110,8 +2776,8 @@ export default function OrderRepairInformation({
                   type="text"
                   inputMode="decimal"
                   className="w-full text-center border-b border-gray-200"
-                  placeholder=""
                   readOnly
+                  {...register(`quotation.order_list.26.total` as any)}
                 />
               </td>
             </tr>

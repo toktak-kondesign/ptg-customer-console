@@ -640,6 +640,9 @@ export default function VehicleReceiptPage() {
         </div>
       </Modal> */}
       {/* ✅ use modal-device.tsx */}
+      {/* ✅ modal root for OrderRepairInformation (ported modals) */}
+      <div id="vehicle-receipt-modal-root" />
+      {/* // Modal for selecting equipments */}
       <ModalDevice
         open={equipmentsModalOpen}
         onClose={() => setEquipmentsModalOpen(false)}
