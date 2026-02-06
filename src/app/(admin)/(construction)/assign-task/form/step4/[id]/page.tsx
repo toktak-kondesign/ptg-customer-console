@@ -1278,6 +1278,35 @@ export default function BuildingNConstructionFormPage() {
     return Number.isFinite(n) ? n : null;
   };
 
+  // ปริมาณ: ทศนิยมสูงสุด 2 ตำแหน่ง, ถ้าพิมพ์ . มาก่อนให้เป็น 0. ทันที, ตัดศูนย์นำ (03.3 → 3.3, 035 → 35)
+  const applyQuantityInputBehavior = (el: HTMLInputElement | null) => {
+    if (!el) return;
+    el.addEventListener('input', function (this: HTMLInputElement) {
+      let v = this.value;
+      if (v === '.') {
+        this.value = '0.';
+        return;
+      }
+      if (v.startsWith('.') && v.length > 0) {
+        this.value = '0' + v;
+        v = this.value;
+      }
+      const m = v.match(/^\d*\.?\d{0,2}/);
+      if (m) {
+        v = m[0];
+        if (m[0] !== this.value) this.value = v;
+      }
+      // ตัดศูนย์นำ: 03.3 → 3.3, 035 → 35 (ไม่แตะ 0, 0., 0.xx)
+      if (v.length > 1 && v.startsWith('0') && v[1] !== '.') {
+        const num = parseFloat(v);
+        if (!Number.isNaN(num)) {
+          const normalized = num % 1 === 0 ? String(num) : num.toFixed(2).replace(/\.?0+$/, '');
+          this.value = normalized;
+        }
+      }
+    });
+  };
+
   const refreshBoqByServiceReqId = async (serviceReqId: string) => {
     try {
       const res = await callApi<any>(
@@ -1315,7 +1344,7 @@ export default function BuildingNConstructionFormPage() {
           <div class="form-group flex grid-cols-2 gap-4" style="margin-top: 12px;">
             <div class="flex flex-col gap-1" style="width: 50%;">
               <label class="form-label">ปริมาณ</label>
-              <input id="child-quantity-l2" type="number" class="compact-input" placeholder="0" step="0.01" value="" />
+              <input id="child-quantity-l2" type="text" inputmode="decimal" class="compact-input" placeholder="0" value="" />
             </div>
             <div class="flex flex-col gap-1" style="width: 50%;">
               <label class="form-label">หน่วย</label>
@@ -1345,12 +1374,16 @@ export default function BuildingNConstructionFormPage() {
       cancelButtonText: 'ยกเลิก',
       confirmButtonColor: '#3085d6',
       customClass: { popup: 'compact-modal' },
+      didOpen: (popup) => {
+        applyQuantityInputBehavior(popup.querySelector('#child-quantity-l2') as HTMLInputElement | null);
+      },
       preConfirm: () => {
         const no = (document.getElementById('child-no') as HTMLInputElement)?.value?.trim();
         const name = (document.getElementById('child-name') as HTMLInputElement)?.value?.trim();
         const quantityInput = (document.getElementById('child-quantity-l2') as HTMLInputElement)?.value;
         const unit = (document.getElementById('child-unit-l2') as HTMLInputElement)?.value?.trim() ?? '';
-        const quantity = quantityInput !== '' && quantityInput != null ? parseFloat(quantityInput) : 0;
+        const quantityRaw = quantityInput !== '' && quantityInput != null ? parseFloat(quantityInput) : 0;
+        const quantity = Math.round(quantityRaw * 100) / 100;
         const workerPtg = (document.getElementById('add-child-worker-ptg') as HTMLInputElement)?.checked;
         const workerContractor = (document.getElementById('add-child-worker-contractor') as HTMLInputElement)?.checked;
         if (!no || !name) {
@@ -1675,7 +1708,7 @@ export default function BuildingNConstructionFormPage() {
                        
                         <div class="form-group">
                             <label class="form-label">ปริมาณ</label>
-                            <input id="child-quantity" type="number" class="compact-input" placeholder="0" step="0.01" value="0" />
+                            <input id="child-quantity" type="text" inputmode="decimal" class="compact-input" placeholder="0" value="0" />
                         </div>
                         <div class="form-group">
                             <label class="form-label" id="child-unit-label">หน่วย</label>
@@ -1891,6 +1924,7 @@ export default function BuildingNConstructionFormPage() {
         }
       },
       didOpen: (popup) => {
+        applyQuantityInputBehavior(popup.querySelector('#child-quantity') as HTMLInputElement | null);
         // หา confirm button เพื่อ disable/enable
         const confirmButton = popup.querySelector('.swal2-confirm') as HTMLButtonElement | null;
 
@@ -3126,7 +3160,8 @@ export default function BuildingNConstructionFormPage() {
         const companyId = companyInput?.value || '';
         const companyName = companyInput?.getAttribute('data-company-name') || '';
         const isOther = (document.getElementById('child-is-other') as HTMLInputElement)?.checked || false;
-        const quantity = parseFloat((document.getElementById('child-quantity') as HTMLInputElement)?.value || '0');
+        const quantityRaw = parseFloat((document.getElementById('child-quantity') as HTMLInputElement)?.value || '0');
+        const quantity = Math.round(quantityRaw * 100) / 100;
 
         // อ่านค่าหน่วย: ถ้า Other ติ๊กอ่านจาก dropdown, ถ้าไม่ติ๊กอ่านจาก input
         const unitInput = document.getElementById('child-unit') as HTMLInputElement;
@@ -3596,7 +3631,7 @@ export default function BuildingNConstructionFormPage() {
                        
                         <div class="form-group">
                             <label class="form-label">ปริมาณ</label>
-                            <input id="child-quantity" type="number" class="compact-input" placeholder="0" step="0.01" value="${Number(grandchild.quantity ?? 0) || 0}" />
+                            <input id="child-quantity" type="text" inputmode="decimal" class="compact-input" placeholder="0" value="${Number(grandchild.quantity ?? 0) > 0 ? Number(grandchild.quantity ?? 0).toFixed(2) : '0'}" />
                         </div>
                         <div class="form-group">
                             <label class="form-label" id="child-unit-label">หน่วย</label>
@@ -3795,6 +3830,7 @@ export default function BuildingNConstructionFormPage() {
         if (p?._detachDropdown) p._detachDropdown();
       },
       didOpen: (popup) => {
+        applyQuantityInputBehavior(popup.querySelector('#child-quantity') as HTMLInputElement | null);
         // หา confirm button เพื่อ disable/enable
         const confirmButton = popup.querySelector('.swal2-confirm') as HTMLButtonElement | null;
 
@@ -5065,7 +5101,8 @@ export default function BuildingNConstructionFormPage() {
         const companyId = companyInput?.value || '';
         const companyName = companyInput?.getAttribute('data-company-name') || '';
         const isOther = (document.getElementById('child-is-other') as HTMLInputElement)?.checked || false;
-        const quantity = parseFloat((document.getElementById('child-quantity') as HTMLInputElement)?.value || '0');
+        const quantityRaw = parseFloat((document.getElementById('child-quantity') as HTMLInputElement)?.value || '0');
+        const quantity = Math.round(quantityRaw * 100) / 100;
 
         // อ่านค่าหน่วย: ถ้า Other ติ๊กอ่านจาก dropdown, ถ้าไม่ติ๊กอ่านจาก input
         const unitInput = document.getElementById('child-unit') as HTMLInputElement;
@@ -5450,7 +5487,7 @@ export default function BuildingNConstructionFormPage() {
                     <div class="form-group flex grid-cols-2 gap-4" style="margin-top: 12px;">
                         <div class="flex flex-col gap-1" style="width: 50%;">
                             <label class="form-label">ปริมาณ</label>
-                            <input id="edit-child-quantity" type="number" class="compact-input" placeholder="0" step="0.01" value="${currentQuantity > 0 ? Number(currentQuantity).toFixed(2) : ''}" />
+                            <input id="edit-child-quantity" type="text" inputmode="decimal" class="compact-input" placeholder="0" value="${currentQuantity > 0 ? Number(currentQuantity).toFixed(2) : ''}" />
                         </div>
                         <div class="flex flex-col gap-1" style="width: 50%;">
                             <label class="form-label">หน่วย</label>
@@ -5482,12 +5519,16 @@ export default function BuildingNConstructionFormPage() {
       allowOutsideClick: false,
       allowEscapeKey: false,
       customClass: { popup: 'compact-modal' },
+      didOpen: (popup) => {
+        applyQuantityInputBehavior(popup.querySelector('#edit-child-quantity') as HTMLInputElement | null);
+      },
       preConfirm: () => {
         const no = (document.getElementById('edit-child-no') as HTMLInputElement)?.value?.trim();
         const name = (document.getElementById('edit-child-name') as HTMLInputElement)?.value?.trim();
         const quantityInput = (document.getElementById('edit-child-quantity') as HTMLInputElement)?.value;
         const unit = (document.getElementById('edit-child-unit') as HTMLInputElement)?.value?.trim() ?? '';
-        const quantity = quantityInput !== '' && quantityInput != null ? parseFloat(quantityInput) : 0;
+        const quantityRaw = quantityInput !== '' && quantityInput != null ? parseFloat(quantityInput) : 0;
+        const quantity = Math.round(quantityRaw * 100) / 100;
         const workerPtg = (document.getElementById('edit-worker-ptg') as HTMLInputElement)?.checked;
         const workerContractor = (document.getElementById('edit-worker-contractor') as HTMLInputElement)?.checked;
         if (!no || !name) {
@@ -5517,7 +5558,7 @@ export default function BuildingNConstructionFormPage() {
       await callApi<any>('/v1/boq-upload-excel/edit-boq-l2', 'POST', {
         cate_id: cateId,
         cate_name: formValues.name,
-        mainCateL1_no: normalizeNoWithTrailingDot(formValues.no),
+        mainCate_no: normalizeNoWithTrailingDot(formValues.no),
         quantityL2: formValues.quantityL2,
         unitL2: formValues.unitL2 ?? '',
         is_responsible_ptg: formValues.workerPtg ? 1 : 0,
