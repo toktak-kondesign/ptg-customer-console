@@ -26,11 +26,30 @@ const select2ControlClass =
   '!min-h-[24px] !rounded !border !border-gray-300 !bg-white !px-1 !py-1 !shadow-none focus:!border-green-500 focus:!ring-2 focus:!ring-green-200';
 const select2BoxClass = '!p-0 !shadow-none !border-0';
 
+// ✅ prettier modal primitives (consistent look)
+const modalBackdropClass =
+  'fixed inset-0 z-[999] flex items-center justify-center bg-black/40 backdrop-blur-[2px] p-4';
+const modalCardClass =
+  'w-full rounded-2xl bg-white shadow-2xl ring-1 ring-black/5 overflow-hidden';
+const modalHeaderClass = 'px-6 pt-6 pb-4 border-b border-gray-100';
+const modalBodyClass = 'px-6 py-5';
+const modalFooterClass = 'px-6 pb-6 pt-2 flex items-center justify-center gap-3';
+const modalTitleClass = 'text-center text-2xl font-bold tracking-tight text-gray-800';
+const modalPrimaryBtnClass =
+  'rounded-xl bg-blue-600 px-8 py-3 text-base font-bold text-white shadow-sm transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-60';
+const modalSecondaryBtnClass =
+  'rounded-xl bg-gray-700 px-8 py-3 text-base font-bold text-white shadow-sm transition hover:bg-gray-800';
+const modalTextInputClass =
+  'mt-1 w-full rounded-xl border border-gray-200 bg-white p-2.5 text-right text-base shadow-sm outline-none transition focus:border-blue-500 focus:ring-4 focus:ring-blue-100';
+
 // ✅ prettier Select2 for modals only (avoid affecting table selects)
-const modalSelect2WrapperClass = 'w-full';
+const modalSelect2WrapperClass =
+  'w-full !min-h-[44px] !rounded-xl !bg-white !text-[14px] !text-gray-800';
 const modalSelect2ControlClass =
-  '!min-h-[44px] !w-full !rounded-xl !border !border-gray-300 !bg-white !px-3 !py-2 !text-[14px] !text-gray-800 !shadow-sm ' +
-  'hover:!border-gray-400 focus:!border-blue-500 focus:!ring-4 focus:!ring-blue-100';
+  '!min-h-[44px] !w-full !rounded-xl !border !border-gray-200 !bg-white !px-3 !py-2 !text-[14px] !text-gray-800 !shadow-sm ' +
+  'transition ' +
+  'hover:!border-gray-300 focus:!border-blue-500 focus:!ring-4 focus:!ring-blue-100 ' +
+  'disabled:!opacity-60 disabled:!cursor-not-allowed';
 const modalSelect2BoxClass = '!p-0 !border-0 !shadow-none';
 
 export default function OrderRepairInformation({ register, setValue, watch, getValues }: Props) {
@@ -38,6 +57,42 @@ export default function OrderRepairInformation({ register, setValue, watch, getV
     if (typeof document === 'undefined') return null;
     return document.getElementById('vehicle-receipt-modal-root') || document.body;
   };
+
+  // ✅ number helper (fix: toNumber is not defined)
+  const toNumber = useCallback((v: any) => {
+    if (typeof v === 'number') return Number.isFinite(v) ? v : 0;
+    const s = String(v ?? '').replace(/,/g, '').trim();
+    if (s === '') return 0;
+    const n = Number(s);
+    return Number.isFinite(n) ? n : 0;
+  }, []);
+
+  // ✅ force stock/qty to be integer >= 0
+  const toInt = useCallback(
+    (v: any) => {
+      const n = toNumber(v);
+      if (!Number.isFinite(n)) return 0;
+      return Math.max(0, Math.trunc(n));
+    },
+    [toNumber],
+  );
+
+  // ✅ block non-integer typing in number inputs (e/E/+/-/.)
+  const blockNonIntegerKeys = useCallback((e: React.KeyboardEvent<HTMLInputElement>) => {
+    const blocked = ['e', 'E', '+', '-', '.'];
+    if (blocked.includes(e.key)) e.preventDefault();
+  }, []);
+
+  // ✅ register helper: always store stock as number (int) in RHF state
+  const registerStock = useCallback(
+    (name: any, options?: any) =>
+      register(name, {
+        setValueAs: (v: any) => toInt(v),
+        ...options,
+      }),
+    [register, toInt],
+  );
+
   const [masterDataOptions, setMasterDataOptions] = useState<any>([
     {
       label: 'ยางรถยนต์',
@@ -330,20 +385,21 @@ export default function OrderRepairInformation({ register, setValue, watch, getV
     const orderList = getValues('quotation.order_list') || [];
 
     orderList.forEach((item: any, index: number) => {
-      if (!item?.stock) return; // ❗ ทำงานเฉพาะตอนพิมพ์ stock
+      // ✅ allow 0, only skip when undefined/null
+      if (item?.stock === undefined || item?.stock === null) return;
 
-      const qty = Number(item.stock) || 0;
-      const price = Number(item.price) || 0;
+      const qty = toInt(item.stock);
+      const price = toNumber(item.price);
       const total = qty * price;
 
-      if (item.total !== total) {
+      if (toNumber(item.total) !== total) {
         setValue(`quotation.order_list.${index}.total`, total, {
           shouldDirty: false,
           shouldTouch: false,
         });
       }
     });
-  }, [stocks, setValue, getValues]);
+  }, [stocks, setValue, getValues, toNumber, toInt]);
 
   const filterProductOptions = (productOptions: any[], productName: string) => {
     const found = productOptions.find((item: any) => item.label === productName);
@@ -560,40 +616,35 @@ export default function OrderRepairInformation({ register, setValue, watch, getV
     if (!modalRoot) return null;
 
     return createPortal(
-      <div className="fixed inset-0 z-[999] flex items-center justify-center bg-black/40 p-4">
-        <div className="w-full max-w-[620px] rounded-xl bg-white p-6 shadow-xl">
-          <div className="text-center text-2xl font-bold text-gray-700">{pickerConfig.title}</div>
+      <div
+        className={modalBackdropClass}
+        onMouseDown={(e) => {
+          // click outside => close
+          if (e.currentTarget === e.target) close();
+        }}
+      >
+        <div
+          className={`${modalCardClass} max-w-[640px]`}
+          onMouseDown={(e) => e.stopPropagation()}
+          role="dialog"
+          aria-modal="true"
+        >
+          <div className={modalHeaderClass}>
+            <div className={modalTitleClass}>{pickerConfig.title}</div>
+          </div>
 
-          <div className="mt-5 grid grid-cols-1 gap-3">
-            <Select2
-              value={pickerDraft.l1 ?? ''}
-              onChange={(value: any) => {
-                const label = value ? String(value) : '';
-                setDraft({ l1: label, l2: undefined, sku: undefined });
-              }}
-              options={pickerL1Options}
-              disabled={false}
-              isSearchable
-              placeholder="เลือกกลุ่ม"
-              required={false}
-              iconWidth="2"
-              iconHeight="2"
-              className={modalSelect2WrapperClass}
-              classNameSelect={modalSelect2ControlClass}
-              boxDecorationClass={modalSelect2BoxClass}
-            />
-
-            {pickerConfig.mode === 'three' ? (
+          <div className={modalBodyClass}>
+            <div className="grid grid-cols-1 gap-3">
               <Select2
-                value={pickerDraft.l2 ?? ''}
+                value={pickerDraft.l1 ?? ''}
                 onChange={(value: any) => {
                   const label = value ? String(value) : '';
-                  setDraft({ l2: label, sku: undefined });
+                  setDraft({ l1: label, l2: undefined, sku: undefined });
                 }}
-                options={pickerL2Options}
-                disabled={!pickerDraft.l1}
+                options={pickerL1Options}
+                disabled={false}
                 isSearchable
-                placeholder="เลือกรุ่น"
+                placeholder="เลือกกลุ่ม"
                 required={false}
                 iconWidth="2"
                 iconHeight="2"
@@ -601,57 +652,80 @@ export default function OrderRepairInformation({ register, setValue, watch, getV
                 classNameSelect={modalSelect2ControlClass}
                 boxDecorationClass={modalSelect2BoxClass}
               />
-            ) : null}
 
-            <Select2
-              value={pickerDraft.sku?.value ?? ''}
-              onChange={(value: any) => {
-                const id = value ? String(value) : '';
-                const selected = pickerSkuOptions.find((o) => String(o.value) === id);
-                setDraft({ sku: selected });
-              }}
-              options={pickerSkuOptions.map((o) => ({ label: o.label, value: o.value }))}
-              disabled={pickerConfig.mode === 'three' ? !pickerDraft.l2 : !pickerDraft.l1}
-              isSearchable
-              placeholder="เลือกสินค้า"
-              required={false}
-              iconWidth="2"
-              iconHeight="2"
-              className={modalSelect2WrapperClass}
-              classNameSelect={modalSelect2ControlClass}
-              boxDecorationClass={modalSelect2BoxClass}
-            />
-
-            <div className="mt-2 grid grid-cols-3 gap-2 text-sm">
-              <div className="rounded-lg bg-gray-50 p-3">
-                <div className="text-gray-500">จำนวน</div>
-                <input
-                  type="text"
-                  inputMode="decimal"
-                  className="mt-1 w-full rounded border border-gray-200 p-2 text-right"
-                  value={pickerDraft.qty ?? ''}
-                  onChange={(e) => setDraft({ qty: Number(e.target.value || 0) })}
+              {pickerConfig.mode === 'three' ? (
+                <Select2
+                  value={pickerDraft.l2 ?? ''}
+                  onChange={(value: any) => {
+                    const label = value ? String(value) : '';
+                    setDraft({ l2: label, sku: undefined });
+                  }}
+                  options={pickerL2Options}
+                  disabled={!pickerDraft.l1}
+                  isSearchable
+                  placeholder="เลือกรุ่น"
+                  required={false}
+                  iconWidth="2"
+                  iconHeight="2"
+                  className={modalSelect2WrapperClass}
+                  classNameSelect={modalSelect2ControlClass}
+                  boxDecorationClass={modalSelect2BoxClass}
                 />
-              </div>
-              <div className="rounded-lg bg-gray-50 p-3">
-                <div className="text-gray-500">ราคา/หน่วย</div>
-                <div className="mt-2 text-right text-lg font-bold text-gray-800">
-                  {pickerUnitPrice.toLocaleString(undefined, { minimumFractionDigits: 2 })}
+              ) : null}
+
+              <Select2
+                value={pickerDraft.sku?.value ?? ''}
+                onChange={(value: any) => {
+                  const id = value ? String(value) : '';
+                  const selected = pickerSkuOptions.find((o) => String(o.value) === id);
+                  setDraft({ sku: selected });
+                }}
+                options={pickerSkuOptions.map((o) => ({ label: o.label, value: o.value }))}
+                disabled={pickerConfig.mode === 'three' ? !pickerDraft.l2 : !pickerDraft.l1}
+                isSearchable
+                placeholder="เลือกสินค้า"
+                required={false}
+                iconWidth="2"
+                iconHeight="2"
+                className={modalSelect2WrapperClass}
+                classNameSelect={modalSelect2ControlClass}
+                boxDecorationClass={modalSelect2BoxClass}
+              />
+
+              <div className="mt-2 grid grid-cols-3 gap-2 text-sm">
+                <div className="rounded-xl bg-gray-50 p-3 ring-1 ring-gray-100">
+                  <div className="text-gray-500">จำนวน</div>
+                  <input
+                    type="number"
+                    inputMode="numeric"
+                    min={0}
+                    step={1}
+                    className={modalTextInputClass}
+                    value={pickerDraft.qty ?? 0}
+                    onKeyDown={blockNonIntegerKeys}
+                    onChange={(e) => setDraft({ qty: toInt(e.target.value) })}
+                  />
                 </div>
-              </div>
-              <div className="rounded-lg bg-blue-50 p-3">
-                <div className="text-gray-500">รวม</div>
-                <div className="mt-2 text-right text-lg font-extrabold text-red-600">
-                  {pickerTotal.toLocaleString(undefined, { minimumFractionDigits: 2 })}
+                <div className="rounded-xl bg-gray-50 p-3 ring-1 ring-gray-100">
+                  <div className="text-gray-500">ราคา/หน่วย</div>
+                  <div className="mt-2 text-right text-lg font-bold text-gray-800">
+                    {pickerUnitPrice.toLocaleString(undefined, { minimumFractionDigits: 2 })}
+                  </div>
+                </div>
+                <div className="rounded-xl bg-blue-50 p-3 ring-1 ring-blue-100">
+                  <div className="text-gray-500">รวม</div>
+                  <div className="mt-2 text-right text-lg font-extrabold text-red-600">
+                    {pickerTotal.toLocaleString(undefined, { minimumFractionDigits: 2 })}
+                  </div>
                 </div>
               </div>
             </div>
           </div>
 
-          <div className="mt-6 flex items-center justify-center gap-4">
+          <div className={modalFooterClass}>
             <button
               type="button"
-              className="rounded-lg bg-blue-600 px-10 py-3 text-lg font-bold text-white"
+              className={modalPrimaryBtnClass}
               onClick={apply}
               disabled={
                 !pickerDraft.l1 ||
@@ -661,11 +735,7 @@ export default function OrderRepairInformation({ register, setValue, watch, getV
             >
               เพิ่มข้อมูล
             </button>
-            <button
-              type="button"
-              className="rounded-lg bg-gray-600 px-10 py-3 text-lg font-bold text-white"
-              onClick={close}
-            >
+            <button type="button" className={modalSecondaryBtnClass} onClick={close}>
               ยกเลิก
             </button>
           </div>
@@ -733,9 +803,11 @@ export default function OrderRepairInformation({ register, setValue, watch, getV
       setValue(`quotation.order_list.${orderIndex}.total` as any, qty * price, {
         shouldDirty: true,
       });
-      setValue(`quotation.order_list.${orderIndex}.sku_code` as any, sel?.sku?.list?.sku || '', {
-        shouldDirty: true,
-      });
+      setValue(
+        `quotation.order_list.${orderIndex}.sku_code` as any,
+        sel?.sku?.list?.sku || '',
+        { shouldDirty: true },
+      );
       setValue(
         `quotation.order_list.${orderIndex}.note` as any,
         ['ยาง', activeAxle === 'front' ? 'หน้า' : 'หลัง', sel.brand, sel.model, sel.sku?.label]
@@ -751,172 +823,210 @@ export default function OrderRepairInformation({ register, setValue, watch, getV
     if (!modalRoot) return null;
 
     return createPortal(
-      <div className="fixed inset-0 z-[999] flex items-center justify-center bg-black/40 p-4">
-        <div className="w-full max-w-[540px] rounded-xl bg-white p-6 shadow-xl">
-          <div className="text-center text-3xl font-bold text-gray-700">เลือกยางรถยนต์</div>
-
-          <div className="mt-5 grid grid-cols-2 gap-4">
-            <button
-              type="button"
-              onClick={() => setActiveAxle('front')}
-              className={[
-                'flex items-center justify-center gap-3 rounded-lg px-4 py-3 text-xl font-bold',
-                activeAxle === 'front' ? 'bg-green-600 text-white' : 'bg-gray-100 text-gray-600',
-              ].join(' ')}
-            >
-              <span className="inline-flex h-6 w-6 items-center justify-center rounded border-2 border-white text-white">
-                ✓
-              </span>
-              ยางหน้า
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setActiveAxle('rear')}
-              className={[
-                'flex items-center justify-center gap-3 rounded-lg px-4 py-3 text-xl font-bold',
-                activeAxle === 'rear' ? 'bg-green-600 text-white' : 'bg-gray-100 text-gray-600',
-              ].join(' ')}
-            >
-              <span className="inline-flex h-6 w-6 items-center justify-center rounded border-2 border-white text-white">
-                ✓
-              </span>
-              ยางหลัง
-            </button>
-          </div>
-
-          <div className="mt-5 grid grid-cols-2 gap-5">
-            <div>
-              <div className="mb-2 text-sm font-semibold text-gray-700">
-                เลือกยี่ห้อยาง <span className="text-red-500">*</span>
-              </div>
-              <Select2
-                value={axleSelection.brand ?? ''}
-                onChange={(value) => {
-                  const brand = value ? String(value) : '';
-                  setAxleField({ brand, model: undefined, sku: undefined });
-                }}
-                options={brandOptions}
-                disabled={false}
-                isSearchable
-                placeholder="ยี่ห้อ"
-                required={false}
-                iconWidth="2"
-                iconHeight="2"
-                className={modalSelect2WrapperClass}
-                classNameSelect={modalSelect2ControlClass}
-                boxDecorationClass={modalSelect2BoxClass}
-              />
-            </div>
-
-            <div>
-              <div className="mb-2 text-sm font-semibold text-gray-700">
-                รุ่น (Model) <span className="text-red-500">*</span>
-              </div>
-              <Select2
-                value={axleSelection.model ?? ''}
-                onChange={(value) => {
-                  const model = value ? String(value) : '';
-                  setAxleField({ model, sku: undefined });
-                }}
-                options={modelOptions}
-                disabled={!axleSelection.brand}
-                isSearchable
-                placeholder="รุ่น"
-                required={false}
-                iconWidth="2"
-                iconHeight="2"
-                className={modalSelect2WrapperClass}
-                classNameSelect={modalSelect2ControlClass}
-                boxDecorationClass={modalSelect2BoxClass}
-              />
+      <div
+        className={modalBackdropClass}
+        onMouseDown={(e) => {
+          if (e.currentTarget === e.target) setTyreModalOpen(false);
+        }}
+      >
+        <div
+          className={`${modalCardClass} max-w-[560px]`}
+          onMouseDown={(e) => e.stopPropagation()}
+          role="dialog"
+          aria-modal="true"
+        >
+          <div className={modalHeaderClass}>
+            <div className="text-center text-3xl font-bold tracking-tight text-gray-800">
+              เลือกยางรถยนต์
             </div>
           </div>
 
-          <div className="mt-5">
-            <div className="mb-2 text-sm font-semibold text-gray-700">
-              ขนาด (Size) <span className="text-red-500">*</span>
-            </div>
-
-            <div className="flex flex-wrap gap-3">
-              {sizeOptions.map((s) => {
-                const active = axleSelection?.sku?.value === s.value;
-                return (
-                  <button
-                    key={s.value}
-                    type="button"
-                    onClick={() => setAxleField({ sku: s })}
-                    disabled={!axleSelection.model}
-                    className={[
-                      'rounded-lg px-5 py-3 text-base font-semibold',
-                      active
-                        ? 'bg-blue-600 text-white'
-                        : 'bg-gray-100 text-gray-600 hover:bg-gray-200',
-                      !axleSelection.model ? 'opacity-50 cursor-not-allowed' : '',
-                    ].join(' ')}
-                  >
-                    {s.label}
-                  </button>
-                );
-              })}
-              {axleSelection.model && sizeOptions.length === 0 ? (
-                <div className="text-sm text-gray-500">ไม่พบขนาดในรุ่นนี้</div>
-              ) : null}
-            </div>
-          </div>
-
-          <div className="mt-6 grid grid-cols-2 gap-5">
-            <div>
-              <div className="mb-2 text-sm font-semibold text-gray-700">
-                จำนวน <span className="text-red-500">*</span>
-              </div>
-              <div className="flex items-stretch overflow-hidden rounded-lg border border-gray-200">
-                <button
-                  type="button"
-                  className="w-12 bg-gray-50 text-2xl"
-                  onClick={() => setAxleField({ qty: Math.max(1, axleQty - 1) })}
+          <div className={modalBodyClass}>
+            <div className="grid grid-cols-2 gap-3">
+              <button
+                type="button"
+                onClick={() => setActiveAxle('front')}
+                aria-pressed={activeAxle === 'front'}
+                className={[
+                  'flex items-center justify-center gap-3 rounded-xl px-4 py-3 text-lg font-bold transition ring-1',
+                  activeAxle === 'front'
+                    ? 'bg-green-600 text-white ring-green-200 shadow-sm'
+                    : 'bg-white text-gray-700 ring-gray-200 hover:bg-gray-50',
+                ].join(' ')}
+              >
+                <span
+                  className={[
+                    'inline-flex h-6 w-6 items-center justify-center rounded-md border-2 text-sm font-black',
+                    activeAxle === 'front'
+                      ? 'border-white text-white'
+                      : 'border-gray-300 text-transparent',
+                  ].join(' ')}
                 >
-                  −
-                </button>
-                <input
-                  className="w-full text-center text-2xl font-bold outline-none"
-                  inputMode="numeric"
-                  value={axleQty || 0}
-                  onChange={(e) => {
-                    const v = Math.max(0, Number(e.target.value || 0));
-                    setAxleField({ qty: v });
-                  }}
-                />
-                <button
-                  type="button"
-                  className="w-12 bg-gray-50 text-2xl"
-                  onClick={() => setAxleField({ qty: (axleQty || 0) + 1 })}
+                  ✓
+                </span>
+                ยางหน้า
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setActiveAxle('rear')}
+                aria-pressed={activeAxle === 'rear'}
+                className={[
+                  'flex items-center justify-center gap-3 rounded-xl px-4 py-3 text-lg font-bold transition ring-1',
+                  activeAxle === 'rear'
+                    ? 'bg-green-600 text-white ring-green-200 shadow-sm'
+                    : 'bg-white text-gray-700 ring-gray-200 hover:bg-gray-50',
+                ].join(' ')}
+              >
+                <span
+                  className={[
+                    'inline-flex h-6 w-6 items-center justify-center rounded-md border-2 text-sm font-black',
+                    activeAxle === 'rear'
+                      ? 'border-white text-white'
+                      : 'border-gray-300 text-transparent',
+                  ].join(' ')}
                 >
-                  +
-                </button>
-              </div>
-              <div className="mt-2 text-sm text-gray-700">
-                ราคา{' '}
-                <span className="ml-2 text-lg font-bold">{axleUnitPrice.toLocaleString()}</span>
-                <span className="text-gray-500"> /หน่วย</span>
-              </div>
+                  ✓
+                </span>
+                ยางหลัง
+              </button>
             </div>
 
-            <div className="flex items-center justify-center rounded-lg bg-blue-50 p-4">
-              <div className="text-center">
-                <div className="text-2xl font-bold text-gray-800">ราคารวม</div>
-                <div className="mt-2 text-4xl font-extrabold text-red-600">
-                  {axleTotal.toLocaleString(undefined, { minimumFractionDigits: 2 })}
+            <div className="mt-5 grid grid-cols-2 gap-5">
+              <div>
+                <div className="mb-2 text-sm font-semibold text-gray-700">
+                  เลือกยี่ห้อยาง <span className="text-red-500">*</span>
                 </div>
-                <div className="mt-1 text-base text-gray-700">บาท</div>
+                <Select2
+                  value={axleSelection.brand ?? ''}
+                  onChange={(value) => {
+                    const brand = value ? String(value) : '';
+                    setAxleField({ brand, model: undefined, sku: undefined });
+                  }}
+                  options={brandOptions}
+                  disabled={false}
+                  isSearchable
+                  placeholder="ยี่ห้อ"
+                  required={false}
+                  iconWidth="2"
+                  iconHeight="2"
+                  className={modalSelect2WrapperClass}
+                  classNameSelect={modalSelect2ControlClass}
+                  boxDecorationClass={modalSelect2BoxClass}
+                />
+              </div>
+
+              <div>
+                <div className="mb-2 text-sm font-semibold text-gray-700">
+                  รุ่น (Model) <span className="text-red-500">*</span>
+                </div>
+                <Select2
+                  value={axleSelection.model ?? ''}
+                  onChange={(value) => {
+                    const model = value ? String(value) : '';
+                    setAxleField({ model, sku: undefined });
+                  }}
+                  options={modelOptions}
+                  disabled={!axleSelection.brand}
+                  isSearchable
+                  placeholder="รุ่น"
+                  required={false}
+                  iconWidth="2"
+                  iconHeight="2"
+                  className={modalSelect2WrapperClass}
+                  classNameSelect={modalSelect2ControlClass}
+                  boxDecorationClass={modalSelect2BoxClass}
+                />
+              </div>
+            </div>
+
+            <div className="mt-5">
+              <div className="mb-2 text-sm font-semibold text-gray-700">
+                ขนาด (Size) <span className="text-red-500">*</span>
+              </div>
+
+              <div className="flex flex-wrap gap-3">
+                {sizeOptions.map((s) => {
+                  const active = axleSelection?.sku?.value === s.value;
+                  return (
+                    <button
+                      key={s.value}
+                      type="button"
+                      onClick={() => setAxleField({ sku: s })}
+                      disabled={!axleSelection.model}
+                      className={[
+                        'rounded-xl px-5 py-3 text-base font-semibold transition ring-1',
+                        active
+                          ? 'bg-blue-600 text-white ring-blue-200 shadow-sm'
+                          : 'bg-white text-gray-700 ring-gray-200 hover:bg-gray-50',
+                        !axleSelection.model ? 'opacity-50 cursor-not-allowed' : '',
+                      ].join(' ')}
+                    >
+                      {s.label}
+                    </button>
+                  );
+                })}
+                {axleSelection.model && sizeOptions.length === 0 ? (
+                  <div className="text-sm text-gray-500">ไม่พบขนาดในรุ่นนี้</div>
+                ) : null}
+              </div>
+            </div>
+
+            <div className="mt-6 grid grid-cols-2 gap-5">
+              <div>
+                <div className="mb-2 text-sm font-semibold text-gray-700">
+                  จำนวน <span className="text-red-500">*</span>
+                </div>
+                <div className="flex items-stretch overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm">
+                  <button
+                    type="button"
+                    className="w-12 bg-gray-50 text-2xl transition hover:bg-gray-100"
+                    onClick={() => setAxleField({ qty: Math.max(1, axleQty - 1) })}
+                  >
+                    −
+                  </button>
+                  <input
+                    className="w-full text-center text-2xl font-bold outline-none"
+                    inputMode="numeric"
+                    min={0}
+                    step={1}
+                    value={axleQty || 0}
+                    onKeyDown={blockNonIntegerKeys}
+                    onChange={(e) => {
+                      const v = toInt(e.target.value || 0);
+                      setAxleField({ qty: v });
+                    }}
+                  />
+                  <button
+                    type="button"
+                    className="w-12 bg-gray-50 text-2xl transition hover:bg-gray-100"
+                    onClick={() => setAxleField({ qty: (axleQty || 0) + 1 })}
+                  >
+                    +
+                  </button>
+                </div>
+                <div className="mt-2 text-sm text-gray-700">
+                  ราคา <span className="ml-2 text-lg font-bold">{axleUnitPrice.toLocaleString()}</span>
+                  <span className="text-gray-500"> /หน่วย</span>
+                </div>
+              </div>
+
+              <div className="flex items-center justify-center rounded-xl bg-blue-50 p-4 ring-1 ring-blue-100">
+                <div className="text-center">
+                  <div className="text-2xl font-bold text-gray-800">ราคารวม</div>
+                  <div className="mt-2 text-4xl font-extrabold text-red-600">
+                    {axleTotal.toLocaleString(undefined, { minimumFractionDigits: 2 })}
+                  </div>
+                  <div className="mt-1 text-base text-gray-700">บาท</div>
+                </div>
               </div>
             </div>
           </div>
 
-          <div className="mt-7 flex items-center justify-center gap-4">
+          <div className={modalFooterClass}>
             <button
               type="button"
-              className="rounded-lg bg-blue-600 px-10 py-3 text-lg font-bold text-white"
+              className={modalPrimaryBtnClass}
               onClick={applySelection}
               disabled={!axleSelection.brand || !axleSelection.model || !axleSelection.sku}
             >
@@ -924,7 +1034,7 @@ export default function OrderRepairInformation({ register, setValue, watch, getV
             </button>
             <button
               type="button"
-              className="rounded-lg bg-gray-600 px-10 py-3 text-lg font-bold text-white"
+              className={modalSecondaryBtnClass}
               onClick={() => setTyreModalOpen(false)}
             >
               ยกเลิก
@@ -1033,12 +1143,15 @@ export default function OrderRepairInformation({ register, setValue, watch, getV
               </td>
               <td className="p-1 align-top">
                 <input
-                  type="text"
-                  inputMode="decimal"
+                  type="number"
+                  inputMode="numeric"
+                  min={0}
+                  step={1}
+                  onKeyDown={blockNonIntegerKeys}
                   className="w-full text-center border-b border-gray-200"
                   placeholder=""
                   disabled={!watch(`quotation.order_list.0.checked`)}
-                  {...register(`quotation.order_list.0.stock` as any)}
+                  {...registerStock(`quotation.order_list.0.stock` as any)}
                 />
               </td>
               <td className="p-1 align-top">
@@ -1110,8 +1223,11 @@ export default function OrderRepairInformation({ register, setValue, watch, getV
               </td>
               <td className="p-1 align-top">
                 <input
-                  type="text"
-                  inputMode="decimal"
+                  type="number"
+                  inputMode="numeric"
+                  min={0}
+                  step={1}
+                  onKeyDown={blockNonIntegerKeys}
                   className="w-full text-center border-b border-gray-200"
                   placeholder=""
                   readOnly
@@ -1184,8 +1300,11 @@ export default function OrderRepairInformation({ register, setValue, watch, getV
               </td>
               <td className="p-1 align-top">
                 <input
-                  type="text"
-                  inputMode="decimal"
+                  type="number"
+                  inputMode="numeric"
+                  min={0}
+                  step={1}
+                  onKeyDown={blockNonIntegerKeys}
                   className="w-full text-center border-b border-gray-200"
                   placeholder=""
                   disabled={!watch(`quotation.order_list.1.checked`)}
@@ -1244,12 +1363,15 @@ export default function OrderRepairInformation({ register, setValue, watch, getV
               </td>
               <td className="p-1 align-top">
                 <input
-                  type="text"
-                  inputMode="decimal"
+                  type="number"
+                  inputMode="numeric"
+                  min={0}
+                  step={1}
+                  onKeyDown={blockNonIntegerKeys}
                   className="w-full text-center border-b border-gray-200"
                   placeholder=""
                   disabled={!watch(`quotation.order_list.2.checked`)}
-                  {...register(`quotation.order_list.2.stock` as any)}
+                  {...registerStock(`quotation.order_list.2.stock` as any)}
                 />
               </td>
               <td className="p-1 align-top">
@@ -1291,12 +1413,15 @@ export default function OrderRepairInformation({ register, setValue, watch, getV
               <td className="p-1"></td>
               <td className="p-1 align-top">
                 <input
-                  type="text"
-                  inputMode="decimal"
+                  type="number"
+                  inputMode="numeric"
+                  min={0}
+                  step={1}
+                  onKeyDown={blockNonIntegerKeys}
                   className="w-full text-center border-b border-gray-200"
                   placeholder=""
                   disabled={!watch(`quotation.order_list.3.checked`)}
-                  {...register(`quotation.order_list.3.stock` as any)}
+                  {...registerStock(`quotation.order_list.3.stock` as any)}
                 />
               </td>
               <td className="p-1 align-top">
@@ -1363,12 +1488,15 @@ export default function OrderRepairInformation({ register, setValue, watch, getV
               </td>
               <td className="p-1 align-top">
                 <input
-                  type="text"
-                  inputMode="decimal"
+                  type="number"
+                  inputMode="numeric"
+                  min={0}
+                  step={1}
+                  onKeyDown={blockNonIntegerKeys}
                   className="w-full text-center border-b border-gray-200"
                   placeholder=""
                   disabled={!watch(`quotation.order_list.4.checked`)}
-                  {...register(`quotation.order_list.4.stock` as any)}
+                  {...registerStock(`quotation.order_list.4.stock` as any)}
                 />
               </td>
               <td className="p-1 align-top">
@@ -1435,12 +1563,15 @@ export default function OrderRepairInformation({ register, setValue, watch, getV
               </td>
               <td className="p-1 align-top">
                 <input
-                  type="text"
-                  inputMode="decimal"
+                  type="number"
+                  inputMode="numeric"
+                  min={0}
+                  step={1}
+                  onKeyDown={blockNonIntegerKeys}
                   className="w-full text-center border-b border-gray-200"
                   placeholder=""
                   disabled={!watch(`quotation.order_list.5.checked`)}
-                  {...register(`quotation.order_list.5.stock` as any)}
+                  {...registerStock(`quotation.order_list.5.stock` as any)}
                 />
               </td>
               <td className="p-1 align-top">
@@ -1498,12 +1629,15 @@ export default function OrderRepairInformation({ register, setValue, watch, getV
               </td>
               <td className="p-1 align-top">
                 <input
-                  type="text"
-                  inputMode="decimal"
+                  type="number"
+                  inputMode="numeric"
+                  min={0}
+                  step={1}
+                  onKeyDown={blockNonIntegerKeys}
                   className="w-full text-center border-b border-gray-200"
                   placeholder=""
                   disabled={!watch(`quotation.order_list.6.checked`)}
-                  {...register(`quotation.order_list.6.stick` as any)}
+                  {...registerStock(`quotation.order_list.6.stick` as any)}
                 />
               </td>
               <td className="p-1 align-top">
@@ -1561,12 +1695,15 @@ export default function OrderRepairInformation({ register, setValue, watch, getV
               </td>
               <td className="p-1 align-top">
                 <input
-                  type="text"
-                  inputMode="decimal"
+                  type="number"
+                  inputMode="numeric"
+                  min={0}
+                  step={1}
+                  onKeyDown={blockNonIntegerKeys}
                   className="w-full text-center border-b border-gray-200"
                   placeholder=""
                   disabled={!watch(`quotation.order_list.7.checked`)}
-                  {...register(`quotation.order_list.7.stock` as any)}
+                  {...registerStock(`quotation.order_list.7.stock` as any)}
                 />
               </td>
               <td className="p-1 align-top">
@@ -1608,12 +1745,15 @@ export default function OrderRepairInformation({ register, setValue, watch, getV
               <td className="p-1"></td>
               <td className="p-1 align-top">
                 <input
-                  type="text"
-                  inputMode="decimal"
+                  type="number"
+                  inputMode="numeric"
+                  min={0}
+                  step={1}
+                  onKeyDown={blockNonIntegerKeys}
                   className="w-full text-center border-b border-gray-200"
                   placeholder=""
                   disabled={!watch(`quotation.order_list.8.checked`)}
-                  {...register(`quotation.order_list.8.stock` as any)}
+                  {...registerStock(`quotation.order_list.8.stock` as any)}
                 />
               </td>
               <td className="p-1 align-top">
@@ -1699,11 +1839,15 @@ export default function OrderRepairInformation({ register, setValue, watch, getV
               </td>
               <td className="p-1 align-top">
                 <input
-                  type="text"
-                  inputMode="decimal"
+                  type="number"
+                  inputMode="numeric"
+                  min={0}
+                  step={1}
+                  onKeyDown={blockNonIntegerKeys}
                   className="w-full text-center border-b border-gray-200"
+                  placeholder=""
                   disabled={!watch(`quotation.order_list.9.checked`)}
-                  {...register(`quotation.order_list.9.stock` as any)}
+                  {...registerStock(`quotation.order_list.9.stock` as any)}
                 />
               </td>
               <td className="p-1 align-top">
@@ -1711,6 +1855,7 @@ export default function OrderRepairInformation({ register, setValue, watch, getV
                   type="text"
                   inputMode="decimal"
                   className="w-full text-center border-b border-gray-200"
+                  placeholder=""
                   readOnly
                   {...register(`quotation.order_list.9.price` as any)}
                 />
@@ -1720,6 +1865,7 @@ export default function OrderRepairInformation({ register, setValue, watch, getV
                   type="text"
                   inputMode="decimal"
                   className="w-full text-center border-b border-gray-200"
+                  placeholder=""
                   readOnly
                   {...register(`quotation.order_list.9.total` as any)}
                 />
@@ -1764,8 +1910,11 @@ export default function OrderRepairInformation({ register, setValue, watch, getV
               </td>
               <td className="p-1 align-top">
                 <input
-                  type="text"
-                  inputMode="decimal"
+                  type="number"
+                  inputMode="numeric"
+                  min={0}
+                  step={1}
+                  onKeyDown={blockNonIntegerKeys}
                   className="w-full text-center border-b border-gray-200"
                   placeholder=""
                   disabled={!watch(`quotation.order_list.10.checked`)}
@@ -1828,8 +1977,11 @@ export default function OrderRepairInformation({ register, setValue, watch, getV
               </td>
               <td className="p-1 align-top">
                 <input
-                  type="text"
-                  inputMode="decimal"
+                  type="number"
+                  inputMode="numeric"
+                  min={0}
+                  step={1}
+                  onKeyDown={blockNonIntegerKeys}
                   className="w-full text-center border-b border-gray-200"
                   placeholder=""
                   disabled={!watch(`quotation.order_list.11.checked`)}
@@ -1892,8 +2044,11 @@ export default function OrderRepairInformation({ register, setValue, watch, getV
               </td>
               <td className="p-1 align-top">
                 <input
-                  type="text"
-                  inputMode="decimal"
+                  type="number"
+                  inputMode="numeric"
+                  min={0}
+                  step={1}
+                  onKeyDown={blockNonIntegerKeys}
                   className="w-full text-center border-b border-gray-200"
                   placeholder=""
                   disabled={!watch(`quotation.order_list.12.checked`)}
@@ -1956,8 +2111,11 @@ export default function OrderRepairInformation({ register, setValue, watch, getV
               </td>
               <td className="p-1 align-top">
                 <input
-                  type="text"
-                  inputMode="decimal"
+                  type="number"
+                  inputMode="numeric"
+                  min={0}
+                  step={1}
+                  onKeyDown={blockNonIntegerKeys}
                   className="w-full text-center border-b border-gray-200"
                   placeholder=""
                   disabled={!watch(`quotation.order_list.13.checked`)}
@@ -2020,8 +2178,11 @@ export default function OrderRepairInformation({ register, setValue, watch, getV
               </td>
               <td className="p-1 align-top">
                 <input
-                  type="text"
-                  inputMode="decimal"
+                  type="number"
+                  inputMode="numeric"
+                  min={0}
+                  step={1}
+                  onKeyDown={blockNonIntegerKeys}
                   className="w-full text-center border-b border-gray-200"
                   placeholder=""
                   disabled={!watch(`quotation.order_list.14.checked`)}
@@ -2107,11 +2268,15 @@ export default function OrderRepairInformation({ register, setValue, watch, getV
               </td>
               <td className="p-1 align-top">
                 <input
-                  type="text"
-                  inputMode="decimal"
+                  type="number"
+                  inputMode="numeric"
+                  min={0}
+                  step={1}
+                  onKeyDown={blockNonIntegerKeys}
                   className="w-full text-center border-b border-gray-200"
+                  placeholder=""
                   disabled={!watch(`quotation.order_list.15.checked`)}
-                  {...register(`quotation.order_list.15.stock` as any)}
+                  {...registerStock(`quotation.order_list.15.stock` as any)}
                 />
               </td>
               <td className="p-1 align-top">
@@ -2119,6 +2284,7 @@ export default function OrderRepairInformation({ register, setValue, watch, getV
                   type="text"
                   inputMode="decimal"
                   className="w-full text-center border-b border-gray-200"
+                  placeholder=""
                   readOnly
                   {...register(`quotation.order_list.15.price` as any)}
                 />
@@ -2128,6 +2294,7 @@ export default function OrderRepairInformation({ register, setValue, watch, getV
                   type="text"
                   inputMode="decimal"
                   className="w-full text-center border-b border-gray-200"
+                  placeholder=""
                   readOnly
                   {...register(`quotation.order_list.15.total` as any)}
                 />
@@ -2179,11 +2346,15 @@ export default function OrderRepairInformation({ register, setValue, watch, getV
               </td>
               <td className="p-1 align-top">
                 <input
-                  type="text"
-                  inputMode="decimal"
+                  type="number"
+                  inputMode="numeric"
+                  min={0}
+                  step={1}
+                  onKeyDown={blockNonIntegerKeys}
                   className="w-full text-center border-b border-gray-200"
+                  placeholder=""
                   disabled={!watch(`quotation.order_list.16.checked`)}
-                  {...register(`quotation.order_list.16.stock` as any)}
+                  {...registerStock(`quotation.order_list.16.stock` as any)}
                 />
               </td>
               <td className="p-1 align-top">
@@ -2191,6 +2362,7 @@ export default function OrderRepairInformation({ register, setValue, watch, getV
                   type="text"
                   inputMode="decimal"
                   className="w-full text-center border-b border-gray-200"
+                  placeholder=""
                   readOnly
                   {...register(`quotation.order_list.16.price` as any)}
                 />
@@ -2200,6 +2372,7 @@ export default function OrderRepairInformation({ register, setValue, watch, getV
                   type="text"
                   inputMode="decimal"
                   className="w-full text-center border-b border-gray-200"
+                  placeholder=""
                   readOnly
                   {...register(`quotation.order_list.16.total` as any)}
                 />
@@ -2228,12 +2401,15 @@ export default function OrderRepairInformation({ register, setValue, watch, getV
               </td>
               <td className="p-1 align-top">
                 <input
-                  type="text"
-                  inputMode="decimal"
+                  type="number"
+                  inputMode="numeric"
+                  min={0}
+                  step={1}
+                  onKeyDown={blockNonIntegerKeys}
                   className="w-full text-center border-b border-gray-200"
                   placeholder=""
                   disabled={!watch(`quotation.order_list.17.checked`)}
-                  {...register(`quotation.order_list.17.stock` as any)}
+                  {...registerStock(`quotation.order_list.17.stock` as any)}
                 />
               </td>
               <td className="p-1 align-top">
@@ -2293,12 +2469,15 @@ export default function OrderRepairInformation({ register, setValue, watch, getV
               </td>
               <td className="p-1 align-top">
                 <input
-                  type="text"
-                  inputMode="decimal"
+                  type="number"
+                  inputMode="numeric"
+                  min={0}
+                  step={1}
+                  onKeyDown={blockNonIntegerKeys}
                   className="w-full text-center border-b border-gray-200"
                   placeholder=""
                   disabled={!watch(`quotation.order_list.18.checked`)}
-                  {...register(`quotation.order_list.18.stock` as any)}
+                  {...registerStock(`quotation.order_list.18.stock` as any)}
                 />
               </td>
               <td className="p-1 align-top">
@@ -2358,12 +2537,15 @@ export default function OrderRepairInformation({ register, setValue, watch, getV
               </td>
               <td className="p-1 align-top">
                 <input
-                  type="text"
-                  inputMode="decimal"
+                  type="number"
+                  inputMode="numeric"
+                  min={0}
+                  step={1}
+                  onKeyDown={blockNonIntegerKeys}
                   className="w-full text-center border-b border-gray-200"
                   placeholder=""
                   disabled={!watch(`quotation.order_list.19.checked`)}
-                  {...register(`quotation.order_list.19.stock` as any)}
+                  {...registerStock(`quotation.order_list.19.stock` as any)}
                 />
               </td>
               <td className="p-1 align-top">
@@ -2387,7 +2569,7 @@ export default function OrderRepairInformation({ register, setValue, watch, getV
                 />
               </td>
             </tr>
-            {/* { 'น้ำมันเบรก DOT} */}
+            {/* { 'น้ำมันเบรก DOT'} */}
             <tr>
               <td className="p-1">
                 <label className="flex items-center gap-1 mr-2">
@@ -2405,12 +2587,15 @@ export default function OrderRepairInformation({ register, setValue, watch, getV
               <td className="p-1"></td>
               <td className="p-1 align-top">
                 <input
-                  type="text"
-                  inputMode="decimal"
+                  type="number"
+                  inputMode="numeric"
+                  min={0}
+                  step={1}
+                  onKeyDown={blockNonIntegerKeys}
                   className="w-full text-center border-b border-gray-200"
                   placeholder=""
                   disabled={!watch(`quotation.order_list.20.checked`)}
-                  {...register(`quotation.order_list.20.stock` as any)}
+                  {...registerStock(`quotation.order_list.20.stock` as any)}
                 />
               </td>
               <td className="p-1 align-top">
@@ -2461,8 +2646,11 @@ export default function OrderRepairInformation({ register, setValue, watch, getV
               <td className="p-1"></td>
               <td className="p-1 align-top">
                 <input
-                  type="text"
-                  inputMode="decimal"
+                  type="number"
+                  inputMode="numeric"
+                  min={0}
+                  step={1}
+                  onKeyDown={blockNonIntegerKeys}
                   className="w-full text-center border-b border-gray-200"
                   placeholder=""
                   disabled={!watch(`quotation.order_list.21.checked`)}
@@ -2505,12 +2693,15 @@ export default function OrderRepairInformation({ register, setValue, watch, getV
               <td className="p-1"></td>
               <td className="p-1 align-top">
                 <input
-                  type="text"
-                  inputMode="decimal"
+                  type="number"
+                  inputMode="numeric"
+                  min={0}
+                  step={1}
+                  onKeyDown={blockNonIntegerKeys}
                   className="w-full text-center border-b border-gray-200"
                   placeholder=""
                   disabled={!watch(`quotation.order_list.22.checked`)}
-                  {...register(`quotation.order_list.22.stock` as any)}
+                  {...registerStock(`quotation.order_list.22.stock` as any)}
                 />
               </td>
               <td className="p-1 align-top">
@@ -2552,12 +2743,15 @@ export default function OrderRepairInformation({ register, setValue, watch, getV
               <td className="p-1"></td>
               <td className="p-1 align-top">
                 <input
-                  type="text"
-                  inputMode="decimal"
+                  type="number"
+                  inputMode="numeric"
+                  min={0}
+                  step={1}
+                  onKeyDown={blockNonIntegerKeys}
                   className="w-full text-center border-b border-gray-200"
                   placeholder=""
                   disabled={!watch(`quotation.order_list.23.checked`)}
-                  {...register(`quotation.order_list.23.stock` as any)}
+                  {...registerStock(`quotation.order_list.23.stock` as any)}
                 />
               </td>
               <td className="p-1 align-top">
@@ -2599,12 +2793,15 @@ export default function OrderRepairInformation({ register, setValue, watch, getV
               <td className="p-1"></td>
               <td className="p-1 align-top">
                 <input
-                  type="text"
-                  inputMode="decimal"
+                  type="number"
+                  inputMode="numeric"
+                  min={0}
+                  step={1}
+                  onKeyDown={blockNonIntegerKeys}
                   className="w-full text-center border-b border-gray-200"
                   placeholder=""
                   disabled={!watch(`quotation.order_list.24.checked`)}
-                  {...register(`quotation.order_list.24.stock` as any)}
+                  {...registerStock(`quotation.order_list.24.stock` as any)}
                 />
               </td>
               <td className="p-1 align-top">
@@ -2686,11 +2883,15 @@ export default function OrderRepairInformation({ register, setValue, watch, getV
               </td>
               <td className="p-1 align-top">
                 <input
-                  type="text"
-                  inputMode="decimal"
+                  type="number"
+                  inputMode="numeric"
+                  min={0}
+                  step={1}
+                  onKeyDown={blockNonIntegerKeys}
                   className="w-full text-center border-b border-gray-200"
+                  placeholder=""
                   disabled={!watch(`quotation.order_list.25.checked`)}
-                  {...register(`quotation.order_list.25.stock` as any)}
+                  {...registerStock(`quotation.order_list.25.stock` as any)}
                 />
               </td>
               <td className="p-1 align-top">
@@ -2698,6 +2899,7 @@ export default function OrderRepairInformation({ register, setValue, watch, getV
                   type="text"
                   inputMode="decimal"
                   className="w-full text-center border-b border-gray-200"
+                  placeholder=""
                   readOnly
                   {...register(`quotation.order_list.25.price` as any)}
                 />
@@ -2707,6 +2909,7 @@ export default function OrderRepairInformation({ register, setValue, watch, getV
                   type="text"
                   inputMode="decimal"
                   className="w-full text-center border-b border-gray-200"
+                  placeholder=""
                   readOnly
                   {...register(`quotation.order_list.25.total` as any)}
                 />
@@ -2755,11 +2958,15 @@ export default function OrderRepairInformation({ register, setValue, watch, getV
               </td>
               <td className="p-1 align-top">
                 <input
-                  type="text"
-                  inputMode="decimal"
+                  type="number"
+                  inputMode="numeric"
+                  min={0}
+                  step={1}
+                  onKeyDown={blockNonIntegerKeys}
                   className="w-full text-center border-b border-gray-200"
+                  placeholder=""
                   disabled={!watch(`quotation.order_list.26.checked`)}
-                  {...register(`quotation.order_list.26.stock` as any)}
+                  {...registerStock(`quotation.order_list.26.stock` as any)}
                 />
               </td>
               <td className="p-1 align-top">
@@ -2767,6 +2974,7 @@ export default function OrderRepairInformation({ register, setValue, watch, getV
                   type="text"
                   inputMode="decimal"
                   className="w-full text-center border-b border-gray-200"
+                  placeholder=""
                   readOnly
                   {...register(`quotation.order_list.26.price` as any)}
                 />
@@ -2776,6 +2984,7 @@ export default function OrderRepairInformation({ register, setValue, watch, getV
                   type="text"
                   inputMode="decimal"
                   className="w-full text-center border-b border-gray-200"
+                  placeholder=""
                   readOnly
                   {...register(`quotation.order_list.26.total` as any)}
                 />
@@ -2784,6 +2993,8 @@ export default function OrderRepairInformation({ register, setValue, watch, getV
           </tbody>
         </table>
       </div>
+
+      {/* ✅ total_amount already auto-calculated via effect */}
       <div className="grid grid-cols-12 gap-0">
         {/* Service Items Column */}
         <div className="col-span-12 space-y-0">
