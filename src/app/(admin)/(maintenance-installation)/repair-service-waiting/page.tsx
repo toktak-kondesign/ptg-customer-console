@@ -338,6 +338,7 @@ export default function RepairServiceWaitingPage() {
                     <div>
                       <div className="text-xs text-gray-500">[{row.Description}]</div>
                       <div>{row.xVehicleID_c}</div>
+                      <div>EquipID :: {row.EquipID}</div>
                     </div>
                   );
                 },
