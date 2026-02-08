@@ -108,7 +108,7 @@ export default function AssignTaskPage() {
         const orderField = sortColumn || 'running_no';
         // Force desc when sorting by running_no
         const sortDir = orderField === 'running_no' ? 'desc' : (sortDirection || 'desc');
-        
+
         const queryParams = new URLSearchParams({
           page: page.toString(),
           perPage: pageSize.toString(),
@@ -227,8 +227,8 @@ export default function AssignTaskPage() {
       (newParams.project_id === undefined || newParams.project_id === '') &&
       (newParams.start_date === undefined || newParams.start_date === '') &&
       (newParams.end_date === undefined || newParams.end_date === '');
-   console.log('handleSearch => newParams : ', newParams);
-   console.log('handleSearch => ...searchParams : ', searchParams);
+    console.log('handleSearch => newParams : ', newParams);
+    console.log('handleSearch => ...searchParams : ', searchParams);
     let updatedParams: any;
     if (isReset) {
       updatedParams = {
@@ -240,14 +240,14 @@ export default function AssignTaskPage() {
     } else {
       // For normal search, merge with existing params
       updatedParams = { ...searchParams, ...newParams, page: 1 };
-      
+
       // Remove keys that are null or undefined to clear them from searchParams
       Object.keys(updatedParams).forEach((key: string) => {
         if (updatedParams[key] === null || updatedParams[key] === undefined) {
           delete updatedParams[key];
         }
       });
-      
+
       // If status is explicitly set to undefined, remove it from params
       if (newParams.status === undefined) {
         const { status, ...paramsWithoutStatus } = updatedParams;
@@ -574,12 +574,12 @@ export default function AssignTaskPage() {
                 label: 'สถานะ',
                 align: 'center',
                 sortable: true,
-                renderCell: (value,row:RowData) => <div className="flex items-center justify-center flex-col">
-                
-                <StatusServiceBadge status={value as string} />
-                <span className="text-xs text-gray-500">
-                  {row?.reCheck_remark}
-                </span>
+                renderCell: (value, row: RowData) => <div className="flex items-center justify-center flex-col">
+
+                  <StatusServiceBadge status={value as string} />
+                  <span className="text-xs text-red-500">
+                    {row?.reCheck_remark}
+                  </span>
                 </div>,
               },
               {
@@ -643,7 +643,7 @@ export default function AssignTaskPage() {
                       const canShowAccept = isEngineerAssigned && isCurrentUserEngineer;
                       const isCanShowAccept = row.serviceStatus_id === 5 ? canShowAccept : undefined;
                       const isApproved = row.status === 'อนุมัติ';
-                      
+
                       return (
                         <div className="flex items-center justify-center gap-2">
                           <TableActions
