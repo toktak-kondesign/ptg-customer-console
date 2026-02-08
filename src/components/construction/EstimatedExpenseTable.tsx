@@ -401,10 +401,12 @@ export function EstimatedExpenseTable({
                       <React.Fragment key={`${parent.id}-${sec.key}`}>
                         {sec.key !== '__no_section__' && (
                           <tr className="bg-cyan-50 text-black">
-                            <td className="border border-gray-300 px-2 py-1 text-right text-black font-medium bg-cyan-50">{sec.itemNo}</td>
-                            <td className="border border-gray-300 px-2 py-1 pl-3 text-black font-medium bg-cyan-50">{sec.name}</td>
-                            <td colSpan={showActions ? 7 : 6} className="border border-gray-300 px-2 py-1 bg-cyan-50"></td>
-                            <td className="border border-gray-300 px-2 py-2 text-center bg-cyan-50"></td>
+                            <td className="border border-gray-300 px-2 py-1 text-right text-black font-medium !bg-cyan-50">{sec.itemNo}</td>
+                            <td className="border border-gray-300 px-2 py-1 pl-3 text-black font-medium !bg-cyan-50">{sec.name}</td>
+                            {/* เติมช่องว่างให้ครบทุกคอลัมน์ (เพื่อให้สี/เส้นแบ่งคอลัมน์แสดงครบ) */}
+                            {Array.from({ length: showActions ? 9 : 8 }).map((_, i) => (
+                              <td key={`sec-fill-${parent.id}-${sec.key}-${i}`} className="border border-gray-300 px-2 py-1 !bg-cyan-50"></td>
+                            ))}
                           </tr>
                         )}
 

@@ -2824,109 +2824,173 @@ export default function BuildingNConstructionFormPage() {
 
         if (formValues) {
             console.log('Edit Expense Submit', formValues);
-            let reqData = {};
-            let url = '';
-            if (formValues.categoryId != 0) {
-                // รายการที่แก้ไขจะไปอยู่ภายใต้ mainCate_id นั้น (และ cateL1_id ถ้าเลือกหมวดสินค้ารอง)
-                //     curl -X POST "https://your-domain.com/v1/maintenance-plan/update-product" \
-                // -H "Authorization: Bearer YOUR_TOKEN_HERE" \
-                // -H "Content-Type: application/json" \
-                // -d '{
-                //   "serviceReq_id": "SR-2024-001",
-                //   "mainCate_id": 67,
-                //   "uuid": "c3a6c677-d285-48c6-b190-a3623713bc8b",
-                //   "update_data": {
-                //     "partDescription": "เหล็กเส้น (แก้ไข)",
-                //     "orderQty": 5,
-                //     "pricePerUnit": 1500,
-                //     "amount": 7500
-                //   }
-                // }'
-                url = '/v1/maintenance-plan/update-product'
-                reqData = {
-                    serviceReq_id: id,
-                    mainCate_id: formValues.categoryId,
-                    ...(formValues.subcategoryId ? { cateL1_id: formValues.subcategoryId } : {}),
-                    uuid: formValues.uuid,
-                    update_data: {
-                        partDescription: formValues.name,
-                        orderQty: formValues.quantity,
-                        pricePerUnit: formValues.price,
-                        unit: formValues.unit,
-                        amount: formValues.quantity * formValues.price,
-                        partNum: formValues.type === 'material' ? 0 : 9999999,
-                        remark: formValues.type
-                    }
-                };
-            } else {
-                // รายการที่แก้ไขจะไปอยู่ล่างสุดไม่อยู่ภายใต้ mainCate_id ไหนเลย'
-                //     curl -X POST "https://your-domain.com/v1/maintenance-plan/update-main-category" \
-                // -H "Authorization: Bearer YOUR_TOKEN_HERE" \
-                // -H "Content-Type: application/json" \
-                // -d '{
-                //   "serviceReq_id": "SR-2024-001",
-                //   "uuid": "cfcfb641-7a60-45f2-b709-dfa42d2bdf76",
-                //   "update_data": {
-                //     "mainCate_name": "งานซ่อมรถ",
-                //     "products": [
-                //       {
-                //         "uuid": "cfcfb641-7a60-45f2-b709-dfa42d2bdf76",
-                //         "partNum": 0,
-                //         "partDescription": "รถเสีย (แก้ไข)",
-                //         "orderQty": 2,
-                //         "pricePerUnit": 900,
-                //         "unit": "คัน",
-                //         "amount": 1800,
-                //         "vat": 0,
-                //         "remark": "material",
-                //         "poRef": "",
-                //         "poId": ""
-                //       }
-                //     ]
-                //   }
-                // }'
-                url = '/v1/maintenance-plan/update-main-category'
-                reqData = {
-                    serviceReq_id: id,
-                    uuid: formValues.uuid,
-                    update_data: {
-                        mainCate_name: '',
-                        products: [
-                            {
-                                uuid: formValues.uuid,
-                                partNum: formValues.type === 'material' ? 0 : 9999999,
-                                partDescription: formValues.name,
-                                orderQty: formValues.quantity,
-                                pricePerUnit: formValues.price,
-                                unit: formValues.unit,
-                                amount: formValues.quantity * formValues.price,
-                                vat: 0,
-                                remark: formValues.type,
-                                poRef: '',
-                                poId: ''
-                            }
-                        ]
-                    }
-                };
-            }
+            const originalCategoryId = Number(mainCateId ?? defaultCategoryId ?? 0) || 0;
+            const originalSubcategoryId = Number(defaultSubcategoryId ?? 0) || 0;
+            const targetCategoryId = Number(formValues.categoryId ?? 0) || 0;
+            const targetSubcategoryId = Number(formValues.subcategoryId ?? 0) || 0;
 
-            await callApi<SyncPoResponse>(url, 'POST', reqData).then((response) => {
-                console.log('Update Sync PO Items response:', response);
-                if (response.success) {
-                    Swal.fire({
-                        title: 'แก้ไขรายการสำเร็จ!',
-                        text: 'แก้ไขรายการสำเร็จ',
-                        icon: 'success',
-                        confirmButtonText: 'ตกลง',
-                    }).then(() => {
+            const poRef = (product as any)?.poRef ?? '';
+            const poId = (product as any)?.poId ?? '';
+            const vat = Number((product as any)?.vat ?? 0) || 0;
+
+            const updatePayload = {
+                partDescription: formValues.name,
+                orderQty: formValues.quantity,
+                pricePerUnit: formValues.price,
+                unit: formValues.unit,
+                amount: formValues.quantity * formValues.price,
+                partNum: formValues.type === 'material' ? 0 : 9999999,
+                vat,
+                remark: formValues.type,
+                poRef,
+                poId,
+            };
+
+            const showSuccess = async () => {
+                await Swal.fire({
+                    title: 'แก้ไขรายการสำเร็จ!',
+                    text: 'แก้ไขรายการสำเร็จ',
+                    icon: 'success',
+                    confirmButtonText: 'ตกลง',
+                });
+                fetchSyncPoData();
+            };
+
+            const showError = async (text: string) => {
+                await Swal.fire({
+                    title: 'เกิดข้อผิดพลาด!',
+                    text,
+                    icon: 'error',
+                    confirmButtonText: 'ตกลง',
+                });
+            };
+
+            try {
+                // ถ้ามีการเปลี่ยนหมวดสินค้า/หมวดสินค้ารอง ให้ทำแบบเดียวกับ "เพิ่มรายการ" (add แล้วลบของเดิม)
+                const isMove =
+                    targetCategoryId !== originalCategoryId ||
+                    targetSubcategoryId !== originalSubcategoryId;
+
+                if (isMove) {
+                    // 1) add เข้าเป้าหมาย
+                    const addUrl = '/v1/maintenance-plan/add-sync-po-items';
+                    const addReqData =
+                        targetCategoryId !== 0
+                            ? {
+                                serviceReq_id: id,
+                                mergeSameMainCate: true,
+                                data: [
+                                    {
+                                        mainCate_name: formValues.categoryName || '',
+                                        mainCate_id: targetCategoryId,
+                                        ...(targetSubcategoryId ? { cateL1_id: targetSubcategoryId } : {}),
+                                        total_quantity: 0,
+                                        total_amount: 0,
+                                        products: [
+                                            {
+                                                uuid: formValues.uuid,
+                                                ...updatePayload,
+                                                poStatus: (product as any)?.poStatus ?? '',
+                                            },
+                                        ],
+                                    },
+                                ],
+                            }
+                            : {
+                                serviceReq_id: id,
+                                mergeSameMainCate: false,
+                                data: [
+                                    {
+                                        mainCate_name: '',
+                                        mainCate_id: 0,
+                                        total_quantity: 0,
+                                        total_amount: 0,
+                                        uuid: formValues.uuid,
+                                        products: [
+                                            {
+                                                uuid: formValues.uuid,
+                                                ...updatePayload,
+                                                poStatus: (product as any)?.poStatus ?? '',
+                                            },
+                                        ],
+                                    },
+                                ],
+                            };
+
+                    const addRes = await callApi<SyncPoResponse>(addUrl, 'POST', addReqData);
+                    if (!addRes?.success) {
+                        await showError('ไม่สามารถบันทึกการย้ายหมวดสินค้าได้');
+                        return;
+                    }
+
+                    // 2) ลบรายการเดิมจากต้นทาง
+                    const delUrl = originalCategoryId !== 0 ? '/v1/maintenance-plan/delete-product' : '/v1/maintenance-plan/delete-main-category';
+                    const delReqData: any = {
+                        serviceReq_id: id,
+                        mainCate_id: originalCategoryId,
+                        uuid: formValues.uuid,
+                    };
+                    const delRes = await callApi<SyncPoResponse>(delUrl, 'POST', delReqData);
+                    if (!delRes?.success) {
+                        await showError('บันทึกสำเร็จ แต่ลบรายการเดิมไม่สำเร็จ (อาจมีข้อมูลซ้ำ)');
                         fetchSyncPoData();
-                    }).catch((err) => {
-                        console.error('Error fetching sync PO data:', err);
-                    });
+                        return;
+                    }
+
+                    await showSuccess();
+                    return;
                 }
-            }).catch((err) => {
+
+                // ไม่ได้ย้ายหมวด: อัปเดตด้วย update-product / update-main-category
+                if (targetCategoryId !== 0) {
+                    const url = '/v1/maintenance-plan/update-product';
+                    const reqData: any = {
+                        serviceReq_id: id,
+                        // ใช้ต้นทางในการหา uuid (โดยเฉพาะกรณีอยู่ใต้ l1_items)
+                        mainCate_id: originalCategoryId,
+                        ...(originalSubcategoryId ? { cateL1_id: originalSubcategoryId } : {}),
+                        uuid: formValues.uuid,
+                        update_data: updatePayload,
+                    };
+
+                    const res = await callApi<SyncPoResponse>(url, 'POST', reqData);
+                    if (!res?.success) {
+                        await showError('ไม่สามารถแก้ไขรายการได้');
+                        return;
+                    }
+                    await showSuccess();
+                } else {
+                    const url = '/v1/maintenance-plan/update-main-category';
+                    const reqData: any = {
+                        serviceReq_id: id,
+                        uuid: formValues.uuid,
+                        update_data: {
+                            mainCate_name: '',
+                            products: [
+                                {
+                                    uuid: formValues.uuid,
+                                    ...updatePayload,
+                                    poStatus: (product as any)?.poStatus ?? '',
+                                },
+                            ],
+                        },
+                    };
+                    const res = await callApi<SyncPoResponse>(url, 'POST', reqData);
+                    if (!res?.success) {
+                        await showError('ไม่สามารถแก้ไขรายการได้');
+                        return;
+                    }
+                    await showSuccess();
+                }
+            } catch (err) {
                 console.error('Error updating sync PO items:', err);
-            });
+                await Swal.fire({
+                    title: 'เกิดข้อผิดพลาด!',
+                    text: 'ไม่สามารถแก้ไขรายการได้',
+                    icon: 'error',
+                    confirmButtonText: 'ตกลง',
+                });
+            }
         }
     }
 
