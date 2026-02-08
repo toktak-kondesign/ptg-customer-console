@@ -574,7 +574,13 @@ export default function AssignTaskPage() {
                 label: 'สถานะ',
                 align: 'center',
                 sortable: true,
-                renderCell: (value) => <StatusServiceBadge status={value as string} />,
+                renderCell: (value,row:RowData) => <div className="flex items-center justify-center flex-col">
+                
+                <StatusServiceBadge status={value as string} />
+                <span className="text-xs text-gray-500">
+                  {row?.reCheck_remark}
+                </span>
+                </div>,
               },
               {
                 id: 'engineer_name',
