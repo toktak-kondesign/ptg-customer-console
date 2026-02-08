@@ -641,14 +641,27 @@ export default function DailyWorkRecordFormPage() {
     const endMissing = isTimeMissing(actualEndMin, targetEndTime);
 
     // --- 1. เช็คกรณีลืมสแกนนิ้ว/ไม่มีข้อมูลเวลา ---
+  // 1. เช็คกรณีไม่มีข้อมูล
     if (startMissing && endMissing) {
-      totalWorkedHours = 0; // ไม่มีทั้งคู่
-    } else if (startMissing || endMissing) {
-      totalWorkedHours = 4; // มีแค่เข้า หรือ มีแค่ออก อย่างใดอย่างหนึ่งหายไป หักเหลือ 4 ชม.
-    } else {
-      // --- 2. กรณีมีเวลาครบทั้งคู่: คำนวณหักแยก มาสาย กับ กลับก่อน ---
-      let penaltyHours = 0;
+      totalWorkedHours = 0;
+    } 
+    // 2. เพิ่มเงื่อนไข: ถ้าเวลาเข้า-ออกเป็นเวลาเดียวกัน ให้ได้ 0 ชม.
+    else if (actualStartMin === actualEndMin) {
+      totalWorkedHours = 0;
+    }
+    // 3. กรณีมีข้อมูลแค่ข้างเดียว
+    else if (startMissing || endMissing) {
+      totalWorkedHours = 4;
+    } // --- 2. กรณีมีเวลาครบทั้งคู่: คำนวณหักจากเวลาที่อยู่จริง ---
+    else {
+      // 1. คำนวณเวลาที่อยู่ในที่ทำงานจริง (หน่วยนาที)
+      const durationMinutes = actualEndMin! - actualStartMin!;
+      
+      // 2. หาชั่วโมงที่อยู่จริง (ปัดลงเป็นจำนวนเต็ม เช่น อยู่ 7 ชม. 50 นาที ก็นับแค่ 7 ชม.)
+      // และจำกัดสูงสุดที่ 8 ชั่วโมง
+      const actualDurationHours = Math.min(8, Math.floor(durationMinutes / 60));
 
+      // 3. คำนวณค่าปรับ (Penalty)
       const getPenalty = (minutes: number) => {
         if (minutes <= 10) return 0;
         if (minutes <= 60) return 1;
@@ -656,18 +669,17 @@ export default function DailyWorkRecordFormPage() {
         return 4;
       };
 
-      // คำนวณมาสาย (เทียบกับ 08:00)
-      const lateMinutes =
-        actualStartMin! > stdStartMin! ? actualStartMin! - stdStartMin! : 0;
+      const lateMinutes = actualStartMin! > stdStartMin! ? actualStartMin! - stdStartMin! : 0;
       const latePenalty = getPenalty(lateMinutes);
 
-      // คำนวณกลับก่อน (เทียบกับ 17:00)
-      const earlyMinutes =
-        actualEndMin! < stdEndMin! ? stdEndMin! - actualEndMin! : 0;
+      const earlyMinutes = actualEndMin! < stdEndMin! ? stdEndMin! - actualEndMin! : 0;
       const earlyPenalty = getPenalty(earlyMinutes);
 
-      penaltyHours = latePenalty + earlyPenalty;
-      totalWorkedHours = Math.max(0, 8 - penaltyHours);
+      const totalPenalty = latePenalty + earlyPenalty;
+
+      // 4. ผลลัพธ์: (ชั่วโมงที่อยู่จริง) - (ค่าปรับ)
+      // ถ้าติดลบให้ปัดเป็น 0
+      totalWorkedHours = Math.max(0, actualDurationHours - totalPenalty);
     }
 
     // 3. คำนวณค่าแรง
