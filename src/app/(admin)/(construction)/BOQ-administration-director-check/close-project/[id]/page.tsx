@@ -2671,6 +2671,15 @@ export default function BuildingNConstructionFormPage() {
             return products.some(p => p.uuid === product.uuid);
         });
 
+        // หา subcategory (cateL1_id) ที่ product นี้อยู่
+        let defaultSubcategoryId = 0;
+        if (category?.l1_items && category.l1_items.length > 0) {
+            const l1Containing = category.l1_items.find((l1) =>
+                (l1.products || []).some((p) => p.uuid === product.uuid)
+            );
+            defaultSubcategoryId = l1Containing?.cateL1_id ?? 0;
+        }
+
         // สร้าง options สำหรับ select หมวดสินค้า
         const categoryOptions = syncPoData.map((cat) =>
             `<option value="${cat.mainCate_id}" ${category?.mainCate_id === cat.mainCate_id ? 'selected' : ''}>${cat.mainCate_name}</option>`
@@ -2691,10 +2700,17 @@ export default function BuildingNConstructionFormPage() {
                   </div>
 
                    <div class="form-group">
-                      <label class="form-label">หมวดสินค้า </label>
+                      <label class="form-label">หมวดสินค้า</label>
                       <select id="equipment-category" class="compact-input">
                           <option value="">-- เลือกหมวดสินค้า --</option>
                           ${categoryOptions}
+                      </select>
+                  </div>
+
+                  <div class="form-group" id="subcategory-form-group">
+                      <label class="form-label">หมวดสินค้ารอง</label>
+                      <select id="equipment-subcategory" class="compact-input" disabled>
+                          <option value="">-- เลือกหมวดสินค้าก่อน --</option>
                       </select>
                   </div>
 
@@ -2737,8 +2753,44 @@ export default function BuildingNConstructionFormPage() {
                 popup: 'compact-modal',
                 title: 'compact-title'
             },
+            didOpen: () => {
+                const categorySelect = document.getElementById('equipment-category') as HTMLSelectElement;
+                const subcategorySelect = document.getElementById('equipment-subcategory') as HTMLSelectElement;
+                if (!categorySelect || !subcategorySelect) return;
+
+                const populateSubcategory = () => {
+                    const categoryId = categorySelect.value;
+                    subcategorySelect.innerHTML = '<option value="">-- เลือกหมวดสินค้ารอง --</option>';
+                    subcategorySelect.disabled = true;
+                    if (!categoryId) {
+                        subcategorySelect.options[0].text = '-- เลือกหมวดสินค้าก่อน --';
+                        return;
+                    }
+                    const cat = syncPoData.find((c) => c.mainCate_id === Number(categoryId));
+                    const l1Items = cat?.l1_items || [];
+                    if (l1Items.length > 0) {
+                        subcategorySelect.disabled = false;
+                        subcategorySelect.options[0].text = '-- เลือกหมวดสินค้ารอง --';
+                        l1Items.forEach((l1: SyncPoL1Item) => {
+                            const opt = document.createElement('option');
+                            opt.value = String(l1.cateL1_id);
+                            opt.textContent = `${l1.mainCateL1_no} ${l1.cateL1_name}`;
+                            if (Number(categoryId) === defaultCategoryId && l1.cateL1_id === defaultSubcategoryId) {
+                                opt.selected = true;
+                            }
+                            subcategorySelect.appendChild(opt);
+                        });
+                    } else {
+                        subcategorySelect.options[0].text = '-- ไม่มีหมวดสินค้ารอง --';
+                    }
+                };
+
+                categorySelect.addEventListener('change', populateSubcategory);
+                populateSubcategory();
+            },
             preConfirm: () => {
                 const categoryId = (document.getElementById('equipment-category') as HTMLSelectElement)?.value;
+                const subcategoryId = (document.getElementById('equipment-subcategory') as HTMLSelectElement)?.value;
                 const name = (document.getElementById('equipment-name') as HTMLInputElement)?.value;
                 const quantity = parseFloat((document.getElementById('equipment-quantity') as HTMLInputElement)?.value || '0');
                 const unit = (document.getElementById('equipment-unit') as HTMLInputElement)?.value;
@@ -2758,7 +2810,8 @@ export default function BuildingNConstructionFormPage() {
 
                 return {
                     uuid: product.uuid,
-                    categoryId: Number(categoryId),
+                    categoryId: Number(categoryId) || 0,
+                    subcategoryId: subcategoryId ? Number(subcategoryId) : 0,
                     categoryName: selectedCategory?.mainCate_name || '',
                     name,
                     quantity,
@@ -2774,7 +2827,7 @@ export default function BuildingNConstructionFormPage() {
             let reqData = {};
             let url = '';
             if (formValues.categoryId != 0) {
-                // รายการที่แก้ไขจะไปอยู่ภายใต้ mainCate_id นั้น
+                // รายการที่แก้ไขจะไปอยู่ภายใต้ mainCate_id นั้น (และ cateL1_id ถ้าเลือกหมวดสินค้ารอง)
                 //     curl -X POST "https://your-domain.com/v1/maintenance-plan/update-product" \
                 // -H "Authorization: Bearer YOUR_TOKEN_HERE" \
                 // -H "Content-Type: application/json" \
@@ -2793,6 +2846,7 @@ export default function BuildingNConstructionFormPage() {
                 reqData = {
                     serviceReq_id: id,
                     mainCate_id: formValues.categoryId,
+                    ...(formValues.subcategoryId ? { cateL1_id: formValues.subcategoryId } : {}),
                     uuid: formValues.uuid,
                     update_data: {
                         partDescription: formValues.name,

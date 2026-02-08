@@ -577,9 +577,11 @@ export default function AssignTaskPage() {
                 renderCell: (value, row: RowData) => <div className="flex items-center justify-center flex-col">
 
                   <StatusServiceBadge status={value as string} />
-                  <span className="text-xs text-red-500">
-                    {row?.reCheck_remark}
-                  </span>
+                  {row?.status === 'รอวิศวกรบันทึก BOQ' && row?.reCheck_remark && (
+                    <span className="text-xs text-red-500">
+                      {row.reCheck_remark}
+                    </span>
+                  )}
                 </div>,
               },
               {
