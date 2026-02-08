@@ -309,7 +309,7 @@ export function EstimatedExpenseTable({
       <table className="min-w-full border-collapse border border-gray-300 text-sm">
         <thead className="bg-gray-100">
           <tr>
-            <th rowSpan={3} className="border border-gray-300 px-2 py-2 text-center w-12">No.</th>
+            <th rowSpan={3} className="border border-gray-300 px-2 py-2 text-right w-12">No.</th>
             <th rowSpan={3} className="border border-gray-300 px-2 py-2 text-center min-w-[200px]">รายการ</th>
             <th rowSpan={3} className="border border-gray-300 px-2 py-2 text-center w-20">ปริมาณ</th>
             <th rowSpan={3} className="border border-gray-300 px-2 py-2 text-center w-16">หน่วย</th>
@@ -346,7 +346,7 @@ export function EstimatedExpenseTable({
                   <React.Fragment key={parent.id}>
                     {/* Parent Row */}
                     <tr className="bg-gray-50 font-bold">
-                      <td className="border border-gray-300 px-2 py-2 text-center bg-cyan-100">{parent.itemNo}</td>
+                      <td className="border border-gray-300 px-2 py-2 text-right bg-cyan-100">{parent.itemNo}</td>
                       <td className="border border-gray-300 px-2 py-2 bg-cyan-100">{parent.name}</td>
                       <td className="border border-gray-300 px-2 py-2 text-right bg-cyan-100">
                         {parent.quantity > 0 ? Number(parent.quantity).toFixed(2) : ''}
@@ -401,7 +401,7 @@ export function EstimatedExpenseTable({
                       <React.Fragment key={`${parent.id}-${sec.key}`}>
                         {sec.key !== '__no_section__' && (
                           <tr className="bg-cyan-50 text-black">
-                            <td className="border border-gray-300 px-2 py-1 text-black font-medium bg-cyan-50">{sec.itemNo}</td>
+                            <td className="border border-gray-300 px-2 py-1 text-right text-black font-medium bg-cyan-50">{sec.itemNo}</td>
                             <td className="border border-gray-300 px-2 py-1 pl-3 text-black font-medium bg-cyan-50">{sec.name}</td>
                             <td colSpan={showActions ? 7 : 6} className="border border-gray-300 px-2 py-1 bg-cyan-50"></td>
                             <td className="border border-gray-300 px-2 py-2 text-center bg-cyan-50"></td>
@@ -412,7 +412,7 @@ export function EstimatedExpenseTable({
                           <React.Fragment key={child.id}>
                             {/* Child Row */}
                             <tr className="text-[#444]">
-                              <td className="border border-gray-300 px-2 py-1 text-cyan-900">{child.itemNo}</td>
+                              <td className="border border-gray-300 px-2 py-1 text-right text-cyan-900">{child.itemNo}</td>
                               <td className="border border-gray-300 px-2 py-1 pl-4 text-cyan-900 font-medium">{child.name}</td>
                               <td className="border border-gray-300 px-2 py-1 text-right">{child.quantity > 0 ? Number(child.quantity).toFixed(2) : ''}</td>
                               <td className="border border-gray-300 px-2 py-1 text-center">{child.unit}</td>

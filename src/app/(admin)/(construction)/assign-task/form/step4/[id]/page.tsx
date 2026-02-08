@@ -7824,7 +7824,7 @@ export default function BuildingNConstructionFormPage() {
                 <table className="min-w-full border-collapse border border-gray-300 text-sm">
                   <thead className="bg-gray-100">
                     <tr>
-                      <th rowSpan={3} className="border border-gray-300 px-2 py-2 text-center w-12">No.</th>
+                      <th rowSpan={3} className="border border-gray-300 px-2 py-2 text-right w-12">No.</th>
                       <th rowSpan={3} className="border border-gray-300 px-2 py-2 text-center min-w-[200px]">
                         <div className="flex items-center justify-between">
                           <span className="flex-1">รายการ</span>
@@ -7880,7 +7880,7 @@ export default function BuildingNConstructionFormPage() {
                           <React.Fragment key={parent.id}>
                             {/* Parent Row */}
                             <tr className="bg-gray-50 font-bold">
-                              <td className="border border-gray-300 px-2 py-2 text-center bg-cyan-100">
+                              <td className="border border-gray-300 px-2 py-2 text-right bg-cyan-100">
                                 {parent.itemNo}
                               </td>
                               <td className="border border-gray-300 px-2 py-2 flex bg-cyan-100">
@@ -7947,7 +7947,7 @@ export default function BuildingNConstructionFormPage() {
                               <React.Fragment key={section.id}>
                                 {/* Section Row (Level 2 - cateL1) - พื้นหลังเหมือน mainCate แต่จางลง 20%, ตัวอักษรสีดำ */}
                                 <tr className="bg-cyan-50 text-black">
-                                  <td className="border border-gray-300 px-2 py-1 text-black font-medium bg-cyan-50">{section.itemNo}</td>
+                                  <td className="border border-gray-300 px-2 py-1 text-right text-black font-medium bg-cyan-50">{section.itemNo}</td>
                                   <td className="border border-gray-300 px-2 py-1 pl-3 text-black font-medium bg-cyan-50">
                                     <div className="flex items-center justify-between gap-2">
                                       <span>{section.name}</span>
@@ -7979,7 +7979,7 @@ export default function BuildingNConstructionFormPage() {
                                   child.name && child.name !== '' && <React.Fragment key={child.id}>
                                     {/* Child Row (Level 3 - cate) */}
                                     <tr className="text-[#444]">
-                                      <td className="border border-gray-300 px-2 py-1 text-cyan-900">{child.itemNo}</td>
+                                      <td className="border border-gray-300 px-2 py-1 text-right text-cyan-900">{child.itemNo}</td>
                                       <td className="border border-gray-300 px-2 py-1 pl-4 text-cyan-900 font-medium">
                                         <div className="flex items-start">
                                           <span
