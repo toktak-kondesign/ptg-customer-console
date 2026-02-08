@@ -104,9 +104,7 @@ export default function RepairBuildingConstructPage() {
   const [isOpenAddWork, setIsOpenAddWork] = useState<boolean>(false);
   const [isOpenInspect, setIsOpenInspect] = useState<boolean>(false);
   const [workRecordMode, setWorkRecordMode] = useState<"add" | "update">("add");
-  const [currentEditId, setCurrentEditId] = useState<string | number | null>(
-    null
-  );
+ 
 
   const [workDate, setWorkDate] = useState<string>(
     formatDateToGregorian(dayjs())
@@ -399,7 +397,6 @@ export default function RepairBuildingConstructPage() {
       setSelectedWeather("1");
       setSelectedWorkerIds([]);
       setUploadedImages([]);
-      setCurrentEditId(null);
       setIsOpenAddWork(false);
       setSelectAllWorkers(false);
       setDetailWork("");
@@ -415,7 +412,6 @@ export default function RepairBuildingConstructPage() {
     setSelectedWorkerIds([]);
     setUploadedImages([]);
     setSelectAllWorkers(false);
-    setCurrentEditId(null);
     setIsOpenAddWork(false);
     setDetailWork("");
   };
@@ -1852,8 +1848,9 @@ export default function RepairBuildingConstructPage() {
             </div>
           )}
           <DataTable
+            key={`datatable-${refetchTrigger}`}
             className="w-full text-sm"
-            id="user-groups-table"
+            id={`daily-work-table-${refetchTrigger}`}
             columns={[
               { id: "id", label: "ลำดับ", align: "center", sortable: true },
               {
