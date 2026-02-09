@@ -381,11 +381,12 @@ export default function OrderRepairInformation({ register, setValue, watch, getV
     console.log('skuDataFinal', skuDataFinal);
   };
   const stocks = watch('quotation.order_list')?.map((i: any) => i?.stock);
+  const prices = watch('quotation.order_list')?.map((i: any) => i?.price);
+
   useEffect(() => {
     const orderList = getValues('quotation.order_list') || [];
 
     orderList.forEach((item: any, index: number) => {
-      // ✅ allow 0, only skip when undefined/null
       if (item?.stock === undefined || item?.stock === null) return;
 
       const qty = toInt(item.stock);
@@ -399,7 +400,16 @@ export default function OrderRepairInformation({ register, setValue, watch, getV
         });
       }
     });
-  }, [stocks, setValue, getValues, toNumber, toInt]);
+  }, [stocks, prices, setValue, getValues, toNumber, toInt]);
+
+  useEffect(() => {
+    const orderList = getValues('quotation.order_list') || [];
+    const sum = orderList.reduce((acc: number, item: any) => acc + toNumber(item?.total), 0);
+
+    if (toNumber(getValues('total_amount')) !== sum) {
+      setValue('total_amount' as any, sum, { shouldDirty: false, shouldTouch: false });
+    }
+  }, [stocks, prices, setValue, getValues, toNumber]);
 
   const filterProductOptions = (productOptions: any[], productName: string) => {
     const found = productOptions.find((item: any) => item.label === productName);
@@ -584,10 +594,12 @@ export default function OrderRepairInformation({ register, setValue, watch, getV
       const qty = Number(pickerDraft?.qty || 0);
       const orderIndex = pickerConfig.orderIndex;
 
+      const total = qty * price;
+
       setValue(`quotation.order_list.${orderIndex}.checked` as any, true, { shouldDirty: true });
       setValue(`quotation.order_list.${orderIndex}.stock` as any, qty, { shouldDirty: true });
       setValue(`quotation.order_list.${orderIndex}.price` as any, price, { shouldDirty: true });
-      setValue(`quotation.order_list.${orderIndex}.total` as any, qty * price, {
+      setValue(`quotation.order_list.${orderIndex}.total` as any, total, {
         shouldDirty: true,
       });
       setValue(
@@ -795,7 +807,9 @@ export default function OrderRepairInformation({ register, setValue, watch, getV
       const sel = tyreDraft[activeAxle];
       const price = Number(sel?.sku?.list?.price || 0);
       const qty = Number(sel?.qty || 0);
-      const orderIndex = 0;
+      const orderIndex = activeAxle=='front'? 0:1;
+console.log('activeAxle', activeAxle);
+      console.log('Applying tyre selection', { sel, price, qty, orderIndex });
 
       setValue(`quotation.order_list.${orderIndex}.checked` as any, true, { shouldDirty: true });
       setValue(`quotation.order_list.${orderIndex}.stock` as any, qty, { shouldDirty: true });
@@ -1557,7 +1571,7 @@ export default function OrderRepairInformation({ register, setValue, watch, getV
                       }}
                       disabled={!watch(`quotation.order_list.5.checked`)}
                     />
-                    เซนเซอร์
+                    เซ็นเซอร์
                   </label>
                 </div>
               </td>
@@ -1882,13 +1896,23 @@ export default function OrderRepairInformation({ register, setValue, watch, getV
               <td className="p-1">
                 <Select2
                   value={null}
-                  onChange={(value) => {
-                    getProductData(
-                      'MAINTENANCE / บำรุงรักษา',
-                      'ไส้กรองน้ำมันเครื่อง',
-                      value ? String(value) : '',
-                    );
-                  }}
+                   onChange={(value) => {
+    getProductData(
+      'MAINTENANCE / บำรุงรักษา',
+      'ไส้กรองน้ำมันเครื่อง',
+      value ? String(value) : '',
+    );
+  }}
+                //   onChange={(value: any) => {
+                //  console.log(`ไส้กรองน้ำมันเครื่อง`,value);
+                // }}
+                  // onChange={(value) => {
+                  //   getProductData(
+                  //     'MAINTENANCE / บำรุงรักษา',
+                  //     'ไส้กรองน้ำมันเครื่อง',
+                  //     value ? String(value) : '',
+                  //   );
+                  // }}
                   options={filterProductOptions(masterDataOptions, 'ใส้กรองน้ำมันเครื่อง')}
                   disabled={!watch(`quotation.order_list.10.checked`)}
                   isSearchable
