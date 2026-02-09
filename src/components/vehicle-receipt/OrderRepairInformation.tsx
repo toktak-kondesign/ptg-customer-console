@@ -292,94 +292,6 @@ export default function OrderRepairInformation({ register, setValue, watch, getV
       childCategories: childCategories.filter((child) => child.parent_id === main._id),
     }));
   };
-  type ProductNameInput = string | string[];
-  const getProductData = (group: string, cate: string, productName?: ProductNameInput) => {
-    const names = Array.isArray(productName) ? productName : productName ? [productName] : [];
-    // console.log('names', names);
-    let finalCate = cate;
-    const groupData = dataApi.find((item: any) => item.name === group);
-    if (!groupData) return;
-    const cateData = groupData.products.find((item: any) => item.name === cate);
-    if (!cateData) return;
-    console.log('names', names);
-    console.log('cateData', cateData);
-    // console.log('productName', productName);
-    // console.log('productName', !productName);
-    let skuDataFinal: any;
-    if (names.length === 0) {
-      skuDataFinal = {
-        code: cateData?.code || '',
-        cost: cateData?.cost || 0,
-        price: cateData?.price || 0,
-        note: '-',
-        discount: 0,
-        discount_type: cateData?.discount_type || 1,
-        status_serial_number: false,
-        serial_number: 'false',
-        attribute_status: cateData?.attribute_status || false,
-        sku_code: '',
-        enable_topping: cateData?.enable_topping || false,
-        toppings: [],
-      };
-    } else {
-      // const skuData = cateData.sku_list?.find((sku: any) =>
-      //   sku.options?.some((opt: any) => opt.name === names),
-      // );
-
-      const skuData = cateData.sku_list?.find((sku: any) => {
-        if (names.length === 0) return true;
-        const optionNames = sku.options?.map((o: any) => o.name) || [];
-        // console.log('optionNames', optionNames);
-        // console.log('names', names);
-        // console.log(
-        //   'names',
-        //   names.every((n) => optionNames.includes(n)),
-        // );
-        return names.every((n) => optionNames.includes(n));
-      });
-
-      console.log('Selected SKU sku_list', cateData.sku_list);
-      console.log('Selected SKU', skuData);
-      skuDataFinal = {
-        code: cateData?.code || '',
-        cost: skuData?.cost || 0,
-        price: skuData?.price || 0,
-        note: '-',
-        discount: 0,
-        discount_type: cateData?.discount_type || 1,
-        status_serial_number: false,
-        serial_number: 'false',
-        attribute_status: cateData?.attribute_status || false,
-        sku_code: skuData?.sku || '',
-        enable_topping: cateData?.enable_topping || false,
-        toppings: [],
-      };
-    }
-    switch (cate) {
-      case 'จานเบรค':
-        finalCate = names[0] || cate;
-        break;
-    }
-    console.log('finalCate', finalCate);
-    const orderList = getValues('quotation.order_list') || [];
-    const index = orderList.findIndex((item: any) => item.label === finalCate);
-
-    // console.log('index', index);
-    // console.log(`orderList[${index}]`, orderList[index]);
-
-    if (index !== -1) {
-      setValue(`quotation.order_list.${index}`, {
-        ...orderList[index],
-        ...skuDataFinal,
-      });
-    }
-    // console.log('group', group);
-    // console.log('cate', cate);
-    // console.log('productName', productName);
-    // console.log('Selected cateData', cateData);
-
-    console.log('skuDataFinal', skuDataFinal);
-  };
   const stocks = watch('quotation.order_list')?.map((i: any) => i?.stock);
   const prices = watch('quotation.order_list')?.map((i: any) => i?.price);
 
@@ -1895,24 +1807,25 @@ console.log('activeAxle', activeAxle);
               </td>
               <td className="p-1">
                 <Select2
-                  value={null}
-                   onChange={(value) => {
-    getProductData(
-      'MAINTENANCE / บำรุงรักษา',
-      'ไส้กรองน้ำมันเครื่อง',
-      value ? String(value) : '',
-    );
-  }}
-                //   onChange={(value: any) => {
-                //  console.log(`ไส้กรองน้ำมันเครื่อง`,value);
-                // }}
-                  // onChange={(value) => {
-                  //   getProductData(
-                  //     'MAINTENANCE / บำรุงรักษา',
-                  //     'ไส้กรองน้ำมันเครื่อง',
-                  //     value ? String(value) : '',
-                  //   );
-                  // }}
+                  value={watch(`quotation.order_list.10.code`) ?? ''}
+                  onChange={(value: any) => {
+                    const id = value ? String(value) : '';
+                    const opts = filterProductOptions(masterDataOptions, 'ใส้กรองน้ำมันเครื่อง');
+                    const selected = opts.find((o: any) => String(o?.value) === id);
+
+                    setValue(`quotation.order_list.10.code` as any, id, { shouldDirty: true });
+                    setValue(`quotation.order_list.10.sku_code` as any, selected?.item?.list?.sku || '', {
+                      shouldDirty: true,
+                    });
+                    setValue(`quotation.order_list.10.price` as any, Number(selected?.item?.list?.price || 0), {
+                      shouldDirty: true,
+                    });
+                    setValue(
+                      `quotation.order_list.10.note` as any,
+                      ['ไส้กรองน้ำมันเครื่อง', selected?.label].filter(Boolean).join(' / '),
+                      { shouldDirty: true },
+                    );
+                  }}
                   options={filterProductOptions(masterDataOptions, 'ใส้กรองน้ำมันเครื่อง')}
                   disabled={!watch(`quotation.order_list.10.checked`)}
                   isSearchable
@@ -1924,13 +1837,6 @@ console.log('activeAxle', activeAxle);
                   classNameSelect={`${select2ControlClass}`}
                   boxDecorationClass={select2BoxClass}
                 />
-
-                {/* <input
-                  type="text"
-                  className="w-full text-center border-b border-gray-200"
-                  placeholder="ยี่ห้อ"
-                  disabled={!watch(`quotation.order_list.10.checked`)}
-                /> */}
               </td>
               <td className="p-1 align-top">
                 <input
@@ -1942,6 +1848,7 @@ console.log('activeAxle', activeAxle);
                   className="w-full text-center border-b border-gray-200"
                   placeholder=""
                   disabled={!watch(`quotation.order_list.10.checked`)}
+                  {...registerStock(`quotation.order_list.10.stock` as any)}
                 />
               </td>
               <td className="p-1 align-top">
@@ -1951,6 +1858,7 @@ console.log('activeAxle', activeAxle);
                   className="w-full text-center border-b border-gray-200"
                   placeholder=""
                   readOnly
+                  {...register(`quotation.order_list.10.price` as any)}
                 />
               </td>
               <td className="p-1 align-top">
@@ -1960,6 +1868,7 @@ console.log('activeAxle', activeAxle);
                   className="w-full text-center border-b border-gray-200"
                   placeholder=""
                   readOnly
+                  {...register(`quotation.order_list.10.total` as any)}
                 />
               </td>
             </tr>
@@ -1972,19 +1881,24 @@ console.log('activeAxle', activeAxle);
                 </label>
               </td>
               <td className="p-1">
-                {/* <input
-                  type="text"
-                  className="w-full text-center border-b border-gray-200"
-                  placeholder="ยี่ห้อ"
-                  disabled={!watch(`quotation.order_list.11.checked`)}
-                /> */}
                 <Select2
-                  value={null}
-                  onChange={(value) => {
-                    getProductData(
-                      'MAINTENANCE / บำรุงรักษา',
-                      'ไส้กรองอากาศ',
-                      value ? String(value) : '',
+                  value={watch(`quotation.order_list.11.code`) ?? ''}
+                  onChange={(value: any) => {
+                    const id = value ? String(value) : '';
+                    const opts = filterProductOptions(masterDataOptions, 'ไส้กรองอากาศ');
+                    const selected = opts.find((o: any) => String(o?.value) === id);
+
+                    setValue(`quotation.order_list.11.code` as any, id, { shouldDirty: true });
+                    setValue(`quotation.order_list.11.sku_code` as any, selected?.item?.list?.sku || '', {
+                      shouldDirty: true,
+                    });
+                    setValue(`quotation.order_list.11.price` as any, Number(selected?.item?.list?.price || 0), {
+                      shouldDirty: true,
+                    });
+                    setValue(
+                      `quotation.order_list.11.note` as any,
+                      ['ไส้กรองอากาศ', selected?.label].filter(Boolean).join(' / '),
+                      { shouldDirty: true },
                     );
                   }}
                   options={filterProductOptions(masterDataOptions, 'ไส้กรองอากาศ')}
@@ -2009,6 +1923,7 @@ console.log('activeAxle', activeAxle);
                   className="w-full text-center border-b border-gray-200"
                   placeholder=""
                   disabled={!watch(`quotation.order_list.11.checked`)}
+                  {...registerStock(`quotation.order_list.11.stock` as any)}
                 />
               </td>
               <td className="p-1 align-top">
@@ -2018,6 +1933,7 @@ console.log('activeAxle', activeAxle);
                   className="w-full text-center border-b border-gray-200"
                   placeholder=""
                   readOnly
+                  {...register(`quotation.order_list.11.price` as any)}
                 />
               </td>
               <td className="p-1 align-top">
@@ -2027,6 +1943,7 @@ console.log('activeAxle', activeAxle);
                   className="w-full text-center border-b border-gray-200"
                   placeholder=""
                   readOnly
+                  {...register(`quotation.order_list.11.total` as any)}
                 />
               </td>
             </tr>
@@ -2039,19 +1956,24 @@ console.log('activeAxle', activeAxle);
                 </label>
               </td>
               <td className="p-1">
-                {/* <input
-                  type="text"
-                  className="w-full text-center border-b border-gray-200"
-                  placeholder="ยี่ห้อ"
-                  disabled={!watch(`quotation.order_list.12.checked`)}
-                /> */}
                 <Select2
-                  value={null}
-                  onChange={(value) => {
-                    getProductData(
-                      'MAINTENANCE / บำรุงรักษา',
-                      'ไส้กรองแอร์',
-                      value ? String(value) : '',
+                  value={watch(`quotation.order_list.12.code`) ?? ''}
+                  onChange={(value: any) => {
+                    const id = value ? String(value) : '';
+                    const opts = filterProductOptions(masterDataOptions, 'ไส้กรองแอร์');
+                    const selected = opts.find((o: any) => String(o?.value) === id);
+
+                    setValue(`quotation.order_list.12.code` as any, id, { shouldDirty: true });
+                    setValue(`quotation.order_list.12.sku_code` as any, selected?.item?.list?.sku || '', {
+                      shouldDirty: true,
+                    });
+                    setValue(`quotation.order_list.12.price` as any, Number(selected?.item?.list?.price || 0), {
+                      shouldDirty: true,
+                    });
+                    setValue(
+                      `quotation.order_list.12.note` as any,
+                      ['ไส้กรองแอร์', selected?.label].filter(Boolean).join(' / '),
+                      { shouldDirty: true },
                     );
                   }}
                   options={filterProductOptions(masterDataOptions, 'ไส้กรองแอร์')}
@@ -2076,6 +1998,7 @@ console.log('activeAxle', activeAxle);
                   className="w-full text-center border-b border-gray-200"
                   placeholder=""
                   disabled={!watch(`quotation.order_list.12.checked`)}
+                  {...registerStock(`quotation.order_list.12.stock` as any)}
                 />
               </td>
               <td className="p-1 align-top">
@@ -2085,6 +2008,7 @@ console.log('activeAxle', activeAxle);
                   className="w-full text-center border-b border-gray-200"
                   placeholder=""
                   readOnly
+                  {...register(`quotation.order_list.12.price` as any)}
                 />
               </td>
               <td className="p-1 align-top">
@@ -2094,6 +2018,7 @@ console.log('activeAxle', activeAxle);
                   className="w-full text-center border-b border-gray-200"
                   placeholder=""
                   readOnly
+                  {...register(`quotation.order_list.12.total` as any)}
                 />
               </td>
             </tr>
@@ -2106,19 +2031,24 @@ console.log('activeAxle', activeAxle);
                 </label>
               </td>
               <td className="p-1">
-                {/* <input
-                  type="text"
-                  className="w-full text-center border-b border-gray-200"
-                  placeholder="ยี่ห้อ"
-                  disabled={!watch(`quotation.order_list.13.checked`)}
-                /> */}
                 <Select2
-                  value={null}
-                  onChange={(value) => {
-                    getProductData(
-                      'MAINTENANCE / บำรุงรักษา',
-                      'น้ำมันเกียร์',
-                      value ? String(value) : '',
+                  value={watch(`quotation.order_list.13.code`) ?? ''}
+                  onChange={(value: any) => {
+                    const id = value ? String(value) : '';
+                    const opts = filterProductOptions(masterDataOptions, 'น้ำมันเกียร์');
+                    const selected = opts.find((o: any) => String(o?.value) === id);
+
+                    setValue(`quotation.order_list.13.code` as any, id, { shouldDirty: true });
+                    setValue(`quotation.order_list.13.sku_code` as any, selected?.item?.list?.sku || '', {
+                      shouldDirty: true,
+                    });
+                    setValue(`quotation.order_list.13.price` as any, Number(selected?.item?.list?.price || 0), {
+                      shouldDirty: true,
+                    });
+                    setValue(
+                      `quotation.order_list.13.note` as any,
+                      ['น้ำมันเกียร์', selected?.label].filter(Boolean).join(' / '),
+                      { shouldDirty: true },
                     );
                   }}
                   options={filterProductOptions(masterDataOptions, 'น้ำมันเกียร์')}
@@ -2143,6 +2073,7 @@ console.log('activeAxle', activeAxle);
                   className="w-full text-center border-b border-gray-200"
                   placeholder=""
                   disabled={!watch(`quotation.order_list.13.checked`)}
+                  {...registerStock(`quotation.order_list.13.stock` as any)}
                 />
               </td>
               <td className="p-1 align-top">
@@ -2152,6 +2083,7 @@ console.log('activeAxle', activeAxle);
                   className="w-full text-center border-b border-gray-200"
                   placeholder=""
                   readOnly
+                  {...register(`quotation.order_list.13.price` as any)}
                 />
               </td>
               <td className="p-1 align-top">
@@ -2161,6 +2093,7 @@ console.log('activeAxle', activeAxle);
                   className="w-full text-center border-b border-gray-200"
                   placeholder=""
                   readOnly
+                  {...register(`quotation.order_list.13.total` as any)}
                 />
               </td>
             </tr>
@@ -2173,19 +2106,26 @@ console.log('activeAxle', activeAxle);
                 </label>
               </td>
               <td className="p-1">
-                {/* <input
-                  type="text"
-                  className="w-full text-center border-b border-gray-200"
-                  placeholder="ยี่ห้อ"
-                  disabled={!watch(`quotation.order_list.14.checked`)}
-                /> */}
                 <Select2
-                  value={null}
-                  onChange={(value) => {
-                    getProductData(
-                      'MAINTENANCE / บำรุงรักษา',
-                      'น้ำมันเฟืองท้าย',
-                      value ? String(value) : '',
+                  value={watch(`quotation.order_list.14.code`) ?? ''}
+                  onChange={(value: any) => {
+                    const id = value ? String(value) : '';
+                    const opts = filterProductOptions(masterDataOptions, 'น้ำมันเฟืองท้าย');
+                    const selected = opts.find((o: any) => String(o?.value) === id);
+
+                    setValue(`quotation.order_list.14.code` as any, id, { shouldDirty: true });
+                    setValue(`quotation.order_list.14.sku_code` as any, selected?.item?.list?.sku || '', {
+                      shouldDirty: true,
+                    });
+                    setValue(
+                      `quotation.order_list.14.price` as any,
+                      Number(selected?.item?.list?.price || 0),
+                      { shouldDirty: true },
+                    );
+                    setValue(
+                      `quotation.order_list.14.note` as any,
+                      ['น้ำมันเฟืองท้าย', selected?.label].filter(Boolean).join(' / '),
+                      { shouldDirty: true },
                     );
                   }}
                   options={filterProductOptions(masterDataOptions, 'น้ำมันเฟืองท้าย')}
@@ -2210,6 +2150,7 @@ console.log('activeAxle', activeAxle);
                   className="w-full text-center border-b border-gray-200"
                   placeholder=""
                   disabled={!watch(`quotation.order_list.14.checked`)}
+                  {...registerStock(`quotation.order_list.14.stock` as any)}
                 />
               </td>
               <td className="p-1 align-top">
@@ -2219,6 +2160,7 @@ console.log('activeAxle', activeAxle);
                   className="w-full text-center border-b border-gray-200"
                   placeholder=""
                   readOnly
+                  {...register(`quotation.order_list.14.price` as any)}
                 />
               </td>
               <td className="p-1 align-top">
@@ -2228,6 +2170,7 @@ console.log('activeAxle', activeAxle);
                   className="w-full text-center border-b border-gray-200"
                   placeholder=""
                   readOnly
+                  {...register(`quotation.order_list.14.total` as any)}
                 />
               </td>
             </tr>

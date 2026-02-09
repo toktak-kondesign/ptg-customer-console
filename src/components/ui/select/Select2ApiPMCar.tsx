@@ -10,7 +10,7 @@ interface Option {
 interface Select2Props {
   options?: Option[];
   value: string;
-  onChange: (value: string) => void;
+  onChange?: (value: string) => void;
   placeholder?: string;
   className?: string;
   classNameSelect?: string;
@@ -28,7 +28,7 @@ interface Select2Props {
 const Select2: React.FC<Select2Props> = ({
   options = [],
   value,
-  onChange,
+  onChange = () => {},
   placeholder = 'เลือกตัวเลือก',
   className = '',
   classNameSelect = '',
@@ -105,7 +105,7 @@ const Select2: React.FC<Select2Props> = ({
   }, [fetchOptions, value]);
 
   const handleOptionClick = (optionValue: string) => {
-    onChange(optionValue);
+    if (typeof onChange === 'function') onChange(optionValue);
     setIsOpen(false);
     setTouched(true);
     setSearchValue('');
@@ -121,7 +121,7 @@ const Select2: React.FC<Select2Props> = ({
 
   const clearSelection = (e: React.MouseEvent) => {
     e.stopPropagation(); // Prevent dropdown toggle
-    onChange('');
+    if (typeof onChange === 'function') onChange('');
     setSearchValue('');
     setTouched(true);
   };
