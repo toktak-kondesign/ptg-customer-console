@@ -30,6 +30,7 @@ import { SingleValue } from 'react-select';
 import DailyWorkSection from '@/components/pj/DailyWorkSection';
 import DailyWorkTable from '@/app/(admin)/(construction)/assign-task/view/step4/[id]/DailyWorkTable';
 import EngineerWorkDetail from '@/app/(admin)/(construction)/assign-task/view/step4/[id]/EngineerWorkDetail';
+import { ActualExpenseTable } from '@/components/construction/ActualExpenseTable';
 
 // Configure dayjs
 dayjs.extend(buddhistEra);
@@ -219,6 +220,18 @@ interface SyncPoProduct {
     remark: string;
     poRef?: string;
     poStatus?: string;
+    poId?: string;
+    uuid?: string;
+}
+
+interface SyncPoL1Item {
+    cateL1_id: number;
+    mainCate_id: number;
+    mainCateL1_no: string;
+    cateL1_name: string;
+    products: SyncPoProduct[];
+    total_quantity: number;
+    total_amount: number;
 }
 
 interface SyncPoCategory {
@@ -226,7 +239,8 @@ interface SyncPoCategory {
     mainCate_id: number;
     total_quantity: number;
     total_amount: number;
-    products: SyncPoProduct[];
+    products?: SyncPoProduct[];
+    l1_items?: SyncPoL1Item[];
 }
 
 // Interface สำหรับ Child Item (รายการย่อยระดับที่ 2)
@@ -3510,276 +3524,7 @@ export default function BuildingNConstructionFormPage() {
 
                             {/* Tab Content - Actual (B) */}
                             {activeExpenseTab === 'actual' && isActualExpenseApproved && (
-                                <div className="mt-4 overflow-x-auto">
-                                    <table className="min-w-full border-collapse border border-gray-300 text-xs">
-                                        <thead className="bg-red-100">
-                                            <tr>
-                                                <th rowSpan={3} className="border border-gray-300 px-2 py-2 text-center w-12">No.</th>
-                                                <th rowSpan={3} className="border border-gray-300 px-2 py-2 text-center min-w-[200px]">รายการ</th>
-                                                <th rowSpan={3} className="border border-gray-300 px-2 py-2 text-center w-20">ปริมาณ</th>
-                                                <th rowSpan={3} className="border border-gray-300 px-2 py-2 text-center w-16">หน่วย</th>
-                                                <th colSpan={8} className="border border-gray-300 px-2 py-2 text-center !bg-yellow-100">
-                                                    B: ค่าใช้จ่ายจริง
-                                                </th>
-                                            </tr>
-
-                                            <tr>
-                                                <th colSpan={3} className="border border-gray-300 px-2 py-1 text-center bg-orange-100">ค่าวัสดุ</th>
-
-                                                <th colSpan={3} className="border border-gray-300 px-2 py-1 text-center">
-                                                    ราคาค่าแรง
-                                                </th>
-                                                <th rowSpan={2} className="border border-gray-300 px-2 py-1 text-center !bg-gray-100">
-                                                    ผลรวมทั้งสิ้น
-                                                </th>
-                                                <th rowSpan={2} className="border border-gray-300 px-2 py-2 text-center w-24 !bg-gray-100">คำอธิบาย</th>
-                                            </tr>
-                                            <tr className="bg-gray-50 text-[10px]">
-                                                <th className="border border-gray-300 px-1 py-1 text-center !bg-gray-50">ราคา/หน่วย</th>
-                                                <th className="border border-gray-300 px-1 py-1 text-center !bg-gray-50">รวมค่าวัสดุ</th>
-                                                <th className="border border-gray-300 px-1 py-1 text-center !bg-gray-50">รวมค่าวัสดุ+vat</th>
-                                                <th className="border border-gray-300 px-1 py-1 text-center !bg-gray-50">ราคา/หน่วย</th>
-                                                <th className="border border-gray-300 px-1 py-1 text-center !bg-gray-50">รวมค่าแรง</th>
-                                                <th className="border border-gray-300 px-1 py-1 text-center !bg-gray-50">รวมค่าแรง+vat</th>
-                                            </tr>
-                                        </thead>
-                                        <tbody>
-                                            {/* Dynamic rendering from sync-po API data */}
-                                            {syncPoData.length === 0 ? (
-                                                <tr>
-                                                    <td colSpan={11} className="border border-gray-300 px-4 py-8 text-center text-gray-500">
-                                                        ไม่มีข้อมูลแสดง
-                                                    </td>
-                                                </tr>
-                                            ) : (
-                                                <>
-                                                    {/* แสดงข้อมูลจาก sync-po API */}
-                                                    {syncPoData.map((category, categoryIndex) => {
-                                                        // แยก products เป็นวัสดุและค่าแรง
-                                                        const materialProducts = category.products.filter((p: SyncPoProduct) =>
-                                                            p.partNum !== 9999999 && p.partDescription !== 'ค่าแรง'
-                                                        );
-                                                        const laborProducts = category.products.filter((p: SyncPoProduct) =>
-                                                            p.partNum === 9999999 || p.partDescription === 'ค่าแรง'
-                                                        );
-
-                                                        // คำนวณยอดรวมวัสดุ (แยกก่อน VAT และรวม VAT)
-                                                        const totalMaterialAmount = materialProducts.reduce((sum: number, p: SyncPoProduct) => sum + (p.amount || 0), 0);
-                                                        const totalMaterialWithVat = materialProducts.reduce((sum: number, p: SyncPoProduct) => sum + (p.amount || 0) + (p.vat || 0), 0);
-
-                                                        // คำนวณยอดรวมค่าแรง (แยกก่อน VAT และรวม VAT)
-                                                        const totalLaborAmount = laborProducts.reduce((sum: number, p: SyncPoProduct) => sum + (p.amount || 0), 0);
-                                                        const totalLaborWithVat = laborProducts.reduce((sum: number, p: SyncPoProduct) => sum + (p.amount || 0) + (p.vat || 0), 0);
-
-                                                        const grandTotal = totalMaterialWithVat + totalLaborWithVat;
-                                                        const validCategoryIndex = syncPoData.slice(0, categoryIndex).filter(cat => cat.mainCate_id != 0).length;
-
-                                                        return (
-                                                            <React.Fragment key={`sync-po-category-${category.mainCate_id}-${categoryIndex}`}>
-                                                                {/* Parent Row - mainCate_name */}
-                                                                {category.mainCate_id != 0 ? (
-                                                                    <tr className="bg-gray-50 font-bold">
-                                                                        <td className="border border-gray-300 px-2 py-2 text-center">{validCategoryIndex + 1}</td>
-                                                                        <td className="border border-gray-300 px-2 py-2">{category.mainCate_name}</td>
-                                                                        <td className="border border-gray-300 px-2 py-2 text-right">
-                                                                            {category.total_quantity > 0 ? category.total_quantity.toFixed(2) : ''}
-                                                                        </td>
-                                                                        <td className="border border-gray-300 px-2 py-2 text-center">-</td>
-                                                                        {/* ค่าวัสดุ */}
-                                                                        <td className="border border-gray-300 px-2 py-2 text-right">-</td>
-                                                                        <td className="border border-gray-300 px-2 py-2 text-right">
-                                                                            {totalMaterialAmount > 0 ? totalMaterialAmount.toLocaleString('th-TH', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : ''}
-                                                                        </td>
-                                                                        <td className="border border-gray-300 px-2 py-2 text-right">
-                                                                            {totalMaterialWithVat > 0 ? totalMaterialWithVat.toLocaleString('th-TH', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : ''}
-                                                                        </td>
-                                                                        {/* ค่าแรง */}
-                                                                        <td className="border border-gray-300 px-2 py-2 text-right">-</td>
-                                                                        <td className="border border-gray-300 px-2 py-2 text-right">
-                                                                            {totalLaborAmount > 0 ? totalLaborAmount.toLocaleString('th-TH', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : ''}
-                                                                        </td>
-                                                                        <td className="border border-gray-300 px-2 py-2 text-right">
-                                                                            {totalLaborWithVat > 0 ? totalLaborWithVat.toLocaleString('th-TH', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : ''}
-                                                                        </td>
-                                                                        {/* รวม */}
-                                                                        <td className="border border-gray-300 px-2 py-2 text-right bg-yellow-50 font-semibold">
-                                                                            {grandTotal > 0 ? grandTotal.toLocaleString('th-TH', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : ''}
-                                                                        </td>
-                                                                        <td className="border border-gray-300 px-2 py-1 text-left"></td>
-                                                                    </tr>
-                                                                ) : null}
-
-                                                                {/* Child Rows - Products (วัสดุ) */}
-                                                                {materialProducts.map((product: SyncPoProduct, productIndex: number) => {
-                                                                    const productAmount = product.amount || (product.pricePerUnit * product.orderQty);
-                                                                    const productTotal = productAmount + (product.vat || 0);
-                                                                    return (
-                                                                        <tr key={`sync-po-product-${product.poRef || productIndex}-${productIndex}`} className="text-[#777]">
-                                                                            <td className="border border-gray-300 px-2 py-1"></td>
-                                                                            <td className="border border-gray-300 px-2 py-1 pl-6">
-                                                                                <div className="flex flex-col">
-                                                                                    <span>- {product.partDescription}</span>
-                                                                                    {product.partNum &&
-                                                                                        String(product.partNum).trim() !== '' &&
-                                                                                        Number(product.partNum) !== 9999999 &&
-                                                                                        Number(product.partNum) !== 0 ? (
-                                                                                        <div className="text-orange-500 text-[10px] leading-tight ml-3">
-                                                                                            ({product.partNum})
-                                                                                        </div>
-                                                                                    ) : null}
-                                                                                </div>
-                                                                            </td>
-                                                                            <td className="border border-gray-300 px-2 py-1 text-right">
-                                                                                {product.orderQty > 0 ? product.orderQty.toFixed(2) : ''}
-                                                                            </td>
-                                                                            <td className="border border-gray-300 px-2 py-1 text-center">{product.unit || '-'}</td>
-                                                                            {/* ค่าวัสดุ */}
-                                                                            <td className="border border-gray-300 px-2 py-1 text-right">
-                                                                                {product.pricePerUnit > 0 ? product.pricePerUnit.toLocaleString('th-TH', { minimumFractionDigits: 2 }) : ''}
-                                                                            </td>
-                                                                            <td className="border border-gray-300 px-2 py-1 text-right">
-                                                                                {productAmount > 0 ? productAmount.toLocaleString('th-TH', { minimumFractionDigits: 2 }) : ''}
-                                                                            </td>
-                                                                            <td className="border border-gray-300 px-2 py-1 text-right">
-                                                                                {productTotal > 0 ? productTotal.toLocaleString('th-TH', { minimumFractionDigits: 2 }) : ''}
-                                                                            </td>
-                                                                            {/* ค่าแรง */}
-                                                                            <td className="border border-gray-300 px-2 py-1 text-right">-</td>
-                                                                            <td className="border border-gray-300 px-2 py-1 text-right">-</td>
-                                                                            <td className="border border-gray-300 px-2 py-1 text-right">-</td>
-                                                                            {/* รวม */}
-                                                                            <td className="border border-gray-300 px-2 py-1 text-right">
-                                                                                {productTotal > 0 ? productTotal.toLocaleString('th-TH', { minimumFractionDigits: 2 }) : ''}
-                                                                            </td>
-                                                                            <td className="border border-gray-300 px-2 py-1 text-left">
-                                                                                <div className="flex flex-col">
-                                                                                    {product.poRef && <span>{product.poRef}</span>}
-                                                                                    {product.poStatus && (
-                                                                                        <span className="text-orange-500 text-[10px] leading-tight">{product.poStatus}</span>
-                                                                                    )}
-                                                                                </div>
-                                                                            </td>
-                                                                        </tr>
-                                                                    );
-                                                                })}
-
-                                                                {/* แสดงค่าแรงถ้ามี */}
-                                                                {laborProducts.map((product: SyncPoProduct, productIndex: number) => {
-                                                                    const productAmount = product.amount || product.pricePerUnit;
-                                                                    const productTotal = productAmount + (product.vat || 0);
-                                                                    return (
-                                                                        <tr key={`sync-po-labor-${product.poRef || productIndex}-${productIndex}`} className="text-[#777]">
-                                                                            <td className="border border-gray-300 px-2 py-1"></td>
-                                                                            <td className="border border-gray-300 px-2 py-1 pl-6">
-                                                                                - {product.partDescription || 'ค่าแรง'}
-                                                                            </td>
-                                                                            <td className="border border-gray-300 px-2 py-1 text-right">-</td>
-                                                                            <td className="border border-gray-300 px-2 py-1 text-center">-</td>
-                                                                            {/* ค่าวัสดุ */}
-                                                                            <td className="border border-gray-300 px-2 py-1 text-right">-</td>
-                                                                            <td className="border border-gray-300 px-2 py-1 text-right">-</td>
-                                                                            <td className="border border-gray-300 px-2 py-1 text-right">-</td>
-                                                                            {/* ค่าแรง */}
-                                                                            <td className="border border-gray-300 px-2 py-1 text-right">
-                                                                                {product.pricePerUnit > 0 ? product.pricePerUnit.toLocaleString('th-TH', { minimumFractionDigits: 2 }) : ''}
-                                                                            </td>
-                                                                            <td className="border border-gray-300 px-2 py-1 text-right">
-                                                                                {productAmount > 0 ? productAmount.toLocaleString('th-TH', { minimumFractionDigits: 2 }) : ''}
-                                                                            </td>
-                                                                            <td className="border border-gray-300 px-2 py-1 text-right">
-                                                                                {productTotal > 0 ? productTotal.toLocaleString('th-TH', { minimumFractionDigits: 2 }) : ''}
-                                                                            </td>
-                                                                            {/* รวม */}
-                                                                            <td className="border border-gray-300 px-2 py-1 text-right">
-                                                                                {productTotal > 0 ? productTotal.toLocaleString('th-TH', { minimumFractionDigits: 2 }) : ''}
-                                                                            </td>
-                                                                            <td className="border border-gray-300 px-2 py-1 text-left">
-                                                                                <div className="flex flex-col">
-                                                                                    {product.poRef && <span>{product.poRef}</span>}
-                                                                                    {product.poStatus && (
-                                                                                        <span className="text-orange-500 text-[10px] leading-tight">{product.poStatus}</span>
-                                                                                    )}
-                                                                                </div>
-                                                                            </td>
-                                                                        </tr>
-                                                                    );
-                                                                })}
-                                                            </React.Fragment>
-                                                        );
-                                                    })}
-                                                </>
-                                            )}
-
-                                            {/* Grand Total Row */}
-                                            {(() => {
-                                                // คำนวณยอดรวมจาก sync-po data (amount/vat แยกกันเพื่อทำแถว +VAT)
-                                                let grandTotalMaterialAmount = 0;
-                                                let grandTotalMaterialWithVat = 0;
-                                                let grandTotalLaborAmount = 0;
-                                                let grandTotalLaborWithVat = 0;
-
-                                                syncPoData.forEach((category: SyncPoCategory) => {
-                                                    const materialAmount = category.products
-                                                        .filter((p: SyncPoProduct) => p.partNum !== 9999999 && p.partDescription !== 'ค่าแรง')
-                                                        .reduce((s: number, p: SyncPoProduct) => s + (p.amount || 0), 0);
-                                                    const materialWithVat = category.products
-                                                        .filter((p: SyncPoProduct) => p.partNum !== 9999999 && p.partDescription !== 'ค่าแรง')
-                                                        .reduce((s: number, p: SyncPoProduct) => s + (p.amount || 0) + (p.vat || 0), 0);
-
-                                                    const laborAmount = category.products
-                                                        .filter((p: SyncPoProduct) => p.partNum === 9999999 || p.partDescription === 'ค่าแรง')
-                                                        .reduce((s: number, p: SyncPoProduct) => s + (p.amount || 0), 0);
-                                                    const laborWithVat = category.products
-                                                        .filter((p: SyncPoProduct) => p.partNum === 9999999 || p.partDescription === 'ค่าแรง')
-                                                        .reduce((s: number, p: SyncPoProduct) => s + (p.amount || 0) + (p.vat || 0), 0);
-
-                                                    grandTotalMaterialAmount += materialAmount;
-                                                    grandTotalMaterialWithVat += materialWithVat;
-                                                    grandTotalLaborAmount += laborAmount;
-                                                    grandTotalLaborWithVat += laborWithVat;
-                                                });
-
-                                                const syncPoTotal = grandTotalMaterialWithVat + grandTotalLaborWithVat;
-
-                                                if (syncPoTotal === 0) return null;
-
-                                                return (
-                                                    <tr className="font-semibold bg-gray-100">
-                                                        <td colSpan={4} className="border border-gray-300 px-2 py-2">
-                                                            <div className="flex justify-between items-center">
-                                                                <div className="flex items-center justify-between w-full">
-                                                                    <div className="flex-1"></div>
-                                                                    <span>รวม</span>
-                                                                </div>
-                                                            </div>
-                                                        </td>
-                                                        {/* ค่าวัสดุ */}
-                                                        <td className="border border-gray-300 px-2 py-2 text-right">-</td>
-                                                        <td className="border border-gray-300 px-2 py-2 text-right">
-                                                            {grandTotalMaterialAmount > 0 ? grandTotalMaterialAmount.toLocaleString('th-TH', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : '-'}
-                                                        </td>
-                                                        <td className="border border-gray-300 px-2 py-2 text-right">
-                                                            {grandTotalMaterialWithVat > 0 ? grandTotalMaterialWithVat.toLocaleString('th-TH', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : '-'}
-                                                        </td>
-                                                        {/* ค่าแรง */}
-                                                        <td className="border border-gray-300 px-2 py-2 text-right">-</td>
-                                                        <td className="border border-gray-300 px-2 py-2 text-right">
-                                                            {grandTotalLaborAmount > 0 ? grandTotalLaborAmount.toLocaleString('th-TH', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : '-'}
-                                                        </td>
-                                                        <td className="border border-gray-300 px-2 py-2 text-right">
-                                                            {grandTotalLaborWithVat > 0 ? grandTotalLaborWithVat.toLocaleString('th-TH', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : '-'}
-                                                        </td>
-                                                        {/* รวม */}
-                                                        <td className="border border-gray-300 px-2 py-2 text-right bg-yellow-100 font-bold">
-                                                            {syncPoTotal.toLocaleString('th-TH', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                                                        </td>
-                                                        <td className="border border-gray-300 px-2 py-2 text-left"></td>
-                                                    </tr>
-                                                );
-                                            })()}
-                                        </tbody>
-                                    </table>
-                                </div>
+                                <ActualExpenseTable syncPoData={syncPoData} categoryIndexMode="nonZeroOnly" />
                             )}
                         </div>
 

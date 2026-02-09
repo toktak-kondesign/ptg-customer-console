@@ -4414,7 +4414,7 @@ export default function BuildingNConstructionFormPage() {
                                                             <React.Fragment key={`sync-po-category-${category.mainCate_id}-${categoryIndex}`}>
                                                                 {/* Parent Row - mainCate_name */}
                                                                 {category.mainCate_id != 0 && (
-                                                                    <tr className="bg-gray-50 font-bold">
+                                                                    <tr className="bg-yellow-50 font-bold">
                                                                         <td className="border border-gray-300 px-2 py-2 text-center">{categoryIndex + 1}</td>
                                                                         <td className="border border-gray-300 px-2 py-2">{category.mainCate_name}</td>
                                                                         <td className="border border-gray-300 px-2 py-2 text-right">
@@ -4441,7 +4441,7 @@ export default function BuildingNConstructionFormPage() {
                                                                         <td className="border border-gray-300 px-2 py-2 text-right bg-yellow-50 font-semibold">
                                                                             {categoryGrandTotal > 0 ? categoryGrandTotal.toLocaleString('th-TH', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : ''}
                                                                         </td>
-                                                                        <td className="border border-gray-300 px-2 py-1 text-left"></td>
+                                                                        <td className="border border-gray-300 px-2 py-1 text-left !bg-yellow-50"></td>
                                                                     </tr>
                                                                 )}
 
@@ -4489,7 +4489,7 @@ export default function BuildingNConstructionFormPage() {
                                                                                     <td className="border border-gray-300 px-2 py-1 text-right">
                                                                                         {l1GrandTotal > 0 ? l1GrandTotal.toLocaleString('th-TH', { minimumFractionDigits: 2 }) : ''}
                                                                                     </td>
-                                                                                    <td className="border border-gray-300 px-2 py-1 text-left"></td>
+                                                                                    <td className="border border-gray-300 px-2 py-1 text-left !bg-gray-100"></td>
                                                                                 </tr>
                                                                             )}
 
@@ -4643,8 +4643,8 @@ export default function BuildingNConstructionFormPage() {
                                                 if (syncPoTotal === 0) return null;
 
                                                 return (
-                                                    <tr className="font-semibold bg-gray-100">
-                                                        <td colSpan={4} className="border border-gray-300 px-2 py-2">
+                                                    <tr className="font-semibold bg-yellow-100">
+                                                        <td colSpan={4} className="border border-gray-300 px-2 py-2 bg-yellow-100">
                                                             <div className="flex justify-between items-center">
                                                                 <div className="flex items-center justify-between w-full">
                                                                     <div className="flex-1"></div>
@@ -4672,7 +4672,7 @@ export default function BuildingNConstructionFormPage() {
                                                         <td className="border border-gray-300 px-2 py-2 text-right bg-yellow-100 font-bold">
                                                             {syncPoTotal > 0 ? syncPoTotal.toLocaleString('th-TH', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : '-'}
                                                         </td>
-                                                        <td className="border border-gray-300 px-2 py-2 text-left bg-gray-100"></td>
+                                                        <td className="border border-gray-300 px-2 py-2 text-left !bg-yellow-100"></td>
                                                     </tr>
                                                 );
                                             })()}
