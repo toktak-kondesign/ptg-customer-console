@@ -2,6 +2,7 @@
 import * as React from 'react';
 import { useState, useEffect, useRef, useCallback } from 'react';
 import PageBreadCrumb from '@/components/common/PageBreadCrumb';
+import Label from '@/components/form/Label';
 import Button from '@/components/ui/button/Button';
 import dayjs from 'dayjs';
 import buddhistEra from 'dayjs/plugin/buddhistEra';
@@ -86,6 +87,13 @@ export function PMPlanCheckupPage({
   const router = useRouter();
   // View mode state
   const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
+
+  // ค่าที่พิมพ์ในช่อง (ยังไม่กรองจนกว่ากดค้นหา)
+  const [inputSearchEquipment, setInputSearchEquipment] = useState('');
+  const [inputFilterAssignee, setInputFilterAssignee] = useState('');
+  // ค่าที่ใช้กรองจริง (อัปเดตเมื่อกดปุ่ม "ค้นหา")
+  const [searchEquipment, setSearchEquipment] = useState('');
+  const [filterAssignee, setFilterAssignee] = useState<string>('');
 
   // Modal state
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -189,8 +197,13 @@ export function PMPlanCheckupPage({
   const isLoadingMoreRef = useRef(false);
   const currentPageRef = useRef(1);
 
-  // Fetch today's checkup tasks from API
-  const fetchTodayTasks = async (page: number = 1, append: boolean = false) => {
+  // Fetch today's checkup tasks from API (ส่ง search, assignee_name ไปที่ API)
+  const fetchTodayTasks = async (
+    page: number = 1,
+    append: boolean = false,
+    searchOverride?: string,
+    assigneeNameOverride?: string,
+  ) => {
     if (append) {
       setIsLoadingMore(true);
     } else {
@@ -214,6 +227,12 @@ export function PMPlanCheckupPage({
       if (pageSlug === 'waiting-assign') {
         queryParams.append('assign_status', '1');
       }
+
+      // ส่ง search และ assignee_name สำหรับค้นหา (ใช้ค่าที่ส่งมา หรือจาก state)
+      const searchParam = searchOverride !== undefined ? searchOverride : searchEquipment;
+      const assigneeParam = assigneeNameOverride !== undefined ? assigneeNameOverride : filterAssignee;
+      if (searchParam.trim()) queryParams.append('search', searchParam.trim());
+      if (assigneeParam.trim()) queryParams.append('assignee_name', assigneeParam.trim());
 
       const response = await callApi<{
         total?: number;
@@ -1526,42 +1545,88 @@ export function PMPlanCheckupPage({
         paths={['', '/pm-plan', `/pm-plan/${pageSlug}`]}
       />
 
-      {/* View Toggle Buttons */}
-      <div className="flex justify-end gap-2 mt-6 mb-4">
+      {/* ช่องค้นหาตามอุปกรณ์ + ช่องผู้รับผิดชอบ + ปุ่มค้นหา/ล้างค่า */}
+      <div className="flex flex-wrap items-end gap-4 mt-6 mb-4">
+        <div className="w-56 min-w-[180px]">
+          <Label className="block text-sm font-medium mb-2">ค้นหาตามอุปกรณ์</Label>
+          <input
+            type="text"
+            placeholder="ค้นหาตามอุปกรณ์"
+            value={inputSearchEquipment}
+            onChange={(e) => setInputSearchEquipment(e.target.value)}
+            className="w-full px-3 py-2.5 border border-gray-300 rounded-lg dark:bg-gray-700 dark:border-gray-600 dark:text-white focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-sm"
+          />
+        </div>
+        <div className="w-56 min-w-[180px]">
+          <Label className="block text-sm font-medium mb-2">ผู้รับผิดชอบ</Label>
+          <input
+            type="text"
+            placeholder="ผู้รับผิดชอบ"
+            value={inputFilterAssignee}
+            onChange={(e) => setInputFilterAssignee(e.target.value)}
+            className="w-full px-3 py-2.5 border border-gray-300 rounded-lg dark:bg-gray-700 dark:border-gray-600 dark:text-white focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-sm"
+          />
+        </div>
         <button
-          onClick={() => setViewMode('grid')}
-          className={`px-4 py-2 rounded-lg transition-colors ${viewMode === 'grid'
-            ? 'bg-blue-600 text-white'
-            : 'bg-gray-200 dark:bg-gray-700 text-gray-700 dark:text-gray-300 hover:bg-gray-300 dark:hover:bg-gray-600'
-            }`}
-          title="แสดงแบบ Grid"
+          type="button"
+          onClick={() => {
+            setSearchEquipment(inputSearchEquipment);
+            setFilterAssignee(inputFilterAssignee);
+            fetchTodayTasks(1, false, inputSearchEquipment, inputFilterAssignee);
+          }}
+          className="min-w-[80px] px-4 py-2.5 rounded-lg bg-blue-600 text-white hover:bg-blue-700 transition-colors font-medium text-sm border-0"
         >
-          <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              strokeWidth={2}
-              d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z"
-            />
-          </svg>
+          ค้นหา
         </button>
         <button
-          onClick={() => setViewMode('list')}
-          className={`px-4 py-2 rounded-lg transition-colors ${viewMode === 'list'
-            ? 'bg-blue-600 text-white'
-            : 'bg-gray-200 dark:bg-gray-700 text-gray-700 dark:text-gray-300 hover:bg-gray-300 dark:hover:bg-gray-600'
-            }`}
-          title="แสดงแบบ List"
+          type="button"
+          onClick={() => {
+            setInputSearchEquipment('');
+            setInputFilterAssignee('');
+            setSearchEquipment('');
+            setFilterAssignee('');
+            fetchTodayTasks(1, false, '', '');
+          }}
+          className="min-w-[80px] px-4 py-2.5 rounded-lg border border-gray-300 bg-gray-200 dark:bg-gray-700 text-gray-700 dark:text-gray-300 hover:bg-gray-300 dark:hover:bg-gray-600 transition-colors font-medium text-sm"
         >
-          <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              strokeWidth={2}
-              d="M4 6h16M4 12h16M4 18h16"
-            />
-          </svg>
+          ล้างค่า
         </button>
+        <div className="flex gap-2 ml-auto">
+          <button
+            onClick={() => setViewMode('grid')}
+            className={`px-4 py-2 rounded-lg transition-colors ${viewMode === 'grid'
+              ? 'bg-blue-600 text-white'
+              : 'bg-gray-200 dark:bg-gray-700 text-gray-700 dark:text-gray-300 hover:bg-gray-300 dark:hover:bg-gray-600'
+              }`}
+            title="แสดงแบบ Grid"
+          >
+            <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                strokeWidth={2}
+                d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z"
+              />
+            </svg>
+          </button>
+          <button
+            onClick={() => setViewMode('list')}
+            className={`px-4 py-2 rounded-lg transition-colors ${viewMode === 'list'
+              ? 'bg-blue-600 text-white'
+              : 'bg-gray-200 dark:bg-gray-700 text-gray-700 dark:text-gray-300 hover:bg-gray-300 dark:hover:bg-gray-600'
+              }`}
+            title="แสดงแบบ List"
+          >
+            <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                strokeWidth={2}
+                d="M4 6h16M4 12h16M4 18h16"
+              />
+            </svg>
+          </button>
+        </div>
       </div>
 
       {/* Loading State */}
