@@ -39,6 +39,8 @@ export default function CheckSheetTodayModal({ checksheetId, isOpen, onClose }: 
     const router = useRouter();
     const [selectOptionsEquiptments, setSelectOptionsEquiptments] = useState<any[]>([]);
     const [selectedEquipment, setSelectedEquipment] = useState<any>(null);
+    // ระบุกะ: 0 = ไม่ระบุกะ, 1 = กะ 1, 2 = กะ 2
+    const [workShift, setWorkShift] = useState<number>(0);
 
     useEffect(() => {
         fetchSelectEquiptments();
@@ -354,6 +356,10 @@ export default function CheckSheetTodayModal({ checksheetId, isOpen, onClose }: 
                 formData.append('equipmentId', selectedEquipment);
             }
 
+            // work_shift: 0, 1, 2 | is_shift: ไม่ระบุกะ=0, ระบุกะ=1
+            formData.append('work_shift', String(workShift));
+            formData.append('is_shift', workShift === 0 ? '0' : '1');
+
             // Call API
             const resultSave: any = await callApi(
                 '/v1/maintenance-plan/save-check-sheet-no-plan',
@@ -527,6 +533,24 @@ export default function CheckSheetTodayModal({ checksheetId, isOpen, onClose }: 
                                                     onChange={(value: any) => setSelectedEquipment(value)}
                                                     placeholder="เลือกเครื่องจักร / อุปกรณ์"
                                                     isSearchable={true}
+                                                />
+                                            </div>
+                                        </div>
+                                        <div className="flex mt-5" style={{ alignItems: 'center' }}>
+                                            <span className="text-gray-600 dark:text-gray-400 min-w-[120px]">
+                                                ระบุกะ
+                                            </span>
+                                            <div className="flex-1 max-w-md">
+                                                <Select2
+                                                    options={[
+                                                        { value: '0', label: 'ไม่ระบุกะ' },
+                                                        { value: '1', label: 'กะ 1' },
+                                                        { value: '2', label: 'กะ 2' },
+                                                    ]}
+                                                    value={String(workShift)}
+                                                    onChange={(value: string) => setWorkShift(Number(value))}
+                                                    placeholder="เลือกระบุกะ"
+                                                    isSearchable={false}
                                                 />
                                             </div>
                                         </div>

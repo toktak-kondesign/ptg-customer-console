@@ -1587,7 +1587,7 @@ export function PMPlanCheckupPage({
             setFilterAssignee('');
             fetchTodayTasks(1, false, '', '');
           }}
-          className="min-w-[80px] px-4 py-2.5 rounded-lg border border-gray-300 bg-gray-200 dark:bg-gray-700 text-gray-700 dark:text-gray-300 hover:bg-gray-300 dark:hover:bg-gray-600 transition-colors font-medium text-sm"
+          className="min-w-[80px] px-4 py-2.5 rounded-lg !bg-orange-500 !text-white hover:!bg-orange-600 transition-colors font-medium text-sm"
         >
           ล้างค่า
         </button>

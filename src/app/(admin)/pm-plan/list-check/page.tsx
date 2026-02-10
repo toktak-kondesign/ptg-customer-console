@@ -115,6 +115,7 @@ export default function ListCheckPage() {
     const [viewMode, setViewMode] = useState<'calendar' | 'list'>('calendar');
     const [searchParams, setSearchParams] = useState({
         searchTerm: '',
+        assigneeName: '',
         equipmentType: '',
         startDate: '',
         endDate: '',
@@ -263,6 +264,7 @@ export default function ListCheckPage() {
         // สร้าง searchParams ใหม่ที่ reset แล้ว
         const resetSearchParams = {
             searchTerm: '',
+            assigneeName: '',
             equipmentType: '',
             startDate: startDateBuddhist,
             endDate: endDateBuddhist,
@@ -470,6 +472,9 @@ export default function ListCheckPage() {
         // Add filter params
         if (paramsToUse.searchTerm) {
             params.append('search', paramsToUse.searchTerm);
+        }
+        if (paramsToUse.assigneeName) {
+            params.append('assignee_name', paramsToUse.assigneeName);
         }
         if (paramsToUse.equipmentType) {
             params.append('equipType_id', paramsToUse.equipmentType);
@@ -1845,7 +1850,21 @@ export default function ListCheckPage() {
                                     type="text"
                                     value={searchParams.searchTerm}
                                     onChange={(e) => setSearchParams(prev => ({ ...prev, searchTerm: e.target.value.trim() }))}
-                                    placeholder="ระบุเลขที่ใบงาน PM, เลขอุปกรณ์"
+                                    placeholder="เลขที่ใบงาน PM, เลขอุปกรณ์, เช็คชีท"
+                                    className="w-full px-3 py-2.5 border border-gray-300 rounded-lg dark:bg-gray-700 dark:border-gray-600 dark:text-white focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-sm"
+                                />
+                            </div>
+
+                            {/* ผู้รับผิดชอบ */}
+                            <div>
+                                <Label className="block text-sm font-medium mb-2">
+                                    ผู้รับผิดชอบ
+                                </Label>
+                                <input
+                                    type="text"
+                                    value={searchParams.assigneeName}
+                                    onChange={(e) => setSearchParams(prev => ({ ...prev, assigneeName: e.target.value.trim() }))}
+                                    placeholder="ระบุชื่อผู้รับผิดชอบ"
                                     className="w-full px-3 py-2.5 border border-gray-300 rounded-lg dark:bg-gray-700 dark:border-gray-600 dark:text-white focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-sm"
                                 />
                             </div>
@@ -2004,34 +2023,58 @@ export default function ListCheckPage() {
 
                             ) : (
                                 <>
-                                    <div></div><div></div>
+                                    <div className="flex items-end gap-3 mb-2">
+                                        <Button
+                                            type="button"
+                                            variant="primary"
+                                            onClick={handleSearch}
+                                            className="primary-root text-white px-6 py-2.5"
+                                        >
+                                            <svg className="w-5 h-5 mr-2 inline-block" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                                            </svg>
+                                            ค้นหา
+                                        </Button>
+                                        <Button
+                                            type="button"
+                                            variant="outline"
+                                            onClick={handleReset}
+                                            className="px-6 py-2.5 !bg-orange-500 !text-white"
+                                        >
+                                            ล้างข้อมูล
+                                        </Button>
+                                    </div>
+                                    <div></div>
                                 </>
                             )}
 
-                            {/* สถานะ */}
-                            {/* Action Buttons */}
-                            <div className="flex justify-end gap-3 mt-6">
-
-                                <Button
-                                    type="button"
-                                    variant="primary"
-                                    onClick={handleSearch}
-                                    className="primary-root text-white px-6 py-2.5"
-                                >
-                                    <svg className="w-5 h-5 mr-2 inline-block" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-                                    </svg>
-                                    ค้นหา
-                                </Button>
-                                <Button
-                                    type="button"
-                                    variant="outline"
-                                    onClick={handleReset}
-                                    className="px-6 py-2.5 !bg-orange-500 !text-white"
-                                >
-                                    ล้างข้อมูล
-                                </Button>
-                            </div>
+                            {/* แถวปุ่มสำหรับ List view (เมื่อมีวันที่เริ่ม-สิ้นสุดอยู่แล้ว) */}
+                            {viewMode === 'list' && (
+                                <>
+                                    <div></div>
+                                    <div className="flex items-end gap-3">
+                                        <Button
+                                            type="button"
+                                            variant="primary"
+                                            onClick={handleSearch}
+                                            className="primary-root text-white px-6 py-2.5"
+                                        >
+                                            <svg className="w-5 h-5 mr-2 inline-block" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                                            </svg>
+                                            ค้นหา
+                                        </Button>
+                                        <Button
+                                            type="button"
+                                            variant="outline"
+                                            onClick={handleReset}
+                                            className="px-6 py-2.5 !bg-orange-500 !text-white"
+                                        >
+                                            ล้างข้อมูล
+                                        </Button>
+                                    </div>
+                                </>
+                            )}
                         </div>
                     </div>
                 )}

@@ -16,6 +16,7 @@ interface PMPlanReportMonthPrintModalProps {
         equipmentTypeName: string;
         location: string;
         checksheetName: string;
+        assigneeName: string;
         part: string;
         department: string;
         monthYear: string;
@@ -182,6 +183,10 @@ export default function PMPlanReportMonthPrintModal({ isOpen, onClose, data }: P
                     <div>
                         <div className="text-[#4e89a8] font-semibold mb-1">ชื่อเช็คชีท</div>
                         <div className="text-gray-900">{renderCheckSheetName(data.checksheetName) || '-'}</div>
+                    </div>
+                    <div>
+                        <div className="text-[#4e89a8] font-semibold mb-1">ผู้รับผิดชอบ</div>
+                        <div className="text-gray-900">{data.assigneeName || '-'}</div>
                     </div>
                     <div>
                         <div className="text-[#4e89a8] font-semibold mb-1">ฝ่าย</div>

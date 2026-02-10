@@ -42,7 +42,7 @@ export default function PMPlanReportMonthPage() {
     // Store equipment data by EquipID for display
     const [equipmentDataMap, setEquipmentDataMap] = useState<Map<string, any>>(new Map());
     // Store checksheet options for display
-    const [checksheetOptionsMap, setChecksheetOptionsMap] = useState<Map<string, { value: string; label: string; checksheet_id?: string }>>(new Map());
+    const [checksheetOptionsMap, setChecksheetOptionsMap] = useState<Map<string, { value: string; label: string; checksheet_id?: string; assignee_name?: string }>>(new Map());
 
     // State for search result data
     const [searchResult, setSearchResult] = useState<{
@@ -53,6 +53,7 @@ export default function PMPlanReportMonthPage() {
         equipDescription: string;
         location: string;
         checksheetName: string;
+        assigneeName: string;
         part: string;
         department: string;
     } | null>(null);
@@ -407,6 +408,7 @@ export default function PMPlanReportMonthPage() {
                         value: value,
                         label: label,
                         checksheet_id: checksheetId, // Store checksheet_id for later use
+                        assignee_name: assignee_name,
                     };
                 });
 
@@ -712,6 +714,7 @@ export default function PMPlanReportMonthPage() {
                 equipDescription: checksheetByEquipment?.EquipDescription || '-',
                 location: equipmentData?.equip_loc_name || '-',
                 checksheetName: checksheetOption?.label || equipmentData?.checksheet_name || '-',
+                assigneeName: checksheetOption?.assignee_name || response?.data?.checksheetByEquipment?.assignee_name || equipmentData?.assignee_name || '-',
                 part: selectedPart?.label || equipmentData?.part_name || '-',
                 department: checksheetByEquipment?.department_name || equipmentData?.department_name || '-',
             });
@@ -741,6 +744,7 @@ export default function PMPlanReportMonthPage() {
                 equipDescription: equipmentData?.EquipDescription || '-',
                 location: equipmentData?.equip_loc_name || '-',
                 checksheetName: checksheetOption?.label || equipmentData?.checksheet_name || '-',
+                assigneeName: checksheetOption?.assignee_name || equipmentData?.assignee_name || '-',
                 part: selectedPart?.label || equipmentData?.part_name || '-',
                 department: equipmentData?.department_name || '-',
             });
@@ -1037,6 +1041,10 @@ export default function PMPlanReportMonthPage() {
                                 <span className="ml-2 text-gray-900 dark:text-white font-medium">{renderCheckSheetName(searchResult.checksheetName)}</span>
                             </div>
                             <div>
+                                <span className="text-gray-600 dark:text-gray-400">ผู้รับผิดชอบ :</span>
+                                <span className="ml-2 text-gray-900 dark:text-white font-medium">{searchResult.assigneeName}</span>
+                            </div>
+                            <div>
                                 <span className="text-gray-600 dark:text-gray-400">ฝ่าย :</span>
                                 <span className="ml-2 text-gray-900 dark:text-white font-medium">{searchResult.part}</span>
                             </div>
@@ -1207,6 +1215,7 @@ export default function PMPlanReportMonthPage() {
                         equipDescription: searchResult.equipDescription,
                         location: searchResult.location,
                         checksheetName: searchResult.checksheetName,
+                        assigneeName: searchResult.assigneeName,
                         part: searchResult.part,
                         department: searchResult.department,
                         monthYear: searchParams.monthYear ? formatMonthYear(dayjs(searchParams.monthYear + '-01')) : '',
