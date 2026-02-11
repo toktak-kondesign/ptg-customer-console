@@ -6652,6 +6652,17 @@ export default function BuildingNConstructionFormPage() {
       // ถ้าเลือก "ส่งตรวจสอบ" ต้องมีรหัสสินค้าให้ครบทุกรายการ
       // ยกเว้นรายการที่เป็น Other (is_other: 1 / isOther === true) ไม่ต้องบังคับกรอกรหัสสินค้า
       if (acceptTerms) {
+        // ถ้าเลือก "ใช้คนงานของ PTG" ต้องเลือกพนักงานบริหารโครงการอย่างน้อย 1 คน
+        if (usePTGWorkers && (!selectedOptions || selectedOptions.length === 0)) {
+          Swal.fire({
+            title: 'เกิดข้อผิดพลาด!',
+            text: 'กรุณาเลือก พนักงานบริหารโครงการ อย่างน้อย 1 คน',
+            icon: 'warning',
+            confirmButtonText: 'ตกลง',
+          });
+          return;
+        }
+
         const missingPartItems: Array<{ itemNo?: string; name?: string }> = [];
 
         projectItems.forEach((parent) => {
@@ -7762,7 +7773,7 @@ export default function BuildingNConstructionFormPage() {
                   {usePTGWorkers && (
                     <>
                       <label className="mb-1 block text-sm font-medium mr-2 whitespace-nowrap text-align-center">
-                        พนักงานบริหารโครงการ:
+                        พนักงานบริหารโครงการ: <span className="text-red-500">*</span>
                       </label>
                       {
                         isViewMode ? (
@@ -8435,8 +8446,8 @@ export default function BuildingNConstructionFormPage() {
                 />
                 <button
                   type="submit"
-                  disabled={acceptTerms && (!startDate || !endDate)}
-                  className={`primary-root ml-4 flex items-center rounded-lg px-6 py-2 text-sm font-medium text-white transition focus:ring-4 focus:ring-blue-300 focus:outline-none ${acceptTerms && (!startDate || !endDate)
+                  disabled={acceptTerms && ((!startDate || !endDate) || (usePTGWorkers && (!selectedOptions || selectedOptions.length === 0)))}
+                  className={`primary-root ml-4 flex items-center rounded-lg px-6 py-2 text-sm font-medium text-white transition focus:ring-4 focus:ring-blue-300 focus:outline-none ${acceptTerms && ((!startDate || !endDate) || (usePTGWorkers && (!selectedOptions || selectedOptions.length === 0)))
                     ? 'opacity-50 cursor-not-allowed bg-gray-400 hover:bg-gray-400'
                     : 'hover:bg-blue-700'
                     }`}
