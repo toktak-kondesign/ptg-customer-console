@@ -344,9 +344,9 @@ export default function ServiceTypePage() {
                 align: 'left',
                 nowrap: true,
                 sortable: true,
-                renderCell: (value) => (
+                renderCell: (value,row) => (
                   <a
-                    href={`/repair-service-records/tracking/${value}`}
+                    href={`/summary-report-maintenance/form/${row.serviceReq_id}`}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="text-blue-600 underline"

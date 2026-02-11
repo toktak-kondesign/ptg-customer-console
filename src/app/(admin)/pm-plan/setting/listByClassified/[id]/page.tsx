@@ -39,6 +39,8 @@ export interface dataApi {
   chauffeur_name: string;
   pm_status: number;
   pm_status_name: number;
+  hash: string;
+  serviceReqRunning_no: number;
 }
 interface CategoryOption {
   company_id: string;
@@ -292,6 +294,27 @@ export default function ListByClassified() {
         );
       },
     },
+    {
+  id: 'actions',
+  label: 'ดำเนินการ',
+  align: 'center',
+  nowrap: true,
+  sortable: false,
+  renderCell: (_, row: RowData) =>
+    row.serviceReqRunning_no > 0 ?
+      null
+    : (
+        <Button
+        size="sm"
+        className="primary-root text-xs font-medium"
+        onClick={() =>
+          router.push(`/repair-service-records/formPM/ST-${row.hash}/`)
+        }
+      >
+        เปิดใบแจ้งซ่อม
+      </Button>
+    ),
+}
   ];
 
   return (

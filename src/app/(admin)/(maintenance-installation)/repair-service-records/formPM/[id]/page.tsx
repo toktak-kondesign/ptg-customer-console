@@ -247,6 +247,7 @@ export default function UserGroupFormPage() {
   // const [pmSettingEvents, setPmSettingEvents] = useState<any>({});
   const [is_delete, setIs_delete] = useState<boolean>(false);
   const [event_id, setEvent_id] = useState<string>('');
+  const [setting_id, setSetting_id] = useState<string>('');
 
   useEffect(() => {
     const fetchpmSettingEvents = async () => {
@@ -265,7 +266,8 @@ export default function UserGroupFormPage() {
             if (!str) return '';
             return str.replace(/<[^>]*>/g, ''); // ลบทุก tag
           }
-          setEvent_id(pmSettingEvents.event_id);
+          setEvent_id(pmSettingEvents.event_id || '');
+          setSetting_id(pmSettingEvents.Id || '');
           setSelectedOptionRepairType(repairTypeOption);
           loadRepairItemOptions(pmSettingEvents.ServiceType.id);
           setIsFlagType(pmSettingEvents.ServiceType.is_flagtype?.toString() || '');
@@ -622,6 +624,7 @@ export default function UserGroupFormPage() {
 
     formData.append('serviceReq_date', requestDate.toString());
     formData.append('event_id', event_id.toString());
+    formData.append('setting_id', setting_id.toString());
     problemDetails.forEach((problem, index) => {
       if (problem.serviceReqList_id && problem.serviceReqList_id.length > 0) return;
       formData.append(`list[${index}][problem_detail]`, problem.problem_detail);
