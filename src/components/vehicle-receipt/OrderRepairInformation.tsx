@@ -719,7 +719,7 @@ export default function OrderRepairInformation({ register, setValue, watch, getV
       const sel = tyreDraft[activeAxle];
       const price = Number(sel?.sku?.list?.price || 0);
       const qty = Number(sel?.qty || 0);
-      const orderIndex = activeAxle=='front'? 0:1;
+      const orderIndex = activeAxle=='front'? 0:27;
 console.log('activeAxle', activeAxle);
       console.log('Applying tyre selection', { sel, price, qty, orderIndex });
 
@@ -972,10 +972,63 @@ console.log('activeAxle', activeAxle);
     );
   };
 
-  // ❌ remove these (they were declared at the bottom of your component):
-  // const select2WrapperClass = '';
-  // const select2ControlClass = '...';
-  // const select2BoxClass = '...';
+ const getProductData = (group: string, cate: string, productName: string) => {
+    const groupData = dataApi.find((item: any) => item.name === group);
+    if (!groupData) return;
+    const cateData = groupData.products.find((item: any) => item.name === cate);
+    if (!cateData) return;
+    let skuDataFinal: any;
+    if (!productName) {
+      skuDataFinal = {
+        code: cateData?.code || '',
+        cost: cateData?.cost || 0,
+        price: cateData?.price || 0,
+        note: '-',
+        discount: 0,
+        discount_type: cateData?.discount_type || 1,
+        status_serial_number: false,
+        serial_number: 'false',
+        attribute_status: cateData?.attribute_status || false,
+        sku_code: '',
+        enable_topping: cateData?.enable_topping || false,
+        toppings: [],
+      };
+    } else {
+      const skuData = cateData.sku_list?.find((sku: any) =>
+        sku.options?.some((opt: any) => opt.name === productName),
+      );
+      console.log('Selected SKU', skuData);
+      skuDataFinal = {
+        code: cateData?.code || '',
+        cost: skuData?.cost || 0,
+        price: skuData?.price || 0,
+        note: '-',
+        discount: 0,
+        discount_type: cateData?.discount_type || 1,
+        status_serial_number: false,
+        serial_number: 'false',
+        attribute_status: cateData?.attribute_status || false,
+        sku_code: skuData?.sku || '',
+        enable_topping: cateData?.enable_topping || false,
+        toppings: [],
+      };
+    }
+    const orderList = getValues('quotation.order_list') || [];
+    const index = orderList.findIndex((item: any) => item.label === cate);
+
+    if (index !== -1) {
+      setValue(`quotation.order_list.${index}`, {
+        ...orderList[index],
+        ...skuDataFinal,
+      });
+    }
+    console.log('group', group);
+    console.log('cate', cate);
+    console.log('productName', productName);
+    console.log('Selected cateData', cateData);
+
+    console.log('skuDataFinal', skuDataFinal);
+  };
 
   return (
     <div className="col-span-12 space-y-2">
@@ -1058,12 +1111,14 @@ console.log('activeAxle', activeAxle);
                     className="w-[70px] text-start border border-gray-200 p-1 rounded"
                     placeholder="หน้าซ้าย"
                     disabled={!watch(`quotation.order_list.0.checked`)}
+                    {...register(`quotation.order_list.0.dot_left` as any)}
                   />
                   <input
                     type="text"
                     className="w-[70px] text-end border border-gray-200 p-1 rounded"
                     placeholder="หน้าขวา"
                     disabled={!watch(`quotation.order_list.0.checked`)}
+                    {...register(`quotation.order_list.0.dot_right` as any)}
                   />
                 </div>
               </td>
@@ -1138,12 +1193,14 @@ console.log('activeAxle', activeAxle);
                     className="w-[70px] text-start border border-gray-200 p-1 rounded"
                     placeholder="หลังซ้าย"
                     disabled={!watch(`quotation.order_list.0.checked`)}
+                    {...register(`quotation.order_list.27.dot_left` as any)}
                   />
                   <input
                     type="text"
                     className="w-[70px] text-end border border-gray-200 p-1 rounded"
                     placeholder="หลังขวา"
                     disabled={!watch(`quotation.order_list.0.checked`)}
+                    {...register(`quotation.order_list.27.dot_right` as any)}
                   />
                 </div>
               </td>
@@ -1156,8 +1213,8 @@ console.log('activeAxle', activeAxle);
                   onKeyDown={blockNonIntegerKeys}
                   className="w-full text-center border-b border-gray-200"
                   placeholder=""
-                  readOnly
-                  value={watch(`quotation.order_list.0.stock` as any) ?? ''}
+                  disabled={!watch(`quotation.order_list.0.checked`)}
+                  value={watch(`quotation.order_list.27.stock` as any) ?? ''}
                 />
               </td>
               <td className="p-1 align-top">
@@ -1167,7 +1224,7 @@ console.log('activeAxle', activeAxle);
                   className="w-full text-center border-b border-gray-200"
                   placeholder=""
                   readOnly
-                  value={watch(`quotation.order_list.0.price` as any) ?? ''}
+                  value={watch(`quotation.order_list.27.price` as any) ?? ''}
                 />
               </td>
               <td className="p-1 align-top">
@@ -1177,7 +1234,7 @@ console.log('activeAxle', activeAxle);
                   className="w-full text-center border-b border-gray-200"
                   placeholder=""
                   readOnly
-                  value={watch(`quotation.order_list.0.total` as any) ?? ''}
+                  value={watch(`quotation.order_list.27.total` as any) ?? ''}
                 />
               </td>
             </tr>

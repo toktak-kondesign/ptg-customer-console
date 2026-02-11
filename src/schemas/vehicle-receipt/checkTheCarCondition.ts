@@ -1,3 +1,4 @@
+import { dot } from 'node:test/reporters';
 import { z } from 'zod';
 
 const booleanFromInput = z.preprocess((val) => {
@@ -61,6 +62,8 @@ const toppingsSchema = z
 // New: normalized quotation item (drop legacy fields: checked/total)
 const quotationItemSchema = z
   .object({
+    dot_left: z.string().optional(),
+    dot_right: z.string().optional(),
     csRepairList_type_id: z.string().optional(),
     checked: booleanFromInput.optional(), // legacy
     label: z.string().optional(),

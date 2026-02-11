@@ -61,6 +61,8 @@ export default function VehicleReceiptPage() {
     {
       id: 1,
       label: 'ยาง',
+      dot_front: '',
+      dot_rear: '',
       csRepairList_type_id: 'BB40C95B-FF8A-4D5B-B45B-90FB70F3DB97',
     },
     {
@@ -191,6 +193,11 @@ export default function VehicleReceiptPage() {
     {
       id: 27,
       label: 'โช๊คอัพหลัง',
+      csRepairList_type_id: 'BB40C95B-FF8A-4D5B-B45B-90FB70F3DB97',
+    },
+    {
+      id: 28,
+      label: 'ยางหลัง',
       csRepairList_type_id: 'BB40C95B-FF8A-4D5B-B45B-90FB70F3DB97',
     },
   ];
@@ -476,33 +483,33 @@ export default function VehicleReceiptPage() {
           setIsLoading(true);
           console.log('ข้อมูล CheckTheCarCondition:', formData);
 
-          // เรียก API
-          const response = await VehicleReceiptApi.saveApi(formData);
-          console.log('Response:', response);
+          // // เรียก API
+          // const response = await VehicleReceiptApi.saveApi(formData);
+          // console.log('Response:', response);
 
-          showSuccess(csServiceReqStatus_id === 1 ? 'บันทึกแบบร่างสำเร็จ' : 'บันทึกข้อมูลสำเร็จ');
+          // showSuccess(csServiceReqStatus_id === 1 ? 'บันทึกแบบร่างสำเร็จ' : 'บันทึกข้อมูลสำเร็จ');
 
-          // If this form is opened inside an iframe modal, notify the parent to close the modal.
-          try {
-            if (window.self !== window.top) {
-              window.parent.postMessage(
-                {
-                  type: 'PMS_VEHICLE_RECEIPT_SAVED',
-                  payload: {
-                    csServiceReqStatus_id,
-                    csServiceReq_id: response?.csServiceReq_id,
-                  },
-                },
-                window.location.origin,
-              );
-              return;
-            }
-          } catch {
-            // ignore
-          }
+          // // If this form is opened inside an iframe modal, notify the parent to close the modal.
+          // try {
+          //   if (window.self !== window.top) {
+          //     window.parent.postMessage(
+          //       {
+          //         type: 'PMS_VEHICLE_RECEIPT_SAVED',
+          //         payload: {
+          //           csServiceReqStatus_id,
+          //           csServiceReq_id: response?.csServiceReq_id,
+          //         },
+          //       },
+          //       window.location.origin,
+          //     );
+          //     return;
+          //   }
+          // } catch {
+          //   // ignore
+          // }
 
-          // Redirect หรือทำอะไรต่อหลังบันทึกสำเร็จ
-          router.push('/CustomerService/CS_historys');
+          // // Redirect หรือทำอะไรต่อหลังบันทึกสำเร็จ
+          // router.push('/CustomerService/CS_historys');
         } catch (error: any) {
           console.error('Error saving data:', error);
           const errorMessage = error?.message || 'เกิดข้อผิดพลาดในการบันทึกข้อมูล';
