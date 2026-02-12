@@ -24,6 +24,39 @@ export default function CheckTheCarCondition({ register, control, setValue }: Pr
     control,
     name: 'carCondition.FuelLevel',
   });
+
+  // Helper: เมื่อติ๊กปกติ → ล้างค่าฝั่งความผิดปกติทั้งหมด
+  const handleNormalCheck = (itemNo: number) => {
+    const fields = ['abnormalChecked', 'val1', 'val2', 'val3', 'note', 'radioChecked', 'topleft', 'topright', 'bottomleft', 'bottomright'];
+    fields.forEach(field => {
+      const key = `CheckTheCarCondition.itemsNo${itemNo}.${field}` as any;
+      if (field === 'radioChecked' || field === 'note') {
+        setValue(key, '');
+      } else {
+        setValue(key, false);
+      }
+    });
+  };
+
+  // Helper: เมื่อติ๊กความผิดปกติ → ล้างค่าปกติ
+  const handleAbnormalChange = (itemNo: number) => {
+    setValue(`CheckTheCarCondition.itemsNo${itemNo}.normalChecked` as any, false);
+  };
+
+  // Wrapper register สำหรับ normalChecked
+  const regNormal = (itemNo: number) =>
+    register(`CheckTheCarCondition.itemsNo${itemNo}.normalChecked` as any, {
+      onChange: (e: React.ChangeEvent<HTMLInputElement>) => {
+        if (e.target.checked) handleNormalCheck(itemNo);
+      },
+    });
+
+  // Wrapper register สำหรับ abnormal fields
+  const regAbnormal = (itemNo: number, field: string) =>
+    register(`CheckTheCarCondition.itemsNo${itemNo}.${field}` as any, {
+      onChange: () => handleAbnormalChange(itemNo),
+    });
+
   return (
     <div className="col-span-12 space-y-2">
       <div className="col-span-4 border border-gray-400 p-1">
@@ -33,20 +66,24 @@ export default function CheckTheCarCondition({ register, control, setValue }: Pr
               ตรวจสอบสภาพรถ
             </div>
             <div className="font-semibold -mb-4">ลมยาง</div>
-            <div className="flex gap-2 mb-1 items-center justify-center h-[80px]">
+            <div className="flex gap-2 mb-1 items-center justify-center h-[100px]">
               <div className="flex-col gap-4 w-6/12">
                 <input
                   {...register('carCondition.tirepressure.frontLeft')}
                   type="text"
-                  className="w-full border-b border-gray-200 -mt-2 mt-2 text-center"
+                  inputMode="numeric"
+                  pattern="[0-9]*"
+                  onKeyDown={(e) => { if (!/[0-9]|Backspace|Tab|Delete|ArrowLeft|ArrowRight|\./.test(e.key)) e.preventDefault(); }}
+                  className="w-full border border-gray-300 rounded px-1 py-1 mt-2 text-center text-[12px] bg-gray-50 focus:outline-none focus:border-blue-400"
                 />
-                {''}
                 <input
                   {...register('carCondition.tirepressure.rearLeft')}
                   type="text"
-                  className="w-full border-b border-gray-200 text-center"
+                  inputMode="numeric"
+                  pattern="[0-9]*"
+                  onKeyDown={(e) => { if (!/[0-9]|Backspace|Tab|Delete|ArrowLeft|ArrowRight|\./.test(e.key)) e.preventDefault(); }}
+                  className="w-full border border-gray-300 rounded px-1 py-1 mt-1 text-center text-[12px] bg-gray-50 focus:outline-none focus:border-blue-400"
                 />
-                {''}
               </div>
               <div className="flex flex-col items-center gap-0 justify-content-center -mb-4">
                 <Image
@@ -58,23 +95,29 @@ export default function CheckTheCarCondition({ register, control, setValue }: Pr
                 <input
                   {...register('carCondition.tirepressure.spare')}
                   type="text"
-                  className="w-full border-b border-gray-200 text-center"
+                  inputMode="numeric"
+                  pattern="[0-9]*"
+                  onKeyDown={(e) => { if (!/[0-9]|Backspace|Tab|Delete|ArrowLeft|ArrowRight|\./.test(e.key)) e.preventDefault(); }}
+                  className="w-full border border-gray-300 rounded px-1 py-1 text-center text-[12px] bg-gray-50 focus:outline-none focus:border-blue-400"
                 />
-                {''}
               </div>
               <div className="flex-col gap-4 w-6/12">
                 <input
                   {...register('carCondition.tirepressure.frontRight')}
                   type="text"
-                  className="w-full border-b border-gray-200 -mt-2 mt-2 text-center"
+                  inputMode="numeric"
+                  pattern="[0-9]*"
+                  onKeyDown={(e) => { if (!/[0-9]|Backspace|Tab|Delete|ArrowLeft|ArrowRight|\./.test(e.key)) e.preventDefault(); }}
+                  className="w-full border border-gray-300 rounded px-1 py-1 mt-2 text-center text-[12px] bg-gray-50 focus:outline-none focus:border-blue-400"
                 />
-                {''}
                 <input
                   {...register('carCondition.tirepressure.rearRight')}
                   type="text"
-                  className="w-full border-b border-gray-200 text-center"
+                  inputMode="numeric"
+                  pattern="[0-9]*"
+                  onKeyDown={(e) => { if (!/[0-9]|Backspace|Tab|Delete|ArrowLeft|ArrowRight|\./.test(e.key)) e.preventDefault(); }}
+                  className="w-full border border-gray-300 rounded px-1 py-1 mt-1 text-center text-[12px] bg-gray-50 focus:outline-none focus:border-blue-400"
                 />
-                {''}
               </div>
             </div>
           </div>
@@ -112,26 +155,32 @@ export default function CheckTheCarCondition({ register, control, setValue }: Pr
           {/* block3 */}
           <div>
             <div className="font-medium mb-1 mt-1">เลขไมล์ปัจจุบัน</div>
-            <div className="flex gap-1">
+            <div className="flex gap-1 items-center">
               <input
                 type="text"
-                className="w-full border-b border-gray-200 bg-gray-100"
+                inputMode="numeric"
+                pattern="[0-9]*"
+                onKeyDown={(e) => { if (!/[0-9]|Backspace|Tab|Delete|ArrowLeft|ArrowRight|\./.test(e.key)) e.preventDefault(); }}
+                className="w-full border border-gray-300 rounded px-2 py-1 text-[12px] bg-gray-50 focus:outline-none focus:border-blue-400"
                 {...register('carCondition.Currentmileage')}
               />
               <span className="text-[10px] whitespace-nowrap">กม.</span>
             </div>
             <div className="font-medium mb-1 mt-1">เลขไมล์ครั้งถัดไป</div>
-            <div className="flex gap-1">
+            <div className="flex gap-1 items-center">
               <input
                 type="text"
-                className="w-full border-b border-gray-200 bg-gray-100"
+                inputMode="numeric"
+                pattern="[0-9]*"
+                onKeyDown={(e) => { if (!/[0-9]|Backspace|Tab|Delete|ArrowLeft|ArrowRight|\./.test(e.key)) e.preventDefault(); }}
+                className="w-full border border-gray-300 rounded px-2 py-1 text-[12px] bg-gray-50 focus:outline-none focus:border-blue-400"
                 {...register('carCondition.Nextmileagere')}
               />
               <span className="text-[10px] whitespace-nowrap">กม.</span>
             </div>
             <div className="font-medium mb-1 mt-1">ระดับเชื้อเพลิง</div>
 
-            <div className="flex gap-1 items-end">
+            <div className="flex gap-1 items-end mt-1">
               <div
                 onClick={() =>
                   setValue('carCondition.FuelLevel', 1, {
@@ -139,8 +188,8 @@ export default function CheckTheCarCondition({ register, control, setValue }: Pr
                     shouldValidate: true,
                   })
                 }
-                className={`w-32 h-1 scale-y-30 origin-bottom cursor-pointer transition-colors ${
-                  FuelLevel >= 1 ? 'bg-blue-500 hover:bg-blue-600' : 'bg-gray-300 hover:bg-gray-400'
+                className={`flex-1 h-3 rounded-sm cursor-pointer transition-colors ${
+                  FuelLevel >= 1 ? 'bg-red-500 hover:bg-red-600' : 'bg-gray-300 hover:bg-gray-400'
                 }`}
               />
               <div
@@ -150,8 +199,8 @@ export default function CheckTheCarCondition({ register, control, setValue }: Pr
                     shouldValidate: true,
                   })
                 }
-                className={`w-32 h-2 scale-y-75 origin-bottom cursor-pointer transition-colors ${
-                  FuelLevel >= 2 ? 'bg-blue-500 hover:bg-blue-600' : 'bg-gray-300 hover:bg-gray-400'
+                className={`flex-1 h-4 rounded-sm cursor-pointer transition-colors ${
+                  FuelLevel >= 2 ? 'bg-orange-500 hover:bg-orange-600' : 'bg-gray-300 hover:bg-gray-400'
                 }`}
               />
               <div
@@ -161,8 +210,8 @@ export default function CheckTheCarCondition({ register, control, setValue }: Pr
                     shouldValidate: true,
                   })
                 }
-                className={`w-32 h-3 scale-y-100 origin-bottom cursor-pointer transition-colors ${
-                  FuelLevel >= 3 ? 'bg-blue-500 hover:bg-blue-600' : 'bg-gray-300 hover:bg-gray-400'
+                className={`flex-1 h-5 rounded-sm cursor-pointer transition-colors ${
+                  FuelLevel >= 3 ? 'bg-yellow-500 hover:bg-yellow-600' : 'bg-gray-300 hover:bg-gray-400'
                 }`}
               />
               <div
@@ -172,8 +221,8 @@ export default function CheckTheCarCondition({ register, control, setValue }: Pr
                     shouldValidate: true,
                   })
                 }
-                className={`w-32 h-4 scale-y-100 origin-bottom cursor-pointer transition-colors ${
-                  FuelLevel >= 4 ? 'bg-blue-500 hover:bg-blue-600' : 'bg-gray-300 hover:bg-gray-400'
+                className={`flex-1 h-6 rounded-sm cursor-pointer transition-colors ${
+                  FuelLevel >= 4 ? 'bg-lime-500 hover:bg-lime-600' : 'bg-gray-300 hover:bg-gray-400'
                 }`}
               />
               <div
@@ -183,24 +232,38 @@ export default function CheckTheCarCondition({ register, control, setValue }: Pr
                     shouldValidate: true,
                   })
                 }
-                className={`w-32 h-5 scale-y-100 origin-bottom cursor-pointer transition-colors ${
-                  FuelLevel >= 5 ? 'bg-blue-500 hover:bg-blue-600' : 'bg-gray-300 hover:bg-gray-400'
+                className={`flex-1 h-7 rounded-sm cursor-pointer transition-colors ${
+                  FuelLevel >= 5 ? 'bg-green-500 hover:bg-green-600' : 'bg-gray-300 hover:bg-gray-400'
                 }`}
               />
             </div>
           </div>
         </div>
 
-        <div className="text-[10px] grid grid-cols-3">
+        <div className="text-[10px] grid grid-cols-3 items-center">
           <div className="font-semibold mb-1 me-2">ขนาดยางเก่าติดรถ</div>
           <div className="flex gap-2 me-2">
-            <label className="flex items-center gap-1">
-              หน้า <input type="text" className="w-full border-b border-gray-200 bg-gray-100" />
+            <label className="flex items-center gap-1 w-full">
+              หน้า{' '}
+              <input
+                type="text"
+                inputMode="numeric"
+                pattern="[0-9]*"
+                onKeyDown={(e) => { if (!/[0-9]|Backspace|Tab|Delete|ArrowLeft|ArrowRight|\./.test(e.key)) e.preventDefault(); }}
+                className="w-full border border-gray-300 rounded px-2 py-1 text-[12px] bg-gray-50 focus:outline-none focus:border-blue-400"
+              />
             </label>
           </div>
           <div className="flex gap-2">
-            <label className="flex items-center gap-1">
-              หลัง <input type="text" className="w-full border-b border-gray-200 bg-gray-100" />
+            <label className="flex items-center gap-1 w-full">
+              หลัง{' '}
+              <input
+                type="text"
+                inputMode="numeric"
+                pattern="[0-9]*"
+                onKeyDown={(e) => { if (!/[0-9]|Backspace|Tab|Delete|ArrowLeft|ArrowRight|\./.test(e.key)) e.preventDefault(); }}
+                className="w-full border border-gray-300 rounded px-2 py-1 text-[12px] bg-gray-50 focus:outline-none focus:border-blue-400"
+              />
             </label>
           </div>
         </div>
@@ -249,7 +312,7 @@ export default function CheckTheCarCondition({ register, control, setValue }: Pr
                 <input
                   disabled={!acceptAll || safetyCheck}
                   type="checkbox"
-                  {...register('CheckTheCarCondition.itemsNo1.normalChecked')}
+                  {...regNormal(1)}
                 />
               </td>
               <td className="p-1 flex items-center gap-4 border border-gray-400">
@@ -257,14 +320,14 @@ export default function CheckTheCarCondition({ register, control, setValue }: Pr
                   <input
                     disabled={!acceptAll || safetyCheck}
                     type="checkbox"
-                    {...register('CheckTheCarCondition.itemsNo1.abnormalChecked')}
+                    {...regAbnormal(1, 'abnormalChecked')}
                   />{' '}
                   ไฟ{' '}
                   <input
                     disabled={!acceptAll || safetyCheck}
                     type="text"
                     className="w-[100px] border-b border-gray-200 "
-                    {...register('CheckTheCarCondition.itemsNo1.note')}
+                    {...regAbnormal(1, 'note')}
                   />{' '}
                   ไม่ติด
                 </label>
@@ -277,7 +340,7 @@ export default function CheckTheCarCondition({ register, control, setValue }: Pr
                 <input
                   disabled={!acceptAll || safetyCheck}
                   type="checkbox"
-                  {...register('CheckTheCarCondition.itemsNo2.normalChecked')}
+                  {...regNormal(2)}
                 />
               </td>
               <td className="p-1 flex items-center gap-4 border border-gray-400">
@@ -285,14 +348,14 @@ export default function CheckTheCarCondition({ register, control, setValue }: Pr
                   <input
                     disabled={!acceptAll || safetyCheck}
                     type="checkbox"
-                    {...register('CheckTheCarCondition.itemsNo2.abnormalChecked')}
+                    {...regAbnormal(2, 'abnormalChecked')}
                   />{' '}
                   ไฟ{' '}
                   <input
                     disabled={!acceptAll || safetyCheck}
                     type="text"
                     className="w-[100px] border-b border-gray-200 "
-                    {...register('CheckTheCarCondition.itemsNo2.note')}
+                    {...regAbnormal(2, 'note')}
                   />
                   ติดค้าง
                 </label>
@@ -305,7 +368,7 @@ export default function CheckTheCarCondition({ register, control, setValue }: Pr
                 <input
                   disabled={!acceptAll || safetyCheck}
                   type="checkbox"
-                  {...register('CheckTheCarCondition.itemsNo3.normalChecked')}
+                  {...regNormal(3)}
                 />
               </td>
               <td className="p-1 flex items-center gap-4 border border-gray-400">
@@ -313,7 +376,7 @@ export default function CheckTheCarCondition({ register, control, setValue }: Pr
                   <input
                     disabled={!acceptAll || safetyCheck}
                     type="checkbox"
-                    {...register('CheckTheCarCondition.itemsNo3.abnormalChecked')}
+                    {...regAbnormal(3, 'abnormalChecked')}
                   />{' '}
                   ปัดไม่สะอาด
                 </label>
@@ -326,7 +389,7 @@ export default function CheckTheCarCondition({ register, control, setValue }: Pr
                 <input
                   disabled={!acceptAll || safetyCheck}
                   type="checkbox"
-                  {...register('CheckTheCarCondition.itemsNo4.normalChecked')}
+                  {...regNormal(4)}
                 />
               </td>
               <td className="p-1 flex items-center gap-4 border border-gray-400">
@@ -334,7 +397,7 @@ export default function CheckTheCarCondition({ register, control, setValue }: Pr
                   <input
                     disabled={!acceptAll || safetyCheck}
                     type="checkbox"
-                    {...register('CheckTheCarCondition.itemsNo4.val1')}
+                    {...regAbnormal(4, 'val1')}
                   />{' '}
                   แตกลายงา
                 </label>
@@ -342,7 +405,7 @@ export default function CheckTheCarCondition({ register, control, setValue }: Pr
                   <input
                     disabled={!acceptAll || safetyCheck}
                     type="checkbox"
-                    {...register('CheckTheCarCondition.itemsNo4.val2')}
+                    {...regAbnormal(4, 'val2')}
                   />{' '}
                   สึกไม่เรียบ
                 </label>
@@ -350,7 +413,7 @@ export default function CheckTheCarCondition({ register, control, setValue }: Pr
                   <input
                     disabled={!acceptAll || safetyCheck}
                     type="checkbox"
-                    {...register('CheckTheCarCondition.itemsNo4.val3')}
+                    {...regAbnormal(4, 'val3')}
                   />{' '}
                   บาดดำ
                 </label>
@@ -363,7 +426,7 @@ export default function CheckTheCarCondition({ register, control, setValue }: Pr
                 <input
                   disabled={!acceptAll || safetyCheck}
                   type="checkbox"
-                  {...register('CheckTheCarCondition.itemsNo5.normalChecked')}
+                  {...regNormal(5)}
                 />
               </td>
               <td className="p-1 flex items-center gap-4 border border-gray-400">
@@ -371,7 +434,7 @@ export default function CheckTheCarCondition({ register, control, setValue }: Pr
                   <input
                     disabled={!acceptAll || safetyCheck}
                     type="checkbox"
-                    {...register('CheckTheCarCondition.itemsNo5.val1')}
+                    {...regAbnormal(5, 'val1')}
                   />{' '}
                   แตกลายงา
                 </label>
@@ -379,7 +442,7 @@ export default function CheckTheCarCondition({ register, control, setValue }: Pr
                   <input
                     disabled={!acceptAll || safetyCheck}
                     type="checkbox"
-                    {...register('CheckTheCarCondition.itemsNo5.val2')}
+                    {...regAbnormal(5, 'val2')}
                   />{' '}
                   สึกไม่เรียบ
                 </label>
@@ -387,7 +450,7 @@ export default function CheckTheCarCondition({ register, control, setValue }: Pr
                   <input
                     disabled={!acceptAll || safetyCheck}
                     type="checkbox"
-                    {...register('CheckTheCarCondition.itemsNo5.val3')}
+                    {...regAbnormal(5, 'val3')}
                   />{' '}
                   บาดดำ
                 </label>
@@ -400,7 +463,7 @@ export default function CheckTheCarCondition({ register, control, setValue }: Pr
                 <input
                   disabled={!acceptAll || safetyCheck}
                   type="checkbox"
-                  {...register('CheckTheCarCondition.itemsNo6.normalChecked')}
+                  {...regNormal(6)}
                 />
               </td>
               <td className="p-1 flex items-center gap-4 border border-gray-400">
@@ -408,7 +471,7 @@ export default function CheckTheCarCondition({ register, control, setValue }: Pr
                   <input
                     disabled={!acceptAll || safetyCheck}
                     type="checkbox"
-                    {...register('CheckTheCarCondition.itemsNo6.val1')}
+                    {...regAbnormal(6, 'val1')}
                   />
                   {''} ร้าว
                 </label>
@@ -416,7 +479,7 @@ export default function CheckTheCarCondition({ register, control, setValue }: Pr
                   <input
                     disabled={!acceptAll || safetyCheck}
                     type="checkbox"
-                    {...register('CheckTheCarCondition.itemsNo6.val2')}
+                    {...regAbnormal(6, 'val2')}
                   />
                   {''} ลึกเอียง
                 </label>
@@ -424,7 +487,7 @@ export default function CheckTheCarCondition({ register, control, setValue }: Pr
                   <input
                     disabled={!acceptAll || safetyCheck}
                     type="checkbox"
-                    {...register('CheckTheCarCondition.itemsNo6.val3')}
+                    {...regAbnormal(6, 'val3')}
                   />
                   {''} บางกว่ามาตรฐาน
                 </label>
@@ -437,7 +500,7 @@ export default function CheckTheCarCondition({ register, control, setValue }: Pr
                 <input
                   disabled={!acceptAll || safetyCheck}
                   type="checkbox"
-                  {...register('CheckTheCarCondition.itemsNo7.normalChecked')}
+                  {...regNormal(7)}
                 />
               </td>
               <td className="p-1 flex items-center gap-4 border border-gray-400">
@@ -445,7 +508,7 @@ export default function CheckTheCarCondition({ register, control, setValue }: Pr
                   <input
                     disabled={!acceptAll || safetyCheck}
                     type="checkbox"
-                    {...register('CheckTheCarCondition.itemsNo7.val1')}
+                    {...regAbnormal(7, 'val1')}
                   />
                   {''} ร้าว
                 </label>
@@ -453,7 +516,7 @@ export default function CheckTheCarCondition({ register, control, setValue }: Pr
                   <input
                     disabled={!acceptAll || safetyCheck}
                     type="checkbox"
-                    {...register('CheckTheCarCondition.itemsNo7.val2')}
+                    {...regAbnormal(7, 'val2')}
                   />
                   {''} ลึกเอียง
                 </label>
@@ -461,7 +524,7 @@ export default function CheckTheCarCondition({ register, control, setValue }: Pr
                   <input
                     disabled={!acceptAll || safetyCheck}
                     type="checkbox"
-                    {...register('CheckTheCarCondition.itemsNo7.val3')}
+                    {...regAbnormal(7, 'val3')}
                   />
                   {''} บางกว่ามาตรฐาน
                 </label>
@@ -474,7 +537,7 @@ export default function CheckTheCarCondition({ register, control, setValue }: Pr
                 <input
                   disabled={!acceptAll || safetyCheck}
                   type="checkbox"
-                  {...register('CheckTheCarCondition.itemsNo8.normalChecked')}
+                  {...regNormal(8)}
                 />
               </td>
               <td className="p-1 flex items-center gap-4 border border-gray-400">
@@ -482,7 +545,7 @@ export default function CheckTheCarCondition({ register, control, setValue }: Pr
                   <input
                     disabled={!acceptAll || safetyCheck}
                     type="checkbox"
-                    {...register('CheckTheCarCondition.itemsNo8.val1')}
+                    {...regAbnormal(8, 'val1')}
                   />
                   {''} ร้าว
                 </label>
@@ -490,7 +553,7 @@ export default function CheckTheCarCondition({ register, control, setValue }: Pr
                   <input
                     disabled={!acceptAll || safetyCheck}
                     type="checkbox"
-                    {...register('CheckTheCarCondition.itemsNo8.val2')}
+                    {...regAbnormal(8, 'val2')}
                   />
                   {''} ผิวไม่เรียบ
                 </label>
@@ -498,7 +561,7 @@ export default function CheckTheCarCondition({ register, control, setValue }: Pr
                   <input
                     disabled={!acceptAll || safetyCheck}
                     type="checkbox"
-                    {...register('CheckTheCarCondition.itemsNo8.val3')}
+                    {...regAbnormal(8, 'val3')}
                   />
                   {''} บางกว่ามาตรฐาน
                 </label>
@@ -511,7 +574,7 @@ export default function CheckTheCarCondition({ register, control, setValue }: Pr
                 <input
                   disabled={!acceptAll || safetyCheck}
                   type="checkbox"
-                  {...register('CheckTheCarCondition.itemsNo9.normalChecked')}
+                  {...regNormal(9)}
                 />
               </td>
               <td className="p-1 flex items-center gap-4 border border-gray-400">
@@ -519,7 +582,7 @@ export default function CheckTheCarCondition({ register, control, setValue }: Pr
                   <input
                     disabled={!acceptAll || safetyCheck}
                     type="checkbox"
-                    {...register('CheckTheCarCondition.itemsNo9.val1')}
+                    {...regAbnormal(9, 'val1')}
                   />
                   {''} ร้าว
                 </label>
@@ -527,7 +590,7 @@ export default function CheckTheCarCondition({ register, control, setValue }: Pr
                   <input
                     disabled={!acceptAll || safetyCheck}
                     type="checkbox"
-                    {...register('CheckTheCarCondition.itemsNo9.val2')}
+                    {...regAbnormal(9, 'val2')}
                   />
                   {''} ผิวไม่เรียบ
                 </label>
@@ -535,7 +598,7 @@ export default function CheckTheCarCondition({ register, control, setValue }: Pr
                   <input
                     disabled={!acceptAll || safetyCheck}
                     type="checkbox"
-                    {...register('CheckTheCarCondition.itemsNo9.val3')}
+                    {...regAbnormal(9, 'val3')}
                   />
                   {''} บางกว่ามาตรฐาน
                 </label>
@@ -560,7 +623,7 @@ export default function CheckTheCarCondition({ register, control, setValue }: Pr
                 <input
                   disabled={!acceptAll}
                   type="checkbox"
-                  {...register('CheckTheCarCondition.itemsNo10.normalChecked')}
+                  {...regNormal(10)}
                 />
               </td>
               <td className="p-1 flex items-center gap-4 border border-gray-400">
@@ -568,7 +631,7 @@ export default function CheckTheCarCondition({ register, control, setValue }: Pr
                   <input
                     disabled={!acceptAll}
                     type="checkbox"
-                    {...register('CheckTheCarCondition.itemsNo10.abnormalChecked')}
+                    {...regAbnormal(10, 'abnormalChecked')}
                   />
                   {''} ควรเปลี่ยนเนื่องจาก
                 </label>
@@ -578,7 +641,7 @@ export default function CheckTheCarCondition({ register, control, setValue }: Pr
                     disabled={!acceptAll}
                     type="radio"
                     value={'1'}
-                    {...register('CheckTheCarCondition.itemsNo10.radioChecked')}
+                    {...regAbnormal(10, 'radioChecked')}
                   />{' '}
                   อุดตัน/ดำ
                 </label>
@@ -587,7 +650,7 @@ export default function CheckTheCarCondition({ register, control, setValue }: Pr
                     disabled={!acceptAll}
                     type="radio"
                     value={'2'}
-                    {...register('CheckTheCarCondition.itemsNo10.radioChecked')}
+                    {...regAbnormal(10, 'radioChecked')}
                   />{' '}
                   เสียรูป
                 </label>
@@ -601,7 +664,7 @@ export default function CheckTheCarCondition({ register, control, setValue }: Pr
                 <input
                   disabled={!acceptAll}
                   type="checkbox"
-                  {...register('CheckTheCarCondition.itemsNo11.normalChecked')}
+                  {...regNormal(11)}
                 />
               </td>
               <td className="p-1 flex items-center gap-4 border border-gray-400">
@@ -609,7 +672,7 @@ export default function CheckTheCarCondition({ register, control, setValue }: Pr
                   <input
                     disabled={!acceptAll}
                     type="checkbox"
-                    {...register('CheckTheCarCondition.itemsNo11.val1')}
+                    {...regAbnormal(11, 'val1')}
                   />{' '}
                   เติมน้ำกลั่น
                 </label>
@@ -618,7 +681,7 @@ export default function CheckTheCarCondition({ register, control, setValue }: Pr
                   <input
                     disabled={!acceptAll}
                     type="checkbox"
-                    {...register('CheckTheCarCondition.itemsNo11.val2')}
+                    {...regAbnormal(11, 'val2')}
                   />{' '}
                   บวม
                 </label>
@@ -626,7 +689,7 @@ export default function CheckTheCarCondition({ register, control, setValue }: Pr
                   <input
                     disabled={!acceptAll}
                     type="checkbox"
-                    {...register('CheckTheCarCondition.itemsNo11.val3')}
+                    {...regAbnormal(11, 'val3')}
                   />{' '}
                   CCA ต่ำ
                 </label>
@@ -639,7 +702,7 @@ export default function CheckTheCarCondition({ register, control, setValue }: Pr
                 <input
                   disabled={!acceptAll}
                   type="checkbox"
-                  {...register('CheckTheCarCondition.itemsNo12.normalChecked')}
+                  {...regNormal(12)}
                 />
               </td>
               <td className="p-1 flex items-center gap-4 border border-gray-400">
@@ -647,7 +710,7 @@ export default function CheckTheCarCondition({ register, control, setValue }: Pr
                   <input
                     disabled={!acceptAll}
                     type="checkbox"
-                    {...register('CheckTheCarCondition.itemsNo12.val1')}
+                    {...regAbnormal(12, 'val1')}
                   />{' '}
                   พร่องควรเช็กระบบ
                 </label>
@@ -656,7 +719,7 @@ export default function CheckTheCarCondition({ register, control, setValue }: Pr
                   <input
                     disabled={!acceptAll}
                     type="checkbox"
-                    {...register('CheckTheCarCondition.itemsNo12.val2')}
+                    {...regAbnormal(12, 'val2')}
                   />{' '}
                   ดำ ควรเปลี่ยน
                 </label>
@@ -669,7 +732,7 @@ export default function CheckTheCarCondition({ register, control, setValue }: Pr
                 <input
                   disabled={!acceptAll}
                   type="checkbox"
-                  {...register('CheckTheCarCondition.itemsNo13.normalChecked')}
+                  {...regNormal(13)}
                 />
               </td>
               <td className="p-1 flex items-center gap-4 border border-gray-400">
@@ -677,7 +740,7 @@ export default function CheckTheCarCondition({ register, control, setValue }: Pr
                   <input
                     disabled={!acceptAll}
                     type="checkbox"
-                    {...register('CheckTheCarCondition.itemsNo13.val1')}
+                    {...regAbnormal(13, 'val1')}
                   />{' '}
                   สกปรก (ทำความสะอาดเรียบร้อย)
                 </label>
@@ -686,7 +749,7 @@ export default function CheckTheCarCondition({ register, control, setValue }: Pr
                   <input
                     disabled={!acceptAll}
                     type="checkbox"
-                    {...register('CheckTheCarCondition.itemsNo13.val2')}
+                    {...regAbnormal(13, 'val2')}
                   />{' '}
                   อุดตันควรเปลี่ยน
                 </label>
@@ -699,7 +762,7 @@ export default function CheckTheCarCondition({ register, control, setValue }: Pr
                 <input
                   disabled={!acceptAll}
                   type="checkbox"
-                  {...register('CheckTheCarCondition.itemsNo14.normalChecked')}
+                  {...regNormal(14)}
                 />
               </td>
               <td className="p-1 flex items-center gap-4 border border-gray-400">
@@ -707,7 +770,7 @@ export default function CheckTheCarCondition({ register, control, setValue }: Pr
                   <input
                     disabled={!acceptAll}
                     type="checkbox"
-                    {...register('CheckTheCarCondition.itemsNo14.abnormalChecked')}
+                    {...regAbnormal(14, 'abnormalChecked')}
                   />{' '}
                   ควรเปลี่ยน (ทำความสะอาดเรียบร้อย)
                 </label>
@@ -717,7 +780,7 @@ export default function CheckTheCarCondition({ register, control, setValue }: Pr
                       disabled={!acceptAll}
                       type="radio"
                       value={'1'}
-                      {...register('CheckTheCarCondition.itemsNo14.radioChecked')}
+                      {...regAbnormal(14, 'radioChecked')}
                     />
                     สีเปลี่ยน
                   </label>
@@ -726,7 +789,7 @@ export default function CheckTheCarCondition({ register, control, setValue }: Pr
                       disabled={!acceptAll}
                       type="radio"
                       value={'2'}
-                      {...register('CheckTheCarCondition.itemsNo14.radioChecked')}
+                      {...regAbnormal(14, 'radioChecked')}
                     />
                     ควรตรวจสอบรอยรั่วซึม
                   </label>
@@ -740,7 +803,7 @@ export default function CheckTheCarCondition({ register, control, setValue }: Pr
                 <input
                   disabled={!acceptAll}
                   type="checkbox"
-                  {...register('CheckTheCarCondition.itemsNo15.normalChecked')}
+                  {...regNormal(15)}
                 />
               </td>
               <td className="p-1 flex items-center gap-4 border border-gray-400">
@@ -748,7 +811,7 @@ export default function CheckTheCarCondition({ register, control, setValue }: Pr
                   <input
                     disabled={!acceptAll}
                     type="checkbox"
-                    {...register('CheckTheCarCondition.itemsNo15.val1')}
+                    {...regAbnormal(15, 'val1')}
                   />{' '}
                   รั่วซึม
                 </label>
@@ -756,7 +819,7 @@ export default function CheckTheCarCondition({ register, control, setValue }: Pr
                   <input
                     disabled={!acceptAll}
                     type="checkbox"
-                    {...register('CheckTheCarCondition.itemsNo15.val2')}
+                    {...regAbnormal(15, 'val2')}
                   />
                   ขาด/เกิน ควรตรวจสอบระบบ
                 </label>
@@ -769,7 +832,7 @@ export default function CheckTheCarCondition({ register, control, setValue }: Pr
                 <input
                   disabled={!acceptAll}
                   type="checkbox"
-                  {...register('CheckTheCarCondition.itemsNo16.normalChecked')}
+                  {...regNormal(16)}
                 />
               </td>
               <td className="p-1 flex items-center gap-4 border border-gray-400">
@@ -777,7 +840,7 @@ export default function CheckTheCarCondition({ register, control, setValue }: Pr
                   <input
                     disabled={!acceptAll}
                     type="checkbox"
-                    {...register('CheckTheCarCondition.itemsNo16.val1')}
+                    {...regAbnormal(16, 'val1')}
                   />{' '}
                   รั่วซึม
                 </label>
@@ -785,7 +848,7 @@ export default function CheckTheCarCondition({ register, control, setValue }: Pr
                   <input
                     disabled={!acceptAll}
                     type="checkbox"
-                    {...register('CheckTheCarCondition.itemsNo16.val2')}
+                    {...regAbnormal(16, 'val2')}
                   />
                   ควรเปลี่ยน
                 </label>
@@ -795,7 +858,7 @@ export default function CheckTheCarCondition({ register, control, setValue }: Pr
                     disabled={!acceptAll}
                     type="radio"
                     value={'1'}
-                    {...register('CheckTheCarCondition.itemsNo16.radioChecked')}
+                    {...regAbnormal(16, 'radioChecked')}
                   />
                   สีเปลี่ยน
                 </label>
@@ -804,7 +867,7 @@ export default function CheckTheCarCondition({ register, control, setValue }: Pr
                     disabled={!acceptAll}
                     type="radio"
                     value={'2'}
-                    {...register('CheckTheCarCondition.itemsNo16.radioChecked')}
+                    {...regAbnormal(16, 'radioChecked')}
                   />
                   ขาดควรตรวจ
                 </label>
@@ -818,7 +881,7 @@ export default function CheckTheCarCondition({ register, control, setValue }: Pr
                 <input
                   disabled={!acceptAll}
                   type="checkbox"
-                  {...register('CheckTheCarCondition.itemsNo17.normalChecked')}
+                  {...regNormal(17)}
                 />
               </td>
               <td className="p-1 flex items-center gap-4 border border-gray-400">
@@ -826,7 +889,7 @@ export default function CheckTheCarCondition({ register, control, setValue }: Pr
                   <input
                     disabled={!acceptAll}
                     type="checkbox"
-                    {...register('CheckTheCarCondition.itemsNo17.val1')}
+                    {...regAbnormal(17, 'val1')}
                   />{' '}
                   รั่วซึม
                 </label>
@@ -834,7 +897,7 @@ export default function CheckTheCarCondition({ register, control, setValue }: Pr
                   <input
                     disabled={!acceptAll}
                     type="checkbox"
-                    {...register('CheckTheCarCondition.itemsNo17.val2')}
+                    {...regAbnormal(17, 'val2')}
                   />
                   ควรเปลี่ยน
                 </label>
@@ -844,7 +907,7 @@ export default function CheckTheCarCondition({ register, control, setValue }: Pr
                     disabled={!acceptAll}
                     type="radio"
                     value={'1'}
-                    {...register('CheckTheCarCondition.itemsNo17.radioChecked')}
+                    {...regAbnormal(17, 'radioChecked')}
                   />
                   สีเปลี่ยน
                 </label>
@@ -853,7 +916,7 @@ export default function CheckTheCarCondition({ register, control, setValue }: Pr
                     disabled={!acceptAll}
                     type="radio"
                     value={'2'}
-                    {...register('CheckTheCarCondition.itemsNo17.radioChecked')}
+                    {...regAbnormal(17, 'radioChecked')}
                   />
                   ขาดควรตรวจ
                 </label>
@@ -867,7 +930,7 @@ export default function CheckTheCarCondition({ register, control, setValue }: Pr
                 <input
                   disabled={!acceptAll}
                   type="checkbox"
-                  {...register('CheckTheCarCondition.itemsNo18.normalChecked')}
+                  {...regNormal(18)}
                 />
               </td>
               <td className="p-1 flex items-center gap-4 border border-gray-400">
@@ -875,7 +938,7 @@ export default function CheckTheCarCondition({ register, control, setValue }: Pr
                   <input
                     disabled={!acceptAll}
                     type="checkbox"
-                    {...register('CheckTheCarCondition.itemsNo18.abnormalChecked')}
+                    {...regAbnormal(18, 'abnormalChecked')}
                   />{' '}
                   ควรเปลี่ยน
                 </label>
@@ -885,7 +948,7 @@ export default function CheckTheCarCondition({ register, control, setValue }: Pr
                     disabled={!acceptAll}
                     type="radio"
                     value={'1'}
-                    {...register('CheckTheCarCondition.itemsNo18.radioChecked')}
+                    {...regAbnormal(18, 'radioChecked')}
                   />
                   แตกลายงา/ขาด
                 </label>
@@ -894,7 +957,7 @@ export default function CheckTheCarCondition({ register, control, setValue }: Pr
                     disabled={!acceptAll}
                     type="radio"
                     value={'2'}
-                    {...register('CheckTheCarCondition.itemsNo18.radioChecked')}
+                    {...regAbnormal(18, 'radioChecked')}
                   />
                   จมร่อง
                 </label>
@@ -903,7 +966,7 @@ export default function CheckTheCarCondition({ register, control, setValue }: Pr
                     disabled={!acceptAll}
                     type="radio"
                     value={'3'}
-                    {...register('CheckTheCarCondition.itemsNo18.radioChecked')}
+                    {...regAbnormal(18, 'radioChecked')}
                   />
                   เสียงดัง
                 </label>
@@ -929,7 +992,7 @@ export default function CheckTheCarCondition({ register, control, setValue }: Pr
                 <input
                   disabled={!acceptAll}
                   type="checkbox"
-                  {...register('CheckTheCarCondition.itemsNo19.normalChecked')}
+                  {...regNormal(19)}
                 />
               </td>
               <td className="p-1 flex items-center gap-4 border border-gray-400">
@@ -937,7 +1000,7 @@ export default function CheckTheCarCondition({ register, control, setValue }: Pr
                   <input
                     disabled={!acceptAll}
                     type="checkbox"
-                    {...register('CheckTheCarCondition.itemsNo19.val1')}
+                    {...regAbnormal(19, 'val1')}
                   />{' '}
                   คู่หน้า
                 </label>
@@ -945,7 +1008,7 @@ export default function CheckTheCarCondition({ register, control, setValue }: Pr
                   <input
                     disabled={!acceptAll}
                     type="checkbox"
-                    {...register('CheckTheCarCondition.itemsNo19.val2')}
+                    {...regAbnormal(19, 'val2')}
                   />{' '}
                   คู่หลัง
                 </label>
@@ -953,7 +1016,7 @@ export default function CheckTheCarCondition({ register, control, setValue }: Pr
                   <input
                     disabled={!acceptAll}
                     type="checkbox"
-                    {...register('CheckTheCarCondition.itemsNo19.val3')}
+                    {...regAbnormal(19, 'val3')}
                   />{' '}
                   ควรเปลี่ยน
                 </label>
@@ -966,7 +1029,7 @@ export default function CheckTheCarCondition({ register, control, setValue }: Pr
                 <input
                   disabled={!acceptAll}
                   type="checkbox"
-                  {...register('CheckTheCarCondition.itemsNo20.normalChecked')}
+                  {...regNormal(20)}
                 />
               </td>
               <td className="p-1 flex items-center gap-4 border border-gray-400">
@@ -974,7 +1037,7 @@ export default function CheckTheCarCondition({ register, control, setValue }: Pr
                   <input
                     disabled={!acceptAll}
                     type="checkbox"
-                    {...register('CheckTheCarCondition.itemsNo20.val1')}
+                    {...regAbnormal(20, 'val1')}
                   />{' '}
                   คู่หน้า
                 </label>
@@ -982,7 +1045,7 @@ export default function CheckTheCarCondition({ register, control, setValue }: Pr
                   <input
                     disabled={!acceptAll}
                     type="checkbox"
-                    {...register('CheckTheCarCondition.itemsNo20.val2')}
+                    {...regAbnormal(20, 'val2')}
                   />{' '}
                   คู่หลัง
                 </label>
@@ -990,7 +1053,7 @@ export default function CheckTheCarCondition({ register, control, setValue }: Pr
                   <input
                     disabled={!acceptAll}
                     type="checkbox"
-                    {...register('CheckTheCarCondition.itemsNo20.val3')}
+                    {...regAbnormal(20, 'val3')}
                   />{' '}
                   ควรเปลี่ยน
                 </label>
@@ -1000,7 +1063,7 @@ export default function CheckTheCarCondition({ register, control, setValue }: Pr
                     disabled={!acceptAll}
                     type="radio"
                     value={'1'}
-                    {...register('CheckTheCarCondition.itemsNo20.radioChecked')}
+                    {...regAbnormal(20, 'radioChecked')}
                   />
                   รั่วซึม
                 </label>
@@ -1009,7 +1072,7 @@ export default function CheckTheCarCondition({ register, control, setValue }: Pr
                     disabled={!acceptAll}
                     type="radio"
                     value={'2'}
-                    {...register('CheckTheCarCondition.itemsNo20.radioChecked')}
+                    {...regAbnormal(20, 'radioChecked')}
                   />
                   อื่นๆ
                 </label>
@@ -1023,7 +1086,7 @@ export default function CheckTheCarCondition({ register, control, setValue }: Pr
                 <input
                   disabled={!acceptAll}
                   type="checkbox"
-                  {...register('CheckTheCarCondition.itemsNo21.normalChecked')}
+                  {...regNormal(21)}
                 />
               </td>
               <td className="p-1 flex items-center gap-4 border border-gray-400">
@@ -1033,7 +1096,7 @@ export default function CheckTheCarCondition({ register, control, setValue }: Pr
                       <input
                         disabled={!acceptAll}
                         type="checkbox"
-                        {...register('CheckTheCarCondition.itemsNo21.topleft')}
+                        {...regAbnormal(21, 'topleft')}
                       />{' '}
                       บนซ้าย
                     </label>
@@ -1041,7 +1104,7 @@ export default function CheckTheCarCondition({ register, control, setValue }: Pr
                       <input
                         disabled={!acceptAll}
                         type="checkbox"
-                        {...register('CheckTheCarCondition.itemsNo21.topright')}
+                        {...regAbnormal(21, 'topright')}
                       />{' '}
                       บนขวา
                     </label>
@@ -1051,7 +1114,7 @@ export default function CheckTheCarCondition({ register, control, setValue }: Pr
                       <input
                         disabled={!acceptAll}
                         type="checkbox"
-                        {...register('CheckTheCarCondition.itemsNo21.bottomleft')}
+                        {...regAbnormal(21, 'bottomleft')}
                       />{' '}
                       ล่างซ้าย
                     </label>
@@ -1059,7 +1122,7 @@ export default function CheckTheCarCondition({ register, control, setValue }: Pr
                       <input
                         disabled={!acceptAll}
                         type="checkbox"
-                        {...register('CheckTheCarCondition.itemsNo21.bottomright')}
+                        {...regAbnormal(21, 'bottomright')}
                       />{' '}
                       ล่างขวา
                     </label>
@@ -1069,7 +1132,7 @@ export default function CheckTheCarCondition({ register, control, setValue }: Pr
                   <input
                     disabled={!acceptAll}
                     type="checkbox"
-                    {...register('CheckTheCarCondition.itemsNo21.val1')}
+                    {...regAbnormal(21, 'val1')}
                   />{' '}
                   ควรเปลี่ยน
                 </label>
@@ -1079,7 +1142,7 @@ export default function CheckTheCarCondition({ register, control, setValue }: Pr
                       disabled={!acceptAll}
                       type="radio"
                       value={'1'}
-                      {...register('CheckTheCarCondition.itemsNo21.radioChecked')}
+                      {...regAbnormal(21, 'radioChecked')}
                     />
                     หลวม
                   </label>
@@ -1088,7 +1151,7 @@ export default function CheckTheCarCondition({ register, control, setValue }: Pr
                       disabled={!acceptAll}
                       type="radio"
                       value={'2'}
-                      {...register('CheckTheCarCondition.itemsNo21.radioChecked')}
+                      {...regAbnormal(21, 'radioChecked')}
                     />
                     ยางกันหุ้มขาด
                   </label>
@@ -1102,7 +1165,7 @@ export default function CheckTheCarCondition({ register, control, setValue }: Pr
                 <input
                   disabled={!acceptAll}
                   type="checkbox"
-                  {...register('CheckTheCarCondition.itemsNo22.normalChecked')}
+                  {...regNormal(22)}
                 />
               </td>
               <td className="p-1 flex items-center gap-4 border border-gray-400">
@@ -1112,7 +1175,7 @@ export default function CheckTheCarCondition({ register, control, setValue }: Pr
                       <input
                         disabled={!acceptAll}
                         type="checkbox"
-                        {...register('CheckTheCarCondition.itemsNo22.topleft')}
+                        {...regAbnormal(22, 'topleft')}
                       />{' '}
                       บนซ้าย
                     </label>
@@ -1120,7 +1183,7 @@ export default function CheckTheCarCondition({ register, control, setValue }: Pr
                       <input
                         disabled={!acceptAll}
                         type="checkbox"
-                        {...register('CheckTheCarCondition.itemsNo22.topright')}
+                        {...regAbnormal(22, 'topright')}
                       />{' '}
                       บนขวา
                     </label>
@@ -1130,7 +1193,7 @@ export default function CheckTheCarCondition({ register, control, setValue }: Pr
                       <input
                         disabled={!acceptAll}
                         type="checkbox"
-                        {...register('CheckTheCarCondition.itemsNo22.bottomleft')}
+                        {...regAbnormal(22, 'bottomleft')}
                       />{' '}
                       ล่างซ้าย
                     </label>
@@ -1138,7 +1201,7 @@ export default function CheckTheCarCondition({ register, control, setValue }: Pr
                       <input
                         disabled={!acceptAll}
                         type="checkbox"
-                        {...register('CheckTheCarCondition.itemsNo22.bottomright')}
+                        {...regAbnormal(22, 'bottomright')}
                       />{' '}
                       ล่างขวา
                     </label>
@@ -1148,7 +1211,7 @@ export default function CheckTheCarCondition({ register, control, setValue }: Pr
                   <input
                     disabled={!acceptAll}
                     type="checkbox"
-                    {...register('CheckTheCarCondition.itemsNo22.val1')}
+                    {...regAbnormal(22, 'val1')}
                   />{' '}
                   ควรเปลี่ยน
                 </label>
@@ -1158,7 +1221,7 @@ export default function CheckTheCarCondition({ register, control, setValue }: Pr
                       disabled={!acceptAll}
                       type="radio"
                       value={'1'}
-                      {...register('CheckTheCarCondition.itemsNo22.radioChecked')}
+                      {...regAbnormal(22, 'radioChecked')}
                     />
                     หลวม
                   </label>
@@ -1167,7 +1230,7 @@ export default function CheckTheCarCondition({ register, control, setValue }: Pr
                       disabled={!acceptAll}
                       type="radio"
                       value={'2'}
-                      {...register('CheckTheCarCondition.itemsNo22.radioChecked')}
+                      {...regAbnormal(22, 'radioChecked')}
                     />
                     ยางกันหุ้มขาด
                   </label>
@@ -1181,7 +1244,7 @@ export default function CheckTheCarCondition({ register, control, setValue }: Pr
                 <input
                   disabled={!acceptAll}
                   type="checkbox"
-                  {...register('CheckTheCarCondition.itemsNo23.normalChecked')}
+                  {...regNormal(23)}
                 />
               </td>
               <td className="p-1 flex items-center gap-4 border border-gray-400">
@@ -1189,7 +1252,7 @@ export default function CheckTheCarCondition({ register, control, setValue }: Pr
                   <input
                     disabled={!acceptAll}
                     type="checkbox"
-                    {...register('CheckTheCarCondition.itemsNo23.val1')}
+                    {...regAbnormal(23, 'val1')}
                   />{' '}
                   ควรเปลี่ยน ยางกันฝุ่นขาด
                 </label>
@@ -1197,7 +1260,7 @@ export default function CheckTheCarCondition({ register, control, setValue }: Pr
                   <input
                     disabled={!acceptAll}
                     type="checkbox"
-                    {...register('CheckTheCarCondition.itemsNo23.val2')}
+                    {...regAbnormal(23, 'val2')}
                   />{' '}
                   ควรซ่อม เนื่องจากเสียงดัง
                 </label>
@@ -1210,7 +1273,7 @@ export default function CheckTheCarCondition({ register, control, setValue }: Pr
                 <input
                   disabled={!acceptAll}
                   type="checkbox"
-                  {...register('CheckTheCarCondition.itemsNo24.normalChecked')}
+                  {...regNormal(24)}
                 />
               </td>
               <td className="p-1 flex items-center gap-4 border border-gray-400">
@@ -1218,7 +1281,7 @@ export default function CheckTheCarCondition({ register, control, setValue }: Pr
                   <input
                     disabled={!acceptAll}
                     type="checkbox"
-                    {...register('CheckTheCarCondition.itemsNo24.abnormalChecked')}
+                    {...regAbnormal(24, 'abnormalChecked')}
                   />{' '}
                   ควรเปลี่ยน
                 </label>
@@ -1228,7 +1291,7 @@ export default function CheckTheCarCondition({ register, control, setValue }: Pr
                     disabled={!acceptAll}
                     type="radio"
                     value={'1'}
-                    {...register('CheckTheCarCondition.itemsNo24.radioChecked')}
+                    {...regAbnormal(24, 'radioChecked')}
                   />
                   หลวม
                 </label>
@@ -1237,7 +1300,7 @@ export default function CheckTheCarCondition({ register, control, setValue }: Pr
                     disabled={!acceptAll}
                     type="radio"
                     value={'2'}
-                    {...register('CheckTheCarCondition.itemsNo24.radioChecked')}
+                    {...regAbnormal(24, 'radioChecked')}
                   />
                   เสียรูป
                 </label>
@@ -1246,7 +1309,7 @@ export default function CheckTheCarCondition({ register, control, setValue }: Pr
                     disabled={!acceptAll}
                     type="radio"
                     value={'3'}
-                    {...register('CheckTheCarCondition.itemsNo24.radioChecked')}
+                    {...regAbnormal(24, 'radioChecked')}
                   />
                   ดัง
                 </label>
@@ -1260,7 +1323,7 @@ export default function CheckTheCarCondition({ register, control, setValue }: Pr
                 <input
                   disabled={!acceptAll}
                   type="checkbox"
-                  {...register('CheckTheCarCondition.itemsNo25.normalChecked')}
+                  {...regNormal(25)}
                 />
               </td>
               <td className="p-1 flex items-center gap-4 border border-gray-400">
@@ -1268,7 +1331,7 @@ export default function CheckTheCarCondition({ register, control, setValue }: Pr
                   <input
                     disabled={!acceptAll}
                     type="checkbox"
-                    {...register('CheckTheCarCondition.itemsNo25.abnormalChecked')}
+                    {...regAbnormal(25, 'abnormalChecked')}
                   />{' '}
                   ควรเปลี่ยน
                 </label>
@@ -1278,7 +1341,7 @@ export default function CheckTheCarCondition({ register, control, setValue }: Pr
                     disabled={!acceptAll}
                     type="radio"
                     value={'1'}
-                    {...register('CheckTheCarCondition.itemsNo25.radioChecked')}
+                    {...regAbnormal(25, 'radioChecked')}
                   />
                   หลวม
                 </label>
@@ -1287,7 +1350,7 @@ export default function CheckTheCarCondition({ register, control, setValue }: Pr
                     disabled={!acceptAll}
                     type="radio"
                     value={'2'}
-                    {...register('CheckTheCarCondition.itemsNo25.radioChecked')}
+                    {...regAbnormal(25, 'radioChecked')}
                   />
                   เสียรูป
                 </label>
@@ -1296,7 +1359,7 @@ export default function CheckTheCarCondition({ register, control, setValue }: Pr
                     disabled={!acceptAll}
                     type="radio"
                     value={'3'}
-                    {...register('CheckTheCarCondition.itemsNo25.radioChecked')}
+                    {...regAbnormal(25, 'radioChecked')}
                   />
                   ดัง
                 </label>
