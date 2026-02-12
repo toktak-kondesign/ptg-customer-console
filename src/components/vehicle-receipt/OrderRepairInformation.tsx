@@ -1129,7 +1129,9 @@ console.log('activeAxle', activeAxle);
                               ]
                                 .filter(Boolean)
                                 .join(' / ')
-                            : ''
+                            : (watch(`quotation.order_list.0.note`) && watch(`quotation.order_list.0.note`) !== '-'
+                                ? watch(`quotation.order_list.0.note`)
+                                : '')
                         }
                         disabled={!watch(`quotation.order_list.0.checked`)}
                       />
@@ -1211,7 +1213,9 @@ console.log('activeAxle', activeAxle);
                               ]
                                 .filter(Boolean)
                                 .join(' / ')
-                            : ''
+                            : (watch(`quotation.order_list.27.note`) && watch(`quotation.order_list.27.note`) !== '-'
+                                ? watch(`quotation.order_list.27.note`)
+                                : '')
                         }
                         disabled={!watch(`quotation.order_list.0.checked`)}
                       />
@@ -1874,7 +1878,9 @@ console.log('activeAxle', activeAxle);
                           ]
                             .filter(Boolean)
                             .join(' / ')
-                        : ''
+                        : (watch(`quotation.order_list.9.note`) && watch(`quotation.order_list.9.note`) !== '-'
+                            ? watch(`quotation.order_list.9.note`)
+                            : '')
                     }
                     disabled={!watch(`quotation.order_list.9.checked`)}
                   />
@@ -2368,7 +2374,9 @@ console.log('activeAxle', activeAxle);
                           ]
                             .filter(Boolean)
                             .join(' / ')
-                        : ''
+                        : (watch(`quotation.order_list.15.note`) && watch(`quotation.order_list.15.note`) !== '-'
+                            ? watch(`quotation.order_list.15.note`)
+                            : '')
                     }
                     disabled={!watch(`quotation.order_list.15.checked`)}
                   />
@@ -2450,7 +2458,9 @@ console.log('activeAxle', activeAxle);
                           ]
                             .filter(Boolean)
                             .join(' / ')
-                        : ''
+                        : (watch(`quotation.order_list.16.note`) && watch(`quotation.order_list.16.note`) !== '-'
+                            ? watch(`quotation.order_list.16.note`)
+                            : '')
                     }
                     disabled={!watch(`quotation.order_list.16.checked`)}
                   />
@@ -3017,7 +3027,9 @@ console.log('activeAxle', activeAxle);
                         ? [pickerSelected.shock_front.l1, pickerSelected.shock_front.sku?.label]
                             .filter(Boolean)
                             .join(' / ')
-                        : ''
+                        : (watch(`quotation.order_list.25.note`) && watch(`quotation.order_list.25.note`) !== '-'
+                            ? watch(`quotation.order_list.25.note`)
+                            : '')
                     }
                     disabled={!watch(`quotation.order_list.25.checked`)}
                   />
@@ -3096,7 +3108,9 @@ console.log('activeAxle', activeAxle);
                         ? [pickerSelected.shock_rear.l1, pickerSelected.shock_rear.sku?.label]
                             .filter(Boolean)
                             .join(' / ')
-                        : ''
+                        : (watch(`quotation.order_list.26.note`) && watch(`quotation.order_list.26.note`) !== '-'
+                            ? watch(`quotation.order_list.26.note`)
+                            : '')
                     }
                     disabled={!watch(`quotation.order_list.26.checked`)}
                   />

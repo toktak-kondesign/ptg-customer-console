@@ -120,7 +120,7 @@ export default function ServiceType({
                 isSearchable={true}
                 onAddNew={onOpenEquipmentsModal}
                 placeholder="ค้นหาทะเบียนรถ/เบอร์รถ"
-                required={false}
+                required={true}
                 className="!h-8 !py-0 !text-[11px] !border-b w-full"
                 classNameSelect="!h-8 !py-1 !text-[12px] !border-b"
                 boxDecorationClass="!h-8 !py-1 !text-[12px] !border-0 !pb-0"
