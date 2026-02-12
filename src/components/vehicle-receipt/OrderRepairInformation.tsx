@@ -21,10 +21,10 @@ type Props = {
 };
 
 // ✅ move to module-scope (avoid TDZ/runtime issues in modals)
-const select2WrapperClass = '';
+const select2WrapperClass = '!text-[9px]';
 const select2ControlClass =
-  '!min-h-[24px] !rounded !border !border-gray-300 !bg-white !px-1 !py-1 !shadow-none focus:!border-green-500 focus:!ring-2 focus:!ring-green-200';
-const select2BoxClass = '!p-0 !shadow-none !border-0';
+  '!min-h-[22px] !text-[9px] !rounded !border !border-gray-200 !bg-white !px-1.5 !py-0.5 !shadow-none hover:!border-gray-400 focus:!border-green-500 focus:!ring-1 focus:!ring-green-200';
+const select2BoxClass = '!min-h-[22px] !p-0 !px-1.5 !py-0.5 !shadow-none !border !border-gray-200 !rounded';
 
 // ✅ prettier modal primitives (consistent look)
 const modalBackdropClass =
@@ -83,6 +83,13 @@ export default function OrderRepairInformation({ register, setValue, watch, getV
     if (blocked.includes(e.key)) e.preventDefault();
   }, []);
 
+  // ✅ format number with commas for display (right-aligned)
+  const formatComma = useCallback((value: any) => {
+    const num = toNumber(value);
+    if (num === 0) return '';
+    return num.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  }, [toNumber]);
+
   // ✅ register helper: always store stock as number (int) in RHF state
   const registerStock = useCallback(
     (name: any, options?: any) =>
@@ -100,6 +107,7 @@ export default function OrderRepairInformation({ register, setValue, watch, getV
       setValue(`quotation.order_list.${index}.price` as any, 0, { shouldDirty: true });
       setValue(`quotation.order_list.${index}.total` as any, 0, { shouldDirty: true });
       setValue(`quotation.order_list.${index}.note` as any, '', { shouldDirty: true });
+      setValue(`quotation.order_list.${index}.value_name` as any, '', { shouldDirty: true });
       setValue(`quotation.order_list.${index}.sku_code` as any, '', { shouldDirty: true });
       setValue(`quotation.order_list.${index}.code` as any, '', { shouldDirty: true });
       setValue(`quotation.order_list.${index}.cost` as any, 0, { shouldDirty: true });
@@ -547,9 +555,17 @@ export default function OrderRepairInformation({ register, setValue, watch, getV
           ? [pickerConfig.title, pickerDraft.l1, pickerDraft.sku?.label]
           : [pickerConfig.title, pickerDraft.l1, pickerDraft.l2, pickerDraft.sku?.label];
 
+      const noteValue = noteParts.filter(Boolean).join(' / ');
       setValue(
         `quotation.order_list.${orderIndex}.note` as any,
-        noteParts.filter(Boolean).join(' / '),
+        noteValue,
+        {
+          shouldDirty: true,
+        },
+      );
+      setValue(
+        `quotation.order_list.${orderIndex}.value_name` as any,
+        noteValue,
         {
           shouldDirty: true,
         },
@@ -756,11 +772,17 @@ console.log('activeAxle', activeAxle);
         sel?.sku?.list?.sku || '',
         { shouldDirty: true },
       );
+      const tyreNote = ['ยาง', activeAxle === 'front' ? 'หน้า' : 'หลัง', sel.brand, sel.model, sel.sku?.label]
+          .filter(Boolean)
+          .join(' / ');
       setValue(
         `quotation.order_list.${orderIndex}.note` as any,
-        ['ยาง', activeAxle === 'front' ? 'หน้า' : 'หลัง', sel.brand, sel.model, sel.sku?.label]
-          .filter(Boolean)
-          .join(' / '),
+        tyreNote,
+        { shouldDirty: true },
+      );
+      setValue(
+        `quotation.order_list.${orderIndex}.value_name` as any,
+        tyreNote,
         { shouldDirty: true },
       );
 
@@ -994,18 +1016,22 @@ console.log('activeAxle', activeAxle);
     );
   };
 
- const getProductData = (group: string, cate: string, productName: string) => {
+ const getProductData = (group: string, cate: string, productName?: string | string[]) => {
     const groupData = dataApi.find((item: any) => item.name === group);
     if (!groupData) return;
     const cateData = groupData.products.find((item: any) => item.name === cate);
     if (!cateData) return;
     let skuDataFinal: any;
+    const noteLabel = productName
+      ? (Array.isArray(productName) ? productName.join(' / ') : productName)
+      : cate;
     if (!productName) {
       skuDataFinal = {
         code: cateData?.code || '',
         cost: cateData?.cost || 0,
         price: cateData?.price || 0,
-        note: '-',
+        note: noteLabel,
+        value_name: noteLabel,
         discount: 0,
         discount_type: cateData?.discount_type || 1,
         status_serial_number: false,
@@ -1024,7 +1050,8 @@ console.log('activeAxle', activeAxle);
         code: cateData?.code || '',
         cost: skuData?.cost || 0,
         price: skuData?.price || 0,
-        note: '-',
+        note: noteLabel,
+        value_name: noteLabel,
         discount: 0,
         discount_type: cateData?.discount_type || 1,
         status_serial_number: false,
@@ -1171,20 +1198,20 @@ console.log('activeAxle', activeAxle);
                 <input
                   type="text"
                   inputMode="decimal"
-                  className="w-full text-center border-b border-gray-200"
+                  className="w-full text-right border-b border-gray-200"
                   placeholder=""
                   readOnly
-                  {...register(`quotation.order_list.0.price` as any)}
+                  value={formatComma(watch(`quotation.order_list.0.price`))}
                 />
               </td>
               <td className="p-1 align-top">
                 <input
                   type="text"
                   inputMode="decimal"
-                  className="w-full text-center border-b border-gray-200"
+                  className="w-full text-right border-b border-gray-200"
                   placeholder=""
                   readOnly
-                  {...register(`quotation.order_list.0.total` as any)}
+                  value={formatComma(watch(`quotation.order_list.0.total`))}
                 />
               </td>
             </tr>
@@ -1255,20 +1282,20 @@ console.log('activeAxle', activeAxle);
                 <input
                   type="text"
                   inputMode="decimal"
-                  className="w-full text-center border-b border-gray-200"
+                  className="w-full text-right border-b border-gray-200"
                   placeholder=""
                   readOnly
-                  value={watch(`quotation.order_list.27.price` as any) ?? ''}
+                  value={formatComma(watch(`quotation.order_list.27.price`))}
                 />
               </td>
               <td className="p-1 align-top">
                 <input
                   type="text"
                   inputMode="decimal"
-                  className="w-full text-center border-b border-gray-200"
+                  className="w-full text-right border-b border-gray-200"
                   placeholder=""
                   readOnly
-                  value={watch(`quotation.order_list.27.total` as any) ?? ''}
+                  value={formatComma(watch(`quotation.order_list.27.total`))}
                 />
               </td>
             </tr>
@@ -1279,7 +1306,8 @@ console.log('activeAxle', activeAxle);
                 <label className="flex items-center gap-1 mr-2">
                   <input type="checkbox" {...register(`quotation.order_list.1.checked` as any, {
                     onChange: (e) => {
-                      if (!e.target.checked) clearOrderItem(1);
+                      if (!e.target.checked) { clearOrderItem(1); return; }
+                      setValue(`quotation.order_list.1.stock` as any, 1, { shouldDirty: true });
                     },
                   })} />
                   สลับยาง/ถ่วงล้อ
@@ -1356,7 +1384,8 @@ console.log('activeAxle', activeAxle);
                 <label className="flex items-center gap-1 mr-2">
                   <input type="checkbox" {...register(`quotation.order_list.2.checked` as any, {
                     onChange: (e) => {
-                      if (!e.target.checked) clearOrderItem(2);
+                      if (!e.target.checked) { clearOrderItem(2); return; }
+                      setValue(`quotation.order_list.2.stock` as any, 1, { shouldDirty: true });
                     },
                   })} />
                   ตั้งศูนย์
@@ -1403,20 +1432,20 @@ console.log('activeAxle', activeAxle);
                 <input
                   type="text"
                   inputMode="decimal"
-                  className="w-full text-center border-b border-gray-200"
+                  className="w-full text-right border-b border-gray-200"
                   placeholder=""
                   readOnly
-                  {...register(`quotation.order_list.2.price` as any)}
+                  value={formatComma(watch(`quotation.order_list.2.price`))}
                 />
               </td>
               <td className="p-1 align-top">
                 <input
                   type="text"
                   inputMode="decimal"
-                  className="w-full text-center border-b border-gray-200"
+                  className="w-full text-right border-b border-gray-200"
                   placeholder=""
                   readOnly
-                  {...register(`quotation.order_list.2.total` as any)}
+                  value={formatComma(watch(`quotation.order_list.2.total`))}
                 />
               </td>
             </tr>
@@ -1430,6 +1459,7 @@ console.log('activeAxle', activeAxle);
                       onChange: (e) => {
                         if (!e.target.checked) { clearOrderItem(3); return; }
                         getProductData('TRYE / ยาง', 'ถอดใส่ยาง');
+                        setValue(`quotation.order_list.3.stock` as any, 1, { shouldDirty: true });
                       },
                     })}
                   />
@@ -1454,20 +1484,20 @@ console.log('activeAxle', activeAxle);
                 <input
                   type="text"
                   inputMode="decimal"
-                  className="w-full text-center border-b border-gray-200"
+                  className="w-full text-right border-b border-gray-200"
                   placeholder=""
                   readOnly
-                  {...register(`quotation.order_list.3.price` as any)}
+                  value={formatComma(watch(`quotation.order_list.3.price`))}
                 />
               </td>
               <td className="p-1 align-top">
                 <input
                   type="text"
                   inputMode="decimal"
-                  className="w-full text-center border-b border-gray-200"
+                  className="w-full text-right border-b border-gray-200"
                   placeholder=""
                   readOnly
-                  {...register(`quotation.order_list.3.total` as any)}
+                  value={formatComma(watch(`quotation.order_list.3.total`))}
                 />
               </td>
             </tr>
@@ -1477,7 +1507,8 @@ console.log('activeAxle', activeAxle);
                 <label className="flex items-center gap-1 mr-2">
                   <input type="checkbox" {...register(`quotation.order_list.4.checked` as any, {
                     onChange: (e) => {
-                      if (!e.target.checked) clearOrderItem(4);
+                      if (!e.target.checked) { clearOrderItem(4); return; }
+                      setValue(`quotation.order_list.4.stock` as any, 1, { shouldDirty: true });
                     },
                   })} />
                   ปะยาง
@@ -1489,6 +1520,7 @@ console.log('activeAxle', activeAxle);
                     <input
                       type="radio"
                       name="group_n4"
+                      checked={watch(`quotation.order_list.4.note`) === 'ดอกเห็ด PRP'}
                       onChange={() => {
                         getProductData('TRYE / ยาง', 'ปะยาง', 'ดอกเห็ด PRP');
                       }}
@@ -1498,6 +1530,7 @@ console.log('activeAxle', activeAxle);
                     <input
                       type="radio"
                       name="group_n4"
+                      checked={watch(`quotation.order_list.4.note`) === 'แผ่นปะ'}
                       onChange={() => {
                         getProductData('TRYE / ยาง', 'ปะยาง', 'แผ่นปะ');
                       }}
@@ -1507,6 +1540,7 @@ console.log('activeAxle', activeAxle);
                     <input
                       type="radio"
                       name="group_n4"
+                      checked={watch(`quotation.order_list.4.note`) === 'ใยไหม'}
                       onChange={() => {
                         getProductData('TRYE / ยาง', 'ปะยาง', 'ใยไหม');
                       }}
@@ -1533,20 +1567,20 @@ console.log('activeAxle', activeAxle);
                 <input
                   type="text"
                   inputMode="decimal"
-                  className="w-full text-center border-b border-gray-200"
+                  className="w-full text-right border-b border-gray-200"
                   placeholder=""
                   readOnly
-                  {...register(`quotation.order_list.4.price` as any)}
+                  value={formatComma(watch(`quotation.order_list.4.price`))}
                 />
               </td>
               <td className="p-1 align-top">
                 <input
                   type="text"
                   inputMode="decimal"
-                  className="w-full text-center border-b border-gray-200"
+                  className="w-full text-right border-b border-gray-200"
                   placeholder=""
                   readOnly
-                  {...register(`quotation.order_list.4.total` as any)}
+                  value={formatComma(watch(`quotation.order_list.4.total`))}
                 />
               </td>
             </tr>
@@ -1556,7 +1590,8 @@ console.log('activeAxle', activeAxle);
                 <label className="flex items-center gap-1 mr-2">
                   <input type="checkbox" {...register(`quotation.order_list.5.checked` as any, {
                     onChange: (e) => {
-                      if (!e.target.checked) clearOrderItem(5);
+                      if (!e.target.checked) { clearOrderItem(5); return; }
+                      setValue(`quotation.order_list.5.stock` as any, 1, { shouldDirty: true });
                     },
                   })} />
                   จุ๊บ
@@ -1568,6 +1603,7 @@ console.log('activeAxle', activeAxle);
                     <input
                       type="radio"
                       name="group_n5"
+                      checked={watch(`quotation.order_list.5.note`) === 'เหล็ก'}
                       onChange={() => {
                         getProductData('TRYE / ยาง', 'จุ๊บ', 'เหล็ก');
                       }}
@@ -1577,6 +1613,7 @@ console.log('activeAxle', activeAxle);
                     <input
                       type="radio"
                       name="group_n5"
+                      checked={watch(`quotation.order_list.5.note`) === 'ยาง'}
                       onChange={() => {
                         getProductData('TRYE / ยาง', 'จุ๊บ', 'ยาง');
                       }}
@@ -1586,6 +1623,7 @@ console.log('activeAxle', activeAxle);
                     <input
                       type="radio"
                       name="group_n5"
+                      checked={watch(`quotation.order_list.5.note`) === 'เซ็นเซอร์'}
                       onChange={() => {
                         getProductData('TRYE / ยาง', 'จุ๊บ', 'เซ็นเซอร์');
                       }}
@@ -1612,20 +1650,20 @@ console.log('activeAxle', activeAxle);
                 <input
                   type="text"
                   inputMode="decimal"
-                  className="w-full text-center border-b border-gray-200"
+                  className="w-full text-right border-b border-gray-200"
                   placeholder=""
                   readOnly
-                  {...register(`quotation.order_list.5.price` as any)}
+                  value={formatComma(watch(`quotation.order_list.5.price`))}
                 />
               </td>
               <td className="p-1 align-top">
                 <input
                   type="text"
                   inputMode="decimal"
-                  className="w-full text-center border-b border-gray-200"
+                  className="w-full text-right border-b border-gray-200"
                   placeholder=""
                   readOnly
-                  {...register(`quotation.order_list.5.total` as any)}
+                  value={formatComma(watch(`quotation.order_list.5.total`))}
                 />
               </td>
             </tr>
@@ -1635,7 +1673,8 @@ console.log('activeAxle', activeAxle);
                 <label className="flex items-center gap-1 mr-2">
                   <input type="checkbox" {...register(`quotation.order_list.6.checked` as any, {
                     onChange: (e) => {
-                      if (!e.target.checked) clearOrderItem(6);
+                      if (!e.target.checked) { clearOrderItem(6); return; }
+                      setValue(`quotation.order_list.6.stock` as any, 1, { shouldDirty: true });
                     },
                   })} />
                   ยางเก่า
@@ -1646,7 +1685,8 @@ console.log('activeAxle', activeAxle);
                   <label className="flex items-center gap-1 ">
                     <input
                       type="radio"
-                      name="group"
+                      name="group_n6"
+                      checked={watch(`quotation.order_list.6.note`) === 'นำกลับ'}
                       disabled={!watch(`quotation.order_list.6.checked`)}
                       onChange={() => {
                         getProductData('TRYE / ยาง', 'ยางเก่า', 'นำกลับ');
@@ -1655,7 +1695,8 @@ console.log('activeAxle', activeAxle);
                     นำกลับ
                     <input
                       type="radio"
-                      name="group"
+                      name="group_n6"
+                      checked={watch(`quotation.order_list.6.note`) === 'ทิ้งไว้ที่ร้าน'}
                       disabled={!watch(`quotation.order_list.6.checked`)}
                       onChange={() => {
                         getProductData('TRYE / ยาง', 'ยางเก่า', 'ทิ้งไว้ที่ร้าน');
@@ -1682,20 +1723,20 @@ console.log('activeAxle', activeAxle);
                 <input
                   type="text"
                   inputMode="decimal"
-                  className="w-full text-center border-b border-gray-200"
+                  className="w-full text-right border-b border-gray-200"
                   placeholder=""
                   readOnly
-                  {...register(`quotation.order_list.6.price` as any)}
+                  value={formatComma(watch(`quotation.order_list.6.price`))}
                 />
               </td>
               <td className="p-1 align-top">
                 <input
                   type="text"
                   inputMode="decimal"
-                  className="w-full text-center border-b border-gray-200"
+                  className="w-full text-right border-b border-gray-200"
                   placeholder=""
                   readOnly
-                  {...register(`quotation.order_list.6.total` as any)}
+                  value={formatComma(watch(`quotation.order_list.6.total`))}
                 />
               </td>
             </tr>
@@ -1705,7 +1746,8 @@ console.log('activeAxle', activeAxle);
                 <label className="flex items-center gap-1 mr-2">
                   <input type="checkbox" {...register(`quotation.order_list.7.checked` as any, {
                     onChange: (e) => {
-                      if (!e.target.checked) clearOrderItem(7);
+                      if (!e.target.checked) { clearOrderItem(7); return; }
+                      setValue(`quotation.order_list.7.stock` as any, 1, { shouldDirty: true });
                     },
                   })} />
                   เติมลม
@@ -1716,7 +1758,8 @@ console.log('activeAxle', activeAxle);
                   <label className="flex items-center gap-1 ">
                     <input
                       type="radio"
-                      name="group"
+                      name="group_n7"
+                      checked={watch(`quotation.order_list.7.note`) === 'ธรรมดา'}
                       disabled={!watch(`quotation.order_list.7.checked`)}
                       onChange={() => {
                         getProductData('TRYE / ยาง', 'เติมลม', 'ธรรมดา');
@@ -1725,7 +1768,8 @@ console.log('activeAxle', activeAxle);
                     ธรรมดา
                     <input
                       type="radio"
-                      name="group"
+                      name="group_n7"
+                      checked={watch(`quotation.order_list.7.note`) === 'ในโตรเจน'}
                       disabled={!watch(`quotation.order_list.7.checked`)}
                       onChange={() => {
                         getProductData('TRYE / ยาง', 'เติมลม', 'ในโตรเจน');
@@ -1752,20 +1796,20 @@ console.log('activeAxle', activeAxle);
                 <input
                   type="text"
                   inputMode="decimal"
-                  className="w-full text-center border-b border-gray-200"
+                  className="w-full text-right border-b border-gray-200"
                   placeholder=""
                   readOnly
-                  {...register(`quotation.order_list.7.price` as any)}
+                  value={formatComma(watch(`quotation.order_list.7.price`))}
                 />
               </td>
               <td className="p-1 align-top">
                 <input
                   type="text"
                   inputMode="decimal"
-                  className="w-full text-center border-b border-gray-200"
+                  className="w-full text-right border-b border-gray-200"
                   placeholder=""
                   readOnly
-                  {...register(`quotation.order_list.7.total` as any)}
+                  value={formatComma(watch(`quotation.order_list.7.total`))}
                 />
               </td>
             </tr>
@@ -1779,6 +1823,7 @@ console.log('activeAxle', activeAxle);
                       onChange: (e) => {
                         if (!e.target.checked) { clearOrderItem(8); return; }
                         getProductData('TRYE / ยาง', 'ขันปอนด์ล้อ');
+                        setValue(`quotation.order_list.8.stock` as any, 1, { shouldDirty: true });
                       },
                     })}
                   />
@@ -1803,20 +1848,20 @@ console.log('activeAxle', activeAxle);
                 <input
                   type="text"
                   inputMode="decimal"
-                  className="w-full text-center border-b border-gray-200"
+                  className="w-full text-right border-b border-gray-200"
                   placeholder=""
                   readOnly
-                  {...register(`quotation.order_list.8.price` as any)}
+                  value={formatComma(watch(`quotation.order_list.8.price`))}
                 />
               </td>
               <td className="p-1 align-top">
                 <input
                   type="text"
                   inputMode="decimal"
-                  className="w-full text-center border-b border-gray-200"
+                  className="w-full text-right border-b border-gray-200"
                   placeholder=""
                   readOnly
-                  {...register(`quotation.order_list.8.total` as any)}
+                  value={formatComma(watch(`quotation.order_list.8.total`))}
                 />
               </td>
             </tr>
@@ -1903,20 +1948,20 @@ console.log('activeAxle', activeAxle);
                 <input
                   type="text"
                   inputMode="decimal"
-                  className="w-full text-center border-b border-gray-200"
+                  className="w-full text-right border-b border-gray-200"
                   placeholder=""
                   readOnly
-                  {...register(`quotation.order_list.9.price` as any)}
+                  value={formatComma(watch(`quotation.order_list.9.price`))}
                 />
               </td>
               <td className="p-1 align-top">
                 <input
                   type="text"
                   inputMode="decimal"
-                  className="w-full text-center border-b border-gray-200"
+                  className="w-full text-right border-b border-gray-200"
                   placeholder=""
                   readOnly
-                  {...register(`quotation.order_list.9.total` as any)}
+                  value={formatComma(watch(`quotation.order_list.9.total`))}
                 />
               </td>
             </tr>
@@ -1926,7 +1971,8 @@ console.log('activeAxle', activeAxle);
                 <label className="flex items-center gap-1 mr-2">
                   <input type="checkbox" {...register(`quotation.order_list.10.checked` as any, {
                     onChange: (e) => {
-                      if (!e.target.checked) clearOrderItem(10);
+                      if (!e.target.checked) { clearOrderItem(10); return; }
+                      setValue(`quotation.order_list.10.stock` as any, 1, { shouldDirty: true });
                     },
                   })} />
                   ไส้กรองน้ำมันเครื่อง
@@ -1947,9 +1993,15 @@ console.log('activeAxle', activeAxle);
                     setValue(`quotation.order_list.10.price` as any, Number(selected?.item?.list?.price || 0), {
                       shouldDirty: true,
                     });
+                    const noteVal10 = ['ไส้กรองน้ำมันเครื่อง', selected?.label].filter(Boolean).join(' / ');
                     setValue(
                       `quotation.order_list.10.note` as any,
-                      ['ไส้กรองน้ำมันเครื่อง', selected?.label].filter(Boolean).join(' / '),
+                      noteVal10,
+                      { shouldDirty: true },
+                    );
+                    setValue(
+                      `quotation.order_list.10.value_name` as any,
+                      noteVal10,
                       { shouldDirty: true },
                     );
                   }}
@@ -1982,20 +2034,20 @@ console.log('activeAxle', activeAxle);
                 <input
                   type="text"
                   inputMode="decimal"
-                  className="w-full text-center border-b border-gray-200"
+                  className="w-full text-right border-b border-gray-200"
                   placeholder=""
                   readOnly
-                  {...register(`quotation.order_list.10.price` as any)}
+                  value={formatComma(watch(`quotation.order_list.10.price`))}
                 />
               </td>
               <td className="p-1 align-top">
                 <input
                   type="text"
                   inputMode="decimal"
-                  className="w-full text-center border-b border-gray-200"
+                  className="w-full text-right border-b border-gray-200"
                   placeholder=""
                   readOnly
-                  {...register(`quotation.order_list.10.total` as any)}
+                  value={formatComma(watch(`quotation.order_list.10.total`))}
                 />
               </td>
             </tr>
@@ -2005,7 +2057,8 @@ console.log('activeAxle', activeAxle);
                 <label className="flex items-center gap-1 mr-2">
                   <input type="checkbox" {...register(`quotation.order_list.11.checked` as any, {
                     onChange: (e) => {
-                      if (!e.target.checked) clearOrderItem(11);
+                      if (!e.target.checked) { clearOrderItem(11); return; }
+                      setValue(`quotation.order_list.11.stock` as any, 1, { shouldDirty: true });
                     },
                   })} />
                   ไส้กรองอากาศ
@@ -2026,9 +2079,15 @@ console.log('activeAxle', activeAxle);
                     setValue(`quotation.order_list.11.price` as any, Number(selected?.item?.list?.price || 0), {
                       shouldDirty: true,
                     });
+                    const noteVal11 = ['ไส้กรองอากาศ', selected?.label].filter(Boolean).join(' / ');
                     setValue(
                       `quotation.order_list.11.note` as any,
-                      ['ไส้กรองอากาศ', selected?.label].filter(Boolean).join(' / '),
+                      noteVal11,
+                      { shouldDirty: true },
+                    );
+                    setValue(
+                      `quotation.order_list.11.value_name` as any,
+                      noteVal11,
                       { shouldDirty: true },
                     );
                   }}
@@ -2061,20 +2120,20 @@ console.log('activeAxle', activeAxle);
                 <input
                   type="text"
                   inputMode="decimal"
-                  className="w-full text-center border-b border-gray-200"
+                  className="w-full text-right border-b border-gray-200"
                   placeholder=""
                   readOnly
-                  {...register(`quotation.order_list.11.price` as any)}
+                  value={formatComma(watch(`quotation.order_list.11.price`))}
                 />
               </td>
               <td className="p-1 align-top">
                 <input
                   type="text"
                   inputMode="decimal"
-                  className="w-full text-center border-b border-gray-200"
+                  className="w-full text-right border-b border-gray-200"
                   placeholder=""
                   readOnly
-                  {...register(`quotation.order_list.11.total` as any)}
+                  value={formatComma(watch(`quotation.order_list.11.total`))}
                 />
               </td>
             </tr>
@@ -2084,7 +2143,8 @@ console.log('activeAxle', activeAxle);
                 <label className="flex items-center gap-1 mr-2">
                   <input type="checkbox" {...register(`quotation.order_list.12.checked` as any, {
                     onChange: (e) => {
-                      if (!e.target.checked) clearOrderItem(12);
+                      if (!e.target.checked) { clearOrderItem(12); return; }
+                      setValue(`quotation.order_list.12.stock` as any, 1, { shouldDirty: true });
                     },
                   })} />
                   ไส้กรองแอร์
@@ -2105,9 +2165,15 @@ console.log('activeAxle', activeAxle);
                     setValue(`quotation.order_list.12.price` as any, Number(selected?.item?.list?.price || 0), {
                       shouldDirty: true,
                     });
+                    const noteVal12 = ['ไส้กรองแอร์', selected?.label].filter(Boolean).join(' / ');
                     setValue(
                       `quotation.order_list.12.note` as any,
-                      ['ไส้กรองแอร์', selected?.label].filter(Boolean).join(' / '),
+                      noteVal12,
+                      { shouldDirty: true },
+                    );
+                    setValue(
+                      `quotation.order_list.12.value_name` as any,
+                      noteVal12,
                       { shouldDirty: true },
                     );
                   }}
@@ -2140,20 +2206,20 @@ console.log('activeAxle', activeAxle);
                 <input
                   type="text"
                   inputMode="decimal"
-                  className="w-full text-center border-b border-gray-200"
+                  className="w-full text-right border-b border-gray-200"
                   placeholder=""
                   readOnly
-                  {...register(`quotation.order_list.12.price` as any)}
+                  value={formatComma(watch(`quotation.order_list.12.price`))}
                 />
               </td>
               <td className="p-1 align-top">
                 <input
                   type="text"
                   inputMode="decimal"
-                  className="w-full text-center border-b border-gray-200"
+                  className="w-full text-right border-b border-gray-200"
                   placeholder=""
                   readOnly
-                  {...register(`quotation.order_list.12.total` as any)}
+                  value={formatComma(watch(`quotation.order_list.12.total`))}
                 />
               </td>
             </tr>
@@ -2163,7 +2229,8 @@ console.log('activeAxle', activeAxle);
                 <label className="flex items-center gap-1 mr-2">
                   <input type="checkbox" {...register(`quotation.order_list.13.checked` as any, {
                     onChange: (e) => {
-                      if (!e.target.checked) clearOrderItem(13);
+                      if (!e.target.checked) { clearOrderItem(13); return; }
+                      setValue(`quotation.order_list.13.stock` as any, 1, { shouldDirty: true });
                     },
                   })} />
                   น้ำมันเกียร์
@@ -2184,9 +2251,15 @@ console.log('activeAxle', activeAxle);
                     setValue(`quotation.order_list.13.price` as any, Number(selected?.item?.list?.price || 0), {
                       shouldDirty: true,
                     });
+                    const noteVal13 = ['น้ำมันเกียร์', selected?.label].filter(Boolean).join(' / ');
                     setValue(
                       `quotation.order_list.13.note` as any,
-                      ['น้ำมันเกียร์', selected?.label].filter(Boolean).join(' / '),
+                      noteVal13,
+                      { shouldDirty: true },
+                    );
+                    setValue(
+                      `quotation.order_list.13.value_name` as any,
+                      noteVal13,
                       { shouldDirty: true },
                     );
                   }}
@@ -2219,20 +2292,20 @@ console.log('activeAxle', activeAxle);
                 <input
                   type="text"
                   inputMode="decimal"
-                  className="w-full text-center border-b border-gray-200"
+                  className="w-full text-right border-b border-gray-200"
                   placeholder=""
                   readOnly
-                  {...register(`quotation.order_list.13.price` as any)}
+                  value={formatComma(watch(`quotation.order_list.13.price`))}
                 />
               </td>
               <td className="p-1 align-top">
                 <input
                   type="text"
                   inputMode="decimal"
-                  className="w-full text-center border-b border-gray-200"
+                  className="w-full text-right border-b border-gray-200"
                   placeholder=""
                   readOnly
-                  {...register(`quotation.order_list.13.total` as any)}
+                  value={formatComma(watch(`quotation.order_list.13.total`))}
                 />
               </td>
             </tr>
@@ -2242,7 +2315,8 @@ console.log('activeAxle', activeAxle);
                 <label className="flex items-center gap-1 mr-2">
                   <input type="checkbox" {...register(`quotation.order_list.14.checked` as any, {
                     onChange: (e) => {
-                      if (!e.target.checked) clearOrderItem(14);
+                      if (!e.target.checked) { clearOrderItem(14); return; }
+                      setValue(`quotation.order_list.14.stock` as any, 1, { shouldDirty: true });
                     },
                   })} />
                   น้ำมันเฟืองท้าย
@@ -2265,9 +2339,15 @@ console.log('activeAxle', activeAxle);
                       Number(selected?.item?.list?.price || 0),
                       { shouldDirty: true },
                     );
+                    const noteVal14 = ['น้ำมันเฟืองท้าย', selected?.label].filter(Boolean).join(' / ');
                     setValue(
                       `quotation.order_list.14.note` as any,
-                      ['น้ำมันเฟืองท้าย', selected?.label].filter(Boolean).join(' / '),
+                      noteVal14,
+                      { shouldDirty: true },
+                    );
+                    setValue(
+                      `quotation.order_list.14.value_name` as any,
+                      noteVal14,
                       { shouldDirty: true },
                     );
                   }}
@@ -2300,20 +2380,20 @@ console.log('activeAxle', activeAxle);
                 <input
                   type="text"
                   inputMode="decimal"
-                  className="w-full text-center border-b border-gray-200"
+                  className="w-full text-right border-b border-gray-200"
                   placeholder=""
                   readOnly
-                  {...register(`quotation.order_list.14.price` as any)}
+                  value={formatComma(watch(`quotation.order_list.14.price`))}
                 />
               </td>
               <td className="p-1 align-top">
                 <input
                   type="text"
                   inputMode="decimal"
-                  className="w-full text-center border-b border-gray-200"
+                  className="w-full text-right border-b border-gray-200"
                   placeholder=""
                   readOnly
-                  {...register(`quotation.order_list.14.total` as any)}
+                  value={formatComma(watch(`quotation.order_list.14.total`))}
                 />
               </td>
             </tr>
@@ -2399,20 +2479,20 @@ console.log('activeAxle', activeAxle);
                 <input
                   type="text"
                   inputMode="decimal"
-                  className="w-full text-center border-b border-gray-200"
+                  className="w-full text-right border-b border-gray-200"
                   placeholder=""
                   readOnly
-                  {...register(`quotation.order_list.15.price` as any)}
+                  value={formatComma(watch(`quotation.order_list.15.price`))}
                 />
               </td>
               <td className="p-1 align-top">
                 <input
                   type="text"
                   inputMode="decimal"
-                  className="w-full text-center border-b border-gray-200"
+                  className="w-full text-right border-b border-gray-200"
                   placeholder=""
                   readOnly
-                  {...register(`quotation.order_list.15.total` as any)}
+                  value={formatComma(watch(`quotation.order_list.15.total`))}
                 />
               </td>
             </tr>
@@ -2483,20 +2563,20 @@ console.log('activeAxle', activeAxle);
                 <input
                   type="text"
                   inputMode="decimal"
-                  className="w-full text-center border-b border-gray-200"
+                  className="w-full text-right border-b border-gray-200"
                   placeholder=""
                   readOnly
-                  {...register(`quotation.order_list.16.price` as any)}
+                  value={formatComma(watch(`quotation.order_list.16.price`))}
                 />
               </td>
               <td className="p-1 align-top">
                 <input
                   type="text"
                   inputMode="decimal"
-                  className="w-full text-center border-b border-gray-200"
+                  className="w-full text-right border-b border-gray-200"
                   placeholder=""
                   readOnly
-                  {...register(`quotation.order_list.16.total` as any)}
+                  value={formatComma(watch(`quotation.order_list.16.total`))}
                 />
               </td>
             </tr>
@@ -2507,7 +2587,8 @@ console.log('activeAxle', activeAxle);
                 <label className="flex items-center gap-1 mr-2">
                   <input type="checkbox" {...register(`quotation.order_list.17.checked` as any, {
                     onChange: (e) => {
-                      if (!e.target.checked) clearOrderItem(17);
+                      if (!e.target.checked) { clearOrderItem(17); return; }
+                      setValue(`quotation.order_list.17.stock` as any, 1, { shouldDirty: true });
                     },
                   })} />
                   ตรวจเช็กทำความสะอาดเบรก
@@ -2542,20 +2623,20 @@ console.log('activeAxle', activeAxle);
                 <input
                   type="text"
                   inputMode="decimal"
-                  className="w-full text-center border-b border-gray-200"
+                  className="w-full text-right border-b border-gray-200"
                   placeholder=""
                   readOnly
-                  {...register(`quotation.order_list.17.price` as any)}
+                  value={formatComma(watch(`quotation.order_list.17.price`))}
                 />
               </td>
               <td className="p-1 align-top">
                 <input
                   type="text"
                   inputMode="decimal"
-                  className="w-full text-center border-b border-gray-200"
+                  className="w-full text-right border-b border-gray-200"
                   placeholder=""
                   readOnly
-                  {...register(`quotation.order_list.17.total` as any)}
+                  value={formatComma(watch(`quotation.order_list.17.total`))}
                 />
               </td>
             </tr>
@@ -2565,7 +2646,8 @@ console.log('activeAxle', activeAxle);
                 <label className="flex items-center gap-1 mr-2">
                   <input type="checkbox" {...register(`quotation.order_list.18.checked` as any, {
                     onChange: (e) => {
-                      if (!e.target.checked) clearOrderItem(18);
+                      if (!e.target.checked) { clearOrderItem(18); return; }
+                      setValue(`quotation.order_list.18.stock` as any, 1, { shouldDirty: true });
                     },
                   })} />
                   เจียรจาน
@@ -2614,20 +2696,20 @@ console.log('activeAxle', activeAxle);
                 <input
                   type="text"
                   inputMode="decimal"
-                  className="w-full text-center border-b border-gray-200"
+                  className="w-full text-right border-b border-gray-200"
                   placeholder=""
                   readOnly
-                  {...register(`quotation.order_list.18.price` as any)}
+                  value={formatComma(watch(`quotation.order_list.18.price`))}
                 />
               </td>
               <td className="p-1 align-top">
                 <input
                   type="text"
                   inputMode="decimal"
-                  className="w-full text-center border-b border-gray-200"
+                  className="w-full text-right border-b border-gray-200"
                   placeholder=""
                   readOnly
-                  {...register(`quotation.order_list.18.total` as any)}
+                  value={formatComma(watch(`quotation.order_list.18.total`))}
                 />
               </td>
             </tr>
@@ -2637,7 +2719,8 @@ console.log('activeAxle', activeAxle);
                 <label className="flex items-center gap-1 mr-2">
                   <input type="checkbox" {...register(`quotation.order_list.19.checked` as any, {
                     onChange: (e) => {
-                      if (!e.target.checked) clearOrderItem(19);
+                      if (!e.target.checked) { clearOrderItem(19); return; }
+                      setValue(`quotation.order_list.19.stock` as any, 1, { shouldDirty: true });
                     },
                   })} />
                   เปลี่ยนจาน
@@ -2686,20 +2769,20 @@ console.log('activeAxle', activeAxle);
                 <input
                   type="text"
                   inputMode="decimal"
-                  className="w-full text-center border-b border-gray-200"
+                  className="w-full text-right border-b border-gray-200"
                   placeholder=""
                   readOnly
-                  {...register(`quotation.order_list.19.price` as any)}
+                  value={formatComma(watch(`quotation.order_list.19.price`))}
                 />
               </td>
               <td className="p-1 align-top">
                 <input
                   type="text"
                   inputMode="decimal"
-                  className="w-full text-center border-b border-gray-200"
+                  className="w-full text-right border-b border-gray-200"
                   placeholder=""
                   readOnly
-                  {...register(`quotation.order_list.19.total` as any)}
+                  value={formatComma(watch(`quotation.order_list.19.total`))}
                 />
               </td>
             </tr>
@@ -2713,6 +2796,7 @@ console.log('activeAxle', activeAxle);
                       onChange: (e) => {
                         if (!e.target.checked) { clearOrderItem(20); return; }
                         getProductData('BRAKES / ระบบเบรค', 'น้ำมันเบรก DOT');
+                        setValue(`quotation.order_list.20.stock` as any, 1, { shouldDirty: true });
                       },
                     })}
                   />
@@ -2737,20 +2821,20 @@ console.log('activeAxle', activeAxle);
                 <input
                   type="text"
                   inputMode="decimal"
-                  className="w-full text-center border-b border-gray-200"
+                  className="w-full text-right border-b border-gray-200"
                   placeholder=""
                   readOnly
-                  {...register(`quotation.order_list.20.price` as any)}
+                  value={formatComma(watch(`quotation.order_list.20.price`))}
                 />
               </td>
               <td className="p-1 align-top">
                 <input
                   type="text"
                   inputMode="decimal"
-                  className="w-full text-center border-b border-gray-200"
+                  className="w-full text-right border-b border-gray-200"
                   placeholder=""
                   readOnly
-                  {...register(`quotation.order_list.20.total` as any)}
+                  value={formatComma(watch(`quotation.order_list.20.total`))}
                 />
               </td>
             </tr>
@@ -2779,6 +2863,7 @@ console.log('activeAxle', activeAxle);
                      onChange: (e) => {
                         if (!e.target.checked) { clearOrderItem(21); return; }
                         getProductData('ELECTRICITY / ไฟฟ้า','แบตเตอรี่');
+                        setValue(`quotation.order_list.21.stock` as any, 1, { shouldDirty: true });
                       },
                     })}
                   />
@@ -2803,20 +2888,20 @@ console.log('activeAxle', activeAxle);
                 <input
                   type="text"
                   inputMode="decimal"
-                  className="w-full text-center border-b border-gray-200"
+                  className="w-full text-right border-b border-gray-200"
                   placeholder=""
                   readOnly
-                  {...register(`quotation.order_list.21.price` as any)}
+                  value={formatComma(watch(`quotation.order_list.21.price`))}
                 />
               </td>
               <td className="p-1 align-top">
                 <input
                   type="text"
                   inputMode="decimal"
-                  className="w-full text-center border-b border-gray-200"
+                  className="w-full text-right border-b border-gray-200"
                   placeholder=""
                   readOnly
-                  {...register(`quotation.order_list.21.total` as any)}
+                  value={formatComma(watch(`quotation.order_list.21.total`))}
                 />
               </td>
             </tr>
@@ -2830,6 +2915,7 @@ console.log('activeAxle', activeAxle);
                       onChange: (e) => {
                         if (!e.target.checked) { clearOrderItem(22); return; }
                         getProductData('ELECTRICITY / ไฟฟ้า', 'น้ำกลั่น');
+                        setValue(`quotation.order_list.22.stock` as any, 1, { shouldDirty: true });
                       },
                     })}
                   />
@@ -2854,20 +2940,20 @@ console.log('activeAxle', activeAxle);
                 <input
                   type="text"
                   inputMode="decimal"
-                  className="w-full text-center border-b border-gray-200"
+                  className="w-full text-right border-b border-gray-200"
                   placeholder=""
                   readOnly
-                  {...register(`quotation.order_list.22.price` as any)}
+                  value={formatComma(watch(`quotation.order_list.22.price`))}
                 />
               </td>
               <td className="p-1 align-top">
                 <input
                   type="text"
                   inputMode="decimal"
-                  className="w-full text-center border-b border-gray-200"
+                  className="w-full text-right border-b border-gray-200"
                   placeholder=""
                   readOnly
-                  {...register(`quotation.order_list.22.total` as any)}
+                  value={formatComma(watch(`quotation.order_list.22.total`))}
                 />
               </td>
             </tr>
@@ -2881,6 +2967,7 @@ console.log('activeAxle', activeAxle);
                       onChange: (e) => {
                         if (!e.target.checked) { clearOrderItem(23); return; }
                         getProductData('ELECTRICITY / ไฟฟ้า', 'หลอดไฟ');
+                        setValue(`quotation.order_list.23.stock` as any, 1, { shouldDirty: true });
                       },
                     })}
                   />
@@ -2905,20 +2992,20 @@ console.log('activeAxle', activeAxle);
                 <input
                   type="text"
                   inputMode="decimal"
-                  className="w-full text-center border-b border-gray-200"
+                  className="w-full text-right border-b border-gray-200"
                   placeholder=""
                   readOnly
-                  {...register(`quotation.order_list.23.price` as any)}
+                  value={formatComma(watch(`quotation.order_list.23.price`))}
                 />
               </td>
               <td className="p-1 align-top">
                 <input
                   type="text"
                   inputMode="decimal"
-                  className="w-full text-center border-b border-gray-200"
+                  className="w-full text-right border-b border-gray-200"
                   placeholder=""
                   readOnly
-                  {...register(`quotation.order_list.23.total` as any)}
+                  value={formatComma(watch(`quotation.order_list.23.total`))}
                 />
               </td>
             </tr>
@@ -2932,6 +3019,7 @@ console.log('activeAxle', activeAxle);
                       onChange: (e) => {
                         if (!e.target.checked) { clearOrderItem(24); return; }
                         getProductData('ELECTRICITY / ไฟฟ้า', 'ใบปัดน้ำฝน');
+                        setValue(`quotation.order_list.24.stock` as any, 1, { shouldDirty: true });
                       },
                     })}
                   />
@@ -2956,20 +3044,20 @@ console.log('activeAxle', activeAxle);
                 <input
                   type="text"
                   inputMode="decimal"
-                  className="w-full text-center border-b border-gray-200"
+                  className="w-full text-right border-b border-gray-200"
                   placeholder=""
                   readOnly
-                  {...register(`quotation.order_list.24.price` as any)}
+                  value={formatComma(watch(`quotation.order_list.24.price`))}
                 />
               </td>
               <td className="p-1 align-top">
                 <input
                   type="text"
                   inputMode="decimal"
-                  className="w-full text-center border-b border-gray-200"
+                  className="w-full text-right border-b border-gray-200"
                   placeholder=""
                   readOnly
-                  {...register(`quotation.order_list.24.total` as any)}
+                  value={formatComma(watch(`quotation.order_list.24.total`))}
                 />
               </td>
             </tr>
@@ -3052,20 +3140,20 @@ console.log('activeAxle', activeAxle);
                 <input
                   type="text"
                   inputMode="decimal"
-                  className="w-full text-center border-b border-gray-200"
+                  className="w-full text-right border-b border-gray-200"
                   placeholder=""
                   readOnly
-                  {...register(`quotation.order_list.25.price` as any)}
+                  value={formatComma(watch(`quotation.order_list.25.price`))}
                 />
               </td>
               <td className="p-1 align-top">
                 <input
                   type="text"
                   inputMode="decimal"
-                  className="w-full text-center border-b border-gray-200"
+                  className="w-full text-right border-b border-gray-200"
                   placeholder=""
                   readOnly
-                  {...register(`quotation.order_list.25.total` as any)}
+                  value={formatComma(watch(`quotation.order_list.25.total`))}
                 />
               </td>
             </tr>
@@ -3133,20 +3221,20 @@ console.log('activeAxle', activeAxle);
                 <input
                   type="text"
                   inputMode="decimal"
-                  className="w-full text-center border-b border-gray-200"
+                  className="w-full text-right border-b border-gray-200"
                   placeholder=""
                   readOnly
-                  {...register(`quotation.order_list.26.price` as any)}
+                  value={formatComma(watch(`quotation.order_list.26.price`))}
                 />
               </td>
               <td className="p-1 align-top">
                 <input
                   type="text"
                   inputMode="decimal"
-                  className="w-full text-center border-b border-gray-200"
+                  className="w-full text-right border-b border-gray-200"
                   placeholder=""
                   readOnly
-                  {...register(`quotation.order_list.26.total` as any)}
+                  value={formatComma(watch(`quotation.order_list.26.total`))}
                 />
               </td>
             </tr>
@@ -3169,7 +3257,7 @@ console.log('activeAxle', activeAxle);
               className="w-48 bg-transparent text-right text-3xl font-bold text-yellow-900 border-none outline-none"
               placeholder="0.00"
               readOnly
-              {...register('total_amount' as any)}
+              value={toNumber(watch('total_amount' as any)) === 0 ? '0.00' : formatComma(watch('total_amount' as any))}
             />
           </div>
         </div>

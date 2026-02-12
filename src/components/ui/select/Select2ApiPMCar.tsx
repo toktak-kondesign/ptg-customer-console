@@ -135,17 +135,17 @@ const Select2: React.FC<Select2Props> = ({
   return (
     <div className={`relative ${className}`} ref={selectRef}>
       <div
-        className={`flex items-center w-full ${boxDecorationClass} rounded-md border px-3 py-2 text-xs cursor-pointer transition-all
+        className={`flex items-center w-full ${boxDecorationClass} ${classNameSelect} rounded border px-2 py-1 text-inherit cursor-pointer transition-all
           ${
             disabled
               ? 'bg-gray-100 cursor-not-allowed text-gray-400 border-gray-300'
               : showRequiredError
                 ? 'border-error-500 text-error-700 bg-white'
-                : 'border-gray-300 text-gray-800 bg-white hover:border-brand-500'
+                : 'border-gray-200 text-gray-800 bg-white hover:border-gray-400'
           }`}
         onClick={toggleDropdown}
       >
-        <div className={`flex-grow truncate ${className}`}>
+        <div className="flex-grow truncate">
           {value ? displayValue : <span className="text-gray-400">{placeholder}</span>}
         </div>
 
@@ -154,14 +154,14 @@ const Select2: React.FC<Select2Props> = ({
           <button
             type="button"
             onClick={clearSelection}
-            className={`text-gray-400 hover:text-gray-700 focus:outline-none mr-2 ${className}`}
+            className="text-gray-400 hover:text-gray-700 focus:outline-none mr-1 text-[8px] leading-none"
             aria-label="Clear selection"
           >
             &#x2715;
           </button>
         )}
 
-        <div>
+        <div className="ml-0.5 flex-shrink-0">
           <svg
             className={`h-${iconHeight} w-${iconWidth} transition-transform duration-200 ${
               isOpen ? 'rotate-180' : ''
@@ -178,30 +178,30 @@ const Select2: React.FC<Select2Props> = ({
 
       {isOpen && (
         <div
-          className={`absolute mt-1 w-full rounded-md border border-gray-300 bg-white shadow-lg`}
+          className="absolute mt-0.5 w-full rounded border border-gray-200 bg-white shadow-lg"
           style={{ zIndex: '100', minWidth: '140px' }}
         >
           <div className="relative">
             {isSearchable && (
-              <div className="p-2 border-b">
+              <div className="p-1.5 border-b border-gray-100">
                 <input
                   ref={inputRef}
                   type="text"
                   value={searchValue}
                   onChange={(e) => setSearchValue(e.target.value)}
-                  className={`${classNameSelect} w-full border border-gray-300 rounded-md px-2 py-1 text-[9px] focus:outline-none focus:ring-2 focus:ring-blue-500`}
+                  className={`${classNameSelect} w-full border border-gray-200 rounded px-1.5 py-1 text-inherit focus:outline-none focus:ring-1 focus:ring-blue-400 focus:border-blue-400`}
                   placeholder="ค้นหา..."
                   onClick={(e) => e.stopPropagation()}
                 />
               </div>
             )}
-            <ul className="max-h-60 overflow-y-auto py-1 relative">
+            <ul className="max-h-52 overflow-y-auto py-0.5 relative">
               {filteredOptions.length > 0 ? (
                 filteredOptions.map((option) => (
                   <li
                     key={option.value}
-                    className={`px-3 py-2 text-[9px] cursor-pointer hover:bg-gray-100 ${classNameSelect} ${
-                      option.value === value ? 'bg-blue-50 text-blue-700' : ''
+                    className={`px-2 py-1.5 text-inherit cursor-pointer transition-colors hover:bg-blue-50 ${
+                      option.value === value ? 'bg-blue-50 text-blue-600 font-medium' : 'text-gray-700'
                     }`}
                     onClick={() => handleOptionClick(option.value)}
                   >
@@ -209,8 +209,8 @@ const Select2: React.FC<Select2Props> = ({
                   </li>
                 ))
               ) : (
-                <li className={`px-3 py-2 text-[12px] text-gray-500 ${classNameSelect} `}>
-                  <span className="text-[12px] text-gray-500">ไม่พบข้อมูลที่ค้น</span>
+                <li className="px-2 py-1.5 text-inherit text-gray-400">
+                  ไม่พบข้อมูลที่ค้น
                 </li>
               )}
             </ul>
@@ -243,13 +243,15 @@ const Select2: React.FC<Select2Props> = ({
         </div>
       )}
 
-      <div className="mt-1.5 text-[10px]">
-        {showRequiredError ? (
-          <p className="text-error-500">โปรดระบุข้อมูล</p>
-        ) : hint ? (
-          <p className="text-gray-500">{hint}</p>
-        ) : null}
-      </div>
+      {(showRequiredError || hint) && (
+        <div className="mt-0.5 text-inherit">
+          {showRequiredError ? (
+            <p className="text-error-500">โปรดระบุข้อมูล</p>
+          ) : hint ? (
+            <p className="text-gray-500">{hint}</p>
+          ) : null}
+        </div>
+      )}
     </div>
   );
 };

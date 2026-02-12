@@ -251,6 +251,7 @@ export default function CheckTheCarCondition({ register, control, setValue }: Pr
                 pattern="[0-9]*"
                 onKeyDown={(e) => { if (!/[0-9]|Backspace|Tab|Delete|ArrowLeft|ArrowRight|\./.test(e.key)) e.preventDefault(); }}
                 className="w-full border border-gray-300 rounded px-2 py-1 text-[12px] bg-gray-50 focus:outline-none focus:border-blue-400"
+                {...register('carCondition.Oldtiresize.front')}
               />
             </label>
           </div>
@@ -263,6 +264,7 @@ export default function CheckTheCarCondition({ register, control, setValue }: Pr
                 pattern="[0-9]*"
                 onKeyDown={(e) => { if (!/[0-9]|Backspace|Tab|Delete|ArrowLeft|ArrowRight|\./.test(e.key)) e.preventDefault(); }}
                 className="w-full border border-gray-300 rounded px-2 py-1 text-[12px] bg-gray-50 focus:outline-none focus:border-blue-400"
+                {...register('carCondition.Oldtiresize.rear')}
               />
             </label>
           </div>

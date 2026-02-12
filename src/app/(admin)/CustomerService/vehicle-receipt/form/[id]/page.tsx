@@ -7,6 +7,7 @@ import { VehicleReceiptApi } from '@/services/vehicle-receipt-api';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { check, z } from 'zod';
+import Swal from 'sweetalert2';
 
 import ZoomController from '@/components/vehicle-receipt/ZoomController';
 import Header from '@/components/vehicle-receipt/Header';
@@ -359,6 +360,7 @@ export default function VehicleReceiptPage() {
           price: 0,
           total: 0,
           note: '-',
+          value_name: '',
           discount: 0,
           discount_type: 1,
           status_serial_number: false,
@@ -474,12 +476,28 @@ export default function VehicleReceiptPage() {
   //     }
   //   },
   // );
-  const handleSubmittion = (csServiceReqStatus_id: number) => {
+  const handleSubmittion = async (csServiceReqStatus_id: number) => {
     // ตรวจสอบว่าเลือกทะเบียนรถแล้วหรือยัง
     const equipmentsId = getValues('ServiceType.Equipments_id');
     if (!equipmentsId) {
       showError('กรุณาเลือกทะเบียนรถ');
       return;
+    }
+
+    // ถ้าไม่ใช่แบบร่าง ให้ยืนยันก่อน
+    if (csServiceReqStatus_id !== 1) {
+      const result = await Swal.fire({
+        title: 'ยืนยันการบันทึก',
+        text: 'ท่านยืนยันที่จะบันทึกใบรับรถนี้เพื่อส่งไปออกใบเสนอราคา',
+        icon: 'question',
+        showCancelButton: true,
+        confirmButtonColor: '#16a34a',
+        cancelButtonColor: '#6b7280',
+        confirmButtonText: 'ยืนยัน',
+        cancelButtonText: 'ยกเลิก',
+        reverseButtons: true,
+      });
+      if (!result.isConfirmed) return;
     }
 
     setValue('csServiceReqStatus_id', csServiceReqStatus_id);

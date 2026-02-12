@@ -73,6 +73,7 @@ const quotationItemSchema = z
     cost: numberFromInput,
     price: numberFromInput,
     note: z.string().optional(),
+    value_name: z.string().optional(),
     discount: numberFromInput,
     discount_type: numberFromInput,
     status_serial_number: booleanFromInput,
