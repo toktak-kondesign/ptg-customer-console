@@ -93,6 +93,28 @@ export default function OrderRepairInformation({ register, setValue, watch, getV
     [register, toInt],
   );
 
+  // ✅ clear order item values when checkbox is unchecked
+  const clearOrderItem = useCallback(
+    (index: number, pickerKey?: string) => {
+      setValue(`quotation.order_list.${index}.stock` as any, 0, { shouldDirty: true });
+      setValue(`quotation.order_list.${index}.price` as any, 0, { shouldDirty: true });
+      setValue(`quotation.order_list.${index}.total` as any, 0, { shouldDirty: true });
+      setValue(`quotation.order_list.${index}.note` as any, '', { shouldDirty: true });
+      setValue(`quotation.order_list.${index}.sku_code` as any, '', { shouldDirty: true });
+      setValue(`quotation.order_list.${index}.code` as any, '', { shouldDirty: true });
+      setValue(`quotation.order_list.${index}.cost` as any, 0, { shouldDirty: true });
+      setValue(`quotation.order_list.${index}.discount` as any, 0, { shouldDirty: true });
+      if (pickerKey) {
+        setPickerSelected((prev) => {
+          const next = { ...prev };
+          delete next[pickerKey];
+          return next;
+        });
+      }
+    },
+    [setValue],
+  );
+
   const [masterDataOptions, setMasterDataOptions] = useState<any>([
     {
       label: 'ยางรถยนต์',
@@ -1071,7 +1093,15 @@ console.log('activeAxle', activeAxle);
             <tr>
               <td rowSpan={2} className="p-1 align-top">
                 <label className="flex items-center gap-1 mr-2">
-                  <input type="checkbox" {...register(`quotation.order_list.0.checked` as any)} />{' '}
+                  <input type="checkbox" {...register(`quotation.order_list.0.checked` as any, {
+                    onChange: (e) => {
+                      if (!e.target.checked) {
+                        clearOrderItem(0);
+                        clearOrderItem(27);
+                        setTyreSelected({});
+                      }
+                    },
+                  })} />{' '}
                   ยาง
                 </label>
               </td>
@@ -1243,7 +1273,11 @@ console.log('activeAxle', activeAxle);
             <tr>
               <td className="p-1">
                 <label className="flex items-center gap-1 mr-2">
-                  <input type="checkbox" {...register(`quotation.order_list.1.checked` as any)} />
+                  <input type="checkbox" {...register(`quotation.order_list.1.checked` as any, {
+                    onChange: (e) => {
+                      if (!e.target.checked) clearOrderItem(1);
+                    },
+                  })} />
                   สลับยาง/ถ่วงล้อ
                 </label>
               </td>
@@ -1316,7 +1350,11 @@ console.log('activeAxle', activeAxle);
             <tr>
               <td className="p-1">
                 <label className="flex items-center gap-1 mr-2">
-                  <input type="checkbox" {...register(`quotation.order_list.2.checked` as any)} />
+                  <input type="checkbox" {...register(`quotation.order_list.2.checked` as any, {
+                    onChange: (e) => {
+                      if (!e.target.checked) clearOrderItem(2);
+                    },
+                  })} />
                   ตั้งศูนย์
                 </label>
               </td>
@@ -1386,6 +1424,7 @@ console.log('activeAxle', activeAxle);
                     type="checkbox"
                     {...register(`quotation.order_list.3.checked` as any, {
                       onChange: (e) => {
+                        if (!e.target.checked) { clearOrderItem(3); return; }
                         getProductData('TRYE / ยาง', 'ถอดใส่ยาง');
                       },
                     })}
@@ -1432,7 +1471,11 @@ console.log('activeAxle', activeAxle);
             <tr>
               <td className="p-1">
                 <label className="flex items-center gap-1 mr-2">
-                  <input type="checkbox" {...register(`quotation.order_list.4.checked` as any)} />
+                  <input type="checkbox" {...register(`quotation.order_list.4.checked` as any, {
+                    onChange: (e) => {
+                      if (!e.target.checked) clearOrderItem(4);
+                    },
+                  })} />
                   ปะยาง
                 </label>
               </td>
@@ -1507,7 +1550,11 @@ console.log('activeAxle', activeAxle);
             <tr>
               <td className="p-1">
                 <label className="flex items-center gap-1 mr-2">
-                  <input type="checkbox" {...register(`quotation.order_list.5.checked` as any)} />
+                  <input type="checkbox" {...register(`quotation.order_list.5.checked` as any, {
+                    onChange: (e) => {
+                      if (!e.target.checked) clearOrderItem(5);
+                    },
+                  })} />
                   จุ๊บ
                 </label>
               </td>
@@ -1582,7 +1629,11 @@ console.log('activeAxle', activeAxle);
             <tr>
               <td className="p-1">
                 <label className="flex items-center gap-1 mr-2">
-                  <input type="checkbox" {...register(`quotation.order_list.6.checked` as any)} />
+                  <input type="checkbox" {...register(`quotation.order_list.6.checked` as any, {
+                    onChange: (e) => {
+                      if (!e.target.checked) clearOrderItem(6);
+                    },
+                  })} />
                   ยางเก่า
                 </label>
               </td>
@@ -1620,7 +1671,7 @@ console.log('activeAxle', activeAxle);
                   className="w-full text-center border-b border-gray-200"
                   placeholder=""
                   disabled={!watch(`quotation.order_list.6.checked`)}
-                  {...registerStock(`quotation.order_list.6.stick` as any)}
+                  {...registerStock(`quotation.order_list.6.stock` as any)}
                 />
               </td>
               <td className="p-1 align-top">
@@ -1648,7 +1699,11 @@ console.log('activeAxle', activeAxle);
             <tr>
               <td className="p-1">
                 <label className="flex items-center gap-1 mr-2">
-                  <input type="checkbox" {...register(`quotation.order_list.7.checked` as any)} />
+                  <input type="checkbox" {...register(`quotation.order_list.7.checked` as any, {
+                    onChange: (e) => {
+                      if (!e.target.checked) clearOrderItem(7);
+                    },
+                  })} />
                   เติมลม
                 </label>
               </td>
@@ -1718,6 +1773,7 @@ console.log('activeAxle', activeAxle);
                     type="checkbox"
                     {...register(`quotation.order_list.8.checked` as any, {
                       onChange: (e) => {
+                        if (!e.target.checked) { clearOrderItem(8); return; }
                         getProductData('TRYE / ยาง', 'ขันปอนด์ล้อ');
                       },
                     })}
@@ -1780,7 +1836,11 @@ console.log('activeAxle', activeAxle);
             <tr>
               <td className="p-1">
                 <label className="flex items-center gap-1 mr-2">
-                  <input type="checkbox" {...register(`quotation.order_list.9.checked` as any)} />
+                  <input type="checkbox" {...register(`quotation.order_list.9.checked` as any, {
+                    onChange: (e) => {
+                      if (!e.target.checked) clearOrderItem(9, 'oil');
+                    },
+                  })} />
                   น้ำมันเครื่อง
                 </label>
               </td>
@@ -1858,7 +1918,11 @@ console.log('activeAxle', activeAxle);
             <tr>
               <td className="p-1">
                 <label className="flex items-center gap-1 mr-2">
-                  <input type="checkbox" {...register(`quotation.order_list.10.checked` as any)} />
+                  <input type="checkbox" {...register(`quotation.order_list.10.checked` as any, {
+                    onChange: (e) => {
+                      if (!e.target.checked) clearOrderItem(10);
+                    },
+                  })} />
                   ไส้กรองน้ำมันเครื่อง
                 </label>
               </td>
@@ -1933,7 +1997,11 @@ console.log('activeAxle', activeAxle);
             <tr>
               <td className="p-1">
                 <label className="flex items-center gap-1 mr-2">
-                  <input type="checkbox" {...register(`quotation.order_list.11.checked` as any)} />
+                  <input type="checkbox" {...register(`quotation.order_list.11.checked` as any, {
+                    onChange: (e) => {
+                      if (!e.target.checked) clearOrderItem(11);
+                    },
+                  })} />
                   ไส้กรองอากาศ
                 </label>
               </td>
@@ -2008,7 +2076,11 @@ console.log('activeAxle', activeAxle);
             <tr>
               <td className="p-1">
                 <label className="flex items-center gap-1 mr-2">
-                  <input type="checkbox" {...register(`quotation.order_list.12.checked` as any)} />
+                  <input type="checkbox" {...register(`quotation.order_list.12.checked` as any, {
+                    onChange: (e) => {
+                      if (!e.target.checked) clearOrderItem(12);
+                    },
+                  })} />
                   ไส้กรองแอร์
                 </label>
               </td>
@@ -2083,7 +2155,11 @@ console.log('activeAxle', activeAxle);
             <tr>
               <td className="p-1">
                 <label className="flex items-center gap-1 mr-2">
-                  <input type="checkbox" {...register(`quotation.order_list.13.checked` as any)} />
+                  <input type="checkbox" {...register(`quotation.order_list.13.checked` as any, {
+                    onChange: (e) => {
+                      if (!e.target.checked) clearOrderItem(13);
+                    },
+                  })} />
                   น้ำมันเกียร์
                 </label>
               </td>
@@ -2158,7 +2234,11 @@ console.log('activeAxle', activeAxle);
             <tr>
               <td className="p-1">
                 <label className="flex items-center gap-1 mr-2">
-                  <input type="checkbox" {...register(`quotation.order_list.14.checked` as any)} />
+                  <input type="checkbox" {...register(`quotation.order_list.14.checked` as any, {
+                    onChange: (e) => {
+                      if (!e.target.checked) clearOrderItem(14);
+                    },
+                  })} />
                   น้ำมันเฟืองท้าย
                 </label>
               </td>
@@ -2251,7 +2331,11 @@ console.log('activeAxle', activeAxle);
             <tr>
               <td className="p-1">
                 <label className="flex items-center gap-1 mr-2">
-                  <input type="checkbox" {...register(`quotation.order_list.15.checked` as any)} />
+                  <input type="checkbox" {...register(`quotation.order_list.15.checked` as any, {
+                    onChange: (e) => {
+                      if (!e.target.checked) clearOrderItem(15, 'brakes_pad_front');
+                    },
+                  })} />
                   ผ้าเบรกหน้า
                 </label>
               </td>
@@ -2329,7 +2413,11 @@ console.log('activeAxle', activeAxle);
             <tr>
               <td className="p-1">
                 <label className="flex items-center gap-1 mr-2">
-                  <input type="checkbox" {...register(`quotation.order_list.16.checked` as any)} />
+                  <input type="checkbox" {...register(`quotation.order_list.16.checked` as any, {
+                    onChange: (e) => {
+                      if (!e.target.checked) clearOrderItem(16, 'brakes_pad_rear');
+                    },
+                  })} />
                   ผ้าเบรกหลัง
                 </label>
               </td>
@@ -2407,7 +2495,11 @@ console.log('activeAxle', activeAxle);
             <tr>
               <td className="p-1">
                 <label className="flex items-center gap-1 mr-2">
-                  <input type="checkbox" {...register(`quotation.order_list.17.checked` as any)} />
+                  <input type="checkbox" {...register(`quotation.order_list.17.checked` as any, {
+                    onChange: (e) => {
+                      if (!e.target.checked) clearOrderItem(17);
+                    },
+                  })} />
                   ตรวจเช็กทำความสะอาดเบรก
                 </label>
               </td>
@@ -2461,7 +2553,11 @@ console.log('activeAxle', activeAxle);
             <tr>
               <td className="p-1">
                 <label className="flex items-center gap-1 mr-2">
-                  <input type="checkbox" {...register(`quotation.order_list.18.checked` as any)} />
+                  <input type="checkbox" {...register(`quotation.order_list.18.checked` as any, {
+                    onChange: (e) => {
+                      if (!e.target.checked) clearOrderItem(18);
+                    },
+                  })} />
                   เจียรจาน
                 </label>
               </td>
@@ -2529,7 +2625,11 @@ console.log('activeAxle', activeAxle);
             <tr>
               <td className="p-1">
                 <label className="flex items-center gap-1 mr-2">
-                  <input type="checkbox" {...register(`quotation.order_list.19.checked` as any)} />
+                  <input type="checkbox" {...register(`quotation.order_list.19.checked` as any, {
+                    onChange: (e) => {
+                      if (!e.target.checked) clearOrderItem(19);
+                    },
+                  })} />
                   เปลี่ยนจาน
                 </label>
               </td>
@@ -2601,6 +2701,7 @@ console.log('activeAxle', activeAxle);
                     type="checkbox"
                     {...register(`quotation.order_list.20.checked` as any, {
                       onChange: (e) => {
+                        if (!e.target.checked) { clearOrderItem(20); return; }
                         getProductData('BRAKES / ระบบเบรค', 'น้ำมันเบรก DOT');
                       },
                     })}
@@ -2663,7 +2764,14 @@ console.log('activeAxle', activeAxle);
             <tr>
               <td className="p-1">
                 <label className="flex items-center gap-1 mr-2">
-                  <input type="checkbox" {...register(`quotation.order_list.21.checked` as any)} />
+                  <input type="checkbox"
+                    {...register(`quotation.order_list.21.checked` as any, {
+                     onChange: (e) => {
+                        if (!e.target.checked) { clearOrderItem(21); return; }
+                        getProductData('ELECTRICITY / ไฟฟ้า','แบตเตอรี่');
+                      },
+                    })}
+                  />
                   แบตเตอรี่
                 </label>
               </td>
@@ -2678,6 +2786,7 @@ console.log('activeAxle', activeAxle);
                   className="w-full text-center border-b border-gray-200"
                   placeholder=""
                   disabled={!watch(`quotation.order_list.21.checked`)}
+                  {...registerStock(`quotation.order_list.21.stock` as any)}  
                 />
               </td>
               <td className="p-1 align-top">
@@ -2687,6 +2796,7 @@ console.log('activeAxle', activeAxle);
                   className="w-full text-center border-b border-gray-200"
                   placeholder=""
                   readOnly
+                  {...register(`quotation.order_list.21.price` as any)}
                 />
               </td>
               <td className="p-1 align-top">
@@ -2696,6 +2806,7 @@ console.log('activeAxle', activeAxle);
                   className="w-full text-center border-b border-gray-200"
                   placeholder=""
                   readOnly
+                  {...register(`quotation.order_list.21.total` as any)}
                 />
               </td>
             </tr>
@@ -2707,6 +2818,7 @@ console.log('activeAxle', activeAxle);
                     type="checkbox"
                     {...register(`quotation.order_list.22.checked` as any, {
                       onChange: (e) => {
+                        if (!e.target.checked) { clearOrderItem(22); return; }
                         getProductData('ELECTRICITY / ไฟฟ้า', 'น้ำกลั่น');
                       },
                     })}
@@ -2757,6 +2869,7 @@ console.log('activeAxle', activeAxle);
                     type="checkbox"
                     {...register(`quotation.order_list.23.checked` as any, {
                       onChange: (e) => {
+                        if (!e.target.checked) { clearOrderItem(23); return; }
                         getProductData('ELECTRICITY / ไฟฟ้า', 'หลอดไฟ');
                       },
                     })}
@@ -2807,6 +2920,7 @@ console.log('activeAxle', activeAxle);
                     type="checkbox"
                     {...register(`quotation.order_list.24.checked` as any, {
                       onChange: (e) => {
+                        if (!e.target.checked) { clearOrderItem(24); return; }
                         getProductData('ELECTRICITY / ไฟฟ้า', 'ใบปัดน้ำฝน');
                       },
                     })}
@@ -2869,7 +2983,11 @@ console.log('activeAxle', activeAxle);
             <tr>
               <td className="p-1">
                 <label className="flex items-center gap-1 mr-2">
-                  <input type="checkbox" {...register(`quotation.order_list.25.checked` as any)} />
+                  <input type="checkbox" {...register(`quotation.order_list.25.checked` as any, {
+                    onChange: (e) => {
+                      if (!e.target.checked) clearOrderItem(25, 'shock_front');
+                    },
+                  })} />
                   โช๊คอัพหน้า
                 </label>
               </td>
@@ -2944,7 +3062,11 @@ console.log('activeAxle', activeAxle);
             <tr>
               <td className="p-1">
                 <label className="flex items-center gap-1 mr-2">
-                  <input type="checkbox" {...register(`quotation.order_list.26.checked` as any)} />
+                  <input type="checkbox" {...register(`quotation.order_list.26.checked` as any, {
+                    onChange: (e) => {
+                      if (!e.target.checked) clearOrderItem(26, 'shock_rear');
+                    },
+                  })} />
                   โช๊คอัพหลัง
                 </label>
               </td>
