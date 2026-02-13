@@ -20,11 +20,9 @@ export default function AdminLayout({
       ? "lg:ml-[290px]"
       : "lg:ml-[90px]";
 
-  const mainContentWidth = isMobileOpen
-    ? "ml-0"
-    : isExpanded || isHovered
-      ? "md:w-[calc(100vw-290px)] lg:w-[calc(100vw-290px)]"
-      : "md:w-[calc(100vw-90px)] lg:w-[calc(100vw-90px)]";
+  const mainContentWidth = isExpanded || isHovered
+    ? "w-[calc(100vw-10px)] lg:w-[calc(100vw-290px)]"
+    : "w-[calc(100vw-10px)] lg:w-[calc(100vw-90px)]";
 
   return (
     <div className="min-h-screen xl:flex">

@@ -36,6 +36,14 @@ export default function VehicleReceiptPage() {
   // const isEditMode = id !== 'new';
   // New State
   const now = new Date();
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+
+    const isBelowLg = window.innerWidth < 1024;
+    if (isBelowLg) setScale(0.9);
+  }, []);
+
   const formattedDate = now
     .toLocaleDateString('th-TH', {
       year: 'numeric',
