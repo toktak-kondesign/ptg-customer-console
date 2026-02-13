@@ -287,6 +287,9 @@ interface SyncPoProduct {
     remark: string;
     poRef?: string;
     poStatus?: string;
+    // สำหรับกรณีที่ API ส่งกลับมาพร้อมการผูกหมวด (ช่วยจัดกลุ่ม Level 2/3 ให้ตรง)
+    cateL1_id?: number;
+    cate_id?: number;
     uuid?: string;
 }
 
@@ -2463,17 +2466,24 @@ export default function BuildingNConstructionFormPage() {
                     </div>
 
                     <div class="form-group">
-                        <label class="form-label">หมวดสินค้า</label>
+                        <label class="form-label">หมวดสินค้า (Level 1) <span style="color: #ef4444;">*</span></label>
                         <select id="equipment-category" class="compact-input">
-                            <option value="">-- เลือกหมวดสินค้า --</option>
+                            <option value="">-- เลือกหมวดสินค้า (Level 1) --</option>
                             ${categoryOptions}
                         </select>
                     </div>
 
                     <div class="form-group" id="subcategory-form-group">
-                        <label class="form-label">หมวดสินค้ารอง</label>
+                        <label class="form-label">หมวดสินค้า (Level 2) <span style="color: #ef4444;">*</span></label>
                         <select id="equipment-subcategory" class="compact-input" disabled>
-                            <option value="">-- เลือกหมวดสินค้าก่อน --</option>
+                            <option value="">-- เลือกหมวดสินค้า (Level 1) ก่อน --</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group" id="level3-form-group">
+                        <label class="form-label">หมวดสินค้า (Level 3) <span style="color: #ef4444;">*</span></label>
+                        <select id="equipment-level3" class="compact-input" disabled>
+                            <option value="">-- เลือกหมวดสินค้า (Level 2) ก่อน --</option>
                         </select>
                     </div>
 
@@ -2519,20 +2529,30 @@ export default function BuildingNConstructionFormPage() {
             didOpen: () => {
                 const categorySelect = document.getElementById('equipment-category') as HTMLSelectElement;
                 const subcategorySelect = document.getElementById('equipment-subcategory') as HTMLSelectElement;
-                if (!categorySelect || !subcategorySelect) return;
-                categorySelect.addEventListener('change', () => {
+                const level3Select = document.getElementById('equipment-level3') as HTMLSelectElement;
+                if (!categorySelect || !subcategorySelect || !level3Select) return;
+
+                const resetLevel3 = (text: string, disabled = true) => {
+                    level3Select.innerHTML = '<option value=""></option>';
+                    level3Select.options[0].text = text;
+                    level3Select.disabled = disabled;
+                };
+
+                const populateSubcategory = () => {
                     const categoryId = categorySelect.value;
-                    subcategorySelect.innerHTML = '<option value="">-- เลือกหมวดสินค้ารอง --</option>';
+                    subcategorySelect.innerHTML = '<option value="">-- เลือกหมวดสินค้า (Level 2) --</option>';
                     subcategorySelect.disabled = true;
+                    resetLevel3('-- เลือกหมวดสินค้า (Level 2) ก่อน --', true);
+
                     if (!categoryId) {
-                        subcategorySelect.options[0].text = '-- เลือกหมวดสินค้าก่อน --';
+                        subcategorySelect.options[0].text = '-- เลือกหมวดสินค้า (Level 1) ก่อน --';
                         return;
                     }
                     const category = syncPoData.find(cat => cat.mainCate_id === Number(categoryId));
                     const l1Items = category?.l1_items || [];
                     if (l1Items.length > 0) {
                         subcategorySelect.disabled = false;
-                        subcategorySelect.options[0].text = '-- เลือกหมวดสินค้ารอง --';
+                        subcategorySelect.options[0].text = '-- เลือกหมวดสินค้า (Level 2) --';
                         l1Items.forEach((l1: SyncPoL1Item) => {
                             const opt = document.createElement('option');
                             opt.value = String(l1.cateL1_id);
@@ -2540,13 +2560,49 @@ export default function BuildingNConstructionFormPage() {
                             subcategorySelect.appendChild(opt);
                         });
                     } else {
-                        subcategorySelect.options[0].text = '-- ไม่มีหมวดสินค้ารอง --';
+                        subcategorySelect.options[0].text = '-- ไม่มีหมวดสินค้า (Level 2) --';
                     }
+                };
+
+                const populateLevel3 = () => {
+                    const categoryId = categorySelect.value;
+                    const subcategoryId = subcategorySelect.value;
+                    resetLevel3('-- เลือกหมวดสินค้า (Level 3) --', true);
+
+                    if (!categoryId || !subcategoryId) {
+                        resetLevel3('-- เลือกหมวดสินค้า (Level 2) ก่อน --', true);
+                        return;
+                    }
+                    const category = syncPoData.find(cat => cat.mainCate_id === Number(categoryId));
+                    const l1 = (category?.l1_items || []).find((x) => x.cateL1_id === Number(subcategoryId));
+                    const l2Items = l1?.l2_items || [];
+                    level3Select.innerHTML = '<option value="">-- เลือกหมวดสินค้า (Level 3) --</option>';
+                    level3Select.disabled = true;
+                    if (l2Items.length > 0) {
+                        level3Select.disabled = false;
+                        l2Items.forEach((l2: SyncPoL2Item) => {
+                            const opt = document.createElement('option');
+                            opt.value = String(l2.cate_id);
+                            opt.textContent = `${l2.mainCate_no} ${l2.cate_name}`;
+                            level3Select.appendChild(opt);
+                        });
+                    } else {
+                        level3Select.options[0].text = '-- ไม่มีหมวดสินค้า (Level 3) --';
+                    }
+                };
+
+                categorySelect.addEventListener('change', () => {
+                    populateSubcategory();
+                    populateLevel3();
                 });
+                subcategorySelect.addEventListener('change', populateLevel3);
+
+                populateSubcategory();
             },
             preConfirm: () => {
                 const categoryId = (document.getElementById('equipment-category') as HTMLSelectElement)?.value;
                 const subcategoryId = (document.getElementById('equipment-subcategory') as HTMLSelectElement)?.value;
+                const level3Id = (document.getElementById('equipment-level3') as HTMLSelectElement)?.value;
                 const name = (document.getElementById('equipment-name') as HTMLInputElement)?.value;
                 const quantity = parseFloat((document.getElementById('equipment-quantity') as HTMLInputElement)?.value || '0');
                 const unit = (document.getElementById('equipment-unit') as HTMLInputElement)?.value;
@@ -2555,6 +2611,18 @@ export default function BuildingNConstructionFormPage() {
 
                 if (!name) {
                     Swal.showValidationMessage('กรุณาระบุชื่อรายการ');
+                    return false;
+                }
+                if (!categoryId) {
+                    Swal.showValidationMessage('กรุณาเลือกหมวดสินค้า (Level 1)');
+                    return false;
+                }
+                if (!subcategoryId) {
+                    Swal.showValidationMessage('กรุณาเลือกหมวดสินค้า (Level 2)');
+                    return false;
+                }
+                if (!level3Id) {
+                    Swal.showValidationMessage('กรุณาเลือกหมวดสินค้า (Level 3)');
                     return false;
                 }
                 if (price <= 0) {
@@ -2567,6 +2635,7 @@ export default function BuildingNConstructionFormPage() {
                 return {
                     categoryId: Number(categoryId) || 0,
                     subcategoryId: subcategoryId ? Number(subcategoryId) : 0,
+                    level3Id: level3Id ? Number(level3Id) : 0,
                     categoryName: selectedCategory?.mainCate_name || '',
                     name,
                     quantity,
@@ -2591,11 +2660,14 @@ export default function BuildingNConstructionFormPage() {
                             mainCate_name: formValues.categoryName,
                             mainCate_id: formValues.categoryId,
                             ...(formValues.subcategoryId ? { cateL1_id: formValues.subcategoryId } : {}),
+                            ...(formValues.level3Id ? { cate_id: formValues.level3Id } : {}),
                             total_quantity: 0,
                             total_amount: 0,
                             products: [
                                 {
                                     uuid: uuidv4(),
+                                    ...(formValues.subcategoryId ? { cateL1_id: formValues.subcategoryId } : {}),
+                                    ...(formValues.level3Id ? { cate_id: formValues.level3Id } : {}),
                                     partNum: formValues.type === 'material' ? 0 : 9999999,
                                     partDescription: formValues.name,
                                     orderQty: formValues.quantity,
@@ -2703,16 +2775,28 @@ export default function BuildingNConstructionFormPage() {
             return products.some(p => p.uuid === product.uuid);
         });
 
-        // หา subcategory (cateL1_id) ที่ product นี้อยู่ (รองรับ l2_items)
-        let defaultSubcategoryId = 0;
-        if (category?.l1_items && category.l1_items.length > 0) {
-            const l1Containing = category.l1_items.find((l1) => {
+        // ค่า default หมวดสินค้า:
+        // - ใช้จากตัว product ก่อน (กันกรณี API ผูก product ไปอยู่ใต้ l2_items ผิด)
+        // - ถ้าไม่มีค่อย fallback ไป scan จากโครงสร้าง category/l1/l2
+        let defaultSubcategoryId = Number((product as any)?.cateL1_id ?? 0) || 0;
+        let defaultLevel3Id = Number((product as any)?.cate_id ?? 0) || 0;
+        if ((!defaultSubcategoryId || defaultLevel3Id === 0) && category?.l1_items && category.l1_items.length > 0) {
+            for (const l1 of category.l1_items) {
                 if (l1.l2_items && l1.l2_items.length > 0) {
-                    return l1.l2_items.some((l2) => (l2.products || []).some((p) => p.uuid === product.uuid));
+                    const l2Containing = l1.l2_items.find((l2) => (l2.products || []).some((p) => p.uuid === product.uuid));
+                    if (l2Containing) {
+                        if (!defaultSubcategoryId) defaultSubcategoryId = l1.cateL1_id ?? 0;
+                        if (!defaultLevel3Id) defaultLevel3Id = l2Containing.cate_id ?? 0;
+                        break;
+                    }
                 }
-                return (l1.products || []).some((p) => p.uuid === product.uuid);
-            });
-            defaultSubcategoryId = l1Containing?.cateL1_id ?? 0;
+                if ((l1.products || []).some((p) => p.uuid === product.uuid)) {
+                    if (!defaultSubcategoryId) defaultSubcategoryId = l1.cateL1_id ?? 0;
+                    // ถ้าอยู่ใน l1.products โดยตรง ให้ level3 เป็น 0
+                    if (!defaultLevel3Id) defaultLevel3Id = 0;
+                    break;
+                }
+            }
         }
 
         // สร้าง options สำหรับ select หมวดสินค้า
@@ -2735,17 +2819,24 @@ export default function BuildingNConstructionFormPage() {
                   </div>
 
                    <div class="form-group">
-                      <label class="form-label">หมวดสินค้า</label>
+                      <label class="form-label">หมวดสินค้า (Level 1) <span style="color: #ef4444;">*</span></label>
                       <select id="equipment-category" class="compact-input">
-                          <option value="">-- เลือกหมวดสินค้า --</option>
+                          <option value="">-- เลือกหมวดสินค้า (Level 1) --</option>
                           ${categoryOptions}
                       </select>
                   </div>
 
                   <div class="form-group" id="subcategory-form-group">
-                      <label class="form-label">หมวดสินค้ารอง</label>
+                      <label class="form-label">หมวดสินค้า (Level 2) <span style="color: #ef4444;">*</span></label>
                       <select id="equipment-subcategory" class="compact-input" disabled>
-                          <option value="">-- เลือกหมวดสินค้าก่อน --</option>
+                          <option value="">-- เลือกหมวดสินค้า (Level 1) ก่อน --</option>
+                      </select>
+                  </div>
+
+                  <div class="form-group" id="level3-form-group">
+                      <label class="form-label">หมวดสินค้า (Level 3) <span style="color: #ef4444;">*</span></label>
+                      <select id="equipment-level3" class="compact-input" disabled>
+                          <option value="">-- เลือกหมวดสินค้า (Level 2) ก่อน --</option>
                       </select>
                   </div>
 
@@ -2791,21 +2882,29 @@ export default function BuildingNConstructionFormPage() {
             didOpen: () => {
                 const categorySelect = document.getElementById('equipment-category') as HTMLSelectElement;
                 const subcategorySelect = document.getElementById('equipment-subcategory') as HTMLSelectElement;
-                if (!categorySelect || !subcategorySelect) return;
+                const level3Select = document.getElementById('equipment-level3') as HTMLSelectElement;
+                if (!categorySelect || !subcategorySelect || !level3Select) return;
+
+                const resetLevel3 = (text: string, disabled = true) => {
+                    level3Select.innerHTML = '<option value=""></option>';
+                    level3Select.options[0].text = text;
+                    level3Select.disabled = disabled;
+                };
 
                 const populateSubcategory = () => {
                     const categoryId = categorySelect.value;
-                    subcategorySelect.innerHTML = '<option value="">-- เลือกหมวดสินค้ารอง --</option>';
+                    subcategorySelect.innerHTML = '<option value="">-- เลือกหมวดสินค้า (Level 2) --</option>';
                     subcategorySelect.disabled = true;
+                    resetLevel3('-- เลือกหมวดสินค้า (Level 2) ก่อน --', true);
                     if (!categoryId) {
-                        subcategorySelect.options[0].text = '-- เลือกหมวดสินค้าก่อน --';
+                        subcategorySelect.options[0].text = '-- เลือกหมวดสินค้า (Level 1) ก่อน --';
                         return;
                     }
                     const cat = syncPoData.find((c) => c.mainCate_id === Number(categoryId));
                     const l1Items = cat?.l1_items || [];
                     if (l1Items.length > 0) {
                         subcategorySelect.disabled = false;
-                        subcategorySelect.options[0].text = '-- เลือกหมวดสินค้ารอง --';
+                        subcategorySelect.options[0].text = '-- เลือกหมวดสินค้า (Level 2) --';
                         l1Items.forEach((l1: SyncPoL1Item) => {
                             const opt = document.createElement('option');
                             opt.value = String(l1.cateL1_id);
@@ -2816,16 +2915,59 @@ export default function BuildingNConstructionFormPage() {
                             subcategorySelect.appendChild(opt);
                         });
                     } else {
-                        subcategorySelect.options[0].text = '-- ไม่มีหมวดสินค้ารอง --';
+                        subcategorySelect.options[0].text = '-- ไม่มีหมวดสินค้า (Level 2) --';
                     }
                 };
 
-                categorySelect.addEventListener('change', populateSubcategory);
+                const populateLevel3 = () => {
+                    const categoryId = categorySelect.value;
+                    const subcategoryId = subcategorySelect.value;
+                    resetLevel3('-- เลือกหมวดสินค้า (Level 3) --', true);
+
+                    if (!categoryId || !subcategoryId) {
+                        resetLevel3('-- เลือกหมวดสินค้า (Level 2) ก่อน --', true);
+                        return;
+                    }
+
+                    const cat = syncPoData.find((c) => c.mainCate_id === Number(categoryId));
+                    const l1 = (cat?.l1_items || []).find((x) => x.cateL1_id === Number(subcategoryId));
+                    const l2Items = l1?.l2_items || [];
+
+                    level3Select.innerHTML = '<option value="">-- เลือกหมวดสินค้า (Level 3) --</option>';
+                    level3Select.disabled = true;
+                    if (l2Items.length > 0) {
+                        level3Select.disabled = false;
+                        l2Items.forEach((l2: SyncPoL2Item) => {
+                            const opt = document.createElement('option');
+                            opt.value = String(l2.cate_id);
+                            opt.textContent = `${l2.mainCate_no} ${l2.cate_name}`;
+                            if (
+                                Number(categoryId) === defaultCategoryId &&
+                                Number(subcategoryId) === defaultSubcategoryId &&
+                                l2.cate_id === defaultLevel3Id
+                            ) {
+                                opt.selected = true;
+                            }
+                            level3Select.appendChild(opt);
+                        });
+                    } else {
+                        level3Select.options[0].text = '-- ไม่มีหมวดสินค้า (Level 3) --';
+                    }
+                };
+
+                categorySelect.addEventListener('change', () => {
+                    populateSubcategory();
+                    populateLevel3();
+                });
+                subcategorySelect.addEventListener('change', populateLevel3);
+
                 populateSubcategory();
+                populateLevel3();
             },
             preConfirm: () => {
                 const categoryId = (document.getElementById('equipment-category') as HTMLSelectElement)?.value;
                 const subcategoryId = (document.getElementById('equipment-subcategory') as HTMLSelectElement)?.value;
+                const level3Id = (document.getElementById('equipment-level3') as HTMLSelectElement)?.value;
                 const name = (document.getElementById('equipment-name') as HTMLInputElement)?.value;
                 const quantity = parseFloat((document.getElementById('equipment-quantity') as HTMLInputElement)?.value || '0');
                 const unit = (document.getElementById('equipment-unit') as HTMLInputElement)?.value;
@@ -2834,6 +2976,18 @@ export default function BuildingNConstructionFormPage() {
 
                 if (!name) {
                     Swal.showValidationMessage('กรุณาระบุชื่อรายการ');
+                    return false;
+                }
+                if (!categoryId) {
+                    Swal.showValidationMessage('กรุณาเลือกหมวดสินค้า (Level 1)');
+                    return false;
+                }
+                if (!subcategoryId) {
+                    Swal.showValidationMessage('กรุณาเลือกหมวดสินค้า (Level 2)');
+                    return false;
+                }
+                if (!level3Id) {
+                    Swal.showValidationMessage('กรุณาเลือกหมวดสินค้า (Level 3)');
                     return false;
                 }
                 if (price <= 0) {
@@ -2847,6 +3001,7 @@ export default function BuildingNConstructionFormPage() {
                     uuid: product.uuid,
                     categoryId: Number(categoryId) || 0,
                     subcategoryId: subcategoryId ? Number(subcategoryId) : 0,
+                    level3Id: level3Id ? Number(level3Id) : 0,
                     categoryName: selectedCategory?.mainCate_name || '',
                     name,
                     quantity,
@@ -2861,8 +3016,10 @@ export default function BuildingNConstructionFormPage() {
             console.log('Edit Expense Submit', formValues);
             const originalCategoryId = Number(mainCateId ?? defaultCategoryId ?? 0) || 0;
             const originalSubcategoryId = Number(defaultSubcategoryId ?? 0) || 0;
+            const originalLevel3Id = Number(defaultLevel3Id ?? 0) || 0;
             const targetCategoryId = Number(formValues.categoryId ?? 0) || 0;
             const targetSubcategoryId = Number(formValues.subcategoryId ?? 0) || 0;
+            const targetLevel3Id = Number(formValues.level3Id ?? 0) || 0;
 
             const poRef = (product as any)?.poRef ?? '';
             const poId = (product as any)?.poId ?? '';
@@ -2904,10 +3061,27 @@ export default function BuildingNConstructionFormPage() {
                 // ถ้ามีการเปลี่ยนหมวดสินค้า/หมวดสินค้ารอง ให้ทำแบบเดียวกับ "เพิ่มรายการ" (add แล้วลบของเดิม)
                 const isMove =
                     targetCategoryId !== originalCategoryId ||
-                    targetSubcategoryId !== originalSubcategoryId;
+                    targetSubcategoryId !== originalSubcategoryId ||
+                    targetLevel3Id !== originalLevel3Id;
 
                 if (isMove) {
-                    // 1) add เข้าเป้าหมาย
+                    // ย้ายหมวด (Level 1/2/3): ทำแบบ "ลบก่อน แล้วค่อย add กลับเข้าเป้าหมาย" ด้วย uuid เดิม
+                    // เพื่อให้ผู้ใช้เห็นเป็น "ย้าย" ไม่ใช่ "เพิ่มใหม่" และป้องกันกรณี uuid เปลี่ยนแล้วหาของเดิมไม่เจอ
+                    const delUrl = originalCategoryId !== 0 ? '/v1/maintenance-plan/delete-product' : '/v1/maintenance-plan/delete-main-category';
+                    const delReqData: any = {
+                        serviceReq_id: id,
+                        mainCate_id: originalCategoryId,
+                        ...(originalSubcategoryId ? { cateL1_id: originalSubcategoryId } : {}),
+                        ...(originalLevel3Id ? { cate_id: originalLevel3Id } : {}),
+                        uuid: formValues.uuid,
+                    };
+                    const delRes = await callApi<SyncPoResponse>(delUrl, 'POST', delReqData);
+                    if (!delRes?.success) {
+                        await showError('ไม่สามารถลบรายการเดิมเพื่อทำการย้ายหมวดได้');
+                        return;
+                    }
+
+                    // 2) add เข้าเป้าหมาย (uuid เดิม)
                     const addUrl = '/v1/maintenance-plan/add-sync-po-items';
                     const addReqData =
                         targetCategoryId !== 0
@@ -2919,11 +3093,14 @@ export default function BuildingNConstructionFormPage() {
                                         mainCate_name: formValues.categoryName || '',
                                         mainCate_id: targetCategoryId,
                                         ...(targetSubcategoryId ? { cateL1_id: targetSubcategoryId } : {}),
+                                        ...(targetLevel3Id ? { cate_id: targetLevel3Id } : {}),
                                         total_quantity: 0,
                                         total_amount: 0,
                                         products: [
                                             {
                                                 uuid: formValues.uuid,
+                                                ...(targetSubcategoryId ? { cateL1_id: targetSubcategoryId } : {}),
+                                                ...(targetLevel3Id ? { cate_id: targetLevel3Id } : {}),
                                                 ...updatePayload,
                                                 poStatus: (product as any)?.poStatus ?? '',
                                             },
@@ -2944,6 +3121,8 @@ export default function BuildingNConstructionFormPage() {
                                         products: [
                                             {
                                                 uuid: formValues.uuid,
+                                                ...(targetSubcategoryId ? { cateL1_id: targetSubcategoryId } : {}),
+                                                ...(targetLevel3Id ? { cate_id: targetLevel3Id } : {}),
                                                 ...updatePayload,
                                                 poStatus: (product as any)?.poStatus ?? '',
                                             },
@@ -2954,20 +3133,58 @@ export default function BuildingNConstructionFormPage() {
 
                     const addRes = await callApi<SyncPoResponse>(addUrl, 'POST', addReqData);
                     if (!addRes?.success) {
+                        // rollback: พยายาม add กลับเข้า "ต้นทาง" เพื่อไม่ให้ข้อมูลหาย
+                        try {
+                            const rollbackReqData =
+                                originalCategoryId !== 0
+                                    ? {
+                                        serviceReq_id: id,
+                                        mergeSameMainCate: true,
+                                        data: [
+                                            {
+                                                mainCate_name: category?.mainCate_name || '',
+                                                mainCate_id: originalCategoryId,
+                                                ...(originalSubcategoryId ? { cateL1_id: originalSubcategoryId } : {}),
+                                                ...(originalLevel3Id ? { cate_id: originalLevel3Id } : {}),
+                                                total_quantity: 0,
+                                                total_amount: 0,
+                                                products: [
+                                                    {
+                                                        uuid: formValues.uuid,
+                                                        ...(originalSubcategoryId ? { cateL1_id: originalSubcategoryId } : {}),
+                                                        ...(originalLevel3Id ? { cate_id: originalLevel3Id } : {}),
+                                                        ...updatePayload,
+                                                        poStatus: (product as any)?.poStatus ?? '',
+                                                    },
+                                                ],
+                                            },
+                                        ],
+                                    }
+                                    : {
+                                        serviceReq_id: id,
+                                        mergeSameMainCate: false,
+                                        data: [
+                                            {
+                                                mainCate_name: '',
+                                                mainCate_id: 0,
+                                                total_quantity: 0,
+                                                total_amount: 0,
+                                                uuid: formValues.uuid,
+                                                products: [
+                                                    {
+                                                        uuid: formValues.uuid,
+                                                        ...updatePayload,
+                                                        poStatus: (product as any)?.poStatus ?? '',
+                                                    },
+                                                ],
+                                            },
+                                        ],
+                                    };
+                            await callApi<SyncPoResponse>(addUrl, 'POST', rollbackReqData as any);
+                        } catch (e) {
+                            console.error('Rollback move failed:', e);
+                        }
                         await showError('ไม่สามารถบันทึกการย้ายหมวดสินค้าได้');
-                        return;
-                    }
-
-                    // 2) ลบรายการเดิมจากต้นทาง
-                    const delUrl = originalCategoryId !== 0 ? '/v1/maintenance-plan/delete-product' : '/v1/maintenance-plan/delete-main-category';
-                    const delReqData: any = {
-                        serviceReq_id: id,
-                        mainCate_id: originalCategoryId,
-                        uuid: formValues.uuid,
-                    };
-                    const delRes = await callApi<SyncPoResponse>(delUrl, 'POST', delReqData);
-                    if (!delRes?.success) {
-                        await showError('บันทึกสำเร็จ แต่ลบรายการเดิมไม่สำเร็จ (อาจมีข้อมูลซ้ำ)');
                         fetchSyncPoData();
                         return;
                     }
@@ -2978,21 +3195,99 @@ export default function BuildingNConstructionFormPage() {
 
                 // ไม่ได้ย้ายหมวด: อัปเดตด้วย update-product / update-main-category
                 if (targetCategoryId !== 0) {
-                    const url = '/v1/maintenance-plan/update-product';
-                    const reqData: any = {
-                        serviceReq_id: id,
-                        // ใช้ต้นทางในการหา uuid (โดยเฉพาะกรณีอยู่ใต้ l1_items)
-                        mainCate_id: originalCategoryId,
-                        ...(originalSubcategoryId ? { cateL1_id: originalSubcategoryId } : {}),
-                        uuid: formValues.uuid,
-                        update_data: updatePayload,
+                    // หมายเหตุ: API update-product มีบางเคสที่ไปอัปเดตหลายรายการใน Level เดียวกัน
+                    // เพื่อให้แก้เฉพาะ "1 รายการ" แน่นอน → ใช้วิธี replace (delete แล้ว add กลับ) ด้วย uuid เดิม
+                    const addUrl = '/v1/maintenance-plan/add-sync-po-items';
+                    const delUrl = '/v1/maintenance-plan/delete-product';
+
+                    const originalPayload = {
+                        partDescription: product.partDescription,
+                        orderQty: product.orderQty,
+                        pricePerUnit: product.pricePerUnit,
+                        unit: product.unit,
+                        amount:
+                            Number((product as any)?.amount ?? 0) ||
+                            (Number(product.orderQty ?? 0) || 0) * (Number(product.pricePerUnit ?? 0) || 0),
+                        partNum: product.partNum,
+                        vat: Number((product as any)?.vat ?? 0) || 0,
+                        remark: (product as any)?.remark ?? '',
+                        poRef: (product as any)?.poRef ?? '',
+                        poId: (product as any)?.poId ?? '',
                     };
 
-                    const res = await callApi<SyncPoResponse>(url, 'POST', reqData);
-                    if (!res?.success) {
-                        await showError('ไม่สามารถแก้ไขรายการได้');
+                    const delReqData: any = {
+                        serviceReq_id: id,
+                        mainCate_id: originalCategoryId,
+                        ...(originalSubcategoryId ? { cateL1_id: originalSubcategoryId } : {}),
+                        ...(originalLevel3Id ? { cate_id: originalLevel3Id } : {}),
+                        uuid: formValues.uuid,
+                    };
+                    const delRes = await callApi<SyncPoResponse>(delUrl, 'POST', delReqData);
+                    if (!delRes?.success) {
+                        await showError('ไม่สามารถลบรายการเดิมเพื่อทำการแก้ไขได้');
                         return;
                     }
+
+                    const addReqData: any = {
+                        serviceReq_id: id,
+                        mergeSameMainCate: true,
+                        data: [
+                            {
+                                mainCate_name: formValues.categoryName || category?.mainCate_name || '',
+                                mainCate_id: targetCategoryId,
+                                ...(targetSubcategoryId ? { cateL1_id: targetSubcategoryId } : {}),
+                                ...(targetLevel3Id ? { cate_id: targetLevel3Id } : {}),
+                                total_quantity: 0,
+                                total_amount: 0,
+                                products: [
+                                    {
+                                        uuid: formValues.uuid,
+                                        ...(targetSubcategoryId ? { cateL1_id: targetSubcategoryId } : {}),
+                                        ...(targetLevel3Id ? { cate_id: targetLevel3Id } : {}),
+                                        ...updatePayload,
+                                        poStatus: (product as any)?.poStatus ?? '',
+                                    },
+                                ],
+                            },
+                        ],
+                    };
+
+                    const addRes = await callApi<SyncPoResponse>(addUrl, 'POST', addReqData);
+                    if (!addRes?.success) {
+                        // rollback: add กลับค่าเดิม (กันข้อมูลหาย)
+                        try {
+                            const rollbackReqData: any = {
+                                serviceReq_id: id,
+                                mergeSameMainCate: true,
+                                data: [
+                                    {
+                                        mainCate_name: category?.mainCate_name || '',
+                                        mainCate_id: originalCategoryId,
+                                        ...(originalSubcategoryId ? { cateL1_id: originalSubcategoryId } : {}),
+                                        ...(originalLevel3Id ? { cate_id: originalLevel3Id } : {}),
+                                        total_quantity: 0,
+                                        total_amount: 0,
+                                        products: [
+                                            {
+                                                uuid: formValues.uuid,
+                                                ...(originalSubcategoryId ? { cateL1_id: originalSubcategoryId } : {}),
+                                                ...(originalLevel3Id ? { cate_id: originalLevel3Id } : {}),
+                                                ...originalPayload,
+                                                poStatus: (product as any)?.poStatus ?? '',
+                                            },
+                                        ],
+                                    },
+                                ],
+                            };
+                            await callApi<SyncPoResponse>(addUrl, 'POST', rollbackReqData);
+                        } catch (e) {
+                            console.error('Rollback edit failed:', e);
+                        }
+                        await showError('ไม่สามารถแก้ไขรายการได้');
+                        fetchSyncPoData();
+                        return;
+                    }
+
                     await showSuccess();
                 } else {
                     const url = '/v1/maintenance-plan/update-main-category';
@@ -4487,7 +4782,25 @@ export default function BuildingNConstructionFormPage() {
                                                                         : (l1Item.products && l1Item.products.length > 0)
                                                                             ? [{ cate_id: 0, cateL1_id: l1Item.cateL1_id, cate_name: '', mainCate_no: '', quantityL2: 0, unitL2: '', l3_items: [], products: l1Item.products, total_quantity: l1Item.total_quantity, total_amount: l1Item.total_amount }]
                                                                             : [];
-                                                                    const l1Products = l2ItemsToRender.flatMap((l2) => l2.products || []);
+                                                                    // ป้องกันกรณี API ผูก product ไปผิด l1/l2: ถ้า product มี cateL1_id ให้จัดกลุ่มตาม cateL1_id ก่อน
+                                                                    const l1ProductsFromStructure = l2ItemsToRender.flatMap((l2) => l2.products || []);
+                                                                    const hasCateL1OnProducts = categoryProducts.some((p) => typeof p?.cateL1_id === 'number' && (p.cateL1_id ?? 0) !== 0);
+                                                                    const l1Products = (() => {
+                                                                        if (!hasCateL1OnProducts) return l1ProductsFromStructure;
+                                                                        const targetCateL1Id = Number(l1Item.cateL1_id ?? 0) || 0;
+                                                                        // ของที่มี cateL1_id ตรง (อิงจาก field บน product)
+                                                                        const fromCateField = targetCateL1Id
+                                                                            ? categoryProducts.filter((p) => Number(p?.cateL1_id ?? 0) === targetCateL1Id)
+                                                                            : [];
+                                                                        // ของที่ไม่มี cateL1_id ให้ยึดตามโครงสร้างเดิม (กันของเก่าที่ไม่มี field หายไป)
+                                                                        const noCateField = l1ProductsFromStructure.filter((p) => !(typeof p?.cateL1_id === 'number' && (p.cateL1_id ?? 0) !== 0));
+                                                                        const map = new Map<string, SyncPoProduct>();
+                                                                        [...noCateField, ...fromCateField].forEach((p) => {
+                                                                            const k = p.uuid ? `uuid:${p.uuid}` : `idx:${p.poRef ?? ''}:${p.partNum}:${p.partDescription}`;
+                                                                            map.set(k, p);
+                                                                        });
+                                                                        return Array.from(map.values());
+                                                                    })();
                                                                     const materialProducts = l1Products.filter((p: SyncPoProduct) =>
                                                                         p.partNum !== 9999999 && p.partDescription !== 'ค่าแรง'
                                                                     );
@@ -4535,7 +4848,34 @@ export default function BuildingNConstructionFormPage() {
 
                                                                             {/* L2 items -> L3 rows + Products */}
                                                                             {l2ItemsToRender.map((l2Item, l2Index) => {
-                                                                                const l2Products = l2Item.products || [];
+                                                                                // ป้องกันกรณี API ส่ง products ไปผูกกับ l2_items ผิด:
+                                                                                // ถ้า product มี cate_id ให้จัดกลุ่มตาม cate_id (Level 3) เป็นหลัก
+                                                                                const allL1Products: SyncPoProduct[] = l1Products;
+                                                                                const hasCateOnProducts = allL1Products.some((p) => typeof p?.cate_id === 'number' && p.cate_id !== 0);
+
+                                                                                const groupedByCateId =
+                                                                                    hasCateOnProducts
+                                                                                        ? allL1Products.filter((p) => Number(p?.cate_id ?? 0) === Number(l2Item.cate_id ?? 0))
+                                                                                        : [];
+                                                                                const fallbackNoCate = hasCateOnProducts
+                                                                                    ? (l2Item.products || []).filter((p) => typeof p?.cate_id !== 'number' || (p.cate_id ?? 0) === 0)
+                                                                                    : [];
+
+                                                                                const l2Products = (() => {
+                                                                                    if (!hasCateOnProducts) return l2Item.products || [];
+                                                                                    const map = new Map<string, SyncPoProduct>();
+                                                                                    // ใส่ของที่ไม่มี cate_id จากตำแหน่งเดิมก่อน
+                                                                                    fallbackNoCate.forEach((p) => {
+                                                                                        const k = p.uuid ? `uuid:${p.uuid}` : `idx:${p.poRef ?? ''}:${p.partNum}:${p.partDescription}`;
+                                                                                        map.set(k, p);
+                                                                                    });
+                                                                                    // แล้วค่อยใส่ของที่มี cate_id ที่ตรงกับ l2Item
+                                                                                    groupedByCateId.forEach((p) => {
+                                                                                        const k = p.uuid ? `uuid:${p.uuid}` : `idx:${p.poRef ?? ''}:${p.partNum}:${p.partDescription}`;
+                                                                                        map.set(k, p);
+                                                                                    });
+                                                                                    return Array.from(map.values());
+                                                                                })();
                                                                                 const l2MaterialProducts = l2Products.filter((p: SyncPoProduct) =>
                                                                                     p.partNum !== 9999999 && p.partDescription !== 'ค่าแรง'
                                                                                 );
