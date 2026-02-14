@@ -6,7 +6,7 @@ import 'dayjs/locale/th';
 import Select from '@/components/form/Select';
 import Label from '@/components/form/Label';
 import Input from '@/components/form/input/InputField';
-import { SERVICE_STATUS_PJ, getServiceStatusByRunningNo, getServiceStatusesByIds, getServiceStatusesByRunningNos } from '@/components/pj/constant';
+import { getServiceStatusByRunningNo, getServiceStatusesByIds, getServiceStatusesByRunningNos } from '@/components/pj/constant';
 import AsyncSelect from 'react-select/async';
 import { SingleValue } from 'react-select';
 import callApi, { API_BASE_URL } from '@/services/api';
@@ -274,18 +274,16 @@ console.log('searchParams', searchParams);
     inputValue: string,
     callback: (options: ReactSelectOption[]) => void
   ) => {
-    const baseOptions: ReactSelectOption[] = SERVICE_STATUS_PJ.map((status) => ({
-      value: status.running_no,
-      label: status.serviceStatus_name,
-    }));
-
-    const filtered = inputValue
-      ? baseOptions.filter((opt) =>
-        opt.label.toLowerCase().includes(inputValue.toLowerCase())
-      )
-      : baseOptions;
-
-    callback(filtered);
+    callApi<any>(`${API_BASE_URL}/v1/select/pjServiceStatus`, 'POST', {
+      search: inputValue,
+    }).then((res) => {
+      const data = res?.status === 0 && Array.isArray(res?.data) ? res.data : Array.isArray(res) ? res : [];
+      const options = data.map((item: { id: number; text: string }) => ({
+        value: item.id,
+        label: item.text,
+      }));
+      callback(options);
+    });
   };
   return (
     <div className="px-6 py-2 rounded-lg border shadow-sm bg-gray-50 border-gray-100 dark:bg-gray-800 text-sm">

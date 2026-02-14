@@ -7,7 +7,7 @@ import Select from '@/components/form/Select';
 import Select2 from '@/components/ui/select/Select2';
 import Label from '@/components/form/Label';
 import Input from '@/components/form/input/InputField';
-import { SERVICE_STATUS_PJ } from '@/components/pj/constant';
+import { getServiceStatusByRunningNo } from '@/components/pj/constant';
 import AsyncSelect from 'react-select/async';
 import { SingleValue } from 'react-select';
 import callApi, { API_BASE_URL } from '@/services/api';
@@ -44,12 +44,10 @@ export default function SearchForm({ onSearch }: SearchFormProps) {
   const [priceEnd, setPriceEnd] = useState<string>('');
   const [supervisorFilter, setSupervisorFilter] = useState<string | null | undefined>(null);
   type ReactSelectOption = { value: string; label: string };
-  const findStatusLabelByRunningNo = (runningNo: number) =>
-    SERVICE_STATUS_PJ.find((s) => s.running_no === runningNo)?.serviceStatus_name ?? '';
   const [selectedOptionProject, setSelectedOptionProject] = useState<SingleValue<ReactSelectOption>>(null);
   const [selectedOptionStatus, setSelectedOptionStatus] = useState<SingleValue<ReactSelectOption>>({
     value: '6',
-    label: findStatusLabelByRunningNo(6),
+    label: getServiceStatusByRunningNo(6)?.serviceStatus_name ?? '',
   });
   const [selectedOptionSupervisor, setSelectedOptionSupervisor] = useState<SingleValue<ReactSelectOption>>(null);
 const [selectedOptionEstimatedCost, setSelectedOptionEstimatedCost] = useState<SingleValue<ReactSelectOption>>(null);
@@ -283,7 +281,7 @@ const [selectedOptionEstimatedCost, setSelectedOptionEstimatedCost] = useState<S
     setServiceTypeFilter(null);
     setStatusFilter('6');
     setSelectedOptionProject(null);
-    setSelectedOptionStatus({ value: '6', label: findStatusLabelByRunningNo(6) });
+    setSelectedOptionStatus({ value: '6', label: getServiceStatusByRunningNo(6)?.serviceStatus_name ?? '' });
     setSelectedOptionSupervisor(null);
     setSupervisorFilter(null);
     setPriceStart('');
@@ -333,25 +331,43 @@ const [selectedOptionEstimatedCost, setSelectedOptionEstimatedCost] = useState<S
     });
   };
 
+  const repairStatusCacheRef = useRef<{ input: string; options: ReactSelectOption[] } | null>(null);
+  const repairStatusPromiseRef = useRef<Promise<ReactSelectOption[]> | null>(null);
+
   const loadStatusOptions = (
     inputValue: string,
     callback: (options: ReactSelectOption[]) => void
   ) => {
-    const baseOptions: ReactSelectOption[] = [
-      // { value: 'all', label: 'ทั้งหมด' },
-      ...SERVICE_STATUS_PJ.filter((status) => status.serviceStatus_status === 0).map((status) => ({
-        value: status.running_no.toString(),
-        label: status.serviceStatus_name,
-      })),
-    ];
-
-    const filtered = inputValue
-      ? baseOptions.filter((opt) =>
-        opt.label.toLowerCase().includes(inputValue.toLowerCase())
-      )
-      : baseOptions;
-
-    callback(filtered);
+    if (!inputValue && repairStatusCacheRef.current) {
+      callback(repairStatusCacheRef.current.options);
+      return;
+    }
+    if (!inputValue && repairStatusPromiseRef.current) {
+      repairStatusPromiseRef.current.then(callback);
+      return;
+    }
+    const promise = callApi<any>(`${API_BASE_URL}/v1/select/pjServiceStatus`, 'POST', {
+      search: inputValue,
+    }).then((res) => {
+      const data = res?.status === 0 && Array.isArray(res?.data) ? res.data : Array.isArray(res) ? res : [];
+      const options = [
+        { value: 'all', label: 'ทั้งหมด' },
+        ...data.map((item: { id: number; text: string }) => ({
+          value: item.id.toString(),
+          label: item.text,
+        })),
+      ];
+      if (!inputValue) {
+        repairStatusCacheRef.current = { input: inputValue, options };
+        repairStatusPromiseRef.current = null;
+      }
+      return options;
+    }).catch(() => {
+      if (!inputValue) repairStatusPromiseRef.current = null;
+      return [] as ReactSelectOption[];
+    });
+    if (!inputValue) repairStatusPromiseRef.current = promise;
+    promise.then(callback);
   };
 
   const [supervisorDefaultOptions, setSupervisorDefaultOptions] = useState<ReactSelectOption[]>([]);
