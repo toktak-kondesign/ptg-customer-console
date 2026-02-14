@@ -2515,7 +2515,7 @@ export default function BuildingNConstructionFormPage() {
             },
             {
                 stepNumber: 3,
-                title: "ผู้จัดการฝ่ายอำนวยการ",
+                title: "มอบหมายงานวิศวกร",
                 name: repairRequestData?.approve_by_name_step3 || undefined,
                 position: repairRequestData?.part_name_step3 ? `(${repairRequestData.part_name_step3})` : undefined,
                 dateTime: formatThaiDateWithAbbreviation(repairRequestData?.approve_date_step3),
@@ -2523,7 +2523,7 @@ export default function BuildingNConstructionFormPage() {
             },
             {
                 stepNumber: 4,
-                title: "วิศวกรที่ได้รับมอบหมาย",
+                title: "วิศวกรบันทึก BOQ",
                 name: repairRequestData?.engineer_name || undefined,
                 position: repairRequestData?.part_name_engineer ? `(${repairRequestData.part_name_engineer})` : undefined,
                 dateTime: formatThaiDateWithAbbreviation(repairRequestData?.get_job_date),

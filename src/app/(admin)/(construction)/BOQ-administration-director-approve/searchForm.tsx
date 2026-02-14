@@ -243,25 +243,47 @@ export default function SearchForm({ onSearch }: SearchFormProps) {
     });
   };
 
+  const repairStatusCacheRef = useRef<{ input: string; options: ReactSelectOption[] } | null>(null);
+  const repairStatusPromiseRef = useRef<Promise<ReactSelectOption[]> | null>(null);
+
+  const ALL_STATUS_OPTION: ReactSelectOption = { value: 'all', label: 'ทั้งหมด' };
+
   const loadStatusOptions = (
     inputValue: string,
     callback: (options: ReactSelectOption[]) => void
   ) => {
-    const baseOptions: ReactSelectOption[] = [
-      { value: 'all', label: 'ทั้งหมด' },
-      ...getServiceStatusesByRunningNos([7, 8, 9, 10]).map((status) => ({
-        value: status.running_no.toString(),
-        label: status.serviceStatus_name,
-      })),
-    ];
-
-    const filtered = inputValue
-      ? baseOptions.filter((opt) =>
-        opt.label.toLowerCase().includes(inputValue.toLowerCase())
-      )
-      : baseOptions;
-
-    callback(filtered);
+    if (!inputValue && repairStatusCacheRef.current) {
+      callback(repairStatusCacheRef.current.options);
+      return;
+    }
+    if (!inputValue && repairStatusPromiseRef.current) {
+      repairStatusPromiseRef.current.then(callback);
+      return;
+    }
+    const promise = callApi<any>(`${API_BASE_URL}/v1/select/pjServiceStatus`, 'POST', {
+      status: '7,8,9,10',
+      search: inputValue,
+    }).then((res) => {
+      const data = res?.status === 0 && Array.isArray(res?.data) ? res.data : Array.isArray(res) ? res : [];
+      const optionsFromApi = data.map((item: { id: number; text: string }) => ({
+        value: item.id.toString(),
+        label: item.text,
+      }));
+      const hasAll = optionsFromApi.some(
+        (o: ReactSelectOption) => o.value === '12' || o.value === 'all'
+      );
+      const options = hasAll ? optionsFromApi : [ALL_STATUS_OPTION, ...optionsFromApi];
+      if (!inputValue) {
+        repairStatusCacheRef.current = { input: inputValue, options };
+        repairStatusPromiseRef.current = null;
+      }
+      return options;
+    }).catch(() => {
+      if (!inputValue) repairStatusPromiseRef.current = null;
+      return [] as ReactSelectOption[];
+    });
+    if (!inputValue) repairStatusPromiseRef.current = promise;
+    promise.then(callback);
   };
   // Close calendar when clicking outside
   useEffect(() => {

@@ -246,12 +246,12 @@ export default function BuildingNConstructionFormPage() {
         },
         {
             stepNumber: 3,
-            title: 'ผู้จัดการฝ่ายอำนวยการ',
+            title: 'มอบหมายงานวิศวกร',
             isActive: true,
         },
         {
             stepNumber: 4,
-            title: 'วิศวกรที่ได้รับมอบหมาย',
+            title: 'วิศวกรบันทึก BOQ',
             isActive: false,
         },
         {

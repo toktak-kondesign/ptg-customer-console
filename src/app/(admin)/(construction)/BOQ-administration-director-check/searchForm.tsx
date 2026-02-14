@@ -334,6 +334,8 @@ const [selectedOptionEstimatedCost, setSelectedOptionEstimatedCost] = useState<S
   const repairStatusCacheRef = useRef<{ input: string; options: ReactSelectOption[] } | null>(null);
   const repairStatusPromiseRef = useRef<Promise<ReactSelectOption[]> | null>(null);
 
+  const ALL_STATUS_OPTION: ReactSelectOption = { value: 'all', label: 'ทั้งหมด' };
+
   const loadStatusOptions = (
     inputValue: string,
     callback: (options: ReactSelectOption[]) => void
@@ -350,13 +352,15 @@ const [selectedOptionEstimatedCost, setSelectedOptionEstimatedCost] = useState<S
       search: inputValue,
     }).then((res) => {
       const data = res?.status === 0 && Array.isArray(res?.data) ? res.data : Array.isArray(res) ? res : [];
-      const options = [
-        { value: 'all', label: 'ทั้งหมด' },
-        ...data.map((item: { id: number; text: string }) => ({
-          value: item.id.toString(),
-          label: item.text,
-        })),
-      ];
+      const optionsFromApi = data.map((item: { id: number; text: string }) => ({
+        value: item.id.toString(),
+        label: item.text,
+      }));
+      // เพิ่ม "ทั้งหมด" ให้เลือกได้เสมอ และไม่ซ้ำถ้า API ส่งมาแล้ว (id 12 หรือ value 'all')
+      const hasAll = optionsFromApi.some(
+        (o: ReactSelectOption) => o.value === '12' || o.value === 'all'
+      );
+      const options = hasAll ? optionsFromApi : [ALL_STATUS_OPTION, ...optionsFromApi];
       if (!inputValue) {
         repairStatusCacheRef.current = { input: inputValue, options };
         repairStatusPromiseRef.current = null;
