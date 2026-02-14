@@ -18,6 +18,9 @@ import PMPlanReportMonthPrintModal from "./PMPlanReportMonthPrintModal";
 dayjs.extend(buddhistEra);
 dayjs.locale('th');
 
+const NO_EQUIP_VALUE = '__NO_EQUIP__';
+const NO_EQUIP_OPTION = { value: NO_EQUIP_VALUE, label: 'ไม่ระบุอุปกรณ์' };
+
 export default function PMPlanReportMonthPage() {
     const router = useRouter();
     const { user } = useAuth();
@@ -249,7 +252,7 @@ export default function PMPlanReportMonthPage() {
                     });
                     return newMap;
                 });
-                return options;
+                return [NO_EQUIP_OPTION, ...options];
             } else {
                 return [];
             }
@@ -306,7 +309,7 @@ export default function PMPlanReportMonthPage() {
                 const options = Array.from(uniqueEquipments.values());
                 console.log('🟢 Equipment equipmentData:', equipmentData);
                 setEquipmentDataMap(equipmentData);
-                return options;
+                return [NO_EQUIP_OPTION, ...options];
             } else {
                 return [];
             }
@@ -345,10 +348,12 @@ export default function PMPlanReportMonthPage() {
             }
 
             // Get equipment_id from equipmentDataMap (จากอุปกรณ์ที่เลือก)
+            // ถ้าเลือก "ไม่ระบุอุปกรณ์" ให้ส่ง equip_id ว่าง (เพื่อให้ backend ตีความเป็นไม่ filter)
+            const isNoEquipSelected = searchParams.equipmentId === NO_EQUIP_VALUE;
             const equipmentData = equipmentDataMap.get(searchParams.equipmentId);
-            const equipId = equipmentData?.equipment_id || equipmentData?.Id || searchParams.equipmentId;
+            const equipId = isNoEquipSelected ? '' : (equipmentData?.equipment_id || equipmentData?.Id || searchParams.equipmentId);
 
-            if (!equipId) {
+            if (!isNoEquipSelected && !equipId) {
                 console.error('Equipment ID not found for equipment:', searchParams.equipmentId);
                 return [];
             }
@@ -471,9 +476,10 @@ export default function PMPlanReportMonthPage() {
             );
 
             if (response && response.data && Array.isArray(response.data)) {
-                // กรองข้อมูลตาม equipmentId ถ้ามี
+                // กรองข้อมูลตาม equipmentId ถ้ามี (ยกเว้น "ไม่ระบุอุปกรณ์" = ไม่ filter)
                 let filteredData = response.data;
-                if (searchParams.equipmentId) {
+                const isNoEquipSelected = searchParams.equipmentId === NO_EQUIP_VALUE;
+                if (searchParams.equipmentId && !isNoEquipSelected) {
                     filteredData = filteredData.filter((item: any) => item.EquipID === searchParams.equipmentId);
                 }
 
@@ -505,6 +511,7 @@ export default function PMPlanReportMonthPage() {
     // Create equipment options from equipmentDataMap for display when value is selected
     const equipmentOptions = React.useMemo(() => {
         if (!searchParams.equipmentId) return [];
+        if (searchParams.equipmentId === NO_EQUIP_VALUE) return [NO_EQUIP_OPTION];
         const equipmentData = equipmentDataMap.get(searchParams.equipmentId);
         if (!equipmentData) return [];
 
@@ -696,6 +703,7 @@ export default function PMPlanReportMonthPage() {
             const selectedPart = partOptions.find(opt => opt.value === searchParams.partId);
             const equipmentData = equipmentDataMap.get(searchParams.equipmentId);
             const checksheetOption = checksheetOptionsMap.get(searchParams.checksheetId);
+            const isNoEquipSelected = searchParams.equipmentId === NO_EQUIP_VALUE;
 
             // ดึงข้อมูลจาก checksheetByEquipment ใน response (ถ้ามี)
             const checksheetByEquipment = response?.data?.checksheetByEquipment;
@@ -708,11 +716,13 @@ export default function PMPlanReportMonthPage() {
                     ? `${checksheetByEquipment.equipType_code} - ${equipmentData.equip_type_name}`
                     : checksheetByEquipment?.equipType_code || equipmentData?.equip_type_name || '-',
                 equipmentTypeName: checksheetByEquipment?.equipType_name || '-',
-                equipment: equipmentData?.equipment_id && equipmentData?.equipment_description
-                    ? `${equipmentData.equipment_id} - ${equipmentData.equipment_description}`
-                    : equipmentData?.equipment_id || equipmentData?.equipment_description || '-',
+                equipment: isNoEquipSelected
+                    ? 'ไม่ระบุอุปกรณ์'
+                    : (equipmentData?.equipment_id && equipmentData?.equipment_description
+                        ? `${equipmentData.equipment_id} - ${equipmentData.equipment_description}`
+                        : equipmentData?.equipment_id || equipmentData?.equipment_description || '-'),
                 equipDescription: checksheetByEquipment?.EquipDescription || '-',
-                location: equipmentData?.equip_loc_name || '-',
+                location: isNoEquipSelected ? '-' : (equipmentData?.equip_loc_name || '-'),
                 checksheetName: checksheetOption?.label || equipmentData?.checksheet_name || '-',
                 assigneeName: checksheetOption?.assignee_name || response?.data?.checksheetByEquipment?.assignee_name || equipmentData?.assignee_name || '-',
                 part: selectedPart?.label || equipmentData?.part_name || '-',
@@ -732,17 +742,20 @@ export default function PMPlanReportMonthPage() {
             const selectedPart = partOptions.find(opt => opt.value === searchParams.partId);
             const equipmentData = equipmentDataMap.get(searchParams.equipmentId);
             const checksheetOption = checksheetOptionsMap.get(searchParams.checksheetId);
+            const isNoEquipSelected = searchParams.equipmentId === NO_EQUIP_VALUE;
 
             // ในกรณี error ไม่มี response data ให้ใช้ fallback จาก equipmentData
             setSearchResult({
                 company: selectedCompany?.label || '-',
                 equipmentType: equipmentData?.equip_type_name || '-',
                 equipmentTypeName: equipmentData?.equipType_name || '-',
-                equipment: equipmentData?.equipment_id && equipmentData?.equipment_description
-                    ? `${equipmentData.equipment_id} - ${equipmentData.equipment_description}`
-                    : equipmentData?.equipment_id || equipmentData?.equipment_description || '-',
+                equipment: isNoEquipSelected
+                    ? 'ไม่ระบุอุปกรณ์'
+                    : (equipmentData?.equipment_id && equipmentData?.equipment_description
+                        ? `${equipmentData.equipment_id} - ${equipmentData.equipment_description}`
+                        : equipmentData?.equipment_id || equipmentData?.equipment_description || '-'),
                 equipDescription: equipmentData?.EquipDescription || '-',
-                location: equipmentData?.equip_loc_name || '-',
+                location: isNoEquipSelected ? '-' : (equipmentData?.equip_loc_name || '-'),
                 checksheetName: checksheetOption?.label || equipmentData?.checksheet_name || '-',
                 assigneeName: checksheetOption?.assignee_name || equipmentData?.assignee_name || '-',
                 part: selectedPart?.label || equipmentData?.part_name || '-',
