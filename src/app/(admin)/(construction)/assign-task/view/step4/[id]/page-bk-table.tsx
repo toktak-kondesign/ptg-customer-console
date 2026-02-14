@@ -1193,7 +1193,7 @@ export default function BuildingNConstructionFormPage() {
         },
         {
             stepNumber: 3,
-            title: 'ผู้จัดการฝ่ายอำนวยการ',
+            title: 'มอบหมายงานวิศวกร',
             name: 'ผู้อำนวยการทดสอบ',
             position: '(ฝ่ายอำนวยการ)',
             dateTime: '14 มี.ค. 2568 16:08 น.',
@@ -1201,7 +1201,7 @@ export default function BuildingNConstructionFormPage() {
         },
         {
             stepNumber: 4,
-            title: 'วิศวกรที่ได้รับมอบหมาย',
+            title: 'วิศวกรบันทึก BOQ',
             isActive: true,
         },
         {

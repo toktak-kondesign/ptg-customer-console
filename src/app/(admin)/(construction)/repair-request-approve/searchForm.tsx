@@ -270,6 +270,8 @@ console.log('searchParams', searchParams);
     });
   };
 
+  const ALL_STATUS_OPTION: ReactSelectOption = { value: 12, label: 'ทั้งหมด' };
+
   const loadRepairStatusOptions = (
     inputValue: string,
     callback: (options: ReactSelectOption[]) => void
@@ -282,7 +284,9 @@ console.log('searchParams', searchParams);
         value: item.id,
         label: item.text,
       }));
-      callback(options);
+      // เพิ่ม "ทั้งหมด" (id: 12) ให้เลือกได้เสมอ และไม่ซ้ำถ้า API ส่งมาแล้ว
+      const hasAll = options.some((o: ReactSelectOption) => o.value === 12);
+      callback(hasAll ? options : [ALL_STATUS_OPTION, ...options]);
     });
   };
   return (
