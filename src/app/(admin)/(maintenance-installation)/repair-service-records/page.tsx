@@ -854,14 +854,21 @@ export default function Page() {
                 nowrap: true,
                 sortable: true,
                 renderCell: (value, row: RowData) => (
-                  <a
-                    href={`/repair-service-records/view/${row.serviceReq_id}?mode=view&no=`}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    style={{ color: "#0d6efd", textDecoration: "underline" }}
-                  >
-                    {value}
-                  </a>
+                  <div className="flex items-center gap-1.5">
+                    <a
+                      href={`/repair-service-records/view/${row.serviceReq_id}?mode=view&no=`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      style={{ color: "#0d6efd", textDecoration: "underline" }}
+                    >
+                      {value}
+                    </a>
+                    {row.isPM == 0 && (
+                      <span className="inline-flex items-center rounded-full bg-violet-100 px-2 py-0.5 text-xs font-semibold text-violet-700 ring-1 ring-inset ring-violet-300">
+                        PM
+                      </span>
+                    )}
+                  </div>
                 ),
               },
               {
