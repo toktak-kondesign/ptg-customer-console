@@ -887,10 +887,11 @@ export default function BuildingNConstructionFormPage() {
                   })}
 
                   <TextArea
-                    placeholder="ระบุรายละเอียดเพิ่มเติม"
+                    placeholder="ระบุรายละเอียดโครงการ *"
                     value={description || ""}
                     onChange={(value) => setDescription(value)}
                     className="mt-2 w-full rounded-md border border-gray-300 px-3 py-2"
+                    required
                   />
                 </div>
               </div>

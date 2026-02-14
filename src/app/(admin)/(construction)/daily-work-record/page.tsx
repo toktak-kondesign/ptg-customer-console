@@ -33,6 +33,7 @@ interface ServiceReq {
   ticket_no: string;
   engineerName: string;
   foremanName: string;
+  problem_detail: string;
 }
 
 interface ProjectApiResponse {
@@ -840,7 +841,7 @@ export default function RepairBuildingConstructPage() {
               >
                 {currentProject.serviceReq.map((req: ServiceReq) => (
                   <option key={req.serviceReq_id} value={req.serviceReq_id}>
-                    {req.ticket_no}
+                    {`${req.ticket_no} (${req.problem_detail})`}
                   </option>
                 ))}
               </select>
