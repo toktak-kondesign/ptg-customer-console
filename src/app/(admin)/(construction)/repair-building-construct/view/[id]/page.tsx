@@ -310,8 +310,8 @@ export default function BuildingNConstructionFormPage() {
       isActive: true,
     },
     { stepNumber: 2, title: "ผู้จัดการฝ่าย", isActive: false },
-    { stepNumber: 3, title: "ผู้จัดการฝ่ายอำนวยการ", isActive: false },
-    { stepNumber: 4, title: "วิศวกรที่ได้รับมอบหมาย", isActive: false },
+    { stepNumber: 3, title: "มอบหมายงานวิศวกร", isActive: false },
+    { stepNumber: 4, title: "วิศวกรบันทึก BOQ", isActive: false },
     { stepNumber: 5, title: "ผู้จัดการฝ่ายอนุมัติ BOQ", isActive: false },
     { stepNumber: 6, title: "MD อนุมัติ BOQ", isActive: false },
   ]);
