@@ -136,7 +136,6 @@ export default function ServiceTypePage() {
           data: RowData[];
           total: number;
         }>(apiUrl);
-
         const enrichedData = response.data.map((item, idx) => ({
           ...item,
           id: (page - 1) * pageSize + idx + 1,
@@ -394,6 +393,7 @@ export default function ServiceTypePage() {
                   return (
                     <div className="whitespace-normal break-words w-[360px] min-w-[200px] max-w-[360px]">
                       {list.map((item: Record<string, unknown>, idx: number) => {
+                        console.log('Item details:', item); // Debug log to check item structure
                         const vehicle = (item.xVehicleID_c ?? item.xvehicleid_c ?? '') as string;
                         const equip = (item.EquipDescription ??
                           item.equipDescription ??
@@ -402,6 +402,7 @@ export default function ServiceTypePage() {
                         const repairs = Array.isArray(item.repair_list) ? item.repair_list : [];
 
                         return (
+                          
                           <div
                             key={
                               (item.serviceReqList_id ??
@@ -414,6 +415,11 @@ export default function ServiceTypePage() {
                               {vehicle}
                               {vehicle && equip ? ' | ' : ''}
                               {equip}
+                              {(row as Record<string, unknown>).isPM == 0 && (
+                                <span className="ml-1 inline-flex items-center rounded-full bg-violet-100 px-2 py-0.5 text-xs font-semibold text-violet-700 ring-1 ring-inset ring-violet-300">
+                                  PM
+                                </span>
+                              )}
                             </div>
 
                             {problem && <div className="text-gray-900">{problem}</div>}

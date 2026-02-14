@@ -709,7 +709,11 @@ export default function Page() {
                       {assignList.map((assign: any, idx: number) => (
                         <div key={idx} className="mb-2">
                           <div className="font-medium text-gray-900">
-                            {assign.xVehicleID_c} | {assign.EquipDescription}{' '}
+                            {assign.xVehicleID_c} | {assign.EquipDescription}{' '}{row.isPM == 0 && (
+                      <span className="inline-flex items-center rounded-full bg-violet-100 px-2 py-0.5 text-xs font-semibold text-violet-700 ring-1 ring-inset ring-violet-300">
+                        PM
+                      </span>
+                    )}
                             {assign.FileData.length > 0 ? (
                               <FontAwesomeIcon icon={faPaperclip} className={`pr-2.5 w-5 h-5`} />
                             ) : (
