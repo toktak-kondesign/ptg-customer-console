@@ -87,6 +87,7 @@ export default function AssignTaskPage() {
     status: 5
   });
   const [currentUserRunningNo, setCurrentUserRunningNo] = useState<number | null>(null);
+  const [currentUserGroupLevel, setCurrentUserGroupLevel] = useState<number | null>(null);
 
   // Function to fetch assign task data from API (for DataTableApi)
   const fetchData = useCallback(
@@ -375,7 +376,7 @@ export default function AssignTaskPage() {
     setSelectedTask(null);
   };
 
-  // Load current user running_no from localStorage
+  // Load current user running_no and group_level from localStorage
   useEffect(() => {
     try {
       const userDataRaw = typeof window !== 'undefined' ? localStorage.getItem('user') : null;
@@ -383,6 +384,9 @@ export default function AssignTaskPage() {
       const userData = JSON.parse(userDataRaw || '{}');
       if (userData && typeof userData.running_no !== 'undefined' && userData.running_no !== null) {
         setCurrentUserRunningNo(Number(userData.running_no));
+      }
+      if (userData && typeof userData.group_level !== 'undefined' && userData.group_level !== null) {
+        setCurrentUserGroupLevel(Number(userData.group_level));
       }
     } catch (e) {
       console.error('Failed to parse user from localStorage', e);
@@ -591,34 +595,8 @@ export default function AssignTaskPage() {
                 align: 'left',
                 nowrap: true,
                 sortable: true,
-                renderCell: (value, row) => {
-                  // Case 1: No engineer assigned - show accept button (but not if status is 'ยกเลิก')
-                  if ((!value || value === '') && row.status !== 'ยกเลิก') {
-                    return (
-                      <button
-                        onClick={() => handleAcceptTask(row.id)}
-                        className="px-4 py-2 bg-green-500 text-white text-sm rounded-md hover:bg-green-600 transition-colors duration-200 flex items-center gap-2"
-                      >
-                        <svg
-                          xmlns="http://www.w3.org/2000/svg"
-                          className="h-4 w-4"
-                          fill="none"
-                          viewBox="0 0 24 24"
-                          stroke="currentColor"
-                        >
-                          <path
-                            strokeLinecap="round"
-                            strokeLinejoin="round"
-                            strokeWidth={2}
-                            d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"
-                          />
-                        </svg>
-                        กดรับงาน
-                      </button>
-                    );
-                  }
-
-                  // Case 3: Engineer assigned and BOQ submitted - show engineer name only
+                renderCell: (value) => {
+                  if (!value || value === '') return <span className="text-gray-400">-</span>;
                   return <div dangerouslySetInnerHTML={{ __html: String(value) }} />;
                 },
               },
@@ -637,14 +615,12 @@ export default function AssignTaskPage() {
                     />
                   ) : (
                     (() => {
-                      const isEngineerAssigned = !!row.engineer && row.engineer !== '' && row.status !== 'อนุมัติ';
-                      const isCurrentUserEngineer =
-                        currentUserRunningNo !== null &&
-                        row.engineer_id !== null &&
-                        Number(row.engineer_id) === Number(currentUserRunningNo);
+                      const isAllowedGroupLevel =
+                        currentUserGroupLevel !== null &&
+                        (currentUserGroupLevel === 3 || currentUserGroupLevel === 5);
 
-                      const canShowAccept = isEngineerAssigned && isCurrentUserEngineer;
-                      const isCanShowAccept = row.serviceStatus_id === 5 ? canShowAccept : undefined;
+                      const isCanShowAccept =
+                        row.serviceStatus_id === 5 && isAllowedGroupLevel;
                       const isApproved = row.status === 'อนุมัติ';
 
                       return (

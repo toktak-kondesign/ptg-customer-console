@@ -772,7 +772,12 @@ export default function ProjectAssignPage() {
                         Number(row.engineer_id) === Number(currentUserRunningNo);
 
                       const canShowAccept = isEngineerAssigned && isCurrentUserEngineer;
-                      const isCanShowAccept = row.serviceStatus_id === 3 ? canShowAccept : undefined;
+                      const isCanShowAccept =
+                        row.status === 'รอวิศวกรบันทึก BOQ'
+                          ? undefined
+                          : row.serviceStatus_id === 3
+                            ? canShowAccept
+                            : undefined;
                       const isApproved = row.status === 'อนุมัติ';
 
                       return (
