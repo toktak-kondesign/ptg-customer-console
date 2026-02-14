@@ -403,7 +403,7 @@ export default function BuildingNConstructionFormPage() {
       },
       {
         stepNumber: 3,
-        title: "ผู้จัดการฝ่ายอำนวยการ",
+        title: "วิศวกรบันทึก BOQ",
         name: repairRequestData?.approve_by_name_step3 || undefined,
         position: repairRequestData?.part_name_step3 ? `(${repairRequestData.part_name_step3})` : undefined,
         dateTime: formatThaiDateWithAbbreviation(repairRequestData?.approve_date_step3),
