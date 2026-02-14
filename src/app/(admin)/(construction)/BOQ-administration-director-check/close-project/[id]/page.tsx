@@ -1315,16 +1315,19 @@ export default function BuildingNConstructionFormPage() {
     };
 
     // Helper: ดึง products จาก category (รองรับ 4 level: mainCate -> l1 -> l2 -> products)
+    // รวม category.products (รายการที่อยู่ตรง mainCate โดยตรง) ด้วย
     const getCategoryProducts = (category: SyncPoCategory): SyncPoProduct[] => {
+        const directProducts = category.products || [];
         if (category.l1_items && category.l1_items.length > 0) {
-            return category.l1_items.flatMap((l1) => {
+            const fromStructure = category.l1_items.flatMap((l1) => {
                 if (l1.l2_items && l1.l2_items.length > 0) {
                     return l1.l2_items.flatMap((l2) => l2.products || []);
                 }
                 return l1.products || [];
             });
+            return [...directProducts, ...fromStructure];
         }
-        return category.products || [];
+        return directProducts;
     };
 
     // คำนวณยอดรวมจาก syncPoData (products เท่านั้น)
@@ -2466,7 +2469,7 @@ export default function BuildingNConstructionFormPage() {
                     </div>
 
                     <div class="form-group">
-                        <label class="form-label">หมวดสินค้า (Level 1) <span style="color: #ef4444;">*</span></label>
+                        <label class="form-label">หมวดสินค้า (Level 1)</label>
                         <select id="equipment-category" class="compact-input">
                             <option value="">-- เลือกหมวดสินค้า (Level 1) --</option>
                             ${categoryOptions}
@@ -2474,14 +2477,14 @@ export default function BuildingNConstructionFormPage() {
                     </div>
 
                     <div class="form-group" id="subcategory-form-group">
-                        <label class="form-label">หมวดสินค้า (Level 2) <span style="color: #ef4444;">*</span></label>
+                        <label class="form-label">หมวดสินค้า (Level 2)</label>
                         <select id="equipment-subcategory" class="compact-input" disabled>
                             <option value="">-- เลือกหมวดสินค้า (Level 1) ก่อน --</option>
                         </select>
                     </div>
 
                     <div class="form-group" id="level3-form-group">
-                        <label class="form-label">หมวดสินค้า (Level 3) <span style="color: #ef4444;">*</span></label>
+                        <label class="form-label">หมวดสินค้า (Level 3)</label>
                         <select id="equipment-level3" class="compact-input" disabled>
                             <option value="">-- เลือกหมวดสินค้า (Level 2) ก่อน --</option>
                         </select>
@@ -2611,18 +2614,6 @@ export default function BuildingNConstructionFormPage() {
 
                 if (!name) {
                     Swal.showValidationMessage('กรุณาระบุชื่อรายการ');
-                    return false;
-                }
-                if (!categoryId) {
-                    Swal.showValidationMessage('กรุณาเลือกหมวดสินค้า (Level 1)');
-                    return false;
-                }
-                if (!subcategoryId) {
-                    Swal.showValidationMessage('กรุณาเลือกหมวดสินค้า (Level 2)');
-                    return false;
-                }
-                if (!level3Id) {
-                    Swal.showValidationMessage('กรุณาเลือกหมวดสินค้า (Level 3)');
                     return false;
                 }
                 if (price <= 0) {
@@ -2819,7 +2810,7 @@ export default function BuildingNConstructionFormPage() {
                   </div>
 
                    <div class="form-group">
-                      <label class="form-label">หมวดสินค้า (Level 1) <span style="color: #ef4444;">*</span></label>
+                      <label class="form-label">หมวดสินค้า (Level 1)</label>
                       <select id="equipment-category" class="compact-input">
                           <option value="">-- เลือกหมวดสินค้า (Level 1) --</option>
                           ${categoryOptions}
@@ -2827,14 +2818,14 @@ export default function BuildingNConstructionFormPage() {
                   </div>
 
                   <div class="form-group" id="subcategory-form-group">
-                      <label class="form-label">หมวดสินค้า (Level 2) <span style="color: #ef4444;">*</span></label>
+                      <label class="form-label">หมวดสินค้า (Level 2)</label>
                       <select id="equipment-subcategory" class="compact-input" disabled>
                           <option value="">-- เลือกหมวดสินค้า (Level 1) ก่อน --</option>
                       </select>
                   </div>
 
                   <div class="form-group" id="level3-form-group">
-                      <label class="form-label">หมวดสินค้า (Level 3) <span style="color: #ef4444;">*</span></label>
+                      <label class="form-label">หมวดสินค้า (Level 3)</label>
                       <select id="equipment-level3" class="compact-input" disabled>
                           <option value="">-- เลือกหมวดสินค้า (Level 2) ก่อน --</option>
                       </select>
@@ -2976,18 +2967,6 @@ export default function BuildingNConstructionFormPage() {
 
                 if (!name) {
                     Swal.showValidationMessage('กรุณาระบุชื่อรายการ');
-                    return false;
-                }
-                if (!categoryId) {
-                    Swal.showValidationMessage('กรุณาเลือกหมวดสินค้า (Level 1)');
-                    return false;
-                }
-                if (!subcategoryId) {
-                    Swal.showValidationMessage('กรุณาเลือกหมวดสินค้า (Level 2)');
-                    return false;
-                }
-                if (!level3Id) {
-                    Swal.showValidationMessage('กรุณาเลือกหมวดสินค้า (Level 3)');
                     return false;
                 }
                 if (price <= 0) {
@@ -4722,8 +4701,22 @@ export default function BuildingNConstructionFormPage() {
                                                     {/* แสดงข้อมูลจาก sync-po API */}
                                                     {syncPoData.map((category, categoryIndex) => {
                                                         const hasL1 = category.l1_items && category.l1_items.length > 0;
+                                                        const directProducts = category.products || [];
+                                                        // รายการที่อยู่ตรง mainCate (ไม่มี L1/L2) - แสดงก่อน l1_items
+                                                        const directL1Item: SyncPoL1Item | null = directProducts.length > 0
+                                                            ? {
+                                                                cateL1_id: 0,
+                                                                mainCate_id: category.mainCate_id,
+                                                                mainCateL1_no: '',
+                                                                cateL1_name: '',
+                                                                l2_items: [],
+                                                                products: directProducts,
+                                                                total_quantity: directProducts.reduce((s, p) => s + (p.orderQty || 0), 0),
+                                                                total_amount: directProducts.reduce((s, p) => s + (p.amount || 0), 0),
+                                                            }
+                                                            : null;
                                                         const itemsToRender: SyncPoL1Item[] = hasL1
-                                                            ? category.l1_items!
+                                                            ? [...(category.l1_items || []), ...(directL1Item ? [directL1Item] : [])]
                                                             : [{ cateL1_id: 0, mainCate_id: category.mainCate_id, mainCateL1_no: '', cateL1_name: '', products: category.products || [], total_quantity: category.total_quantity, total_amount: category.total_amount }];
 
                                                         // คำนวณยอดรวมหมวดหลัก (จาก products เท่านั้น)
