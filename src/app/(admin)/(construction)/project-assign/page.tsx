@@ -461,7 +461,7 @@ export default function ProjectAssignPage() {
           ticket_no: selectedTask.ticket_no
         };
 
-        const response = await callApi('/v1/brc/engineer-receive-task', 'POST', requestData);
+        const response = await callApi('/v1/brc/assign-task-engineer', 'POST', requestData);
 
         // Check if response is successful (response can be truthy object/array even if empty)
         if (response !== null && response !== undefined) {

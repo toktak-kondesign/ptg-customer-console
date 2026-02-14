@@ -139,6 +139,7 @@ export default function AssignTaskPage() {
         if (searchParams.actual_cost) queryParams.append('actual_cost', searchParams.actual_cost);
         // repair_type_id
         if (searchParams.repair_type_id) queryParams.append('repair_type_id', searchParams.repair_type_id);
+        queryParams.append('is_engineer', '1');
         const url = `/v1/brc/management-list?${queryParams.toString()}`;
         const response = await callApi<AssignTaskResponse>(url, 'GET');
 
