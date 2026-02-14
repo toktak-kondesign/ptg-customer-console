@@ -863,11 +863,11 @@ export default function Page() {
                     >
                       {value}
                     </a>
-                    {row.isPM == 0 && (
+                    {/* {row.isPM == 0 && (
                       <span className="inline-flex items-center rounded-full bg-violet-100 px-2 py-0.5 text-xs font-semibold text-violet-700 ring-1 ring-inset ring-violet-300">
                         PM
                       </span>
-                    )}
+                    )} */}
                   </div>
                 ),
               },
@@ -909,6 +909,8 @@ export default function Page() {
                   }
 
                   return (
+                     <div className="flex items-center gap-1.5">
+                      
                     <div
                       style={{ minWidth: 200, maxWidth: 360, width: 360 }}
                       className="whitespace-normal break-words"
@@ -916,7 +918,11 @@ export default function Page() {
                       {assignList.map((assign: any, idx: number) => (
                         <div key={idx} className="mb-2">
                           <div className="font-medium text-gray-900">
-                            {assign.xVehicleID_c} | {assign.EquipDescription}{" "}
+                            {assign.xVehicleID_c} | {assign.EquipDescription}{" "} {row.isPM == 0 && (
+                      <span className="inline-flex items-center rounded-full bg-violet-100 px-2 py-0.5 text-xs font-semibold text-violet-700 ring-1 ring-inset ring-violet-300">
+                        PM
+                      </span>
+                    )}
                             {assign.FileData.length > 0 ? (
                               <FontAwesomeIcon
                                 icon={faPaperclip}
@@ -945,6 +951,7 @@ export default function Page() {
                           )}
                         </div>
                       ))}
+                    </div>
                     </div>
                   );
                 },
