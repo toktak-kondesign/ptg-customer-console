@@ -511,8 +511,8 @@ export default function AssignTaskPage() {
       />
 
       <PageBreadCrumb
-        pageTitle="วิศวกรรับงาน/มอบหมายงาน/บันทึก BOQ"
-        pageName={['งานซ่อมอาคารและก่อสร้าง', 'วิศวกรรับงาน/มอบหมายงาน/บันทึก BOQ']}
+        pageTitle="วิศวกรบันทึก BOQ"
+        pageName={['งานซ่อมอาคารและก่อสร้าง', 'วิศวกรบันทึก BOQ']}
         paths={['', '']}
       />
       <div className="rounded-lg bg-white p-6 shadow dark:bg-gray-800">

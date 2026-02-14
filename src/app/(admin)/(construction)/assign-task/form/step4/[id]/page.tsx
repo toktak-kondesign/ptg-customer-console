@@ -6982,10 +6982,10 @@ export default function BuildingNConstructionFormPage() {
   return (
     <div className="p-4">
       <PageBreadCrumb
-        pageTitle="วิศกรรับงาน/มอบหมายงาน/บันทึก BOQ"
+        pageTitle="วิศกรบันทึก BOQ"
         pageName={[
           'งานซ่อมอาคารและก่อสร้าง',
-          'วิศกรรับงาน/มอบหมายงาน/บันทึก BOQ',
+          'วิศกรบันทึก BOQ',
           'วิศกรที่ได้รับมอบหมาย',
         ]}
         paths={['', '/assign-task/', '']}
