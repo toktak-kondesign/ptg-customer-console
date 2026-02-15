@@ -160,6 +160,14 @@ export default function OrderRepairInformation({ register, setValue, watch, getV
       label: 'โช๊ค',
       items: [],
     },
+    {
+      label: 'แบตเตอรี่',
+      items: [],
+    },
+    {
+      label: 'น้ำมันเบรค DOT',
+      items: [],
+    },
   ]);
   const [dataApi, setDataApi] = useState<any>([]);
 
@@ -212,6 +220,7 @@ export default function OrderRepairInformation({ register, setValue, watch, getV
     const CATE_MAINTENANCE = dataApi.find((item: any) => item.name === 'MAINTENANCE / บำรุงรักษา');
     const BRAKES = dataApi.find((item: any) => item.name === 'BRAKES / ระบบเบรค');
     const CATE_SUSPENSION = dataApi.find((item: any) => item.name === 'SUSPENSION / ช่วงล่าง');
+    const CATE_ELECTRICITY = dataApi.find((item: any) => item.name === 'ELECTRICITY / ไฟฟ้า');
     // console.log('CATE_MAINTENANCE', CATE_MAINTENANCE);
     // console.log('BRAKES', BRAKES);
     // console.log('SUSPENSION', CATE_SUSPENSION);
@@ -238,7 +247,16 @@ export default function OrderRepairInformation({ register, setValue, watch, getV
             items:
               product.sku_list?.map((sku: any) => ({
                 label: sku.options?.[0]?.name || '',
-                value: sku._id,
+                value: sku.sku || sku._id,
+                code: product.code || '',
+                product_meta: {
+                  attribute_status: product.attribute_status ?? false,
+                  discount: product.discount ?? 0,
+                  discount_type: product.discount_type ?? 1,
+                  enable_toppings: product.enable_toppings ?? false,
+                  serial_number: product.serial_number ?? false,
+                  status_serial_number: product.status_serial_number ?? false,
+                },
                 item: {
                   list: sku,
                 },
@@ -250,7 +268,9 @@ export default function OrderRepairInformation({ register, setValue, watch, getV
       const item_oil = buildThreeLevelData(CATE_MAINTENANCE, 'น้ำมันเครื่อง');
       const TRYE = buildThreeLevelData(CATE_TRYE, 'ยางรถยนต์');
       const SUSPENSION = buildTwoLevelDataproducts(CATE_SUSPENSION, 'โช๊ครถยนต์');
+      const BATTERY = CATE_ELECTRICITY ? buildTwoLevelDataproducts(CATE_ELECTRICITY, 'แบตเตอรี่') : [];
       console.log('SUSPENSION', SUSPENSION);
+      console.log('BATTERY', BATTERY);
       setMasterDataOptions((prev: any[]) =>
         prev.map((group: any) => {
           if (group.label === 'น้ำมันเครื่อง') {
@@ -289,6 +309,16 @@ export default function OrderRepairInformation({ register, setValue, watch, getV
               })),
             };
           }
+          // แบตเตอรี่ (2-level: ยี่ห้อ -> รุ่น)
+          if (group.label === 'แบตเตอรี่') {
+            return {
+              ...group,
+              items: BATTERY.map((io: any) => ({
+                label: io.group,
+                items: io.items,
+              })),
+            };
+          }
 
           return group;
         }),
@@ -311,19 +341,55 @@ export default function OrderRepairInformation({ register, setValue, watch, getV
           label: sku.options[1]?.name || '',
           value: sku._id, // <-- make value unique + retrievable
           list: sku,
+          code: cate_brakes?.code || '',
+          product_meta: {
+            attribute_status: cate_brakes?.attribute_status ?? false,
+            discount: cate_brakes?.discount ?? 0,
+            discount_type: cate_brakes?.discount_type ?? 1,
+            enable_toppings: cate_brakes?.enable_toppings ?? false,
+            serial_number: cate_brakes?.serial_number ?? false,
+            status_serial_number: cate_brakes?.status_serial_number ?? false,
+          },
         });
       });
 
+      // น้ำมันเบรค DOT (flat 1-level SKU list)
+      const cate_brake_dot = BRAKES.products.find((prod: any) => prod.name === 'น้ำมันเบรค DOT');
+
       setMasterDataOptions((prev: any[]) =>
         prev.map((group: any) => {
-          if (group.label !== 'BRAKES') return group;
-          return {
-            ...group,
-            items: item_brakes.map((ib) => ({
-              label: ib.cate,
-              items: ib.item,
-            })),
-          };
+          if (group.label === 'BRAKES') {
+            return {
+              ...group,
+              items: item_brakes.map((ib) => ({
+                label: ib.cate,
+                items: ib.item,
+              })),
+            };
+          }
+          if (group.label === 'น้ำมันเบรค DOT' && cate_brake_dot) {
+            return {
+              ...group,
+              items:
+                cate_brake_dot.sku_list?.map((sku: any) => ({
+                  label: sku.options?.[0]?.name || '',
+                  value: sku.sku || sku._id,
+                  code: cate_brake_dot.code || '',
+                  product_meta: {
+                    attribute_status: cate_brake_dot.attribute_status ?? false,
+                    discount: cate_brake_dot.discount ?? 0,
+                    discount_type: cate_brake_dot.discount_type ?? 1,
+                    enable_toppings: cate_brake_dot.enable_toppings ?? false,
+                    serial_number: cate_brake_dot.serial_number ?? false,
+                    status_serial_number: cate_brake_dot.status_serial_number ?? false,
+                  },
+                  item: {
+                    list: sku,
+                  },
+                })) || [],
+            };
+          }
+          return group;
         }),
       );
     }
@@ -470,6 +536,15 @@ export default function OrderRepairInformation({ register, setValue, watch, getV
           label: itemName,
           value: sku._id,
           list: sku,
+          code: category.code || '',
+          product_meta: {
+            attribute_status: category.attribute_status ?? false,
+            discount: category.discount ?? 0,
+            discount_type: category.discount_type ?? 1,
+            enable_toppings: category.enable_toppings ?? false,
+            serial_number: category.serial_number ?? false,
+            status_serial_number: category.status_serial_number ?? false,
+          },
         });
       }
     });
@@ -513,6 +588,15 @@ export default function OrderRepairInformation({ register, setValue, watch, getV
           label: itemName,
           value: sku._id,
           list: sku,
+          code: prod.code || '',
+          product_meta: {
+            attribute_status: prod.attribute_status ?? false,
+            discount: prod.discount ?? 0,
+            discount_type: prod.discount_type ?? 1,
+            enable_toppings: prod.enable_toppings ?? false,
+            serial_number: prod.serial_number ?? false,
+            status_serial_number: prod.status_serial_number ?? false,
+          },
         });
       });
     });
@@ -521,7 +605,15 @@ export default function OrderRepairInformation({ register, setValue, watch, getV
   }
 
   // --- Tyre picker state (UI like screenshot) ---
-  type TyreSkuItem = { label: string; value: string; list: any };
+  type ProductMeta = {
+    attribute_status: boolean;
+    discount: number;
+    discount_type: number;
+    enable_toppings: boolean;
+    serial_number: boolean;
+    status_serial_number: boolean;
+  };
+  type TyreSkuItem = { label: string; value: string; list: any; code?: string; product_meta?: ProductMeta };
   type TyreSelection = {
     brand?: string;
     model?: string;
@@ -540,7 +632,7 @@ export default function OrderRepairInformation({ register, setValue, watch, getV
 
   // --- Generic product picker modal (for 3-level category like engine oil) ---
   type PickerMode = 'three' | 'two';
-  type PickerSkuItem = { label: string; value: string; list: any };
+  type PickerSkuItem = { label: string; value: string; list: any; code?: string; product_meta?: ProductMeta };
   type PickerSelection = {
     l1?: string;
     l2?: string;
@@ -617,6 +709,7 @@ export default function OrderRepairInformation({ register, setValue, watch, getV
 
     const apply = () => {
       setPickerSelected((prev) => ({ ...prev, [pickerConfig.key]: pickerDraft }));
+      console.log('Applying picker selection', pickerDraft);
 
       const price = Number(pickerDraft?.sku?.list?.price || 0);
       const qty = Number(pickerDraft?.qty || 0);
@@ -635,6 +728,18 @@ export default function OrderRepairInformation({ register, setValue, watch, getV
         pickerDraft?.sku?.list?.sku || '',
         { shouldDirty: true },
       );
+      setValue(
+        `quotation.order_list.${orderIndex}.code` as any,
+        pickerDraft?.sku?.code || '',
+        { shouldDirty: true },
+      );
+      setValue(`quotation.order_list.${orderIndex}.cost` as any, Number(pickerDraft?.sku?.list?.cost || 0), { shouldDirty: true });
+      setValue(`quotation.order_list.${orderIndex}.discount` as any, pickerDraft?.sku?.product_meta?.discount ?? 0, { shouldDirty: true });
+      setValue(`quotation.order_list.${orderIndex}.discount_type` as any, pickerDraft?.sku?.product_meta?.discount_type ?? 1, { shouldDirty: true });
+      setValue(`quotation.order_list.${orderIndex}.attribute_status` as any, pickerDraft?.sku?.product_meta?.attribute_status ?? false, { shouldDirty: true });
+      setValue(`quotation.order_list.${orderIndex}.enable_toppings` as any, pickerDraft?.sku?.product_meta?.enable_toppings ?? false, { shouldDirty: true });
+      setValue(`quotation.order_list.${orderIndex}.serial_number` as any, pickerDraft?.sku?.product_meta?.serial_number ?? false, { shouldDirty: true });
+      setValue(`quotation.order_list.${orderIndex}.status_serial_number` as any, pickerDraft?.sku?.product_meta?.status_serial_number ?? false, { shouldDirty: true });
 
       const noteParts =
         pickerConfig.mode === 'two'
@@ -858,6 +963,18 @@ console.log('activeAxle', activeAxle);
         sel?.sku?.list?.sku || '',
         { shouldDirty: true },
       );
+      setValue(
+        `quotation.order_list.${orderIndex}.code` as any,
+        sel?.sku?.code || '',
+        { shouldDirty: true },
+      );
+      setValue(`quotation.order_list.${orderIndex}.cost` as any, Number(sel?.sku?.list?.cost || 0), { shouldDirty: true });
+      setValue(`quotation.order_list.${orderIndex}.discount` as any, sel?.sku?.product_meta?.discount ?? 0, { shouldDirty: true });
+      setValue(`quotation.order_list.${orderIndex}.discount_type` as any, sel?.sku?.product_meta?.discount_type ?? 1, { shouldDirty: true });
+      setValue(`quotation.order_list.${orderIndex}.attribute_status` as any, sel?.sku?.product_meta?.attribute_status ?? false, { shouldDirty: true });
+      setValue(`quotation.order_list.${orderIndex}.enable_toppings` as any, sel?.sku?.product_meta?.enable_toppings ?? false, { shouldDirty: true });
+      setValue(`quotation.order_list.${orderIndex}.serial_number` as any, sel?.sku?.product_meta?.serial_number ?? false, { shouldDirty: true });
+      setValue(`quotation.order_list.${orderIndex}.status_serial_number` as any, sel?.sku?.product_meta?.status_serial_number ?? false, { shouldDirty: true });
       const tyreNote = ['ยาง', activeAxle === 'front' ? 'หน้า' : 'หลัง', sel.brand, sel.model, sel.sku?.label]
           .filter(Boolean)
           .join(' / ');
@@ -1124,6 +1241,13 @@ console.log('activeAxle', activeAxle);
         setValue(`quotation.order_list.${orderIndex}.note` as any, noteLabel, { shouldDirty: true });
         setValue(`quotation.order_list.${orderIndex}.value_name` as any, noteLabel, { shouldDirty: true });
         setValue(`quotation.order_list.${orderIndex}.code` as any, cateData?.code || '', { shouldDirty: true });
+        setValue(`quotation.order_list.${orderIndex}.sku_code` as any, sku?.sku || '', { shouldDirty: true });
+        setValue(`quotation.order_list.${orderIndex}.discount` as any, cateData?.discount ?? 0, { shouldDirty: true });
+        setValue(`quotation.order_list.${orderIndex}.discount_type` as any, cateData?.discount_type ?? 1, { shouldDirty: true });
+        setValue(`quotation.order_list.${orderIndex}.attribute_status` as any, cateData?.attribute_status ?? false, { shouldDirty: true });
+        setValue(`quotation.order_list.${orderIndex}.enable_toppings` as any, cateData?.enable_toppings ?? false, { shouldDirty: true });
+        setValue(`quotation.order_list.${orderIndex}.serial_number` as any, cateData?.serial_number ?? false, { shouldDirty: true });
+        setValue(`quotation.order_list.${orderIndex}.status_serial_number` as any, cateData?.status_serial_number ?? false, { shouldDirty: true });
       } else {
         // ยังเลือกไม่ครบ (ยังไม่ได้เลือก type หรือ wheels)
         setValue(`quotation.order_list.${orderIndex}.price` as any, 0, { shouldDirty: true });
@@ -1155,6 +1279,7 @@ console.log('activeAxle', activeAxle);
       let totalPrice = 0;
       let totalCost = 0;
       const notes: string[] = [actionName];
+      const skuCodes: string[] = [];
       const groupData = dataApi.find((item: any) => item.name === 'BRAKES / ระบบเบรค');
       const cateData = groupData?.products?.find((item: any) => item.name === 'จานเบรค');
 
@@ -1164,6 +1289,7 @@ console.log('activeAxle', activeAxle);
         );
         totalPrice += sku?.price || 0;
         totalCost += sku?.cost || 0;
+        if (sku?.sku) skuCodes.push(sku.sku);
         notes.push('หน้า');
       }
       if (rearChecked) {
@@ -1172,6 +1298,7 @@ console.log('activeAxle', activeAxle);
         );
         totalPrice += sku?.price || 0;
         totalCost += sku?.cost || 0;
+        if (sku?.sku) skuCodes.push(sku.sku);
         notes.push('หลัง');
       }
 
@@ -1181,12 +1308,20 @@ console.log('activeAxle', activeAxle);
       setValue(`quotation.order_list.${orderIndex}.note` as any, noteLabel, { shouldDirty: true });
       setValue(`quotation.order_list.${orderIndex}.value_name` as any, noteLabel, { shouldDirty: true });
       setValue(`quotation.order_list.${orderIndex}.code` as any, cateData?.code || '', { shouldDirty: true });
+      setValue(`quotation.order_list.${orderIndex}.sku_code` as any, skuCodes.join(','), { shouldDirty: true });
+      setValue(`quotation.order_list.${orderIndex}.discount` as any, cateData?.discount ?? 0, { shouldDirty: true });
+      setValue(`quotation.order_list.${orderIndex}.discount_type` as any, cateData?.discount_type ?? 1, { shouldDirty: true });
+      setValue(`quotation.order_list.${orderIndex}.attribute_status` as any, cateData?.attribute_status ?? false, { shouldDirty: true });
+      setValue(`quotation.order_list.${orderIndex}.enable_toppings` as any, cateData?.enable_toppings ?? false, { shouldDirty: true });
+      setValue(`quotation.order_list.${orderIndex}.serial_number` as any, cateData?.serial_number ?? false, { shouldDirty: true });
+      setValue(`quotation.order_list.${orderIndex}.status_serial_number` as any, cateData?.status_serial_number ?? false, { shouldDirty: true });
 
       // If nothing checked, reset price
       if (!frontChecked && !rearChecked) {
         setValue(`quotation.order_list.${orderIndex}.price` as any, 0, { shouldDirty: true });
         setValue(`quotation.order_list.${orderIndex}.note` as any, '', { shouldDirty: true });
         setValue(`quotation.order_list.${orderIndex}.value_name` as any, '', { shouldDirty: true });
+        setValue(`quotation.order_list.${orderIndex}.sku_code` as any, '', { shouldDirty: true });
       }
     },
     [dataApi, setValue],
@@ -1202,19 +1337,20 @@ console.log('activeAxle', activeAxle);
       ? (Array.isArray(productName) ? productName.join(' / ') : productName)
       : cate;
     if (!productName) {
+      const firstSku = cateData?.sku_list?.[0];
       skuDataFinal = {
         code: cateData?.code || '',
-        cost: cateData?.cost || 0,
-        price: cateData?.price || 0,
+        cost: firstSku?.cost || cateData?.cost || 0,
+        price: firstSku?.price || cateData?.price || 0,
         note: noteLabel,
         value_name: noteLabel,
-        discount: 0,
-        discount_type: cateData?.discount_type || 1,
-        status_serial_number: false,
-        serial_number: 'false',
-        attribute_status: cateData?.attribute_status || false,
-        sku_code: '',
-        enable_topping: cateData?.enable_topping || false,
+        discount: cateData?.discount ?? 0,
+        discount_type: cateData?.discount_type ?? 1,
+        status_serial_number: cateData?.status_serial_number ?? false,
+        serial_number: cateData?.serial_number ?? false,
+        attribute_status: cateData?.attribute_status ?? false,
+        sku_code: firstSku?.sku || '',
+        enable_toppings: cateData?.enable_toppings ?? false,
         toppings: [],
       };
     } else {
@@ -1228,13 +1364,13 @@ console.log('activeAxle', activeAxle);
         price: skuData?.price || 0,
         note: noteLabel,
         value_name: noteLabel,
-        discount: 0,
-        discount_type: cateData?.discount_type || 1,
-        status_serial_number: false,
-        serial_number: 'false',
-        attribute_status: cateData?.attribute_status || false,
+        discount: cateData?.discount ?? 0,
+        discount_type: cateData?.discount_type ?? 1,
+        status_serial_number: cateData?.status_serial_number ?? false,
+        serial_number: cateData?.serial_number ?? false,
+        attribute_status: cateData?.attribute_status ?? false,
         sku_code: skuData?.sku || '',
-        enable_topping: cateData?.enable_topping || false,
+        enable_toppings: cateData?.enable_toppings ?? false,
         toppings: [],
       };
     }
@@ -1242,10 +1378,19 @@ console.log('activeAxle', activeAxle);
     const index = orderList.findIndex((item: any) => item.label === cate);
 
     if (index !== -1) {
-      setValue(`quotation.order_list.${index}`, {
-        ...orderList[index],
-        ...skuDataFinal,
-      });
+      // ✅ set each field individually so RHF properly registers all changes
+      setValue(`quotation.order_list.${index}.code` as any, skuDataFinal.code, { shouldDirty: true });
+      setValue(`quotation.order_list.${index}.cost` as any, skuDataFinal.cost, { shouldDirty: true });
+      setValue(`quotation.order_list.${index}.price` as any, skuDataFinal.price, { shouldDirty: true });
+      setValue(`quotation.order_list.${index}.note` as any, skuDataFinal.note, { shouldDirty: true });
+      setValue(`quotation.order_list.${index}.value_name` as any, skuDataFinal.value_name, { shouldDirty: true });
+      setValue(`quotation.order_list.${index}.discount` as any, skuDataFinal.discount, { shouldDirty: true });
+      setValue(`quotation.order_list.${index}.discount_type` as any, skuDataFinal.discount_type, { shouldDirty: true });
+      setValue(`quotation.order_list.${index}.status_serial_number` as any, skuDataFinal.status_serial_number, { shouldDirty: true });
+      setValue(`quotation.order_list.${index}.serial_number` as any, skuDataFinal.serial_number, { shouldDirty: true });
+      setValue(`quotation.order_list.${index}.attribute_status` as any, skuDataFinal.attribute_status, { shouldDirty: true });
+      setValue(`quotation.order_list.${index}.sku_code` as any, skuDataFinal.sku_code, { shouldDirty: true });
+      setValue(`quotation.order_list.${index}.enable_toppings` as any, skuDataFinal.enable_toppings, { shouldDirty: true });
     }
     console.log('group', group);
     console.log('cate', cate);
@@ -1633,6 +1778,12 @@ console.log('activeAxle', activeAxle);
                         setValue(`quotation.order_list.2.note` as any, 'ตั้งศูนย์ / 2 ล้อ', { shouldDirty: true });
                         setValue(`quotation.order_list.2.value_name` as any, 'ตั้งศูนย์ / 2 ล้อ', { shouldDirty: true });
                         setValue(`quotation.order_list.2.sku_code` as any, sku?.sku || '', { shouldDirty: true });
+                        setValue(`quotation.order_list.2.discount` as any, cat?.discount ?? 0, { shouldDirty: true });
+                        setValue(`quotation.order_list.2.discount_type` as any, cat?.discount_type ?? 1, { shouldDirty: true });
+                        setValue(`quotation.order_list.2.attribute_status` as any, cat?.attribute_status ?? false, { shouldDirty: true });
+                        setValue(`quotation.order_list.2.enable_toppings` as any, cat?.enable_toppings ?? false, { shouldDirty: true });
+                        setValue(`quotation.order_list.2.serial_number` as any, cat?.serial_number ?? false, { shouldDirty: true });
+                        setValue(`quotation.order_list.2.status_serial_number` as any, cat?.status_serial_number ?? false, { shouldDirty: true });
                       }}
                     />{' '}
                     2 ล้อ
@@ -1656,6 +1807,12 @@ console.log('activeAxle', activeAxle);
                         setValue(`quotation.order_list.2.note` as any, 'ตั้งศูนย์ / 4 ล้อ', { shouldDirty: true });
                         setValue(`quotation.order_list.2.value_name` as any, 'ตั้งศูนย์ / 4 ล้อ', { shouldDirty: true });
                         setValue(`quotation.order_list.2.sku_code` as any, sku?.sku || '', { shouldDirty: true });
+                        setValue(`quotation.order_list.2.discount` as any, cat?.discount ?? 0, { shouldDirty: true });
+                        setValue(`quotation.order_list.2.discount_type` as any, cat?.discount_type ?? 1, { shouldDirty: true });
+                        setValue(`quotation.order_list.2.attribute_status` as any, cat?.attribute_status ?? false, { shouldDirty: true });
+                        setValue(`quotation.order_list.2.enable_toppings` as any, cat?.enable_toppings ?? false, { shouldDirty: true });
+                        setValue(`quotation.order_list.2.serial_number` as any, cat?.serial_number ?? false, { shouldDirty: true });
+                        setValue(`quotation.order_list.2.status_serial_number` as any, cat?.status_serial_number ?? false, { shouldDirty: true });
                       }}
                     />{' '}
                     4 ล้อ
@@ -2236,19 +2393,24 @@ console.log('activeAxle', activeAxle);
               </td>
               <td className="p-1">
                 <Select2
-                  value={watch(`quotation.order_list.10.code`) ?? ''}
+                  value={watch(`quotation.order_list.10.sku_code`) ?? ''}
                   onChange={(value: any) => {
                     const id = value ? String(value) : '';
                     const opts = filterProductOptions(masterDataOptions, 'ใส้กรองน้ำมันเครื่อง');
                     const selected = opts.find((o: any) => String(o?.value) === id);
 
-                    setValue(`quotation.order_list.10.code` as any, id, { shouldDirty: true });
-                    setValue(`quotation.order_list.10.sku_code` as any, selected?.item?.list?.sku || '', {
-                      shouldDirty: true,
-                    });
+                    setValue(`quotation.order_list.10.sku_code` as any, id, { shouldDirty: true });
+                    setValue(`quotation.order_list.10.code` as any, selected?.code || '', { shouldDirty: true });
+                    setValue(`quotation.order_list.10.cost` as any, Number(selected?.item?.list?.cost || 0), { shouldDirty: true });
                     setValue(`quotation.order_list.10.price` as any, Number(selected?.item?.list?.price || 0), {
                       shouldDirty: true,
                     });
+                    setValue(`quotation.order_list.10.discount` as any, selected?.product_meta?.discount ?? 0, { shouldDirty: true });
+                    setValue(`quotation.order_list.10.discount_type` as any, selected?.product_meta?.discount_type ?? 1, { shouldDirty: true });
+                    setValue(`quotation.order_list.10.attribute_status` as any, selected?.product_meta?.attribute_status ?? false, { shouldDirty: true });
+                    setValue(`quotation.order_list.10.enable_toppings` as any, selected?.product_meta?.enable_toppings ?? false, { shouldDirty: true });
+                    setValue(`quotation.order_list.10.serial_number` as any, selected?.product_meta?.serial_number ?? false, { shouldDirty: true });
+                    setValue(`quotation.order_list.10.status_serial_number` as any, selected?.product_meta?.status_serial_number ?? false, { shouldDirty: true });
                     const noteVal10 = ['ไส้กรองน้ำมันเครื่อง', selected?.label].filter(Boolean).join(' / ');
                     setValue(
                       `quotation.order_list.10.note` as any,
@@ -2322,19 +2484,24 @@ console.log('activeAxle', activeAxle);
               </td>
               <td className="p-1">
                 <Select2
-                  value={watch(`quotation.order_list.11.code`) ?? ''}
+                  value={watch(`quotation.order_list.11.sku_code`) ?? ''}
                   onChange={(value: any) => {
                     const id = value ? String(value) : '';
                     const opts = filterProductOptions(masterDataOptions, 'ไส้กรองอากาศ');
                     const selected = opts.find((o: any) => String(o?.value) === id);
 
-                    setValue(`quotation.order_list.11.code` as any, id, { shouldDirty: true });
-                    setValue(`quotation.order_list.11.sku_code` as any, selected?.item?.list?.sku || '', {
-                      shouldDirty: true,
-                    });
+                    setValue(`quotation.order_list.11.sku_code` as any, id, { shouldDirty: true });
+                    setValue(`quotation.order_list.11.code` as any, selected?.code || '', { shouldDirty: true });
+                    setValue(`quotation.order_list.11.cost` as any, Number(selected?.item?.list?.cost || 0), { shouldDirty: true });
                     setValue(`quotation.order_list.11.price` as any, Number(selected?.item?.list?.price || 0), {
                       shouldDirty: true,
                     });
+                    setValue(`quotation.order_list.11.discount` as any, selected?.product_meta?.discount ?? 0, { shouldDirty: true });
+                    setValue(`quotation.order_list.11.discount_type` as any, selected?.product_meta?.discount_type ?? 1, { shouldDirty: true });
+                    setValue(`quotation.order_list.11.attribute_status` as any, selected?.product_meta?.attribute_status ?? false, { shouldDirty: true });
+                    setValue(`quotation.order_list.11.enable_toppings` as any, selected?.product_meta?.enable_toppings ?? false, { shouldDirty: true });
+                    setValue(`quotation.order_list.11.serial_number` as any, selected?.product_meta?.serial_number ?? false, { shouldDirty: true });
+                    setValue(`quotation.order_list.11.status_serial_number` as any, selected?.product_meta?.status_serial_number ?? false, { shouldDirty: true });
                     const noteVal11 = ['ไส้กรองอากาศ', selected?.label].filter(Boolean).join(' / ');
                     setValue(
                       `quotation.order_list.11.note` as any,
@@ -2408,19 +2575,24 @@ console.log('activeAxle', activeAxle);
               </td>
               <td className="p-1">
                 <Select2
-                  value={watch(`quotation.order_list.12.code`) ?? ''}
+                  value={watch(`quotation.order_list.12.sku_code`) ?? ''}
                   onChange={(value: any) => {
                     const id = value ? String(value) : '';
                     const opts = filterProductOptions(masterDataOptions, 'ไส้กรองแอร์');
                     const selected = opts.find((o: any) => String(o?.value) === id);
 
-                    setValue(`quotation.order_list.12.code` as any, id, { shouldDirty: true });
-                    setValue(`quotation.order_list.12.sku_code` as any, selected?.item?.list?.sku || '', {
-                      shouldDirty: true,
-                    });
+                    setValue(`quotation.order_list.12.sku_code` as any, id, { shouldDirty: true });
+                    setValue(`quotation.order_list.12.code` as any, selected?.code || '', { shouldDirty: true });
+                    setValue(`quotation.order_list.12.cost` as any, Number(selected?.item?.list?.cost || 0), { shouldDirty: true });
                     setValue(`quotation.order_list.12.price` as any, Number(selected?.item?.list?.price || 0), {
                       shouldDirty: true,
                     });
+                    setValue(`quotation.order_list.12.discount` as any, selected?.product_meta?.discount ?? 0, { shouldDirty: true });
+                    setValue(`quotation.order_list.12.discount_type` as any, selected?.product_meta?.discount_type ?? 1, { shouldDirty: true });
+                    setValue(`quotation.order_list.12.attribute_status` as any, selected?.product_meta?.attribute_status ?? false, { shouldDirty: true });
+                    setValue(`quotation.order_list.12.enable_toppings` as any, selected?.product_meta?.enable_toppings ?? false, { shouldDirty: true });
+                    setValue(`quotation.order_list.12.serial_number` as any, selected?.product_meta?.serial_number ?? false, { shouldDirty: true });
+                    setValue(`quotation.order_list.12.status_serial_number` as any, selected?.product_meta?.status_serial_number ?? false, { shouldDirty: true });
                     const noteVal12 = ['ไส้กรองแอร์', selected?.label].filter(Boolean).join(' / ');
                     setValue(
                       `quotation.order_list.12.note` as any,
@@ -2494,19 +2666,24 @@ console.log('activeAxle', activeAxle);
               </td>
               <td className="p-1">
                 <Select2
-                  value={watch(`quotation.order_list.13.code`) ?? ''}
+                  value={watch(`quotation.order_list.13.sku_code`) ?? ''}
                   onChange={(value: any) => {
                     const id = value ? String(value) : '';
                     const opts = filterProductOptions(masterDataOptions, 'น้ำมันเกียร์');
                     const selected = opts.find((o: any) => String(o?.value) === id);
 
-                    setValue(`quotation.order_list.13.code` as any, id, { shouldDirty: true });
-                    setValue(`quotation.order_list.13.sku_code` as any, selected?.item?.list?.sku || '', {
-                      shouldDirty: true,
-                    });
+                    setValue(`quotation.order_list.13.sku_code` as any, id, { shouldDirty: true });
+                    setValue(`quotation.order_list.13.code` as any, selected?.code || '', { shouldDirty: true });
+                    setValue(`quotation.order_list.13.cost` as any, Number(selected?.item?.list?.cost || 0), { shouldDirty: true });
                     setValue(`quotation.order_list.13.price` as any, Number(selected?.item?.list?.price || 0), {
                       shouldDirty: true,
                     });
+                    setValue(`quotation.order_list.13.discount` as any, selected?.product_meta?.discount ?? 0, { shouldDirty: true });
+                    setValue(`quotation.order_list.13.discount_type` as any, selected?.product_meta?.discount_type ?? 1, { shouldDirty: true });
+                    setValue(`quotation.order_list.13.attribute_status` as any, selected?.product_meta?.attribute_status ?? false, { shouldDirty: true });
+                    setValue(`quotation.order_list.13.enable_toppings` as any, selected?.product_meta?.enable_toppings ?? false, { shouldDirty: true });
+                    setValue(`quotation.order_list.13.serial_number` as any, selected?.product_meta?.serial_number ?? false, { shouldDirty: true });
+                    setValue(`quotation.order_list.13.status_serial_number` as any, selected?.product_meta?.status_serial_number ?? false, { shouldDirty: true });
                     const noteVal13 = ['น้ำมันเกียร์', selected?.label].filter(Boolean).join(' / ');
                     setValue(
                       `quotation.order_list.13.note` as any,
@@ -2580,21 +2757,26 @@ console.log('activeAxle', activeAxle);
               </td>
               <td className="p-1">
                 <Select2
-                  value={watch(`quotation.order_list.14.code`) ?? ''}
+                  value={watch(`quotation.order_list.14.sku_code`) ?? ''}
                   onChange={(value: any) => {
                     const id = value ? String(value) : '';
                     const opts = filterProductOptions(masterDataOptions, 'น้ำมันเฟืองท้าย');
                     const selected = opts.find((o: any) => String(o?.value) === id);
 
-                    setValue(`quotation.order_list.14.code` as any, id, { shouldDirty: true });
-                    setValue(`quotation.order_list.14.sku_code` as any, selected?.item?.list?.sku || '', {
-                      shouldDirty: true,
-                    });
+                    setValue(`quotation.order_list.14.sku_code` as any, id, { shouldDirty: true });
+                    setValue(`quotation.order_list.14.code` as any, selected?.code || '', { shouldDirty: true });
+                    setValue(`quotation.order_list.14.cost` as any, Number(selected?.item?.list?.cost || 0), { shouldDirty: true });
                     setValue(
                       `quotation.order_list.14.price` as any,
                       Number(selected?.item?.list?.price || 0),
                       { shouldDirty: true },
                     );
+                    setValue(`quotation.order_list.14.discount` as any, selected?.product_meta?.discount ?? 0, { shouldDirty: true });
+                    setValue(`quotation.order_list.14.discount_type` as any, selected?.product_meta?.discount_type ?? 1, { shouldDirty: true });
+                    setValue(`quotation.order_list.14.attribute_status` as any, selected?.product_meta?.attribute_status ?? false, { shouldDirty: true });
+                    setValue(`quotation.order_list.14.enable_toppings` as any, selected?.product_meta?.enable_toppings ?? false, { shouldDirty: true });
+                    setValue(`quotation.order_list.14.serial_number` as any, selected?.product_meta?.serial_number ?? false, { shouldDirty: true });
+                    setValue(`quotation.order_list.14.status_serial_number` as any, selected?.product_meta?.status_serial_number ?? false, { shouldDirty: true });
                     const noteVal14 = ['น้ำมันเฟืองท้าย', selected?.label].filter(Boolean).join(' / ');
                     setValue(
                       `quotation.order_list.14.note` as any,
@@ -3073,7 +3255,6 @@ console.log('activeAxle', activeAxle);
                     {...register(`quotation.order_list.20.checked` as any, {
                       onChange: (e) => {
                         if (!e.target.checked) { clearOrderItem(20); return; }
-                        getProductData('BRAKES / ระบบเบรค', 'น้ำมันเบรค DOT');
                         setValue(`quotation.order_list.20.stock` as any, 1, { shouldDirty: true });
                       },
                     })}
@@ -3081,7 +3262,40 @@ console.log('activeAxle', activeAxle);
                   น้ำมันเบรก DOT
                 </label>
               </td>
-              <td className="p-1"></td>
+              <td className="p-1">
+                <Select2
+                  value={watch(`quotation.order_list.20.sku_code`) ?? ''}
+                  onChange={(value: any) => {
+                    const id = value ? String(value) : '';
+                    const opts = filterProductOptions(masterDataOptions, 'น้ำมันเบรค DOT');
+                    const selected = opts.find((o: any) => String(o?.value) === id);
+
+                    setValue(`quotation.order_list.20.sku_code` as any, id, { shouldDirty: true });
+                    setValue(`quotation.order_list.20.code` as any, selected?.code || '', { shouldDirty: true });
+                    setValue(`quotation.order_list.20.cost` as any, Number(selected?.item?.list?.cost || 0), { shouldDirty: true });
+                    setValue(`quotation.order_list.20.price` as any, Number(selected?.item?.list?.price || 0), { shouldDirty: true });
+                    setValue(`quotation.order_list.20.discount` as any, selected?.product_meta?.discount ?? 0, { shouldDirty: true });
+                    setValue(`quotation.order_list.20.discount_type` as any, selected?.product_meta?.discount_type ?? 1, { shouldDirty: true });
+                    setValue(`quotation.order_list.20.attribute_status` as any, selected?.product_meta?.attribute_status ?? false, { shouldDirty: true });
+                    setValue(`quotation.order_list.20.enable_toppings` as any, selected?.product_meta?.enable_toppings ?? false, { shouldDirty: true });
+                    setValue(`quotation.order_list.20.serial_number` as any, selected?.product_meta?.serial_number ?? false, { shouldDirty: true });
+                    setValue(`quotation.order_list.20.status_serial_number` as any, selected?.product_meta?.status_serial_number ?? false, { shouldDirty: true });
+                    const noteVal20 = ['น้ำมันเบรก DOT', selected?.label].filter(Boolean).join(' / ');
+                    setValue(`quotation.order_list.20.note` as any, noteVal20, { shouldDirty: true });
+                    setValue(`quotation.order_list.20.value_name` as any, noteVal20, { shouldDirty: true });
+                  }}
+                  options={filterProductOptions(masterDataOptions, 'น้ำมันเบรค DOT')}
+                  disabled={!watch(`quotation.order_list.20.checked`)}
+                  isSearchable
+                  placeholder="เลือกประเภท"
+                  required={false}
+                  iconWidth="2"
+                  iconHeight="2"
+                  className={`${select2WrapperClass}`}
+                  classNameSelect={`${select2ControlClass}`}
+                  boxDecorationClass={select2BoxClass}
+                />
+              </td>
               <td className="p-1 align-top">
                 <input
                   type="number"
@@ -3139,16 +3353,47 @@ console.log('activeAxle', activeAxle);
                   <input type="checkbox"
                     {...register(`quotation.order_list.21.checked` as any, {
                      onChange: (e) => {
-                        if (!e.target.checked) { clearOrderItem(21); return; }
-                        getProductData('ELECTRICITY / ไฟฟ้า','แบตเตอรี่');
-                        setValue(`quotation.order_list.21.stock` as any, 1, { shouldDirty: true });
+                        if (!e.target.checked) clearOrderItem(21, 'battery');
                       },
                     })}
                   />
                   แบตเตอรี่
                 </label>
               </td>
-              <td className="p-1"></td>
+              <td className="p-1">
+                <button
+                  type="button"
+                  className="w-full"
+                  disabled={!watch(`quotation.order_list.21.checked`)}
+                  onClick={() =>
+                    openPicker({
+                      key: 'battery',
+                      title: 'เลือกแบตเตอรี่',
+                      orderIndex: 21,
+                      mode: 'two',
+                      treeLabel: 'แบตเตอรี่',
+                      qtyDefault: 1,
+                    })
+                  }
+                >
+                  <input
+                    type="text"
+                    readOnly
+                    className="w-full cursor-pointer rounded border border-gray-200 bg-white p-1 text-left"
+                    placeholder="ยี่ห้อ/รุ่น"
+                    value={
+                      pickerSelected.battery?.sku
+                        ? [pickerSelected.battery.l1, pickerSelected.battery.sku?.label]
+                            .filter(Boolean)
+                            .join(' / ')
+                        : (watch(`quotation.order_list.21.note`) && watch(`quotation.order_list.21.note`) !== '-'
+                            ? watch(`quotation.order_list.21.note`)
+                            : '')
+                    }
+                    disabled={!watch(`quotation.order_list.21.checked`)}
+                  />
+                </button>
+              </td>
               <td className="p-1 align-top">
                 <input
                   type="number"
