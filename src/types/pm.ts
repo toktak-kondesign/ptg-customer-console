@@ -39,6 +39,9 @@ export interface InspectionProps {
     imgEquip: string;
     images: string[]; // Array of image URLs
     comment?: string; // ข้อความ comment ต่อข้อ
+    // สำหรับ check_results = 3 (ระบุเวลา)
+    data_timeStart?: string;
+    data_timeEnd?: string;
 }
 
 export interface DataCheckSheetNoPlanProps {
@@ -97,4 +100,7 @@ export interface InspectionItem {
     imgEquip: string;
     images: string[]; // Array of image URLs
     comment?: string; // ข้อความ comment ต่อข้อ
+    // สำหรับ check_results = 3 (ระบุเวลา)
+    data_timeStart?: string;
+    data_timeEnd?: string;
 }

@@ -90,6 +90,7 @@ export default function PMPCheckupHistory() {
   // State for search form
   const [searchParams, setSearchParams] = useState({
     searchTerm: '',
+    assigneeName: '',
     equipmentType: '',
     startDate: '',
     endDate: '',
@@ -171,7 +172,7 @@ export default function PMPCheckupHistory() {
         const queryParams = new URLSearchParams();
         queryParams.append('page', page.toString());
         queryParams.append('perPage', pageSize.toString());
-        
+
         if (sortColumn) {
           queryParams.append('order', sortColumn);
           queryParams.append('sort', sortDirection);
@@ -199,6 +200,9 @@ export default function PMPCheckupHistory() {
           }
           if (dataSearch.status) {
             queryParams.append('status', dataSearch.status);
+          }
+          if (dataSearch.assigneeName) {
+            queryParams.append('assignee_name', dataSearch.assigneeName);
           }
         }
 
@@ -273,6 +277,7 @@ export default function PMPCheckupHistory() {
   const handleReset = () => {
     const resetParams = {
       searchTerm: '',
+      assigneeName: '',
       equipmentType: '',
       startDate: '',
       endDate: '',
@@ -597,6 +602,7 @@ export default function PMPCheckupHistory() {
       id: 'remark',
       label: 'ผลการปฏิบัติงาน/เสนอแนะ',
       align: 'left',
+      nowrap: true,
       renderCell: (value, row) => (
         <div className="flex items-center gap-2 whitespace-nowrap">
           <span>{value}</span>
@@ -625,11 +631,10 @@ export default function PMPCheckupHistory() {
       renderCell: (value, row) => (
         <div className="whitespace-nowrap">
           <span
-            className={`font-medium ${
-              row.passedItems == row.totalItems
+            className={`font-medium ${row.passedItems == row.totalItems
                 ? 'text-green-600 dark:text-green-400'
                 : 'text-red-600 dark:text-red-400'
-            }`}
+              }`}
           >
             {row.passedItems}
           </span>
@@ -652,12 +657,13 @@ export default function PMPCheckupHistory() {
       renderCell: (value, row) => {
         console.log('🟢 row:', row);
         return (
-        <div className="whitespace-nowrap">
-          <div>{row.company_name}</div>
+          <div className="whitespace-nowrap">
+            <div>{row.company_name}</div>
             {row.part_name ? `${row.part_name} ` : ''}
             {row.department_name ? ` | ${row.department_name}` : ''}
-        </div>
-    )}
+          </div>
+        )
+      }
     },
     {
       id: 'actions',
@@ -720,6 +726,20 @@ export default function PMPCheckupHistory() {
                 setSearchParams((prev) => ({ ...prev, searchTerm: e.target.value.trim() }))
               }
               placeholder="ระบุเลขที่ใบงาน PM, เลขอุปกรณ์, ชื่อเช็คชีท"
+              className="w-full px-3 py-2.5 border border-gray-300 rounded-lg dark:bg-gray-700 dark:border-gray-600 dark:text-white focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-sm"
+            />
+          </div>
+
+          {/* ผู้รับผิดชอบ */}
+          <div>
+            <Label className="block text-sm font-medium mb-2">ผู้รับผิดชอบ</Label>
+            <input
+              type="text"
+              value={searchParams.assigneeName}
+              onChange={(e) =>
+                setSearchParams((prev) => ({ ...prev, assigneeName: e.target.value.trim() }))
+              }
+              placeholder="ระบุชื่อผู้รับผิดชอบ"
               className="w-full px-3 py-2.5 border border-gray-300 rounded-lg dark:bg-gray-700 dark:border-gray-600 dark:text-white focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-sm"
             />
           </div>
@@ -812,8 +832,8 @@ export default function PMPCheckupHistory() {
           </div>
 
           {/* สถานะ */}
-          {/* Action Buttons */}
-          <div className="flex justify-end gap-3 mt-6">
+          {/* Action Buttons - วางท้ายแถว */}
+          <div className="flex justify-end gap-3 mt-6 col-span-full">
             <Button
               type="button"
               variant="primary"
@@ -931,16 +951,14 @@ function DatePickerCalendar({ onSelect }: { onSelect: (date: dayjs.Dayjs) => voi
           key={`day-${day}`}
           className={`
                         flex items-center justify-center h-8 w-8 rounded-full cursor-pointer text-sm
-                        ${
-                          isToday
-                            ? 'bg-blue-100 dark:bg-blue-900 text-blue-600 dark:text-blue-300'
-                            : ''
-                        }
-                        ${
-                          isSelected
-                            ? 'bg-blue-500 text-white'
-                            : 'hover:bg-gray-100 dark:hover:bg-gray-700 dark:text-gray-300'
-                        }
+                        ${isToday
+              ? 'bg-blue-100 dark:bg-blue-900 text-blue-600 dark:text-blue-300'
+              : ''
+            }
+                        ${isSelected
+              ? 'bg-blue-500 text-white'
+              : 'hover:bg-gray-100 dark:hover:bg-gray-700 dark:text-gray-300'
+            }
                     `}
           onClick={() => {
             setSelectedDate(date);

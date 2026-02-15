@@ -83,6 +83,16 @@ export const prepareSaveFormData = async ({
                 formData.append(`checksheetList_id[${i}][comments]`, comment);
             }
 
+            // check_results = 3 (ระบุเวลา): ส่งเวลาเริ่มต้น/สิ้นสุด
+            if (Number(checksheetListInfo?.check_results) === 3) {
+                if (item.data_timeStart) {
+                    formData.append(`checksheetList_id[${i}][data_timeStart]`, item.data_timeStart);
+                }
+                if (item.data_timeEnd) {
+                    formData.append(`checksheetList_id[${i}][data_timeEnd]`, item.data_timeEnd);
+                }
+            }
+
             // Handle images
             if (item.images && item.images.length > 0) {
                 // Loop ผ่านรูปทั้งหมด (สูงสุด 3 รูป)

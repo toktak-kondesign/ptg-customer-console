@@ -989,7 +989,7 @@ export default function PMPCheckSheetPage() {
                 method: item.inspection_methods || '',
                 abnormalAction: item.abnormal_behavior || '',
                 priority: '', // ไม่มีข้อมูลใน API
-                inspectionType: item.check_results === 1 ? 'choice' : item.check_results === 2 ? 'textNote' : 'choice',
+                inspectionType: item.check_results === 1 ? 'choice' : item.check_results === 2 ? 'textNote' : item.check_results === 3 ? 'specifyTime' : 'choice',
                 min_value: item.min_value ?? '',
                 max_value: item.max_value ?? '',
                 photo: photoBlob,
@@ -1503,6 +1503,7 @@ export default function PMPCheckSheetPage() {
     const convertInspectionTypeToCheckResults = (inspectionType: string): number => {
         if (inspectionType === 'choice') return 1; // ปกติ/ไม่ปกติ
         if (inspectionType === 'textNote') return 2; // ระบุค่า
+        if (inspectionType === 'specifyTime') return 3; // ระบุเวลา
         return 1; // default
     };
 
@@ -3472,6 +3473,7 @@ export default function PMPCheckSheetPage() {
                                                                 <option value="">เลือก</option>
                                                                 <option value="choice">ปกติ/ไม่ปกติ</option>
                                                                 <option value="textNote">ระบุค่า</option>
+                                                                <option value="specifyTime">ระบุเวลา</option>
                                                             </select>
 
                                                             {item.inspectionType === 'textNote' && (

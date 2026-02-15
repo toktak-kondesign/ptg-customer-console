@@ -42,6 +42,128 @@ export default function CheckSheetTodayModal({ checksheetId, isOpen, onClose }: 
     // ระบุกะ: 0 = ไม่ระบุกะ, 1 = กะ 1, 2 = กะ 2
     const [workShift, setWorkShift] = useState<number>(0);
 
+    const toMinutes = (t: string): number | null => {
+        // รองรับเฉพาะรูปแบบ HH.MM (ครบ 4 หลัก) เท่านั้น
+        const m = String(t || '').match(/^(\d{2})\.(\d{2})$/);
+        if (!m) return null;
+        const hh = Number(m[1]);
+        const mm = Number(m[2]);
+        if (!Number.isFinite(hh) || !Number.isFinite(mm)) return null;
+        if (hh < 0 || hh > 23 || mm < 0 || mm > 59) return null;
+        return hh * 60 + mm;
+    };
+
+    const formatTimeDot = (raw: string): string => {
+        // รับเฉพาะตัวเลข 0-9 สูงสุด 4 หลัก แล้วแสดงรูปแบบ HH.MM
+        // ถ้าชั่วโมง > 23 หรือ นาที > 59 -> clamp (เช่น 10.60 => 10.59)
+        const digits = String(raw || '').replace(/\D/g, '').slice(0, 4);
+        if (digits.length === 0) return '';
+        if (digits.length <= 2) {
+            // allow partial HH, but keep leading zero (เช่น 08)
+            if (digits.length === 1) return digits;
+            const hh = Number(digits);
+            if (!Number.isFinite(hh)) return '';
+            return hh > 23 ? '23' : digits;
+        }
+
+        const hhRaw = Number(digits.slice(0, 2));
+        const hh = Number.isFinite(hhRaw) ? Math.min(hhRaw, 23) : 0;
+
+        // 3 digits: HH.M (ยังไม่ครบ 2 หลักของนาที)
+        if (digits.length === 3) {
+            const m1Raw = Number(digits.slice(2, 3));
+            const m1 = Number.isFinite(m1Raw) ? Math.min(m1Raw, 5) : 0; // หลักสิบนาที 0-5
+            return `${String(hh).padStart(2, '0')}.${String(m1)}`;
+        }
+
+        // 4 digits: HH.MM
+        const mmRaw = Number(digits.slice(2, 4));
+        const mm = Number.isFinite(mmRaw) ? Math.min(mmRaw, 59) : 0;
+        return `${String(hh).padStart(2, '0')}.${String(mm).padStart(2, '0')}`;
+    };
+
+    const normalizeTimeOnBlur = (value: string): string => {
+        // เติม 0 ให้ครบเมื่อกรอกไม่ครบหลัก แล้ว blur
+        // ตัวอย่าง: 134 -> 13.40
+        const digits = String(value || '').replace(/\D/g, '').slice(0, 4);
+        if (digits.length === 0) return '';
+
+        // 1 digit: H -> 0H.00
+        if (digits.length === 1) {
+            const hh = Math.min(Number(digits), 23);
+            return `${String(hh).padStart(2, '0')}.00`;
+        }
+        // 2 digits: HH -> HH.00
+        if (digits.length === 2) {
+            const hh = Math.min(Number(digits), 23);
+            return `${String(hh).padStart(2, '0')}.00`;
+        }
+        // 3 digits: HHM -> HH.M0 (M เป็นหลักสิบนาที)
+        if (digits.length === 3) {
+            const hh = Math.min(Number(digits.slice(0, 2)), 23);
+            const tensMin = Math.min(Number(digits.slice(2, 3)), 5);
+            return `${String(hh).padStart(2, '0')}.${String(tensMin)}0`;
+        }
+        // 4 digits: HHMM -> clamp ด้วย formatTimeDot
+        return formatTimeDot(digits);
+    };
+
+    const applySwapIfNeeded = (next: any) => {
+        const startStr = String(next.data_timeStart ?? '');
+        const endStr = String(next.data_timeEnd ?? '');
+        const startMin = toMinutes(startStr);
+        const endMin = toMinutes(endStr);
+        if (startMin !== null && endMin !== null && endMin < startMin) {
+            const tmp = next.data_timeStart;
+            next.data_timeStart = next.data_timeEnd;
+            next.data_timeEnd = tmp;
+        }
+        return next;
+    };
+
+    const handleItemTimeChange = (
+        itemId: number,
+        field: 'data_timeStart' | 'data_timeEnd',
+        value: string,
+    ) => {
+        setInspectionItems((items) =>
+            items.map((it) => {
+                if (it.id !== itemId) return it;
+                const formatted = formatTimeDot(value);
+                let next: any = { ...it, [field]: formatted };
+                next = applySwapIfNeeded(next);
+
+                const hasStart = String(next.data_timeStart ?? '').trim() !== '';
+                const hasEnd = String(next.data_timeEnd ?? '').trim() !== '';
+                // สำหรับ check_results = 3 เมื่อกรอกครบ 2 ช่องให้ถือว่า "ผ่าน"
+                return { ...next, status: hasStart && hasEnd ? 'pass' : null };
+            }),
+        );
+    };
+
+    const handleItemTimeBlur = (itemId: number, field: 'data_timeStart' | 'data_timeEnd') => {
+        setInspectionItems((items) =>
+            items.map((it) => {
+                if (it.id !== itemId) return it;
+                const current = String((it as any)?.[field] ?? '');
+                const normalized = normalizeTimeOnBlur(current);
+                let next: any = { ...it, [field]: normalized };
+                next = applySwapIfNeeded(next);
+                const hasStart = String(next.data_timeStart ?? '').trim() !== '';
+                const hasEnd = String(next.data_timeEnd ?? '').trim() !== '';
+                return { ...next, status: hasStart && hasEnd ? 'pass' : null };
+            }),
+        );
+    };
+
+    const getCheckResults = (apiItem: any, item: any): number => {
+        if (apiItem?.check_results) return Number(apiItem.check_results);
+        if (item?.optionType === 'choice') return 1;
+        if (item?.optionType === 'textNote') return 2;
+        if (item?.optionType === 'specifyTime') return 3;
+        return 1;
+    };
+
     useEffect(() => {
         fetchSelectEquiptments();
     }, []);
@@ -192,6 +314,8 @@ export default function CheckSheetTodayModal({ checksheetId, isOpen, onClose }: 
                                 ? 'choice'
                                 : item.check_results === 2
                                     ? 'textNote'
+                                    : item.check_results === 3
+                                        ? 'specifyTime'
                                     : 'choice';
 
                         return {
@@ -204,6 +328,8 @@ export default function CheckSheetTodayModal({ checksheetId, isOpen, onClose }: 
                             method: decodeHtmlEntities(item.inspection_methods) || '',
                             abnormalAction: decodeHtmlEntities(item.abnormal_behavior) || '',
                             value: '',
+                            data_timeStart: '',
+                            data_timeEnd: '',
                             imgEquip: '', // ไม่ใช้ imgEquip จาก mockup
                             images: [],
                         };
@@ -256,7 +382,7 @@ export default function CheckSheetTodayModal({ checksheetId, isOpen, onClose }: 
 
             if (!apiItem) continue;
 
-            const checkResults = apiItem.check_results || (item.optionType === 'choice' ? 1 : 2);
+            const checkResults = getCheckResults(apiItem, item);
             // ตรวจสอบ check_results = 1: ต้องเลือก "ปกติ" หรือ "ไม่ปกติ" (status ต้องไม่เป็น null)
             if (checkResults === 1) {
                 if (item.status === null || item.status === undefined) {
@@ -269,6 +395,13 @@ export default function CheckSheetTodayModal({ checksheetId, isOpen, onClose }: 
                 if (!item.value || item.value.trim() === '') {
                     return true; // ยังไม่ได้กรอกค่า
                 }
+            }
+
+            // ตรวจสอบ check_results = 3: ต้องกรอกเวลาเริ่มต้น/สิ้นสุด
+            if (checkResults === 3) {
+                const hasStart = String((item as any).data_timeStart ?? '').trim() !== '';
+                const hasEnd = String((item as any).data_timeEnd ?? '').trim() !== '';
+                if (!hasStart || !hasEnd) return true;
             }
 
             // ตรวจสอบเงื่อนไขการบังคับเพิ่มรูป
@@ -420,6 +553,20 @@ export default function CheckSheetTodayModal({ checksheetId, isOpen, onClose }: 
 
         // ถ้า value เป็นค่าว่างหรือตรงกับ pattern ให้อัพเดท
         if (value === '' || numericPattern.test(value)) {
+            const normalizeNumeric = (raw: string): string => {
+                const v = String(raw ?? '');
+                // ตัด leading zero เฉพาะกรณีเป็น "จำนวนเต็ม" ที่ขึ้นต้นด้วย 0 (เช่น 09 -> 9)
+                if (/^-?0\d+$/.test(v)) return String(Number(v));
+                // ตัด leading zero เฉพาะกรณีมีทศนิยมและมีเลขก่อนจุดมากกว่า 1 หลัก (เช่น 09.5 -> 9.5)
+                if (/^-?0\d+\.\d*$/.test(v)) {
+                    const [intPart, frac = ''] = v.split('.');
+                    return `${String(Number(intPart))}.${frac}`;
+                }
+                return v;
+            };
+
+            const normalizedValue = normalizeNumeric(value);
+
             setInspectionItems((items) => {
                 const item = items.find((it) => it.id === itemId);
                 if (!item) return items;
@@ -432,11 +579,11 @@ export default function CheckSheetTodayModal({ checksheetId, isOpen, onClose }: 
                 let newStatus: 'pass' | 'fail' | null = item.status;
                 if (
                     apiItem?.check_results === 2 &&
-                    value !== '' &&
-                    value.trim() !== '' &&
-                    !isNaN(parseFloat(value))
+                    normalizedValue !== '' &&
+                    normalizedValue.trim() !== '' &&
+                    !isNaN(parseFloat(normalizedValue))
                 ) {
-                    const numValue = parseFloat(value);
+                    const numValue = parseFloat(normalizedValue);
                     const minValue = apiItem.min_value !== null && apiItem.min_value !== undefined
                         ? parseFloat(String(apiItem.min_value))
                         : null;
@@ -456,13 +603,13 @@ export default function CheckSheetTodayModal({ checksheetId, isOpen, onClose }: 
                         newStatus = numValue <= maxValue ? 'pass' : 'fail';
                     }
                     // ถ้าไม่มี min และ max ไม่ต้องอัพเดท status
-                } else if (value === '' || value.trim() === '') {
+                } else if (normalizedValue === '' || normalizedValue.trim() === '') {
                     // ถ้าลบค่าว่าง ให้ reset status
                     newStatus = null;
                 }
 
                 return items.map((it) =>
-                    it.id === itemId ? { ...it, value, status: newStatus } : it,
+                    it.id === itemId ? { ...it, value: normalizedValue, status: newStatus } : it,
                 );
             });
         }
@@ -594,8 +741,7 @@ export default function CheckSheetTodayModal({ checksheetId, isOpen, onClose }: 
 
                                         // ตรวจสอบว่าต้องบังคับเพิ่มรูปหรือไม่
                                         const isRequireImages = apiItem?.is_require_images || item.isCaptured || 1;
-                                        const checkResults =
-                                            apiItem?.check_results || (item.optionType === 'choice' ? 1 : 2);
+                                        const checkResults = getCheckResults(apiItem, item);
 
                                         // เงื่อนไขการบังคับเพิ่มรูป:
                                         // is_require_images = 1: ไม่บังคับ
@@ -730,6 +876,37 @@ export default function CheckSheetTodayModal({ checksheetId, isOpen, onClose }: 
                                                                         placeholder="0.00"
                                                                         pattern="[0-9]*\.?[0-9]*"
                                                                     />
+                                                                )}
+
+                                                            {/* Input สำหรับระบุเวลา: แสดงเมื่อ check_results เป็น 3 */}
+                                                            {(apiItem
+                                                                ? apiItem.check_results === 3
+                                                                : item.optionType === 'specifyTime') && (
+                                                                    <div className="flex items-center gap-2">
+                                                                        <Input
+                                                                            type="text"
+                                                                            inputMode="numeric"
+                                                                            value={(item as any).data_timeStart ?? ''}
+                                                                            onChange={(e) =>
+                                                                                handleItemTimeChange(item.id, 'data_timeStart', e.target.value)
+                                                                            }
+                                                                            onBlur={() => handleItemTimeBlur(item.id, 'data_timeStart')}
+                                                                            className="!w-24"
+                                                                            placeholder="00.00"
+                                                                        />
+                                                                        <span className="text-gray-500">-</span>
+                                                                        <Input
+                                                                            type="text"
+                                                                            inputMode="numeric"
+                                                                            value={(item as any).data_timeEnd ?? ''}
+                                                                            onChange={(e) =>
+                                                                                handleItemTimeChange(item.id, 'data_timeEnd', e.target.value)
+                                                                            }
+                                                                            onBlur={() => handleItemTimeBlur(item.id, 'data_timeEnd')}
+                                                                            className="!w-24"
+                                                                            placeholder="23.59"
+                                                                        />
+                                                                    </div>
                                                                 )}
 
                                                             <button
