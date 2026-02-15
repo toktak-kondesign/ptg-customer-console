@@ -988,20 +988,6 @@ export default function BuildingNConstructionFormPage() {
                             <input id="parent-item-name" class="compact-input" placeholder="ระบุชื่อรายการ" />
                         </div>
                     </div>
-                   
-                    <div class="form-group text-sm" style="margin-top: 12px;">
-                        <label class="form-label" style="margin-bottom: 8px; display: block;">ประเภทผู้รับผิดชอบ</label>
-                        <div style="display: flex; flex-direction: column; gap: 8px;">
-                            <label style="display: flex; align-items: center; gap: 8px; cursor: pointer;">
-                                <input type="checkbox" id="worker-ptg" value="ptg" style="width: 16px; height: 16px; cursor: pointer;" />
-                                <span class="text-sm">ใช้คนงานของ PTG</span>
-                            </label>
-                            <label style="display: flex; align-items: center; gap: 8px; cursor: pointer;">
-                                <input type="checkbox" id="worker-contractor" value="contractor" style="width: 16px; height: 16px; cursor: pointer;" />
-                                <span class="text-sm">บริษัทผู้รับเหมา</span>
-                            </label>
-                        </div>
-                    </div>
                 </div>
             `,
       width: '500px',
@@ -1019,8 +1005,6 @@ export default function BuildingNConstructionFormPage() {
       preConfirm: () => {
         const no = (document.getElementById('parent-no') as HTMLInputElement)?.value;
         const itemName = (document.getElementById('parent-item-name') as HTMLInputElement)?.value;
-        const workerPtg = (document.getElementById('worker-ptg') as HTMLInputElement)?.checked;
-        const workerContractor = (document.getElementById('worker-contractor') as HTMLInputElement)?.checked;
 
         if (!no || !itemName) {
           Swal.showValidationMessage('กรุณาระบุหมวดเลขย่อยและชื่อรายการ');
@@ -1043,7 +1027,7 @@ export default function BuildingNConstructionFormPage() {
           return false;
         }
 
-        return { no, itemName, workerPtg, workerContractor };
+        return { no, itemName };
       },
     });
 
@@ -1090,8 +1074,9 @@ export default function BuildingNConstructionFormPage() {
             // mainCateL1_no: `${parent.itemNo}.${formValues.no}.`,
             mainCateL1_no: `${formValues.no}`,
             cateL1_name: formValues.itemName,
-            is_responsible_supplier: formValues.workerContractor ? 1 : 0,
-            is_responsible_ptg: formValues.workerPtg ? 1 : 0,
+            // ไม่เลือก "ประเภทผู้รับผิดชอบ" ใน modal แล้ว: set ค่าเริ่มต้นเป็น 0
+            is_responsible_supplier: 0,
+            is_responsible_ptg: 0,
           },
         );
 

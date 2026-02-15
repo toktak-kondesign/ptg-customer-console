@@ -27,6 +27,7 @@ import { getServiceStatusByRunningNo, REPAIR_TYPE_PJ } from '@/components/pj/con
 import { formatThaiDateWithAbbreviation, formatThaiDateWithFullMonth } from '@/utils/dateTimeFormatUtils';
 import AsyncSelect from 'react-select/async';
 import { SingleValue } from 'react-select';
+import { EstimatedExpenseTable } from '@/components/construction/EstimatedExpenseTable';
 import { ActualExpenseTable } from '@/components/construction/ActualExpenseTable';
 
 // Configure dayjs
@@ -414,6 +415,9 @@ export default function BuildingNConstructionFormPage() {
 
     // State สำหรับจัดการ Tab
     const [activeExpenseTab, setActiveExpenseTab] = useState<'estimated' | 'actual'>('estimated');
+
+    // ใช้เปิด/ปิดตารางประมาณการแบบเดิม (read-excel) — ปัจจุบันใช้ component กลางเหมือน assign-task/view
+    const USE_LEGACY_ESTIMATED_TABLE = false;
 
     // State สำหรับจัดการ Parent-Child Items
     const [projectItems, setProjectItems] = useState<ParentItem[]>([
@@ -1514,6 +1518,7 @@ export default function BuildingNConstructionFormPage() {
 
     // โหลด BOQ จาก API sum-all มาแสดง (อ่านอย่างเดียว)
     useEffect(() => {
+        if (!USE_LEGACY_ESTIMATED_TABLE) return;
         if (!isEditMode || !id) return;
 
         const fetchBoqSumAll = async () => {
@@ -3292,7 +3297,10 @@ export default function BuildingNConstructionFormPage() {
 
                             {/* Tab Content - Estimated (A) */}
                             {activeExpenseTab === 'estimated' && (
-                                <div className="mt-4 overflow-x-auto">
+                                <>
+                                    <EstimatedExpenseTable serviceReqId={id} isViewMode={isViewMode} />
+                                    {USE_LEGACY_ESTIMATED_TABLE && (
+                                        <div className="mt-4 overflow-x-auto">
                                     <table className="min-w-full border-collapse border border-gray-300 text-sm">
                                         <thead className="bg-gray-100">
                                             <tr>
@@ -3549,6 +3557,8 @@ export default function BuildingNConstructionFormPage() {
                                         </tbody>
                                     </table>
                                 </div>
+                                    )}
+                                </>
                             )}
 
                             {/* Tab Content - Actual (B) */}

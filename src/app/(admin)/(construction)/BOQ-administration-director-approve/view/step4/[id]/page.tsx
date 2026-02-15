@@ -30,6 +30,7 @@ import { SingleValue } from 'react-select';
 import DailyWorkSection from '@/components/pj/DailyWorkSection';
 import DailyWorkTable from '@/app/(admin)/(construction)/assign-task/view/step4/[id]/DailyWorkTable';
 import EngineerWorkDetail from '@/app/(admin)/(construction)/assign-task/view/step4/[id]/EngineerWorkDetail';
+import { EstimatedExpenseTable } from '@/components/construction/EstimatedExpenseTable';
 import { ActualExpenseTable } from '@/components/construction/ActualExpenseTable';
 
 // Configure dayjs
@@ -3265,7 +3266,10 @@ export default function BuildingNConstructionFormPage() {
 
                             {/* Tab Content - Estimated (A) */}
                             {activeExpenseTab === 'estimated' && (
-                                <div className="mt-4 overflow-x-auto">
+                                <>
+                                    <EstimatedExpenseTable serviceReqId={id} isViewMode={isViewMode} />
+                                    {false && (
+                                        <div className="mt-4 overflow-x-auto">
                                     <table className="min-w-full border-collapse border border-gray-300 text-sm">
                                         <thead className="bg-gray-100">
                                             <tr>
@@ -3520,6 +3524,8 @@ export default function BuildingNConstructionFormPage() {
                                         </tbody>
                                     </table>
                                 </div>
+                                    )}
+                                </>
                             )}
 
                             {/* Tab Content - Actual (B) */}

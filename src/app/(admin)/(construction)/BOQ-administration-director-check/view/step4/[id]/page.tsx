@@ -626,6 +626,9 @@ export default function BuildingNConstructionFormPage() {
     const [activeExpenseTab, setActiveExpenseTab] = useState<'estimated' | 'actual'>('estimated');
     const [activeDailyWorkTab, setActiveDailyWorkTab] = useState<'worker' | 'engineer' | 'safety'>('worker');
 
+    // ใช้เปิด/ปิดตารางประมาณการแบบเดิม (read-excel) — ปัจจุบันใช้ component กลางเหมือน assign-task/view
+    const USE_LEGACY_ESTIMATED_TABLE = false;
+
     // ข้อมูล options สำหรับ ประเภทอาคาร
     const buildingTypeOptions = [
         { value: '1', label: 'รออนุมัติโครงการ' },
@@ -1628,6 +1631,7 @@ export default function BuildingNConstructionFormPage() {
 
     // โหลด BOQ จาก API sum-all มาแสดง (อ่านอย่างเดียว)
     useEffect(() => {
+        if (!USE_LEGACY_ESTIMATED_TABLE) return;
         if (!isEditMode || !id) return;
 
         const fetchBoqSumAll = async () => {
@@ -3486,7 +3490,7 @@ export default function BuildingNConstructionFormPage() {
                                         serviceReqId={id}
                                         isViewMode={isViewMode}
                                     />
-                                    {false && (
+                                    {USE_LEGACY_ESTIMATED_TABLE && (
                                         <div className="mt-4 overflow-x-auto">
                                             <table className="min-w-full border-collapse border border-gray-300 text-sm">
                                                 <thead className="bg-gray-100">
