@@ -18,7 +18,7 @@ import PMPlanReportMonthPrintModal from "./PMPlanReportMonthPrintModal";
 dayjs.extend(buddhistEra);
 dayjs.locale('th');
 
-const NO_EQUIP_VALUE = '__NO_EQUIP__';
+const NO_EQUIP_VALUE = '9999999999';
 const NO_EQUIP_OPTION = { value: NO_EQUIP_VALUE, label: 'ไม่ระบุอุปกรณ์' };
 
 export default function PMPlanReportMonthPage() {
@@ -348,10 +348,10 @@ export default function PMPlanReportMonthPage() {
             }
 
             // Get equipment_id from equipmentDataMap (จากอุปกรณ์ที่เลือก)
-            // ถ้าเลือก "ไม่ระบุอุปกรณ์" ให้ส่ง equip_id ว่าง (เพื่อให้ backend ตีความเป็นไม่ filter)
+            // ถ้าเลือก "ไม่ระบุอุปกรณ์" ให้ส่ง equip_id = 9999999999
             const isNoEquipSelected = searchParams.equipmentId === NO_EQUIP_VALUE;
             const equipmentData = equipmentDataMap.get(searchParams.equipmentId);
-            const equipId = isNoEquipSelected ? '' : (equipmentData?.equipment_id || equipmentData?.Id || searchParams.equipmentId);
+            const equipId = isNoEquipSelected ? NO_EQUIP_VALUE : (equipmentData?.equipment_id || equipmentData?.Id || searchParams.equipmentId);
 
             if (!isNoEquipSelected && !equipId) {
                 console.error('Equipment ID not found for equipment:', searchParams.equipmentId);
