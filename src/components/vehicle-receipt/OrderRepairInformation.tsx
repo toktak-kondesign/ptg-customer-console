@@ -162,6 +162,21 @@ export default function OrderRepairInformation({ register, setValue, watch, getV
     },
   ]);
   const [dataApi, setDataApi] = useState<any>([]);
+
+  // ✅ track sub-checkboxes for เจียรจาน (18) and เปลี่ยนจาน (19)
+  const [discSubChecks, setDiscSubChecks] = useState({
+    grinding_front: false,  // เจียรจาน หน้า
+    grinding_rear: false,   // เจียรจาน หลัง
+    change_front: false,    // เปลี่ยนจาน หน้า
+    change_rear: false,     // เปลี่ยนจาน หลัง
+  });
+
+  // ✅ track radio for สลับยาง/ถ่วงล้อ (1): แม๊ก or กระทะ (mutually exclusive) + 2 ล้อ / 4 ล้อ
+  const [tyreBalanceChecks, setTyreBalanceChecks] = useState({
+    type: '' as '' | 'mag' | 'pan',    // แม๊ก or กระทะ (radio, เลือกได้อันเดียว)
+    wheels: '' as '' | '2' | '4',      // 2 ล้อ or 4 ล้อ
+  });
+
   const fetchCategory = useCallback(async () => {
     try {
       const result = await VehicleReceiptApi.fetchCategory();
@@ -1016,6 +1031,96 @@ console.log('activeAxle', activeAxle);
     );
   };
 
+  // ✅ update สลับยาง/ถ่วงล้อ price: sum prices for all checked sub-options (แม๊ก + กระทะ)
+  const updateTyreBalanceOrderItem = useCallback(
+    (state: { type: '' | 'mag' | 'pan'; wheels: '' | '2' | '4' }) => {
+      const orderIndex = 1;
+      const groupData = dataApi.find((item: any) => item.name === 'TRYE / ยาง');
+      const cateData = groupData?.products?.find((item: any) => item.name === 'สลับยาง/ถ่วงล้อ');
+
+      if (state.type && state.wheels) {
+        const typeName = state.type === 'mag' ? 'แม็ก' : 'กระทะ';
+        const wheelLabel = state.wheels === '2' ? '2 ล้อ' : '4 ล้อ';
+        const sku = cateData?.sku_list?.find((s: any) =>
+          [typeName, wheelLabel].every((n: string) => s.options?.some((o: any) => o.name === n))
+        );
+        const totalPrice = sku?.price || 0;
+        const totalCost = sku?.cost || 0;
+        const noteLabel = `สลับยาง/ถ่วงล้อ / ${typeName} ${wheelLabel}`;
+
+        setValue(`quotation.order_list.${orderIndex}.price` as any, totalPrice, { shouldDirty: true });
+        setValue(`quotation.order_list.${orderIndex}.cost` as any, totalCost, { shouldDirty: true });
+        setValue(`quotation.order_list.${orderIndex}.note` as any, noteLabel, { shouldDirty: true });
+        setValue(`quotation.order_list.${orderIndex}.value_name` as any, noteLabel, { shouldDirty: true });
+        setValue(`quotation.order_list.${orderIndex}.code` as any, cateData?.code || '', { shouldDirty: true });
+      } else {
+        // ยังเลือกไม่ครบ (ยังไม่ได้เลือก type หรือ wheels)
+        setValue(`quotation.order_list.${orderIndex}.price` as any, 0, { shouldDirty: true });
+        setValue(`quotation.order_list.${orderIndex}.cost` as any, 0, { shouldDirty: true });
+        setValue(`quotation.order_list.${orderIndex}.note` as any, '', { shouldDirty: true });
+        setValue(`quotation.order_list.${orderIndex}.value_name` as any, '', { shouldDirty: true });
+      }
+    },
+    [dataApi, setValue],
+  );
+
+  // ✅ look up SKU price from API data by matching ALL option names
+  const lookupDiscSkuPrice = useCallback((actionName: string, positionName: string): number => {
+    const groupData = dataApi.find((item: any) => item.name === 'BRAKES / ระบบเบรค');
+    if (!groupData) return 0;
+    const cateData = groupData.products.find((item: any) => item.name === 'จานเบรค');
+    if (!cateData) return 0;
+    const skuData = cateData.sku_list?.find((sku: any) =>
+      [actionName, positionName].every(name =>
+        sku.options?.some((opt: any) => opt.name === name)
+      )
+    );
+    return skuData?.price || 0;
+  }, [dataApi]);
+
+  // ✅ update disc price: sum prices for all checked sub-options
+  const updateDiscOrderItem = useCallback(
+    (orderIndex: number, actionName: string, frontChecked: boolean, rearChecked: boolean) => {
+      let totalPrice = 0;
+      let totalCost = 0;
+      const notes: string[] = [actionName];
+      const groupData = dataApi.find((item: any) => item.name === 'BRAKES / ระบบเบรค');
+      const cateData = groupData?.products?.find((item: any) => item.name === 'จานเบรค');
+
+      if (frontChecked) {
+        const sku = cateData?.sku_list?.find((s: any) =>
+          [actionName, 'หน้า'].every((n: string) => s.options?.some((o: any) => o.name === n))
+        );
+        totalPrice += sku?.price || 0;
+        totalCost += sku?.cost || 0;
+        notes.push('หน้า');
+      }
+      if (rearChecked) {
+        const sku = cateData?.sku_list?.find((s: any) =>
+          [actionName, 'หลัง'].every((n: string) => s.options?.some((o: any) => o.name === n))
+        );
+        totalPrice += sku?.price || 0;
+        totalCost += sku?.cost || 0;
+        notes.push('หลัง');
+      }
+
+      const noteLabel = notes.join(' / ');
+      setValue(`quotation.order_list.${orderIndex}.price` as any, totalPrice, { shouldDirty: true });
+      setValue(`quotation.order_list.${orderIndex}.cost` as any, totalCost, { shouldDirty: true });
+      setValue(`quotation.order_list.${orderIndex}.note` as any, noteLabel, { shouldDirty: true });
+      setValue(`quotation.order_list.${orderIndex}.value_name` as any, noteLabel, { shouldDirty: true });
+      setValue(`quotation.order_list.${orderIndex}.code` as any, cateData?.code || '', { shouldDirty: true });
+
+      // If nothing checked, reset price
+      if (!frontChecked && !rearChecked) {
+        setValue(`quotation.order_list.${orderIndex}.price` as any, 0, { shouldDirty: true });
+        setValue(`quotation.order_list.${orderIndex}.note` as any, '', { shouldDirty: true });
+        setValue(`quotation.order_list.${orderIndex}.value_name` as any, '', { shouldDirty: true });
+      }
+    },
+    [dataApi, setValue],
+  );
+
  const getProductData = (group: string, cate: string, productName?: string | string[]) => {
     const groupData = dataApi.find((item: any) => item.name === group);
     if (!groupData) return;
@@ -1306,7 +1411,11 @@ console.log('activeAxle', activeAxle);
                 <label className="flex items-center gap-1 mr-2">
                   <input type="checkbox" {...register(`quotation.order_list.1.checked` as any, {
                     onChange: (e) => {
-                      if (!e.target.checked) { clearOrderItem(1); return; }
+                      if (!e.target.checked) {
+                        clearOrderItem(1);
+                        setTyreBalanceChecks({ type: '', wheels: '' });
+                        return;
+                      }
                       setValue(`quotation.order_list.1.stock` as any, 1, { shouldDirty: true });
                     },
                   })} />
@@ -1314,37 +1423,69 @@ console.log('activeAxle', activeAxle);
                 </label>
               </td>
               <td className="p-1">
-                <div className="flex  border-r border-b border-gray-200 p-0.75">
-                  <label className="flex items-center gap-1 mr-2">
-                    <input
-                      type="radio"
-                      name="group1"
-                      disabled={!watch(`quotation.order_list.1.checked`)}
-                    />
-                    แม๊ก
-                  </label>
-                  <label className="flex items-center gap-1 mr-2">
-                    <input
-                      type="radio"
-                      name="group1"
-                      disabled={!watch(`quotation.order_list.1.checked`)}
-                    />
-                    กระทะ
-                  </label>
-                  <label className="flex items-center gap-1 ">
-                    <input
-                      type="radio"
-                      name="group2"
-                      disabled={!watch(`quotation.order_list.1.checked`)}
-                    />{' '}
-                    2 ล้อ
-                    <input
-                      type="radio"
-                      name="group2"
-                      disabled={!watch(`quotation.order_list.1.checked`)}
-                    />{' '}
-                    4 ล้อ
-                  </label>
+                <div className="flex flex-col gap-1 border-r border-b border-gray-200 p-0.75">
+                  {/* แม็ก / กระทะ (radio - เลือกได้อันเดียว) */}
+                  <div className="flex items-center gap-2">
+                    <label className="flex items-center gap-1">
+                      <input
+                        type="radio"
+                        name="tyre_balance_type"
+                        checked={tyreBalanceChecks.type === 'mag'}
+                        disabled={!watch(`quotation.order_list.1.checked`)}
+                        onChange={() => {
+                          const newState = { ...tyreBalanceChecks, type: 'mag' as 'mag' };
+                          setTyreBalanceChecks(newState);
+                          updateTyreBalanceOrderItem(newState);
+                        }}
+                      />
+                      แม็ก
+                    </label>
+                    <label className="flex items-center gap-1">
+                      <input
+                        type="radio"
+                        name="tyre_balance_type"
+                        checked={tyreBalanceChecks.type === 'pan'}
+                        disabled={!watch(`quotation.order_list.1.checked`)}
+                        onChange={() => {
+                          const newState = { ...tyreBalanceChecks, type: 'pan' as 'pan' };
+                          setTyreBalanceChecks(newState);
+                          updateTyreBalanceOrderItem(newState);
+                        }}
+                      />
+                      กระทะ
+                    </label>
+                  </div>
+                  {/* 2 ล้อ / 4 ล้อ */}
+                  <div className="flex items-center gap-2">
+                    <label className="flex items-center gap-1">
+                      <input
+                        type="radio"
+                        name="tyre_balance_wheels"
+                        checked={tyreBalanceChecks.wheels === '2'}
+                        disabled={!watch(`quotation.order_list.1.checked`) || !tyreBalanceChecks.type}
+                        onChange={() => {
+                          const newState = { ...tyreBalanceChecks, wheels: '2' as '2' };
+                          setTyreBalanceChecks(newState);
+                          updateTyreBalanceOrderItem(newState);
+                        }}
+                      />
+                      2 ล้อ
+                    </label>
+                    <label className="flex items-center gap-1">
+                      <input
+                        type="radio"
+                        name="tyre_balance_wheels"
+                        checked={tyreBalanceChecks.wheels === '4'}
+                        disabled={!watch(`quotation.order_list.1.checked`) || !tyreBalanceChecks.type}
+                        onChange={() => {
+                          const newState = { ...tyreBalanceChecks, wheels: '4' as '4' };
+                          setTyreBalanceChecks(newState);
+                          updateTyreBalanceOrderItem(newState);
+                        }}
+                      />
+                      4 ล้อ
+                    </label>
+                  </div>
                 </div>
               </td>
               <td className="p-1 align-top">
@@ -1357,24 +1498,27 @@ console.log('activeAxle', activeAxle);
                   className="w-full text-center border-b border-gray-200"
                   placeholder=""
                   disabled={!watch(`quotation.order_list.1.checked`)}
+                  {...registerStock(`quotation.order_list.1.stock` as any)}
                 />
               </td>
               <td className="p-1 align-top">
                 <input
                   type="text"
                   inputMode="decimal"
-                  className="w-full text-center border-b border-gray-200"
+                  className="w-full text-right border-b border-gray-200"
                   placeholder=""
                   readOnly
+                  value={formatComma(watch(`quotation.order_list.1.price`))}
                 />
               </td>
               <td className="p-1 align-top">
                 <input
                   type="text"
                   inputMode="decimal"
-                  className="w-full text-center border-b border-gray-200"
+                  className="w-full text-right border-b border-gray-200"
                   placeholder=""
                   readOnly
+                  value={formatComma(watch(`quotation.order_list.1.total`))}
                 />
               </td>
             </tr>
@@ -2646,7 +2790,11 @@ console.log('activeAxle', activeAxle);
                 <label className="flex items-center gap-1 mr-2">
                   <input type="checkbox" {...register(`quotation.order_list.18.checked` as any, {
                     onChange: (e) => {
-                      if (!e.target.checked) { clearOrderItem(18); return; }
+                      if (!e.target.checked) {
+                        clearOrderItem(18);
+                        setDiscSubChecks(prev => ({ ...prev, grinding_front: false, grinding_rear: false }));
+                        return;
+                      }
                       setValue(`quotation.order_list.18.stock` as any, 1, { shouldDirty: true });
                     },
                   })} />
@@ -2659,9 +2807,12 @@ console.log('activeAxle', activeAxle);
                     <label className="flex items-center gap-1  mr-2">
                       <input
                         type="checkbox"
+                        checked={discSubChecks.grinding_front}
                         disabled={!watch(`quotation.order_list.18.checked`)}
-                        onChange={() => {
-                          getProductData('BRAKES / ระบบเบรค', 'จานเบรค', ['เจียรจาน', 'หน้า']);
+                        onChange={(e) => {
+                          const newFront = e.target.checked;
+                          setDiscSubChecks(prev => ({ ...prev, grinding_front: newFront }));
+                          updateDiscOrderItem(18, 'เจียรจาน', newFront, discSubChecks.grinding_rear);
                         }}
                       />
                       หน้า
@@ -2669,9 +2820,12 @@ console.log('activeAxle', activeAxle);
                     <label className="flex items-center gap-1 ">
                       <input
                         type="checkbox"
+                        checked={discSubChecks.grinding_rear}
                         disabled={!watch(`quotation.order_list.18.checked`)}
-                        onChange={() => {
-                          getProductData('BRAKES / ระบบเบรค', 'จานเบรค', ['เจียรจาน', 'หลัง']);
+                        onChange={(e) => {
+                          const newRear = e.target.checked;
+                          setDiscSubChecks(prev => ({ ...prev, grinding_rear: newRear }));
+                          updateDiscOrderItem(18, 'เจียรจาน', discSubChecks.grinding_front, newRear);
                         }}
                       />
                       หลัง
@@ -2719,7 +2873,11 @@ console.log('activeAxle', activeAxle);
                 <label className="flex items-center gap-1 mr-2">
                   <input type="checkbox" {...register(`quotation.order_list.19.checked` as any, {
                     onChange: (e) => {
-                      if (!e.target.checked) { clearOrderItem(19); return; }
+                      if (!e.target.checked) {
+                        clearOrderItem(19);
+                        setDiscSubChecks(prev => ({ ...prev, change_front: false, change_rear: false }));
+                        return;
+                      }
                       setValue(`quotation.order_list.19.stock` as any, 1, { shouldDirty: true });
                     },
                   })} />
@@ -2732,9 +2890,12 @@ console.log('activeAxle', activeAxle);
                     <label className="flex items-center gap-1  mr-2">
                       <input
                         type="checkbox"
+                        checked={discSubChecks.change_front}
                         disabled={!watch(`quotation.order_list.19.checked`)}
-                        onChange={() => {
-                          getProductData('BRAKES / ระบบเบรค', 'จานเบรค', ['เปลี่ยนจาน', 'หน้า']);
+                        onChange={(e) => {
+                          const newFront = e.target.checked;
+                          setDiscSubChecks(prev => ({ ...prev, change_front: newFront }));
+                          updateDiscOrderItem(19, 'เปลี่ยนจาน', newFront, discSubChecks.change_rear);
                         }}
                       />
                       หน้า
@@ -2742,9 +2903,12 @@ console.log('activeAxle', activeAxle);
                     <label className="flex items-center gap-1 ">
                       <input
                         type="checkbox"
+                        checked={discSubChecks.change_rear}
                         disabled={!watch(`quotation.order_list.19.checked`)}
-                        onChange={() => {
-                          getProductData('BRAKES / ระบบเบรค', 'จานเบรค', ['เปลี่ยนจาน', 'หน้า']);
+                        onChange={(e) => {
+                          const newRear = e.target.checked;
+                          setDiscSubChecks(prev => ({ ...prev, change_rear: newRear }));
+                          updateDiscOrderItem(19, 'เปลี่ยนจาน', discSubChecks.change_front, newRear);
                         }}
                       />
                       หลัง
