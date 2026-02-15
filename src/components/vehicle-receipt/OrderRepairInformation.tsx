@@ -1620,7 +1620,19 @@ console.log('activeAxle', activeAxle);
                       disabled={!watch(`quotation.order_list.2.checked`)}
                       onChange={() => {
                         setAlignmentWheels('2');
-                        getProductData('TRYE / ยาง', 'ตั้งศูนย์', '2 ล้อ');
+                        const grp = dataApi.find((g: any) => g.name === 'TRYE / ยาง');
+                        const cat = grp?.products?.find((p: any) => p.name === 'ตั้งศูนย์');
+                        const sku = cat?.sku_list?.find((s: any) =>
+                          s.options?.some((o: any) => o.name === '2 ล้อ')
+                        );
+                        const price = sku?.price ?? cat?.price ?? 0;
+                        const cost = sku?.cost ?? cat?.cost ?? 0;
+                        setValue(`quotation.order_list.2.code` as any, cat?.code || '', { shouldDirty: true });
+                        setValue(`quotation.order_list.2.cost` as any, cost, { shouldDirty: true });
+                        setValue(`quotation.order_list.2.price` as any, price, { shouldDirty: true });
+                        setValue(`quotation.order_list.2.note` as any, 'ตั้งศูนย์ / 2 ล้อ', { shouldDirty: true });
+                        setValue(`quotation.order_list.2.value_name` as any, 'ตั้งศูนย์ / 2 ล้อ', { shouldDirty: true });
+                        setValue(`quotation.order_list.2.sku_code` as any, sku?.sku || '', { shouldDirty: true });
                       }}
                     />{' '}
                     2 ล้อ
@@ -1631,7 +1643,19 @@ console.log('activeAxle', activeAxle);
                       disabled={!watch(`quotation.order_list.2.checked`)}
                       onChange={() => {
                         setAlignmentWheels('4');
-                        getProductData('TRYE / ยาง', 'ตั้งศูนย์', '4 ล้อ');
+                        const grp = dataApi.find((g: any) => g.name === 'TRYE / ยาง');
+                        const cat = grp?.products?.find((p: any) => p.name === 'ตั้งศูนย์');
+                        const sku = cat?.sku_list?.find((s: any) =>
+                          s.options?.some((o: any) => o.name === '4 ล้อ')
+                        );
+                        const price = sku?.price ?? cat?.price ?? 0;
+                        const cost = sku?.cost ?? cat?.cost ?? 0;
+                        setValue(`quotation.order_list.2.code` as any, cat?.code || '', { shouldDirty: true });
+                        setValue(`quotation.order_list.2.cost` as any, cost, { shouldDirty: true });
+                        setValue(`quotation.order_list.2.price` as any, price, { shouldDirty: true });
+                        setValue(`quotation.order_list.2.note` as any, 'ตั้งศูนย์ / 4 ล้อ', { shouldDirty: true });
+                        setValue(`quotation.order_list.2.value_name` as any, 'ตั้งศูนย์ / 4 ล้อ', { shouldDirty: true });
+                        setValue(`quotation.order_list.2.sku_code` as any, sku?.sku || '', { shouldDirty: true });
                       }}
                     />{' '}
                     4 ล้อ
