@@ -10,6 +10,7 @@ dayjs.locale('th');
 
 interface DatePickerProps {
   label?: string;
+  labelClassName?: string; // Allow custom class for label
   onDateChange?: (date: string) => void;
   formatCallback?: (date: dayjs.Dayjs) => string; // Custom format for callback
   defaultDate?: string; // Allow setting a default date
@@ -18,6 +19,7 @@ interface DatePickerProps {
 
 function DatepickerSearch({
   label = 'เลือกวันที่',
+  labelClassName = '',
   onDateChange,
   formatCallback,
   defaultDate,
@@ -127,8 +129,9 @@ function DatepickerSearch({
 
   return (
     <div>
-      <label
-        className="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400"
+      <label 
+        className={`mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400 ${labelClassName}`}
+        // className="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400 "
         htmlFor="dateInput"
       >
         {label}

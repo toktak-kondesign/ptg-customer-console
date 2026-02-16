@@ -236,6 +236,7 @@ export default function VehicleReceiptPage() {
   const formCheckCarCondition = useForm({
     resolver: zodResolver(vehicleReceiptSchema),
     defaultValues: {
+      nextservicedate: '',
       csServiceReq_id: '',
       serviceHistory: '2',
       AcceptDataInfo: false,

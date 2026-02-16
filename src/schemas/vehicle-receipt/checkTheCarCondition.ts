@@ -112,6 +112,7 @@ const quotationOrderListSchema = z.preprocess((val) => {
 }, z.array(quotationItemSchema));
 
 export const checkTheCarCondition = z.object({
+  nextservicedate: z.string().optional(),
   csServiceReq_id: z.string().optional(),
   serviceHistory: z.string().default('2'), // 1 = เคย, 2 = ไม่เคย
   AcceptDataInfo: bool.default(false),

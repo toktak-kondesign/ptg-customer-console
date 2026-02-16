@@ -1,6 +1,8 @@
 import { Control, UseFormRegister, FieldErrors, useWatch, UseFormSetValue } from 'react-hook-form';
 import { z } from 'zod';
 import { checkTheCarCondition } from '@/schemas/vehicle-receipt/checkTheCarCondition';
+import DatepickerSearch2 from '@/components/form/DatepickerSearch2';
+import dayjs from 'dayjs';
 import Image from 'next/image';
 type FormValues = z.infer<typeof checkTheCarCondition>;
 type Props = {
@@ -23,6 +25,10 @@ export default function CheckTheCarCondition({ register, control, setValue }: Pr
   const FuelLevel = useWatch({
     control,
     name: 'carCondition.FuelLevel',
+  });
+  const nextServiceDate = useWatch({
+    control,
+    name: 'nextservicedate',
   });
 
   // Helper: เมื่อติ๊กปกติ → ล้างค่าฝั่งความผิดปกติทั้งหมด
@@ -178,6 +184,15 @@ export default function CheckTheCarCondition({ register, control, setValue }: Pr
               />
               <span className="text-[10px] whitespace-nowrap">กม.</span>
             </div>
+            <div className="mt-1 text-[10px]">
+              <DatepickerSearch2
+                labelClassName="!text-[10px] !font-medium"
+                label="วันที่เข้ารับบริการครั้งถัดไป"
+                defaultDate={nextServiceDate || undefined}
+                formatCallback={(date) => date.format('YYYY-MM-DD')}
+                onDateChange={(date) => setValue('nextservicedate', date, { shouldDirty: true, shouldValidate: true })}
+              />
+            </div>
             <div className="font-medium mb-1 mt-1">ระดับเชื้อเพลิง</div>
 
             <div className="flex gap-1 items-end mt-1">
@@ -240,7 +255,7 @@ export default function CheckTheCarCondition({ register, control, setValue }: Pr
           </div>
         </div>
 
-        <div className="text-[10px] grid grid-cols-3 items-center">
+        <div className="text-[10px] grid grid-cols-8 items-center">
           <div className="font-semibold mb-1 me-2">ขนาดยางเก่าติดรถ</div>
           <div className="flex gap-2 me-2">
             <label className="flex items-center gap-1 w-full">
@@ -268,6 +283,7 @@ export default function CheckTheCarCondition({ register, control, setValue }: Pr
               />
             </label>
           </div>
+          <div className="col-span-5"></div>
         </div>
       </div>
       <div className="flex items-center gap-1 text-[12px] mb-0">
