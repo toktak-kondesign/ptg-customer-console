@@ -623,8 +623,8 @@ export default function OrderRepairInformation({ register, setValue, watch, getV
   const [tyreModalOpen, setTyreModalOpen] = useState(false);
   const [activeAxle, setActiveAxle] = useState<'front' | 'rear'>('front');
   const [tyreDraft, setTyreDraft] = useState<{ front: TyreSelection; rear: TyreSelection }>({
-    front: { qty: 4 },
-    rear: { qty: 4 },
+    front: { qty: 2 },
+    rear: { qty: 2 },
   });
   const [tyreSelected, setTyreSelected] = useState<{ front?: TyreSelection; rear?: TyreSelection }>(
     {},
