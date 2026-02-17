@@ -39,6 +39,7 @@ interface ServiceHistoryRow extends RowData {
   csServiceReq_id: string;
   csTicket_no: string;
   quotation_id: string;
+  quotation: string;
   posCustomer_name: string;
   customerPhone?: string;
   serviceStatus_name: string;
@@ -83,6 +84,8 @@ export default function CS_historysPage() {
   const [carTypeOptions, setCarTypeOptions] = useState<SelectOption[]>([]);
 
   const [isSearch, setIsSearch] = useState(false);
+  const [isQuotationModalOpen, setIsQuotationModalOpen] = useState(false);
+  const [quotationModalItems, setQuotationModalItems] = useState<string[]>([]);
 
   const formatDateToGregorian = (date: dayjs.Dayjs) => {
     return date.format('YYYY-MM-DD');
@@ -428,6 +431,24 @@ export default function CS_historysPage() {
     },
     [currentPage, pageSize, sortColumn, sortDirection, fetchServiceHistory],
   );
+ // eslint-disable-next-line @typescript-eslint/no-explicit-any
+ const parseQuotationItems = useCallback((quotation: string): string[] => {
+  if (!quotation) return [];
+  try {
+    const decoded = quotation.replace(/&quot;/g, '"');
+    const json = JSON.parse(decoded);
+    return json.order_list
+      ?.filter((item: any) => item.checked)
+      .map((item: any) => item.label) || [];
+  } catch {
+    return [];
+  }
+}, []);
+
+  const handleOpenQuotationModal = useCallback((items: string[]) => {
+    setQuotationModalItems(items);
+    setIsQuotationModalOpen(true);
+  }, []);
 
   const columns = useMemo<Column[]>(
     () => [
@@ -514,13 +535,33 @@ export default function CS_historysPage() {
         },
       },
       {
-        id: 'repairDetails',
+        id: 'quotation',
         label: 'ข้อมูลการสั่งซ่อม',
         align: 'left',
         nowrap: true,
-        renderCell: (value) => (
-          <div className="text-sm text-gray-700 whitespace-pre-line">{value || '-'}</div>
-        ),
+        renderCell: (value) => {
+          if (!value) return <div className="text-sm text-gray-700">-</div>;
+          const items = parseQuotationItems(value as string);
+          if (items.length === 0) return <div className="text-sm text-gray-700">-</div>;
+          const displayItems = items.slice(0, 3);
+          const hasMore = items.length > 3;
+          return (
+            <div className="text-sm text-gray-700">
+              {displayItems.map((item, idx) => (
+                <div key={idx}>• {item}</div>
+              ))}
+              {hasMore && (
+                <button
+                  type="button"
+                  className="text-blue-600 hover:text-blue-800 hover:underline text-xs mt-1 cursor-pointer"
+                  onClick={() => handleOpenQuotationModal(items)}
+                >
+                  ...ดูทั้งหมด ({items.length} รายการ)
+                </button>
+              )}
+            </div>
+          );
+        },
       },
       {
         id: 'total_amount',
@@ -629,6 +670,8 @@ export default function CS_historysPage() {
       handleEditHistory,
       handleApproveRepair,
       handleOpenCustomerModal,
+      handleOpenQuotationModal,
+      parseQuotationItems,
       statusDisplayMap,
     ],
   );
@@ -811,6 +854,32 @@ export default function CS_historysPage() {
           />
         </div>
       </div>
+
+      {/* Quotation Modal */}
+      <Modal
+        isOpen={isQuotationModalOpen}
+        onClose={() => setIsQuotationModalOpen(false)}
+        className="max-w-[500px] m-4"
+      >
+        <div className="relative w-full p-6 bg-white no-scrollbar rounded-3xl dark:bg-gray-900">
+          <h4 className="mb-4 text-xl font-semibold text-gray-800 dark:text-white/90">
+            รายการสั่งซ่อมทั้งหมด
+          </h4>
+          <ul className="space-y-2 max-h-[400px] overflow-y-auto">
+            {quotationModalItems.map((item, idx) => (
+              <li key={idx} className="flex items-start gap-2 text-sm text-gray-700">
+                <span className="font-medium text-gray-500 min-w-[24px]">{idx + 1}.</span>
+                <span>{item}</span>
+              </li>
+            ))}
+          </ul>
+          <div className="flex justify-end mt-6">
+            <Button size="sm" variant="outline" onClick={() => setIsQuotationModalOpen(false)}>
+              ปิด
+            </Button>
+          </div>
+        </div>
+      </Modal>
 
       <Modal
         isOpen={isCustomerModalOpen}
