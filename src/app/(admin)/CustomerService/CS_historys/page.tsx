@@ -47,6 +47,7 @@ interface ServiceHistoryRow extends RowData {
   user_firstName_th: string;
   user_lastName_th: string;
   user_prefix_name: string;
+  nextservicedate_th: string;
 }
 
 interface ApiResponse {
@@ -489,6 +490,14 @@ export default function CS_historysPage() {
       {
         id: 'csServiceReq_date_th',
         label: 'วันที่เข้ารับบริการ',
+        align: 'center',
+        nowrap: true,
+        sortable: true,
+        renderCell: (value) => <span className="whitespace-nowrap">{value}</span>,
+      },
+      {
+        id: 'nextservicedate_th',
+        label: 'วันที่เข้ารับบริการครั้งถัดไป',
         align: 'center',
         nowrap: true,
         sortable: true,
