@@ -8,6 +8,7 @@ import Star from '@/components/ui/badges/StarDisplay';
 import ProgressBar from '@/components/ui/progressbar/ProgressBar';
 import { calculateElapsedTimeWithOverdue } from '@/utils/timeUtils';
 import PrintModal from '@/components/pdf/PrintModal';
+import { useAuth } from '@/context/auth/AuthContext';
 
 interface AssignListItem {
   xVehicleID_c: string;
@@ -83,11 +84,10 @@ const ListAssignWork: React.FC<ListAssignWorkProps> = ({
   //   }
   // };
 
-  // const handlePrint = (id: string | number) => {
-  //   if (onPrint) {
   //     onPrint(id);
   //   }
   // };
+  const { user } = useAuth();
   const [selectedRecord, setSelectedRecord] = useState<any>(null);
   const [isOpenPrint, setIsOpenPrint] = useState<boolean>(false);
   const handlePrint = (id: string | number) => {
@@ -143,6 +143,7 @@ const ListAssignWork: React.FC<ListAssignWorkProps> = ({
                   (staff: any) => `${staff?.firstName_th} ${staff?.lastName_th}`,
                 )
               : [],
+              logoUrl: user?.logo,
           },
           section2: data,
         }}

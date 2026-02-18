@@ -17,6 +17,7 @@ import ShowImage from '@/app/(admin)/(maintenance-installation)/repair-service-w
 import { Image } from 'antd';
 import { RowData } from '@/components/ui/table/DataTable';
 import PrintModal from '@/components/pdf/PrintModal';
+import { useAuth } from '@/context/auth/AuthContext';
 
 dayjs.extend(customParseFormat);
 
@@ -251,6 +252,7 @@ export default function UserGroupFormPage() {
   const isViewMode = searchParams?.get('mode') === 'view';
   const isViewModeType = searchParams?.get('type') === 'external';
   const assignNoFromQuery = searchParams?.get('no');
+  const { user } = useAuth();
 
   const [workNotes, setWorkNotes] = useState<
     Array<{
@@ -1614,6 +1616,7 @@ export default function UserGroupFormPage() {
               ? selectedRecord.staff_list.map((staff: any) => `${staff.firstName_th} ${staff.lastName_th}`)
               : [],
 
+            logoUrl: user?.logo,
           },
           section2: dataPrint,
         }}

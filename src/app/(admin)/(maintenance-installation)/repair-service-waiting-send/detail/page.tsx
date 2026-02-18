@@ -9,13 +9,13 @@ import StatusServiceBadge from "@/components/ui/badges/StatusServiceBadge";
 import ProgressBar from '@/components/ui/progressbar/ProgressBar';
 import { encryptId } from '@/utils/idEncryption';
 import { Modal } from '@/components/ui/modal';
+import { useAuth } from '@/context/auth/AuthContext';
 import Swal, { SweetAlertResult } from 'sweetalert2';
 import callApi, { API_BASE_URL } from '@/services/api';
 import dayjs from 'dayjs';
 import buddhistEra from 'dayjs/plugin/buddhistEra';
 import customParseFormat from 'dayjs/plugin/customParseFormat';
 import 'dayjs/locale/th';
-import { useAuth } from '@/context/auth/AuthContext';
 import Star from "@/components/ui/badges/StarDisplay";
 import { calculateElapsedTimeWithOverdue } from '@/utils/timeUtils';
 import { calculateScoreFromAssignList } from '@/utils/scoreUtils';
@@ -38,10 +38,10 @@ function PageContent() {
     // const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL;
     const [refetchTrigger, setRefetchTrigger] = useState(0);
     const [selectedRecord, setSelectedRecord] = useState<any>(null);
+    const { user } = useAuth();
     const [commentStartWork, setCommentStartWork] = useState('');
     const [commentReturn, setCommentReturn] = useState('');
     const [isOpenPrint, setIsOpenPrint] = useState<boolean>(false);
-    const { user } = useAuth();
     const [now, setNow] = useState(dayjs());
     const [isOpen, setIsOpen] = useState<boolean>(false);
     const [rating, setRating] = useState(0);
@@ -522,6 +522,7 @@ function PageContent() {
                         staff_list: Array.isArray(selectedRecord?.staff_list)
                             ? selectedRecord.staff_list.map((staff: any) => `${staff?.firstName_th} ${staff?.lastName_th}`)
                             : [],
+                        logoUrl: user?.logo,
 
                     },
                     section2: data,

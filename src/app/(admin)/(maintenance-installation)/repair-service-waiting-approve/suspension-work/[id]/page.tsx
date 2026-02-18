@@ -14,6 +14,7 @@ import { showApiErrorAlert } from '@/utils/errorHandler';
 import dayjs from 'dayjs';
 import { RowData } from '@/components/ui/table/DataTable';
 import PrintModal from '@/components/pdf/PrintModal';
+import { useAuth } from '@/context/auth/AuthContext';
 
 
 interface EmployeeInfo {
@@ -215,6 +216,7 @@ export default function UserGroupFormPage() {
   const router = useRouter();
   const params = useParams();
   const id = params?.id as string;
+  const { user } = useAuth();
   const isEditMode = id !== 'new';
   const [checked, setChecked] = useState<number>(0);
   const searchParams = useSearchParams();
@@ -1024,7 +1026,7 @@ export default function UserGroupFormPage() {
             staff_list: Array.isArray(selectedRecord?.staff_list)
               ? selectedRecord.staff_list.map((staff: any) => `${staff.firstName_th} ${staff.lastName_th}`)
               : [],
-
+              logoUrl: user?.logo,
           },
           section2: dataPrint,
         }}

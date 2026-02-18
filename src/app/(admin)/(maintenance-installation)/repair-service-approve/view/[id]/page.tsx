@@ -12,6 +12,7 @@ import { RowData } from '@/components/ui/table/DataTable';
 import { Modal } from '@/components/ui/modal';
 import dayjs from 'dayjs';
 import PrintModal from '@/components/pdf/PrintModal';
+import { useAuth } from '@/context/auth/AuthContext';
 
 interface ServiceReqData {
   running_no: number;
@@ -275,6 +276,7 @@ export default function UserGroupFormPage() {
   const isEditMode = id !== 'new';
   const searchParams = useSearchParams();
   const isViewMode = searchParams?.get('mode') === 'view';
+  const { user } = useAuth();
   const [createdDate, setCreatedDate] = useState<string | null>(null);
   const [currentTime, setCurrentTime] = useState<Date>(new Date());
   const [requestDate, setRequestDate] = useState<Date>(new Date());
@@ -1014,6 +1016,7 @@ export default function UserGroupFormPage() {
             staff_list: Array.isArray((selectedRecord as any)?.staff_list)
               ? (selectedRecord as any).staff_list.map((staff: any) => `${staff.firstName_th} ${staff.lastName_th}`)
               : [],
+              logoUrl: user?.logo,
           },
           section2: dataPrint,
         }}

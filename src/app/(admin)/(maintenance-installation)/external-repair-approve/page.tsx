@@ -21,11 +21,13 @@ import customParseFormat from "dayjs/plugin/customParseFormat";
 import "dayjs/locale/th";
 import duration from "dayjs/plugin/duration";
 import { calculateElapsedTimeWithOverdue } from "@/utils/timeUtils";
+import { useAuth } from "@/context/auth/AuthContext";
 import PrintModal from "@/components/pdf/PrintModal";
 
 dayjs.extend(duration);
 
 export default function ExternalRepairListPage() {
+  const { user } = useAuth();
   const router = useRouter();
   const [loading, setLoading] = useState(false);
   const [totalCount, setTotalCount] = useState(0);
@@ -490,6 +492,7 @@ export default function ExternalRepairListPage() {
                 (staff: any) => `${staff.firstName_th} ${staff.lastName_th}`
               )
               : [],
+            logoUrl: user?.logo,
           },
           section2: data,
         }}

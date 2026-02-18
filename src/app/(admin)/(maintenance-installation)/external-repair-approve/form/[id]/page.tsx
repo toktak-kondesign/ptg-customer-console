@@ -1595,7 +1595,7 @@ export default function UserGroupFormPage() {
             staff_list: Array.isArray(selectedRecord?.staff_list)
               ? selectedRecord.staff_list.map((staff: any) => `${staff.firstName_th} ${staff.lastName_th}`)
               : [],
-
+            logoUrl: user?.logo,
           },
           section2: dataPrint,
         }}

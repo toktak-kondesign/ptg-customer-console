@@ -25,6 +25,7 @@ import { showApiErrorAlert } from '@/utils/errorHandler';
 import PrintModal from '@/components/pdf/PrintModal';
 import buddhistEra from 'dayjs/plugin/buddhistEra';
 import 'dayjs/locale/th';
+import { useAuth } from '@/context/auth/AuthContext';
 
 dayjs.extend(buddhistEra);
 dayjs.locale('th');
@@ -59,6 +60,7 @@ interface ReactSelectOption {
 }
 
 export default function Page() {
+  const { user } = useAuth();
   const { read_p, update_p } = usePermissions();
   const [cancelId, setCancelId] = useState<string | number | null>(null);
   const [activeRow, setActiveRow] = useState<RowData | null>(null);
@@ -445,6 +447,7 @@ export default function Page() {
                   (staff: any) => `${staff.firstName_th} ${staff.lastName_th}`,
                 )
               : [],
+            logoUrl: user?.logo,
           },
           section2: data,
         }}
