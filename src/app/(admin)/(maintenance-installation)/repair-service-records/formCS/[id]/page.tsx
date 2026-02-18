@@ -274,7 +274,7 @@ export default function UserGroupFormPage() {
 
           setEquipmentDetail(pmSettingEvents.equipment);
           setRepairItems(pmSettingEvents.repair_items || []);
-          setDescription(removeHtmlTags(pmSettingEvents.details) || '');
+          setDescription((pmSettingEvents.remarkList) || '');
           setLatestMileage(pmSettingEvents.latest_mileage?.toString() || '');
         }
       } catch (error) {
