@@ -497,7 +497,7 @@ export default function CS_historysPage() {
       },
       {
         id: 'nextservicedate_th',
-        label: 'วันที่เข้ารับบริการครั้งถัดไป',
+        label: 'กำหนดครั้งถัดไป',
         align: 'center',
         nowrap: true,
         sortable: true,
