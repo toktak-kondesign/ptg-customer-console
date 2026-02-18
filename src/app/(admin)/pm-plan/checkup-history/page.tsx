@@ -90,12 +90,14 @@ export default function PMPCheckupHistory() {
   // State for search form
   const [searchParams, setSearchParams] = useState({
     searchTerm: '',
-    assigneeName: '',
+    assigneeId: '',
     equipmentType: '',
     startDate: '',
     endDate: '',
     status: '',
   });
+  const [assignees, setAssignees] = useState<Array<{ id: string; name: string; running_no: number }>>([]);
+  const [isLoadingAssignees, setIsLoadingAssignees] = useState(false);
   const [appliedSearchParams, setAppliedSearchParams] = useState(searchParams);
   const [tableKey, setTableKey] = useState(0);
 
@@ -201,8 +203,8 @@ export default function PMPCheckupHistory() {
           if (dataSearch.status) {
             queryParams.append('status', dataSearch.status);
           }
-          if (dataSearch.assigneeName) {
-            queryParams.append('assignee_name', dataSearch.assigneeName);
+          if (dataSearch.assigneeId) {
+            queryParams.append('assignee_id', dataSearch.assigneeId);
           }
         }
 
@@ -246,10 +248,49 @@ export default function PMPCheckupHistory() {
     }
   };
 
+  // Fetch assignees for dropdown
+  const fetchAssignees = useCallback(async () => {
+    try {
+      if (typeof window === 'undefined') return;
+      const userStr = localStorage.getItem('user');
+      if (!userStr) return;
+      const user = JSON.parse(userStr);
+      const partId = user?.part_id;
+      if (!partId) return;
+
+      setIsLoadingAssignees(true);
+      const response = await callApi<any>(`/v1/select/userCompanyLoginByPartId?part_id=${partId}`, 'GET');
+      let dataArray: Array<any> = [];
+      if (Array.isArray(response)) {
+        dataArray = response;
+      } else if (response?.data && Array.isArray(response.data)) {
+        dataArray = response.data;
+      }
+      if (dataArray.length > 0) {
+        const transformed = dataArray
+          .map((item: any) => ({
+            id: item.id || item.user_id || '',
+            name: item.text || item.user_name || item.name || '',
+            running_no: item.running_no || 0,
+          }))
+          .filter((item: any) => item.id && item.name.trim() !== '' && item.running_no > 0);
+        setAssignees(transformed);
+      } else {
+        setAssignees([]);
+      }
+    } catch (error) {
+      console.error('Error fetching assignees:', error);
+      setAssignees([]);
+    } finally {
+      setIsLoadingAssignees(false);
+    }
+  }, []);
+
   // Fetch data on component mount
   useEffect(() => {
     fetchSelectEquipType();
-  }, []);
+    fetchAssignees();
+  }, [fetchAssignees]);
 
   // Handle fetch data callback for DataTable
   const handleFetchData = useCallback(
@@ -277,7 +318,7 @@ export default function PMPCheckupHistory() {
   const handleReset = () => {
     const resetParams = {
       searchTerm: '',
-      assigneeName: '',
+      assigneeId: '',
       equipmentType: '',
       startDate: '',
       endDate: '',
@@ -733,14 +774,16 @@ export default function PMPCheckupHistory() {
           {/* ผู้รับผิดชอบ */}
           <div>
             <Label className="block text-sm font-medium mb-2">ผู้รับผิดชอบ</Label>
-            <input
-              type="text"
-              value={searchParams.assigneeName}
-              onChange={(e) =>
-                setSearchParams((prev) => ({ ...prev, assigneeName: e.target.value.trim() }))
-              }
-              placeholder="ระบุชื่อผู้รับผิดชอบ"
-              className="w-full px-3 py-2.5 border border-gray-300 rounded-lg dark:bg-gray-700 dark:border-gray-600 dark:text-white focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-sm"
+            <Select2
+              options={[
+                { value: '', label: 'ทั้งหมด' },
+                ...assignees.map((a) => ({ value: String(a.running_no), label: a.name })),
+              ]}
+              value={searchParams.assigneeId}
+              onChange={(value) => setSearchParams((prev) => ({ ...prev, assigneeId: value }))}
+              placeholder={isLoadingAssignees ? 'กำลังโหลด...' : 'เลือกผู้รับผิดชอบ'}
+              isSearchable={true}
+              disabled={isLoadingAssignees}
             />
           </div>
 

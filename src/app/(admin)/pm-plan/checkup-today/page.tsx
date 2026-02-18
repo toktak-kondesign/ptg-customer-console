@@ -4,6 +4,7 @@ import { useState, useEffect, useRef, useCallback } from 'react';
 import PageBreadCrumb from '@/components/common/PageBreadCrumb';
 import Label from '@/components/form/Label';
 import Button from '@/components/ui/button/Button';
+import Select2 from '@/components/ui/select/Select2';
 import dayjs from 'dayjs';
 import buddhistEra from 'dayjs/plugin/buddhistEra';
 import 'dayjs/locale/th';
@@ -200,12 +201,12 @@ export function PMPlanCheckupPage({
   const isLoadingMoreRef = useRef(false);
   const currentPageRef = useRef(1);
 
-  // Fetch today's checkup tasks from API (ส่ง search, assignee_name ไปที่ API)
+  // Fetch today's checkup tasks from API (ส่ง search, assignee_id ไปที่ API)
   const fetchTodayTasks = async (
     page: number = 1,
     append: boolean = false,
     searchOverride?: string,
-    assigneeNameOverride?: string,
+    assigneeIdOverride?: string,
   ) => {
     if (append) {
       setIsLoadingMore(true);
@@ -231,11 +232,11 @@ export function PMPlanCheckupPage({
         queryParams.append('assign_status', '1');
       }
 
-      // ส่ง search และ assignee_name สำหรับค้นหา (ใช้ค่าที่ส่งมา หรือจาก state)
+      // ส่ง search และ assignee_id สำหรับค้นหา (ใช้ค่าที่ส่งมา หรือจาก state)
       const searchParam = searchOverride !== undefined ? searchOverride : searchEquipment;
-      const assigneeParam = assigneeNameOverride !== undefined ? assigneeNameOverride : filterAssignee;
+      const assigneeParam = assigneeIdOverride !== undefined ? assigneeIdOverride : filterAssignee;
       if (searchParam.trim()) queryParams.append('search', searchParam.trim());
-      if (assigneeParam.trim()) queryParams.append('assignee_name', assigneeParam.trim());
+      if (assigneeParam.trim()) queryParams.append('assignee_id', assigneeParam.trim());
 
       const response = await callApi<{
         total?: number;
@@ -481,6 +482,12 @@ export function PMPlanCheckupPage({
       setIsLoadingAssignees(false);
     }
   };
+
+  // Fetch assignees on initial load for dropdown filter
+  useEffect(() => {
+    fetchAssignees();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   // Helper function to check if "เริ่มบันทึก" button should be shown
   const shouldShowStartRecordingButton = (task: CheckupTask): boolean => {
@@ -1693,17 +1700,25 @@ export function PMPlanCheckupPage({
             placeholder="ค้นหาตามอุปกรณ์"
             value={inputSearchEquipment}
             onChange={(e) => setInputSearchEquipment(e.target.value)}
-            className="w-full px-3 py-2.5 border border-gray-300 rounded-lg dark:bg-gray-700 dark:border-gray-600 dark:text-white focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-sm"
+            className="w-full px-4 py-3 border border-gray-300 rounded-lg dark:bg-gray-700 dark:border-gray-600 dark:text-white focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-sm"
           />
         </div>
         <div className="w-56 min-w-[180px]">
           <Label className="block text-sm font-medium mb-2">ผู้รับผิดชอบ</Label>
-          <input
-            type="text"
-            placeholder="ผู้รับผิดชอบ"
+          <Select2
+            options={[
+              { value: '', label: 'ทั้งหมด' },
+              ...assignees.map((a) => ({
+                value: String(a.running_no),
+                label: a.name,
+              })),
+            ]}
             value={inputFilterAssignee}
-            onChange={(e) => setInputFilterAssignee(e.target.value)}
-            className="w-full px-3 py-2.5 border border-gray-300 rounded-lg dark:bg-gray-700 dark:border-gray-600 dark:text-white focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-sm"
+            onChange={(value) => setInputFilterAssignee(value)}
+            placeholder={isLoadingAssignees ? 'กำลังโหลด...' : 'เลือกผู้รับผิดชอบ'}
+            isSearchable={true}
+            disabled={isLoadingAssignees}
+            className="w-full"
           />
         </div>
         <button

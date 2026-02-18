@@ -115,7 +115,7 @@ export default function ListCheckPage() {
     const [viewMode, setViewMode] = useState<'calendar' | 'list'>('calendar');
     const [searchParams, setSearchParams] = useState({
         searchTerm: '',
-        assigneeName: '',
+        assigneeId: '',
         equipmentType: '',
         startDate: '',
         endDate: '',
@@ -264,7 +264,7 @@ export default function ListCheckPage() {
         // สร้าง searchParams ใหม่ที่ reset แล้ว
         const resetSearchParams = {
             searchTerm: '',
-            assigneeName: '',
+            assigneeId: '',
             equipmentType: '',
             startDate: startDateBuddhist,
             endDate: endDateBuddhist,
@@ -473,8 +473,8 @@ export default function ListCheckPage() {
         if (paramsToUse.searchTerm) {
             params.append('search', paramsToUse.searchTerm);
         }
-        if (paramsToUse.assigneeName) {
-            params.append('assignee_name', paramsToUse.assigneeName);
+        if (paramsToUse.assigneeId) {
+            params.append('assignee_id', paramsToUse.assigneeId);
         }
         if (paramsToUse.equipmentType) {
             params.append('equipType_id', paramsToUse.equipmentType);
@@ -1274,6 +1274,7 @@ export default function ListCheckPage() {
     useEffect(() => {
         fetchSelectEquipType();
         fetchSelectCompany();
+        fetchAssignees();
     }, []);
 
     // Fetch part (ฝ่าย) when company is selected
@@ -1860,12 +1861,19 @@ export default function ListCheckPage() {
                                 <Label className="block text-sm font-medium mb-2">
                                     ผู้รับผิดชอบ
                                 </Label>
-                                <input
-                                    type="text"
-                                    value={searchParams.assigneeName}
-                                    onChange={(e) => setSearchParams(prev => ({ ...prev, assigneeName: e.target.value.trim() }))}
-                                    placeholder="ระบุชื่อผู้รับผิดชอบ"
-                                    className="w-full px-3 py-2.5 border border-gray-300 rounded-lg dark:bg-gray-700 dark:border-gray-600 dark:text-white focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-sm"
+                                <Select2
+                                    options={[
+                                        { value: '', label: 'ทั้งหมด' },
+                                        ...assignees.map(a => ({
+                                            value: String(a.running_no),
+                                            label: a.name
+                                        }))
+                                    ]}
+                                    value={searchParams.assigneeId}
+                                    onChange={(value) => setSearchParams(prev => ({ ...prev, assigneeId: value }))}
+                                    placeholder={isLoadingAssignees ? 'กำลังโหลด...' : 'เลือกผู้รับผิดชอบ'}
+                                    isSearchable={true}
+                                    disabled={isLoadingAssignees}
                                 />
                             </div>
 
