@@ -201,7 +201,7 @@ export function PMPlanCheckupPage({
   const isLoadingMoreRef = useRef(false);
   const currentPageRef = useRef(1);
 
-  // Fetch today's checkup tasks from API (ส่ง search, assignee_id ไปที่ API)
+  // Fetch today's checkup tasks from API (ส่ง search, assignee ไปที่ API)
   const fetchTodayTasks = async (
     page: number = 1,
     append: boolean = false,
@@ -232,11 +232,11 @@ export function PMPlanCheckupPage({
         queryParams.append('assign_status', '1');
       }
 
-      // ส่ง search และ assignee_id สำหรับค้นหา (ใช้ค่าที่ส่งมา หรือจาก state)
+      // ส่ง search และ assignee สำหรับค้นหา (ใช้ค่าที่ส่งมา หรือจาก state)
       const searchParam = searchOverride !== undefined ? searchOverride : searchEquipment;
       const assigneeParam = assigneeIdOverride !== undefined ? assigneeIdOverride : filterAssignee;
       if (searchParam.trim()) queryParams.append('search', searchParam.trim());
-      if (assigneeParam.trim()) queryParams.append('assignee_id', assigneeParam.trim());
+      if (assigneeParam.trim()) queryParams.append('assignee', assigneeParam.trim());
 
       const response = await callApi<{
         total?: number;

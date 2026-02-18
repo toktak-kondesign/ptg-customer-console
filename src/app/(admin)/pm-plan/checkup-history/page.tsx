@@ -204,7 +204,8 @@ export default function PMPCheckupHistory() {
             queryParams.append('status', dataSearch.status);
           }
           if (dataSearch.assigneeId) {
-            queryParams.append('assignee_id', dataSearch.assigneeId);
+            // ส่งเป็น assignee โดย value ยังเป็น id (running_no) เหมือนเดิม
+            queryParams.append('assignee', dataSearch.assigneeId);
           }
         }
 

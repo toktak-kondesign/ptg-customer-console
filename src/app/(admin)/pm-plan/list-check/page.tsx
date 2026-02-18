@@ -474,7 +474,8 @@ export default function ListCheckPage() {
             params.append('search', paramsToUse.searchTerm);
         }
         if (paramsToUse.assigneeId) {
-            params.append('assignee_id', paramsToUse.assigneeId);
+            // ส่งเป็น assignee โดย value ยังเป็น id (running_no) เหมือนเดิม
+            params.append('assignee', paramsToUse.assigneeId);
         }
         if (paramsToUse.equipmentType) {
             params.append('equipType_id', paramsToUse.equipmentType);
