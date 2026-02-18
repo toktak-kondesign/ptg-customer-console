@@ -276,6 +276,7 @@ export default function repairServiceApproveForm() {
   const params = useParams();
   const id = params?.id as string;
   const isViewMode = mode === 'view';
+  const { user } = useAuth();
   const [checked, setChecked] = useState<number>(1);
   const [reason, setReason] = useState<string>(''); // textarea value
   const [createdDate, setCreatedDate] = useState<string | null>(null);
@@ -884,6 +885,7 @@ export default function repairServiceApproveForm() {
                   (staff: any) => `${staff.firstName_th} ${staff.lastName_th}`,
                 )
               : [],
+            logoUrl: user?.logo,
           },
           section2: dataPrint,
         }}

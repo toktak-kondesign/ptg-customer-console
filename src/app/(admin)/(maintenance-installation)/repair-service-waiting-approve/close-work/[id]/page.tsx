@@ -21,6 +21,7 @@ import { Modal } from '@/components/ui/modal';
 import ImageUpload from './component/ImageUpload';
 import { RowData } from '@/components/ui/table/DataTable';
 import PrintModal from '@/components/pdf/PrintModal';
+import { useAuth } from '@/context/auth/AuthContext';
 dayjs.extend(buddhistEra);
 dayjs.locale('th');
 
@@ -228,6 +229,7 @@ export default function UserGroupFormPage() {
   const [checked, setChecked] = useState<number>(0);
   const searchParams = useSearchParams();
   const assignNoFromQuery = searchParams?.get('no');
+  const { user } = useAuth();
 
   const [userData, setUserData] = useState<User>();
   const [subDepartmentData, setSubDepartmentData] = useState<SubDepartment>();
@@ -1772,6 +1774,7 @@ export default function UserGroupFormPage() {
             staff_list: Array.isArray(selectedRecord?.staff_list)
               ? selectedRecord.staff_list.map((staff: any) => `${staff.firstName_th} ${staff.lastName_th}`)
               : [],
+            logoUrl: user?.logo,
 
           },
           section2: dataPrint,

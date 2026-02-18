@@ -22,6 +22,7 @@ import AsyncSelect from "react-select/async";
 import { SingleValue } from "react-select";
 import TextArea from "@/components/form/input/TextArea";
 import { showApiErrorAlert } from "@/utils/errorHandler";
+import { useAuth } from "@/context/auth/AuthContext";
 import PrintModal from "@/components/pdf/PrintModal";
 import buddhistEra from "dayjs/plugin/buddhistEra";
 import "dayjs/locale/th";
@@ -64,6 +65,7 @@ interface ReactSelectOption {
 
 export default function Page() {
   const router = useRouter();
+  const { user } = useAuth();
   const { read_p, add_p, update_p } = usePermissions();
   const [cancelId, setCancelId] = useState<string | number | null>(null);
   const [activeRow, setActiveRow] = useState<RowData | null>(null);
@@ -545,6 +547,7 @@ export default function Page() {
                 (staff: any) => `${staff.firstName_th} ${staff.lastName_th}`
               )
               : [],
+            logoUrl: user?.logo,
           },
           section2: data,
         }}

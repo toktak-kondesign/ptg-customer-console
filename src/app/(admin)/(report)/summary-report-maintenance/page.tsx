@@ -15,6 +15,7 @@ import customParseFormat from 'dayjs/plugin/customParseFormat';
 import 'dayjs/locale/th';
 import Star from '@/components/ui/badges/StarDisplay';
 import PrintModal from '@/components/pdf/PrintModal';
+import { useAuth } from '@/context/auth/AuthContext';
 
 interface FilterData {
   searchTerm?: string;
@@ -56,6 +57,7 @@ export default function ServiceTypePage() {
   dayjs.extend(customParseFormat);
   dayjs.locale('th');
 
+  const { user } = useAuth();
   const [filters, setFilters] = useState<FilterData>({});
   const [data, setData] = useState<RowData[]>([]);
   const [totalCount, setTotalCount] = useState<number>(0);
@@ -318,6 +320,7 @@ export default function ServiceTypePage() {
                 )
               : [],
             type: selectedRecord?.serviceStatus_id != 4 ? 1 : 0,
+            logoUrl: user?.logo,
           },
           section2: data,
         }}
