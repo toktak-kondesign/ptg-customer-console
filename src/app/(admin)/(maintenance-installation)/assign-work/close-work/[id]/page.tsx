@@ -1291,7 +1291,7 @@ export default function UserGroupFormPage() {
                   <label className="mb-1 block text-sm font-medium">บริษัท:</label>
                   <input
                     type="text"
-                    value={companyData?.company_name || ''}
+                    value={companyData?.company_name || userData?.company_name || ''}
                     readOnly
                     className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm"
                   />
@@ -1300,7 +1300,7 @@ export default function UserGroupFormPage() {
                   <label className="mb-1 block text-sm font-medium">ฝ่าย:</label>
                   <input
                     type="text"
-                    value={partData?.part_name || ''}
+                    value={partData?.part_name || userData?.part_name || ''}
                     readOnly
                     className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm"
                   />
@@ -1309,7 +1309,7 @@ export default function UserGroupFormPage() {
                   <label className="mb-1 block text-sm font-medium">แผนก:</label>
                   <input
                     type="text"
-                    value={departmentData?.department_name || ''}
+                    value={departmentData?.department_name || userData?.department_name || ''}
                     readOnly
                     className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm"
                   />
@@ -1318,7 +1318,7 @@ export default function UserGroupFormPage() {
                   <label className="mb-1 block text-sm font-medium">หน่วยงาน:</label>
                   <input
                     type="text"
-                    value={subDepartmentData?.subdepartment_name || ''}
+                    value={subDepartmentData?.subdepartment_name || userData?.subdepartment_name || ''}
                     readOnly
                     className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm"
                   />

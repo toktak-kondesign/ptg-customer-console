@@ -519,6 +519,11 @@ export default function UserGroupFormPage() {
     const response = matchedRow || list[0];
     // const response = res?.data[0]
     if (response) {
+      console.log('🔎 assign-work fetchData response', response);
+      console.log('🔎 assign-work create_by / department_id', {
+        create_by: response?.create_by,
+        department_id: response?.department_id,
+      });
       setFormattedCurrentDate(response?.create_date);
       const reqDateOnly = response?.serviceReq_date?.split(' ')[0] ?? '';
       setFormattedRequestDate(reqDateOnly);
@@ -616,13 +621,13 @@ export default function UserGroupFormPage() {
     }
   };
   const fetchUserData = async (user_id: string) => {
-    // console.log('fetchUserData user_id', user_id);
+    console.log('🔎 fetchUserData user_id', user_id);
     try {
       const responseEditData = await callApi<User>(
         `${API_BASE_URL}/v1/users/view-by-running-no/${user_id}`,
         'GET',
       );
-      // console.log("EDIT :: ", responseEditData);
+      console.log('🔎 fetchUserData response', responseEditData);
       setUserData({
         ...responseEditData,
         password: '',
@@ -653,11 +658,12 @@ export default function UserGroupFormPage() {
 
   const fetchDepartmentData = async (id: string) => {
     try {
-      // setLoading(true);
+      console.log('🔎 fetchDepartmentData id', id);
       const responseDepartmentData = await callApi<Department>(
         `${API_BASE_URL}/v1/departments/view/${id}`,
         'GET',
       );
+      console.log('🔎 fetchDepartmentData response', responseDepartmentData);
       setDepartmentData(responseDepartmentData);
       if (responseDepartmentData.part_id) {
         fetchPartData(responseDepartmentData.part_id);
@@ -670,8 +676,9 @@ export default function UserGroupFormPage() {
   };
   const fetchPartData = async (id: string) => {
     try {
-      // setLoading(true);
+      console.log('🔎 fetchPartData id', id);
       const responsePartData = await callApi<Part>(`${API_BASE_URL}/v1/parts/view/${id}`, 'GET');
+      console.log('🔎 fetchPartData response', responsePartData);
       setPartData(responsePartData);
       if (responsePartData.company_id) {
         fetchCompanyData(responsePartData.company_id);
@@ -684,11 +691,12 @@ export default function UserGroupFormPage() {
   };
   const fetchSubDepartmentData = async (id: string) => {
     try {
-      // setLoading(true);
+      console.log('🔎 fetchSubDepartmentData id', id);
       const responseDepartmentData = await callApi<SubDepartment>(
         `${API_BASE_URL}/v1/subdepartment/view/${id}`,
         'GET',
       );
+      console.log('🔎 fetchSubDepartmentData response', responseDepartmentData);
       setSubDepartmentData(responseDepartmentData);
 
       // setLoading(false);
@@ -931,7 +939,7 @@ export default function UserGroupFormPage() {
                     <label className="mb-1 block text-sm font-medium">รหัสพนักงาน:</label>
                     <input
                       type="text"
-                      value={userData?.empCode || ''}
+                    value={userData?.empCode || ''}
                       disabled
                       className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm"
                     />
@@ -940,7 +948,7 @@ export default function UserGroupFormPage() {
                     <label className="mb-1 block text-sm font-medium">ตำแหน่ง :</label>
                     <input
                       type="text"
-                      value={userData?.positions || ''}
+                    value={userData?.positions || ''}
                       disabled
                       className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm"
                     />
@@ -950,7 +958,7 @@ export default function UserGroupFormPage() {
                   <label className="mb-1 block text-sm font-medium">บริษัท:</label>
                   <input
                     type="text"
-                    value={companyData?.company_name || ''}
+                    value={companyData?.company_name || userData?.company_name || ''}
                     disabled
                     className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm"
                   />
@@ -959,7 +967,7 @@ export default function UserGroupFormPage() {
                   <label className="mb-1 block text-sm font-medium">ฝ่าย:</label>
                   <input
                     type="text"
-                    value={partData?.part_name || ''}
+                    value={partData?.part_name || userData?.part_name || ''}
                     disabled
                     className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm"
                   />
@@ -968,7 +976,7 @@ export default function UserGroupFormPage() {
                   <label className="mb-1 block text-sm font-medium">แผนก:</label>
                   <input
                     type="text"
-                    value={departmentData?.department_name || ''}
+                    value={departmentData?.department_name || userData?.department_name || ''}
                     disabled
                     className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm"
                   />
@@ -977,7 +985,7 @@ export default function UserGroupFormPage() {
                   <label className="mb-1 block text-sm font-medium">หน่วยงาน:</label>
                   <input
                     type="text"
-                    value={subDepartmentData?.subdepartment_name || ''}
+                    value={subDepartmentData?.subdepartment_name || userData?.subdepartment_name || ''}
                     disabled
                     className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm"
                   />
