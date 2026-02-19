@@ -77,6 +77,7 @@ interface InspectionItem {
     img: string; // เก็บเป็น string (comma-separated) สำหรับ backward compatibility
     images: string[]; // Array of image URLs (split from img)
     comments: string;
+    work_shift?: number | null;
 }
 
 interface CheckupReportData {
@@ -106,6 +107,8 @@ interface CheckupReportData {
     qty_na: number;
     qty_all: number;
     company_image: string | null;
+    work_shift?: number | null;
+    is_shift?: boolean;
 }
 
 // API Response Interfaces
@@ -126,6 +129,8 @@ interface PlanByEquipmentListItem {
     create_by: number;
     update_date: string;
     update_by: number;
+    data_timeStart?: string;
+    data_timeEnd?: string;
 }
 
 interface PMPlanResultApiData {
@@ -176,6 +181,8 @@ interface PMPlanResultApiData {
     doc_no: string | null;
     signature_img_url: string | null;
     planByEquipmentList: PlanByEquipmentListItem[];
+    work_shift?: number | null;
+    is_shift?: boolean;
 }
 
 interface PMPlanResultApiResponse {
@@ -232,7 +239,9 @@ export default function PMCheckupReportView() {
         qty_abnormal: 0,
         qty_na: 0,
         qty_all: 0,
-        company_image: null
+        company_image: null,
+        work_shift: null,
+        is_shift: false
     });
 
     const [isLoading, setIsLoading] = React.useState(false);
@@ -262,12 +271,25 @@ export default function PMCheckupReportView() {
                 ? dataImages.split(',').map(img => img.trim()).filter(img => img.length > 0)
                 : [];
 
+                let resultName = item.data_values !== null && item.data_values !== undefined && item.data_values !== '' ? String(item.data_values) : '';
+                if (resultName == '0' || resultName === '') {
+                    if (item.data_timeStart != null && item.data_timeEnd != null) {
+                        // Format time from "HH:mm:ss" to "HH:mm"
+                        const formatTime = (timeStr: string) => {
+                            if (!timeStr) return '';
+                            // Extract HH:mm from HH:mm:ss format
+                            return timeStr.substring(0, 5);
+                        };
+                        resultName = `${formatTime(item.data_timeStart)} - ${formatTime(item.data_timeEnd)}`;
+                    }
+                }
+              
             return {
                 no: index + 1,
                 item: item.checkpoint_name || '',
                 standard: item.standards || '',
                 method: item.inspection_methods || '',
-                resultName: item.data_values !== null && item.data_values !== undefined && item.data_values !== '' ? String(item.data_values) : '',
+                resultName: resultName,
                 resultValue: item.data_values !== null && item.data_values !== undefined && item.data_values !== '' ? String(item.data_values) : '',
                 minValue: '',
                 maxValue: '',
@@ -275,7 +297,8 @@ export default function PMCheckupReportView() {
                 note: item.abnormal_behavior || '',
                 img: dataImages, // Keep original string for backward compatibility
                 images: imageArray, // Array of image paths
-                comments: item.comments || ''
+                comments: item.comments || '',
+                // work_shift: apiData.work_shift || null
             };
         });
 
@@ -309,7 +332,9 @@ export default function PMCheckupReportView() {
             qty_abnormal: apiData.qty_abnormal || 0,
             qty_na: apiData.qty_na || 0,
             qty_all: apiData.qty_all || 0,
-            company_image: apiData.company_image || null
+            company_image: apiData.company_image || null,
+            work_shift: apiData.work_shift || null,
+            is_shift: apiData.work_shift != null ? true : false
         };
     };
 
@@ -334,6 +359,7 @@ export default function PMCheckupReportView() {
                     setCreateDate(response.data.create_date || '');
 
                     const mappedData = mapApiDataToReportData(response.data);
+                    
                     setReportData(mappedData);
                 }
             } catch (error) {
@@ -557,7 +583,7 @@ export default function PMCheckupReportView() {
                             <div>
                                 <span className="font-medium text-cyan-600">วันเวลาที่ดำเนินการจริง</span>
                                 <div className="grid grid-cols-2 gap-4">
-                                    <div><span className="text-blue-600"></span> {reportData.startTime || '-'}</div>
+                                    <div><span className="text-blue-600"></span> {reportData.startTime || '-'} {reportData?.is_shift ? '(กะ ' + reportData?.work_shift + ')' : ''}</div>
                                 </div>
                             </div>
                             <div></div>
