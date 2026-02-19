@@ -149,4 +149,16 @@ export class VehicleReceiptApi {
       return [];
     }
   }
+  static async getPrint(id: string): Promise<CheckTheCarConditionType> {
+    try {
+      const url = `${API_BASE_URL}/v1/CustomerService/vehicle-receipt/print/${id}`;
+      const response = await callApi<CheckTheCarConditionType>(url, 'GET', null, {
+        'Content-Type': 'application/json',
+      });
+      return response;
+    } catch (error) {
+      console.error('Error fetching vehicle receipt print data by ID:', error);
+      throw error;
+    }
+  }
 }
