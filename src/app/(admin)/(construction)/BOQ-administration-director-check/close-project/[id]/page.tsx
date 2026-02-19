@@ -3004,13 +3004,20 @@ export default function BuildingNConstructionFormPage() {
             const poId = (product as any)?.poId ?? '';
             const vat = Number((product as any)?.vat ?? 0) || 0;
 
+            // รักษา partNum เดิมของวัสดุ (ฟอร์มไม่มีฟิลด์ partNum) — ถ้าเป็น material และ product มี partNum ที่ไม่ใช่ค่าแรง ให้ใช้ค่าจาก product
+            const resolvedPartNum =
+                formValues.type === 'material'
+                    ? (product?.partNum !== undefined && product?.partNum !== null && Number(product?.partNum) !== 9999999
+                        ? product.partNum
+                        : 0)
+                    : 9999999;
             const updatePayload = {
                 partDescription: formValues.name,
                 orderQty: formValues.quantity,
                 pricePerUnit: formValues.price,
                 unit: formValues.unit,
                 amount: formValues.quantity * formValues.price,
-                partNum: formValues.type === 'material' ? 0 : 9999999,
+                partNum: resolvedPartNum,
                 vat,
                 remark: formValues.type,
                 poRef,
@@ -4715,8 +4722,10 @@ export default function BuildingNConstructionFormPage() {
                                                                 total_amount: directProducts.reduce((s, p) => s + (p.amount || 0), 0),
                                                             }
                                                             : null;
+                                                        // หมวด mainCate_id === 0 (รายการอื่น/มี uuid) API ส่ง products ซ้ำทั้งใน category.products และใน l1_items[].l2_items[].products — แสดงเฉพาะจาก l1_items เพื่อไม่ให้ซ้ำ
+                                                        const appendDirectL1 = directL1Item && category.mainCate_id !== 0;
                                                         const itemsToRender: SyncPoL1Item[] = hasL1
-                                                            ? [...(category.l1_items || []), ...(directL1Item ? [directL1Item] : [])]
+                                                            ? [...(category.l1_items || []), ...(appendDirectL1 ? [directL1Item!] : [])]
                                                             : [{ cateL1_id: 0, mainCate_id: category.mainCate_id, mainCateL1_no: '', cateL1_name: '', products: category.products || [], total_quantity: category.total_quantity, total_amount: category.total_amount }];
 
                                                         // คำนวณยอดรวมหมวดหลัก (จาก products เท่านั้น)
