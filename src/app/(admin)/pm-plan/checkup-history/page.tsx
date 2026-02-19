@@ -1,7 +1,7 @@
 'use client';
 import * as React from 'react';
 import { useState, useRef, useEffect, useCallback } from 'react';
-import { useRouter } from 'next/navigation';
+import { useRouter, usePathname } from 'next/navigation';
 import { createPortal } from 'react-dom';
 import Image from 'next/image';
 import PageBreadCrumb from '@/components/common/PageBreadCrumb';
@@ -87,6 +87,7 @@ interface CheckupHistoryData extends RowData {
 
 export default function PMPCheckupHistory() {
   const router = useRouter();
+  const pathname = usePathname();
   // State for search form
   const [searchParams, setSearchParams] = useState({
     searchTerm: '',
@@ -311,12 +312,26 @@ export default function PMPCheckupHistory() {
 
   // Handle search
   const handleSearch = () => {
+    // Clear saved pagination state from sessionStorage
+    if (typeof window !== 'undefined') {
+      const stateKey = `datatable_dataTable_${(pathname || '').replace(/\//g, '_')}_state`;
+      sessionStorage.removeItem(stateKey);
+    }
+    // Reset page to 1
+    setPage(1);
     setAppliedSearchParams(searchParams);
     setTableKey((prev) => prev + 1);
   };
 
   // Handle reset
   const handleReset = () => {
+    // Clear saved pagination state from sessionStorage
+    if (typeof window !== 'undefined') {
+      const stateKey = `datatable_dataTable_${(pathname || '').replace(/\//g, '_')}_state`;
+      sessionStorage.removeItem(stateKey);
+    }
+    // Reset page to 1
+    setPage(1);
     const resetParams = {
       searchTerm: '',
       assigneeId: '',
