@@ -1,5 +1,5 @@
 import React from 'react'
-import { CarInspectionType } from '@/types/vehicle-receipt-print';
+import { CarInspectionType, Quotation } from '@/types/vehicle-receipt-print';
 import CarInspection from './Vehicle/CarInspection';
 import SerciceList from './Vehicle/ServiceList';
 import ServiceSections from './Vehicle/ServiceSections';
@@ -7,6 +7,7 @@ import ServiceSections from './Vehicle/ServiceSections';
 type Props = {
     VehicleData: {
         CarInspectionData: CarInspectionType
+        Quotation: Quotation
     }
 }
 
@@ -40,7 +41,7 @@ export default function VehicleInfo({ VehicleData }: Props) {
                     </div>
                 </div>
                 {/* Right Column - Service Sections with Price Columns */}
-                <ServiceSections />
+                <ServiceSections quotation={VehicleData?.Quotation} />
 
             </div>
         </div>

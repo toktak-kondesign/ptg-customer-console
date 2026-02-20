@@ -1,5 +1,5 @@
 import { forwardRef } from 'react';
-import { HeaderType, EquipmentsType, CustomerType, CarInspectionType } from '@/types/vehicle-receipt-print';
+import { HeaderType, EquipmentsType, CustomerType, CarInspectionType, Quotation } from '@/types/vehicle-receipt-print';
 import HeaderInfo from './sections/HeaderInfo';
 import CarInfo from './sections/CarInfo';
 import CustomerInfo from './sections/CustomerInfo';
@@ -12,6 +12,7 @@ type PreviewProps = {
     Customer: CustomerType;
     VehicleData: {
       CarInspectionData: CarInspectionType;
+      Quotation: Quotation
     }
   };
 };

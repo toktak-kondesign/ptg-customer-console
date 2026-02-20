@@ -61,7 +61,8 @@ export interface Quotation {
   member_code: string;
   note: string;
   discount: number;
-  discount_type: number;
+    discount_type: number;
+    total_amount: number;
   order_list: OrderlistItem[];
 }
 export interface OrderlistItem {
