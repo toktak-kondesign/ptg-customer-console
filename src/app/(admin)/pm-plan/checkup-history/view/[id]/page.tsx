@@ -280,7 +280,7 @@ export default function PMCheckupReportView() {
                             // Extract HH:mm from HH:mm:ss format
                             return timeStr.substring(0, 5);
                         };
-                        resultName = `${formatTime(item.data_timeStart)} - ${formatTime(item.data_timeEnd)}`;
+                        resultName = `${formatTime(item.data_timeStart)} น. - ${formatTime(item.data_timeEnd)} น.`;
                     }
                 }
               
