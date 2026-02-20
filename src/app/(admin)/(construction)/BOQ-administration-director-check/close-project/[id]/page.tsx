@@ -2387,11 +2387,11 @@ export default function BuildingNConstructionFormPage() {
     const handleSyncPo = async () => {
         // แสดง modal ยืนยันก่อนทำการ sync
         const confirmResult = await Swal.fire({
-            title: 'ยืนยันการเชื่อมค่าใช้จ่ายจากระบบ PO',
+            title: 'ยืนยันการเชื่อมค่าใช้จ่าย',
             html: `
-        <p style="margin-bottom: 12px; font-size: 14px;">หากเชื่อมค่าใช้จ่ายจากระบบ PO แล้ว รายการที่ถูกเพิ่มมาจะถูกลบออกทั้งหมด</p>
-        <p style="font-size: 14px;">คุณยืนยันการเชื่อมค่าใช้จ่ายจากระบบ PO หรือไม่?</p>
-      `,
+            <p style="font-size: 14px;">คุณยืนยันการเชื่อมค่าใช้จ่ายจากระบบ PO และระบบเบิกหรือไม่?</p>
+            `,
+            // <p style="margin-bottom: 12px; font-size: 14px;">หากเชื่อมค่าใช้จ่ายจากระบบ PO แล้ว รายการที่ถูกเพิ่มมาจะถูกลบออกทั้งหมด</p>
             icon: 'warning',
             width: '550px',
             showCancelButton: true,
@@ -4656,7 +4656,7 @@ export default function BuildingNConstructionFormPage() {
                                     <div className='flex justify-end gap-2'>
                                         <button type="button" className="py-1 px-4 bg-gray-300 border-gray-500 rounded" onClick={() => handleSyncPo()}>
                                             <FontAwesomeIcon icon={faRotate} className='w-4 h-4 mr-2' />
-                                            เชื่อมค่าใช้จ่ายจากระบบ PO
+                                            เชื่อมค่าใช้จ่าย
                                         </button>
                                         <button type="button" className="py-1 px-4 bg-gray-300 border-gray-500 rounded" onClick={() => handleAddExpense()}>
                                             <FontAwesomeIcon icon={faPlus} className="w-4 h-4 mr-2" />
