@@ -11,6 +11,7 @@ import dayjs from 'dayjs';
 import buddhistEra from 'dayjs/plugin/buddhistEra';
 import 'dayjs/locale/th';
 import callApi from '@/services/api';
+import { exportToExcel } from './exportExcel';
 
 dayjs.extend(buddhistEra);
 dayjs.locale('th');
@@ -201,10 +202,42 @@ export default function PMPlanReportMonthPerTimesPage() {
   const isSearchDisabled = !searchParams.frequencyId || !searchParams.checksheetId || !searchParams.monthYear;
 
   return (
-    <div>
+    <>
+      <style jsx global>{`
+        .visible-scrollbar::-webkit-scrollbar {
+          width: 12px;
+          height: 12px;
+        }
+        .visible-scrollbar::-webkit-scrollbar-track {
+          background: #f1f5f9;
+          border-radius: 6px;
+        }
+        .visible-scrollbar::-webkit-scrollbar-thumb {
+          background: #94a3b8;
+          border-radius: 6px;
+          border: 3px solid #f1f5f9;
+        }
+        .visible-scrollbar::-webkit-scrollbar-thumb:hover {
+          background: #64748b;
+        }
+        .dark .visible-scrollbar::-webkit-scrollbar-track {
+          background: #1e293b;
+        }
+        .dark .visible-scrollbar::-webkit-scrollbar-thumb {
+          background: #475569;
+          border-color: #1e293b;
+        }
+        .dark .visible-scrollbar::-webkit-scrollbar-thumb:hover {
+          background: #94a3b8;
+        }
+        .sticky-cell {
+          background-clip: padding-box !important;
+        }
+      `}</style>
+      <div>
       <PageBreadCrumb
-        pageTitle="รายงานรายเดือน (ตามความถี่)"
-        pageName={['วางแผนการบำรุงรักษา', 'รายงานรายเดือน (ตามความถี่)']}
+        pageTitle="ผลการตรวจเช็คเดือนละครั้ง/ปีครั้ง"
+        pageName={['วางแผนการบำรุงรักษา', 'ผลการตรวจเช็คเดือนละครั้ง/ปีครั้ง']}
         paths={['', '/pm-plan', '/pm-plan/report-month-pertimes']}
       />
 
@@ -307,35 +340,91 @@ export default function PMPlanReportMonthPerTimesPage() {
       </div>
 
       {/* Mockup: ตารางผลการตรวจสอบ (ตามตัวอย่าง Check Sheet) */}
-      <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6 mb-6 overflow-x-auto">
-        <h2 className="text-lg font-semibold text-gray-900 dark:text-white mb-4">
-          Check Sheet : FM-VS-78 แบบฟอร์ม
-        </h2>
-        <div className="border border-gray-300 dark:border-gray-600 rounded-lg overflow-hidden">
+      <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6 mb-6 overflow-hidden">
+        <div className="flex flex-col md:flex-row md:items-start md:justify-between gap-4 mb-4">
+          <div>
+            <h2 className="text-lg font-semibold text-gray-900 dark:text-white mb-1">
+              Check Sheet : {checksheetOptions.find((o) => o.value === searchParams.checksheetId)?.label || '-'}
+            </h2>
+            <div className="text-sm text-gray-500 dark:text-gray-400 font-medium">
+              ความถี่ : {frequencyOptions.find((o) => o.value === searchParams.frequencyId)?.label || '-'}
+            </div>
+            <div className="text-sm text-gray-500 dark:text-gray-400 font-medium">
+              ประจำเดือน {formatMonthYear(dayjs(searchParams.monthYear + '-01'))}
+            </div>
+          </div>
+          <div className="flex shrink-0">
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => {
+                const checksheetName = checksheetOptions.find((o) => o.value === searchParams.checksheetId)?.label || '-';
+                const frequencyName = frequencyOptions.find((o) => o.value === searchParams.frequencyId)?.label || '-';
+                const monthYearLabel = formatMonthYear(dayjs(searchParams.monthYear + '-01'));
+
+                // Construct data for export (using mockup rows as shown in UI)
+                const rows = [
+                  {
+                    licensePlate: 'A1-1',
+                    driverName: 'นาย ก',
+                    results: MOCKUP_CHECKPOINT_NAMES.map((_, idx) => getMockResultValue(idx)),
+                  },
+                  ...Array.from({ length: 14 }, (_, i) => ({
+                    licensePlate: `A1-${i + 2}`,
+                    driverName: '-',
+                    results: MOCKUP_CHECKPOINT_NAMES.map(() => '-'),
+                  })),
+                ];
+
+                exportToExcel({
+                  checksheetName,
+                  frequencyName,
+                  monthYearLabel,
+                  checkpointNames: MOCKUP_CHECKPOINT_NAMES,
+                  rows,
+                });
+              }}
+              className="!bg-green-600 hover:!bg-green-700 !text-white flex items-center px-4 py-2 rounded-lg transition-colors shadow-sm"
+            >
+              <svg className="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth={2}
+                  d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"
+                />
+              </svg>
+              Export Excel
+            </Button>
+          </div>
+        </div>
+        <div className="border border-gray-300 dark:border-gray-600 rounded-lg overflow-auto notFixedColumn max-h-[75vh] visible-scrollbar">
           <table className="min-w-max text-sm border-separate border-spacing-0">
             <thead>
-              <tr>
+              <tr className="h-[48px]">
                 <th
-                  className="sticky left-0 z-30 !bg-gray-100 dark:!bg-gray-700 border border-gray-300 dark:border-gray-600 px-3 py-2 text-center align-middle font-medium text-gray-700 dark:text-gray-300 w-[140px] min-w-[140px] whitespace-nowrap"
+                  className="sticky left-0 top-0 z-50 !bg-gray-100 dark:!bg-gray-700 border-b border-r border-gray-300 dark:border-gray-600 px-3 py-2 text-center align-middle font-medium text-gray-700 dark:text-gray-300 w-[140px] min-w-[140px] whitespace-normal break-words sticky-cell"
                   rowSpan={2}
                 >
                   ทะเบียนรถ
                 </th>
                 <th
-                  className="sticky left-[140px] z-30 !bg-gray-100 dark:!bg-gray-700 border border-gray-300 dark:border-gray-600 px-3 py-2 text-center align-middle font-medium text-gray-700 dark:text-gray-300 w-[160px] min-w-[160px] whitespace-nowrap"
+                  className="sticky left-[140px] top-0 z-50 !bg-gray-100 dark:!bg-gray-700 border-b border-r border-gray-300 dark:border-gray-600 px-3 py-2 text-center align-middle font-medium text-gray-700 dark:text-gray-300 w-[160px] min-w-[160px] whitespace-normal break-words sticky-cell"
                   rowSpan={2}
                 >
                   พขร.
                 </th>
-                <th className="!bg-gray-100 dark:!bg-gray-700 border border-gray-300 dark:border-gray-600 px-2 py-1.5 text-center font-medium text-gray-700 dark:text-gray-300" colSpan={MOCKUP_CHECKPOINT_NAMES.length}>
-                  ผลการตรวจสอบ
+                <th className="sticky top-0 z-40 !bg-gray-100 dark:!bg-gray-700 border-b border-gray-300 dark:border-gray-600 px-2 py-1.5 text-center font-medium text-gray-700 dark:text-gray-300 sticky-cell" colSpan={MOCKUP_CHECKPOINT_NAMES.length}>
+                  <div className="sticky left-[300px] w-fit mx-auto px-4 whitespace-nowrap">
+                    ผลการตรวจสอบ
+                  </div>
                 </th>
               </tr>
-              <tr>
+              <tr className="h-[56px]">
                 {MOCKUP_CHECKPOINT_NAMES.map((name, idx) => (
                   <th
                     key={idx}
-                    className="!bg-gray-100 dark:!bg-gray-700 border border-gray-300 dark:border-gray-600 px-1.5 py-1.5 text-center align-middle font-medium text-gray-700 dark:text-gray-300 w-[120px] min-w-[120px] whitespace-normal break-words leading-snug"
+                    className="sticky top-[48px] z-40 !bg-gray-100 dark:!bg-gray-700 border-b border-r border-gray-300 dark:border-gray-600 px-1.5 py-1.5 text-left align-top font-medium text-gray-700 dark:text-gray-300 w-[120px] min-w-[120px] whitespace-normal break-words leading-snug sticky-cell"
                   >
                     {name}
                   </th>
@@ -345,16 +434,16 @@ export default function PMPlanReportMonthPerTimesPage() {
             <tbody>
               {/* แถวตัวอย่างที่มีข้อมูล */}
               <tr className="bg-white dark:bg-gray-800">
-                <td className="sticky left-0 z-20 bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 px-3 py-2 text-center text-gray-900 dark:text-white w-[140px] min-w-[140px] whitespace-nowrap">
+                <td className="sticky left-0 z-20 bg-white dark:bg-gray-800 border-b border-r border-gray-300 dark:border-gray-600 px-3 py-2 text-left align-top text-gray-900 dark:text-white w-[140px] min-w-[140px] whitespace-normal break-words sticky-cell">
                   A1-1
                 </td>
-                <td className="sticky left-[140px] z-20 bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 px-3 py-2 text-center text-gray-900 dark:text-white w-[160px] min-w-[160px] whitespace-nowrap">
+                <td className="sticky left-[140px] z-20 bg-white dark:bg-gray-800 border-b border-r border-gray-300 dark:border-gray-600 px-3 py-2 text-left align-top text-gray-900 dark:text-white w-[160px] min-w-[160px] whitespace-normal break-words sticky-cell">
                   นาย ก
                 </td>
                 {MOCKUP_CHECKPOINT_NAMES.map((_, idx) => (
                   <td
                     key={idx}
-                    className="border border-gray-300 dark:border-gray-600 px-3 py-2 text-center text-gray-900 dark:text-white w-[120px] min-w-[120px]"
+                    className="border-b border-r border-gray-300 dark:border-gray-600 px-3 py-2 text-center align-top text-gray-900 dark:text-white w-[120px] min-w-[120px]"
                   >
                     {getMockResultValue(idx)}
                   </td>
@@ -364,19 +453,19 @@ export default function PMPlanReportMonthPerTimesPage() {
               {Array.from({ length: 14 }, (_, i) => (
                 <tr key={i} className="bg-white dark:bg-gray-800">
                   <td
-                    className={`${i === 13 ? '' : 'sticky left-0 z-20'} bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 px-3 py-2 text-center text-gray-900 dark:text-white w-[140px] min-w-[140px] whitespace-nowrap`}
+                    className="sticky left-0 z-20 bg-white dark:bg-gray-800 border-b border-r border-gray-300 dark:border-gray-600 px-3 py-2 text-left align-top text-gray-900 dark:text-white w-[140px] min-w-[140px] whitespace-normal break-words sticky-cell"
                   >
                     A1-{i + 2}
                   </td>
                   <td
-                    className={`${i === 13 ? '' : 'sticky left-[140px] z-20'} bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 px-3 py-2 text-center text-gray-400 dark:text-gray-500 w-[160px] min-w-[160px] whitespace-nowrap`}
+                    className="sticky left-[140px] z-20 bg-white dark:bg-gray-800 border-b border-r border-gray-300 dark:border-gray-600 px-3 py-2 text-left align-top text-gray-400 dark:text-gray-500 w-[160px] min-w-[160px] whitespace-normal break-words sticky-cell"
                   >
                     -
                   </td>
                   {MOCKUP_CHECKPOINT_NAMES.map((_, idx) => (
                     <td
                       key={idx}
-                      className="border border-gray-300 dark:border-gray-600 px-3 py-2 text-center text-gray-400 dark:text-gray-500 w-[120px] min-w-[120px]"
+                      className="border-b border-r border-gray-300 dark:border-gray-600 px-3 py-2 text-center align-top text-gray-400 dark:text-gray-500 w-[120px] min-w-[120px]"
                     >
                       -
                     </td>
@@ -405,6 +494,7 @@ export default function PMPlanReportMonthPerTimesPage() {
           document.body,
         )}
     </div>
+    </>
   );
 }
 
