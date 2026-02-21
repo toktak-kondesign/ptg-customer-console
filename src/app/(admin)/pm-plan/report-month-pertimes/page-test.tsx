@@ -312,22 +312,31 @@ export default function PMPlanReportMonthPerTimesPage() {
           Check Sheet : FM-VS-78 แบบฟอร์ม
         </h2>
         <div className="border border-gray-300 dark:border-gray-600 rounded-lg overflow-hidden">
-          <table className="w-full text-sm border-separate border-spacing-0">
+          <table className="min-w-max text-sm border-separate border-spacing-0">
             <thead>
               <tr>
-                <th className="!bg-gray-100 dark:!bg-gray-700 border border-gray-300 dark:border-gray-600 px-3 py-2 text-center align-middle font-medium text-gray-700 dark:text-gray-300 w-[160px] min-w-[160px] whitespace-nowrap" rowSpan={2}>
+                <th
+                  className="sticky left-0 z-30 !bg-gray-100 dark:!bg-gray-700 border border-gray-300 dark:border-gray-600 px-3 py-2 text-center align-middle font-medium text-gray-700 dark:text-gray-300 w-[140px] min-w-[140px] whitespace-nowrap"
+                  rowSpan={2}
+                >
                   ทะเบียนรถ
                 </th>
-                <th className="!bg-gray-100 dark:!bg-gray-700 border border-gray-300 dark:border-gray-600 px-3 py-2 text-center align-middle font-medium text-gray-700 dark:text-gray-300 w-[200px] min-w-[200px] whitespace-nowrap" rowSpan={2}>
+                <th
+                  className="sticky left-[140px] z-30 !bg-gray-100 dark:!bg-gray-700 border border-gray-300 dark:border-gray-600 px-3 py-2 text-center align-middle font-medium text-gray-700 dark:text-gray-300 w-[160px] min-w-[160px] whitespace-nowrap"
+                  rowSpan={2}
+                >
                   พขร.
                 </th>
-                <th className="!bg-gray-100 dark:!bg-gray-700 border border-gray-300 dark:border-gray-600 px-3 py-2 text-center font-medium text-gray-700 dark:text-gray-300" colSpan={MOCKUP_CHECKPOINT_NAMES.length}>
+                <th className="!bg-gray-100 dark:!bg-gray-700 border border-gray-300 dark:border-gray-600 px-2 py-1.5 text-center font-medium text-gray-700 dark:text-gray-300" colSpan={MOCKUP_CHECKPOINT_NAMES.length}>
                   ผลการตรวจสอบ
                 </th>
               </tr>
               <tr>
                 {MOCKUP_CHECKPOINT_NAMES.map((name, idx) => (
-                  <th key={idx} className="!bg-gray-100 dark:!bg-gray-700 border border-gray-300 dark:border-gray-600 px-3 py-2 text-right font-medium text-gray-700 dark:text-gray-300 whitespace-nowrap">
+                  <th
+                    key={idx}
+                    className="!bg-gray-100 dark:!bg-gray-700 border border-gray-300 dark:border-gray-600 px-1.5 py-1.5 text-center align-middle font-medium text-gray-700 dark:text-gray-300 w-[120px] min-w-[120px] whitespace-normal break-words leading-snug"
+                  >
                     {name}
                   </th>
                 ))}
@@ -336,10 +345,17 @@ export default function PMPlanReportMonthPerTimesPage() {
             <tbody>
               {/* แถวตัวอย่างที่มีข้อมูล */}
               <tr className="bg-white dark:bg-gray-800">
-                <td className="border border-gray-300 dark:border-gray-600 px-3 py-2 text-center text-gray-900 dark:text-white w-[160px] min-w-[160px] whitespace-nowrap">A1-1</td>
-                <td className="border border-gray-300 dark:border-gray-600 px-3 py-2 text-center text-gray-900 dark:text-white w-[200px] min-w-[200px] whitespace-nowrap">นาย ก</td>
+                <td className="sticky left-0 z-20 bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 px-3 py-2 text-center text-gray-900 dark:text-white w-[140px] min-w-[140px] whitespace-nowrap">
+                  A1-1
+                </td>
+                <td className="sticky left-[140px] z-20 bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 px-3 py-2 text-center text-gray-900 dark:text-white w-[160px] min-w-[160px] whitespace-nowrap">
+                  นาย ก
+                </td>
                 {MOCKUP_CHECKPOINT_NAMES.map((_, idx) => (
-                  <td key={idx} className="border border-gray-300 dark:border-gray-600 px-3 py-2 text-center text-gray-900 dark:text-white">
+                  <td
+                    key={idx}
+                    className="border border-gray-300 dark:border-gray-600 px-3 py-2 text-center text-gray-900 dark:text-white w-[120px] min-w-[120px]"
+                  >
                     {getMockResultValue(idx)}
                   </td>
                 ))}
@@ -347,10 +363,23 @@ export default function PMPlanReportMonthPerTimesPage() {
               {/* แถวว่าง A1-2 ถึง A1-15 */}
               {Array.from({ length: 14 }, (_, i) => (
                 <tr key={i} className="bg-white dark:bg-gray-800">
-                  <td className="border border-gray-300 dark:border-gray-600 px-3 py-2 text-center text-gray-900 dark:text-white w-[160px] min-w-[160px] whitespace-nowrap">A1-{i + 2}</td>
-                  <td className="border border-gray-300 dark:border-gray-600 px-3 py-2 text-center text-gray-400 dark:text-gray-500 w-[200px] min-w-[200px] whitespace-nowrap">-</td>
+                  <td
+                    className={`${i === 13 ? '' : 'sticky left-0 z-20'} bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 px-3 py-2 text-center text-gray-900 dark:text-white w-[140px] min-w-[140px] whitespace-nowrap`}
+                  >
+                    A1-{i + 2}
+                  </td>
+                  <td
+                    className={`${i === 13 ? '' : 'sticky left-[140px] z-20'} bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 px-3 py-2 text-center text-gray-400 dark:text-gray-500 w-[160px] min-w-[160px] whitespace-nowrap`}
+                  >
+                    -
+                  </td>
                   {MOCKUP_CHECKPOINT_NAMES.map((_, idx) => (
-                    <td key={idx} className="border border-gray-300 dark:border-gray-600 px-3 py-2 text-center text-gray-400 dark:text-gray-500">-</td>
+                    <td
+                      key={idx}
+                      className="border border-gray-300 dark:border-gray-600 px-3 py-2 text-center text-gray-400 dark:text-gray-500 w-[120px] min-w-[120px]"
+                    >
+                      -
+                    </td>
                   ))}
                 </tr>
               ))}
