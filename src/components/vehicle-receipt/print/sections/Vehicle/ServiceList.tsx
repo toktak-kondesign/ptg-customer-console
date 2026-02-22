@@ -1,6 +1,12 @@
-import React from 'react'
-
-export default function ServiceList() {
+import { useEffect } from 'react'
+import { CheckList_value } from '@/types/vehicle-receipt-print';
+type props = {
+    Data: CheckList_value
+}
+export default function ServiceList({ Data }: props) {
+    useEffect(() => {
+        console.log('Received Data in ServiceList:', Data);
+    }, [Data]);
     return (
         <div>
             <div className="col-span-4 border border-gray-400 p-2">
@@ -29,12 +35,12 @@ export default function ServiceList() {
                             ระบบไฟฟ้ารอบคัน
                         </div>
                         <div className="border-b border-r border-gray-200  p-1 w-[5ch]">
-                            <input type="checkbox" />{' '}
+                            <input type="checkbox" readOnly checked={Data?.itemsNo1.normalChecked} />{' '}
                         </div>
                         <div className="border-b px-1 py-0.75 w-[70ch] overflow-ellipsis flex gap-1 text-[9px]">
                             <label className="flex items-center gap-1">
-                                <input type="checkbox" /> ไฟ{' '}
-                                <input type="text" className="w-[100px] border-b border-gray-200 " />{' '}
+                                <input type="checkbox" readOnly checked={Data?.itemsNo1.abnormalChecked} /> ไฟ{' '}
+                                <span className="block text-[8px] border-b px-2 truncate w-[100px] min-h-[14px] leading-[14px]">{Data?.itemsNo1.note || '\u00A0'}</span>
                                 ไม่ติด
                             </label>
                         </div>
@@ -45,12 +51,12 @@ export default function ServiceList() {
                             ระบบไฟฟ้าหน้าปัด
                         </div>
                         <div className="border-b border-r border-gray-200 px-1 py-0.75 w-[5ch]">
-                            <input type="checkbox" />
+                            <input type="checkbox" readOnly checked={Data?.itemsNo2.normalChecked} />
                         </div>
                         <div className="border-b px-1 py-0.75 w-[70ch] overflow-ellipsis flex gap-1 text-[9px]">
                             <label className="flex items-center gap-1">
-                                <input type="checkbox" /> ไฟ{' '}
-                                <input type="text" className="w-[100px] border-b border-gray-200 " />
+                                <input type="checkbox" readOnly checked={Data?.itemsNo2.abnormalChecked} /> ไฟ{' '}
+                                <span className="block text-[8px] border-b px-2 truncate w-[100px] min-h-[14px] leading-[14px]">{Data?.itemsNo2.note || '\u00A0'}</span>
                                 ติดค้าง
                             </label>
                         </div>
@@ -61,11 +67,11 @@ export default function ServiceList() {
                             ทดสอบปัดน้ำฝน
                         </div>
                         <div className="border-b border-r border-gray-200 px-1 py-0.75 w-[5ch]">
-                            <input type="checkbox" />
+                            <input type="checkbox" readOnly checked={Data?.itemsNo3.normalChecked} />
                         </div>
                         <div className="border-b px-1 py-0.75 w-[70ch] overflow-ellipsis flex gap-1 text-[9px]">
                             <label className="flex items-center gap-1">
-                                <input type="checkbox" /> ปัดไม่สะอาด
+                                <input type="checkbox" readOnly checked={Data?.itemsNo3.abnormalChecked} /> ปัดไม่สะอาด
                             </label>
                         </div>
                     </div>
@@ -75,17 +81,17 @@ export default function ServiceList() {
                             สภาพยางรถยนต์ คู่หน้า
                         </div>
                         <div className="border-b border-r border-gray-200 px-1 py-0.75 w-[5ch]">
-                            <input type="checkbox" />
+                            <input type="checkbox" readOnly checked={Data?.itemsNo4.normalChecked} />
                         </div>
                         <div className="border-b px-1 py-0.75 w-[70ch] overflow-ellipsis flex gap-1 text-[9px]">
                             <label className="flex items-center gap-1">
-                                <input type="checkbox" /> แตกลายงา
+                                <input type="checkbox" readOnly checked={Data?.itemsNo4.val1} /> แตกลายงา
                             </label>
                             <label className="flex items-center gap-1">
-                                <input type="checkbox" /> สึกไม่เรียบ
+                                <input type="checkbox" readOnly checked={Data?.itemsNo4.val2} /> สึกไม่เรียบ
                             </label>
                             <label className="flex items-center gap-1">
-                                <input type="checkbox" /> บาดดำ
+                                <input type="checkbox" readOnly checked={Data?.itemsNo4.val3} /> บาดดำ
                             </label>
                         </div>
                     </div>
@@ -95,17 +101,17 @@ export default function ServiceList() {
                             สภาพยางรถยนต์ คู่หลัง
                         </div>
                         <div className="border-b border-r border-gray-200 px-1 py-0.75 w-[5ch]">
-                            <input type="checkbox" />
+                            <input type="checkbox" readOnly checked={Data?.itemsNo5.normalChecked} />
                         </div>
                         <div className="border-b px-1 py-0.75 w-[70ch] overflow-ellipsis flex gap-1 text-[9px]">
                             <label className="flex items-center gap-1">
-                                <input type="checkbox" /> แตกลายงา
+                                <input type="checkbox" readOnly checked={Data?.itemsNo5.val1} /> แตกลายงา
                             </label>
                             <label className="flex items-center gap-1">
-                                <input type="checkbox" /> สึกไม่เรียบ
+                                <input type="checkbox" readOnly checked={Data?.itemsNo5.val2} /> สึกไม่เรียบ
                             </label>
                             <label className="flex items-center gap-1">
-                                <input type="checkbox" /> บาดดำ
+                                <input type="checkbox" readOnly checked={Data?.itemsNo5.val3} /> บาดดำ
                             </label>
                         </div>
                     </div>
@@ -115,17 +121,17 @@ export default function ServiceList() {
                             ผ้าเบรก คู่หน้า
                         </div>
                         <div className="border-b border-r border-gray-200 px-1 py-0.75 w-[5ch]">
-                            <input type="checkbox" />
+                            <input type="checkbox" readOnly checked={Data?.itemsNo6.normalChecked} />
                         </div>
                         <div className="border-b px-1 py-0.75 w-[70ch] overflow-ellipsis flex gap-1 text-[9px]">
                             <label className="flex items-center gap-1">
-                                <input type="checkbox" /> ร้าว
+                                <input type="checkbox" readOnly checked={Data?.itemsNo6.val1} /> ร้าว
                             </label>
                             <label className="flex items-center gap-1">
-                                <input type="checkbox" /> ลึกเอียง
+                                <input type="checkbox" readOnly checked={Data?.itemsNo6.val2} /> ลึกเอียง
                             </label>
                             <label className="flex items-center gap-1">
-                                <input type="checkbox" /> บางกว่ามาตรฐาน
+                                <input type="checkbox" readOnly checked={Data?.itemsNo6.val3} /> บางกว่ามาตรฐาน
                             </label>
                         </div>
                     </div>
@@ -135,17 +141,17 @@ export default function ServiceList() {
                             ผ้าเบรก คู่หลัง
                         </div>
                         <div className="border-b border-r border-gray-200 px-1 py-0.75 w-[5ch]">
-                            <input type="checkbox" />
+                            <input type="checkbox" readOnly checked={Data?.itemsNo7.normalChecked} />
                         </div>
                         <div className="border-b px-1 py-0.75 w-[70ch] overflow-ellipsis flex gap-1 text-[9px]">
                             <label className="flex items-center gap-1">
-                                <input type="checkbox" /> ร้าว
+                                <input type="checkbox" readOnly checked={Data?.itemsNo7.val1} /> ร้าว
                             </label>
                             <label className="flex items-center gap-1">
-                                <input type="checkbox" /> ลึกเอียง
+                                <input type="checkbox" readOnly checked={Data?.itemsNo7.val2} /> ลึกเอียง
                             </label>
                             <label className="flex items-center gap-1">
-                                <input type="checkbox" /> บางกว่ามาตรฐาน
+                                <input type="checkbox" readOnly checked={Data?.itemsNo7.val3} /> บางกว่ามาตรฐาน
                             </label>
                         </div>
                     </div>
@@ -155,17 +161,17 @@ export default function ServiceList() {
                             จานเบรก คู่หน้า
                         </div>
                         <div className="border-b border-r border-gray-200 px-1 py-0.75 w-[5ch]">
-                            <input type="checkbox" />
+                            <input type="checkbox" readOnly checked={Data?.itemsNo8.normalChecked} />
                         </div>
                         <div className="border-b px-1 py-0.75 w-[70ch] overflow-ellipsis flex gap-1 text-[9px]">
                             <label className="flex items-center gap-1">
-                                <input type="checkbox" /> ร้าว
+                                <input type="checkbox" readOnly checked={Data?.itemsNo8.val1} /> ร้าว
                             </label>
                             <label className="flex items-center gap-1">
-                                <input type="checkbox" /> ผิวไม่เรียบ
+                                <input type="checkbox" readOnly checked={Data?.itemsNo8.val2} /> ผิวไม่เรียบ
                             </label>
                             <label className="flex items-center gap-1">
-                                <input type="checkbox" /> บางกว่ามาตรฐาน
+                                <input type="checkbox" readOnly checked={Data?.itemsNo8.val3} /> บางกว่ามาตรฐาน
                             </label>
                         </div>
                     </div>
@@ -175,17 +181,17 @@ export default function ServiceList() {
                             จานเบรก คู่หลัง
                         </div>
                         <div className="border-b border-r border-gray-200 px-1 py-0.75 w-[5ch]">
-                            <input type="checkbox" />
+                            <input type="checkbox" readOnly checked={Data?.itemsNo9.normalChecked} />
                         </div>
                         <div className="border-b px-1 py-0.75 w-[70ch] overflow-ellipsis flex gap-1 text-[9px]">
                             <label className="flex items-center gap-1">
-                                <input type="checkbox" /> ร้าว
+                                <input type="checkbox" readOnly checked={Data?.itemsNo9.val1} /> ร้าว
                             </label>
                             <label className="flex items-center gap-1">
-                                <input type="checkbox" /> ผิวไม่เรียบ
+                                <input type="checkbox" readOnly checked={Data?.itemsNo9.val2} /> ผิวไม่เรียบ
                             </label>
                             <label className="flex items-center gap-1">
-                                <input type="checkbox" /> บางกว่ามาตรฐาน
+                                <input type="checkbox" readOnly checked={Data?.itemsNo9.val3} /> บางกว่ามาตรฐาน
                             </label>
                         </div>
                     </div>
@@ -202,18 +208,18 @@ export default function ServiceList() {
                             ระบบไฟฟ้ารอบคัน
                         </div>
                         <div className="border-b border-r border-gray-200 px-1 py-0.75 w-[5ch]">
-                            <input type="checkbox" />
+                            <input type="checkbox" readOnly checked={Data?.itemsNo10.normalChecked} />
                         </div>
                         <div className="border-b px-1 py-0.75 w-[70ch] overflow-ellipsis flex gap-1 text-[9px]">
                             <label className="flex items-center gap-1">
-                                <input type="checkbox" /> ควรเปลี่ยนเนื่องจาก
+                                <input type="checkbox" readOnly checked={Data?.itemsNo10.abnormalChecked} /> ควรเปลี่ยนเนื่องจาก
                             </label>
                             (
                             <label className="flex items-center gap-1">
-                                <input type="radio" /> อุดตัน/ดำ
+                                <input type="radio" readOnly checked={Data?.itemsNo10.radioChecked === 'อุดตัน/ดำ'} /> อุดตัน/ดำ
                             </label>
                             <label className="flex items-center gap-1">
-                                <input type="radio" /> เสียรูป
+                                <input type="radio" readOnly checked={Data?.itemsNo10.radioChecked === 'เสียรูป'} /> เสียรูป
                             </label>
                             )
                         </div>
@@ -224,18 +230,18 @@ export default function ServiceList() {
                             แบตเตอรี่
                         </div>
                         <div className="border-b border-r border-gray-200 px-1 py-0.75 w-[5ch]">
-                            <input type="checkbox" />
+                            <input type="checkbox" readOnly checked={Data?.itemsNo11.normalChecked} />
                         </div>
                         <div className="border-b px-1 py-0.75 w-[70ch] overflow-ellipsis flex gap-1 text-[9px]">
                             <label className="flex items-center gap-1">
-                                <input type="checkbox" /> เติมน้ำกลั่น
+                                <input type="checkbox" readOnly checked={Data?.itemsNo11.val1} /> เติมน้ำกลั่น
                             </label>
 
                             <label className="flex items-center gap-1">
-                                <input type="checkbox" /> บวม
+                                <input type="checkbox" readOnly checked={Data?.itemsNo11.val2} /> บวม
                             </label>
                             <label className="flex items-center gap-1">
-                                <input type="checkbox" /> CCA ต่ำ
+                                <input type="checkbox" readOnly checked={Data?.itemsNo11.val3} /> CCA ต่ำ
                             </label>
                         </div>
                     </div>
@@ -245,15 +251,15 @@ export default function ServiceList() {
                             น้ำมันเบรก/คลัตซ์ (ถ้ามี)
                         </div>
                         <div className="border-b border-r border-gray-200 px-1 py-0.75 w-[5ch]">
-                            <input type="checkbox" />
+                            <input type="checkbox" readOnly checked={Data?.itemsNo12.normalChecked} />
                         </div>
                         <div className="border-b px-1 py-0.75 w-[70ch] overflow-ellipsis flex gap-1 text-[9px]">
                             <label className="flex items-center gap-1">
-                                <input type="checkbox" /> พร่องควรเช็กระบบ
+                                <input type="checkbox" readOnly checked={Data?.itemsNo12.val1} /> พร่องควรเช็กระบบ
                             </label>
 
                             <label className="flex items-center gap-1">
-                                <input type="checkbox" /> ดำ ควรเปลี่ยน
+                                <input type="checkbox" readOnly checked={Data?.itemsNo12.val2} /> ดำ ควรเปลี่ยน
                             </label>
                         </div>
                     </div>
@@ -263,15 +269,15 @@ export default function ServiceList() {
                             กรองอากาศ
                         </div>
                         <div className="border-b border-r border-gray-200 px-1 py-0.75 w-[5ch]">
-                            <input type="checkbox" />{' '}
+                            <input type="checkbox" readOnly checked={Data?.itemsNo13.normalChecked} />{' '}
                         </div>
                         <div className="border-b px-1 py-0.75 w-[70ch] overflow-ellipsis flex gap-1 text-[9px]">
                             <label className="flex items-center gap-1">
-                                <input type="checkbox" /> สกปรก (ทำความสะอาดเรียบร้อย)
+                                <input type="checkbox" readOnly checked={Data?.itemsNo13.val1} /> สกปรก (ทำความสะอาดเรียบร้อย)
                             </label>
 
                             <label className="flex items-center gap-1">
-                                <input type="checkbox" /> อุดตันควรเปลี่ยน
+                                <input type="checkbox" readOnly checked={Data?.itemsNo13.val2} /> อุดตันควรเปลี่ยน
                             </label>
                         </div>
                     </div>
@@ -281,19 +287,19 @@ export default function ServiceList() {
                             น้ำหล่อเย็น
                         </div>
                         <div className="border-b border-r border-gray-200 flex items-center px-1 py-0.75 w-[5ch]">
-                            <input type="checkbox" />
+                            <input type="checkbox" readOnly checked={Data?.itemsNo14.normalChecked} />
                         </div>
                         <div className="border-b px-1 py-0.75 w-[70ch] overflow-ellipsis flex gap-1 text-[9px]">
                             <label className="flex gap-1">
-                                <input type="checkbox" /> ควรเปลี่ยน (ทำความสะอาดเรียบร้อย)
+                                <input type="checkbox" readOnly checked={Data?.itemsNo14.abnormalChecked} /> ควรเปลี่ยน (ทำความสะอาดเรียบร้อย)
                             </label>
                             <div className="flex-col">
                                 <label className="flex items-center gap-1 mb-1 whitespace-nowrap">
-                                    <input type="radio" />
+                                    <input type="radio" readOnly checked={Data?.itemsNo14.radioChecked === 'สีเปลี่ยน'} />
                                     สีเปลี่ยน
                                 </label>
                                 <label className="flex items-center gap-1 whitespace-nowrap">
-                                    <input type="radio" />
+                                    <input type="radio" readOnly checked={Data?.itemsNo14.radioChecked === 'ควรตรวจสอบรอยรั่วซึม'} />
                                     ควรตรวจสอบรอยรั่วซึม
                                 </label>
                             </div>
@@ -305,14 +311,14 @@ export default function ServiceList() {
                             น้ำมันเครื่อง
                         </div>
                         <div className="border-b border-r border-gray-200 px-1 py-0.75 w-[5ch]">
-                            <input type="checkbox" />
+                            <input type="checkbox" readOnly checked={Data?.itemsNo15.normalChecked} />
                         </div>
                         <div className="border-b px-1 py-0.75 w-[70ch] overflow-ellipsis flex gap-1 text-[9px]">
                             <label className="flex gap-1 items-center">
-                                <input type="checkbox" /> รั่วซึม
+                                <input type="checkbox" readOnly checked={Data?.itemsNo15.val1} /> รั่วซึม
                             </label>
                             <label className="flex items-center gap-1 whitespace-nowrap">
-                                <input type="checkbox" />
+                                <input type="checkbox" readOnly checked={Data?.itemsNo15.val2} />
                                 ขาด/เกิน ควรตรวจสอบระบบ
                             </label>
                         </div>
@@ -323,23 +329,23 @@ export default function ServiceList() {
                             น้ำมันพวงมาลัยพาวเวอร์
                         </div>
                         <div className="border-b border-r border-gray-200 px-1 py-0.75 w-[5ch]">
-                            <input type="checkbox" />
+                            <input type="checkbox" readOnly checked={Data?.itemsNo16.normalChecked} />
                         </div>
                         <div className="border-b px-1 py-0.75 w-[70ch] overflow-ellipsis flex gap-1 text-[9px]">
                             <label className="flex gap-1 items-center">
-                                <input type="checkbox" /> รั่วซึม
+                                <input type="checkbox" readOnly checked={Data?.itemsNo16.val1} /> รั่วซึม
                             </label>
                             <label className="flex items-center gap-1 whitespace-nowrap">
-                                <input type="checkbox" />
+                                <input type="checkbox" readOnly checked={Data?.itemsNo16.val2} />
                                 ควรเปลี่ยน
                             </label>
                             (
                             <label className="flex items-center gap-1 mb-1 whitespace-nowrap">
-                                <input type="radio" />
+                                <input type="radio" readOnly checked={Data?.itemsNo16.radioChecked === 'สีเปลี่ยน'} />
                                 สีเปลี่ยน
                             </label>
                             <label className="flex items-center gap-1 whitespace-nowrap">
-                                <input type="radio" />
+                                <input type="radio" readOnly checked={Data?.itemsNo16.radioChecked === 'ขาดควรตรวจ'} />
                                 ขาดควรตรวจ
                             </label>
                             )
@@ -351,23 +357,23 @@ export default function ServiceList() {
                             น้ำมันเกียร์อัตโนมัติ (ถ้ามี)
                         </div>
                         <div className="border-b border-r border-gray-200 px-1 py-0.75 w-[5ch]">
-                            <input type="checkbox" />
+                            <input type="checkbox" readOnly checked={Data?.itemsNo17.normalChecked} />
                         </div>
                         <div className="border-b px-1 py-0.75 w-[70ch] overflow-ellipsis flex gap-1 text-[9px]">
                             <label className="flex gap-1 items-center">
-                                <input type="checkbox" /> รั่วซึม
+                                <input type="checkbox" readOnly checked={Data?.itemsNo17.val1} /> รั่วซึม
                             </label>
                             <label className="flex items-center gap-1 whitespace-nowrap">
-                                <input type="checkbox" />
+                                <input type="checkbox" readOnly checked={Data?.itemsNo17.val2} />
                                 ควรเปลี่ยน
                             </label>
                             (
                             <label className="flex items-center gap-1 mb-1 whitespace-nowrap">
-                                <input type="radio" />
+                                <input type="radio" readOnly checked={Data?.itemsNo17.radioChecked === 'สีเปลี่ยน'} />
                                 สีเปลี่ยน
                             </label>
                             <label className="flex items-center gap-1 whitespace-nowrap">
-                                <input type="radio" />
+                                <input type="radio" readOnly checked={Data?.itemsNo17.radioChecked === 'ขาดควรตรวจ'} />
                                 ขาดควรตรวจ
                             </label>
                             )
@@ -379,23 +385,23 @@ export default function ServiceList() {
                             สายพานหน้าเครื่อง/ลูกรอก
                         </div>
                         <div className="border-b border-r border-gray-200 px-1 py-0.75 w-[5ch]">
-                            <input type="checkbox" />
+                            <input type="checkbox" readOnly checked={Data?.itemsNo18.normalChecked} />
                         </div>
                         <div className="border-b px-1 py-0.75 w-[70ch] overflow-ellipsis flex gap-1 text-[9px]">
                             <label className="flex gap-1 items-center">
-                                <input type="checkbox" /> ควรเปลี่ยน
+                                <input type="checkbox" readOnly checked={Data?.itemsNo18.abnormalChecked} /> ควรเปลี่ยน
                             </label>
                             (
                             <label className="flex items-center gap-1 mb-1 whitespace-nowrap">
-                                <input type="radio" />
+                                <input type="radio" readOnly checked={Data?.itemsNo18.radioChecked === 'แตกลายงา/ขาด'} />
                                 แตกลายงา/ขาด
                             </label>
                             <label className="flex items-center gap-1 whitespace-nowrap">
-                                <input type="radio" />
+                                <input type="radio" readOnly checked={Data?.itemsNo18.radioChecked === 'จมร่อง'} />
                                 จมร่อง
                             </label>
                             <label className="flex items-center gap-1 whitespace-nowrap">
-                                <input type="radio" />
+                                <input type="radio" readOnly checked={Data?.itemsNo18.radioChecked === 'เสียงดัง'} />
                                 เสียงดัง
                             </label>
                             )
@@ -415,17 +421,17 @@ export default function ServiceList() {
                             ลูกปืนล้อ
                         </div>
                         <div className="border-b border-r border-gray-200 px-1 py-0.75 w-[5ch]">
-                            <input type="checkbox" />
+                            <input type="checkbox" readOnly checked={Data?.itemsNo19.normalChecked} />
                         </div>
                         <div className="border-b px-1 py-0.75 w-[70ch] overflow-ellipsis flex gap-1 text-[9px]">
                             <label className="flex items-center gap-1">
-                                <input type="checkbox" /> คู่หน้า
+                                <input type="checkbox" readOnly checked={Data?.itemsNo19.val1} /> คู่หน้า
                             </label>
                             <label className="flex items-center gap-1">
-                                <input type="checkbox" /> คู่หลัง
+                                <input type="checkbox" readOnly checked={Data?.itemsNo19.val2} /> คู่หลัง
                             </label>
                             <label className="flex items-center gap-1">
-                                <input type="checkbox" /> ควรเปลี่ยน
+                                <input type="checkbox" readOnly checked={Data?.itemsNo19.val3} /> ควรเปลี่ยน
                             </label>
                         </div>
                     </div>
@@ -435,25 +441,25 @@ export default function ServiceList() {
                             โช๊คอัพ
                         </div>
                         <div className="border-b border-r border-gray-200 px-1 py-0.75 w-[5ch]">
-                            <input type="checkbox" />
+                            <input type="checkbox" readOnly checked={Data?.itemsNo20.normalChecked} />
                         </div>
                         <div className="border-b px-1 py-0.75 w-[70ch] overflow-ellipsis flex gap-1 text-[9px]">
                             <label className="flex items-center gap-1">
-                                <input type="checkbox" /> คู่หน้า
+                                <input type="checkbox" readOnly checked={Data?.itemsNo20.val1} /> คู่หน้า
                             </label>
                             <label className="flex items-center gap-1">
-                                <input type="checkbox" /> คู่หลัง
+                                <input type="checkbox" readOnly checked={Data?.itemsNo20.val2} /> คู่หลัง
                             </label>
                             <label className="flex items-center gap-1">
-                                <input type="checkbox" /> ควรเปลี่ยน
+                                <input type="checkbox" readOnly checked={Data?.itemsNo20.val3} /> ควรเปลี่ยน
                             </label>
                             (
                             <label className="flex items-center gap-1 whitespace-nowrap">
-                                <input type="radio" />
+                                <input type="radio" readOnly checked={Data?.itemsNo20.radioChecked === 'รั่วซึม'} />
                                 รั่วซึม
                             </label>
                             <label className="flex items-center gap-1 whitespace-nowrap">
-                                <input type="radio" />
+                                <input type="radio" readOnly checked={Data?.itemsNo20.radioChecked === 'อื่นๆ'} />
                                 อื่นๆ
                             </label>
                             )
@@ -465,37 +471,37 @@ export default function ServiceList() {
                             ลูกหมากปีกนก
                         </div>
                         <div className="border-b border-r border-gray-200 px-1 py-0.75 w-[5ch]">
-                            <input type="checkbox" />
+                            <input type="checkbox" readOnly checked={Data?.itemsNo21.normalChecked} />
                         </div>
                         <div className="border-b px-1 py-0.75 w-[70ch] overflow-ellipsis flex gap-1 text-[9px]">
                             <div className="flex-col">
                                 <div className="flex gap-1">
                                     <label className="flex items-center gap-1 mb-1">
-                                        <input type="checkbox" /> บนซ้าย
+                                        <input type="checkbox" readOnly checked={Data?.itemsNo21.topleft} /> บนซ้าย
                                     </label>
                                     <label className="flex items-center gap-1">
-                                        <input type="checkbox" /> บนขวา
+                                        <input type="checkbox" readOnly checked={Data?.itemsNo21.topright} /> บนขวา
                                     </label>
                                 </div>
                                 <div className="flex gap-1">
                                     <label className="flex items-center gap-1 mb-1">
-                                        <input type="checkbox" /> บนซ้าย
+                                        <input type="checkbox" readOnly checked={Data?.itemsNo21.bottomleft} /> บนซ้าย
                                     </label>
                                     <label className="flex items-center gap-1">
-                                        <input type="checkbox" /> บนขวา
+                                        <input type="checkbox" readOnly checked={Data?.itemsNo21.bottomright} /> บนขวา
                                     </label>
                                 </div>
                             </div>
                             <label className="flex items-center gap-1 mx-1">
-                                <input type="checkbox" /> ควรเปลี่ยน
+                                <input type="checkbox" readOnly checked={Data?.itemsNo21.abnormalChecked} /> ควรเปลี่ยน
                             </label>
                             <div className="flex-col">
                                 <label className="flex items-center gap-1 whitespace-nowrap mb-1">
-                                    <input type="radio" />
+                                    <input type="radio" readOnly checked={Data?.itemsNo21.radioChecked === 'หลวม'} />
                                     หลวม
                                 </label>
                                 <label className="flex items-center gap-1 whitespace-nowrap">
-                                    <input type="radio" />
+                                    <input type="radio" readOnly checked={Data?.itemsNo21.radioChecked === 'ยางกันหุ้มขาด'} />
                                     ยางกันหุ้มขาด
                                 </label>
                             </div>
@@ -507,37 +513,37 @@ export default function ServiceList() {
                             ลูกหมากบังคับเลี้ยว
                         </div>
                         <div className="border-b border-r border-gray-200 px-1 py-0.75 w-[5ch]">
-                            <input type="checkbox" />
+                            <input type="checkbox" readOnly checked={Data?.itemsNo22.normalChecked} />
                         </div>
                         <div className="border-b px-1 py-0.75 w-[70ch] overflow-ellipsis flex gap-1 text-[9px]">
                             <div className="flex-col">
                                 <div className="flex gap-1">
                                     <label className="flex items-center gap-1 mb-1">
-                                        <input type="checkbox" /> บนซ้าย
+                                        <input type="checkbox" readOnly checked={Data?.itemsNo22.topleft} /> บนซ้าย
                                     </label>
                                     <label className="flex items-center gap-1">
-                                        <input type="checkbox" /> บนขวา
+                                        <input type="checkbox" readOnly checked={Data?.itemsNo22.topright} /> บนขวา
                                     </label>
                                 </div>
                                 <div className="flex gap-1">
                                     <label className="flex items-center gap-1 mb-1">
-                                        <input type="checkbox" /> บนซ้าย
+                                        <input type="checkbox" readOnly checked={Data?.itemsNo22.bottomleft} /> บนซ้าย
                                     </label>
                                     <label className="flex items-center gap-1">
-                                        <input type="checkbox" /> บนขวา
+                                        <input type="checkbox" readOnly checked={Data?.itemsNo22.bottomright} /> บนขวา
                                     </label>
                                 </div>
                             </div>
                             <label className="flex items-center gap-1 mx-1">
-                                <input type="checkbox" /> ควรเปลี่ยน
+                                <input type="checkbox" readOnly checked={Data?.itemsNo22.abnormalChecked} /> ควรเปลี่ยน
                             </label>
                             <div className="flex-col">
                                 <label className="flex items-center gap-1 whitespace-nowrap mb-1">
-                                    <input type="radio" />
+                                    <input type="radio" readOnly checked={Data?.itemsNo22.radioChecked === 'หลวม'} />
                                     หลวม
                                 </label>
                                 <label className="flex items-center gap-1 whitespace-nowrap">
-                                    <input type="radio" />
+                                    <input type="radio" readOnly checked={Data?.itemsNo22.radioChecked === 'ยางกันหุ้มขาด'} />
                                     ยางกันหุ้มขาด
                                 </label>
                             </div>
@@ -549,14 +555,14 @@ export default function ServiceList() {
                             เพลาขับ/หน้า/หลัง(ถ้ามี)
                         </div>
                         <div className="border-b border-r border-gray-200 px-1 py-0.75 w-[5ch]">
-                            <input type="checkbox" />
+                            <input type="checkbox" readOnly checked={Data?.itemsNo23.normalChecked} />
                         </div>
                         <div className="border-b px-1 py-0.75 w-[70ch] overflow-ellipsis flex gap-1 text-[9px]">
                             <label className="flex items-center gap-1 mx-1">
-                                <input type="checkbox" /> ควรเปลี่ยน ยางกันฝุ่นขาด
+                                <input type="checkbox" readOnly checked={Data?.itemsNo23.val1} /> ควรเปลี่ยน ยางกันฝุ่นขาด
                             </label>
                             <label className="flex items-center gap-1 mx-1">
-                                <input type="checkbox" /> ควรซ่อม เนื่องจากเสียงดัง
+                                <input type="checkbox" readOnly checked={Data?.itemsNo23.val2} /> ควรซ่อม เนื่องจากเสียงดัง
                             </label>
                         </div>
                     </div>
@@ -566,23 +572,23 @@ export default function ServiceList() {
                             กากบาทเพลากลาง/ลูกปืน
                         </div>
                         <div className="border-b border-r border-gray-200 px-1 py-0.75 w-[5ch]">
-                            <input type="checkbox" />
+                            <input type="checkbox" readOnly checked={Data?.itemsNo24.normalChecked} />
                         </div>
                         <div className="border-b px-1 py-0.75 w-[70ch] overflow-ellipsis flex gap-1 text-[9px]">
                             <label className="flex items-center gap-1 mx-1">
-                                <input type="checkbox" /> ควรเปลี่ยน
+                                <input type="checkbox" readOnly checked={Data?.itemsNo24.abnormalChecked} /> ควรเปลี่ยน
                             </label>
                             (
                             <label className="flex items-center gap-1 whitespace-nowrap mb-sm-n1">
-                                <input type="radio" />
+                                <input type="radio" readOnly checked={Data?.itemsNo24.radioChecked === 'หลวม'} />
                                 หลวม
                             </label>
                             <label className="flex items-center gap-1 whitespace-nowrap">
-                                <input type="radio" />
+                                <input type="radio" readOnly checked={Data?.itemsNo24.radioChecked === 'เสียรูป'} />
                                 เสียรูป
                             </label>
                             <label className="flex items-center gap-1 whitespace-nowrap">
-                                <input type="radio" />
+                                <input type="radio" readOnly checked={Data?.itemsNo24.radioChecked === 'ดัง'} />
                                 ดัง
                             </label>
                             )
@@ -594,23 +600,23 @@ export default function ServiceList() {
                             บูชต่างๆ
                         </div>
                         <div className="border-b border-r border-gray-200 px-1 py-0.75 w-[5ch]">
-                            <input type="checkbox" />
+                            <input type="checkbox" readOnly checked={Data?.itemsNo25.normalChecked} />
                         </div>
                         <div className="border-b px-1 py-0.75 w-[70ch] overflow-ellipsis flex gap-1 text-[9px]">
                             <label className="flex items-center gap-1 mx-1">
-                                <input type="checkbox" /> ควรเปลี่ยน
+                                <input type="checkbox" readOnly checked={Data?.itemsNo25.abnormalChecked} /> ควรเปลี่ยน
                             </label>
                             (
                             <label className="flex items-center gap-1 whitespace-nowrap mb-sm-n1">
-                                <input type="radio" />
+                                <input type="radio" readOnly checked={Data?.itemsNo25.radioChecked === 'หลวม'} />
                                 หลวม
                             </label>
                             <label className="flex items-center gap-1 whitespace-nowrap">
-                                <input type="radio" />
+                                <input type="radio" readOnly checked={Data?.itemsNo25.radioChecked === 'เสียรูป'} />
                                 เสียรูป
                             </label>
                             <label className="flex items-center gap-1 whitespace-nowrap">
-                                <input type="radio" />
+                                <input type="radio" readOnly checked={Data?.itemsNo25.radioChecked === 'ดัง'} />
                                 ดัง
                             </label>
                             )

@@ -1,13 +1,14 @@
 import React from 'react'
-import { CarInspectionType, Quotation } from '@/types/vehicle-receipt-print';
+import { CarInspectionType, Quotation, CheckList_value } from '@/types/vehicle-receipt-print';
 import CarInspection from './Vehicle/CarInspection';
-import SerciceList from './Vehicle/ServiceList';
+import ServiceList from './Vehicle/ServiceList';
 import ServiceSections from './Vehicle/ServiceSections';
 
 type Props = {
     VehicleData: {
         CarInspectionData: CarInspectionType
         Quotation: Quotation
+        CheckList_value: CheckList_value
     }
 }
 
@@ -26,7 +27,7 @@ export default function VehicleInfo({ VehicleData }: Props) {
                         <input type="checkbox" /> ไม่ทำ Safety Check (เฉพาะข้อ 1-9)
                     </div>
                     {/* Middle Column - Service List */}
-                    <SerciceList />
+                    <ServiceList Data={VehicleData?.CheckList_value} />
                     {/* Note */}
                     <div className="-mt-2 bg-green-600 text-white p-2 text-[10px]">
                         <div className="flex items-start gap-2">
@@ -34,9 +35,9 @@ export default function VehicleInfo({ VehicleData }: Props) {
                                 <input type="checkbox" /> ยินยอมให้ใช้ข้อมูลส่วนบุคคลของท่านเพื่อประโยชน์
                                 ต่อการรับประกันการบริการและสิทธิประโยชน์ทางการตลาด
                             </label>
-                            <label className="flex items-center gap-1 mx-1 whitespace-nowrap">
+                            {/* <label className="flex items-center gap-1 mx-1 whitespace-nowrap">
                                 <input type="checkbox" /> ไม่ยินยอม
-                            </label>
+                            </label> */}
                         </div>
                     </div>
                 </div>

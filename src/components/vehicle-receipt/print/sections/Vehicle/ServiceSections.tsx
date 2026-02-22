@@ -68,14 +68,14 @@ export default function ServiceSections({ quotation }: ServiceSectionsProps) {
                     </span>
                 </div>
 
-                <div className="grid max-w-[45px] w-[45px] items-center border-r border-b border-gray-200 p-0.5">
-                    <span className="block text-[6px] text-center border-b w-full truncate">
+                <div className="grid max-w-[45px] w-[45px] items-end border-r border-b border-gray-200 p-0.5">
+                    <span className="block text-[6px] text-end border-b w-full truncate">
                         {handleValue(id, 'price')}
                     </span>
                 </div>
 
-                <div className="grid max-w-[36px] w-[36px] items-center border-b border-gray-200 p-0.5">
-                    <span className="block text-[6px] text-center border-b w-full truncate">
+                <div className="grid max-w-[36px] w-[36px] items-end border-b border-gray-200 p-0.5">
+                    <span className="block text-[6px] text-end border-b w-full truncate">
                         {handleValue(id, 'total')}
                     </span>
                 </div>
