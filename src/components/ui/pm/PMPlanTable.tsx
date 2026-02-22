@@ -324,10 +324,21 @@ const PMPlanTable = forwardRef<PMPlanTableRef, Props>(({
                 setIsLoadingChecksheets(true);
                 setPerPage(pageSize);
                 setPage(pageNum);
-                const response = await callApi<any>(
-                    `/v1/maintenance-plan/get-plan-pm?page=${pageNum}&perPage=${pageSize}&order=running_no&sort=desc&checksheet_id=${dataSearch?.checksheet_id || ''}&equipType_id=${dataSearch?.equip_type_id || ''}&plan_status_id=${dataSearch?.status || ''}&EquipID=${dataSearch?.equipment_id || ''}`,
-                    'GET'
-                );
+                const params = new URLSearchParams();
+                params.set('page', String(pageNum));
+                params.set('perPage', String(pageSize));
+                params.set('order', 'running_no');
+                params.set('sort', 'desc');
+
+                if (dataSearch?.checksheet_id) params.set('checksheet_id', String(dataSearch.checksheet_id));
+                if (dataSearch?.equip_type_id) params.set('equipType_id', String(dataSearch.equip_type_id));
+                if (dataSearch?.status) params.set('plan_status_id', String(dataSearch.status));
+                if (dataSearch?.equipment_id) params.set('EquipID', String(dataSearch.equipment_id));
+                if (dataSearch?.company_id) params.set('company_id', String(dataSearch.company_id));
+                if (dataSearch?.part_id) params.set('part_id', String(dataSearch.part_id));
+                if (dataSearch?.department_id) params.set('department_id', String(dataSearch.department_id));
+
+                const response = await callApi<any>(`/v1/maintenance-plan/get-plan-pm?${params.toString()}`, 'GET');
 
                 if (response && response.data && Array.isArray(response.data)) {
                     const transformedData: PMPlanData[] = response.data.map((item: any, index: number) => ({

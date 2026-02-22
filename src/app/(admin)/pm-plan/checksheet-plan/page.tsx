@@ -168,11 +168,16 @@ export default function PMPCheckSheetPage() {
     const [isLoadingAssignees, setIsLoadingAssignees] = useState(false);
     const [assignees, setAssignees] = useState<Array<{ id: string; name: string; running_no: number }>>([]);
     const [searchFormData, setSearchFormData] = useState({
+        company_id: '',
+        part_id: '',
+        department_id: '',
         equip_type_id: '',
         equipment_id: '',
         checksheet_id: '',
         status: '',
     });
+    const [selectOptionsPartSearch, setSelectOptionsPartSearch] = useState<any[]>([]);
+    const [selectOptionsDepartmentSearch, setSelectOptionsDepartmentSearch] = useState<any[]>([]);
 
 
 
@@ -1055,6 +1060,77 @@ export default function PMPCheckSheetPage() {
         }
     };
 
+    // Search filters: company -> part -> department
+    useEffect(() => {
+        const companyId = searchFormData.company_id;
+        if (!companyId) {
+            setSelectOptionsPartSearch([]);
+            setSelectOptionsDepartmentSearch([]);
+            return;
+        }
+
+        (async () => {
+            try {
+                const responsePart = await callApi<Option>(`/v1/select/partsBycompany/${companyId}`, "POST");
+                if (!Array.isArray(responsePart)) {
+                    setSelectOptionsPartSearch([]);
+                    return;
+                }
+                const options = responsePart.map((item: Option) => ({
+                    value: item.id,
+                    label: item.text,
+                }));
+                setSelectOptionsPartSearch(options);
+            } catch (error: any) {
+                setSelectOptionsPartSearch([]);
+            }
+        })();
+    }, [searchFormData.company_id]);
+
+    useEffect(() => {
+        const partId = searchFormData.part_id;
+        if (!partId) {
+            setSelectOptionsDepartmentSearch([]);
+            return;
+        }
+
+        (async () => {
+            try {
+                const responseDepartment = await callApi<Option>(`/v1/select/departmentsBypart/${partId}`, "POST");
+                if (!Array.isArray(responseDepartment)) {
+                    setSelectOptionsDepartmentSearch([]);
+                    return;
+                }
+                const options = responseDepartment.map((item: Option) => ({
+                    value: item.id,
+                    label: item.text,
+                }));
+                setSelectOptionsDepartmentSearch(options);
+            } catch (error: any) {
+                setSelectOptionsDepartmentSearch([]);
+            }
+        })();
+    }, [searchFormData.part_id]);
+
+    const handleSearchCompany = (value: string) => {
+        setSearchFormData((prev: any) => ({
+            ...prev,
+            company_id: value,
+            part_id: '',
+            department_id: ''
+        }));
+        setSelectOptionsPartSearch([]);
+        setSelectOptionsDepartmentSearch([]);
+    };
+
+    const handleSearchPart = (value: string) => {
+        setSearchFormData((prev: any) => ({
+            ...prev,
+            part_id: value,
+            department_id: ''
+        }));
+        setSelectOptionsDepartmentSearch([]);
+    };
 
 
     const handleSearchEquipType = async (value: string) => {
@@ -1080,12 +1156,17 @@ export default function PMPCheckSheetPage() {
 
     const handleResetFormSearch = () => {
         setSearchFormData({
+            company_id: '',
+            part_id: '',
+            department_id: '',
             equip_type_id: '',
             equipment_id: '',
             checksheet_id: '',
             status: '',
         })
         setFinalSearchData(null);
+        setSelectOptionsPartSearch([]);
+        setSelectOptionsDepartmentSearch([]);
     }
 
 
@@ -1110,7 +1191,7 @@ export default function PMPCheckSheetPage() {
                 <button
                     onClick={() => setActiveTab('pmplan')}
                     className={`px-4 py-2 font-medium w-full rounded-md text-lg hover:text-gray-900 dark:hover:text-white transition-all ${activeTab === 'pmplan'
-                        ? 'shadow-theme-xs text-gray-900 dark:text-white bg-cyan-500 text-white dark:bg-gray-800'
+                        ? 'shadow-theme-xs bg-cyan-500 text-white dark:bg-gray-800'
                         : 'text-gray-500 dark:text-gray-400'
                         }`}
                 >
@@ -1119,7 +1200,7 @@ export default function PMPCheckSheetPage() {
                 <button
                     onClick={() => setActiveTab('checksheet')}
                     className={`px-4 py-2 font-medium w-full rounded-md text-lg hover:text-gray-900 dark:hover:text-white transition-all ${activeTab === 'checksheet'
-                        ? 'shadow-theme-xs text-gray-900 dark:text-white  bg-cyan-500 text-white dark:bg-gray-800'
+                        ? 'shadow-theme-xs bg-cyan-500 text-white dark:bg-gray-800'
                         : 'text-gray-500 dark:text-gray-400'
                         }`}
                 >
@@ -1302,9 +1383,14 @@ export default function PMPCheckSheetPage() {
                         <PMPlanSearchForm
                             searchFormData={searchFormData}
                             setSearchFormData={setSearchFormData}
+                            selectOptionsCompany={selectOptionsCompany}
+                            selectOptionsPart={selectOptionsPartSearch}
+                            selectOptionsDepartment={selectOptionsDepartmentSearch}
                             selectOptionsEquipType={selectOptionsEquipType}
                             selectOptionsEquipmentsSearch={selectOptionsEquipmentsSearch}
                             selectOptionsCheckSheet={selectOptionsCheckSheet}
+                            handleSearchCompany={handleSearchCompany}
+                            handleSearchPart={handleSearchPart}
                             handleSearchEquipType={handleSearchEquipType}
                             handleSubmitSearch={handleSubmitSearch}
                             handleResetFormSearch={handleResetFormSearch}

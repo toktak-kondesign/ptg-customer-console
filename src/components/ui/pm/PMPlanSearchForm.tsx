@@ -7,9 +7,14 @@ import Button from "@/components/ui/button/Button";
 interface Props {
     searchFormData: any;
     setSearchFormData: (value: any) => void;
+    selectOptionsCompany: any[];
+    selectOptionsPart: any[];
+    selectOptionsDepartment: any[];
     selectOptionsEquipType: any[];
     selectOptionsEquipmentsSearch: any[];
     selectOptionsCheckSheet: any[];
+    handleSearchCompany: (value: string) => void;
+    handleSearchPart: (value: string) => void;
     handleSearchEquipType: (value: string) => void;
     handleSubmitSearch: () => void;
     handleResetFormSearch: () => void;
@@ -18,9 +23,14 @@ interface Props {
 const PMPlanSearchForm: React.FC<Props> = ({
     searchFormData,
     setSearchFormData,
+    selectOptionsCompany,
+    selectOptionsPart,
+    selectOptionsDepartment,
     selectOptionsEquipType,
     selectOptionsEquipmentsSearch,
     selectOptionsCheckSheet,
+    handleSearchCompany,
+    handleSearchPart,
     handleSearchEquipType,
     handleSubmitSearch,
     handleResetFormSearch,
@@ -32,6 +42,41 @@ const PMPlanSearchForm: React.FC<Props> = ({
             </h2>
 
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                <div>
+                    <Label className="block text-sm font-medium mb-2">บริษัท</Label>
+                    <Select2
+                        options={[{ value: '', label: 'ทั้งหมด' }, ...selectOptionsCompany]}
+                        value={searchFormData.company_id}
+                        onChange={handleSearchCompany}
+                        placeholder="เลือกบริษัท"
+                        isSearchable={true}
+                    />
+                </div>
+
+                <div>
+                    <Label className="block text-sm font-medium mb-2">ฝ่าย</Label>
+                    <Select2
+                        options={[{ value: '', label: 'ทั้งหมด' }, ...selectOptionsPart]}
+                        value={searchFormData.part_id}
+                        onChange={handleSearchPart}
+                        placeholder="เลือกฝ่าย"
+                        isSearchable={true}
+                        disabled={!searchFormData.company_id}
+                    />
+                </div>
+
+                <div>
+                    <Label className="block text-sm font-medium mb-2">แผนก</Label>
+                    <Select2
+                        options={[{ value: '', label: 'ทั้งหมด' }, ...selectOptionsDepartment]}
+                        value={searchFormData.department_id}
+                        onChange={(value) => setSearchFormData({ ...searchFormData, department_id: value })}
+                        placeholder="เลือกแผนก"
+                        isSearchable={true}
+                        disabled={!searchFormData.part_id}
+                    />
+                </div>
+
                 <div>
                     <Label className="block text-sm font-medium mb-2">ประเภทอุปกรณ์</Label>
                     <Select2
@@ -80,9 +125,8 @@ const PMPlanSearchForm: React.FC<Props> = ({
                     />
                 </div>
 
-                <div></div>
-
-                <div className="flex justify-end gap-3 mt-6">
+                <div />
+                <div className="flex justify-end gap-3 items-end lg:col-span-1 md:col-span-2">
                     <Button type="button" variant="primary" onClick={handleSubmitSearch} className="primary-root text-white px-6 py-2.5">
                         <svg className="w-5 h-5 mr-2 inline-block" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
