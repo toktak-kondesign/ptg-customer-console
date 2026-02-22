@@ -14,6 +14,8 @@ type PreviewProps = {
       CarInspectionData: CarInspectionType;
       Quotation: Quotation
       CheckList_value: CheckList_value
+      is_consent_to_check: boolean
+      is_sefety_check: boolean
       is_consent_to_use: boolean
     },
     FooterData: FooterData
