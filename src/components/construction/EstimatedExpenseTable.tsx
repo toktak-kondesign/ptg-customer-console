@@ -18,6 +18,7 @@ export type EstimatedGrandchildItem = {
   description?: string;
   isOther?: boolean;
   purchaseCompanyCode?: string;
+  laborUnit?: string;
 };
 
 export type EstimatedChildItem = {
@@ -192,6 +193,7 @@ export function EstimatedExpenseTable({
               description: item?.description ? String(item.description) : '',
               isOther,
               purchaseCompanyCode: item?.purchaseCompanyCode ? String(item.purchaseCompanyCode) : undefined,
+              laborUnit: String(pick(item, ['labor_unit', 'laborUnit']) ?? ''),
             };
           });
 
@@ -448,7 +450,7 @@ export function EstimatedExpenseTable({
                                   </div>
                                 </td>
                                 <td className="border border-gray-300 px-2 py-1 text-right">{grandchild.quantity > 0 ? Number(grandchild.quantity).toFixed(2) : ''}</td>
-                                <td className="border border-gray-300 px-2 py-1 text-center">{grandchild.unit}</td>
+                                <td className="border border-gray-300 px-2 py-1 text-center">{grandchild.laborUnit ? grandchild.laborUnit : grandchild.unit} </td>
                                 <td className="border border-gray-300 px-2 py-1 text-right">{grandchild.pricePerUnit > 0 ? Number(grandchild.pricePerUnit).toLocaleString('th-TH', { minimumFractionDigits: 2 }) : ''}</td>
                                 <td className="border border-gray-300 px-2 py-1 text-right">{grandchild.total > 0 ? Number(grandchild.total).toLocaleString('th-TH', { minimumFractionDigits: 2 }) : ''}</td>
                                 <td className="border border-gray-300 px-2 py-1 text-right">{grandchild.laborPricePerUnit > 0 ? Number(grandchild.laborPricePerUnit).toLocaleString('th-TH', { minimumFractionDigits: 2 }) : ''}</td>

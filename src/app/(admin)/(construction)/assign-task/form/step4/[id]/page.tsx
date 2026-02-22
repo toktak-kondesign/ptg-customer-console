@@ -8048,7 +8048,7 @@ export default function BuildingNConstructionFormPage() {
                                         <td className="border border-gray-300 px-2 py-1 text-right">
                                           {grandchild.quantity > 0 ? grandchild.quantity.toFixed(2) : ''}
                                         </td>
-                                        <td className="border border-gray-300 px-2 py-1 text-center">{grandchild.unit}</td>
+                                        <td className="border border-gray-300 px-2 py-1 text-center">{grandchild.laborUnit ? grandchild.laborUnit : grandchild.unit}  </td>
                                         <td className="border border-gray-300 px-2 py-1 text-right">
                                           {grandchild.pricePerUnit > 0 ? grandchild.pricePerUnit.toLocaleString('th-TH', { minimumFractionDigits: 2 }) : ''}
                                         </td>
