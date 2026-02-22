@@ -12,7 +12,7 @@ export function useVehicleReceiptPrint() {
     pageStyle: `
             @page {
                 size: A4;
-                margin: 3mm;
+                margin: 1mm;
             }
             @media print {
                 body {
