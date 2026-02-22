@@ -437,30 +437,30 @@ export default function VehicleReceiptPage() {
     setScale(1);
   };
 
-  const handlePrint = useReactToPrint({
-    contentRef: printRef,
-    documentTitle: 'ใบรับรถเข้าซ่อม',
-    pageStyle: `
-            @page {
-                size: A4;
-                margin: 3mm;
-            }
-            @media print {
-                body {
-                    -webkit-print-color-adjust: exact;
-                    print-color-adjust: exact;
-                }
-            }
-        `,
-  });
+  // const handlePrint = useReactToPrint({
+  //   contentRef: printRef,
+  //   documentTitle: 'ใบรับรถเข้าซ่อม',
+  //   pageStyle: `
+  //           @page {
+  //               size: A4;
+  //               margin: 3mm;
+  //           }
+  //           @media print {
+  //               body {
+  //                   -webkit-print-color-adjust: exact;
+  //                   print-color-adjust: exact;
+  //               }
+  //           }
+  //       `,
+  // });
 
   // เริ่มสร้างใหม่
   // const onSave = handleSubmit(
   //   (formData) => {
-  console.log('ข้อมูล CheckTheCarCondition:', formData);
+  // console.log('ข้อมูล CheckTheCarCondition:', formData);
   //   },
   //   (errors) => {
-  console.log('Validation errors:', errors);
+  // console.log('Validation errors:', errors);
 
   //     // รวบรวม error messages ทั้งหมด
   //     const errorMessages: string[] = [];
