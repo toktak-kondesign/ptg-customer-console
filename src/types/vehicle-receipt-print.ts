@@ -1,3 +1,9 @@
+export interface FooterData { 
+  posCustomer_name: string;
+  create_by_name: string;
+  csServiceReq_time: string;
+  remark: string;
+}
 export interface EquipmentsType  {
         xVehicleID_c: string;
         Brand: string;

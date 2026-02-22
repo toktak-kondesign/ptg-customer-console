@@ -1,5 +1,5 @@
 import { forwardRef } from 'react';
-import { HeaderType, EquipmentsType, CustomerType, CarInspectionType, Quotation, CheckList_value } from '@/types/vehicle-receipt-print';
+import { HeaderType, EquipmentsType, CustomerType, CarInspectionType, Quotation, CheckList_value, FooterData } from '@/types/vehicle-receipt-print';
 import HeaderInfo from './sections/HeaderInfo';
 import CarInfo from './sections/CarInfo';
 import CustomerInfo from './sections/CustomerInfo';
@@ -14,7 +14,9 @@ type PreviewProps = {
       CarInspectionData: CarInspectionType;
       Quotation: Quotation
       CheckList_value: CheckList_value
-    }
+      is_consent_to_use: boolean
+    },
+    FooterData: FooterData
   };
 };
 const Preview = forwardRef<HTMLDivElement, PreviewProps>(({ data }, ref) => {
@@ -24,7 +26,7 @@ const Preview = forwardRef<HTMLDivElement, PreviewProps>(({ data }, ref) => {
       <CarInfo Equipments={data?.Equipments} />
       <CustomerInfo CustomerData={data?.Customer} />
       <VehicleInfo VehicleData={data?.VehicleData} />
-      <FooterSignatures />
+      <FooterSignatures Data={data.FooterData} />
     </div>
   );
 });
