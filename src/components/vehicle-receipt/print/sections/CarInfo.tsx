@@ -6,7 +6,7 @@ type props = {
 export default function CarInfo({ Equipments }: props) {
     return (
         <>
-            <div className="grid grid-cols-12 gap-2 mb-2 pt-2 -mt-2 print:pt-0 print:mt-4">
+            <div className="grid grid-cols-12 gap-2 pt-2 -mt-2 print:pt-0 print:mt-4">
                 <div className="col-span-12 flex items-center gap-2">
                     <div className="flex col-span-8 w-[30ch]">
                         <label className="bg-green-600 text-white px-2 py-1 rounded text-[12px] font-bold whitespace-nowrap">
@@ -30,7 +30,7 @@ export default function CarInfo({ Equipments }: props) {
                     </div>
                 </div>
             </div>
-            <div className="grid grid-cols-12 gap-2 mb-2">
+            <div className="grid grid-cols-12 gap-2">
                 <div className="col-span-6 flex items-center gap-2">
                     <label className="flex items-center gap-1 text-[12px]">
                         ระบบรถ

@@ -115,12 +115,12 @@ export default function ServiceSections({ quotation }: ServiceSectionsProps) {
                                         alt="Vehicle Receipt"
                                         width={22}
                                         height={22}
-                                        className="mr-2"
+                                        className="mr-2 mb-1"
                                     />
                                     TYRE/ยาง
                                 </div>
                                 <div className="flex w-full text-[8px] ">
-                                    <div className="flex max-w-[205px] w-[205px] border-r border-b border-gray-200 p-0.75">
+                                    <div className="flex max-w-[205px] w-[205px] border-r border-b border-gray-200 px-0.75 py-0.49">
                                         <label className="flex items-center gap-1 mr-2">
                                             <input type="checkbox" readOnly checked={handleChecked(1)} /> ยาง
                                         </label>
@@ -189,7 +189,7 @@ export default function ServiceSections({ quotation }: ServiceSectionsProps) {
                                 </div>
 
                                 <div className="flex w-full text-[8px] ">
-                                    <div className="flex max-w-[205px] w-[205px] border-r border-b border-gray-200 p-0.75">
+                                    <div className="flex max-w-[205px] w-[205px] border-r border-b border-gray-200 px-0.75 py-0.49">
                                         <label className="flex items-center gap-1 mr-2">
                                             <input type="checkbox" readOnly checked={handleChecked(2)} />
                                             สลับยาง/ถ่วงล้อ
@@ -210,7 +210,7 @@ export default function ServiceSections({ quotation }: ServiceSectionsProps) {
                                     {handleAction(2)}
                                 </div>
                                 <div className="flex w-full text-[8px] ">
-                                    <div className="flex max-w-[205px] w-[205px] border-r border-b border-gray-200 p-0.75">
+                                    <div className="flex max-w-[205px] w-[205px] border-r border-b border-gray-200 px-0.75 py-0.49">
                                         <label className="flex items-center gap-1 mr-2">
                                             <input type="checkbox" readOnly checked={handleChecked(3)} />
                                             ตั้งศูนย์
@@ -224,7 +224,7 @@ export default function ServiceSections({ quotation }: ServiceSectionsProps) {
                                     {handleAction(3)}
                                 </div>
                                 <div className="flex w-full text-[8px] ">
-                                    <div className="flex max-w-[205px] w-[205px] border-r border-b border-gray-200 p-0.75">
+                                    <div className="flex max-w-[205px] w-[205px] border-r border-b border-gray-200 px-0.75 py-0.49">
                                         <label className="flex items-center gap-1 mr-2">
                                             <input type="checkbox" readOnly checked={handleChecked(4)} />
                                             ถอดใส่ยาง
@@ -233,7 +233,7 @@ export default function ServiceSections({ quotation }: ServiceSectionsProps) {
                                     {handleAction(4)}
                                 </div>
                                 <div className="flex w-full text-[8px] ">
-                                    <div className="flex max-w-[205px] w-[205px] border-r border-b border-gray-200 p-0.75">
+                                    <div className="flex max-w-[205px] w-[205px] border-r border-b border-gray-200 px-0.75 py-0.49">
                                         <label className="flex items-center gap-1 mr-2">
                                             <input type="checkbox" readOnly checked={handleChecked(5)} />
                                             ปะยาง
@@ -249,7 +249,7 @@ export default function ServiceSections({ quotation }: ServiceSectionsProps) {
                                     {handleAction(5)}
                                 </div>
                                 <div className="flex w-full text-[8px] ">
-                                    <div className="flex max-w-[205px] w-[205px] border-r border-b border-gray-200 p-0.75">
+                                    <div className="flex max-w-[205px] w-[205px] border-r border-b border-gray-200 px-0.75 py-0.49">
                                         <label className="flex items-center gap-1 mr-2">
                                             <input type="checkbox" readOnly checked={handleChecked(6)} />
                                             จุ๊บ
@@ -266,7 +266,7 @@ export default function ServiceSections({ quotation }: ServiceSectionsProps) {
                                     {handleAction(6)}
                                 </div>
                                 <div className="flex w-full text-[8px] ">
-                                    <div className="flex max-w-[205px] w-[205px] border-r border-b border-gray-200 p-0.75">
+                                    <div className="flex max-w-[205px] w-[205px] border-r border-b border-gray-200 px-0.75 py-0.49">
                                         <label className="flex items-center gap-1 mr-2">
                                             <input type="checkbox" readOnly checked={handleChecked(7)} />
                                             ยางเก่า
@@ -281,7 +281,7 @@ export default function ServiceSections({ quotation }: ServiceSectionsProps) {
                                     {handleAction(7)}
                                 </div>
                                 <div className="flex w-full text-[8px] ">
-                                    <div className="flex max-w-[205px] w-[205px] border-r border-b border-gray-200 p-0.75">
+                                    <div className="flex max-w-[205px] w-[205px] border-r border-b border-gray-200 px-0.75 py-0.49">
                                         <label className="flex items-center gap-1 mr-2">
                                             <input type="checkbox" readOnly checked={handleChecked(8)} />
                                             เติมลม
@@ -296,7 +296,7 @@ export default function ServiceSections({ quotation }: ServiceSectionsProps) {
                                     {handleAction(8)}
                                 </div>
                                 <div className="flex w-full text-[8px] ">
-                                    <div className="flex max-w-[205px] w-[205px] border-r border-b border-gray-200 p-0.75">
+                                    <div className="flex max-w-[205px] w-[205px] border-r border-b border-gray-200 px-0.75 py-0.49">
                                         <label className="flex items-center gap-1 mr-2">
                                             <input type="checkbox" readOnly checked={handleChecked(9)} />
                                             ขันปอนด์ล้อ
@@ -315,7 +315,7 @@ export default function ServiceSections({ quotation }: ServiceSectionsProps) {
                                         alt="Vehicle Receipt"
                                         width={22}
                                         height={22}
-                                        className="mr-2"
+                                        className="mr-2 mb-1"
                                     />
                                     MAINTENANCE/บำรุงรักษา
                                 </div>
@@ -432,7 +432,7 @@ export default function ServiceSections({ quotation }: ServiceSectionsProps) {
                                         alt="Vehicle Receipt"
                                         width={22}
                                         height={22}
-                                        className="mr-2"
+                                        className="mr-2 mb-1"
                                     />
                                     BRAKES/ระบบเบรก
                                 </div>
@@ -471,7 +471,7 @@ export default function ServiceSections({ quotation }: ServiceSectionsProps) {
                                     {handleAction(17)}
                                 </div>
                                 <div className="flex w-full text-[8px] ">
-                                    <div className="flex max-w-[205px] w-[205px] border-r border-b border-gray-200 p-0.75">
+                                    <div className="flex max-w-[205px] w-[205px] border-r border-b border-gray-200 px-0.75 py-0.49">
                                         <label className="flex items-center gap-1 mr-2">
                                             <input type="checkbox" readOnly checked={handleChecked(18)} />
                                             ตรวจเช็กทำความสะอาดเบรก
@@ -484,7 +484,7 @@ export default function ServiceSections({ quotation }: ServiceSectionsProps) {
                                     {handleAction(18)}
                                 </div>
                                 <div className="flex w-full text-[8px] ">
-                                    <div className="flex max-w-[205px] w-[205px] border-r border-b border-gray-200 p-0.75">
+                                    <div className="flex max-w-[205px] w-[205px] border-r border-b border-gray-200 px-0.75 py-0.49">
                                         <div className="grid grids-col-2 gap-2">
                                             <div className="flex">
                                                 <label className="flex items-center gap-1 mr-2">
@@ -558,7 +558,7 @@ export default function ServiceSections({ quotation }: ServiceSectionsProps) {
                                         alt="Vehicle Receipt"
                                         width={22}
                                         height={22}
-                                        className="mr-2"
+                                        className="mr-2 mb-1"
                                     />
                                     ELECTRICITY/ไฟฟ้า
                                 </div>
@@ -581,7 +581,7 @@ export default function ServiceSections({ quotation }: ServiceSectionsProps) {
                                     {handleAction(22)}
                                 </div>
                                 <div className="flex w-full text-[8px] ">
-                                    <div className="flex max-w-[205px] w-[205px] border-r border-b border-gray-200 p-0.75">
+                                    <div className="flex max-w-[205px] w-[205px] border-r border-b border-gray-200 px-0.75 py-0.49">
                                         <label className="flex items-center gap-1 mr-2">
                                             <input type="checkbox" readOnly checked={handleChecked(23)} />
                                             น้ำกลั่น
@@ -590,7 +590,7 @@ export default function ServiceSections({ quotation }: ServiceSectionsProps) {
                                     {handleAction(23)}
                                 </div>
                                 <div className="flex w-full text-[8px] ">
-                                    <div className="flex max-w-[205px] w-[205px] border-r border-b border-gray-200 p-0.75">
+                                    <div className="flex max-w-[205px] w-[205px] border-r border-b border-gray-200 px-0.75 py-0.49">
                                         <label className="flex items-center gap-1 mr-2">
                                             <input type="checkbox" readOnly checked={handleChecked(24)} />
                                             หลอดไฟ
@@ -599,7 +599,7 @@ export default function ServiceSections({ quotation }: ServiceSectionsProps) {
                                     {handleAction(24)}
                                 </div>
                                 <div className="flex w-full text-[8px] ">
-                                    <div className="flex max-w-[205px] w-[205px] border-r border-b border-gray-200 p-0.75">
+                                    <div className="flex max-w-[205px] w-[205px] border-r border-b border-gray-200 px-0.75 py-0.49">
                                         <label className="flex items-center gap-1 mr-2">
                                             <input type="checkbox" readOnly checked={handleChecked(25)} />
                                             ใบปัดน้ำฝน
@@ -618,7 +618,7 @@ export default function ServiceSections({ quotation }: ServiceSectionsProps) {
                                         alt="Vehicle Receipt"
                                         width={22}
                                         height={22}
-                                        className="mr-2"
+                                        className="mr-2 mb-1"
                                     />
                                     SUSPENSION/ช่วงล่าง
                                 </div>

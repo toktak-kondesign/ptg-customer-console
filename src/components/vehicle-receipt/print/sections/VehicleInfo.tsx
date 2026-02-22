@@ -17,7 +17,7 @@ export default function VehicleInfo({ VehicleData }: Props) {
         <div>
             <div className="grid grid-cols-12 gap-1">
                 {/* Left Column - Vehicle Diagram */}
-                <div className="col-span-7 space-y-2">
+                <div className="col-span-7 flex flex-col gap-1">
                     <CarInspection CarInspectionData={VehicleData?.CarInspectionData} />
 
                     <div className="flex items-center gap-1 text-[12px] mb-0">
@@ -27,9 +27,11 @@ export default function VehicleInfo({ VehicleData }: Props) {
                         <input type="checkbox" /> ไม่ทำ Safety Check (เฉพาะข้อ 1-9)
                     </div>
                     {/* Middle Column - Service List */}
-                    <ServiceList Data={VehicleData?.CheckList_value} />
+                    <div className="flex-1">
+                        <ServiceList Data={VehicleData?.CheckList_value} />
+                    </div>
                     {/* Note */}
-                    <div className="-mt-2 bg-green-600 text-white p-2 text-[10px]">
+                    <div className="bg-green-600 text-white p-1 text-[10px]">
                         <div className="flex items-start gap-2">
                             <label className="flex items-center gap-1 mx-1">
                                 <input type="checkbox" /> ยินยอมให้ใช้ข้อมูลส่วนบุคคลของท่านเพื่อประโยชน์

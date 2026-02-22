@@ -7,37 +7,38 @@ export default function ServiceList({ Data }: props) {
     useEffect(() => {
         console.log('Received Data in ServiceList:', Data);
     }, [Data]);
+    const rowClass = `flex text-[8px] ml-4 border-b border-gray-200`;
     return (
-        <div>
-            <div className="col-span-4 border border-gray-400 p-2">
-                <div className="flex grid-cols-2 gap-0 -m-2">
+        <div className="h-full">
+            <div className="col-span-4 border border-gray-400 p-1 checklist-rows h-full flex flex-col">
+                <div className="flex grid-cols-2 gap-0 -mx-1 -mt-1 z-1">
                     <div className="flex">
-                        <div className="bg-green-600 text-center text-[11px] font-bold  py-1 mb-2 text-white w-[26ch]">
+                        <div className="bg-green-600 text-center text-[8px] font-bold py-0.5 mb-0.5 text-white w-[36ch]">
                             รายการตรวจเช็กเบื้องต้น
                         </div>
-                        <div className="bg-green-500 text-center text-[11px] font-bold py-1 mb-2 text-white w-[4ch]">
+                        <div className="bg-green-500 text-center text-[8px] font-bold py-0.5 mb-0.5 text-white w-[5ch]">
                             ปกติ
                         </div>
                     </div>
-                    <div className="bg-yellow-400 text-center text-[11px] flex-grow font-bold py-1 mb-2">
+                    <div className="bg-yellow-400 text-center text-[8px] flex-grow font-bold py-0.5 mb-0.5">
                         รายละเอียด / ความผิดปกติ
                     </div>
                 </div>
-                <div className="w-full relative">
-                    <div className="absolute top-0 bottom-0 w-[226px] left-[15px] text-center right-0 bottom-10 h-6 bg-green-500 text-white text-[11px] font-medium  px-1 rotate-90 origin-[0_0]">
+                <div className="w-full relative flex-[9] flex flex-col">
+                    <div className="absolute top-0 bottom-0 w-[162px] left-[16px] text-center right-0 bottom-10 h-5 bg-green-500 text-white text-[8px] font-medium  px-1 rotate-90 origin-[0_0]">
                         <span className="-rotate-180 block pb-1 font-medium text-xs">
                             ตรวจทุกคันเมื่อเข้าซ่อม
                         </span>
                     </div>
-                    <div id="checklist01" className="flex text-[10px] ml-4">
+                    <div id="checklist01" className={rowClass}>
                         <div className="bg-green-50 p-1 w-[3ch]">1.</div>
-                        <div className="border-b border-r border-gray-200 px-1 py-0.75 w-[30ch] overflow-ellipsis">
+                        <div className=" px-1 py-0 w-[30ch] overflow-ellipsis">
                             ระบบไฟฟ้ารอบคัน
                         </div>
-                        <div className="border-b border-r border-gray-200  p-1 w-[5ch]">
+                        <div className="  p-1 w-[5ch]">
                             <input type="checkbox" readOnly checked={Data?.itemsNo1.normalChecked} />{' '}
                         </div>
-                        <div className="border-b px-1 py-0.75 w-[70ch] overflow-ellipsis flex gap-1 text-[9px]">
+                        <div className=" px-1 py-0 w-[70ch] overflow-ellipsis flex gap-1 text-[9px]">
                             <label className="flex items-center gap-1">
                                 <input type="checkbox" readOnly checked={Data?.itemsNo1.abnormalChecked} /> ไฟ{' '}
                                 <span className="block text-[8px] border-b px-2 truncate w-[100px] min-h-[14px] leading-[14px]">{Data?.itemsNo1.note || '\u00A0'}</span>
@@ -45,15 +46,15 @@ export default function ServiceList({ Data }: props) {
                             </label>
                         </div>
                     </div>
-                    <div id="checklist02" className="flex text-[10px] ml-4">
-                        <div className="bg-green-50 px-1 py-0.75 w-[3ch]">2.</div>
-                        <div className="border-b border-r border-gray-200 px-1 py-0.75 w-[30ch] overflow-ellipsis">
+                    <div id="checklist02" className={rowClass}>
+                        <div className="bg-green-50 px-1 py-0 w-[3ch]">2.</div>
+                        <div className=" px-1 py-0 w-[30ch] overflow-ellipsis">
                             ระบบไฟฟ้าหน้าปัด
                         </div>
-                        <div className="border-b border-r border-gray-200 px-1 py-0.75 w-[5ch]">
+                        <div className=" px-1 py-0 w-[5ch]">
                             <input type="checkbox" readOnly checked={Data?.itemsNo2.normalChecked} />
                         </div>
-                        <div className="border-b px-1 py-0.75 w-[70ch] overflow-ellipsis flex gap-1 text-[9px]">
+                        <div className=" px-1 py-0 w-[70ch] overflow-ellipsis flex gap-1 text-[9px]">
                             <label className="flex items-center gap-1">
                                 <input type="checkbox" readOnly checked={Data?.itemsNo2.abnormalChecked} /> ไฟ{' '}
                                 <span className="block text-[8px] border-b px-2 truncate w-[100px] min-h-[14px] leading-[14px]">{Data?.itemsNo2.note || '\u00A0'}</span>
@@ -61,29 +62,29 @@ export default function ServiceList({ Data }: props) {
                             </label>
                         </div>
                     </div>
-                    <div id="checklist03" className="flex text-[10px] ml-4">
-                        <div className="bg-green-50 px-1 py-0.75 w-[3ch]">3.</div>
-                        <div className="border-b border-r border-gray-200 px-1 py-0.75 w-[30ch] overflow-ellipsis">
+                    <div id="checklist03" className={rowClass}>
+                        <div className="bg-green-50 px-1 py-0 w-[3ch]">3.</div>
+                        <div className=" px-1 py-0 w-[30ch] overflow-ellipsis">
                             ทดสอบปัดน้ำฝน
                         </div>
-                        <div className="border-b border-r border-gray-200 px-1 py-0.75 w-[5ch]">
+                        <div className=" px-1 py-0 w-[5ch]">
                             <input type="checkbox" readOnly checked={Data?.itemsNo3.normalChecked} />
                         </div>
-                        <div className="border-b px-1 py-0.75 w-[70ch] overflow-ellipsis flex gap-1 text-[9px]">
+                        <div className=" px-1 py-0 w-[70ch] overflow-ellipsis flex gap-1 text-[9px]">
                             <label className="flex items-center gap-1">
                                 <input type="checkbox" readOnly checked={Data?.itemsNo3.abnormalChecked} /> ปัดไม่สะอาด
                             </label>
                         </div>
                     </div>
-                    <div id="checklist04" className="flex text-[10px] ml-4">
-                        <div className="bg-green-50 px-1 py-0.75 w-[3ch]">4.</div>
-                        <div className="border-b border-r border-gray-200 px-1 py-0.75 w-[30ch] overflow-ellipsis">
+                    <div id="checklist04" className={rowClass}>
+                        <div className="bg-green-50 px-1 py-0 w-[3ch]">4.</div>
+                        <div className=" px-1 py-0 w-[30ch] overflow-ellipsis">
                             สภาพยางรถยนต์ คู่หน้า
                         </div>
-                        <div className="border-b border-r border-gray-200 px-1 py-0.75 w-[5ch]">
+                        <div className=" px-1 py-0 w-[5ch]">
                             <input type="checkbox" readOnly checked={Data?.itemsNo4.normalChecked} />
                         </div>
-                        <div className="border-b px-1 py-0.75 w-[70ch] overflow-ellipsis flex gap-1 text-[9px]">
+                        <div className=" px-1 py-0 w-[70ch] overflow-ellipsis flex gap-1 text-[9px]">
                             <label className="flex items-center gap-1">
                                 <input type="checkbox" readOnly checked={Data?.itemsNo4.val1} /> แตกลายงา
                             </label>
@@ -95,15 +96,15 @@ export default function ServiceList({ Data }: props) {
                             </label>
                         </div>
                     </div>
-                    <div id="checklist05" className="flex text-[10px] ml-4">
-                        <div className="bg-green-50 px-1 py-0.75 w-[3ch]">5.</div>
-                        <div className="border-b border-r border-gray-200 px-1 py-0.75 w-[30ch] overflow-ellipsis">
+                    <div id="checklist05" className={rowClass}>
+                        <div className="bg-green-50 px-1 py-0 w-[3ch]">5.</div>
+                        <div className=" px-1 py-0 w-[30ch] overflow-ellipsis">
                             สภาพยางรถยนต์ คู่หลัง
                         </div>
-                        <div className="border-b border-r border-gray-200 px-1 py-0.75 w-[5ch]">
+                        <div className=" px-1 py-0 w-[5ch]">
                             <input type="checkbox" readOnly checked={Data?.itemsNo5.normalChecked} />
                         </div>
-                        <div className="border-b px-1 py-0.75 w-[70ch] overflow-ellipsis flex gap-1 text-[9px]">
+                        <div className=" px-1 py-0 w-[70ch] overflow-ellipsis flex gap-1 text-[9px]">
                             <label className="flex items-center gap-1">
                                 <input type="checkbox" readOnly checked={Data?.itemsNo5.val1} /> แตกลายงา
                             </label>
@@ -115,15 +116,15 @@ export default function ServiceList({ Data }: props) {
                             </label>
                         </div>
                     </div>
-                    <div id="checklist06" className="flex text-[10px] ml-4">
-                        <div className="bg-green-50 px-1 py-0.75 w-[3ch]">6.</div>
-                        <div className="border-b border-r border-gray-200 px-1 py-0.75 w-[30ch] overflow-ellipsis">
+                    <div id="checklist06" className={rowClass}>
+                        <div className="bg-green-50 px-1 py-0 w-[3ch]">6.</div>
+                        <div className=" px-1 py-0 w-[30ch] overflow-ellipsis">
                             ผ้าเบรก คู่หน้า
                         </div>
-                        <div className="border-b border-r border-gray-200 px-1 py-0.75 w-[5ch]">
+                        <div className=" px-1 py-0 w-[5ch]">
                             <input type="checkbox" readOnly checked={Data?.itemsNo6.normalChecked} />
                         </div>
-                        <div className="border-b px-1 py-0.75 w-[70ch] overflow-ellipsis flex gap-1 text-[9px]">
+                        <div className=" px-1 py-0 w-[70ch] overflow-ellipsis flex gap-1 text-[9px]">
                             <label className="flex items-center gap-1">
                                 <input type="checkbox" readOnly checked={Data?.itemsNo6.val1} /> ร้าว
                             </label>
@@ -135,15 +136,15 @@ export default function ServiceList({ Data }: props) {
                             </label>
                         </div>
                     </div>
-                    <div id="checklist07" className="flex text-[10px] ml-4">
-                        <div className="bg-green-50 px-1 py-0.75 w-[3ch]">7.</div>
-                        <div className="border-b border-r border-gray-200 px-1 py-0.75 w-[30ch] overflow-ellipsis">
+                    <div id="checklist07" className={rowClass}>
+                        <div className="bg-green-50 px-1 py-0 w-[3ch]">7.</div>
+                        <div className=" px-1 py-0 w-[30ch] overflow-ellipsis">
                             ผ้าเบรก คู่หลัง
                         </div>
-                        <div className="border-b border-r border-gray-200 px-1 py-0.75 w-[5ch]">
+                        <div className=" px-1 py-0 w-[5ch]">
                             <input type="checkbox" readOnly checked={Data?.itemsNo7.normalChecked} />
                         </div>
-                        <div className="border-b px-1 py-0.75 w-[70ch] overflow-ellipsis flex gap-1 text-[9px]">
+                        <div className=" px-1 py-0 w-[70ch] overflow-ellipsis flex gap-1 text-[9px]">
                             <label className="flex items-center gap-1">
                                 <input type="checkbox" readOnly checked={Data?.itemsNo7.val1} /> ร้าว
                             </label>
@@ -155,15 +156,15 @@ export default function ServiceList({ Data }: props) {
                             </label>
                         </div>
                     </div>
-                    <div id="checklist08" className="flex text-[10px] ml-4">
-                        <div className="bg-green-50 px-1 py-0.75 w-[3ch]">8.</div>
-                        <div className="border-b border-r border-gray-200 px-1 py-0.75 w-[30ch] overflow-ellipsis">
+                    <div id="checklist08" className={rowClass}>
+                        <div className="bg-green-50 px-1 py-0 w-[3ch]">8.</div>
+                        <div className=" px-1 py-0 w-[30ch] overflow-ellipsis">
                             จานเบรก คู่หน้า
                         </div>
-                        <div className="border-b border-r border-gray-200 px-1 py-0.75 w-[5ch]">
+                        <div className=" px-1 py-0 w-[5ch]">
                             <input type="checkbox" readOnly checked={Data?.itemsNo8.normalChecked} />
                         </div>
-                        <div className="border-b px-1 py-0.75 w-[70ch] overflow-ellipsis flex gap-1 text-[9px]">
+                        <div className=" px-1 py-0 w-[70ch] overflow-ellipsis flex gap-1 text-[9px]">
                             <label className="flex items-center gap-1">
                                 <input type="checkbox" readOnly checked={Data?.itemsNo8.val1} /> ร้าว
                             </label>
@@ -175,15 +176,15 @@ export default function ServiceList({ Data }: props) {
                             </label>
                         </div>
                     </div>
-                    <div id="checklist09" className="flex text-[10px] ml-4">
-                        <div className="bg-green-50 px-1 py-0.75 w-[3ch]">9.</div>
-                        <div className="border-b border-r border-gray-200 px-1 py-0.75 w-[30ch] overflow-ellipsis">
+                    <div id="checklist09" className={rowClass}>
+                        <div className="bg-green-50 px-1 py-0 w-[3ch]">9.</div>
+                        <div className=" px-1 py-0 w-[30ch] overflow-ellipsis">
                             จานเบรก คู่หลัง
                         </div>
-                        <div className="border-b border-r border-gray-200 px-1 py-0.75 w-[5ch]">
+                        <div className=" px-1 py-0 w-[5ch]">
                             <input type="checkbox" readOnly checked={Data?.itemsNo9.normalChecked} />
                         </div>
-                        <div className="border-b px-1 py-0.75 w-[70ch] overflow-ellipsis flex gap-1 text-[9px]">
+                        <div className=" px-1 py-0 w-[70ch] overflow-ellipsis flex gap-1 text-[9px]">
                             <label className="flex items-center gap-1">
                                 <input type="checkbox" readOnly checked={Data?.itemsNo9.val1} /> ร้าว
                             </label>
@@ -197,20 +198,20 @@ export default function ServiceList({ Data }: props) {
                     </div>
                 </div>
                 {/* ห้องเครื่องยนต์ */}
-                <div className="w-full relative border-t border-gray-400">
-                    <div className="absolute top-0 bottom-0 w-[232px] left-[15px] text-center right-0 bottom-10 h-6 bg-blue-600 text-white text-[11px] font-medium  px-1 rotate-90 origin-[0_0]">
+                <div className="w-full relative border-t border-gray-400 flex-[9] flex flex-col">
+                    <div className="absolute top-0 bottom-0 w-[172px] left-[16px] text-center right-0 bottom-10 h-5 bg-blue-600 text-white text-[8px] font-medium  px-1 rotate-90 origin-[0_0]">
                         <span className="-rotate-180 block pb-1 font-medium text-xs">กรองแอร์</span>
                     </div>
 
-                    <div id="checklist10" className="flex text-[10px] ml-4">
-                        <div className="bg-green-50 px-1 py-0.75 w-[3ch]">10.</div>
-                        <div className="border-b border-r border-gray-200 px-1 py-0.75 w-[30ch] overflow-ellipsis">
+                    <div id="checklist10" className={rowClass}>
+                        <div className="bg-green-50 px-1 py-0 w-[3ch]">10.</div>
+                        <div className=" px-1 py-0 w-[30ch] overflow-ellipsis">
                             ระบบไฟฟ้ารอบคัน
                         </div>
-                        <div className="border-b border-r border-gray-200 px-1 py-0.75 w-[5ch]">
+                        <div className=" px-1 py-0 w-[5ch]">
                             <input type="checkbox" readOnly checked={Data?.itemsNo10.normalChecked} />
                         </div>
-                        <div className="border-b px-1 py-0.75 w-[70ch] overflow-ellipsis flex gap-1 text-[9px]">
+                        <div className=" px-1 py-0 w-[70ch] overflow-ellipsis flex gap-1 text-[9px]">
                             <label className="flex items-center gap-1">
                                 <input type="checkbox" readOnly checked={Data?.itemsNo10.abnormalChecked} /> ควรเปลี่ยนเนื่องจาก
                             </label>
@@ -224,15 +225,15 @@ export default function ServiceList({ Data }: props) {
                             )
                         </div>
                     </div>
-                    <div id="checklist11" className="flex text-[10px] ml-4">
-                        <div className="bg-green-50 px-1 py-0.75 w-[3ch]">11.</div>
-                        <div className="border-b border-r border-gray-200 px-1 py-0.75 w-[30ch] overflow-ellipsis">
+                    <div id="checklist11" className={rowClass}>
+                        <div className="bg-green-50 px-1 py-0 w-[3ch]">11.</div>
+                        <div className=" px-1 py-0 w-[30ch] overflow-ellipsis">
                             แบตเตอรี่
                         </div>
-                        <div className="border-b border-r border-gray-200 px-1 py-0.75 w-[5ch]">
+                        <div className=" px-1 py-0 w-[5ch]">
                             <input type="checkbox" readOnly checked={Data?.itemsNo11.normalChecked} />
                         </div>
-                        <div className="border-b px-1 py-0.75 w-[70ch] overflow-ellipsis flex gap-1 text-[9px]">
+                        <div className=" px-1 py-0 w-[70ch] overflow-ellipsis flex gap-1 text-[9px]">
                             <label className="flex items-center gap-1">
                                 <input type="checkbox" readOnly checked={Data?.itemsNo11.val1} /> เติมน้ำกลั่น
                             </label>
@@ -245,15 +246,15 @@ export default function ServiceList({ Data }: props) {
                             </label>
                         </div>
                     </div>
-                    <div id="checklist12" className="flex text-[10px] ml-4">
-                        <div className="bg-green-50 px-1 py-0.75 w-[3ch]">12.</div>
-                        <div className="border-b border-r border-gray-200 px-1 py-0.75 w-[30ch] overflow-ellipsis">
+                    <div id="checklist12" className={rowClass}>
+                        <div className="bg-green-50 px-1 py-0 w-[3ch]">12.</div>
+                        <div className=" px-1 py-0 w-[30ch] overflow-ellipsis">
                             น้ำมันเบรก/คลัตซ์ (ถ้ามี)
                         </div>
-                        <div className="border-b border-r border-gray-200 px-1 py-0.75 w-[5ch]">
+                        <div className=" px-1 py-0 w-[5ch]">
                             <input type="checkbox" readOnly checked={Data?.itemsNo12.normalChecked} />
                         </div>
-                        <div className="border-b px-1 py-0.75 w-[70ch] overflow-ellipsis flex gap-1 text-[9px]">
+                        <div className=" px-1 py-0 w-[70ch] overflow-ellipsis flex gap-1 text-[9px]">
                             <label className="flex items-center gap-1">
                                 <input type="checkbox" readOnly checked={Data?.itemsNo12.val1} /> พร่องควรเช็กระบบ
                             </label>
@@ -263,15 +264,15 @@ export default function ServiceList({ Data }: props) {
                             </label>
                         </div>
                     </div>
-                    <div id="checklist13" className="flex text-[10px] ml-4">
-                        <div className="bg-green-50 px-1 py-0.75 w-[3ch]">13.</div>
-                        <div className="border-b border-r border-gray-200 px-1 py-0.75 w-[30ch] overflow-ellipsis">
+                    <div id="checklist13" className={rowClass}>
+                        <div className="bg-green-50 px-1 py-0 w-[3ch]">13.</div>
+                        <div className=" px-1 py-0 w-[30ch] overflow-ellipsis">
                             กรองอากาศ
                         </div>
-                        <div className="border-b border-r border-gray-200 px-1 py-0.75 w-[5ch]">
+                        <div className=" px-1 py-0 w-[5ch]">
                             <input type="checkbox" readOnly checked={Data?.itemsNo13.normalChecked} />{' '}
                         </div>
-                        <div className="border-b px-1 py-0.75 w-[70ch] overflow-ellipsis flex gap-1 text-[9px]">
+                        <div className=" px-1 py-0 w-[70ch] overflow-ellipsis flex gap-1 text-[9px]">
                             <label className="flex items-center gap-1">
                                 <input type="checkbox" readOnly checked={Data?.itemsNo13.val1} /> สกปรก (ทำความสะอาดเรียบร้อย)
                             </label>
@@ -281,15 +282,15 @@ export default function ServiceList({ Data }: props) {
                             </label>
                         </div>
                     </div>
-                    <div id="checklist14" className="flex text-[10px] ml-4">
-                        <div className="bg-green-50 px-1 py-0.75 w-[3ch]">14.</div>
-                        <div className="border-b border-r border-gray-200 px-1 py-0.75 w-[30ch] overflow-ellipsis">
+                    <div id="checklist14" className={rowClass}>
+                        <div className="bg-green-50 px-1 py-0 w-[3ch]">14.</div>
+                        <div className=" px-1 py-0 w-[30ch] overflow-ellipsis">
                             น้ำหล่อเย็น
                         </div>
-                        <div className="border-b border-r border-gray-200 flex items-center px-1 py-0.75 w-[5ch]">
+                        <div className=" flex items-center px-1 py-0 w-[5ch]">
                             <input type="checkbox" readOnly checked={Data?.itemsNo14.normalChecked} />
                         </div>
-                        <div className="border-b px-1 py-0.75 w-[70ch] overflow-ellipsis flex gap-1 text-[9px]">
+                        <div className=" px-1 py-0 w-[70ch] overflow-ellipsis flex gap-1 text-[9px]">
                             <label className="flex gap-1">
                                 <input type="checkbox" readOnly checked={Data?.itemsNo14.abnormalChecked} /> ควรเปลี่ยน (ทำความสะอาดเรียบร้อย)
                             </label>
@@ -305,15 +306,15 @@ export default function ServiceList({ Data }: props) {
                             </div>
                         </div>
                     </div>
-                    <div id="checklist15" className="flex text-[10px] ml-4">
-                        <div className="bg-green-50 px-1 py-0.75 w-[3ch]">15.</div>
-                        <div className="border-b border-r border-gray-200 px-1 py-0.75 w-[30ch] overflow-ellipsis">
+                    <div id="checklist15" className={rowClass}>
+                        <div className="bg-green-50 px-1 py-0 w-[3ch]">15.</div>
+                        <div className=" px-1 py-0 w-[30ch] overflow-ellipsis">
                             น้ำมันเครื่อง
                         </div>
-                        <div className="border-b border-r border-gray-200 px-1 py-0.75 w-[5ch]">
+                        <div className=" px-1 py-0 w-[5ch]">
                             <input type="checkbox" readOnly checked={Data?.itemsNo15.normalChecked} />
                         </div>
-                        <div className="border-b px-1 py-0.75 w-[70ch] overflow-ellipsis flex gap-1 text-[9px]">
+                        <div className=" px-1 py-0 w-[70ch] overflow-ellipsis flex gap-1 text-[9px]">
                             <label className="flex gap-1 items-center">
                                 <input type="checkbox" readOnly checked={Data?.itemsNo15.val1} /> รั่วซึม
                             </label>
@@ -323,15 +324,15 @@ export default function ServiceList({ Data }: props) {
                             </label>
                         </div>
                     </div>
-                    <div id="checklist16" className="flex text-[10px] ml-4">
-                        <div className="bg-green-50 px-1 py-0.75 w-[3ch]">16.</div>
-                        <div className="border-b border-r border-gray-200 px-1 py-0.75 w-[30ch] overflow-ellipsis">
+                    <div id="checklist16" className={rowClass}>
+                        <div className="bg-green-50 px-1 py-0 w-[3ch]">16.</div>
+                        <div className=" px-1 py-0 w-[30ch] overflow-ellipsis">
                             น้ำมันพวงมาลัยพาวเวอร์
                         </div>
-                        <div className="border-b border-r border-gray-200 px-1 py-0.75 w-[5ch]">
+                        <div className=" px-1 py-0 w-[5ch]">
                             <input type="checkbox" readOnly checked={Data?.itemsNo16.normalChecked} />
                         </div>
-                        <div className="border-b px-1 py-0.75 w-[70ch] overflow-ellipsis flex gap-1 text-[9px]">
+                        <div className=" px-1 py-0 w-[70ch] overflow-ellipsis flex gap-1 text-[9px]">
                             <label className="flex gap-1 items-center">
                                 <input type="checkbox" readOnly checked={Data?.itemsNo16.val1} /> รั่วซึม
                             </label>
@@ -351,15 +352,15 @@ export default function ServiceList({ Data }: props) {
                             )
                         </div>
                     </div>
-                    <div id="checklist17" className="flex text-[10px] ml-4">
-                        <div className="bg-green-50 px-1 py-0.75 w-[3ch]">17.</div>
-                        <div className="border-b border-r border-gray-200 px-1 py-0.75 w-[30ch] overflow-ellipsis">
+                    <div id="checklist17" className={rowClass}>
+                        <div className="bg-green-50 px-1 py-0 w-[3ch]">17.</div>
+                        <div className=" px-1 py-0 w-[30ch] overflow-ellipsis">
                             น้ำมันเกียร์อัตโนมัติ (ถ้ามี)
                         </div>
-                        <div className="border-b border-r border-gray-200 px-1 py-0.75 w-[5ch]">
+                        <div className=" px-1 py-0 w-[5ch]">
                             <input type="checkbox" readOnly checked={Data?.itemsNo17.normalChecked} />
                         </div>
-                        <div className="border-b px-1 py-0.75 w-[70ch] overflow-ellipsis flex gap-1 text-[9px]">
+                        <div className=" px-1 py-0 w-[70ch] overflow-ellipsis flex gap-1 text-[9px]">
                             <label className="flex gap-1 items-center">
                                 <input type="checkbox" readOnly checked={Data?.itemsNo17.val1} /> รั่วซึม
                             </label>
@@ -379,15 +380,15 @@ export default function ServiceList({ Data }: props) {
                             )
                         </div>
                     </div>
-                    <div id="checklist18" className="flex text-[10px] ml-4">
-                        <div className="bg-green-50 px-1 py-0.75 w-[3ch]">18.</div>
-                        <div className="border-b border-r border-gray-200 px-1 py-0.75 w-[30ch] overflow-ellipsis">
+                    <div id="checklist18" className={rowClass}>
+                        <div className="bg-green-50 px-1 py-0 w-[3ch]">18.</div>
+                        <div className=" px-1 py-0 w-[30ch] overflow-ellipsis">
                             สายพานหน้าเครื่อง/ลูกรอก
                         </div>
-                        <div className="border-b border-r border-gray-200 px-1 py-0.75 w-[5ch]">
+                        <div className=" px-1 py-0 w-[5ch]">
                             <input type="checkbox" readOnly checked={Data?.itemsNo18.normalChecked} />
                         </div>
-                        <div className="border-b px-1 py-0.75 w-[70ch] overflow-ellipsis flex gap-1 text-[9px]">
+                        <div className=" px-1 py-0 w-[70ch] overflow-ellipsis flex gap-1 text-[9px]">
                             <label className="flex gap-1 items-center">
                                 <input type="checkbox" readOnly checked={Data?.itemsNo18.abnormalChecked} /> ควรเปลี่ยน
                             </label>
@@ -410,20 +411,20 @@ export default function ServiceList({ Data }: props) {
                 </div>
 
                 {/* ช่วงล่าง */}
-                <div className="w-full relative border-t border-gray-400">
-                    <div className="absolute top-0 bottom-0 w-[205px] left-[15px] text-center right-0 bottom-10 h-6 bg-gray-400 text-white text-[11px] font-medium  px-1 rotate-90 origin-[0_0]">
+                <div className="w-full relative border-t border-gray-400 flex-[7] flex flex-col">
+                    <div className="absolute top-0 bottom-0 w-[152px] left-[16px] text-center right-0 bottom-10 h-5 bg-gray-400 text-white text-[8px] font-medium  px-1 rotate-90 origin-[0_0]">
                         <span className="-rotate-180 block pb-1 font-medium text-xs">ช่วงล่าง</span>
                     </div>
 
-                    <div id="checklist19" className="flex text-[10px] ml-4">
-                        <div className="bg-green-50 px-1 py-0.75 w-[3ch]">19.</div>
-                        <div className="border-b border-r border-gray-200 px-1 py-0.75 w-[30ch] overflow-ellipsis">
+                    <div id="checklist19" className={rowClass}>
+                        <div className="bg-green-50 px-1 py-0 w-[3ch]">19.</div>
+                        <div className=" px-1 py-0 w-[30ch] overflow-ellipsis">
                             ลูกปืนล้อ
                         </div>
-                        <div className="border-b border-r border-gray-200 px-1 py-0.75 w-[5ch]">
+                        <div className=" px-1 py-0 w-[5ch]">
                             <input type="checkbox" readOnly checked={Data?.itemsNo19.normalChecked} />
                         </div>
-                        <div className="border-b px-1 py-0.75 w-[70ch] overflow-ellipsis flex gap-1 text-[9px]">
+                        <div className=" px-1 py-0 w-[70ch] overflow-ellipsis flex gap-1 text-[9px]">
                             <label className="flex items-center gap-1">
                                 <input type="checkbox" readOnly checked={Data?.itemsNo19.val1} /> คู่หน้า
                             </label>
@@ -435,15 +436,15 @@ export default function ServiceList({ Data }: props) {
                             </label>
                         </div>
                     </div>
-                    <div id="checklist20" className="flex text-[10px] ml-4">
-                        <div className="bg-green-50 px-1 py-0.75 w-[3ch]">20.</div>
-                        <div className="border-b border-r border-gray-200 px-1 py-0.75 w-[30ch] overflow-ellipsis">
+                    <div id="checklist20" className={rowClass}>
+                        <div className="bg-green-50 px-1 py-0 w-[3ch]">20.</div>
+                        <div className=" px-1 py-0 w-[30ch] overflow-ellipsis">
                             โช๊คอัพ
                         </div>
-                        <div className="border-b border-r border-gray-200 px-1 py-0.75 w-[5ch]">
+                        <div className=" px-1 py-0 w-[5ch]">
                             <input type="checkbox" readOnly checked={Data?.itemsNo20.normalChecked} />
                         </div>
-                        <div className="border-b px-1 py-0.75 w-[70ch] overflow-ellipsis flex gap-1 text-[9px]">
+                        <div className=" px-1 py-0 w-[70ch] overflow-ellipsis flex gap-1 text-[9px]">
                             <label className="flex items-center gap-1">
                                 <input type="checkbox" readOnly checked={Data?.itemsNo20.val1} /> คู่หน้า
                             </label>
@@ -465,15 +466,15 @@ export default function ServiceList({ Data }: props) {
                             )
                         </div>
                     </div>
-                    <div id="checklist21" className="flex text-[10px] ml-4">
-                        <div className="bg-green-50 px-1 py-0.75 w-[3ch]">21.</div>
-                        <div className="border-b border-r border-gray-200 px-1 py-0.75 w-[30ch] overflow-ellipsis">
+                    <div id="checklist21" className={rowClass}>
+                        <div className="bg-green-50 px-1 py-0 w-[3ch]">21.</div>
+                        <div className=" px-1 py-0 w-[30ch] overflow-ellipsis">
                             ลูกหมากปีกนก
                         </div>
-                        <div className="border-b border-r border-gray-200 px-1 py-0.75 w-[5ch]">
+                        <div className=" px-1 py-0 w-[5ch]">
                             <input type="checkbox" readOnly checked={Data?.itemsNo21.normalChecked} />
                         </div>
-                        <div className="border-b px-1 py-0.75 w-[70ch] overflow-ellipsis flex gap-1 text-[9px]">
+                        <div className=" px-1 py-0 w-[70ch] overflow-ellipsis flex gap-1 text-[9px]">
                             <div className="flex-col">
                                 <div className="flex gap-1">
                                     <label className="flex items-center gap-1 mb-1">
@@ -507,15 +508,15 @@ export default function ServiceList({ Data }: props) {
                             </div>
                         </div>
                     </div>
-                    <div id="checklist22" className="flex text-[10px] ml-4">
-                        <div className="bg-green-50 px-1 py-0.75 w-[3ch]">22.</div>
-                        <div className="border-b border-r border-gray-200 px-1 py-0.75 w-[30ch] overflow-ellipsis">
+                    <div id="checklist22" className={rowClass}>
+                        <div className="bg-green-50 px-1 py-0 w-[3ch]">22.</div>
+                        <div className=" px-1 py-0 w-[30ch] overflow-ellipsis">
                             ลูกหมากบังคับเลี้ยว
                         </div>
-                        <div className="border-b border-r border-gray-200 px-1 py-0.75 w-[5ch]">
+                        <div className=" px-1 py-0 w-[5ch]">
                             <input type="checkbox" readOnly checked={Data?.itemsNo22.normalChecked} />
                         </div>
-                        <div className="border-b px-1 py-0.75 w-[70ch] overflow-ellipsis flex gap-1 text-[9px]">
+                        <div className=" px-1 py-0 w-[70ch] overflow-ellipsis flex gap-1 text-[9px]">
                             <div className="flex-col">
                                 <div className="flex gap-1">
                                     <label className="flex items-center gap-1 mb-1">
@@ -549,15 +550,15 @@ export default function ServiceList({ Data }: props) {
                             </div>
                         </div>
                     </div>
-                    <div id="checklist23" className="flex text-[10px] ml-4">
-                        <div className="bg-green-50 px-1 py-0.75 w-[3ch]">23.</div>
-                        <div className="border-b border-r border-gray-200 px-1 py-0.75 w-[30ch] overflow-ellipsis">
+                    <div id="checklist23" className={rowClass}>
+                        <div className="bg-green-50 px-1 py-0 w-[3ch]">23.</div>
+                        <div className=" px-1 py-0 w-[30ch] overflow-ellipsis">
                             เพลาขับ/หน้า/หลัง(ถ้ามี)
                         </div>
-                        <div className="border-b border-r border-gray-200 px-1 py-0.75 w-[5ch]">
+                        <div className=" px-1 py-0 w-[5ch]">
                             <input type="checkbox" readOnly checked={Data?.itemsNo23.normalChecked} />
                         </div>
-                        <div className="border-b px-1 py-0.75 w-[70ch] overflow-ellipsis flex gap-1 text-[9px]">
+                        <div className=" px-1 py-0 w-[70ch] overflow-ellipsis flex gap-1 text-[9px]">
                             <label className="flex items-center gap-1 mx-1">
                                 <input type="checkbox" readOnly checked={Data?.itemsNo23.val1} /> ควรเปลี่ยน ยางกันฝุ่นขาด
                             </label>
@@ -566,15 +567,15 @@ export default function ServiceList({ Data }: props) {
                             </label>
                         </div>
                     </div>
-                    <div id="checklist24" className="flex text-[10px] ml-4">
-                        <div className="bg-green-50 px-1 py-0.75 w-[3ch]">24.</div>
-                        <div className="border-b border-r border-gray-200 px-1 py-0.75 w-[30ch] overflow-ellipsis">
+                    <div id="checklist24" className={rowClass}>
+                        <div className="bg-green-50 px-1 py-0 w-[3ch]">24.</div>
+                        <div className=" px-1 py-0 w-[30ch] overflow-ellipsis">
                             กากบาทเพลากลาง/ลูกปืน
                         </div>
-                        <div className="border-b border-r border-gray-200 px-1 py-0.75 w-[5ch]">
+                        <div className=" px-1 py-0 w-[5ch]">
                             <input type="checkbox" readOnly checked={Data?.itemsNo24.normalChecked} />
                         </div>
-                        <div className="border-b px-1 py-0.75 w-[70ch] overflow-ellipsis flex gap-1 text-[9px]">
+                        <div className=" px-1 py-0 w-[70ch] overflow-ellipsis flex gap-1 text-[9px]">
                             <label className="flex items-center gap-1 mx-1">
                                 <input type="checkbox" readOnly checked={Data?.itemsNo24.abnormalChecked} /> ควรเปลี่ยน
                             </label>
@@ -594,15 +595,15 @@ export default function ServiceList({ Data }: props) {
                             )
                         </div>
                     </div>
-                    <div id="checklist25" className="flex text-[10px] ml-4">
-                        <div className="bg-green-50 px-1 py-0.75 w-[3ch]">25.</div>
-                        <div className="border-b border-r border-gray-200 px-1 py-0.75 w-[30ch] overflow-ellipsis">
+                    <div id="checklist25" className={rowClass}>
+                        <div className="bg-green-50 px-1 py-0 w-[3ch]">25.</div>
+                        <div className=" px-1 py-0 w-[30ch] overflow-ellipsis">
                             บูชต่างๆ
                         </div>
-                        <div className="border-b border-r border-gray-200 px-1 py-0.75 w-[5ch]">
+                        <div className=" px-1 py-0 w-[5ch]">
                             <input type="checkbox" readOnly checked={Data?.itemsNo25.normalChecked} />
                         </div>
-                        <div className="border-b px-1 py-0.75 w-[70ch] overflow-ellipsis flex gap-1 text-[9px]">
+                        <div className=" px-1 py-0 w-[70ch] overflow-ellipsis flex gap-1 text-[9px]">
                             <label className="flex items-center gap-1 mx-1">
                                 <input type="checkbox" readOnly checked={Data?.itemsNo25.abnormalChecked} /> ควรเปลี่ยน
                             </label>
