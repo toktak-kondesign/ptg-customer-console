@@ -384,7 +384,7 @@ export default function BuildingNConstructionFormPage() {
     return data.map((item) => ({
       ...item,
       value: item.id,
-      label: `${item.option.xVehicleID_c} | ${item.text}`,
+      label: `${item.option.EquipID} | ${item.option.xVehicleID_c} | ${item.text}`,
     }));
   };
 
