@@ -44,6 +44,7 @@ const publicPaths = [
   '/CustomerService/vehicle-receipt/',
   '/CustomerService/vehicle-receipt/form',
   '/CustomerService/vehicle-receipt/view',
+  '/CustomerlineConfirm',
 ];
 
 export function middleware(request: NextRequest) {
