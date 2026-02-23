@@ -5,6 +5,7 @@ import { useParams } from 'next/navigation';
 import Image from 'next/image';
 import { FiPhone, FiMail, FiMapPin, FiCheckCircle, FiAlertCircle, FiLoader } from 'react-icons/fi';
 import { BsBuilding } from 'react-icons/bs';
+import { API_BASE_URL } from '@/services/api';
 
 // ============ Types ============
 
@@ -32,7 +33,7 @@ const MOCK_COMPANIES: Record<string, CompanyInfo> = {
     },
 };
 
-const USE_MOCK = true;
+const USE_MOCK = false; // Set to true to use mock data instead of real API calls
 
 // ============ Main Page ============
 
@@ -63,9 +64,10 @@ export default function CustomerlineConfirmPage() {
                     setFetchError(true);
                 }
             } else {
-                const res = await fetch(`/api/line/company/${companyId}`);
+                const res = await fetch(API_BASE_URL + `/line/company/${companyId}`);
                 if (!res.ok) throw new Error('Not found');
                 const json = await res.json();
+                console.log('Fetched company data:', json);
                 setCompany(json.data);
             }
         } catch {
@@ -99,7 +101,7 @@ export default function CustomerlineConfirmPage() {
                     setVerifyError('ไม่พบเบอร์โทรศัพท์นี้ในระบบ กรุณาตรวจสอบอีกครั้ง');
                 }
             } else {
-                const res = await fetch(`/api/public/company/${companyId}/verify-phone`, {
+                const res = await fetch(`/public/company/${companyId}/verify-phone`, {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({ phone: cleaned }),
@@ -177,7 +179,7 @@ export default function CustomerlineConfirmPage() {
                     <div className="w-20 h-20 bg-white rounded-2xl flex items-center justify-center mx-auto mb-4 shadow-md overflow-hidden">
                         {company.logo ? (
                             <Image
-                                src={company.logo}
+                                src={`${API_BASE_URL}public/uploads/company/${company.logo}`}
                                 alt={company.company_name}
                                 width={64}
                                 height={64}
