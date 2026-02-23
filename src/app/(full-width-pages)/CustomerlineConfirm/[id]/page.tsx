@@ -20,23 +20,6 @@ interface CompanyInfo {
 
 type ConfirmStep = 'info' | 'verify' | 'success' | 'error';
 
-// ============ Mock ============
-
-const MOCK_COMPANIES: Record<string, CompanyInfo> = {
-    'CA4F6714-E233-49F5-AE8B-DB6DCF6D68A3': {
-        company_id: 'CA4F6714-E233-49F5-AE8B-DB6DCF6D68A3',
-        company_name: 'บริษัท ตัวอย่าง จำกัด',
-        logo: '/images/logo/logo.png',
-        email: 'contact@example.co.th',
-        phone: '02-123-4567',
-        address: '123 ถนนสุขุมวิท แขวงคลองตัน เขตคลองเตย กรุงเทพฯ 10110',
-    },
-};
-
-const USE_MOCK = false; // Set to true to use mock data instead of real API calls
-
-// ============ Main Page ============
-
 export default function CustomerlineConfirmPage() {
     const params = useParams();
     const companyId = params?.id as string;
@@ -50,26 +33,41 @@ export default function CustomerlineConfirmPage() {
     const [verifying, setVerifying] = useState(false);
     const [verifyError, setVerifyError] = useState('');
 
+    const [lineUserId, setLineUserId] = useState<string | null>(null)
+
+    useEffect(() => {
+        const init = async () => {
+            const liff = (await import("@line/liff")).default
+
+            await liff.init({
+                liffId: "2009197383-xqfzIJPj"
+            })
+
+            if (!liff.isLoggedIn()) {
+                liff.login()
+                return
+            }
+
+            const profile = await liff.getProfile()
+            setLineUserId(profile.userId)
+        }
+
+        init()
+    }, [])
+    useEffect(() => {
+        console.log("LINE User ID:", lineUserId);
+    }, [lineUserId])
+
     // Fetch company info
     const fetchCompany = useCallback(async () => {
         setLoading(true);
         setFetchError(false);
         try {
-            if (USE_MOCK) {
-                await new Promise((r) => setTimeout(r, 500));
-                const data = MOCK_COMPANIES[companyId];
-                if (data) {
-                    setCompany(data);
-                } else {
-                    setFetchError(true);
-                }
-            } else {
-                const res = await fetch(API_BASE_URL + `/line/company/${companyId}`);
-                if (!res.ok) throw new Error('Not found');
-                const json = await res.json();
-                console.log('Fetched company data:', json);
-                setCompany(json.data);
-            }
+            const res = await fetch(API_BASE_URL + `/line/company/${companyId}`);
+            if (!res.ok) throw new Error('Not found');
+            const json = await res.json();
+            console.log('Fetched company data:', json);
+            setCompany(json.data);
         } catch {
             setFetchError(true);
         } finally {
@@ -92,27 +90,17 @@ export default function CustomerlineConfirmPage() {
         setVerifying(true);
         setVerifyError('');
         try {
-            if (USE_MOCK) {
-                await new Promise((r) => setTimeout(r, 800));
-                // Mock: success if phone starts with 08 or 09
-                if (cleaned.startsWith('08') || cleaned.startsWith('09') || cleaned.startsWith('06')) {
-                    setStep('success');
-                } else {
-                    setVerifyError('ไม่พบเบอร์โทรศัพท์นี้ในระบบ กรุณาตรวจสอบอีกครั้ง');
-                }
-            } else {
-                const res = await fetch(`/public/company/${companyId}/verify-phone`, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ phone: cleaned }),
-                });
-                if (!res.ok) {
-                    const err = await res.json();
-                    setVerifyError(err.message || 'ไม่พบเบอร์โทรศัพท์นี้ในระบบ');
-                    return;
-                }
-                setStep('success');
+            const res = await fetch(`/public/company/${companyId}/verify-phone`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ phone: cleaned }),
+            });
+            if (!res.ok) {
+                const err = await res.json();
+                setVerifyError(err.message || 'ไม่พบเบอร์โทรศัพท์นี้ในระบบ');
+                return;
             }
+            setStep('success');
         } catch {
             setVerifyError('เกิดข้อผิดพลาด กรุณาลองใหม่อีกครั้ง');
         } finally {
