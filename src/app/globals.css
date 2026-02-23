@@ -1113,3 +1113,85 @@ body.modal-open {
 .hscroll::-webkit-scrollbar-thumb { background: #c7c7c7; border-radius: 8px; }
 .hscroll::-webkit-scrollbar-track { background: #eee; }
 table tr th:last-child.noBG_noShadow {background-color: transparent !important; box-shadow: none !important; }
+/* Compact checklist rows for vehicle receipt print */
+.checklist-rows [id^="checklist"] {
+  font-size: 9px;
+  line-height: 1.15;
+  flex: 1;
+  display: flex;
+  align-items: center;
+}
+.checklist-rows [id^="checklist"] > div {
+  padding-top: 1px;
+  padding-bottom: 1px;
+}
+.checklist-rows [id^="checklist"] > div:last-child {
+  gap: 2px;
+  font-size: 8px;
+}
+.checklist-rows [id^="checklist"] label {
+  gap: 2px;
+  margin-bottom: 0;
+}
+.checklist-rows [id^="checklist"] .flex-col label {
+  margin-bottom: 0;
+}
+
+/* Loading shimmer animation */
+@keyframes shimmer {
+  0% {
+    transform: translateX(-100%);
+  }
+
+  100% {
+    transform: translateX(100%);
+  }
+}
+
+/* ============================= */
+/* Header สำหรับ Print โดยเฉพาะ */
+/* ============================= */
+
+.pdfPMHeaderPrint {
+	background-color: #0e4575;
+	clip-path: polygon(73% 0%, 77% 100%, 0% 100%, 0% 0%);
+	color: #fff;
+	display: flex;
+  height: 40px;
+  margin-bottom: -40px;
+  position: relative;
+  overflow: hidden;
+  top: 0;
+  z-index: -1;
+}
+/* แถบขวาสีแดงเอียงตามรูปร่างเดิม */
+.pdfPMHeaderPrint::after {
+	content: "";
+	position: absolute;
+	top: 0;
+	right: 205px;
+	width: 15px;
+	height: 100%;
+	background-color: red;
+	clip-path: polygon( 0% 0%, 100% 0%, 100% 100%, 0% 100% );
+	transform: skewX(38deg);
+	transform-origin: right top;
+}
+.topicSectionPrint {
+    background-color: #e4f2ff;
+    padding: 4px;
+    z-index: -1;
+    height: 25px;
+    position: relative;
+    margin-bottom: -28px;
+}
+.topicSectionPrint::after {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background-color: #0e4575;
+    clip-path: polygon(70% 0%, 75% 100%, 0% 100%, 0% 0%);
+}

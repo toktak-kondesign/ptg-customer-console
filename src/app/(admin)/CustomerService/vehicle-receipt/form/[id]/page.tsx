@@ -412,7 +412,7 @@ export default function VehicleReceiptPage() {
         try {
           setIsLoading(true);
           const data = await VehicleReceiptApi.getById(id);
-          console.log('Fetched vehicle receipt data:', data);
+          // console.log('Fetched vehicle receipt data:', data);
           Object.entries(data).forEach(([key, value]) => {
             setValue(key as any, value);
           });
@@ -437,30 +437,30 @@ export default function VehicleReceiptPage() {
     setScale(1);
   };
 
-  const handlePrint = useReactToPrint({
-    contentRef: printRef,
-    documentTitle: 'ใบรับรถเข้าซ่อม',
-    pageStyle: `
-            @page {
-                size: A4;
-                margin: 3mm;
-            }
-            @media print {
-                body {
-                    -webkit-print-color-adjust: exact;
-                    print-color-adjust: exact;
-                }
-            }
-        `,
-  });
+  // const handlePrint = useReactToPrint({
+  //   contentRef: printRef,
+  //   documentTitle: 'ใบรับรถเข้าซ่อม',
+  //   pageStyle: `
+  //           @page {
+  //               size: A4;
+  //               margin: 3mm;
+  //           }
+  //           @media print {
+  //               body {
+  //                   -webkit-print-color-adjust: exact;
+  //                   print-color-adjust: exact;
+  //               }
+  //           }
+  //       `,
+  // });
 
   // เริ่มสร้างใหม่
   // const onSave = handleSubmit(
   //   (formData) => {
-  //     console.log('ข้อมูล CheckTheCarCondition:', formData);
+  // console.log('ข้อมูล CheckTheCarCondition:', formData);
   //   },
   //   (errors) => {
-  //     console.log('Validation errors:', errors);
+  // console.log('Validation errors:', errors);
 
   //     // รวบรวม error messages ทั้งหมด
   //     const errorMessages: string[] = [];
@@ -515,11 +515,11 @@ export default function VehicleReceiptPage() {
       async (formData) => {
         try {
           setIsLoading(true);
-          console.log('ข้อมูล CheckTheCarCondition:', formData);
+          // console.log('ข้อมูล CheckTheCarCondition:', formData);
 
           // เรียก API
           const response = await VehicleReceiptApi.saveApi(formData);
-          console.log('Response:', response);
+          // console.log('Response:', response);
 
           showSuccess(csServiceReqStatus_id === 1 ? 'บันทึกแบบร่างสำเร็จ' : 'บันทึกข้อมูลสำเร็จ');
 
@@ -553,7 +553,7 @@ export default function VehicleReceiptPage() {
         }
       },
       (errors) => {
-        console.log('Validation errors:', errors);
+        // console.log('Validation errors:', errors);
 
         const errorMessages: string[] = [];
 

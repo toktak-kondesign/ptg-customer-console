@@ -5,20 +5,10 @@ type Props = {
 export default function HeaderInfo({ HeaderData }: Props) {
     return (
         <>
-            <div className="pdfPMHeader"></div>
-            <div className="flex items-start justify-between grid-cols-4 mb-4">
+            <div className="pdfPMHeaderPrint"></div>
+            <div className="flex items-start justify-between grid-cols-4 mb-0">
                 <div className="flex items-center gap-2 w-[150px] col-span-1">
                     <span className="text-white p-4">
-                        {/* <Image
-                                        className="dark:hidden"
-                                        src={logoUrl}
-                                        // src="/images/logo/logo.svg"
-                                        alt="Logo"
-                                        width={150}
-                                        height={40}
-                                        priority
-                                        style={{ height: 'auto' }}
-                                    /> */}
                     </span>
                 </div>
                 <div className="text-center col-span-2 flex-grow">
@@ -42,7 +32,7 @@ export default function HeaderInfo({ HeaderData }: Props) {
                         </div>
                     </div>
                 </div>
-                <div className="pdfPMHeader"></div>
+                <div className="pdfPMHeaderPrint"></div>
             </div>
         </>
     );

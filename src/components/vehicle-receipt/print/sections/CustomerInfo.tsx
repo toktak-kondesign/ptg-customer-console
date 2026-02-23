@@ -6,9 +6,9 @@ type props = {
 export default function CustomerInfo(Customer: props) {
     return (
         <div>
-            <div className="border border-gray-400 mb-1">
+            <div className="border border-gray-400">
                 <div className="grid grid-cols-12 gap-1 p-2 text-[12px]">
-                    <div className="col-span-12 grid grid-cols-12 gap-2 mb-1">
+                    <div className="col-span-12 grid grid-cols-12 gap-2">
                         {/* แท็กหัวข้อ */}
                         <div className="w-[70px] -mt-2 -ml-2">
                             <label className="bg-green-600 text-white px-1 py-1 text-[12px] font-bold whitespace-nowrap block w-full">
@@ -72,17 +72,6 @@ export default function CustomerInfo(Customer: props) {
                     <div className="col-span-2">
                         <label className="font-semibold text-[10px]">อีเมล:</label>
                         <span className="!text-[11px] !border-b w-full px-2">{Customer.CustomerData?.email}</span>
-                    </div>
-                    <div className="col-span-4">
-                        <label className="font-semibold text-[10px]">ประวัติการเข้ารับบริการ</label>
-                        <div className="flex w-full items-center gap-2">
-                            <label className="flex items-center gap-1 mr-2">
-                                <input type="checkbox" /> เคย
-                            </label>
-                            <label className="flex items-center gap-1">
-                                <input type="checkbox" /> ไม่เคย
-                            </label>
-                        </div>
                     </div>
                 </div>
             </div>
