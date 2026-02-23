@@ -68,13 +68,13 @@ export function PermissionProvider({ children }: PermissionProviderProps) {
       pathname &&
       Object.keys(permissionsMap).length > 0
     ) {
-      const publicPaths = ["/login", "/no-permission", "/", "/lineApprove", "/lineExternalApprove", "/line-login", "/CustomerService/vehicle-receipt"];
+      const publicPaths = ["/login", "/no-permission", "/", "/lineApprove", "/lineExternalApprove", "/line-login", "/CustomerService/vehicle-receipt", "/CustomerlineConfirm"];
 
       const normalizedPath = pathname.replace(/\/+$/, "") || "/";
       const perms = checkPermissions(pathname, permissionsMap);
 
-      // Check if path is public or starts with lineApprove or CustomerService/vehicle-receipt
-      if (publicPaths.includes(normalizedPath) || normalizedPath.startsWith("/lineApprove") || normalizedPath.startsWith("/lineExternalApprove") || normalizedPath.startsWith("/line-login") || normalizedPath.startsWith("/CustomerService/vehicle-receipt")) {
+      // Check if path is public or starts with lineApprove or CustomerService/vehicle-receipt or CustomerlineConfirm
+      if (publicPaths.includes(normalizedPath) || normalizedPath.startsWith("/lineApprove") || normalizedPath.startsWith("/lineExternalApprove") || normalizedPath.startsWith("/line-login") || normalizedPath.startsWith("/CustomerService/vehicle-receipt") || normalizedPath.startsWith("/CustomerlineConfirm")) {
         return;
       }
 

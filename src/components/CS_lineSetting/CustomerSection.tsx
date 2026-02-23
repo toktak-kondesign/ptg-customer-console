@@ -19,10 +19,7 @@ interface CustomerSectionProps {
     perPage: number;
     onPageChange: (page: number) => void;
     onPerPageChange: (perPage: number) => void;
-    onCopyLiffLink: (customer: Customer) => void;
-    onResendLink: (customer: Customer) => void;
     onView: (customer: Customer) => void;
-    onExportCSV: () => void;
     liffBaseUrl: string;
 }
 
@@ -40,10 +37,7 @@ const CustomerSection: React.FC<CustomerSectionProps> = ({
     perPage,
     onPageChange,
     onPerPageChange,
-    onCopyLiffLink,
-    onResendLink,
     onView,
-    onExportCSV,
     liffBaseUrl,
 }) => {
     const totalPages = Math.ceil(totalCount / perPage);
@@ -62,7 +56,6 @@ const CustomerSection: React.FC<CustomerSectionProps> = ({
                 onStatusFilterChange={onStatusFilterChange}
                 onSearch={onSearch}
                 onReset={onReset}
-                onExportCSV={onExportCSV}
             />
 
             {/* Table */}
@@ -79,17 +72,11 @@ const CustomerSection: React.FC<CustomerSectionProps> = ({
                             <th className="px-4 py-3 text-left text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider">
                                 เบอร์โทร
                             </th>
-                            <th className="px-4 py-3 text-left text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider">
-                                ทะเบียนรถ
-                            </th>
                             <th className="px-4 py-3 text-center text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider">
                                 LINE Status
                             </th>
                             <th className="px-4 py-3 text-center text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider">
                                 Verified At
-                            </th>
-                            <th className="px-4 py-3 text-center text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider w-32">
-                                Action
                             </th>
                         </tr>
                     </thead>
@@ -97,7 +84,7 @@ const CustomerSection: React.FC<CustomerSectionProps> = ({
                         {loading ? (
                             [...Array(5)].map((_, i) => (
                                 <tr key={i} className="border-b border-gray-100 dark:border-gray-700">
-                                    {[...Array(7)].map((_, j) => (
+                                    {[...Array(5)].map((_, j) => (
                                         <td key={j} className="px-4 py-3">
                                             <div className="h-4 bg-gray-200 dark:bg-gray-700 rounded animate-pulse"></div>
                                         </td>
@@ -106,7 +93,7 @@ const CustomerSection: React.FC<CustomerSectionProps> = ({
                             ))
                         ) : customers.length === 0 ? (
                             <tr>
-                                <td colSpan={7} className="px-4 py-12 text-center text-gray-400 dark:text-gray-500">
+                                <td colSpan={5} className="px-4 py-12 text-center text-gray-400 dark:text-gray-500">
                                     ไม่พบข้อมูลลูกค้า
                                 </td>
                             </tr>
@@ -116,9 +103,6 @@ const CustomerSection: React.FC<CustomerSectionProps> = ({
                                     key={customer.id}
                                     customer={customer}
                                     rowNumber={startRow + index + 1}
-                                    onCopyLiffLink={onCopyLiffLink}
-                                    onResendLink={onResendLink}
-                                    onView={onView}
                                     liffBaseUrl={liffBaseUrl}
                                 />
                             ))

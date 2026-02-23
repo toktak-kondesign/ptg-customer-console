@@ -22,8 +22,8 @@ type ConfirmStep = 'info' | 'verify' | 'success' | 'error';
 // ============ Mock ============
 
 const MOCK_COMPANIES: Record<string, CompanyInfo> = {
-    COMP001: {
-        company_id: 'COMP001',
+    'CA4F6714-E233-49F5-AE8B-DB6DCF6D68A3': {
+        company_id: 'CA4F6714-E233-49F5-AE8B-DB6DCF6D68A3',
         company_name: 'บริษัท ตัวอย่าง จำกัด',
         logo: '/images/logo/logo.png',
         email: 'contact@example.co.th',
@@ -63,7 +63,7 @@ export default function CustomerlineConfirmPage() {
                     setFetchError(true);
                 }
             } else {
-                const res = await fetch(`/api/public/company/${companyId}`);
+                const res = await fetch(`/api/line/company/${companyId}`);
                 if (!res.ok) throw new Error('Not found');
                 const json = await res.json();
                 setCompany(json.data);

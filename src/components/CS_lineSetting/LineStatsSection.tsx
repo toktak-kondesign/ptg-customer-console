@@ -2,7 +2,7 @@
 
 import React from 'react';
 import { LineStats } from './types';
-import { FiUsers, FiLink, FiLink2, FiRefreshCw } from 'react-icons/fi';
+import { FiUsers, FiLink, FiLink2 } from 'react-icons/fi';
 
 interface LineStatsSectionProps {
     stats: LineStats | null;
@@ -13,7 +13,7 @@ const LineStatsSection: React.FC<LineStatsSectionProps> = ({ stats, loading }) =
     if (loading) {
         return (
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-                {[...Array(4)].map((_, i) => (
+                {[...Array(3)].map((_, i) => (
                     <div key={i} className="bg-white dark:bg-gray-800 rounded-2xl shadow-md p-5 animate-pulse">
                         <div className="h-4 bg-gray-200 dark:bg-gray-700 rounded w-1/2 mb-3"></div>
                         <div className="h-8 bg-gray-200 dark:bg-gray-700 rounded w-1/3"></div>
@@ -50,18 +50,10 @@ const LineStatsSection: React.FC<LineStatsSectionProps> = ({ stats, loading }) =
             color: 'bg-red-100 dark:bg-red-900/30 text-red-600 dark:text-red-400',
             subtitle: 'ยังไม่เชื่อมต่อ',
         },
-        {
-            label: 'Last Sync',
-            value: stats?.last_sync ? formatDate(stats.last_sync) : '-',
-            icon: <FiRefreshCw className="w-5 h-5" />,
-            color: 'bg-purple-100 dark:bg-purple-900/30 text-purple-600 dark:text-purple-400',
-            subtitle: 'ซิงค์ล่าสุด',
-            isDate: true,
-        },
     ];
 
     return (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             {cards.map((card) => (
                 <div
                     key={card.label}
@@ -76,8 +68,7 @@ const LineStatsSection: React.FC<LineStatsSectionProps> = ({ stats, loading }) =
                         </div>
                     </div>
                     <p
-                        className={`font-bold text-gray-800 dark:text-white ${card.isDate ? 'text-base' : 'text-2xl'
-                            }`}
+                        className={`font-bold text-gray-800 dark:text-white text-2xl`}
                     >
                         {typeof card.value === 'number' ? card.value.toLocaleString() : card.value}
                     </p>

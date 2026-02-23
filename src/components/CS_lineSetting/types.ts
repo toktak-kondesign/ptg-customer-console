@@ -14,6 +14,7 @@ export interface LineSettings {
 export interface LineSettingsUpdatePayload {
   channel_access_token: string;
   liff_id: string;
+  liff_url: string;
 }
 
 export interface LineStats {

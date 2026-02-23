@@ -82,6 +82,7 @@ export default function CSLineSettingPage() {
 
     const [copied, setCopied] = useState(false);
     const [qrCopied, setQrCopied] = useState(false);
+    const [endpointCopied, setEndpointCopied] = useState(false);
     const [saving, setSaving] = useState(false);
 
     // Applied search params (ค่าที่ใช้จริงในการค้นหา - อัพเดตเฉพาะตอนกดปุ่มค้นหา)
@@ -232,18 +233,19 @@ export default function CSLineSettingPage() {
         setUIState((prev) => ({ ...prev, isQRModalOpen: true, qrUrl: url }));
     }, [getLiffUrl]);
 
-    const handleRegenerateLiff = useCallback(async () => {
-        if (!confirm('คุณต้องการสร้าง LIFF ใหม่หรือไม่? ลิงก์เดิมจะไม่สามารถใช้งานได้')) return;
+    const handleCopyEndpointUrl = useCallback(async () => {
+        const baseUrl = typeof window !== 'undefined' ? window.location.origin : '';
+        const companyId = pageState.settings?.company_id || '';
+        const url = `${baseUrl}/CustomerlineConfirm/${companyId}`;
         try {
-            if (!USE_MOCK) {
-                await callApi(`${API_BASE_URL}/v1/liff/regenerate`, 'POST');
-            }
-            success('สร้าง LIFF ใหม่สำเร็จ');
-            fetchSettings();
+            await navigator.clipboard.writeText(url);
+            setEndpointCopied(true);
+            success('คัดลอก Endpoint URL สำเร็จ');
+            setTimeout(() => setEndpointCopied(false), 2000);
         } catch {
-            error('ไม่สามารถสร้าง LIFF ใหม่ได้');
+            error('ไม่สามารถคัดลอกได้');
         }
-    }, [success, error, fetchSettings]);
+    }, [pageState.settings, success, error]);
 
     const handleUpdateSettings = useCallback(async (payload: LineSettingsUpdatePayload) => {
         setSaving(true);
@@ -260,7 +262,7 @@ export default function CSLineSettingPage() {
                             ? `${payload.channel_access_token.slice(0, 4)}...${payload.channel_access_token.slice(-4)}`
                             : '',
                         liff_id: payload.liff_id,
-                        liff_url: payload.liff_id ? `https://liff.line.me/${payload.liff_id}` : '',
+                        liff_url: payload.liff_url || '',
                         updated_at: new Date().toISOString(),
                     } : null,
                 }));
@@ -308,36 +310,6 @@ export default function CSLineSettingPage() {
         setPageState((prev) => ({ ...prev, perPage: newPerPage, page: 1 }));
     }, []);
 
-    const handleCopyCustomerLiffLink = useCallback(
-        async (customer: Customer) => {
-            const url = getLiffUrl();
-            try {
-                await navigator.clipboard.writeText(url);
-                success(`คัดลอก LIFF Link สำหรับ ${customer.name} สำเร็จ`);
-            } catch {
-                error('ไม่สามารถคัดลอกได้');
-            }
-        },
-        [getLiffUrl, success, error]
-    );
-
-    const handleResendLink = useCallback(
-        async (customer: Customer) => {
-            try {
-                if (!USE_MOCK) {
-                    await callApi(
-                        `${API_BASE_URL}/v1/company/customers/${customer.id}/resend-link`,
-                        'POST'
-                    );
-                }
-                success(`ส่งลิงก์ให้ ${customer.name} สำเร็จ`);
-            } catch {
-                error('ไม่สามารถส่งลิงก์ได้');
-            }
-        },
-        [success, error]
-    );
-
     const handleViewCustomer = useCallback((customer: Customer) => {
         setUIState((prev) => ({ ...prev, selectedCustomer: customer }));
     }, []);
@@ -345,32 +317,6 @@ export default function CSLineSettingPage() {
     const handleCloseDrawer = useCallback(() => {
         setUIState((prev) => ({ ...prev, selectedCustomer: null }));
     }, []);
-
-    const handleExportCSV = useCallback(() => {
-        const dataToExport = USE_MOCK ? MOCK_CUSTOMERS : pageState.customers;
-        const headers = ['ชื่อ', 'เบอร์โทร', 'ทะเบียนรถ', 'LINE Status', 'Verified At'];
-        const rows = dataToExport.map((c) => [
-            c.name,
-            c.phone,
-            c.plate,
-            c.line_user_id ? 'Linked' : 'Not Linked',
-            c.verified_at || '-',
-        ]);
-
-        const csvContent = [headers, ...rows]
-            .map((row) => row.map((cell) => `"${cell}"`).join(','))
-            .join('\n');
-
-        const BOM = '\uFEFF';
-        const blob = new Blob([BOM + csvContent], { type: 'text/csv;charset=utf-8;' });
-        const url = URL.createObjectURL(blob);
-        const link = document.createElement('a');
-        link.href = url;
-        link.download = `customers_line_status_${new Date().toISOString().slice(0, 10)}.csv`;
-        link.click();
-        URL.revokeObjectURL(url);
-        success('Export CSV สำเร็จ');
-    }, [pageState.customers, success]);
 
     const handleQRCopy = useCallback(async () => {
         try {
@@ -399,10 +345,11 @@ export default function CSLineSettingPage() {
                     settings={pageState.settings}
                     loading={pageState.settingsLoading}
                     onCopyLiffLink={handleCopyLiffLink}
+                    onCopyEndpointUrl={handleCopyEndpointUrl}
                     onGenerateQR={handleGenerateQR}
-                    onRegenerateLiff={handleRegenerateLiff}
                     onUpdateSettings={handleUpdateSettings}
                     copied={copied}
+                    endpointCopied={endpointCopied}
                     saving={saving}
                 />
 
@@ -424,10 +371,7 @@ export default function CSLineSettingPage() {
                     perPage={pageState.perPage}
                     onPageChange={handlePageChange}
                     onPerPageChange={handlePerPageChange}
-                    onCopyLiffLink={handleCopyCustomerLiffLink}
-                    onResendLink={handleResendLink}
                     onView={handleViewCustomer}
-                    onExportCSV={handleExportCSV}
                     liffBaseUrl={getLiffUrl()}
                 />
             </div>

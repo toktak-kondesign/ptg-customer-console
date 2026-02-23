@@ -2,7 +2,7 @@
 
 import React from 'react';
 import { LineStatusFilter } from './types';
-import { FiSearch, FiDownload } from 'react-icons/fi';
+import { FiSearch } from 'react-icons/fi';
 
 interface CustomerToolbarProps {
     search: string;
@@ -11,7 +11,6 @@ interface CustomerToolbarProps {
     onStatusFilterChange: (value: LineStatusFilter) => void;
     onSearch: () => void;
     onReset: () => void;
-    onExportCSV: () => void;
 }
 
 const CustomerToolbar: React.FC<CustomerToolbarProps> = ({
@@ -21,7 +20,6 @@ const CustomerToolbar: React.FC<CustomerToolbarProps> = ({
     onStatusFilterChange,
     onSearch,
     onReset,
-    onExportCSV,
 }) => {
     const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
         if (e.key === 'Enter') {
@@ -99,16 +97,7 @@ const CustomerToolbar: React.FC<CustomerToolbarProps> = ({
                         </button>
                     </div>
 
-                    {/* Export CSV */}
-                    <div className="md:col-span-4 flex items-end pb-1 justify-end">
-                        <button
-                            onClick={onExportCSV}
-                            className="inline-flex items-center gap-2 px-4 h-[40px] text-sm font-medium rounded-lg bg-white dark:bg-gray-700 text-gray-700 dark:text-gray-200 ring-1 ring-inset ring-gray-300 dark:ring-gray-600 hover:bg-gray-50 dark:hover:bg-gray-600 transition-colors"
-                        >
-                            <FiDownload className="w-4 h-4" />
-                            Export CSV
-                        </button>
-                    </div>
+
                 </div>
             </div>
         </div>

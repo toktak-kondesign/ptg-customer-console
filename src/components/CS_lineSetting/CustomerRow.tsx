@@ -3,23 +3,15 @@
 import React from 'react';
 import { Customer } from './types';
 import Badge from '@/components/ui/badge/Badge';
-import { FiCopy, FiSend, FiEye } from 'react-icons/fi';
-
 interface CustomerRowProps {
     customer: Customer;
     rowNumber: number;
-    onCopyLiffLink: (customer: Customer) => void;
-    onResendLink: (customer: Customer) => void;
-    onView: (customer: Customer) => void;
     liffBaseUrl: string;
 }
 
 const CustomerRow: React.FC<CustomerRowProps> = ({
     customer,
     rowNumber,
-    onCopyLiffLink,
-    onResendLink,
-    onView,
 }) => {
     const isLinked = customer.line_user_id !== null;
 
@@ -34,9 +26,6 @@ const CustomerRow: React.FC<CustomerRowProps> = ({
             <td className="px-4 py-3">
                 <p className="text-sm text-gray-600 dark:text-gray-300 font-mono">{customer.phone}</p>
             </td>
-            <td className="px-4 py-3">
-                <p className="text-sm text-gray-600 dark:text-gray-300">{customer.plate || '-'}</p>
-            </td>
             <td className="px-4 py-3 text-center">
                 <Badge variant="light" color={isLinked ? 'success' : 'error'} size="sm">
                     {isLinked ? 'Linked' : 'Not Linked'}
@@ -47,35 +36,7 @@ const CustomerRow: React.FC<CustomerRowProps> = ({
                     {customer.verified_at ? formatDateTime(customer.verified_at) : '-'}
                 </p>
             </td>
-            <td className="px-4 py-3">
-                <div className="flex items-center justify-center gap-1">
-                    {!isLinked && (
-                        <>
-                            <button
-                                onClick={() => onCopyLiffLink(customer)}
-                                className="p-2 text-gray-500 hover:text-brand-500 hover:bg-brand-50 dark:hover:bg-brand-500/10 rounded-lg transition-colors"
-                                title="Copy LIFF Link"
-                            >
-                                <FiCopy className="w-4 h-4" />
-                            </button>
-                            <button
-                                onClick={() => onResendLink(customer)}
-                                className="p-2 text-gray-500 hover:text-blue-500 hover:bg-blue-50 dark:hover:bg-blue-500/10 rounded-lg transition-colors"
-                                title="Resend Link"
-                            >
-                                <FiSend className="w-4 h-4" />
-                            </button>
-                        </>
-                    )}
-                    <button
-                        onClick={() => onView(customer)}
-                        className="p-2 text-gray-500 hover:text-green-500 hover:bg-green-50 dark:hover:bg-green-500/10 rounded-lg transition-colors"
-                        title="View"
-                    >
-                        <FiEye className="w-4 h-4" />
-                    </button>
-                </div>
-            </td>
+
         </tr>
     );
 };

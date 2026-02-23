@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect } from 'react';
 import { LineSettings, LineSettingsUpdatePayload } from './types';
-import { FiCopy, FiCheck, FiRefreshCw, FiEdit2, FiSave, FiX, FiEye, FiEyeOff } from 'react-icons/fi';
+import { FiCopy, FiCheck, FiEdit2, FiSave, FiX, FiEye, FiEyeOff } from 'react-icons/fi';
 import { BsQrCode } from 'react-icons/bs';
 import Badge from '@/components/ui/badge/Badge';
 
@@ -10,9 +10,10 @@ interface LineConfigCardProps {
     settings: LineSettings | null;
     loading: boolean;
     onCopyLiffLink: () => void;
+    onCopyEndpointUrl: () => void;
     onGenerateQR: () => void;
-    onRegenerateLiff: () => void;
     onUpdateSettings: (payload: LineSettingsUpdatePayload) => Promise<void>;
+    endpointCopied?: boolean;
     copied: boolean;
     saving?: boolean;
 }
@@ -21,15 +22,17 @@ const LineConfigCard: React.FC<LineConfigCardProps> = ({
     settings,
     loading,
     onCopyLiffLink,
+    onCopyEndpointUrl,
     onGenerateQR,
-    onRegenerateLiff,
     onUpdateSettings,
     copied,
+    endpointCopied = false,
     saving = false,
 }) => {
     const [isEditing, setIsEditing] = useState(false);
     const [editToken, setEditToken] = useState('');
     const [editLiffId, setEditLiffId] = useState('');
+    const [editLiffUrl, setEditLiffUrl] = useState('');
     const [showToken, setShowToken] = useState(false);
 
     // Sync edit fields when settings change
@@ -37,6 +40,7 @@ const LineConfigCard: React.FC<LineConfigCardProps> = ({
         if (settings) {
             setEditToken(settings.channel_access_token || '');
             setEditLiffId(settings.liff_id || '');
+            setEditLiffUrl(settings.liff_url || '');
         }
     }, [settings]);
 
@@ -44,6 +48,7 @@ const LineConfigCard: React.FC<LineConfigCardProps> = ({
         if (settings) {
             setEditToken(settings.channel_access_token || '');
             setEditLiffId(settings.liff_id || '');
+            setEditLiffUrl(settings.liff_url || '');
         }
         setIsEditing(true);
     };
@@ -54,6 +59,7 @@ const LineConfigCard: React.FC<LineConfigCardProps> = ({
         if (settings) {
             setEditToken(settings.channel_access_token || '');
             setEditLiffId(settings.liff_id || '');
+            setEditLiffUrl(settings.liff_url || '');
         }
     };
 
@@ -61,6 +67,7 @@ const LineConfigCard: React.FC<LineConfigCardProps> = ({
         await onUpdateSettings({
             channel_access_token: editToken.trim(),
             liff_id: editLiffId.trim(),
+            liff_url: editLiffUrl.trim(),
         });
         setIsEditing(false);
         setShowToken(false);
@@ -90,9 +97,7 @@ const LineConfigCard: React.FC<LineConfigCardProps> = ({
     // Build URLs
     const baseUrl = typeof window !== 'undefined' ? window.location.origin : '';
     const customerLineConfirmUrl = `${baseUrl}/CustomerlineConfirm/${settings.company_id}`;
-    const liffFullUrl = settings.liff_id
-        ? `https://liff.line.me/${settings.liff_id}?company_id=${settings.company_id}`
-        : '(ยังไม่ได้ตั้งค่า LIFF ID)';
+    const liffFullUrl = settings.liff_url || '(ยังไม่ได้ตั้งค่า LIFF URL)';
 
     return (
         <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-md p-6">
@@ -165,14 +170,40 @@ const LineConfigCard: React.FC<LineConfigCardProps> = ({
                     <InfoItem label="LIFF ID" value={settings.liff_id || '(ยังไม่ได้ตั้งค่า)'} mono />
                 )}
 
-                {/* LIFF URL (read-only) */}
+                {/* LIFF URL */}
                 <div className="md:col-span-2">
-                    <InfoItem label="LIFF URL" value={liffFullUrl} mono />
+                    {isEditing ? (
+                        <EditableItem
+                            label="LIFF URL"
+                            value={editLiffUrl}
+                            onChange={setEditLiffUrl}
+                            placeholder="กรอก LIFF URL เช่น https://liff.line.me/1234567890-abcdefgh"
+                        />
+                    ) : (
+                        <InfoItem label="LIFF URL" value={liffFullUrl} mono />
+                    )}
                 </div>
 
-                {/* Customer Line Confirm URL (read-only) */}
+                {/* Endpoint URL with copy */}
                 <div className="md:col-span-2">
-                    <InfoItem label="Customer Confirm URL (สำหรับลูกค้า)" value={customerLineConfirmUrl} mono />
+                    <div className="bg-gray-50 dark:bg-gray-700/50 rounded-lg p-3">
+                        <div className="flex items-center justify-between mb-1">
+                            <p className="text-xs text-gray-500 dark:text-gray-400">Endpoint URL</p>
+                            <button
+                                onClick={onCopyEndpointUrl}
+                                className="inline-flex items-center gap-1 px-2 py-1 text-xs font-medium rounded-md text-brand-600 bg-brand-50 hover:bg-brand-100 dark:text-brand-400 dark:bg-brand-900/20 dark:hover:bg-brand-900/40 transition-colors"
+                            >
+                                {endpointCopied ? <FiCheck className="w-3 h-3" /> : <FiCopy className="w-3 h-3" />}
+                                {endpointCopied ? 'Copied!' : 'Copy'}
+                            </button>
+                        </div>
+                        <p className="text-sm text-gray-800 dark:text-gray-200 truncate font-mono" title={customerLineConfirmUrl}>
+                            {customerLineConfirmUrl}
+                        </p>
+                        <p className="text-xs text-amber-600 dark:text-amber-400 mt-2">
+                            * กรุณา Copy URL นี้ไปใส่ในช่อง Endpoint URL ตอนสร้าง LIFF
+                        </p>
+                    </div>
                 </div>
             </div>
 
@@ -222,14 +253,6 @@ const LineConfigCard: React.FC<LineConfigCardProps> = ({
                 >
                     <BsQrCode className="w-4 h-4" />
                     Generate QR
-                </button>
-                <button
-                    onClick={onRegenerateLiff}
-                    disabled={!settings.liff_id}
-                    className="inline-flex items-center gap-2 px-4 py-2.5 text-sm font-medium rounded-lg bg-white dark:bg-gray-700 text-gray-700 dark:text-gray-200 ring-1 ring-inset ring-gray-300 dark:ring-gray-600 hover:bg-gray-50 dark:hover:bg-gray-600 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
-                >
-                    <FiRefreshCw className="w-4 h-4" />
-                    Regenerate LIFF
                 </button>
             </div>
 
