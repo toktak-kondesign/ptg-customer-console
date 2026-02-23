@@ -272,7 +272,7 @@ const DailyWorkDetailView = ({
                   <span className="ml-2 text-sm text-[#111827]">
                     {project?.serviceReq.find(
                       (opt) => opt.serviceReq_id === String(data.serviceReq_id)
-                    )?.engineerName || "-"}
+                    )?.foremanName || "-"}
                   </span>
                 </div>
                 <div>
@@ -282,7 +282,7 @@ const DailyWorkDetailView = ({
                   <span className="ml-2 text-sm text-[#111827]">
                     {project?.serviceReq.find(
                       (opt) => opt.serviceReq_id === String(data.serviceReq_id)
-                    )?.foremanName || "-"}
+                    )?.engineerName || "-"}
                   </span>
                 </div>
               </div>
