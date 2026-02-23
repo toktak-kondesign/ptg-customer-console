@@ -876,7 +876,7 @@ export default function DailyWorkRecordFormPage() {
               <input
                 type="text"
                 // Use currentServiceReq, not index [0]
-                value={currentServiceReq?.engineerName || ""}
+                value={currentServiceReq?.foremanName || ""}
                 readOnly
                 className="w-full rounded-md border border-gray-300 bg-gray-100 px-3 py-2 text-sm"
               />
@@ -892,7 +892,7 @@ export default function DailyWorkRecordFormPage() {
               <input
                 type="text"
                 // Use currentServiceReq, not index [0]
-                value={currentServiceReq?.foremanName || ""}
+                value={currentServiceReq?.engineerName || ""}
                 readOnly
                 className="w-full rounded-md border border-gray-300 bg-gray-100 px-3 py-2 text-sm"
               />

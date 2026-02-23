@@ -425,7 +425,7 @@ export default function BuildingNConstructionFormPage() {
                           (option) =>
                             option.serviceReq_id ===
                             String(dailyWorkData?.serviceReq_id)
-                        )?.engineerName
+                        )?.foremanName
                       }
                     </span>
                   </div>
@@ -439,7 +439,7 @@ export default function BuildingNConstructionFormPage() {
                           (option) =>
                             option.serviceReq_id ===
                             String(dailyWorkData?.serviceReq_id)
-                        )?.foremanName
+                        )?.engineerName
                       }
                     </span>
                   </div>
