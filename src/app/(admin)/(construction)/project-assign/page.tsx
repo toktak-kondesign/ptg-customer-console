@@ -14,6 +14,9 @@ import SearchForm from './searchForm';
 import { FaPaperclip } from 'react-icons/fa';
 import { Tooltip } from '@/components/ui/tooltip/Tooltip';
 import callApi, { API_BASE_URL } from '@/services/api';
+import Swal from 'sweetalert2';
+import { Modal } from '@/components/ui/modal';
+import TextArea from 'antd/es/input/TextArea';
 import ConstructPrintModal from '@/components/pdf/ConstructPrintModal';
 import ConstructPrintModalApprove from '@/components/pdf/ConstructPrintModalApprove';
 import { AnyMxRecord } from 'node:dns';
@@ -109,6 +112,17 @@ export default function ProjectAssignPage() {
     status: 3
   });
   const [currentUserRunningNo, setCurrentUserRunningNo] = useState<number | null>(null);
+  const [isOpenCancel, setIsOpenCancel] = useState(false);
+  const [cancelComment, setCancelComment] = useState('');
+  const [selectedCancelRecord, setSelectedCancelRecord] = useState<{
+    serviceReq_id: string;
+    ticket_no: string;
+    create_date: string;
+    create_by_name: string;
+    positions: string;
+    department_name: string;
+    user_phone: string;
+  } | null>(null);
 
   const ensureServiceStatusMap = async () => {
     // already loaded
@@ -493,6 +507,49 @@ export default function ProjectAssignPage() {
     setPendingSelectRunningNo(null);
   };
 
+  const handleCancel = (id: string | number) => {
+    const record = assignTaskData.find((item: any) => item.serviceReq_id === id);
+    if (record) {
+      setSelectedCancelRecord({
+        serviceReq_id: (record as any).serviceReq_id,
+        ticket_no: (record as any).ticket_no ?? '',
+        create_date: (record as any).create_date ?? '',
+        create_by_name: (record as any).create_by_name ?? '',
+        positions: (record as any).positions ?? '',
+        department_name: (record as any).department_name ?? '',
+        user_phone: (record as any).user_phone ?? '',
+      });
+    }
+    setIsOpenCancel(true);
+  };
+
+  const handleCloseCancelModal = () => {
+    setIsOpenCancel(false);
+    setCancelComment('');
+    setSelectedCancelRecord(null);
+  };
+
+  const handleCancelSubmit = async () => {
+    if (!selectedCancelRecord || !cancelComment.trim()) {
+      alert('กรุณาระบุเหตุผลที่ต้องการยกเลิก');
+      return;
+    }
+    try {
+      const cancelData = {
+        serviceReq_id: selectedCancelRecord.serviceReq_id,
+        ticket_no: selectedCancelRecord.ticket_no,
+        cancel_reason: cancelComment.trim(),
+      };
+      await callApi('/v1/brc/management-cancel', 'POST', cancelData);
+      Swal.fire('สำเร็จ', 'ยกเลิกใบแจ้งซ่อมเรียบร้อยแล้ว', 'success');
+      handleCloseCancelModal();
+      setRefetchTrigger((prev) => prev + 1);
+    } catch (err: any) {
+      console.error('Error canceling:', err);
+      Swal.fire('เกิดข้อผิดพลาด', 'ไม่สามารถยกเลิกได้', 'error');
+    }
+  };
+
   // Load current user running_no from localStorage
   useEffect(() => {
     try {
@@ -787,6 +844,7 @@ export default function ProjectAssignPage() {
                             viewHref="/project-assign/view/step4"
                             onPrint={(id) => handlePrint(id)}
                             acceptHref={isCanShowAccept ? '/project-assign/form/step4' : undefined}
+                            onCancel={row.status === 'มอบหมายงาน' || row.status === 'รอมอบหมายงาน' ? (id) => handleCancel(id) : undefined}
                           />
                           {isApproved && (
                             <Tooltip content="พิมพ์">
@@ -949,6 +1007,49 @@ export default function ProjectAssignPage() {
           </div>
         </div>
       )}
+
+      <Modal
+        isOpen={isOpenCancel}
+        onClose={handleCloseCancelModal}
+        className="max-w-[584px] p-5 lg:p-8"
+      >
+        <h4 className="mb-6 text-lg font-medium text-gray-800 dark:text-white/90">
+          ยกเลิก
+        </h4>
+        <p>เลขที่แจ้งซ่อม : {selectedCancelRecord?.ticket_no ?? '-'}</p>
+        <p>วันที่แจ้ง : {selectedCancelRecord?.create_date ?? '-'}</p>
+        <p>ผู้ขอรับบริการ : {selectedCancelRecord?.create_by_name ?? '-'}</p>
+        <p>ตำแหน่ง : {selectedCancelRecord?.positions ?? '-'}</p>
+        <p>แผนก : {selectedCancelRecord?.department_name ?? '-'}</p>
+        <p>โทร : {selectedCancelRecord?.user_phone ?? '-'}</p>
+        <br />
+        <TextArea
+          rows={4}
+          placeholder="ระบุเหตุผลที่ต้องการยกเลิก..."
+          value={cancelComment}
+          onChange={(e) => setCancelComment(e.target.value)}
+        />
+        <div className="flex justify-end gap-2 mt-2">
+          <button
+            type="button"
+            onClick={handleCancelSubmit}
+            className={`flex items-center rounded-lg px-3 py-2 text-sm font-medium transition
+              ${!cancelComment.trim()
+                ? 'bg-gray-400 cursor-not-allowed text-white'
+                : 'bg-blue-600 hover:bg-blue-700 focus:ring-4 focus:ring-blue-300 text-white'}`}
+            disabled={loading || !cancelComment.trim()}
+          >
+            บันทึก
+          </button>
+          <button
+            type="button"
+            onClick={handleCloseCancelModal}
+            className="flex items-center rounded-lg border border-gray-300 bg-red-800 px-3 py-2 text-sm font-medium text-white transition hover:bg-red-700"
+          >
+            ยกเลิก
+          </button>
+        </div>
+      </Modal>
     </div>
   );
 }
