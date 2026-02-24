@@ -1333,8 +1333,68 @@ export default function BuildingNConstructionFormPage() {
             </div>
             <div class="flex flex-col gap-1" style="width: 50%;">
               <label class="form-label">หน่วย</label>
-              <input id="child-unit-l2" class="compact-input" placeholder="เช่น ตร.ว, ตร.ม" value="" />
+              <div id="child-unit-select-l2" style="position: relative; min-width: 0; max-width: 100%;">
+                <input type="hidden" id="child-unit-l2" value="" />
+                <div
+                  id="child-unit-selected-l2"
+                  style="
+                    width: 100%;
+                    max-width: 100%;
+                    padding: 3px 12px;
+                    border: 2px solid #d1d5db;
+                    border-radius: 0.75rem;
+                    background: #ffffff;
+                    min-height: 44px;
+                    display: flex;
+                    align-items: center;
+                    justify-content: space-between;
+                    color: #6b7280;
+                    cursor: pointer;
+                    box-sizing: border-box;
+                    font-size: 14px;
+                    line-height: 1.25;
+                  "
+                >
+                  <span id="child-unit-selected-label-l2">เลือกหน่วย</span>
+                  <span id="child-unit-arrow-l2">▾</span>
+                </div>
+                <div
+                  id="child-unit-dropdown-l2"
+                  style="
+                    position: absolute;
+                    top: calc(100% + 6px);
+                    left: 0;
+                    right: 0;
+                    background: #ffffff;
+                    border: 1px solid #e5e7eb;
+                    border-radius: 0.75rem;
+                    box-shadow: 0 12px 28px rgba(0,0,0,0.12);
+                    z-index: 99999;
+                    display: none;
+                    overflow: hidden;
+                  "
+                >
+                  <div style="padding: 10px;">
+                    <input
+                      id="child-unit-search-l2"
+                      placeholder="ค้นหา..."
+                      style="
+                        width: 100%;
+                        padding: 10px 12px;
+                        border: 2px solid #3b82f6;
+                        border-radius: 0.75rem;
+                        outline: none;
+                        box-sizing: border-box;
+                        font-size: 14px;
+                        line-height: 1.25;
+                      "
+                    />
+                  </div>
+                  <div id="child-unit-list-l2" style="max-height: 260px; overflow-y: auto; padding: 6px 0;"></div>
+                </div>
+              </div>
             </div>
+
           </div>
 
           <div class="form-group text-sm" style="margin-top: 12px;">
@@ -1361,6 +1421,125 @@ export default function BuildingNConstructionFormPage() {
       customClass: { popup: 'compact-modal' },
       didOpen: (popup) => {
         applyQuantityInputBehavior(popup.querySelector('#child-quantity-l2') as HTMLInputElement | null);
+
+        // --- เพิ่มตรรกะ Dropdown หน่วย ---
+        const unitSelected = popup.querySelector('#child-unit-selected-l2') as HTMLElement;
+        const unitSelectedLabel = popup.querySelector('#child-unit-selected-label-l2') as HTMLElement;
+        const unitDropdown = popup.querySelector('#child-unit-dropdown-l2') as HTMLElement;
+        const unitSearch = popup.querySelector('#child-unit-search-l2') as HTMLInputElement;
+        const unitList = popup.querySelector('#child-unit-list-l2') as HTMLElement;
+        const unitHidden = popup.querySelector('#child-unit-l2') as HTMLInputElement;
+
+        let unitOptions: Array<{ value: string; label: string }> = [];
+
+        const fetchUOM = async (searchTerm: string = ''): Promise<Array<{ value: string; label: string }>> => {
+          try {
+            const username = user?.username || user?.user_name || '';
+            if (!username) return [];
+            const tokenVal = encrypt(username);
+            const authResponse = await fetch(`${APPROVAL_API_BASE_URL}/v1/auth/employee/encuserlogin/${tokenVal}`, { method: 'POST', headers: { accept: '*/*' } });
+            if (!authResponse.ok) throw new Error(`Auth failed: ${authResponse.status}`);
+            const authData = await authResponse.json();
+            const actualToken = authData?.results?.token;
+            if (!actualToken) throw new Error('Token not found');
+
+            const response = await fetch(`${APPROVAL_API_BASE_URL}/v1/master/getUOM`, {
+              method: 'POST',
+              headers: { accept: '*/*', 'Content-Type': 'application/json', Authorization: `Bearer ${actualToken}` },
+              body: JSON.stringify({ searchTerm })
+            });
+
+            if (!response.ok) throw new Error(`Load UOM failed: ${response.status}`);
+            const apiResponse = await response.json();
+            const uoms = apiResponse?.results || apiResponse?.data || (Array.isArray(apiResponse) ? apiResponse : []);
+            return Array.isArray(uoms) ? uoms.map((item: any) => ({
+              value: item.uomDesc || item.uomCode || String(item),
+              label: item.uomDesc || item.uomName || String(item)
+            })) : [];
+          } catch (error) {
+            console.error('Error loading UOM:', error);
+            return [];
+          }
+        };
+
+        const renderOptions = (options: Array<{ value: string; label: string }>) => {
+          unitList.innerHTML = '';
+          if (options.length === 0) {
+            const div = document.createElement('div');
+            div.style.padding = '10px 12px';
+            div.style.color = '#9ca3af';
+            div.style.textAlign = 'center';
+            div.textContent = 'ไม่พบข้อมูล';
+            unitList.appendChild(div);
+            return;
+          }
+          options.forEach(opt => {
+            const div = document.createElement('div');
+            div.className = 'dropdown-option';
+            div.style.padding = '10px 12px';
+            div.style.cursor = 'pointer';
+            div.style.fontSize = '14px';
+            div.textContent = opt.label;
+            div.onmouseover = () => { div.style.background = '#f3f4f6'; };
+            div.onmouseout = () => { div.style.background = 'transparent'; };
+            div.onclick = () => {
+              unitHidden.value = opt.value;
+              unitSelectedLabel.textContent = opt.label;
+              unitSelected.style.color = '#111827';
+              closeUnitDropdown();
+            };
+            unitList.appendChild(div);
+          });
+        };
+
+        const closeUnitDropdown = () => {
+          unitDropdown.style.display = 'none';
+          document.body.appendChild(unitDropdown);
+        };
+
+        const openUnitDropdown = async () => {
+          const rect = unitSelected.getBoundingClientRect();
+          unitDropdown.style.width = `${rect.width}px`;
+          unitDropdown.style.position = 'fixed';
+          unitDropdown.style.top = `${rect.bottom + 6}px`;
+          unitDropdown.style.left = `${rect.left}px`;
+          unitDropdown.style.display = 'block';
+          document.body.appendChild(unitDropdown);
+
+          if (unitOptions.length === 0) {
+            unitList.innerHTML = '<div style="padding:10px; text-align:center; color:#9ca3af;">กำลังโหลด...</div>';
+            unitOptions = await fetchUOM('');
+            renderOptions(unitOptions);
+          }
+          unitSearch.focus();
+        };
+
+        unitSelected.onclick = (e) => {
+          e.stopPropagation();
+          if (unitDropdown.style.display === 'block') closeUnitDropdown();
+          else openUnitDropdown();
+        };
+
+        unitSearch.oninput = async (e) => {
+          const val = (e.target as HTMLInputElement).value;
+          const filtered = await fetchUOM(val);
+          renderOptions(filtered);
+        };
+
+        unitSearch.onclick = (e) => e.stopPropagation();
+
+        const handleGlobalClick = (e: MouseEvent) => {
+          if (!unitDropdown.contains(e.target as Node) && !unitSelected.contains(e.target as Node)) closeUnitDropdown();
+        };
+        window.addEventListener('click', handleGlobalClick);
+
+        (popup as any)._cleanupUnitDropdownL2 = () => {
+          window.removeEventListener('click', handleGlobalClick);
+          if (unitDropdown.parentNode) unitDropdown.parentNode.removeChild(unitDropdown);
+        };
+      },
+      willClose: (popup) => {
+        if ((popup as any)._cleanupUnitDropdownL2) (popup as any)._cleanupUnitDropdownL2();
       },
       preConfirm: () => {
         const no = (document.getElementById('child-no') as HTMLInputElement)?.value?.trim();
@@ -1378,6 +1557,7 @@ export default function BuildingNConstructionFormPage() {
         return { no, name, quantity, unit, workerPtg, workerContractor };
       },
     });
+
     if (!formValues) return;
     const descParts: string[] = [];
     if (formValues.workerPtg) descParts.push('ใช้พนักงานของ PTG');
@@ -1566,7 +1746,7 @@ export default function BuildingNConstructionFormPage() {
                                     border: 1px solid #e5e7eb;
                                     border-radius: 0.75rem;
                                     box-shadow: 0 12px 28px rgba(0,0,0,0.12);
-                                    z-index: 1000;
+                                    z-index: 99999;
                                     display: none;
                                     overflow: hidden;
                                 "
@@ -1662,7 +1842,7 @@ export default function BuildingNConstructionFormPage() {
                                         border: 1px solid #e5e7eb;
                                         border-radius: 0.75rem;
                                         box-shadow: 0 12px 28px rgba(0,0,0,0.12);
-                                        z-index: 1000;
+                                        z-index: 99999;
                                         display: none;
                                         overflow: hidden;
                                     "
@@ -1697,7 +1877,7 @@ export default function BuildingNConstructionFormPage() {
                         </div>
                         <div class="form-group">
                             <label class="form-label" id="child-unit-label">หน่วย</label>
-                            <input id="child-unit" class="compact-input" placeholder="เช่น ตร.ว, ตร.ม" disabled />
+                            <input id="child-unit" class="compact-input" placeholder="หน่วย" disabled />
                             <div id="child-unit-dropdown-container" style="display: none;">
                                 <div id="child-unit-select" style="position: relative; min-width: 0; max-width: 100%;">
                                     <input type="hidden" id="child-unit-hidden" value="" />
@@ -1735,7 +1915,7 @@ export default function BuildingNConstructionFormPage() {
                                             border: 1px solid #e5e7eb;
                                             border-radius: 0.75rem;
                                             box-shadow: 0 12px 28px rgba(0,0,0,0.12);
-                                            z-index: 1000;
+                                            z-index: 99999;
                                             display: none;
                                             overflow: hidden;
                                         "
@@ -1823,7 +2003,7 @@ export default function BuildingNConstructionFormPage() {
                                     border: 1px solid #e5e7eb;
                                     border-radius: 0.75rem;
                                     box-shadow: 0 12px 28px rgba(0,0,0,0.12);
-                                    z-index: 1000;
+                                    z-index: 99999;
                                     display: none;
                                     overflow: hidden;
                                 "
@@ -1866,7 +2046,66 @@ export default function BuildingNConstructionFormPage() {
                             </div>
                             <div class="form-group">
                                 <label class="form-label">หน่วย</label>
-                                <input id="labor_unit" type="text" class="compact-input" placeholder="หน่วย" />
+                                <div id="labor-unit-select" style="position: relative; min-width: 0; max-width: 100%;">
+                                    <input type="hidden" id="labor_unit" value="" />
+                                    <div
+                                        id="labor-unit-selected"
+                                        style="
+                                            width: 100%;
+                                            max-width: 100%;
+                                            padding: 3px 12px;
+                                            border: 2px solid #d1d5db;
+                                            border-radius: 0.75rem;
+                                            background: #ffffff;
+                                            min-height: 44px;
+                                            display: flex;
+                                            align-items: center;
+                                            justify-content: space-between;
+                                            color: #6b7280;
+                                            cursor: pointer;
+                                            box-sizing: border-box;
+                                            font-size: 14px;
+                                            line-height: 1.25;
+                                        "
+                                    >
+                                        <span id="labor-unit-selected-label" style="flex: 1; min-width: 0; display: inline-block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding-right: 10px;">เลือกหน่วย</span>
+                                        <span id="labor-unit-arrow" style="color:#111827; font-size:16px; line-height: 1;">▾</span>
+                                    </div>
+                                    <div
+                                        id="labor-unit-dropdown"
+                                        style="
+                                            position: absolute;
+                                            top: calc(100% + 6px);
+                                            left: 0;
+                                            right: 0;
+                                            background: #ffffff;
+                                            border: 1px solid #e5e7eb;
+                                            border-radius: 0.75rem;
+                                            box-shadow: 0 12px 28px rgba(0,0,0,0.12);
+                                            z-index: 99999;
+                                            display: none;
+                                            overflow: hidden;
+                                        "
+                                    >
+                                        <div style="padding: 10px;">
+                                            <input
+                                                id="labor-unit-search"
+                                                placeholder="ค้นหา..."
+                                                style="
+                                                    width: 100%;
+                                                    padding: 10px 12px;
+                                                    border: 2px solid #3b82f6;
+                                                    border-radius: 0.75rem;
+                                                    outline: none;
+                                                    box-sizing: border-box;
+                                                    font-size: 14px;
+                                                    line-height: 1.25;
+                                                "
+                                            />
+                                        </div>
+                                        <div id="labor-unit-list" style="max-height: 260px; overflow-y: auto; padding: 6px 0;"></div>
+                                    </div>
+                                </div>
                             </div>
                         </div>
                     </div>
@@ -1898,14 +2137,26 @@ export default function BuildingNConstructionFormPage() {
         if (p?._onUnitOutsidePointerDown) {
           document.removeEventListener('pointerdown', p._onUnitOutsidePointerDown, true);
         }
+        if (p?._onLaborUnitOutsidePointerDown) {
+          document.removeEventListener('pointerdown', p._onLaborUnitOutsidePointerDown, true);
+        }
         if (p?._onResize) {
           window.removeEventListener('resize', p._onResize);
+        }
+        if (p?._onLaborUnitResize) {
+          window.removeEventListener('resize', p._onLaborUnitResize);
         }
         if (p?._onScroll) {
           window.removeEventListener('scroll', p._onScroll, true);
         }
+        if (p?._onLaborUnitScroll) {
+          window.removeEventListener('scroll', p._onLaborUnitScroll, true);
+        }
         if (p?._detachDropdown) {
           p._detachDropdown();
+        }
+        if (p?._detachLaborUnitDropdown) {
+          p._detachLaborUnitDropdown();
         }
       },
       didOpen: (popup) => {
@@ -1929,10 +2180,13 @@ export default function BuildingNConstructionFormPage() {
 
           // ถ้า Other ไม่ติ๊ก: ต้องมี name, partNo, supplierId, companyId
           // ถ้า Other ติ๊ก: ต้องมี name, supplierId (partNo และ companyId ไม่ต้อง)
+          // ต้องมีหน่วยค่าแรงเสมอ
+          const laborUnitVal = (popup.querySelector('#labor_unit') as HTMLInputElement | null)?.value || '';
+
           if (isOther) {
-            return name && supplierId;
+            return name && supplierId && laborUnitVal;
           } else {
-            return name && partNo && supplierId && companyId;
+            return name && partNo && supplierId && companyId && laborUnitVal;
           }
         };
 
@@ -1965,6 +2219,13 @@ export default function BuildingNConstructionFormPage() {
         const qtyInput = popup.querySelector('#child-quantity') as HTMLInputElement | null;
         const priceInput = popup.querySelector('#child-price') as HTMLInputElement | null;
         const laborInput = popup.querySelector('#child-labor') as HTMLInputElement | null;
+        const laborUnitHiddenInput = popup.querySelector('#labor_unit') as HTMLInputElement | null;
+        const laborUnitSelectedDisplay = popup.querySelector('#labor-unit-selected') as HTMLDivElement | null;
+        const laborUnitSelectedLabelEl = popup.querySelector('#labor-unit-selected-label') as HTMLSpanElement | null;
+        const laborUnitArrowEl = popup.querySelector('#labor-unit-arrow') as HTMLSpanElement | null;
+        const laborUnitDropdown = popup.querySelector('#labor-unit-dropdown') as HTMLDivElement | null;
+        const laborUnitSearchInput = popup.querySelector('#labor-unit-search') as HTMLInputElement | null;
+        const laborUnitListContainer = popup.querySelector('#labor-unit-list') as HTMLDivElement | null;
 
         if (!searchInput || !listContainer || !dropdown || !hiddenInput || !selectedDisplay || !selectedLabelEl || !clearBtn || !arrowEl) return;
 
@@ -2984,7 +3245,7 @@ export default function BuildingNConstructionFormPage() {
               // แปลงข้อมูลเป็น format ที่ใช้ได้
               return Array.isArray(uomList)
                 ? uomList.map((item: any) => ({
-                  value: item.uomCode || item.uom || item.code || item.value || String(item),
+                  value: item.uomDesc || item.uomCode || item.uom || item.code || item.value || String(item),
                   label: item.uomDesc || item.uomName || item.name || item.label || String(item),
                 }))
                 : [];
@@ -3098,6 +3359,186 @@ export default function BuildingNConstructionFormPage() {
               }
               unitSetOpen(!isUnitOpen);
             });
+
+            // Logic สำหรับ labor unit dropdown
+            let laborUnitSelectedValue = '';
+            let laborUnitSelectedLabel = 'เลือกหน่วย';
+            let laborUnitOptions: Array<{ value: string; label: string }> = [];
+            let laborUnitFilteredOptions: Array<{ value: string; label: string }> = [];
+            let isLaborUnitOpen = false;
+            let laborUnitLoading = false;
+
+            const laborUnitSetSelected = (value: string, label: string) => {
+              laborUnitSelectedValue = value;
+              laborUnitSelectedLabel = label || 'เลือกหน่วย';
+              if (laborUnitHiddenInput) {
+                laborUnitHiddenInput.value = laborUnitSelectedValue;
+              }
+              if (laborUnitSelectedLabelEl) {
+                laborUnitSelectedLabelEl.textContent = laborUnitSelectedValue ? laborUnitSelectedLabel : 'เลือกหน่วย';
+                laborUnitSelectedLabelEl.style.color = laborUnitSelectedValue ? '#111827' : '#6b7280';
+              }
+              laborUnitSetOpen(false);
+              updateConfirmButton();
+            };
+
+            // Positioning + body portal สำหรับ labor unit
+            const originalLaborUnitParent = laborUnitDropdown?.parentElement;
+            const originalLaborUnitNextSibling = laborUnitDropdown?.nextSibling;
+
+            const positionLaborUnitDropdown = () => {
+              if (!laborUnitDropdown || !laborUnitSelectedDisplay) return;
+              const rect = laborUnitSelectedDisplay.getBoundingClientRect();
+              laborUnitDropdown.style.position = 'fixed';
+              laborUnitDropdown.style.top = `${rect.bottom + 6}px`;
+              laborUnitDropdown.style.left = `${rect.left}px`;
+              laborUnitDropdown.style.width = `${rect.width}px`;
+              laborUnitDropdown.style.zIndex = '20000';
+            };
+
+            const attachLaborUnitDropdownToBody = () => {
+              if (laborUnitDropdown && laborUnitDropdown.parentElement !== document.body) {
+                document.body.appendChild(laborUnitDropdown);
+              }
+              positionLaborUnitDropdown();
+            };
+
+            const detachLaborUnitDropdown = () => {
+              if (laborUnitDropdown && originalLaborUnitParent && laborUnitDropdown.parentElement === document.body) {
+                if (originalLaborUnitNextSibling && originalLaborUnitParent.contains(originalLaborUnitNextSibling)) {
+                  originalLaborUnitParent.insertBefore(laborUnitDropdown, originalLaborUnitNextSibling);
+                } else {
+                  originalLaborUnitParent.appendChild(laborUnitDropdown);
+                }
+              }
+              if (laborUnitDropdown) {
+                laborUnitDropdown.style.position = 'absolute';
+                laborUnitDropdown.style.top = 'calc(100% + 6px)';
+                laborUnitDropdown.style.left = '0';
+                laborUnitDropdown.style.right = '0';
+                laborUnitDropdown.style.width = '';
+                laborUnitDropdown.style.zIndex = '1000';
+              }
+            };
+
+            const handleLaborUnitWindowReposition = () => {
+              if (isLaborUnitOpen) positionLaborUnitDropdown();
+            };
+            (popup as any)._detachLaborUnitDropdown = detachLaborUnitDropdown;
+            (popup as any)._onLaborUnitResize = handleLaborUnitWindowReposition;
+            (popup as any)._onLaborUnitScroll = handleLaborUnitWindowReposition;
+
+            const laborUnitSetOpen = (open: boolean) => {
+              isLaborUnitOpen = open;
+              if (laborUnitDropdown) {
+                laborUnitDropdown.style.display = open ? 'block' : 'none';
+              }
+              if (laborUnitSelectedDisplay) {
+                laborUnitSelectedDisplay.style.borderColor = open ? '#3b82f6' : '#d1d5db';
+              }
+              if (laborUnitArrowEl) {
+                laborUnitArrowEl.textContent = open ? '▴' : '▾';
+              }
+
+              if (open) {
+                attachLaborUnitDropdownToBody();
+                window.addEventListener('resize', handleLaborUnitWindowReposition);
+                window.addEventListener('scroll', handleLaborUnitWindowReposition, true);
+                if (laborUnitSearchInput) laborUnitSearchInput.focus();
+              } else {
+                window.removeEventListener('resize', handleLaborUnitWindowReposition);
+                window.removeEventListener('scroll', handleLaborUnitWindowReposition, true);
+                detachLaborUnitDropdown();
+              }
+            };
+
+            const laborUnitRenderList = () => {
+              if (!laborUnitListContainer) return;
+              laborUnitListContainer.innerHTML = '';
+              if (laborUnitLoading) {
+                const loadingItem = document.createElement('div');
+                loadingItem.style.padding = '12px';
+                loadingItem.style.textAlign = 'center';
+                loadingItem.style.color = '#6b7280';
+                loadingItem.textContent = 'กำลังโหลด...';
+                laborUnitListContainer.appendChild(loadingItem);
+                return;
+              }
+              if (laborUnitFilteredOptions.length === 0) {
+                const emptyItem = document.createElement('div');
+                emptyItem.style.padding = '12px';
+                emptyItem.style.textAlign = 'center';
+                emptyItem.style.color = '#6b7280';
+                emptyItem.textContent = 'ไม่พบข้อมูล';
+                laborUnitListContainer.appendChild(emptyItem);
+                return;
+              }
+              laborUnitFilteredOptions.forEach((option) => {
+                const item = document.createElement('div');
+                item.style.padding = '10px 12px';
+                item.style.cursor = 'pointer';
+                item.style.fontSize = '14px';
+                item.style.borderBottom = '1px solid #f3f4f6';
+                item.textContent = option.label;
+                if (option.value === laborUnitSelectedValue) {
+                  item.style.backgroundColor = '#3b82f6';
+                  item.style.color = 'white';
+                } else {
+                  item.style.backgroundColor = 'white';
+                  item.style.color = '#111827';
+                }
+                item.addEventListener('mouseenter', () => {
+                  if (option.value !== laborUnitSelectedValue) item.style.backgroundColor = '#eff6ff';
+                });
+                item.addEventListener('mouseleave', () => {
+                  if (option.value !== laborUnitSelectedValue) item.style.backgroundColor = 'white';
+                });
+                item.addEventListener('click', () => {
+                  laborUnitSetSelected(option.value, option.label);
+                });
+                laborUnitListContainer.appendChild(item);
+              });
+            };
+
+            const loadLaborUOM = async (searchText: string = '') => {
+              laborUnitLoading = true;
+              laborUnitRenderList();
+              laborUnitOptions = await fetchUOM(searchText);
+              laborUnitFilteredOptions = [...laborUnitOptions];
+              laborUnitLoading = false;
+              laborUnitRenderList();
+            };
+
+            if (laborUnitSelectedDisplay) {
+              laborUnitSelectedDisplay.addEventListener('click', (e) => {
+                e.stopPropagation();
+                if (!isLaborUnitOpen && laborUnitOptions.length === 0) {
+                  loadLaborUOM();
+                }
+                laborUnitSetOpen(!isLaborUnitOpen);
+              });
+            }
+
+            if (laborUnitSearchInput) {
+              laborUnitSearchInput.addEventListener('input', () => {
+                const term = laborUnitSearchInput.value.toLowerCase();
+                laborUnitFilteredOptions = laborUnitOptions.filter(opt =>
+                  opt.label.toLowerCase().includes(term) || opt.value.toLowerCase().includes(term)
+                );
+                laborUnitRenderList();
+              });
+              laborUnitSearchInput.addEventListener('click', (e) => e.stopPropagation());
+            }
+
+            // pointerdown cleanup สำหรับ labor unit
+            const onLaborUnitOutsidePointerDown = (e: PointerEvent) => {
+              if (isLaborUnitOpen && laborUnitDropdown && !laborUnitDropdown.contains(e.target as Node) && laborUnitSelectedDisplay && !laborUnitSelectedDisplay.contains(e.target as Node)) {
+                laborUnitSetOpen(false);
+              }
+            };
+            (popup as any)._onLaborUnitOutsidePointerDown = onLaborUnitOutsidePointerDown;
+            document.addEventListener('pointerdown', onLaborUnitOutsidePointerDown, true);
+
 
             unitSearchInput.addEventListener('input', async () => {
               const term = unitSearchInput.value.trim();
@@ -3494,7 +3935,7 @@ export default function BuildingNConstructionFormPage() {
                                     border: 1px solid #e5e7eb;
                                     border-radius: 0.75rem;
                                     box-shadow: 0 12px 28px rgba(0,0,0,0.12);
-                                    z-index: 1000;
+                                    z-index: 99999;
                                     display: none;
                                     overflow: hidden;
                                 "
@@ -3590,7 +4031,7 @@ export default function BuildingNConstructionFormPage() {
                                         border: 1px solid #e5e7eb;
                                         border-radius: 0.75rem;
                                         box-shadow: 0 12px 28px rgba(0,0,0,0.12);
-                                        z-index: 1000;
+                                        z-index: 99999;
                                         display: none;
                                         overflow: hidden;
                                     "
@@ -3623,7 +4064,7 @@ export default function BuildingNConstructionFormPage() {
                         </div>
                         <div class="form-group">
                             <label class="form-label" id="child-unit-label">หน่วย</label>
-                            <input id="child-unit" class="compact-input" placeholder="เช่น ตร.ว, ตร.ม" value="${String(initialUnit ?? '').replace(/"/g, '&quot;')}" disabled />
+                            <input id="child-unit" class="compact-input" placeholder="หน่วย" value="${String(initialUnit ?? '').replace(/"/g, '&quot;')}" disabled />
                             <div id="child-unit-dropdown-container" style="display: none;">
                                 <div id="child-unit-select" style="position: relative; min-width: 0; max-width: 100%;">
                                     <input type="hidden" id="child-unit-hidden" value="${grandchild.isOther ? String(initialUnit ?? '').replace(/"/g, '&quot;') : ''}" />
@@ -3661,7 +4102,7 @@ export default function BuildingNConstructionFormPage() {
                                             border: 1px solid #e5e7eb;
                                             border-radius: 0.75rem;
                                             box-shadow: 0 12px 28px rgba(0,0,0,0.12);
-                                            z-index: 1000;
+                                            z-index: 99999;
                                             display: none;
                                             overflow: hidden;
                                         "
@@ -3749,7 +4190,7 @@ export default function BuildingNConstructionFormPage() {
                                     border: 1px solid #e5e7eb;
                                     border-radius: 0.75rem;
                                     box-shadow: 0 12px 28px rgba(0,0,0,0.12);
-                                    z-index: 1000;
+                                    z-index: 99999;
                                     display: none;
                                     overflow: hidden;
                                 "
@@ -3792,7 +4233,66 @@ export default function BuildingNConstructionFormPage() {
                             </div>
                             <div class="form-group">
                                 <label class="form-label">หน่วย</label>
-                                <input id="labor_unit" type="text" class="compact-input" placeholder="หน่วย" value="${String(grandchild.laborUnit ?? '').replace(/"/g, '&quot;')}" />
+                                <div id="labor-unit-select" style="position: relative; min-width: 0; max-width: 100%;">
+                                    <input type="hidden" id="labor_unit" value="${String(grandchild.laborUnit ?? '').replace(/"/g, '&quot;')}" />
+                                    <div
+                                        id="labor-unit-selected"
+                                        style="
+                                            width: 100%;
+                                            max-width: 100%;
+                                            padding: 3px 12px;
+                                            border: 2px solid #d1d5db;
+                                            border-radius: 0.75rem;
+                                            background: #ffffff;
+                                            min-height: 44px;
+                                            display: flex;
+                                            align-items: center;
+                                            justify-content: space-between;
+                                            color: #6b7280;
+                                            cursor: pointer;
+                                            box-sizing: border-box;
+                                            font-size: 14px;
+                                            line-height: 1.25;
+                                        "
+                                    >
+                                        <span id="labor-unit-selected-label" style="flex: 1; min-width: 0; display: inline-block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding-right: 10px;">${grandchild.laborUnit ? String(grandchild.laborUnit).replace(/"/g, '&quot;') : 'เลือกหน่วย'}</span>
+                                        <span id="labor-unit-arrow" style="color:#111827; font-size:16px; line-height: 1;">▾</span>
+                                    </div>
+                                    <div
+                                        id="labor-unit-dropdown"
+                                        style="
+                                            position: absolute;
+                                            top: calc(100% + 6px);
+                                            left: 0;
+                                            right: 0;
+                                            background: #ffffff;
+                                            border: 1px solid #e5e7eb;
+                                            border-radius: 0.75rem;
+                                            box-shadow: 0 12px 28px rgba(0,0,0,0.12);
+                                            z-index: 99999;
+                                            display: none;
+                                            overflow: hidden;
+                                        "
+                                    >
+                                        <div style="padding: 10px;">
+                                            <input
+                                                id="labor-unit-search"
+                                                placeholder="ค้นหา..."
+                                                style="
+                                                    width: 100%;
+                                                    padding: 10px 12px;
+                                                    border: 2px solid #3b82f6;
+                                                    border-radius: 0.75rem;
+                                                    outline: none;
+                                                    box-sizing: border-box;
+                                                    font-size: 14px;
+                                                    line-height: 1.25;
+                                                "
+                                            />
+                                        </div>
+                                        <div id="labor-unit-list" style="max-height: 260px; overflow-y: auto; padding: 6px 0;"></div>
+                                    </div>
+                                </div>
                             </div>
                         </div>
                     </div>
@@ -3813,9 +4313,13 @@ export default function BuildingNConstructionFormPage() {
         if (p?._onSupplierOutsidePointerDown) document.removeEventListener('pointerdown', p._onSupplierOutsidePointerDown, true);
         if (p?._onCompanyOutsidePointerDown) document.removeEventListener('pointerdown', p._onCompanyOutsidePointerDown, true);
         if (p?._onUnitOutsidePointerDown) document.removeEventListener('pointerdown', p._onUnitOutsidePointerDown, true);
+        if (p?._onLaborUnitOutsidePointerDown) document.removeEventListener('pointerdown', p._onLaborUnitOutsidePointerDown, true);
         if (p?._onResize) window.removeEventListener('resize', p._onResize);
+        if (p?._onLaborUnitResize) window.removeEventListener('resize', p._onLaborUnitResize);
         if (p?._onScroll) window.removeEventListener('scroll', p._onScroll, true);
+        if (p?._onLaborUnitScroll) window.removeEventListener('scroll', p._onLaborUnitScroll, true);
         if (p?._detachDropdown) p._detachDropdown();
+        if (p?._detachLaborUnitDropdown) p._detachLaborUnitDropdown();
       },
       didOpen: (popup) => {
         applyQuantityInputBehavior(popup.querySelector('#child-quantity') as HTMLInputElement | null);
@@ -3843,10 +4347,13 @@ export default function BuildingNConstructionFormPage() {
 
           // ถ้า Other ไม่ติ๊ก: ต้องมี name, partNo, supplierId, companyId
           // ถ้า Other ติ๊ก: ต้องมี name, supplierId, unit (partNo และ companyId ไม่ต้อง)
+          // เพิ่มเงื่อนไข: ต้องมีหน่วยค่าแรงเสมอ
+          const laborUnitVal = (popup.querySelector('#labor_unit') as HTMLInputElement | null)?.value || '';
+
           if (isOther) {
-            return name && supplierId && unit;
+            return name && supplierId && unit && laborUnitVal;
           } else {
-            return name && partNo && supplierId && companyId;
+            return name && partNo && supplierId && companyId && laborUnitVal;
           }
         };
 
@@ -3880,6 +4387,13 @@ export default function BuildingNConstructionFormPage() {
         const qtyInput = popup.querySelector('#child-quantity') as HTMLInputElement | null;
         const priceInput = popup.querySelector('#child-price') as HTMLInputElement | null;
         const laborInput = popup.querySelector('#child-labor') as HTMLInputElement | null;
+        const laborUnitHiddenInput = popup.querySelector('#labor_unit') as HTMLInputElement | null;
+        const laborUnitSelectedDisplay = popup.querySelector('#labor-unit-selected') as HTMLDivElement | null;
+        const laborUnitSelectedLabelEl = popup.querySelector('#labor-unit-selected-label') as HTMLSpanElement | null;
+        const laborUnitArrowEl = popup.querySelector('#labor-unit-arrow') as HTMLSpanElement | null;
+        const laborUnitDropdown = popup.querySelector('#labor-unit-dropdown') as HTMLDivElement | null;
+        const laborUnitSearchInput = popup.querySelector('#labor-unit-search') as HTMLInputElement | null;
+        const laborUnitListContainer = popup.querySelector('#labor-unit-list') as HTMLDivElement | null;
         const marginInput = popup.querySelector('#child-margin') as HTMLInputElement | null;
         if (!searchInput || !listContainer || !dropdown || !hiddenInput || !selectedDisplay || !selectedLabelEl || !clearBtn || !arrowEl) return;
 
@@ -4920,7 +5434,7 @@ export default function BuildingNConstructionFormPage() {
               // แปลงข้อมูลเป็น format ที่ใช้ได้
               return Array.isArray(uomList)
                 ? uomList.map((item: any) => ({
-                  value: item.uomCode || item.uom || item.code || item.value || String(item),
+                  value: item.uomDesc || item.uomCode || item.uom || item.code || item.value || String(item),
                   label: item.uomDesc || item.uomName || item.name || item.label || String(item),
                 }))
                 : [];
@@ -5066,6 +5580,185 @@ export default function BuildingNConstructionFormPage() {
             document.addEventListener('pointerdown', unitOnOutsidePointerDown, true);
             (popup as any)._onUnitOutsidePointerDown = unitOnOutsidePointerDown;
           }
+
+          // Logic สำหรับ labor unit dropdown (Edit Modal)
+          let laborUnitSelectedValue = String(grandchild.laborUnit ?? '');
+          let laborUnitSelectedLabel = grandchild.laborUnit ? String(grandchild.laborUnit) : 'เลือกหน่วย';
+          let laborUnitOptions: Array<{ value: string; label: string }> = [];
+          let laborUnitFilteredOptions: Array<{ value: string; label: string }> = [];
+          let isLaborUnitOpen = false;
+          let laborUnitLoading = false;
+
+          // Positioning + body portal สำหรับ labor unit (Edit Modal)
+          const originalLaborUnitParent = laborUnitDropdown?.parentElement;
+          const originalLaborUnitNextSibling = laborUnitDropdown?.nextSibling;
+
+          const positionLaborUnitDropdown = () => {
+            if (!laborUnitDropdown || !laborUnitSelectedDisplay) return;
+            const rect = laborUnitSelectedDisplay.getBoundingClientRect();
+            laborUnitDropdown.style.position = 'fixed';
+            laborUnitDropdown.style.top = `${rect.bottom + 6}px`;
+            laborUnitDropdown.style.left = `${rect.left}px`;
+            laborUnitDropdown.style.width = `${rect.width}px`;
+            laborUnitDropdown.style.zIndex = '20000';
+          };
+
+          const attachLaborUnitDropdownToBody = () => {
+            if (laborUnitDropdown && laborUnitDropdown.parentElement !== document.body) {
+              document.body.appendChild(laborUnitDropdown);
+            }
+            positionLaborUnitDropdown();
+          };
+
+          const detachLaborUnitDropdown = () => {
+            if (laborUnitDropdown && originalLaborUnitParent && laborUnitDropdown.parentElement === document.body) {
+              if (originalLaborUnitNextSibling && originalLaborUnitParent.contains(originalLaborUnitNextSibling)) {
+                originalLaborUnitParent.insertBefore(laborUnitDropdown, originalLaborUnitNextSibling);
+              } else {
+                originalLaborUnitParent.appendChild(laborUnitDropdown);
+              }
+            }
+            if (laborUnitDropdown) {
+              laborUnitDropdown.style.position = 'absolute';
+              laborUnitDropdown.style.top = 'calc(100% + 6px)';
+              laborUnitDropdown.style.left = '0';
+              laborUnitDropdown.style.right = '0';
+              laborUnitDropdown.style.width = '';
+              laborUnitDropdown.style.zIndex = '1000';
+            }
+          };
+
+          const handleLaborUnitWindowReposition = () => {
+            if (isLaborUnitOpen) positionLaborUnitDropdown();
+          };
+
+          (popup as any)._detachLaborUnitDropdown = detachLaborUnitDropdown;
+          (popup as any)._onLaborUnitResize = handleLaborUnitWindowReposition;
+          (popup as any)._onLaborUnitScroll = handleLaborUnitWindowReposition;
+
+          const laborUnitSetSelected = (value: string, label: string) => {
+            laborUnitSelectedValue = value;
+            laborUnitSelectedLabel = label || 'เลือกหน่วย';
+            if (laborUnitHiddenInput) {
+              laborUnitHiddenInput.value = laborUnitSelectedValue;
+            }
+            if (laborUnitSelectedLabelEl) {
+              laborUnitSelectedLabelEl.textContent = laborUnitSelectedValue ? laborUnitSelectedLabel : 'เลือกหน่วย';
+              laborUnitSelectedLabelEl.style.color = laborUnitSelectedValue ? '#111827' : '#6b7280';
+            }
+            laborUnitSetOpen(false);
+            updateConfirmButton();
+          };
+
+          const laborUnitSetOpen = (open: boolean) => {
+            isLaborUnitOpen = open;
+            if (laborUnitDropdown) {
+              laborUnitDropdown.style.display = open ? 'block' : 'none';
+            }
+            if (laborUnitSelectedDisplay) {
+              laborUnitSelectedDisplay.style.borderColor = open ? '#3b82f6' : '#d1d5db';
+            }
+            if (laborUnitArrowEl) {
+              laborUnitArrowEl.textContent = open ? '▴' : '▾';
+            }
+            if (open) {
+              attachLaborUnitDropdownToBody();
+              window.addEventListener('resize', handleLaborUnitWindowReposition);
+              window.addEventListener('scroll', handleLaborUnitWindowReposition, true);
+              if (laborUnitSearchInput) laborUnitSearchInput.focus();
+            } else {
+              window.removeEventListener('resize', handleLaborUnitWindowReposition);
+              window.removeEventListener('scroll', handleLaborUnitWindowReposition, true);
+              detachLaborUnitDropdown();
+            }
+          };
+
+          const laborUnitRenderList = () => {
+            if (!laborUnitListContainer) return;
+            laborUnitListContainer.innerHTML = '';
+            if (laborUnitLoading) {
+              const loadingItem = document.createElement('div');
+              loadingItem.style.padding = '12px';
+              loadingItem.style.textAlign = 'center';
+              loadingItem.style.color = '#6b7280';
+              loadingItem.textContent = 'กำลังโหลด...';
+              laborUnitListContainer.appendChild(loadingItem);
+              return;
+            }
+            if (laborUnitFilteredOptions.length === 0) {
+              const emptyItem = document.createElement('div');
+              emptyItem.style.padding = '12px';
+              emptyItem.style.textAlign = 'center';
+              emptyItem.style.color = '#6b7280';
+              emptyItem.textContent = 'ไม่พบข้อมูล';
+              laborUnitListContainer.appendChild(emptyItem);
+              return;
+            }
+            laborUnitFilteredOptions.forEach((option) => {
+              const item = document.createElement('div');
+              item.style.padding = '10px 12px';
+              item.style.cursor = 'pointer';
+              item.style.fontSize = '14px';
+              item.style.borderBottom = '1px solid #f3f4f6';
+              item.textContent = option.label;
+              if (option.value === laborUnitSelectedValue) {
+                item.style.backgroundColor = '#3b82f6';
+                item.style.color = 'white';
+              } else {
+                item.style.backgroundColor = 'white';
+                item.style.color = '#111827';
+              }
+              item.addEventListener('mouseenter', () => {
+                if (option.value !== laborUnitSelectedValue) item.style.backgroundColor = '#eff6ff';
+              });
+              item.addEventListener('mouseleave', () => {
+                if (option.value !== laborUnitSelectedValue) item.style.backgroundColor = 'white';
+              });
+              item.addEventListener('click', () => {
+                laborUnitSetSelected(option.value, option.label);
+              });
+              laborUnitListContainer.appendChild(item);
+            });
+          };
+
+          const loadLaborUOM = async (searchText: string = '') => {
+            laborUnitLoading = true;
+            laborUnitRenderList();
+            const uomData = await fetchUOM(searchText);
+            laborUnitOptions = uomData;
+            laborUnitFilteredOptions = [...laborUnitOptions];
+            laborUnitLoading = false;
+            laborUnitRenderList();
+          };
+
+          if (laborUnitSelectedDisplay) {
+            laborUnitSelectedDisplay.addEventListener('click', (e) => {
+              e.stopPropagation();
+              if (!isLaborUnitOpen && laborUnitOptions.length === 0) {
+                loadLaborUOM();
+              }
+              laborUnitSetOpen(!isLaborUnitOpen);
+            });
+          }
+
+          if (laborUnitSearchInput) {
+            laborUnitSearchInput.addEventListener('input', () => {
+              const term = laborUnitSearchInput.value.toLowerCase();
+              laborUnitFilteredOptions = laborUnitOptions.filter((opt: any) =>
+                opt.label.toLowerCase().includes(term) || opt.value.toLowerCase().includes(term)
+              );
+              laborUnitRenderList();
+            });
+            laborUnitSearchInput.addEventListener('click', (e) => e.stopPropagation());
+          }
+
+          const onLaborUnitOutsidePointerDown = (e: PointerEvent) => {
+            if (isLaborUnitOpen && laborUnitDropdown && !laborUnitDropdown.contains(e.target as Node) && laborUnitSelectedDisplay && !laborUnitSelectedDisplay.contains(e.target as Node)) {
+              laborUnitSetOpen(false);
+            }
+          };
+          (popup as any)._onLaborUnitOutsidePointerDown = onLaborUnitOutsidePointerDown;
+          document.addEventListener('pointerdown', onLaborUnitOutsidePointerDown, true);
 
           // ========== Name Input Event Listener ==========
           const nameInput = popup.querySelector('#child-name') as HTMLInputElement | null;
@@ -5478,8 +6171,68 @@ export default function BuildingNConstructionFormPage() {
                         </div>
                         <div class="flex flex-col gap-1" style="width: 50%;">
                             <label class="form-label">หน่วย</label>
-                            <input id="edit-child-unit" class="compact-input" placeholder="เช่น ตร.ว, ตร.ม" value="${currentUnit}" />
+                            <div id="edit-child-unit-select" style="position: relative; min-width: 0; max-width: 100%;">
+                                <input type="hidden" id="edit-child-unit" value="${currentUnit.replace(/"/g, '&quot;')}" />
+                                <div
+                                    id="edit-child-unit-selected"
+                                    style="
+                                        width: 100%;
+                                        max-width: 100%;
+                                        padding: 3px 12px;
+                                        border: 2px solid #d1d5db;
+                                        border-radius: 0.75rem;
+                                        background: #ffffff;
+                                        min-height: 44px;
+                                        display: flex;
+                                        align-items: center;
+                                        justify-content: space-between;
+                                        color: ${currentUnit ? '#111827' : '#6b7280'};
+                                        cursor: pointer;
+                                        box-sizing: border-box;
+                                        font-size: 14px;
+                                        line-height: 1.25;
+                                    "
+                                >
+                                    <span id="edit-child-unit-selected-label">${currentUnit || 'เลือกหน่วย'}</span>
+                                    <span id="edit-child-unit-arrow">▾</span>
+                                </div>
+                                <div
+                                    id="edit-child-unit-dropdown"
+                                    style="
+                                        position: absolute;
+                                        top: calc(100% + 6px);
+                                        left: 0;
+                                        right: 0;
+                                        background: #ffffff;
+                                        border: 1px solid #e5e7eb;
+                                        border-radius: 0.75rem;
+                                        box-shadow: 0 12px 28px rgba(0,0,0,0.12);
+                                        z-index: 99999;
+                                        display: none;
+                                        overflow: hidden;
+                                    "
+                                >
+                                    <div style="padding: 10px;">
+                                        <input
+                                            id="edit-child-unit-search"
+                                            placeholder="ค้นหา..."
+                                            style="
+                                                width: 100%;
+                                                padding: 10px 12px;
+                                                border: 2px solid #3b82f6;
+                                                border-radius: 0.75rem;
+                                                outline: none;
+                                                box-sizing: border-box;
+                                                font-size: 14px;
+                                                line-height: 1.25;
+                                            "
+                                        />
+                                    </div>
+                                    <div id="edit-child-unit-list" style="max-height: 260px; overflow-y: auto; padding: 6px 0;"></div>
+                                </div>
+                            </div>
                         </div>
+
                     </div>
 
                     <div class="form-group text-sm" style="margin-top: 12px;">
@@ -5508,7 +6261,127 @@ export default function BuildingNConstructionFormPage() {
       customClass: { popup: 'compact-modal' },
       didOpen: (popup) => {
         applyQuantityInputBehavior(popup.querySelector('#edit-child-quantity') as HTMLInputElement | null);
+
+        // --- เพิ่มตรรกะ Dropdown หน่วย ---
+        const unitSelected = popup.querySelector('#edit-child-unit-selected') as HTMLElement;
+        const unitSelectedLabel = popup.querySelector('#edit-child-unit-selected-label') as HTMLElement;
+        const unitDropdown = popup.querySelector('#edit-child-unit-dropdown') as HTMLElement;
+        const unitSearch = popup.querySelector('#edit-child-unit-search') as HTMLInputElement;
+        const unitList = popup.querySelector('#edit-child-unit-list') as HTMLElement;
+        const unitHidden = popup.querySelector('#edit-child-unit') as HTMLInputElement;
+
+        let unitOptions: Array<{ value: string; label: string }> = [];
+
+        const fetchUOM = async (searchTerm: string = ''): Promise<Array<{ value: string; label: string }>> => {
+          try {
+            const username = user?.username || user?.user_name || '';
+            if (!username) return [];
+            const tokenVal = encrypt(username);
+            const authResponse = await fetch(`${APPROVAL_API_BASE_URL}/v1/auth/employee/encuserlogin/${tokenVal}`, { method: 'POST', headers: { accept: '*/*' } });
+            if (!authResponse.ok) throw new Error(`Auth failed: ${authResponse.status}`);
+            const authData = await authResponse.json();
+            const actualToken = authData?.results?.token;
+            if (!actualToken) throw new Error('Token not found');
+
+            const response = await fetch(`${APPROVAL_API_BASE_URL}/v1/master/getUOM`, {
+              method: 'POST',
+              headers: { accept: '*/*', 'Content-Type': 'application/json', Authorization: `Bearer ${actualToken}` },
+              body: JSON.stringify({ searchTerm })
+            });
+
+            if (!response.ok) throw new Error(`Load UOM failed: ${response.status}`);
+            const apiResponse = await response.json();
+            const uoms = apiResponse?.results || apiResponse?.data || (Array.isArray(apiResponse) ? apiResponse : []);
+            return Array.isArray(uoms) ? uoms.map((item: any) => ({
+              value: item.uomDesc || item.uomCode || String(item),
+              label: item.uomDesc || item.uomName || String(item)
+            })) : [];
+          } catch (error) {
+            console.error('Error loading UOM:', error);
+            return [];
+          }
+        };
+
+        const renderOptions = (options: Array<{ value: string; label: string }>) => {
+          unitList.innerHTML = '';
+          if (options.length === 0) {
+            const div = document.createElement('div');
+            div.style.padding = '10px 12px';
+            div.style.color = '#9ca3af';
+            div.style.textAlign = 'center';
+            div.textContent = 'ไม่พบข้อมูล';
+            unitList.appendChild(div);
+            return;
+          }
+          options.forEach(opt => {
+            const div = document.createElement('div');
+            div.className = 'dropdown-option';
+            div.style.padding = '10px 12px';
+            div.style.cursor = 'pointer';
+            div.style.fontSize = '14px';
+            div.textContent = opt.label;
+            div.onmouseover = () => { div.style.background = '#f3f4f6'; };
+            div.onmouseout = () => { div.style.background = 'transparent'; };
+            div.onclick = () => {
+              unitHidden.value = opt.value;
+              unitSelectedLabel.textContent = opt.label;
+              unitSelected.style.color = '#111827';
+              closeUnitDropdown();
+            };
+            unitList.appendChild(div);
+          });
+        };
+
+        const closeUnitDropdown = () => {
+          unitDropdown.style.display = 'none';
+          document.body.appendChild(unitDropdown);
+        };
+
+        const openUnitDropdown = async () => {
+          const rect = unitSelected.getBoundingClientRect();
+          unitDropdown.style.width = `${rect.width}px`;
+          unitDropdown.style.position = 'fixed';
+          unitDropdown.style.top = `${rect.bottom + 6}px`;
+          unitDropdown.style.left = `${rect.left}px`;
+          unitDropdown.style.display = 'block';
+          document.body.appendChild(unitDropdown);
+
+          if (unitOptions.length === 0) {
+            unitList.innerHTML = '<div style="padding:10px; text-align:center; color:#9ca3af;">กำลังโหลด...</div>';
+            unitOptions = await fetchUOM('');
+            renderOptions(unitOptions);
+          }
+          unitSearch.focus();
+        };
+
+        unitSelected.onclick = (e) => {
+          e.stopPropagation();
+          if (unitDropdown.style.display === 'block') closeUnitDropdown();
+          else openUnitDropdown();
+        };
+
+        unitSearch.oninput = async (e) => {
+          const val = (e.target as HTMLInputElement).value;
+          const filtered = await fetchUOM(val);
+          renderOptions(filtered);
+        };
+
+        unitSearch.onclick = (e) => e.stopPropagation();
+
+        const handleGlobalClick = (e: MouseEvent) => {
+          if (!unitDropdown.contains(e.target as Node) && !unitSelected.contains(e.target as Node)) closeUnitDropdown();
+        };
+        window.addEventListener('click', handleGlobalClick);
+
+        (popup as any)._cleanupChildEditUnit = () => {
+          window.removeEventListener('click', handleGlobalClick);
+          if (unitDropdown.parentNode) unitDropdown.parentNode.removeChild(unitDropdown);
+        };
       },
+      willClose: (popup) => {
+        if ((popup as any)._cleanupChildEditUnit) (popup as any)._cleanupChildEditUnit();
+      },
+
       preConfirm: () => {
         const no = (document.getElementById('edit-child-no') as HTMLInputElement)?.value?.trim();
         const name = (document.getElementById('edit-child-name') as HTMLInputElement)?.value?.trim();
