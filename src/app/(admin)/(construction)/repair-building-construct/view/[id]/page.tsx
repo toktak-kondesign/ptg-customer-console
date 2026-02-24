@@ -305,7 +305,7 @@ export default function BuildingNConstructionFormPage() {
       stepNumber: 1,
       title: "แจ้งซ่อม",
       name: employeeInfo?.name,
-      position: employeeInfo?.position ?? "-",
+      position: employeeInfo?.positions ?? "-",
       dateTime: formattedCurrentDate,
       isActive: true,
     },
@@ -368,7 +368,7 @@ export default function BuildingNConstructionFormPage() {
           ...prev,
           name: u.fullName_th ?? prev.name,
           employeeId: u.empCode ?? prev.employeeId,
-          position: u.positions ?? prev.position,
+          positions: u.positions ?? prev.positions,
           company: u.company_name ?? prev.company,
           division: u.part_name ?? prev.division,
           section: u.department_name ?? prev.section,
@@ -741,7 +741,7 @@ export default function BuildingNConstructionFormPage() {
               <input
                 type="hidden"
                 name="employeePosition"
-                value={employeeInfo.position}
+                value={employeeInfo.positions}
               />
               <input
                 type="hidden"
