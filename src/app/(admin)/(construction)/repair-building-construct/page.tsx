@@ -563,6 +563,7 @@ export default function RepairBuildingConstructPage() {
         onClose={() => setIsPrintModalOpen(false)}
         data={{
           section1: {
+            source: 'repair_construction',
             type: (selectedRecord as any)?.ticket_no_assign ? 2 : 1,
 
             id: selectedRecord?.serviceReq_id,

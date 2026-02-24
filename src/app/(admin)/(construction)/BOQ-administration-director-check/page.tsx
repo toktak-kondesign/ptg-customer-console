@@ -634,7 +634,38 @@ export default function BOQAdministrationDirectorCheckPage() {
                 label: 'สถานะ',
                 align: 'center',
                 sortable: true,
-                renderCell: (value) => <StatusServiceBadge status={value as string} />,
+                renderCell: (value, row: RowData) => (
+                  <>
+                    <StatusServiceBadge status={value as string} />
+                    <br />
+                    <div className="relative group max-w-[200px] mx-auto text-center flex flex-col items-center">
+                      <div
+                        className="truncate text-center text-xs text-red-600 w-full"
+                        dangerouslySetInnerHTML={{
+                          __html:
+                            row.serviceStatus_id === 11
+                              ? (row.cancel_reason ?? '')
+                              : row.serviceStatus_id === 9
+                                ? (row.approve_remark ?? '')
+                                : '',
+                        }}
+                      />
+
+                      {(row.serviceStatus_id === 11 && row.cancel_reason) ||
+                      (row.serviceStatus_id === 9 && row.approve_remark) ? (
+                        <div
+                          className="absolute z-[9999] hidden w-max max-w-xs whitespace-normal rounded bg-black px-3 py-2 text-xs text-white shadow-lg text-center group-hover:block bottom-full mb-1 left-1/2 -translate-x-1/2"
+                          dangerouslySetInnerHTML={{
+                            __html:
+                              row.serviceStatus_id === 11
+                                ? (row.cancel_reason ?? '')
+                                : (row.approve_remark ?? ''),
+                          }}
+                        />
+                      ) : null}
+                    </div>
+                  </>
+                ),
               },
               {
                 id: 'projectStatus',
