@@ -9,6 +9,7 @@ import TableActions from '@/components/ui/table/TableActions';
 // import { Modal } from '@/components/ui/modal';
 import StatusServiceBadge from '@/components/ui/badges/StatusServiceBadge';
 import { encryptId, decryptId } from '@/utils/idEncryption';
+import { formatDateTimeThai } from '@/utils/dateTimeFormatUtils';
 import SearchForm from './searchForm';
 import { getServiceStatusByRunningNo } from '@/components/pj/constant';
 import callApi, { API_BASE_URL } from '@/services/api';
@@ -178,6 +179,7 @@ export default function BOQAdministrationDirectorApprovePage() {
                 ? item.serviceReqList[0].project_name
                 : "ไม่ระบุโครงการ")),
           price: '10,000',
+          plan_real: item.actual_days || '-',
           recorder: `${item.action_name || 'ไม่ระบุ'}`,
           status: getServiceStatusByRunningNo(item.serviceStatus_id as number)?.serviceStatus_name ?? '',
           // Keep raw data for modal
@@ -548,11 +550,52 @@ export default function BOQAdministrationDirectorApprovePage() {
                 },
               },
               {
+                id: 'estimate_days',
+                label: 'ระยะเวลาตามแผน',
+                align: 'center',
+                nowrap: true,
+                sortable: true,
+                renderCell: (value, row: RowData) => {
+                  const isApproved = (row as any).status === 'อนุมัติ';
+                  const start = (row as any).estimate_start_date;
+                  const end = (row as any).estimate_end_date;
+
+                  if (isApproved && start && end) {
+                    return (
+                      <div className="text-center">
+                        <div>{value ?? 0} วัน</div>
+                        <div className="text-xs text-gray-500">
+                          ({formatDateTimeThai(start).split(' ')[0]} - {formatDateTimeThai(end).split(' ')[0]})
+                        </div>
+                      </div>
+                    );
+                  }
+                  return <div dangerouslySetInnerHTML={{ __html: String(value ?? 0) + " วัน" }} />;
+                },
+              },
+              {
                 id: 'plan_real',
                 label: 'ระยะเวลาตามจริง',
                 align: 'center',
                 nowrap: true,
                 sortable: true,
+                renderCell: (value, row: RowData) => {
+                  const isApproved = (row as any).status === 'อนุมัติ';
+                  const start = (row as any).actual_start_date;
+                  const end = (row as any).actual_end_date;
+
+                  if (isApproved && start && end) {
+                    return (
+                      <div className="text-center">
+                        <div>{value || '-'} {value && value !== '-' ? 'วัน' : ''}</div>
+                        <div className="text-xs text-gray-500">
+                          ({formatDateTimeThai(start).split(' ')[0]} - {formatDateTimeThai(end).split(' ')[0]})
+                        </div>
+                      </div>
+                    );
+                  }
+                  return <div>{value || '-'} {value && value !== '-' ? 'วัน' : ''}</div>;
+                },
               },
               {
                 id: 'engineer_name',

@@ -9,6 +9,7 @@ import TableActions from '@/components/ui/table/TableActions';
 // import { Modal } from '@/components/ui/modal';
 import StatusServiceBadge from '@/components/ui/badges/StatusServiceBadge';
 import { encryptId, decryptId } from '@/utils/idEncryption';
+import { formatThaiDateWithAbbreviation, formatThaiDateWithFullMonth, formatDateTimeThai } from '@/utils/dateTimeFormatUtils';
 import SearchForm from './searchForm';
 import callApi, { API_BASE_URL } from '@/services/api';
 import { getServiceStatusByRunningNo } from '@/components/pj/constant';
@@ -579,7 +580,23 @@ export default function BOQAdministrationDirectorCheckPage() {
                 align: 'center',
                 nowrap: true,
                 sortable: true,
-                renderCell: (value) => <div dangerouslySetInnerHTML={{ __html: String(value) + " วัน" }} />,
+                renderCell: (value, row: RowData) => {
+                  const isApproved = (row as any).status === 'อนุมัติ';
+                  const start = (row as any).estimate_start_date;
+                  const end = (row as any).estimate_end_date;
+
+                  if (isApproved && start && end) {
+                    return (
+                      <div className="text-center">
+                        <div>{value ?? 0} วัน</div>
+                        <div className="text-xs text-gray-500">
+                          ({formatDateTimeThai(start).split(' ')[0]} - {formatDateTimeThai(end).split(' ')[0]})
+                        </div>
+                      </div>
+                    );
+                  }
+                  return <div dangerouslySetInnerHTML={{ __html: String(value ?? 0) + " วัน" }} />;
+                },
               },
               {
                 id: 'plan_real',
@@ -587,6 +604,23 @@ export default function BOQAdministrationDirectorCheckPage() {
                 align: 'center',
                 nowrap: true,
                 sortable: true,
+                renderCell: (value, row: RowData) => {
+                  const isApproved = (row as any).status === 'อนุมัติ';
+                  const start = (row as any).actual_start_date;
+                  const end = (row as any).actual_end_date;
+
+                  if (isApproved && start && end) {
+                    return (
+                      <div className="text-center">
+                        <div>{value || '-'} {value && value !== '-' ? 'วัน' : ''}</div>
+                        <div className="text-xs text-gray-500">
+                          ({formatDateTimeThai(start).split(' ')[0]} - {formatDateTimeThai(end).split(' ')[0]})
+                        </div>
+                      </div>
+                    );
+                  }
+                  return <div>{value || '-'} {value && value !== '-' ? 'วัน' : ''}</div>;
+                },
               },
               {
                 id: 'engineer_name',
