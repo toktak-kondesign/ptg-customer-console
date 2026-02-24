@@ -19,14 +19,14 @@ const DynamicStepper: React.FC<DynamicStepperProps> = ({ steps }) => {
       {steps.map((step, index) => {
         const isFirst = index === 0;
         const isLast = index === steps.length - 1;
-
+        const lineColor = step.isActive ? 'bg-green-500' : 'bg-gray-200';
         return (
           <div key={step.stepNumber} className="flex flex-col items-center mt-4 sm:mt-0 w-full relative">
             <div className="flex items-center">
               {/* Left line (hide for first step) */}
               {!isFirst && (
                 <div
-                  className={`hidden sm:block ${isLast ? 'w-full h-1 bg-gray-200 absolute right-1/2' : 'w-full z-1 absolute h-1 bg-gray-200'}`}
+                  className={`hidden ${lineColor} sm:block ${isLast ? 'w-full h-1  absolute right-1/2' : 'w-full z-1 absolute h-1 '}`}
                   style={{ height: '4px' }}
                 ></div>
               )}
@@ -41,7 +41,7 @@ const DynamicStepper: React.FC<DynamicStepperProps> = ({ steps }) => {
               {/* Right line (hide for last step) */}
               {!isLast && (
                 <div
-                  className={`hidden sm:block ${index === 3 ? 'w-10 h-1 bg-gray-200' : index === 4 ? 'w-10 h-1 bg-gray-200' : 'w-full z-1 absolute h-1 bg-gray-200'}`}
+                  className={`hidden ${lineColor} sm:block ${index === 3 ? 'w-10 h-1 ' : index === 4 ? 'w-10 h-1 ' : 'w-full z-1 absolute h-1 '}`}
                   style={{ height: '4px' }}
                 ></div>
               )}
