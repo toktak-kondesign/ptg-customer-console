@@ -401,48 +401,55 @@ export default function BuildingNConstructionFormPage() {
     setRepairOptions(mapped);
   };
 
-  const handleFileUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
-    const fileList = event.target.files;
-    if (!fileList || fileList.length === 0) return;
+ const handleFileUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
+  const fileList = event.target.files;
+  if (!fileList || fileList.length === 0) return;
 
-    const allowedTypes = [
-      "application/pdf",
-      "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-      "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-      "image/png",
-      "image/jpeg",
-    ];
-    const maxSizeMB = 25;
+  const allowedTypes = [
+    "application/pdf",
+    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+    "image/png",
+    "image/jpeg",
+  ];
+  const maxSizeMB = 25;
+  const maxSizeBytes = maxSizeMB * 1024 * 1024;
 
-    const incoming = Array.from(fileList);
-    const invalids: string[] = [];
-    const validFiles: File[] = [];
+  const incoming = Array.from(fileList);
+  const invalids: string[] = [];
+  const validFiles: File[] = [];
 
-    incoming.forEach((file) => {
-      if (!allowedTypes.includes(file.type)) {
-        invalids.push(`${file.name}: ประเภทไฟล์ไม่รองรับ`);
-        return;
-      }
-      if (file.size > maxSizeMB * 1024 * 1024) {
-        invalids.push(`${file.name}: เกิน ${maxSizeMB}MB`);
-        return;
-      }
-      validFiles.push(file);
-    });
-
-    if (invalids.length) {
-      setFileError(invalids.join("\n"));
-    } else {
-      setFileError("");
+  incoming.forEach((file) => {
+    // Check type
+    if (!allowedTypes.includes(file.type)) {
+      invalids.push(`${file.name}: ประเภทไฟล์ไม่รองรับ`);
+      return;
     }
-
-    if (validFiles.length) {
-      setAttachedFiles((prev) => [...prev, ...validFiles]);
+    // Check size
+    if (file.size > maxSizeBytes) {
+      invalids.push(`${file.name}: ขนาดใหญ่เกิน ${maxSizeMB}MB`);
+      return;
     }
+    validFiles.push(file);
+  });
 
-    // ล้างค่า input เพื่อให้เลือกไฟล์ชื่อเดิมซ้ำได้
-    if (fileInputRef.current) fileInputRef.current.value = "";
-  };
+  // Handle Errors: Show all error messages joined by a newline
+  if (invalids.length > 0) {
+    setFileError(invalids.join("\n"));
+  } else {
+    setFileError("");
+  }
+
+  // Handle Success: Append only valid files to the state
+  if (validFiles.length > 0) {
+    setAttachedFiles((prev) => [...prev, ...validFiles]);
+  }
+
+  // Clear input value so the same file(s) can be selected again if needed
+  if (fileInputRef.current) {
+    fileInputRef.current.value = "";
+  }
+};
 
   const removeFile = (index: number) => {
     setAttachedFiles((prev) => {
@@ -908,6 +915,7 @@ export default function BuildingNConstructionFormPage() {
                     accept=".pdf,.xlsx,.docx,.png,.jpg,.jpeg"
                     onChange={handleFileUpload}
                     className="w-full rounded-md border p-2"
+                    multiple
                   />
                   <p className="text-xs text-gray-500">
                     ** เอกสารแนบต้องเป็นไฟล์ .PDF .XLSX .DOCX .PNG .JPG/.JPEG
