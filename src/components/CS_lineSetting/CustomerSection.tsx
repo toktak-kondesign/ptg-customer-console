@@ -100,7 +100,7 @@ const CustomerSection: React.FC<CustomerSectionProps> = ({
                         ) : (
                             customers.map((customer, index) => (
                                 <CustomerRow
-                                    key={customer.id}
+                                    key={customer.running_no}
                                     customer={customer}
                                     rowNumber={startRow + index + 1}
                                     liffBaseUrl={liffBaseUrl}

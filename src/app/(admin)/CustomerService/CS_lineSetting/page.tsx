@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import PageBreadCrumb from '@/components/common/PageBreadCrumb';
 import Toast from '@/components/ui/toast/Toast';
 import { useToast } from '@/hooks/useToast';
@@ -24,16 +24,7 @@ import type {
 } from '@/components/CS_lineSetting/types';
 
 // ========== Mock Data (ใช้ระหว่างยังไม่มี API จริง) ==========
-const MOCK_SETTINGS: LineSettings = {
-    company_id: 'COMP001',
-    company_name: 'บริษัท ตัวอย่าง จำกัด',
-    line_status: 'connected',
-    channel_access_token: 'test-channel-access-token-xxxxxxxxxxxx7f3a',
-    channel_access_token_masked: 'xxxx...xxxx7f3a',
-    liff_id: '1234567890-abcdefgh',
-    liff_url: 'https://liff.line.me/1234567890-abcdefgh',
-    updated_at: '2026-02-22T14:30:00Z',
-};
+
 
 const MOCK_CUSTOMERS: Customer[] = [
     { id: 1, name: 'สมชาย ทองดี', phone: '081-234-5678', plate: 'กก 1234', line_user_id: 'U1234567890a', verified_at: '2026-02-20T10:00:00Z' },
@@ -50,9 +41,6 @@ const MOCK_CUSTOMERS: Customer[] = [
     { id: 12, name: 'มาลี ดอกไม้', phone: '092-345-6789', plate: 'ฏฏ 5678', line_user_id: null, verified_at: null },
 ];
 
-const USE_MOCK = true; // เปลี่ยนเป็น false เมื่อมี API จริง
-
-// ================================================================
 
 export default function CSLineSettingPage() {
     const { user } = useAuth();
@@ -64,7 +52,7 @@ export default function CSLineSettingPage() {
         stats: null,
         customers: [],
         search: '',
-        statusFilter: 'all',
+        statusFilter: '',
         page: 1,
         perPage: 10,
         totalCount: 0,
@@ -87,34 +75,22 @@ export default function CSLineSettingPage() {
 
     // Applied search params (ค่าที่ใช้จริงในการค้นหา - อัพเดตเฉพาะตอนกดปุ่มค้นหา)
     const [appliedSearch, setAppliedSearch] = useState('');
-    const [appliedStatusFilter, setAppliedStatusFilter] = useState<LineStatusFilter>('all');
+    const [appliedStatusFilter, setAppliedStatusFilter] = useState<LineStatusFilter>('');
 
     // ========== Fetch Functions ==========
 
     const fetchSettings = useCallback(async () => {
         setPageState((prev) => ({ ...prev, settingsLoading: true }));
         try {
-            if (USE_MOCK) {
-                // Mock delay
-                await new Promise((r) => setTimeout(r, 500));
-                const companyId = user?.company_id || MOCK_SETTINGS.company_id;
-                const companyName = user?.company_name || MOCK_SETTINGS.company_name;
-                setPageState((prev) => ({
-                    ...prev,
-                    settings: { ...MOCK_SETTINGS, company_id: companyId, company_name: companyName },
-                    settingsLoading: false,
-                }));
-            } else {
-                const res = await callApi<{ data: LineSettings }>(
-                    `${API_BASE_URL}/v1/company/line/settings`,
-                    'GET'
-                );
-                setPageState((prev) => ({
-                    ...prev,
-                    settings: res.data,
-                    settingsLoading: false,
-                }));
-            }
+            const res = await callApi<{ data: LineSettings }>(
+                `${API_BASE_URL}/v1/companys/lineSetting`,
+                'GET'
+            );
+            setPageState((prev) => ({
+                ...prev,
+                settings: res.data ?? null,
+                settingsLoading: false,
+            }));
         } catch (err) {
             console.error('Failed to fetch settings:', err);
             error('ไม่สามารถโหลดข้อมูลการตั้งค่า LINE ได้');
@@ -123,77 +99,37 @@ export default function CSLineSettingPage() {
     }, [user, error]);
 
     const fetchCustomers = useCallback(async () => {
+        if (!user?.company_id) return;
         setPageState((prev) => ({ ...prev, loading: true }));
         try {
-            if (USE_MOCK) {
-                await new Promise((r) => setTimeout(r, 400));
 
-                let filtered = [...MOCK_CUSTOMERS];
+            const query = new URLSearchParams({
+                page: String(pageState.page),
+                per_page: String(pageState.perPage),
+                search: appliedSearch,
+                LineStatus: appliedStatusFilter,
+            });
+            const company_id = user?.company_id || '';
+            const res = await callApi<{
+                data: Customer[];
+                total: number;
+                page: number;
+                perPage: number;
 
-                // Search filter (ใช้ appliedSearch แทน pageState.search)
-                if (appliedSearch) {
-                    const s = appliedSearch.toLowerCase();
-                    filtered = filtered.filter(
-                        (c) =>
-                            c.name.toLowerCase().includes(s) ||
-                            c.phone.replace(/-/g, '').includes(s.replace(/-/g, ''))
-                    );
-                }
+            }>(`${API_BASE_URL}/v1/CustomerService/posCustomersLine/${company_id}?${query.toString()}`, 'GET');
 
-                // Status filter (ใช้ appliedStatusFilter แทน pageState.statusFilter)
-                if (appliedStatusFilter === 'linked') {
-                    filtered = filtered.filter((c) => c.line_user_id !== null);
-                } else if (appliedStatusFilter === 'not_linked') {
-                    filtered = filtered.filter((c) => c.line_user_id === null);
-                }
-
-                const totalCount = filtered.length;
-                const start = (pageState.page - 1) * pageState.perPage;
-                const paged = filtered.slice(start, start + pageState.perPage);
-
-                const linked = MOCK_CUSTOMERS.filter((c) => c.line_user_id !== null).length;
-                const stats: LineStats = {
-                    total_customers: MOCK_CUSTOMERS.length,
-                    linked,
-                    not_linked: MOCK_CUSTOMERS.length - linked,
-                    last_sync: '2026-02-23T08:00:00Z',
-                };
-
-                setPageState((prev) => ({
-                    ...prev,
-                    customers: paged,
-                    totalCount,
-                    stats,
-                    loading: false,
-                }));
-            } else {
-                const query = new URLSearchParams({
-                    page: String(pageState.page),
-                    per_page: String(pageState.perPage),
-                    search: appliedSearch,
-                    status: appliedStatusFilter,
-                });
-
-                const res = await callApi<{
-                    data: Customer[];
-                    total: number;
-                    stats: LineStats;
-                }>(`${API_BASE_URL}/v1/company/customers?${query.toString()}`, 'GET');
-
-                setPageState((prev) => ({
-                    ...prev,
-                    customers: res.data,
-                    totalCount: res.total,
-                    stats: res.stats,
-                    loading: false,
-                }));
-            }
+            setPageState((prev) => ({
+                ...prev,
+                customers: res.data,
+                totalCount: res.total,
+                loading: false,
+            }));
         } catch (err) {
             console.error('Failed to fetch customers:', err);
             error('ไม่สามารถโหลดข้อมูลลูกค้าได้');
             setPageState((prev) => ({ ...prev, loading: false }));
         }
-    }, [pageState.page, pageState.perPage, appliedSearch, appliedStatusFilter, error]);
+    }, [pageState.page, pageState.perPage, appliedSearch, appliedStatusFilter, error, user?.company_id]);
 
     // ========== Effects ==========
 
@@ -204,22 +140,23 @@ export default function CSLineSettingPage() {
     useEffect(() => {
         fetchCustomers();
     }, [fetchCustomers]);
+    useEffect(() => {
+        console.log('user...', user);
+    }, [user]);
 
     // ========== Handlers ==========
 
-    const getLiffUrl = useCallback(
-        (companyId?: string) => {
-            const cid = companyId || pageState.settings?.company_id || '';
-            const liffId = pageState.settings?.liff_id || '';
-            return `https://liff.line.me/${liffId}?company_id=${cid}`;
-        },
-        [pageState.settings]
-    );
+    const getLiffUrl = useMemo(() => {
+        const liffId = pageState.settings?.LIFFID;
+        return liffId
+            ? `https://liff.line.me/${liffId}`
+            : '';
+    }, [pageState.settings?.LIFFID]);
 
     const handleCopyLiffLink = useCallback(async () => {
-        const url = getLiffUrl();
+        if (!getLiffUrl) return;
         try {
-            await navigator.clipboard.writeText(url);
+            await navigator.clipboard.writeText(getLiffUrl);
             setCopied(true);
             success('คัดลอก LIFF Link สำเร็จ');
             setTimeout(() => setCopied(false), 2000);
@@ -229,13 +166,13 @@ export default function CSLineSettingPage() {
     }, [getLiffUrl, success, error]);
 
     const handleGenerateQR = useCallback(() => {
-        const url = getLiffUrl();
-        setUIState((prev) => ({ ...prev, isQRModalOpen: true, qrUrl: url }));
+        if (!getLiffUrl) return;
+        setUIState((prev) => ({ ...prev, isQRModalOpen: true, qrUrl: getLiffUrl }));
     }, [getLiffUrl]);
 
     const handleCopyEndpointUrl = useCallback(async () => {
         const baseUrl = typeof window !== 'undefined' ? window.location.origin : '';
-        const companyId = pageState.settings?.company_id || '';
+        const companyId = user?.company_id || '';
         const url = `${baseUrl}/CustomerlineConfirm/${companyId}`;
         try {
             await navigator.clipboard.writeText(url);
@@ -245,34 +182,15 @@ export default function CSLineSettingPage() {
         } catch {
             error('ไม่สามารถคัดลอกได้');
         }
-    }, [pageState.settings, success, error]);
+    }, [user, success, error]);
 
     const handleUpdateSettings = useCallback(async (payload: LineSettingsUpdatePayload) => {
         setSaving(true);
         try {
-            if (USE_MOCK) {
-                await new Promise((r) => setTimeout(r, 600));
-                // Update local state with new values
-                setPageState((prev) => ({
-                    ...prev,
-                    settings: prev.settings ? {
-                        ...prev.settings,
-                        channel_access_token: payload.channel_access_token,
-                        channel_access_token_masked: payload.channel_access_token
-                            ? `${payload.channel_access_token.slice(0, 4)}...${payload.channel_access_token.slice(-4)}`
-                            : '',
-                        liff_id: payload.liff_id,
-                        liff_url: payload.liff_url || '',
-                        updated_at: new Date().toISOString(),
-                    } : null,
-                }));
-            } else {
-                await callApi(`${API_BASE_URL}/v1/company/line/settings`, 'PUT', payload);
-                fetchSettings();
-            }
+            await callApi(`${API_BASE_URL}/v1/companys/lineSettings`, 'POST', payload);
+            fetchSettings();
             success('บันทึกการตั้งค่า LINE สำเร็จ');
         } catch (err) {
-            console.error('Failed to update settings:', err);
             error('ไม่สามารถบันทึกการตั้งค่าได้');
             throw err; // Re-throw so LineConfigCard knows save failed
         } finally {
@@ -297,9 +215,9 @@ export default function CSLineSettingPage() {
 
     // กดปุ่ม "ล้างค่า" → clear ทุกอย่างแล้ว fetch
     const handleReset = useCallback(() => {
-        setPageState((prev) => ({ ...prev, search: '', statusFilter: 'all', page: 1 }));
+        setPageState((prev) => ({ ...prev, search: '', statusFilter: '', page: 1 }));
         setAppliedSearch('');
-        setAppliedStatusFilter('all');
+        setAppliedStatusFilter('');
     }, []);
 
     const handlePageChange = useCallback((newPage: number) => {
@@ -342,6 +260,8 @@ export default function CSLineSettingPage() {
             <div className="space-y-6 mt-6">
                 {/* Section 1: LINE Config Card */}
                 <LineConfigCard
+                    companyID={user?.company_id || ''}
+                    companyName={user?.company_name || ''}
                     settings={pageState.settings}
                     loading={pageState.settingsLoading}
                     onCopyLiffLink={handleCopyLiffLink}
@@ -372,7 +292,7 @@ export default function CSLineSettingPage() {
                     onPageChange={handlePageChange}
                     onPerPageChange={handlePerPageChange}
                     onView={handleViewCustomer}
-                    liffBaseUrl={getLiffUrl()}
+                    liffBaseUrl={getLiffUrl}
                 />
             </div>
 
@@ -381,7 +301,7 @@ export default function CSLineSettingPage() {
                 isOpen={uiState.isQRModalOpen}
                 onClose={() => setUIState((prev) => ({ ...prev, isQRModalOpen: false }))}
                 url={uiState.qrUrl}
-                companyName={pageState.settings?.company_name || ''}
+                companyName={user?.company_name || ''}
                 copied={qrCopied}
                 onCopy={handleQRCopy}
             />

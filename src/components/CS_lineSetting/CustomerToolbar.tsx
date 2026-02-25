@@ -55,9 +55,9 @@ const CustomerToolbar: React.FC<CustomerToolbarProps> = ({
                                 onChange={(e) => onStatusFilterChange(e.target.value as LineStatusFilter)}
                                 className="placeholder:italic placeholder:text-slate-400 block bg-white dark:bg-gray-700 w-full rounded-md border border-gray-300 dark:border-gray-600 py-3 pl-2 pr-2 text-sm text-gray-800 dark:text-gray-200 focus:outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500"
                             >
-                                <option value="all">ทั้งหมด</option>
-                                <option value="linked">Linked</option>
-                                <option value="not_linked">Not Linked</option>
+                                <option value="">ทั้งหมด</option>
+                                <option value={0}>Linked</option>
+                                <option value={1}>Not Linked</option>
                             </select>
                         </div>
                     </div>

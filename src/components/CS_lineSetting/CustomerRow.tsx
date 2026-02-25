@@ -13,7 +13,7 @@ const CustomerRow: React.FC<CustomerRowProps> = ({
     customer,
     rowNumber,
 }) => {
-    const isLinked = customer.line_user_id !== null;
+    const isLinked = customer.LineStatus === null || customer.LineStatus === '0';
 
     return (
         <tr className="border-b border-gray-100 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-700/50 transition-colors">
@@ -21,19 +21,19 @@ const CustomerRow: React.FC<CustomerRowProps> = ({
                 {rowNumber}
             </td>
             <td className="px-4 py-3">
-                <p className="text-sm font-medium text-gray-800 dark:text-white">{customer.name}</p>
+                <p className="text-sm font-medium text-gray-800 dark:text-white">{customer.firstname} {customer.lastname}</p>
             </td>
             <td className="px-4 py-3">
-                <p className="text-sm text-gray-600 dark:text-gray-300 font-mono">{customer.phone}</p>
+                <p className="text-sm text-gray-600 dark:text-gray-300 font-mono">{customer.phonenumber}</p>
             </td>
             <td className="px-4 py-3 text-center">
-                <Badge variant="light" color={isLinked ? 'success' : 'error'} size="sm">
-                    {isLinked ? 'Linked' : 'Not Linked'}
+                <Badge variant="light" color={!isLinked ? 'success' : 'error'} size="sm">
+                    {!isLinked ? 'Linked' : 'Not Linked'}
                 </Badge>
             </td>
             <td className="px-4 py-3 text-center">
                 <p className="text-sm text-gray-500 dark:text-gray-400">
-                    {customer.verified_at ? formatDateTime(customer.verified_at) : '-'}
+                    {customer.Verified_At ? formatDateTime(customer.Verified_At) : '-'}
                 </p>
             </td>
 

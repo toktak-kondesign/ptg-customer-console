@@ -4,9 +4,11 @@ import React, { useState, useEffect } from 'react';
 import { LineSettings, LineSettingsUpdatePayload } from './types';
 import { FiCopy, FiCheck, FiEdit2, FiSave, FiX, FiEye, FiEyeOff } from 'react-icons/fi';
 import { BsQrCode } from 'react-icons/bs';
-import Badge from '@/components/ui/badge/Badge';
+// import Badge from '@/components/ui/badge/Badge';
 
 interface LineConfigCardProps {
+    companyID: string;
+    companyName: string;
     settings: LineSettings | null;
     loading: boolean;
     onCopyLiffLink: () => void;
@@ -19,6 +21,8 @@ interface LineConfigCardProps {
 }
 
 const LineConfigCard: React.FC<LineConfigCardProps> = ({
+    companyID,
+    companyName,
     settings,
     loading,
     onCopyLiffLink,
@@ -38,17 +42,17 @@ const LineConfigCard: React.FC<LineConfigCardProps> = ({
     // Sync edit fields when settings change
     useEffect(() => {
         if (settings) {
-            setEditToken(settings.channel_access_token || '');
-            setEditLiffId(settings.liff_id || '');
-            setEditLiffUrl(settings.liff_url || '');
+            setEditToken(settings?.ChannelAccessToken || '');
+            setEditLiffId(settings?.LIFFID || '');
+            setEditLiffUrl(settings?.LIFFURL || '');
         }
     }, [settings]);
 
     const handleStartEdit = () => {
         if (settings) {
-            setEditToken(settings.channel_access_token || '');
-            setEditLiffId(settings.liff_id || '');
-            setEditLiffUrl(settings.liff_url || '');
+            setEditToken(settings?.ChannelAccessToken || '');
+            setEditLiffId(settings?.LIFFID || '');
+            setEditLiffUrl(settings?.LIFFURL || '');
         }
         setIsEditing(true);
     };
@@ -57,17 +61,17 @@ const LineConfigCard: React.FC<LineConfigCardProps> = ({
         setIsEditing(false);
         setShowToken(false);
         if (settings) {
-            setEditToken(settings.channel_access_token || '');
-            setEditLiffId(settings.liff_id || '');
-            setEditLiffUrl(settings.liff_url || '');
+            setEditToken(settings?.ChannelAccessToken || '');
+            setEditLiffId(settings?.LIFFID || '');
+            setEditLiffUrl(settings?.LIFFURL || '');
         }
     };
 
     const handleSave = async () => {
         await onUpdateSettings({
-            channel_access_token: editToken.trim(),
-            liff_id: editLiffId.trim(),
-            liff_url: editLiffUrl.trim(),
+            ChannelAccessToken: editToken.trim(),
+            LIFFID: editLiffId.trim(),
+            LIFFURL: editLiffUrl.trim(),
         });
         setIsEditing(false);
         setShowToken(false);
@@ -86,18 +90,18 @@ const LineConfigCard: React.FC<LineConfigCardProps> = ({
         );
     }
 
-    if (!settings) {
-        return (
-            <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-md p-6">
-                <p className="text-gray-500 dark:text-gray-400 text-center">ไม่พบข้อมูลการตั้งค่า LINE</p>
-            </div>
-        );
-    }
+    // if (!settings) {
+    //     return (
+    //         <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-md p-6">
+    //             <p className="text-gray-500 dark:text-gray-400 text-center">ไม่พบข้อมูลการตั้งค่า LINE</p>
+    //         </div>
+    //     );
+    // }
 
     // Build URLs
     const baseUrl = typeof window !== 'undefined' ? window.location.origin : '';
-    const customerLineConfirmUrl = `${baseUrl}/CustomerlineConfirm/${settings.company_id}`;
-    const liffFullUrl = settings.liff_url || '(ยังไม่ได้ตั้งค่า LIFF URL)';
+    const customerLineConfirmUrl = `${baseUrl}/CustomerlineConfirm/${companyID}`;
+    const liffFullUrl = settings?.LIFFURL || '(ยังไม่ได้ตั้งค่า LIFF URL)';
 
     return (
         <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-md p-6">
@@ -111,17 +115,17 @@ const LineConfigCard: React.FC<LineConfigCardProps> = ({
                     </div>
                     <div>
                         <h3 className="text-lg font-semibold text-gray-800 dark:text-white">LINE OA Configuration</h3>
-                        <p className="text-sm text-gray-500 dark:text-gray-400">{settings.company_name}</p>
+                        <p className="text-sm text-gray-500 dark:text-gray-400">{companyName}</p>
                     </div>
                 </div>
                 <div className="flex items-center gap-3">
-                    <Badge
+                    {/* <Badge
                         variant="light"
-                        color={settings.line_status === 'connected' ? 'success' : 'error'}
+                        color={settings?.line_status === 'connected' ? 'success' : 'error'}
                         size="sm"
                     >
-                        {settings.line_status === 'connected' ? 'Connected' : 'Not Connected'}
-                    </Badge>
+                        {settings?.line_status === 'connected' ? 'Connected' : 'Not Connected'}
+                    </Badge> */}
                     {!isEditing && (
                         <button
                             onClick={handleStartEdit}
@@ -155,7 +159,7 @@ const LineConfigCard: React.FC<LineConfigCardProps> = ({
                         }
                     />
                 ) : (
-                    <InfoItem label="Channel Access Token" value={settings.channel_access_token_masked || '(ยังไม่ได้ตั้งค่า)'} mono />
+                    <InfoItem label="Channel Access Token" value={settings?.ChannelAccessToken || '(ยังไม่ได้ตั้งค่า)'} mono />
                 )}
 
                 {/* LIFF ID */}
@@ -167,7 +171,7 @@ const LineConfigCard: React.FC<LineConfigCardProps> = ({
                         placeholder="กรอก LIFF ID เช่น 1234567890-abcdefgh"
                     />
                 ) : (
-                    <InfoItem label="LIFF ID" value={settings.liff_id || '(ยังไม่ได้ตั้งค่า)'} mono />
+                    <InfoItem label="LIFF ID" value={settings?.LIFFID || '(ยังไม่ได้ตั้งค่า)'} mono />
                 )}
 
                 {/* LIFF URL */}
@@ -240,7 +244,7 @@ const LineConfigCard: React.FC<LineConfigCardProps> = ({
             <div className="flex flex-wrap gap-3">
                 <button
                     onClick={onCopyLiffLink}
-                    disabled={!settings.liff_id}
+                    disabled={!settings?.LIFFID}
                     className="inline-flex items-center gap-2 px-4 py-2.5 text-sm font-medium rounded-lg bg-brand-500 text-white hover:bg-brand-600 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
                 >
                     {copied ? <FiCheck className="w-4 h-4" /> : <FiCopy className="w-4 h-4" />}
@@ -248,7 +252,7 @@ const LineConfigCard: React.FC<LineConfigCardProps> = ({
                 </button>
                 <button
                     onClick={onGenerateQR}
-                    disabled={!settings.liff_id}
+                    disabled={!settings?.LIFFID}
                     className="inline-flex items-center gap-2 px-4 py-2.5 text-sm font-medium rounded-lg bg-white dark:bg-gray-700 text-gray-700 dark:text-gray-200 ring-1 ring-inset ring-gray-300 dark:ring-gray-600 hover:bg-gray-50 dark:hover:bg-gray-600 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
                 >
                     <BsQrCode className="w-4 h-4" />
@@ -257,9 +261,9 @@ const LineConfigCard: React.FC<LineConfigCardProps> = ({
             </div>
 
             {/* Last updated */}
-            {settings.updated_at && (
+            {settings?.updated_at && (
                 <p className="text-xs text-gray-400 dark:text-gray-500 mt-4">
-                    อัพเดทล่าสุด: {new Date(settings.updated_at).toLocaleString('th-TH')}
+                    อัพเดทล่าสุด: {new Date(settings?.updated_at).toLocaleString('th-TH')}
                 </p>
             )}
         </div>
