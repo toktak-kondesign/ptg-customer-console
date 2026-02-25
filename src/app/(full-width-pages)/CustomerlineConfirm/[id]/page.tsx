@@ -14,6 +14,7 @@ interface CompanyInfo {
     email: string;
     phone: string;
     address: string;
+    liff_id: string;
 }
 
 type ConfirmStep = 'info' | 'verify' | 'success' | 'error';
@@ -32,13 +33,17 @@ export default function CustomerlineConfirmPage() {
     const [verifyError, setVerifyError] = useState('');
 
     const [lineUserId, setLineUserId] = useState<string | null>(null)
-    const API_BASE_URL = process.env.NEXT_PUBLIC_ENV === "development" ? 'https://www.kdsdev.ptgpms.com/api' : 'https://www.ptgpms.com/api';
+    const API_BASE_URL = process.env.NEXT_PUBLIC_ENV === "development" ? 'https://www.kdsdev.ptgpms.com/api/' : 'https://www.ptgpms.com/api/';
+
+    // Init LIFF after company data is fetched (uses company.liff_id)
     useEffect(() => {
+        if (!company?.liff_id) return;
+
         const init = async () => {
             const liff = (await import("@line/liff")).default
 
             await liff.init({
-                liffId: "2009197383-xqfzIJPj"
+                liffId: company.liff_id
             })
 
             if (!liff.isLoggedIn()) {
@@ -51,7 +56,8 @@ export default function CustomerlineConfirmPage() {
         }
 
         init()
-    }, [])
+    }, [company?.liff_id])
+
     useEffect(() => {
         console.log("LINE User ID:", lineUserId);
     }, [lineUserId])
@@ -88,10 +94,10 @@ export default function CustomerlineConfirmPage() {
         setVerifying(true);
         setVerifyError('');
         try {
-            const res = await fetch(`/public/company/${companyId}/verify-phone`, {
+            const res = await fetch(`/line/company/${companyId}/verify-phone`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ phone: cleaned }),
+                body: JSON.stringify({ phone: cleaned, lineUserId }),
             });
             if (!res.ok) {
                 const err = await res.json();
