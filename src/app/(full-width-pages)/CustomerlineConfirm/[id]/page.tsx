@@ -94,7 +94,7 @@ export default function CustomerlineConfirmPage() {
         setVerifying(true);
         setVerifyError('');
         try {
-            const res = await fetch(`/line/verifyPhone/${companyId}`, {
+            const res = await fetch(API_BASE_URL + `/line/verifyPhone/${companyId}`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ phone: cleaned, lineUserId }),
