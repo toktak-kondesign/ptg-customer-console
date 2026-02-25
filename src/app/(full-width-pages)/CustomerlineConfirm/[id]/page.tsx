@@ -32,7 +32,7 @@ export default function CustomerlineConfirmPage() {
     const [verifyError, setVerifyError] = useState('');
 
     const [lineUserId, setLineUserId] = useState<string | null>(null)
-    const API_BASE_URL = process.env.NEXT_PUBLIC_ENV === "development" ? process.env.NEXT_PUBLIC_API_PTGPMSAPI_DEV : process.env.NEXT_PUBLIC_API_PTGPMSAPI_PROD;
+    const API_BASE_URL = process.env.NEXT_PUBLIC_ENV === "development" ? 'https://www.kdsdev.ptgpms.com/api' : 'https://www.ptgpms.com/api';
     useEffect(() => {
         const init = async () => {
             const liff = (await import("@line/liff")).default
@@ -64,7 +64,7 @@ export default function CustomerlineConfirmPage() {
             const res = await fetch(API_BASE_URL + `/line/company/${companyId}`);
             if (!res.ok) throw new Error('Not found');
             const json = await res.json();
-            console.log('Fetched company data:', json);
+            // console.log('Fetched company data:', json);
             setCompany(json.data);
         } catch {
             setFetchError(true);
