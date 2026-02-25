@@ -5,8 +5,6 @@ import { useParams } from 'next/navigation';
 import Image from 'next/image';
 import { FiPhone, FiMail, FiMapPin, FiCheckCircle, FiAlertCircle, FiLoader } from 'react-icons/fi';
 import { BsBuilding } from 'react-icons/bs';
-import { API_BASE_URL } from '@/services/api';
-
 // ============ Types ============
 
 interface CompanyInfo {
@@ -34,7 +32,7 @@ export default function CustomerlineConfirmPage() {
     const [verifyError, setVerifyError] = useState('');
 
     const [lineUserId, setLineUserId] = useState<string | null>(null)
-
+    const API_BASE_URL = process.env.NEXT_PUBLIC_ENV === "development" ? process.env.NEXT_PUBLIC_API_PTGPMSAPI_DEV : process.env.NEXT_PUBLIC_API_PTGPMSAPI_PROD;
     useEffect(() => {
         const init = async () => {
             const liff = (await import("@line/liff")).default
