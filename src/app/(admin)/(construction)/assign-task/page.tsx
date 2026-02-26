@@ -619,8 +619,13 @@ export default function AssignTaskPage() {
                         currentUserGroupLevel !== null &&
                         (currentUserGroupLevel === 3 || currentUserGroupLevel === 5);
 
+                      const isEngineerMatch =
+                        currentUserRunningNo !== null &&
+                        row.engineer_id === currentUserRunningNo;
+
                       const isCanShowAccept =
-                        row.serviceStatus_id === 5 && isAllowedGroupLevel;
+                        row.serviceStatus_id === 5 &&
+                        (isAllowedGroupLevel || isEngineerMatch);
                       const isApproved = row.status === 'อนุมัติ';
 
                       return (
