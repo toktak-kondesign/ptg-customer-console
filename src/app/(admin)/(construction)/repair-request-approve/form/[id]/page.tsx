@@ -757,7 +757,8 @@ export default function BuildingNConstructionFormPage() {
         name: repairRequestData?.approve_by_name_step2 || undefined,
         position: repairRequestData?.part_name_step2 ? `(${repairRequestData.part_name_step2})` : undefined,
         dateTime: formatThaiDateWithAbbreviation(repairRequestData?.approve_date_step2),
-        isActive: repairRequestData?.part_name ? true : stepDone >= 2,
+        isActive: stepDone >= 2,
+        // isActive: repairRequestData?.part_name ? true : stepDone >= 2,
       },
       {
         stepNumber: 3,
