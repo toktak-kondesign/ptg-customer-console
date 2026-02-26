@@ -24,7 +24,7 @@ import { useAuth } from '@/context/auth/AuthContext';
 import Checkbox from '@/components/form/input/Checkbox';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faPlus, faTrash, faPenToSquare } from '@fortawesome/free-solid-svg-icons';
-import callApi, { API_BASE_URL } from '@/services/api';
+import callApi, { API_BASE_URL,API_APPROVE_APIX_URL } from '@/services/api';
 import { formatThaiDateWithAbbreviation, formatThaiDateWithFullMonth } from '@/utils/dateTimeFormatUtils';
 import { getServiceStatusByRunningNo, REPAIR_TYPE_PJ, getRepairTypeById } from '@/components/pj/constant';
 import { encrypt } from '@/lib/encryption';
@@ -732,7 +732,7 @@ export default function BuildingNConstructionFormPage() {
 
       // เรียก API เพื่อแปลง tokenVal เป็น token จริง
       const authResponse = await fetch(
-        `${APPROVAL_API_BASE_URL}/v1/auth/employee/encuserlogin/${tokenVal}`,
+        `${API_APPROVE_APIX_URL}/v1/auth/employee/encuserlogin/${tokenVal}`,
         {
           method: 'POST',
           headers: {
@@ -753,7 +753,7 @@ export default function BuildingNConstructionFormPage() {
       }
 
       const response = await fetch(
-        `${APPROVAL_API_BASE_URL}/v1/erp/getParts/${targetCompanyCode}`,
+        `${API_APPROVE_APIX_URL}/v1/erp/getParts/${targetCompanyCode}`,
         {
           method: 'POST',
           headers: {
