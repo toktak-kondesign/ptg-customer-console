@@ -264,9 +264,8 @@ export default function UserFormPage() {
 
       Swal.fire({
         title: "สำเร็จ!",
-        text: `${
-          isEditMode ? "แก้ไข" : "เพิ่ม"
-        }ข้อมูลรายชื่อผู้เข้าใช้งานเรียบร้อยแล้ว`,
+        text: `${isEditMode ? "แก้ไข" : "เพิ่ม"
+          }ข้อมูลรายชื่อผู้เข้าใช้งานเรียบร้อยแล้ว`,
         icon: "success",
         showConfirmButton: false,
         timer: 1500,
@@ -423,6 +422,17 @@ export default function UserFormPage() {
 
   useEffect(() => {
     fetchDropdownData();
+
+    // Set empCode prefix for non-PTG companies on new user
+    if (!isEditMode && user?.is_CompanyByPTG !== "PTG" && user?.company_code) {
+      const prefix = `${user.company_code}-`;
+      setInsertData((prev) => {
+        if (!prev.empCode) {
+          return { ...prev, empCode: prefix };
+        }
+        return prev;
+      });
+    }
   }, [user]);
   // Load user data if in edit mode
   useEffect(() => {
@@ -489,7 +499,23 @@ export default function UserFormPage() {
 
   const handleInputChange = (e: ChangeEvent<HTMLInputElement>) => {
     const { name, value, type, checked, files } = e.target;
-    if (type === "file" && files && files.length > 0) {
+
+    // Protect prefix for empCode
+    const companyPrefix =
+      user?.is_CompanyByPTG !== "PTG" ? `${user?.company_code}-` : "";
+
+    if (name === "empCode" && companyPrefix) {
+      if (value.startsWith(companyPrefix)) {
+        setInsertData((prev) => ({ ...prev, [name]: value }));
+      } else if (companyPrefix.startsWith(value)) {
+        setInsertData((prev) => ({ ...prev, [name]: companyPrefix }));
+      } else {
+        setInsertData((prev) => ({
+          ...prev,
+          [name]: `${companyPrefix}${value}`,
+        }));
+      }
+    } else if (type === "file" && files && files.length > 0) {
       setInsertData((prevData) => ({
         ...prevData,
         [name]: files[0],
@@ -501,10 +527,10 @@ export default function UserFormPage() {
           type === "radio"
             ? parseInt(value)
             : type === "checkbox"
-            ? checked
-              ? 1
-              : 0
-            : value,
+              ? checked
+                ? 1
+                : 0
+              : value,
       }));
     }
   };
@@ -544,8 +570,7 @@ export default function UserFormPage() {
   const fetchCompaniesData = async (query: string): Promise<SelectOption[]> => {
     try {
       const res = await callApi<CompanyApiResponseItem[]>(
-        `${API_BASE_URL}/v1/select/${
-          user?.is_admin ? "company" : "companysByLogin"
+        `${API_BASE_URL}/v1/select/${user?.is_admin ? "company" : "companysByLogin"
         }`,
         "POST",
         { length: "-1", search: query }
