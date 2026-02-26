@@ -24,7 +24,7 @@ import { useAuth } from '@/context/auth/AuthContext';
 import Checkbox from '@/components/form/input/Checkbox';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faPlus, faTrash, faPenToSquare } from '@fortawesome/free-solid-svg-icons';
-import callApi, { API_BASE_URL } from '@/services/api';
+import callApi, { API_BASE_URL, } from '@/services/api';
 import { formatThaiDateWithAbbreviation, formatThaiDateWithFullMonth } from '@/utils/dateTimeFormatUtils';
 import { getServiceStatusByRunningNo, REPAIR_TYPE_PJ, getRepairTypeById } from '@/components/pj/constant';
 import { encrypt } from '@/lib/encryption';
@@ -44,7 +44,7 @@ dayjs.extend(buddhistEra);
 dayjs.locale('th');
 
 // API Base URL for approvalapiex
-const APPROVAL_API_BASE_URL = process.env.NEXT_PUBLIC_API_APPROVALAPIEX || 'https://depwn2021.ptg.co.th/approvalapiex';
+const APPROVAL_API_BASE_URL = API_APPROVE_APIX_URL;
 
 interface EmployeeInfo {
   name: string;

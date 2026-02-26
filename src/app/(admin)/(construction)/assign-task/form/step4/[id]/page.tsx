@@ -44,7 +44,7 @@ dayjs.extend(buddhistEra);
 dayjs.locale('th');
 
 // API Base URL for approvalapiex
-const APPROVAL_API_BASE_URL = process.env.NEXT_PUBLIC_API_APPROVALAPIEX || 'https://depwn2021.ptg.co.th/approvalapiex';
+const APPROVAL_API_BASE_URL = API_APPROVE_APIX_URL;
 
 interface EmployeeInfo {
   name: string;
@@ -654,7 +654,7 @@ export default function BuildingNConstructionFormPage() {
 
   //             // เรียก API เพื่อแปลง tokenVal เป็น token จริง
   //             const authResponse = await fetch(
-  //                 `${APPROVAL_API_BASE_URL}/v1/auth/employee/encuserlogin/${tokenVal}`,
+  //                 `${API_APPROVE_APIX_URL}/v1/auth/employee/encuserlogin/${tokenVal}`,
   //                 {
   //                     method: 'POST',
   //                     headers: {
@@ -678,7 +678,7 @@ export default function BuildingNConstructionFormPage() {
   //             console.log(actualToken, "actualToken");
 
   //             const response = await fetch(
-  //                 `${APPROVAL_API_BASE_URL}/v1/erp/getParts/${companyCode}`,
+  //                 `${API_APPROVE_APIX_URL}/v1/erp/getParts/${companyCode}`,
   //                 {
   //                     method: 'POST',
   //                     headers: {
@@ -1437,7 +1437,7 @@ export default function BuildingNConstructionFormPage() {
             const username = user?.username || user?.user_name || '';
             if (!username) return [];
             const tokenVal = encrypt(username);
-            const authResponse = await fetch(`${APPROVAL_API_BASE_URL}/v1/auth/employee/encuserlogin/${tokenVal}`, { method: 'POST', headers: { accept: '*/*' } });
+            const authResponse = await fetch(`${API_APPROVE_APIX_URL}/v1/auth/employee/encuserlogin/${tokenVal}`, { method: 'POST', headers: { accept: '*/*' } });
             if (!authResponse.ok) throw new Error(`Auth failed: ${authResponse.status}`);
             const authData = await authResponse.json();
             const actualToken = authData?.results?.token;
@@ -2570,7 +2570,7 @@ export default function BuildingNConstructionFormPage() {
 
               // เรียก API เพื่อแปลง tokenVal เป็น token จริง
               const authResponse = await fetch(
-                `${APPROVAL_API_BASE_URL}/v1/auth/employee/encuserlogin/${tokenVal}`,
+                `${API_APPROVE_APIX_URL}/v1/auth/employee/encuserlogin/${tokenVal}`,
                 {
                   method: 'POST',
                   headers: {
@@ -3199,7 +3199,7 @@ export default function BuildingNConstructionFormPage() {
 
               // เรียก API เพื่อแปลง tokenVal เป็น token จริง
               const authResponse = await fetch(
-                `${APPROVAL_API_BASE_URL}/v1/auth/employee/encuserlogin/${tokenVal}`,
+                `${API_APPROVE_APIX_URL}/v1/auth/employee/encuserlogin/${tokenVal}`,
                 {
                   method: 'POST',
                   headers: {
@@ -4717,7 +4717,7 @@ export default function BuildingNConstructionFormPage() {
 
               // เรียก API เพื่อแปลง tokenVal เป็น token จริง
               const authResponse = await fetch(
-                `${APPROVAL_API_BASE_URL}/v1/auth/employee/encuserlogin/${tokenVal}`,
+                `${API_APPROVE_APIX_URL}/v1/auth/employee/encuserlogin/${tokenVal}`,
                 {
                   method: 'POST',
                   headers: {
@@ -5388,7 +5388,7 @@ export default function BuildingNConstructionFormPage() {
 
               // เรียก API เพื่อแปลง tokenVal เป็น token จริง
               const authResponse = await fetch(
-                `${APPROVAL_API_BASE_URL}/v1/auth/employee/encuserlogin/${tokenVal}`,
+                `${API_APPROVE_APIX_URL}/v1/auth/employee/encuserlogin/${tokenVal}`,
                 {
                   method: 'POST',
                   headers: {
@@ -6277,7 +6277,7 @@ export default function BuildingNConstructionFormPage() {
             const username = user?.username || user?.user_name || '';
             if (!username) return [];
             const tokenVal = encrypt(username);
-            const authResponse = await fetch(`${APPROVAL_API_BASE_URL}/v1/auth/employee/encuserlogin/${tokenVal}`, { method: 'POST', headers: { accept: '*/*' } });
+            const authResponse = await fetch(`${API_APPROVE_APIX_URL}/v1/auth/employee/encuserlogin/${tokenVal}`, { method: 'POST', headers: { accept: '*/*' } });
             if (!authResponse.ok) throw new Error(`Auth failed: ${authResponse.status}`);
             const authData = await authResponse.json();
             const actualToken = authData?.results?.token;
