@@ -230,6 +230,8 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       "/line-login",
       "/lineApprove",
       "/lineExternalApprove",
+      "/CustomerlineConfirm",
+      "/CustomerService",
     ];
     const currentPath = window.location.pathname;
     const isPublicPath = publicPaths.some((path) =>
