@@ -6,6 +6,7 @@ import Toast from '@/components/ui/toast/Toast';
 import { useToast } from '@/hooks/useToast';
 import { useAuth } from '@/context/auth/AuthContext';
 import callApi, { API_BASE_URL } from '@/services/api';
+import { statusCount } from '@/components/CS_lineSetting/types';
 import {
     LineConfigCard,
     LineStatsSection,
@@ -16,30 +17,11 @@ import {
 import type {
     LineSettings,
     LineSettingsUpdatePayload,
-    LineStats,
     Customer,
     LineStatusFilter,
     PageState,
     UIState,
 } from '@/components/CS_lineSetting/types';
-
-// ========== Mock Data (ใช้ระหว่างยังไม่มี API จริง) ==========
-
-
-const MOCK_CUSTOMERS: Customer[] = [
-    { id: 1, name: 'สมชาย ทองดี', phone: '081-234-5678', plate: 'กก 1234', line_user_id: 'U1234567890a', verified_at: '2026-02-20T10:00:00Z' },
-    { id: 2, name: 'สมหญิง รักสวย', phone: '082-345-6789', plate: 'ขข 5678', line_user_id: null, verified_at: null },
-    { id: 3, name: 'วิชัย ใจดี', phone: '083-456-7890', plate: 'คค 9012', line_user_id: 'U1234567890b', verified_at: '2026-02-18T09:15:00Z' },
-    { id: 4, name: 'ปราณี ศรีสุข', phone: '084-567-8901', plate: 'งง 3456', line_user_id: null, verified_at: null },
-    { id: 5, name: 'สุรศักดิ์ มั่นคง', phone: '085-678-9012', plate: 'จจ 7890', line_user_id: 'U1234567890c', verified_at: '2026-02-15T08:30:00Z' },
-    { id: 6, name: 'นิตยา สุขใจ', phone: '086-789-0123', plate: 'ฉฉ 1234', line_user_id: null, verified_at: null },
-    { id: 7, name: 'ธนากร รุ่งเรือง', phone: '087-890-1234', plate: 'ชช 5678', line_user_id: 'U1234567890d', verified_at: '2026-02-10T16:45:00Z' },
-    { id: 8, name: 'จิราพร แก้วมณี', phone: '088-901-2345', plate: 'ซซ 9012', line_user_id: null, verified_at: null },
-    { id: 9, name: 'อภิชาติ พงษ์สวัสดิ์', phone: '089-012-3456', plate: 'ฌฌ 3456', line_user_id: 'U1234567890e', verified_at: '2026-02-05T11:20:00Z' },
-    { id: 10, name: 'พรรณี เพ็ชรดี', phone: '090-123-4567', plate: 'ญญ 7890', line_user_id: null, verified_at: null },
-    { id: 11, name: 'สุวิทย์ สมบูรณ์', phone: '091-234-5678', plate: 'ฎฎ 1234', line_user_id: 'U1234567890f', verified_at: '2026-01-28T14:00:00Z' },
-    { id: 12, name: 'มาลี ดอกไม้', phone: '092-345-6789', plate: 'ฏฏ 5678', line_user_id: null, verified_at: null },
-];
 
 
 export default function CSLineSettingPage() {
@@ -59,6 +41,9 @@ export default function CSLineSettingPage() {
         loading: false,
         settingsLoading: true,
     });
+
+    const [statusCounts, setStatusCounts] = useState<statusCount[]>([]);
+    const [countByCompany, setCountByCompany] = useState<number>(0);
 
     // UI State
     const [uiState, setUIState] = useState<UIState>({
@@ -107,7 +92,7 @@ export default function CSLineSettingPage() {
                 page: String(pageState.page),
                 per_page: String(pageState.perPage),
                 search: appliedSearch,
-                LineStatus: appliedStatusFilter,
+                LineStatus: String(appliedStatusFilter),
             });
             const company_id = user?.company_id || '';
             const res = await callApi<{
@@ -115,7 +100,8 @@ export default function CSLineSettingPage() {
                 total: number;
                 page: number;
                 perPage: number;
-
+                statusCount: statusCount[];
+                countByCompany: number;
             }>(`${API_BASE_URL}/v1/CustomerService/posCustomersLine/${company_id}?${query.toString()}`, 'GET');
 
             setPageState((prev) => ({
@@ -124,6 +110,8 @@ export default function CSLineSettingPage() {
                 totalCount: res.total,
                 loading: false,
             }));
+            setStatusCounts(res.statusCount);
+            setCountByCompany(res.countByCompany);
         } catch (err) {
             console.error('Failed to fetch customers:', err);
             error('ไม่สามารถโหลดข้อมูลลูกค้าได้');
@@ -140,9 +128,6 @@ export default function CSLineSettingPage() {
     useEffect(() => {
         fetchCustomers();
     }, [fetchCustomers]);
-    useEffect(() => {
-        console.log('user...', user);
-    }, [user]);
 
     // ========== Handlers ==========
 
@@ -274,7 +259,7 @@ export default function CSLineSettingPage() {
                 />
 
                 {/* Section 2: Stats Summary */}
-                <LineStatsSection stats={pageState.stats} loading={pageState.loading && !pageState.stats} />
+                <LineStatsSection stats={statusCounts} total={countByCompany} loading={pageState.loading && statusCounts.length === 0} />
 
                 {/* Section 3: Customer Table */}
                 <CustomerSection

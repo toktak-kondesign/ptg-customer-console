@@ -13,18 +13,16 @@ export interface LineSettingsUpdatePayload {
   LIFFID: string;
   LIFFURL: string;
 }
-export interface LineStats {
-  total_customers: number;
-  linked: number;
-  not_linked: number;
-  last_sync: string;
+export interface statusCount {
+  LineStatus: number | null;
+  count: number;
 }
 export interface Customer {
   running_no: number;
   firstname: string;
   lastname: string;
   phonenumber: string;
-  LineStatus: string | null;
+  LineStatus: number | null;
   Verified_At: string | null;
   Verified_At_thai: string | null;
 }
@@ -33,7 +31,7 @@ export type LineStatusFilter = '' | 0 | 1; // '' = all, 0 = linked, 1 = not link
 
 export interface PageState {
   settings: LineSettings | null;
-  stats: LineStats | null;
+  stats: statusCount[] | null;
   customers: Customer[];
   search: string;
   statusFilter: LineStatusFilter;
