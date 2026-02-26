@@ -15,9 +15,19 @@ export default function ServiceType({
   const [equipmentsOptions, setEquipmentsOptions] = useState<EquipmentsProps[]>([]);
   const [fuelTypesOption, setFuelTypes] = useState<Array<selectProps>>([]);
   const [carTypeOption, setCarType] = useState<Array<selectProps>>([]);
+  const fetchEquipments = useCallback(async (query: string) => {
+    const data = await VehicleReceiptApi.fetchEquipments(query);
+    setEquipmentsOptions(data);
+    return data
+      .filter((item) => !!item.Equipments_id) // กัน undefined
+      .map((item) => ({
+        value: item.Equipments_id as string, // ✅ บังคับให้เป็น string
+        label: `${item.xVehicleID_c ?? '-'} | ${item.Description ?? ''}`,
+      }));
+  }, []);
   useEffect(() => {
     fetchEquipments('');
-  }, [refreshEquipmentsKey]);
+  }, [refreshEquipmentsKey, fetchEquipments]);
   const serviceType = useWatch({
     control,
     name: 'ServiceType',
@@ -60,16 +70,6 @@ export default function ServiceType({
       },
     );
   };
-  const fetchEquipments = useCallback(async (query: string) => {
-    const data = await VehicleReceiptApi.fetchEquipments(query);
-    setEquipmentsOptions(data);
-    return data
-      .filter((item) => !!item.Equipments_id) // กัน undefined
-      .map((item) => ({
-        value: item.Equipments_id as string, // ✅ บังคับให้เป็น string
-        label: `${item.xVehicleID_c ?? '-'} | ${item.Description ?? ''}`,
-      }));
-  }, []);
   const fetchFuelTypes = useCallback(async (query: string) => {
     const data = await VehicleReceiptApi.fuel_type(query);
     setFuelTypes(data);
