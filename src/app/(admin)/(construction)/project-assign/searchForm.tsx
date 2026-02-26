@@ -381,7 +381,7 @@ export default function SearchForm({ onSearch }: SearchFormProps) {
           <div>
             <Label>ค้นหา</Label>
             <Input
-              placeholder="ระบุเลขที่แจ้งซ่อม"
+              placeholder="ระบุเลขที่แจ้งซ่อม, รายละเอียดโครงการ"
               type="text"
               value={searchTerm || ''}
               onChange={(e) => setSearchTerm(e.target.value.trim())}

@@ -91,7 +91,7 @@ export default function BOQMDApprovePage() {
         });
 
         // Add search params
-        if (searchParams.ticket_no) queryParams.append('ticket_no', searchParams.ticket_no);
+        if (searchParams.ticket_no) queryParams.append('search', searchParams.ticket_no);
         if (searchParams.status) queryParams.append('status', String(searchParams.status));
         if (searchParams.start_date) queryParams.append('start_date', searchParams.start_date);
         if (searchParams.end_date) queryParams.append('end_date', searchParams.end_date);
