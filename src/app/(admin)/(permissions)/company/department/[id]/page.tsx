@@ -15,6 +15,7 @@ import Input from "@/components/form/input/InputField";
 import Radio from "@/components/form/input/Radio";
 import callApi, { API_BASE_URL } from "@/services/api";
 import { usePermissions } from "@/context/PermissionContext";
+import { useAuth } from "@/context/auth/AuthContext";
 
 interface DepartmentFormData {
   part_id?: string;
@@ -73,6 +74,7 @@ export interface Department {
 
 export default function DepartmentPage() {
   const { add_p, update_p, delete_p } = usePermissions();
+  const { user } = useAuth();
   //const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL;
   const router = useRouter();
   const params = useParams();
@@ -94,7 +96,23 @@ export default function DepartmentPage() {
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const { name, value, type } = e.target;
-    if (type === "radio") {
+
+    // Protect prefix for department_code
+    const companyPrefix =
+      user?.is_CompanyByPTG !== "PTG" ? `${user?.company_code}-` : "";
+
+    if (name === "department_code" && companyPrefix) {
+      if (value.startsWith(companyPrefix)) {
+        setFormData((prev) => ({ ...prev, [name]: value }));
+      } else if (companyPrefix.startsWith(value)) {
+        setFormData((prev) => ({ ...prev, [name]: companyPrefix }));
+      } else {
+        setFormData((prev) => ({
+          ...prev,
+          [name]: `${companyPrefix}${value}`,
+        }));
+      }
+    } else if (type === "radio") {
       setFormData((prev) => ({ ...prev, [name]: value }));
     } else {
       setFormData((prev) => ({ ...prev, [name]: value }));
@@ -150,9 +168,13 @@ export default function DepartmentPage() {
       });
       setIsEditMode(true);
     } else {
+      const prefix =
+        user?.is_CompanyByPTG !== "PTG" && user?.company_code
+          ? `${user.company_code}-`
+          : "";
       setFormData({
         part_id: id,
-        department_code: "",
+        department_code: prefix,
         department_name: "",
         status: 0,
       });
@@ -195,7 +217,7 @@ export default function DepartmentPage() {
         title: "เกิดข้อผิดพลาด",
         text:
           error.code != "ERR_NETWORK" &&
-          error.response.data.messages.error === "Duplicate"
+            error.response.data.messages.error === "Duplicate"
             ? "มีข้อมูลอยู่แล้วในระบบ"
             : JSON.stringify(error.code),
         icon: "error",
@@ -240,7 +262,7 @@ export default function DepartmentPage() {
             title: "เกิดข้อผิดพลาด",
             text:
               error.code != "ERR_NETWORK" &&
-              error.response.data.messages.error === "Duplicate"
+                error.response.data.messages.error === "Duplicate"
                 ? "มีข้อมูลอยู่แล้วในระบบ"
                 : JSON.stringify(error.code),
             icon: "error",
