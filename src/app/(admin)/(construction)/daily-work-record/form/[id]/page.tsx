@@ -867,11 +867,11 @@ export default function DailyWorkRecordFormPage() {
               />
             </div>
           )}
-          {/* 4. พนักงานบริหารโครงการ (Comes from Selected Ticket) */}
+          {/* 4. วิศวกร (Comes from Selected Ticket) */}
           {currentServiceReq && (
             <div className="mt-4">
               <label className="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300">
-                พนักงานบริหารโครงการ
+                วิศวกร
               </label>
               <input
                 type="text"
@@ -883,11 +883,11 @@ export default function DailyWorkRecordFormPage() {
             </div>
           )}
 
-          {/* 5. ผู้ควบคุมงาน (Comes from Selected Ticket) */}
+          {/* 5. หัวหน้างาน (Comes from Selected Ticket) */}
           {currentServiceReq && (
             <div className="mt-4">
               <label className="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300">
-                ผู้ควบคุมงาน
+                หัวหน้างาน
               </label>
               <input
                 type="text"

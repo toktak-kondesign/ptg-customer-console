@@ -417,7 +417,7 @@ export default function BuildingNConstructionFormPage() {
                   </div>
                   <div>
                     <span className="text-sm font-bold text-gray-700">
-                      พนักงานบริหารโครงการ:
+                      วิศวกร:
                     </span>
                     <span className="ml-2 text-sm text-gray-900">
                       {
@@ -431,7 +431,7 @@ export default function BuildingNConstructionFormPage() {
                   </div>
                   <div>
                     <span className="text-sm font-bold text-gray-700">
-                      ผู้ควบคุมงาน:
+                      หัวหน้างาน:
                     </span>
                     <span className="ml-2 text-sm text-gray-900">
                       {
