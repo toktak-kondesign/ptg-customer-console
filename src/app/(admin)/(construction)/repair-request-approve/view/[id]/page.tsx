@@ -1008,7 +1008,7 @@ export default function BuildingNConstructionFormPage() {
                       additionalDetails: e.target.value,
                     })
                   }
-                  className="mt-2 w-full rounded-md border border-gray-300 px-3 py-2"
+                  className="mt-2 w-full rounded-md border border-gray-300 px-3 py-2 text-base font-semibold text-blue-800 dark:bg-gray-700/50 dark:border-gray-600 dark:text-cyan-300"
                 ></textarea>
               </div>
             </div>
