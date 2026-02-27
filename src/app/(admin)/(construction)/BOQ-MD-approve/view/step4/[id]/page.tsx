@@ -3215,7 +3215,7 @@ export default function BuildingNConstructionFormPage() {
                         <div className="rounded-md border p-4">
                             <h2 className="mb-4 text-lg font-semibold -m-4 p-2 bg-gray-200">ส่วนที่ 3 : การควบคุมงาน</h2>
                             <div className="py-1">
-                                <span className="text-sm font-bold text-gray-700">ผู้ควบคุมงาน :</span>
+                                <span className="text-sm font-bold text-gray-700">พนักงานบริหารโครงการ : </span>
                                 <span className="ml-2 text-sm text-gray-900"> {repairRequestData?.engineer_name || '-'}</span>
                             </div>
                             {/* <div className="py-4 mb-2 flex items-center space-x-4 px-4 bg-orange-50 rounded-2xl">
@@ -3243,7 +3243,7 @@ export default function BuildingNConstructionFormPage() {
                             <div className="py-4 mb-2 flex items-center space-x-4">
                                 <div className="mb-2 relative z-100 flex w-full">
                                     <label className="mb-1 block text-sm font-medium mr-2 whitespace-nowrap text-align-center">
-                                        {checked === 0 ? 'พนักงานบริหารโครงการ:' : 'เลือกบริษัทผู้รับเหมา:'}
+                                        {checked === 0 ? 'ผู้ควบคุมงาน :' : 'เลือกบริษัทผู้รับเหมา:'}
                                     </label>
 
                                     {!isMounted ? (
@@ -3340,276 +3340,276 @@ export default function BuildingNConstructionFormPage() {
                                     <EstimatedExpenseTable serviceReqId={id} isViewMode={isViewMode} />
                                     {USE_LEGACY_ESTIMATED_TABLE && (
                                         <div className="mt-4 overflow-x-auto">
-                                    <table className="min-w-full border-collapse border border-gray-300 text-sm">
-                                        <thead className="bg-gray-100">
-                                            <tr>
-                                                <th rowSpan={3} className="border border-gray-300 px-2 py-2 text-center w-12">No.</th>
-                                                <th rowSpan={3} className="border border-gray-300 px-2 py-2 text-center min-w-[200px]">รายการ</th>
-                                                <th rowSpan={3} className="border border-gray-300 px-2 py-2 text-center w-20">ปริมาณ</th>
-                                                <th rowSpan={3} className="border border-gray-300 px-2 py-2 text-center w-16">หน่วย</th>
+                                            <table className="min-w-full border-collapse border border-gray-300 text-sm">
+                                                <thead className="bg-gray-100">
+                                                    <tr>
+                                                        <th rowSpan={3} className="border border-gray-300 px-2 py-2 text-center w-12">No.</th>
+                                                        <th rowSpan={3} className="border border-gray-300 px-2 py-2 text-center min-w-[200px]">รายการ</th>
+                                                        <th rowSpan={3} className="border border-gray-300 px-2 py-2 text-center w-20">ปริมาณ</th>
+                                                        <th rowSpan={3} className="border border-gray-300 px-2 py-2 text-center w-16">หน่วย</th>
 
-                                                <th colSpan={!isViewMode ? 7 : 6} className="border border-gray-300 px-2 py-2 text-center bg-green-100">
-                                                    A: ประมาณการมูลค่าโครงการขอเสนออนุมัติ
-                                                </th>
-                                            </tr>
-                                            <tr>
-                                                <th colSpan={2} className="border border-gray-300 px-2 py-2 text-center bg-blue-50">ค่าวัสดุ</th>
-                                                <th colSpan={2} className="border border-gray-300 px-2 py-2 text-center bg-green-50">
-                                                    ราคาค่าแรง
-                                                </th>
-                                                <th rowSpan={2} className="border border-gray-300 px-1 py-1 text-center noBG_noShadow">ผลรวมทั้งสิ้น</th>
-                                                <th colSpan={!isViewMode ? 2 : 1} rowSpan={2} className="border border-gray-300 px-1 py-1 text-center noBG_noShadow">คำอธิบาย</th>
-                                            </tr>
-
-                                            <tr className="bg-gray-50 text-[10px]">
-                                                <th className="border border-gray-300 px-1 py-1 text-center">ราคา/หน่วย</th>
-                                                <th className="border border-gray-300 px-1 py-1 text-center">รวมค่าวัสดุ</th>
-                                                <th className="border border-gray-300 px-1 py-1 text-center">ราคา/หน่วย</th>
-                                                <th className="border border-gray-300 px-1 py-1 text-center noBG_noShadow">รวมค่าแรง</th>
-                                            </tr>
-                                        </thead>
-                                        <tbody>
-                                            {/* Dynamic rendering of parent items and children */}
-                                            {projectItems.map((parent) => (
-                                                <React.Fragment key={parent.id}>
-                                                    {/* Parent Row */}
-                                                    <tr className="bg-gray-50 font-bold">
-                                                        <td className="border border-gray-300 px-2 py-2 text-center bg-cyan-100">
-                                                            {parent.itemNo}
-                                                        </td>
-                                                        <td className="border border-gray-300 px-2 py-2 flex bg-cyan-100">
-                                                            <span className="flex-1">{parent.name}</span>
-                                                            <div>
-                                                                {!isViewMode && (
-                                                                    <button
-                                                                        type="button"
-                                                                        className="flex items-center gap-1 text-cyan-800 hover:text-blue-900 transition-colors text-sm"
-                                                                        onClick={() => handleAddParentItem()}
-                                                                    >
-                                                                        <FontAwesomeIcon icon={faPlus} className="w-4 h-4" />
-                                                                        <span>เพิ่มรายการ</span>
-                                                                    </button>
-                                                                )}
-                                                            </div>
-                                                        </td>
-                                                        <td className="border border-gray-300 px-2 py-2 text-right  bg-cyan-100">
-                                                            {parent.quantity > 0 ? parent.quantity.toFixed(2) : ''}
-                                                        </td>
-                                                        <td className="border border-gray-300 px-2 py-2 text-center bg-cyan-100">{parent.unit}</td>
-                                                        <td className="border border-gray-300 px-2 py-2 text-right bg-cyan-100">{parent.pricePerUnit > 0 ? parent.pricePerUnit.toLocaleString('th-TH', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : ''}</td>
-                                                        <td className="border border-gray-300 px-2 py-2 text-right bg-cyan-100">{parent.total > 0 ? parent.total.toLocaleString('th-TH', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : ''}</td>
-                                                        <td className="border border-gray-300 px-2 py-2 text-right bg-cyan-100">{parent.laborPricePerUnit > 0 ? parent.laborPricePerUnit.toLocaleString('th-TH', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : ''}</td>
-                                                        <td className="border border-gray-300 px-2 py-2 text-right bg-cyan-100">{parent.laborTotal > 0 ? parent.laborTotal.toLocaleString('th-TH', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : ''}</td>
-                                                        <td className="border border-gray-300 px-2 py-2 text-right font-semibold  bg-cyan-100">
-                                                            {parent.totalPrice > 0 ? parent.totalPrice.toLocaleString('th-TH', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : ''}
-                                                        </td>
-                                                        <td className="border border-gray-300 px-2 py-2 text-center bg-cyan-100"></td>
-                                                        {!isViewMode && (
-                                                            <td className=" w-[16px] px-1 py-2 text-right  !bg-cyan-100">
-                                                                <div className="flex items-center gap-2 justify-end">
-                                                                    <button
-                                                                        type="button"
-                                                                        className="text-red-500 hover:text-red-700 transition-colors"
-                                                                        onClick={() => handleDeleteParentItem(parent.id)}
-                                                                        title="ลบรายการ"
-                                                                    >
-                                                                        <FontAwesomeIcon icon={faTrash} className="w-4 h-4" />
-                                                                    </button>
-                                                                </div>
-                                                            </td>
-                                                        )}
-
+                                                        <th colSpan={!isViewMode ? 7 : 6} className="border border-gray-300 px-2 py-2 text-center bg-green-100">
+                                                            A: ประมาณการมูลค่าโครงการขอเสนออนุมัติ
+                                                        </th>
+                                                    </tr>
+                                                    <tr>
+                                                        <th colSpan={2} className="border border-gray-300 px-2 py-2 text-center bg-blue-50">ค่าวัสดุ</th>
+                                                        <th colSpan={2} className="border border-gray-300 px-2 py-2 text-center bg-green-50">
+                                                            ราคาค่าแรง
+                                                        </th>
+                                                        <th rowSpan={2} className="border border-gray-300 px-1 py-1 text-center noBG_noShadow">ผลรวมทั้งสิ้น</th>
+                                                        <th colSpan={!isViewMode ? 2 : 1} rowSpan={2} className="border border-gray-300 px-1 py-1 text-center noBG_noShadow">คำอธิบาย</th>
                                                     </tr>
 
-                                                    {/* Child Rows with Grandchildren */}
-                                                    {parent.children.map((child) => (
-                                                        <React.Fragment key={child.id}>
-                                                            {/* Child Row (Level 2) */}
-                                                            <tr className="text-[#444]">
-                                                                <td className="border border-gray-300 px-2 py-1 text-cyan-900">{child.itemNo}</td>
-                                                                <td className="border border-gray-300 px-2 py-1 pl-2 text-cyan-900 font-medium">
-                                                                    <div className="flex">
-                                                                        <span className="flex-1">{child.name}</span>
+                                                    <tr className="bg-gray-50 text-[10px]">
+                                                        <th className="border border-gray-300 px-1 py-1 text-center">ราคา/หน่วย</th>
+                                                        <th className="border border-gray-300 px-1 py-1 text-center">รวมค่าวัสดุ</th>
+                                                        <th className="border border-gray-300 px-1 py-1 text-center">ราคา/หน่วย</th>
+                                                        <th className="border border-gray-300 px-1 py-1 text-center noBG_noShadow">รวมค่าแรง</th>
+                                                    </tr>
+                                                </thead>
+                                                <tbody>
+                                                    {/* Dynamic rendering of parent items and children */}
+                                                    {projectItems.map((parent) => (
+                                                        <React.Fragment key={parent.id}>
+                                                            {/* Parent Row */}
+                                                            <tr className="bg-gray-50 font-bold">
+                                                                <td className="border border-gray-300 px-2 py-2 text-center bg-cyan-100">
+                                                                    {parent.itemNo}
+                                                                </td>
+                                                                <td className="border border-gray-300 px-2 py-2 flex bg-cyan-100">
+                                                                    <span className="flex-1">{parent.name}</span>
+                                                                    <div>
                                                                         {!isViewMode && (
                                                                             <button
                                                                                 type="button"
-                                                                                className="text-white hover:text-blue-700 transition-colors !bg-green-600 px-1.5 py-1 rounded-full"
-                                                                                onClick={() => handleAddChildItem(parent.id)}
-                                                                                title="เพิ่มรายการย่อย"
+                                                                                className="flex items-center gap-1 text-cyan-800 hover:text-blue-900 transition-colors text-sm"
+                                                                                onClick={() => handleAddParentItem()}
                                                                             >
                                                                                 <FontAwesomeIcon icon={faPlus} className="w-4 h-4" />
+                                                                                <span>เพิ่มรายการ</span>
                                                                             </button>
                                                                         )}
                                                                     </div>
                                                                 </td>
-                                                                <td className="border border-gray-300 px-2 py-1 text-right">
-                                                                    {child.quantity > 0 ? child.quantity.toFixed(2) : ''}
+                                                                <td className="border border-gray-300 px-2 py-2 text-right  bg-cyan-100">
+                                                                    {parent.quantity > 0 ? parent.quantity.toFixed(2) : ''}
                                                                 </td>
-                                                                <td className="border border-gray-300 px-2 py-1 text-center">{child.unit}</td>
-                                                                <td className="border border-gray-300 px-2 py-1 text-right">
-                                                                    {child.pricePerUnit > 0 ? child.pricePerUnit.toLocaleString('th-TH', { minimumFractionDigits: 2 }) : ''}
+                                                                <td className="border border-gray-300 px-2 py-2 text-center bg-cyan-100">{parent.unit}</td>
+                                                                <td className="border border-gray-300 px-2 py-2 text-right bg-cyan-100">{parent.pricePerUnit > 0 ? parent.pricePerUnit.toLocaleString('th-TH', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : ''}</td>
+                                                                <td className="border border-gray-300 px-2 py-2 text-right bg-cyan-100">{parent.total > 0 ? parent.total.toLocaleString('th-TH', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : ''}</td>
+                                                                <td className="border border-gray-300 px-2 py-2 text-right bg-cyan-100">{parent.laborPricePerUnit > 0 ? parent.laborPricePerUnit.toLocaleString('th-TH', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : ''}</td>
+                                                                <td className="border border-gray-300 px-2 py-2 text-right bg-cyan-100">{parent.laborTotal > 0 ? parent.laborTotal.toLocaleString('th-TH', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : ''}</td>
+                                                                <td className="border border-gray-300 px-2 py-2 text-right font-semibold  bg-cyan-100">
+                                                                    {parent.totalPrice > 0 ? parent.totalPrice.toLocaleString('th-TH', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : ''}
                                                                 </td>
-                                                                <td className="border border-gray-300 px-2 py-1 text-right">
-                                                                    {child.pricePerUnit > 0 && child.total > 0 ? child.total.toLocaleString('th-TH', { minimumFractionDigits: 2 }) : ''}
-                                                                </td>
-                                                                <td className="border border-gray-300 px-2 py-1 text-right">
-                                                                    {child.laborPricePerUnit > 0 ? child.laborPricePerUnit.toLocaleString('th-TH', { minimumFractionDigits: 2 }) : ''}
-                                                                </td>
-                                                                <td className="border border-gray-300 px-2 py-1 text-right">
-                                                                    {child.laborTotal > 0 ? child.laborTotal.toLocaleString('th-TH', { minimumFractionDigits: 2 }) : ''}
-                                                                </td>
-                                                                <td className="border border-gray-300 px-2 py-1 text-right">{child.total > 0 ? child.total.toLocaleString('th-TH', { minimumFractionDigits: 2 }) : ''}</td>
-                                                                <td className="border border-gray-300 px-2 py-2 text-center whitespace-nowrap">{child.description}</td>
+                                                                <td className="border border-gray-300 px-2 py-2 text-center bg-cyan-100"></td>
                                                                 {!isViewMode && (
-                                                                    <td className="w-[16px] px-1 py-1 text-right">
-                                                                        <button
-                                                                            type="button"
-                                                                            className="text-red-500 hover:text-red-700 transition-colors"
-                                                                            onClick={() => handleDeleteChildItem(parent.id, child.id)}
-                                                                            title="ลบรายการย่อย"
-                                                                        >
-                                                                            <FontAwesomeIcon icon={faTrash} className="w-4 h-4" />
-                                                                        </button>
+                                                                    <td className=" w-[16px] px-1 py-2 text-right  !bg-cyan-100">
+                                                                        <div className="flex items-center gap-2 justify-end">
+                                                                            <button
+                                                                                type="button"
+                                                                                className="text-red-500 hover:text-red-700 transition-colors"
+                                                                                onClick={() => handleDeleteParentItem(parent.id)}
+                                                                                title="ลบรายการ"
+                                                                            >
+                                                                                <FontAwesomeIcon icon={faTrash} className="w-4 h-4" />
+                                                                            </button>
+                                                                        </div>
                                                                     </td>
                                                                 )}
 
                                                             </tr>
 
-                                                            {/* Grandchild Rows (Level 3) */}
-                                                            {child.children.map((grandchild) => (
-                                                                <tr key={grandchild.id} className="text-[#777]">
-                                                                    <td className="border border-gray-300 px-2 py-1"></td>
-                                                                    <td className="border border-gray-300 px-2 py-1 pl-6 text-gray-500">
-                                                                        <div className="flex flex-col">
-                                                                            <span>- {grandchild.name}</span>
-                                                                            {grandchild?.isOther !== true && grandchild.partNo &&
-                                                                                String(grandchild.partNo).trim() !== '' &&
-                                                                                String(grandchild.partNo).trim() !== '0' ? (
-                                                                                <div className="text-orange-500 text-[10px] leading-tight ml-3">
-                                                                                    ({grandchild?.purchaseCompanyCode ? `${grandchild.purchaseCompanyCode} | ` : ''}{grandchild.partNo})
-                                                                                </div>
-                                                                            ) : null}
-                                                                        </div>
-                                                                    </td>
-                                                                    <td className="border border-gray-300 px-2 py-1 text-right">
-                                                                        {grandchild.quantity > 0 ? grandchild.quantity.toFixed(2) : ''}
-                                                                    </td>
-                                                                    <td className="border border-gray-300 px-2 py-1 text-center">{grandchild.unit}</td>
-                                                                    <td className="border border-gray-300 px-2 py-1 text-right">
-                                                                        {grandchild.pricePerUnit > 0 ? grandchild.pricePerUnit.toLocaleString('th-TH', { minimumFractionDigits: 2 }) : ''}
-                                                                    </td>
-                                                                    <td className="border border-gray-300 px-2 py-1 text-right">
-                                                                        {grandchild.pricePerUnit > 0 && grandchild.total > 0 ? grandchild.total.toLocaleString('th-TH', { minimumFractionDigits: 2 }) : ''}
-                                                                    </td>
-                                                                    <td className="border border-gray-300 px-2 py-1 text-right">
-                                                                        {grandchild.laborPricePerUnit > 0 ? grandchild.laborPricePerUnit.toLocaleString('th-TH', { minimumFractionDigits: 2 }) : ''}
-                                                                    </td>
-                                                                    <td className="border border-gray-300 px-2 py-1 text-right">
-                                                                        {grandchild.laborTotal > 0 ? grandchild.laborTotal.toLocaleString('th-TH', { minimumFractionDigits: 2 }) : ''}
-                                                                    </td>
-                                                                    <td className="border border-gray-300 px-2 py-1 text-right">{grandchild.sumAllTotal > 0 ? grandchild.sumAllTotal.toLocaleString('th-TH', { minimumFractionDigits: 2 }) : ''}</td>
-                                                                    <td className="border border-gray-300 px-2 py-2 text-center">{grandchild.description}</td>
-                                                                    {!isViewMode && (
-                                                                        <td className="w-[16px] px-1 py-1 text-right">
-                                                                            <button
-                                                                                type="button"
-                                                                                className="text-red-500 hover:text-red-700 transition-colors"
-                                                                                onClick={() => handleDeleteGrandchildItem(parent.id, child.id, grandchild.id)}
-                                                                                title="ลบรายการย่อยระดับ 3"
-                                                                            >
-                                                                                <FontAwesomeIcon icon={faTrash} className="w-4 h-4" />
-                                                                            </button>
+                                                            {/* Child Rows with Grandchildren */}
+                                                            {parent.children.map((child) => (
+                                                                <React.Fragment key={child.id}>
+                                                                    {/* Child Row (Level 2) */}
+                                                                    <tr className="text-[#444]">
+                                                                        <td className="border border-gray-300 px-2 py-1 text-cyan-900">{child.itemNo}</td>
+                                                                        <td className="border border-gray-300 px-2 py-1 pl-2 text-cyan-900 font-medium">
+                                                                            <div className="flex">
+                                                                                <span className="flex-1">{child.name}</span>
+                                                                                {!isViewMode && (
+                                                                                    <button
+                                                                                        type="button"
+                                                                                        className="text-white hover:text-blue-700 transition-colors !bg-green-600 px-1.5 py-1 rounded-full"
+                                                                                        onClick={() => handleAddChildItem(parent.id)}
+                                                                                        title="เพิ่มรายการย่อย"
+                                                                                    >
+                                                                                        <FontAwesomeIcon icon={faPlus} className="w-4 h-4" />
+                                                                                    </button>
+                                                                                )}
+                                                                            </div>
                                                                         </td>
+                                                                        <td className="border border-gray-300 px-2 py-1 text-right">
+                                                                            {child.quantity > 0 ? child.quantity.toFixed(2) : ''}
+                                                                        </td>
+                                                                        <td className="border border-gray-300 px-2 py-1 text-center">{child.unit}</td>
+                                                                        <td className="border border-gray-300 px-2 py-1 text-right">
+                                                                            {child.pricePerUnit > 0 ? child.pricePerUnit.toLocaleString('th-TH', { minimumFractionDigits: 2 }) : ''}
+                                                                        </td>
+                                                                        <td className="border border-gray-300 px-2 py-1 text-right">
+                                                                            {child.pricePerUnit > 0 && child.total > 0 ? child.total.toLocaleString('th-TH', { minimumFractionDigits: 2 }) : ''}
+                                                                        </td>
+                                                                        <td className="border border-gray-300 px-2 py-1 text-right">
+                                                                            {child.laborPricePerUnit > 0 ? child.laborPricePerUnit.toLocaleString('th-TH', { minimumFractionDigits: 2 }) : ''}
+                                                                        </td>
+                                                                        <td className="border border-gray-300 px-2 py-1 text-right">
+                                                                            {child.laborTotal > 0 ? child.laborTotal.toLocaleString('th-TH', { minimumFractionDigits: 2 }) : ''}
+                                                                        </td>
+                                                                        <td className="border border-gray-300 px-2 py-1 text-right">{child.total > 0 ? child.total.toLocaleString('th-TH', { minimumFractionDigits: 2 }) : ''}</td>
+                                                                        <td className="border border-gray-300 px-2 py-2 text-center whitespace-nowrap">{child.description}</td>
+                                                                        {!isViewMode && (
+                                                                            <td className="w-[16px] px-1 py-1 text-right">
+                                                                                <button
+                                                                                    type="button"
+                                                                                    className="text-red-500 hover:text-red-700 transition-colors"
+                                                                                    onClick={() => handleDeleteChildItem(parent.id, child.id)}
+                                                                                    title="ลบรายการย่อย"
+                                                                                >
+                                                                                    <FontAwesomeIcon icon={faTrash} className="w-4 h-4" />
+                                                                                </button>
+                                                                            </td>
+                                                                        )}
+
+                                                                    </tr>
+
+                                                                    {/* Grandchild Rows (Level 3) */}
+                                                                    {child.children.map((grandchild) => (
+                                                                        <tr key={grandchild.id} className="text-[#777]">
+                                                                            <td className="border border-gray-300 px-2 py-1"></td>
+                                                                            <td className="border border-gray-300 px-2 py-1 pl-6 text-gray-500">
+                                                                                <div className="flex flex-col">
+                                                                                    <span>- {grandchild.name}</span>
+                                                                                    {grandchild?.isOther !== true && grandchild.partNo &&
+                                                                                        String(grandchild.partNo).trim() !== '' &&
+                                                                                        String(grandchild.partNo).trim() !== '0' ? (
+                                                                                        <div className="text-orange-500 text-[10px] leading-tight ml-3">
+                                                                                            ({grandchild?.purchaseCompanyCode ? `${grandchild.purchaseCompanyCode} | ` : ''}{grandchild.partNo})
+                                                                                        </div>
+                                                                                    ) : null}
+                                                                                </div>
+                                                                            </td>
+                                                                            <td className="border border-gray-300 px-2 py-1 text-right">
+                                                                                {grandchild.quantity > 0 ? grandchild.quantity.toFixed(2) : ''}
+                                                                            </td>
+                                                                            <td className="border border-gray-300 px-2 py-1 text-center">{grandchild.unit}</td>
+                                                                            <td className="border border-gray-300 px-2 py-1 text-right">
+                                                                                {grandchild.pricePerUnit > 0 ? grandchild.pricePerUnit.toLocaleString('th-TH', { minimumFractionDigits: 2 }) : ''}
+                                                                            </td>
+                                                                            <td className="border border-gray-300 px-2 py-1 text-right">
+                                                                                {grandchild.pricePerUnit > 0 && grandchild.total > 0 ? grandchild.total.toLocaleString('th-TH', { minimumFractionDigits: 2 }) : ''}
+                                                                            </td>
+                                                                            <td className="border border-gray-300 px-2 py-1 text-right">
+                                                                                {grandchild.laborPricePerUnit > 0 ? grandchild.laborPricePerUnit.toLocaleString('th-TH', { minimumFractionDigits: 2 }) : ''}
+                                                                            </td>
+                                                                            <td className="border border-gray-300 px-2 py-1 text-right">
+                                                                                {grandchild.laborTotal > 0 ? grandchild.laborTotal.toLocaleString('th-TH', { minimumFractionDigits: 2 }) : ''}
+                                                                            </td>
+                                                                            <td className="border border-gray-300 px-2 py-1 text-right">{grandchild.sumAllTotal > 0 ? grandchild.sumAllTotal.toLocaleString('th-TH', { minimumFractionDigits: 2 }) : ''}</td>
+                                                                            <td className="border border-gray-300 px-2 py-2 text-center">{grandchild.description}</td>
+                                                                            {!isViewMode && (
+                                                                                <td className="w-[16px] px-1 py-1 text-right">
+                                                                                    <button
+                                                                                        type="button"
+                                                                                        className="text-red-500 hover:text-red-700 transition-colors"
+                                                                                        onClick={() => handleDeleteGrandchildItem(parent.id, child.id, grandchild.id)}
+                                                                                        title="ลบรายการย่อยระดับ 3"
+                                                                                    >
+                                                                                        <FontAwesomeIcon icon={faTrash} className="w-4 h-4" />
+                                                                                    </button>
+                                                                                </td>
+                                                                            )}
+
+                                                                        </tr>
+                                                                    ))}
+
+                                                                    {/* แถวสรุปยอดรวม grandchildren (ถ้ามี) */}
+                                                                    {child.children.length > 0 && (
+                                                                        <tr className="bg-gray-200 font-semibold text-gray-700">
+                                                                            <td className="border border-gray-300 px-2 py-1 bg-gray-200"></td>
+                                                                            <td className="border border-gray-300 px-2 py-1 pl-6 text-center bg-gray-200">รวมราคา {child.name}</td>
+                                                                            <td className="border border-gray-300 px-2 py-1 bg-gray-200"></td>
+                                                                            <td className="border border-gray-300 px-2 py-1 bg-gray-200"></td>
+                                                                            <td className="border border-gray-300 px-2 py-1 bg-gray-200"></td>
+                                                                            <td className="border border-gray-300 px-2 py-1 text-right bg-gray-200">
+                                                                                {child.children.reduce((sum, gc) => sum + gc.total, 0).toLocaleString('th-TH', { minimumFractionDigits: 2 })}
+                                                                            </td>
+                                                                            <td className="border border-gray-300 px-2 py-1 bg-gray-200"></td>
+                                                                            <td className="border border-gray-300 px-2 py-1 text-right bg-gray-200">
+                                                                                {child.children.reduce((sum, gc) => sum + gc.laborTotal, 0).toLocaleString('th-TH', { minimumFractionDigits: 2 })}
+                                                                            </td>
+                                                                            <td className="border border-gray-300 px-2 py-1 text-right bg-gray-200">
+                                                                                {child.children.reduce((sum, gc) => sum + gc.sumAllTotal, 0).toLocaleString('th-TH', { minimumFractionDigits: 2 })}
+                                                                            </td>
+                                                                            <td className="border border-gray-300 px-2 py-1 !bg-gray-200"></td>
+                                                                            {!isViewMode && (
+                                                                                <td className="w-[16px] px-1 py-1 bg-gray-200"></td>
+                                                                            )}
+                                                                        </tr>
                                                                     )}
 
-                                                                </tr>
+                                                                </React.Fragment>
                                                             ))}
 
-                                                            {/* แถวสรุปยอดรวม grandchildren (ถ้ามี) */}
-                                                            {child.children.length > 0 && (
-                                                                <tr className="bg-gray-200 font-semibold text-gray-700">
-                                                                    <td className="border border-gray-300 px-2 py-1 bg-gray-200"></td>
-                                                                    <td className="border border-gray-300 px-2 py-1 pl-6 text-center bg-gray-200">รวมราคา {child.name}</td>
-                                                                    <td className="border border-gray-300 px-2 py-1 bg-gray-200"></td>
-                                                                    <td className="border border-gray-300 px-2 py-1 bg-gray-200"></td>
-                                                                    <td className="border border-gray-300 px-2 py-1 bg-gray-200"></td>
-                                                                    <td className="border border-gray-300 px-2 py-1 text-right bg-gray-200">
-                                                                        {child.children.reduce((sum, gc) => sum + gc.total, 0).toLocaleString('th-TH', { minimumFractionDigits: 2 })}
+                                                            {/* แถวสรุปยอดรวมของ Parent (ถ้ามี children) */}
+                                                            {parent.children.length > 0 && (
+                                                                <tr className="bg-blue-100 font-bold text-gray-800">
+                                                                    <td className="border border-gray-300 px-2 py-2 bg-yellow-100"></td>
+                                                                    <td className="border border-gray-300 px-2 py-2 pl-4 bg-yellow-100">รวม {parent.name}</td>
+                                                                    <td className="border border-gray-300 px-2 py-2 bg-yellow-100"></td>
+                                                                    <td className="border border-gray-300 px-2 py-2 bg-yellow-100"></td>
+                                                                    <td className="border border-gray-300 px-2 py-2 bg-yellow-100"></td>
+                                                                    <td className="border border-gray-300 px-2 py-2 text-right bg-yellow-100">
+                                                                        {parent.children.reduce((sum, child) =>
+                                                                            sum + child.children.reduce((childSum, gc) => childSum + gc.total, 0), 0
+                                                                        ).toLocaleString('th-TH', { minimumFractionDigits: 2 })}
                                                                     </td>
-                                                                    <td className="border border-gray-300 px-2 py-1 bg-gray-200"></td>
-                                                                    <td className="border border-gray-300 px-2 py-1 text-right bg-gray-200">
-                                                                        {child.children.reduce((sum, gc) => sum + gc.laborTotal, 0).toLocaleString('th-TH', { minimumFractionDigits: 2 })}
+                                                                    <td className="border border-gray-300 px-2 py-2 bg-yellow-100"></td>
+                                                                    <td className="border border-gray-300 px-2 py-2 text-right bg-yellow-100">
+                                                                        {parent.children.reduce((sum, child) =>
+                                                                            sum + child.children.reduce((childSum, gc) => childSum + gc.laborTotal, 0), 0
+                                                                        ).toLocaleString('th-TH', { minimumFractionDigits: 2 })}
                                                                     </td>
-                                                                    <td className="border border-gray-300 px-2 py-1 text-right bg-gray-200">
-                                                                        {child.children.reduce((sum, gc) => sum + gc.sumAllTotal, 0).toLocaleString('th-TH', { minimumFractionDigits: 2 })}
+                                                                    <td className="border border-gray-300 px-2 py-2 text-right bg-yellow-100">
+                                                                        {parent.children.reduce((sum, child) =>
+                                                                            sum + child.children.reduce((childSum, gc) => childSum + gc.sumAllTotal, 0), 0
+                                                                        ).toLocaleString('th-TH', { minimumFractionDigits: 2 })}
                                                                     </td>
-                                                                    <td className="border border-gray-300 px-2 py-1 !bg-gray-200"></td>
+                                                                    <td className="border border-gray-300 px-2 py-2 !bg-yellow-100"></td>
                                                                     {!isViewMode && (
-                                                                        <td className="w-[16px] px-1 py-1 bg-gray-200"></td>
+                                                                        <td className="w-[16px] px-1 py-2 bg-yellow-100"></td>
                                                                     )}
                                                                 </tr>
                                                             )}
-
                                                         </React.Fragment>
                                                     ))}
 
-                                                    {/* แถวสรุปยอดรวมของ Parent (ถ้ามี children) */}
-                                                    {parent.children.length > 0 && (
-                                                        <tr className="bg-blue-100 font-bold text-gray-800">
-                                                            <td className="border border-gray-300 px-2 py-2 bg-yellow-100"></td>
-                                                            <td className="border border-gray-300 px-2 py-2 pl-4 bg-yellow-100">รวม {parent.name}</td>
-                                                            <td className="border border-gray-300 px-2 py-2 bg-yellow-100"></td>
-                                                            <td className="border border-gray-300 px-2 py-2 bg-yellow-100"></td>
-                                                            <td className="border border-gray-300 px-2 py-2 bg-yellow-100"></td>
-                                                            <td className="border border-gray-300 px-2 py-2 text-right bg-yellow-100">
-                                                                {parent.children.reduce((sum, child) =>
-                                                                    sum + child.children.reduce((childSum, gc) => childSum + gc.total, 0), 0
-                                                                ).toLocaleString('th-TH', { minimumFractionDigits: 2 })}
-                                                            </td>
-                                                            <td className="border border-gray-300 px-2 py-2 bg-yellow-100"></td>
-                                                            <td className="border border-gray-300 px-2 py-2 text-right bg-yellow-100">
-                                                                {parent.children.reduce((sum, child) =>
-                                                                    sum + child.children.reduce((childSum, gc) => childSum + gc.laborTotal, 0), 0
-                                                                ).toLocaleString('th-TH', { minimumFractionDigits: 2 })}
-                                                            </td>
-                                                            <td className="border border-gray-300 px-2 py-2 text-right bg-yellow-100">
-                                                                {parent.children.reduce((sum, child) =>
-                                                                    sum + child.children.reduce((childSum, gc) => childSum + gc.sumAllTotal, 0), 0
-                                                                ).toLocaleString('th-TH', { minimumFractionDigits: 2 })}
-                                                            </td>
-                                                            <td className="border border-gray-300 px-2 py-2 !bg-yellow-100"></td>
-                                                            {!isViewMode && (
-                                                                <td className="w-[16px] px-1 py-2 bg-yellow-100"></td>
-                                                            )}
-                                                        </tr>
-                                                    )}
-                                                </React.Fragment>
-                                            ))}
-
-                                            {/* Grand Total Row */}
-                                            <tr className="font-semibold bg-gray-100">
-                                                <td colSpan={4} className="border border-gray-300 px-2 py-2">
-                                                    <div className="flex justify-between items-center">
-                                                        <div className="flex items-center justify-between w-full">
-                                                            <span>รวม</span>
-                                                        </div>
-                                                    </div>
-                                                </td>
-                                                <td className="border border-gray-300 px-2 py-2 text-right"></td>
-                                                <td className="border border-gray-300 px-2 py-2 text-center">-</td>
-                                                <td className="border border-gray-300 px-2 py-2 text-center">-</td>
-                                                <td className="border border-gray-300 px-2 py-2 text-right"></td>
-                                                <td className="border border-gray-300 px-2 py-2 text-right font-bold">
-                                                    {calculateGrandTotal().toLocaleString('th-TH', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                                                </td>
-                                                <td className="border border-gray-300 px-2 py-2 text-right font-semibold !bg-gray-100"></td>
-                                                {!isViewMode && (
-                                                    <td className="border border-gray-300 px-2 py-2 text-right font-semibold !bg-gray-100"></td>
-                                                )}
-                                            </tr>
-                                        </tbody>
-                                    </table>
-                                </div>
+                                                    {/* Grand Total Row */}
+                                                    <tr className="font-semibold bg-gray-100">
+                                                        <td colSpan={4} className="border border-gray-300 px-2 py-2">
+                                                            <div className="flex justify-between items-center">
+                                                                <div className="flex items-center justify-between w-full">
+                                                                    <span>รวม</span>
+                                                                </div>
+                                                            </div>
+                                                        </td>
+                                                        <td className="border border-gray-300 px-2 py-2 text-right"></td>
+                                                        <td className="border border-gray-300 px-2 py-2 text-center">-</td>
+                                                        <td className="border border-gray-300 px-2 py-2 text-center">-</td>
+                                                        <td className="border border-gray-300 px-2 py-2 text-right"></td>
+                                                        <td className="border border-gray-300 px-2 py-2 text-right font-bold">
+                                                            {calculateGrandTotal().toLocaleString('th-TH', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                                                        </td>
+                                                        <td className="border border-gray-300 px-2 py-2 text-right font-semibold !bg-gray-100"></td>
+                                                        {!isViewMode && (
+                                                            <td className="border border-gray-300 px-2 py-2 text-right font-semibold !bg-gray-100"></td>
+                                                        )}
+                                                    </tr>
+                                                </tbody>
+                                            </table>
+                                        </div>
                                     )}
                                 </>
                             )}
