@@ -117,7 +117,7 @@ export default function BOQAdministrationDirectorCheckPage() {
         if (searchParams.actual_cost) queryParams.append('actual_cost', searchParams.actual_cost);
         // repair_type_id
         if (searchParams.repair_type_id) queryParams.append('repair_type_id', searchParams.repair_type_id);
-        
+
         const url = `/v1/brc/management-list?${queryParams.toString()}`;
         const response = await callApi<BOQResponse>(url, 'GET');
 
@@ -245,14 +245,14 @@ export default function BOQAdministrationDirectorCheckPage() {
     } else {
       // For normal search, merge with existing params
       updatedParams = { ...searchParams, ...newParams, page: 1 };
-      
+
       // Remove keys that are null or undefined to clear them from searchParams
       Object.keys(updatedParams).forEach((key: string) => {
         if (updatedParams[key] === null || updatedParams[key] === undefined) {
           delete updatedParams[key];
         }
       });
-      
+
       // If status is explicitly set to undefined, remove it from params
       if (newParams.status === undefined) {
         const { status, ...paramsWithoutStatus } = updatedParams;
@@ -388,6 +388,7 @@ export default function BOQAdministrationDirectorCheckPage() {
                 (staff: any) => `${staff.firstName_th} ${staff.lastName_th}`
               )
               : [],
+            problem_detail: selectedPrintRecord?.serviceReqList?.[0]?.problem_detail || "-",
           },
           section2: rawData.map((item: any) => ({
             ...item,
@@ -434,6 +435,7 @@ export default function BOQAdministrationDirectorCheckPage() {
               : (selectedApprovePrintRecord as any)?.ticket_no || "-",
             ticket_no_assign: (selectedApprovePrintRecord as any)?.ticket_no_assign || "-",
             logoUrl: "/images/logo/logo.png",
+            problem_detail: selectedApprovePrintRecord?.serviceReqList?.[0]?.problem_detail || "-",
           },
         }}
       />
@@ -652,7 +654,7 @@ export default function BOQAdministrationDirectorCheckPage() {
                       />
 
                       {(row.serviceStatus_id === 11 && row.cancel_reason) ||
-                      (row.serviceStatus_id === 9 && row.approve_remark) ? (
+                        (row.serviceStatus_id === 9 && row.approve_remark) ? (
                         <div
                           className="absolute z-[9999] hidden w-max max-w-xs whitespace-normal rounded bg-black px-3 py-2 text-xs text-white shadow-lg text-center group-hover:block bottom-full mb-1 left-1/2 -translate-x-1/2"
                           dangerouslySetInnerHTML={{

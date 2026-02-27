@@ -782,6 +782,8 @@ export default function ConstructPrintModalApprove({
             // Additional fields from API
             company_name: response.bill_company_name || "-",
             project_name: projectName,
+            problem_detail:
+              response.serviceReqList?.[0]?.problem_detail ?? response.problem_detail ?? "-",
             location: location,
             budget: response.estimated_cost || 0,
             operator: operator,
@@ -1127,7 +1129,7 @@ export default function ConstructPrintModalApprove({
                 {/* แถวที่ 2: ชื่อโครงการ | สถานที่ */}
                 <div style={{ display: "flex", gap: 12 }}>
                   <div style={{ width: "60%", marginTop: 6 }}>
-                    <UnderlineField label="ชื่อโครงการ" value={section1?.project_name || ""} />
+                    <UnderlineField label="ชื่อโครงการ" value={section1?.problem_detail || ""} />
                   </div>
                   <div style={{ width: "40%", marginTop: 6 }}>
                     <UnderlineField label="สถานที่" value={section1?.location || ""} />

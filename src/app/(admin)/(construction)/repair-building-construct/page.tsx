@@ -581,7 +581,7 @@ export default function RepairBuildingConstructPage() {
             part_name: selectedRecord?.part_name || '-',
             department: selectedRecord?.department_name || '-',
             phone: selectedRecord?.user_phone || '-',
-
+            problem_detail: selectedRecord?.serviceReqList?.[0]?.problem_detail || "-",
             // ใช้ ticket_no_assign ถ้ามี ไม่งั้น fallback ไป ticket_no เดิม
             ticket_no: (selectedRecord as any)?.ticket_no_assign
               ? (selectedRecord as any).ticket_no_assign
@@ -615,8 +615,8 @@ export default function RepairBuildingConstructPage() {
             serviceReq_date: selectedRecord?.serviceReq_date || '-',
             staff_list: Array.isArray((selectedRecord as any)?.staff_list)
               ? (selectedRecord as any).staff_list.map(
-                  (staff: any) => `${staff.firstName_th} ${staff.lastName_th}`,
-                )
+                (staff: any) => `${staff.firstName_th} ${staff.lastName_th}`,
+              )
               : [],
           },
           section2: data,
@@ -639,9 +639,8 @@ export default function RepairBuildingConstructPage() {
               className="focus:outline-none"
             >
               <svg
-                className={`h-8 w-8 transition-colors ${
-                  (hover || rating) >= star ? 'text-yellow-400' : 'text-gray-300'
-                }`}
+                className={`h-8 w-8 transition-colors ${(hover || rating) >= star ? 'text-yellow-400' : 'text-gray-300'
+                  }`}
                 fill="currentColor"
                 viewBox="0 0 20 20"
               >
@@ -877,7 +876,7 @@ export default function RepairBuildingConstructPage() {
                     start_date: date,
                   }));
                 }}
-                // autoComplete="off"
+              // autoComplete="off"
               />
               <DatepickerSearch
                 key={`end-${resetKey}`}
@@ -1009,12 +1008,10 @@ export default function RepairBuildingConstructPage() {
                 renderCell: (_, row: RowData) => {
                   const text = `${row.action_name}<br/>
                                         ตำแหน่ง ${row.user_positions || '-'}<br />
-                                        <span style="color:#858585">แผนก ${
-                                          row.department_name || '-'
-                                        }</span><br />
-                                        <span style="color:#858585">โทร. ${
-                                          row.user_phone || '-'
-                                        }</span>`;
+                                        <span style="color:#858585">แผนก ${row.department_name || '-'
+                    }</span><br />
+                                        <span style="color:#858585">โทร. ${row.user_phone || '-'
+                    }</span>`;
                   return <div dangerouslySetInnerHTML={{ __html: text }} />;
                 },
               },
@@ -1143,7 +1140,7 @@ export default function RepairBuildingConstructPage() {
                       />
 
                       {(row.serviceStatus_id === 11 && row.cancel_reason) ||
-                      (row.serviceStatus_id === 9 && row.approve_remark) ? (
+                        (row.serviceStatus_id === 9 && row.approve_remark) ? (
                         <div
                           className="absolute z-10 hidden w-max max-w-xs whitespace-normal rounded bg-black px-3 py-2 text-sm text-white shadow-lg text-center group-hover:block top-full mt-1 left-1/2 -translate-x-1/2"
                           dangerouslySetInnerHTML={{

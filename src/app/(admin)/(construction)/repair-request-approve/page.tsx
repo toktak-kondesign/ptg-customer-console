@@ -153,7 +153,7 @@ export default function RepairRequestApprovePage() {
         const orderField = sortColumn || 'running_no';
         // Force desc when sorting by running_no
         const sortDir = orderField === 'running_no' ? 'desc' : (sortDirection || 'desc');
-        
+
         const queryParams = new URLSearchParams({
           page: page.toString(),
           perPage: pageSize.toString(),
@@ -403,6 +403,7 @@ export default function RepairRequestApprovePage() {
             part_name: selectedPrintRecord?.part_name || "-",
             department: selectedPrintRecord?.department_name || "-",
             phone: selectedPrintRecord?.user_phone || "-",
+            problem_detail: selectedPrintRecord?.serviceReqList?.[0]?.problem_detail || "-",
             ticket_no: (selectedPrintRecord as any)?.ticket_no_assign
               ? (selectedPrintRecord as any).ticket_no_assign
               : (selectedPrintRecord as any)?.ticket_no || "-",
@@ -596,7 +597,7 @@ export default function RepairRequestApprovePage() {
                       />
 
                       {(row.serviceStatus_id === 11 && row.cancel_reason) ||
-                      (row.serviceStatus_id === 9 && row.approve_remark) ? (
+                        (row.serviceStatus_id === 9 && row.approve_remark) ? (
                         <div
                           className="absolute z-[9999] hidden w-max max-w-xs whitespace-normal rounded bg-black px-3 py-2 text-xs text-white shadow-lg text-center group-hover:block bottom-full mb-1 left-1/2 -translate-x-1/2"
                           dangerouslySetInnerHTML={{
