@@ -1830,7 +1830,7 @@ export default function BuildingNConstructionFormPage() {
                         <div className="rounded-md border p-4">
                             <h2 className="mb-4 text-lg font-semibold -m-4 p-2 bg-gray-200">ส่วนที่ 3 : การควบคุมงาน</h2>
                             <div className="py-1">
-                                <span className="text-sm font-bold text-gray-700">ผู้ควบคุมงาน :</span>
+                                <span className="text-sm font-bold text-gray-700">พนักงานบริหารโครงการ :</span>
                                 <span className="ml-2 text-sm text-gray-900"> นายวิศกร ช่างทดสอบ</span>
                             </div>
                             {/* <div className="py-4 mb-2 flex items-center space-x-4 px-4 bg-orange-50 rounded-2xl">

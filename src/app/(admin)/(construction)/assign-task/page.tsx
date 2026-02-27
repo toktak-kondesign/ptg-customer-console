@@ -465,6 +465,7 @@ export default function AssignTaskPage() {
                 (staff: any) => `${staff.firstName_th} ${staff.lastName_th}`
               )
               : [],
+            problem_detail: selectedPrintRecord?.serviceReqList?.[0]?.problem_detail || "-",
           },
           section2: rawData.map((item: any) => ({
             ...item,
@@ -511,6 +512,7 @@ export default function AssignTaskPage() {
               : (selectedApprovePrintRecord as any)?.ticket_no || "-",
             ticket_no_assign: (selectedApprovePrintRecord as any)?.ticket_no_assign || "-",
             logoUrl: "/images/logo/logo.png",
+            problem_detail: selectedApprovePrintRecord?.serviceReqList?.[0]?.problem_detail || "-",
           },
         }}
       />

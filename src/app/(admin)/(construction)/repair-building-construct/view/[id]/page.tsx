@@ -930,7 +930,7 @@ export default function BuildingNConstructionFormPage() {
                     placeholder="ระบุรายละเอียดเพิ่มเติม"
                     value={description || ""}
                     onChange={(value) => setDescription(value)}
-                    className="mt-2 w-full rounded-md border border-gray-300 px-3 py-2"
+                    className="mt-2 w-full rounded-md border border-gray-300 px-3 py-2 text-base font-semibold text-blue-800 dark:bg-gray-700/50 dark:border-gray-600 dark:text-cyan-300"
                     disabled
                   />
                 </div>

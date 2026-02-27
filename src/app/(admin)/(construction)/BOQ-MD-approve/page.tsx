@@ -226,7 +226,7 @@ export default function BOQMDApprovePage() {
       // For normal search, merge with existing params
       updatedParams = { ...searchParams, ...newParams, page: 1 };
       updatedParams.status = newParams.status;
-      
+
       // Remove keys that are null or undefined to clear them from searchParams
       Object.keys(updatedParams).forEach((key: string) => {
         if (updatedParams[key] === null || updatedParams[key] === undefined) {
@@ -363,6 +363,7 @@ export default function BOQMDApprovePage() {
                 (staff: any) => `${staff.firstName_th} ${staff.lastName_th}`
               )
               : [],
+            problem_detail: selectedPrintRecord?.serviceReqList?.[0]?.problem_detail || "-",
           },
           section2: rawData.map((item: any) => ({
             ...item,
@@ -409,6 +410,7 @@ export default function BOQMDApprovePage() {
               : (selectedApprovePrintRecord as any)?.ticket_no || "-",
             ticket_no_assign: (selectedApprovePrintRecord as any)?.ticket_no_assign || "-",
             logoUrl: "/images/logo/logo.png",
+            problem_detail: selectedApprovePrintRecord?.serviceReqList?.[0]?.problem_detail || "-",
           },
         }}
       />

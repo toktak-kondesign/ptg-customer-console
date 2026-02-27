@@ -636,6 +636,7 @@ export default function ProjectAssignPage() {
                 (staff: any) => `${staff.firstName_th} ${staff.lastName_th}`
               )
               : [],
+            problem_detail: selectedPrintRecord?.serviceReqList?.[0]?.problem_detail || "-",
           },
           section2: rawData.map((item: any) => ({
             ...item,
@@ -682,6 +683,7 @@ export default function ProjectAssignPage() {
               : (selectedApprovePrintRecord as any)?.ticket_no || "-",
             ticket_no_assign: (selectedApprovePrintRecord as any)?.ticket_no_assign || "-",
             logoUrl: "/images/logo/logo.png",
+            problem_detail: selectedApprovePrintRecord?.serviceReqList?.[0]?.problem_detail || "-",
           },
         }}
       />
@@ -936,6 +938,10 @@ export default function ProjectAssignPage() {
                 <div>
                   <span className="font-semibold text-gray-700 dark:text-gray-300">เลขที่แจ้งซ่อม : </span>
                   <span className="text-gray-600 dark:text-gray-400">{selectedTask.ticket_no ?? '-'}</span>
+                </div>
+                <div>
+                  <span className="font-semibold text-gray-700 dark:text-gray-300">รายละเอียดโครงการ : </span>
+                  <span className="text-gray-600 dark:text-gray-400">{selectedTask.problem_detail ?? '-'}</span>
                 </div>
                 <div>
                   <span className="font-semibold text-gray-700 dark:text-gray-300">วันที่แจ้ง : </span>

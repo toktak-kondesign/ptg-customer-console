@@ -150,7 +150,7 @@ export default function RepairRequestApprovePage() {
         const orderField = sortColumn || 'running_no';
         // Force desc when sorting by running_no
         const sortDir = orderField === 'running_no' ? 'desc' : (sortDirection || 'desc');
-        
+
         const queryParams = new URLSearchParams({
           page: page.toString(),
           perPage: pageSize.toString(),
@@ -250,7 +250,7 @@ export default function RepairRequestApprovePage() {
   const handlePrint = (id: string | number) => {
     // หา record จาก raw data ก่อน (ข้อมูลจาก API โดยตรง)
     let found = rawData.find((item: any) => item.serviceReq_id === id);
-    
+
     // ถ้าไม่เจอใน raw data ลองหาใน transformed data (ซึ่งมี raw data spread ไว้แล้ว)
     if (!found) {
       const foundTransformed = repairRequestData.find((item) => item.serviceReq_id === id);
@@ -425,15 +425,15 @@ export default function RepairRequestApprovePage() {
               (selectedPrintRecord as any)?.serviceReq_assignList
             )
               ? (selectedPrintRecord as any).serviceReq_assignList.map((item: any) => ({
-                  ...item,
-                  xVehicleID_c: item.EquipID || item.xVehicleID_c || "",
-                }))
+                ...item,
+                xVehicleID_c: item.EquipID || item.xVehicleID_c || "",
+              }))
               : Array.isArray(selectedPrintRecord?.serviceReqList)
-              ? selectedPrintRecord.serviceReqList.map((item: any) => ({
+                ? selectedPrintRecord.serviceReqList.map((item: any) => ({
                   ...item,
                   xVehicleID_c: item.EquipID || item.xVehicleID_c || "",
                 }))
-              : [],
+                : [],
             diagnosis:
               (selectedPrintRecord as any)?.diagnosis ??
               selectedPrintRecord?.diagnosis ??
@@ -445,9 +445,10 @@ export default function RepairRequestApprovePage() {
             serviceReq_date: selectedPrintRecord?.serviceReq_date || selectedPrintRecord?.create_date || "-",
             staff_list: Array.isArray((selectedPrintRecord as any)?.staff_list)
               ? (selectedPrintRecord as any).staff_list.map(
-                  (staff: any) => `${staff.firstName_th} ${staff.lastName_th}`
-                )
+                (staff: any) => `${staff.firstName_th} ${staff.lastName_th}`
+              )
               : [],
+            problem_detail: selectedPrintRecord?.serviceReqList?.[0]?.problem_detail || "-",
           },
           section2: rawData.map((item: any) => ({
             ...item,
@@ -456,9 +457,9 @@ export default function RepairRequestApprovePage() {
             // Map serviceReqList ให้ EquipID ไปที่ xVehicleID_c
             serviceReqList: Array.isArray(item.serviceReqList)
               ? item.serviceReqList.map((reqItem: any) => ({
-                  ...reqItem,
-                  xVehicleID_c: reqItem.EquipID || reqItem.xVehicleID_c || "",
-                }))
+                ...reqItem,
+                xVehicleID_c: reqItem.EquipID || reqItem.xVehicleID_c || "",
+              }))
               : item.serviceReqList,
           })),
         }}

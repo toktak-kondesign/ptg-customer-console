@@ -80,6 +80,30 @@ const getPtgPmsApiBaseUrl = () => {
   }
 };
 
+const getPtgPmsApproveapix = () => {
+  // ตรวจสอบว่าอยู่ใน client-side หรือไม่
+  if (typeof window !== "undefined") {
+    const hostname = window.location.hostname;
+
+    if (hostname === "localhost" || hostname.includes("127.0.0.1")) {
+      return process.env.NEXT_PUBLIC_API_APPROVALAPIEX;
+    } else if (hostname.includes(DOMAIN_DEV)) {
+      return process.env.NEXT_PUBLIC_API_APPROVALAPIEX;
+    } else {
+      return process.env.NEXT_PUBLIC_API_APPROVALAPIEX_PROD;
+    }
+  } else {
+    // กรณีอยู่ใน server-side
+
+    // ใช้งาน
+    logger.log("is dev", process.env.NEXT_PUBLIC_API_PTGPMSAPI_DEV);
+
+    return process.env.NEXT_PUBLIC_ENV === "development"
+      ? process.env.NEXT_PUBLIC_API_PTGPMSAPI_DEV
+      : process.env.NEXT_PUBLIC_API_PTGPMSAPI_PROD;
+  }
+};
+
 const getPtgPmsToken = () => {
   // ตรวจสอบว่าอยู่ใน client-side หรือไม่
   if (typeof window !== "undefined") {
@@ -113,6 +137,9 @@ export const API_PTG_PMS_API_BASE_URL: string | undefined =
 
 const API_BASE_URL: string = getApiBaseUrl();
 export { API_BASE_URL };
+
+const API_APPROVE_APIX_URL: string | undefined = getPtgPmsApproveapix();
+export { API_APPROVE_APIX_URL };
 
 const api: AxiosInstance = axios.create({
   baseURL: API_BASE_URL,

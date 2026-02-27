@@ -24,7 +24,7 @@ import { useAuth } from '@/context/auth/AuthContext';
 import Checkbox from '@/components/form/input/Checkbox';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faPlus, faTrash, faPenToSquare } from '@fortawesome/free-solid-svg-icons';
-import callApi, { API_BASE_URL } from '@/services/api';
+import callApi, { API_BASE_URL, API_APPROVE_APIX_URL } from '@/services/api';
 import { formatThaiDateWithAbbreviation, formatThaiDateWithFullMonth } from '@/utils/dateTimeFormatUtils';
 import { getServiceStatusByRunningNo, REPAIR_TYPE_PJ, getRepairTypeById } from '@/components/pj/constant';
 import { encrypt } from '@/lib/encryption';
@@ -44,7 +44,7 @@ dayjs.extend(buddhistEra);
 dayjs.locale('th');
 
 // API Base URL for approvalapiex
-const APPROVAL_API_BASE_URL = process.env.NEXT_PUBLIC_API_APPROVALAPIEX || 'https://depwn2021.ptg.co.th/approvalapiex';
+const APPROVAL_API_BASE_URL = API_APPROVE_APIX_URL;
 
 interface EmployeeInfo {
   name: string;
@@ -654,7 +654,7 @@ export default function BuildingNConstructionFormPage() {
 
   //             // เรียก API เพื่อแปลง tokenVal เป็น token จริง
   //             const authResponse = await fetch(
-  //                 `${APPROVAL_API_BASE_URL}/v1/auth/employee/encuserlogin/${tokenVal}`,
+  //                 `${API_APPROVE_APIX_URL}/v1/auth/employee/encuserlogin/${tokenVal}`,
   //                 {
   //                     method: 'POST',
   //                     headers: {
@@ -678,7 +678,7 @@ export default function BuildingNConstructionFormPage() {
   //             console.log(actualToken, "actualToken");
 
   //             const response = await fetch(
-  //                 `${APPROVAL_API_BASE_URL}/v1/erp/getParts/${companyCode}`,
+  //                 `${API_APPROVE_APIX_URL}/v1/erp/getParts/${companyCode}`,
   //                 {
   //                     method: 'POST',
   //                     headers: {
@@ -732,7 +732,7 @@ export default function BuildingNConstructionFormPage() {
 
       // เรียก API เพื่อแปลง tokenVal เป็น token จริง
       const authResponse = await fetch(
-        `${APPROVAL_API_BASE_URL}/v1/auth/employee/encuserlogin/${tokenVal}`,
+        `${API_APPROVE_APIX_URL}/v1/auth/employee/encuserlogin/${tokenVal}`,
         {
           method: 'POST',
           headers: {
@@ -753,7 +753,7 @@ export default function BuildingNConstructionFormPage() {
       }
 
       const response = await fetch(
-        `${APPROVAL_API_BASE_URL}/v1/erp/getParts/${targetCompanyCode}`,
+        `${API_APPROVE_APIX_URL}/v1/erp/getParts/${targetCompanyCode}`,
         {
           method: 'POST',
           headers: {
@@ -1437,7 +1437,7 @@ export default function BuildingNConstructionFormPage() {
             const username = user?.username || user?.user_name || '';
             if (!username) return [];
             const tokenVal = encrypt(username);
-            const authResponse = await fetch(`${APPROVAL_API_BASE_URL}/v1/auth/employee/encuserlogin/${tokenVal}`, { method: 'POST', headers: { accept: '*/*' } });
+            const authResponse = await fetch(`${API_APPROVE_APIX_URL}/v1/auth/employee/encuserlogin/${tokenVal}`, { method: 'POST', headers: { accept: '*/*' } });
             if (!authResponse.ok) throw new Error(`Auth failed: ${authResponse.status}`);
             const authData = await authResponse.json();
             const actualToken = authData?.results?.token;
@@ -1484,8 +1484,8 @@ export default function BuildingNConstructionFormPage() {
             div.onmouseout = () => { div.style.background = 'transparent'; };
             div.onclick = () => {
               unitHidden.value = opt.value;
-              unitSelectedLabel.textContent = opt.label;
-              unitSelected.style.color = '#111827';
+              unitSelectedLabel.textContent = (opt.value || opt.label === 'ไม่ระบุ') ? (opt.label || 'เลือกหน่วย') : 'เลือกหน่วย';
+              unitSelected.style.color = (opt.value || opt.label === 'ไม่ระบุ') ? '#111827' : '#6b7280';
               closeUnitDropdown();
             };
             unitList.appendChild(div);
@@ -1508,7 +1508,8 @@ export default function BuildingNConstructionFormPage() {
 
           if (unitOptions.length === 0) {
             unitList.innerHTML = '<div style="padding:10px; text-align:center; color:#9ca3af;">กำลังโหลด...</div>';
-            unitOptions = await fetchUOM('');
+            const uomList = await fetchUOM('');
+            unitOptions = [{ value: '', label: 'ไม่ระบุ' }, ...uomList];
             renderOptions(unitOptions);
           }
           unitSearch.focus();
@@ -1523,7 +1524,7 @@ export default function BuildingNConstructionFormPage() {
         unitSearch.oninput = async (e) => {
           const val = (e.target as HTMLInputElement).value;
           const filtered = await fetchUOM(val);
-          renderOptions(filtered);
+          renderOptions([{ value: '', label: 'ไม่ระบุ' }, ...filtered]);
         };
 
         unitSearch.onclick = (e) => e.stopPropagation();
@@ -2180,13 +2181,11 @@ export default function BuildingNConstructionFormPage() {
 
           // ถ้า Other ไม่ติ๊ก: ต้องมี name, partNo, supplierId, companyId
           // ถ้า Other ติ๊ก: ต้องมี name, supplierId (partNo และ companyId ไม่ต้อง)
-          // ต้องมีหน่วยค่าแรงเสมอ
-          const laborUnitVal = (popup.querySelector('#labor_unit') as HTMLInputElement | null)?.value || '';
-
+          // หน่วยค่าแรงไม่บังคับ (มีตัวเลือก 'ไม่ระบุ')
           if (isOther) {
-            return name && supplierId && laborUnitVal;
+            return name && supplierId;
           } else {
-            return name && partNo && supplierId && companyId && laborUnitVal;
+            return name && partNo && supplierId && companyId;
           }
         };
 
@@ -2570,7 +2569,7 @@ export default function BuildingNConstructionFormPage() {
 
               // เรียก API เพื่อแปลง tokenVal เป็น token จริง
               const authResponse = await fetch(
-                `${APPROVAL_API_BASE_URL}/v1/auth/employee/encuserlogin/${tokenVal}`,
+                `${API_APPROVE_APIX_URL}/v1/auth/employee/encuserlogin/${tokenVal}`,
                 {
                   method: 'POST',
                   headers: {
@@ -3199,7 +3198,7 @@ export default function BuildingNConstructionFormPage() {
 
               // เรียก API เพื่อแปลง tokenVal เป็น token จริง
               const authResponse = await fetch(
-                `${APPROVAL_API_BASE_URL}/v1/auth/employee/encuserlogin/${tokenVal}`,
+                `${API_APPROVE_APIX_URL}/v1/auth/employee/encuserlogin/${tokenVal}`,
                 {
                   method: 'POST',
                   headers: {
@@ -3374,9 +3373,10 @@ export default function BuildingNConstructionFormPage() {
               if (laborUnitHiddenInput) {
                 laborUnitHiddenInput.value = laborUnitSelectedValue;
               }
+              const hasSelection = laborUnitSelectedValue || laborUnitSelectedLabel === 'ไม่ระบุ';
               if (laborUnitSelectedLabelEl) {
-                laborUnitSelectedLabelEl.textContent = laborUnitSelectedValue ? laborUnitSelectedLabel : 'เลือกหน่วย';
-                laborUnitSelectedLabelEl.style.color = laborUnitSelectedValue ? '#111827' : '#6b7280';
+                laborUnitSelectedLabelEl.textContent = hasSelection ? laborUnitSelectedLabel : 'เลือกหน่วย';
+                laborUnitSelectedLabelEl.style.color = hasSelection ? '#111827' : '#6b7280';
               }
               laborUnitSetOpen(false);
               updateConfirmButton();
@@ -3503,7 +3503,8 @@ export default function BuildingNConstructionFormPage() {
             const loadLaborUOM = async (searchText: string = '') => {
               laborUnitLoading = true;
               laborUnitRenderList();
-              laborUnitOptions = await fetchUOM(searchText);
+              const uomList = await fetchUOM(searchText);
+              laborUnitOptions = [{ value: '', label: 'ไม่ระบุ' }, ...uomList];
               laborUnitFilteredOptions = [...laborUnitOptions];
               laborUnitLoading = false;
               laborUnitRenderList();
@@ -3523,7 +3524,7 @@ export default function BuildingNConstructionFormPage() {
               laborUnitSearchInput.addEventListener('input', () => {
                 const term = laborUnitSearchInput.value.toLowerCase();
                 laborUnitFilteredOptions = laborUnitOptions.filter(opt =>
-                  opt.label.toLowerCase().includes(term) || opt.value.toLowerCase().includes(term)
+                  opt.value === '' || opt.label.toLowerCase().includes(term) || opt.value.toLowerCase().includes(term)
                 );
                 laborUnitRenderList();
               });
@@ -3753,7 +3754,7 @@ export default function BuildingNConstructionFormPage() {
           is_other: formValues.isOther ? 1 : 0,
           material_price_per_unit: formValues.pricePerUnit,
           labor_price_per_unit: formValues.laborPricePerUnit,
-          labor_unit: formValues.laborUnit || '',
+          labor_unit: (formValues.laborUnit && formValues.laborUnit.trim() !== '') ? formValues.laborUnit : null,
           purchaseCompanyId: formValues.isOther ? null : (formValues.purchaseCompanyId || null),
           purchaseCompanyCode: formValues.isOther ? null : (formValues.purchaseCompanyCode || null),
         };
@@ -4347,13 +4348,11 @@ export default function BuildingNConstructionFormPage() {
 
           // ถ้า Other ไม่ติ๊ก: ต้องมี name, partNo, supplierId, companyId
           // ถ้า Other ติ๊ก: ต้องมี name, supplierId, unit (partNo และ companyId ไม่ต้อง)
-          // เพิ่มเงื่อนไข: ต้องมีหน่วยค่าแรงเสมอ
-          const laborUnitVal = (popup.querySelector('#labor_unit') as HTMLInputElement | null)?.value || '';
-
+          // หน่วยค่าแรงไม่บังคับ (มีตัวเลือก 'ไม่ระบุ')
           if (isOther) {
-            return name && supplierId && unit && laborUnitVal;
+            return name && supplierId && unit;
           } else {
-            return name && partNo && supplierId && companyId && laborUnitVal;
+            return name && partNo && supplierId && companyId;
           }
         };
 
@@ -4717,7 +4716,7 @@ export default function BuildingNConstructionFormPage() {
 
               // เรียก API เพื่อแปลง tokenVal เป็น token จริง
               const authResponse = await fetch(
-                `${APPROVAL_API_BASE_URL}/v1/auth/employee/encuserlogin/${tokenVal}`,
+                `${API_APPROVE_APIX_URL}/v1/auth/employee/encuserlogin/${tokenVal}`,
                 {
                   method: 'POST',
                   headers: {
@@ -5388,7 +5387,7 @@ export default function BuildingNConstructionFormPage() {
 
               // เรียก API เพื่อแปลง tokenVal เป็น token จริง
               const authResponse = await fetch(
-                `${APPROVAL_API_BASE_URL}/v1/auth/employee/encuserlogin/${tokenVal}`,
+                `${API_APPROVE_APIX_URL}/v1/auth/employee/encuserlogin/${tokenVal}`,
                 {
                   method: 'POST',
                   headers: {
@@ -5642,9 +5641,10 @@ export default function BuildingNConstructionFormPage() {
             if (laborUnitHiddenInput) {
               laborUnitHiddenInput.value = laborUnitSelectedValue;
             }
+            const hasSelection = laborUnitSelectedValue || laborUnitSelectedLabel === 'ไม่ระบุ';
             if (laborUnitSelectedLabelEl) {
-              laborUnitSelectedLabelEl.textContent = laborUnitSelectedValue ? laborUnitSelectedLabel : 'เลือกหน่วย';
-              laborUnitSelectedLabelEl.style.color = laborUnitSelectedValue ? '#111827' : '#6b7280';
+              laborUnitSelectedLabelEl.textContent = hasSelection ? laborUnitSelectedLabel : 'เลือกหน่วย';
+              laborUnitSelectedLabelEl.style.color = hasSelection ? '#111827' : '#6b7280';
             }
             laborUnitSetOpen(false);
             updateConfirmButton();
@@ -5725,7 +5725,7 @@ export default function BuildingNConstructionFormPage() {
             laborUnitLoading = true;
             laborUnitRenderList();
             const uomData = await fetchUOM(searchText);
-            laborUnitOptions = uomData;
+            laborUnitOptions = [{ value: '', label: 'ไม่ระบุ' }, ...uomData];
             laborUnitFilteredOptions = [...laborUnitOptions];
             laborUnitLoading = false;
             laborUnitRenderList();
@@ -5745,7 +5745,7 @@ export default function BuildingNConstructionFormPage() {
             laborUnitSearchInput.addEventListener('input', () => {
               const term = laborUnitSearchInput.value.toLowerCase();
               laborUnitFilteredOptions = laborUnitOptions.filter((opt: any) =>
-                opt.label.toLowerCase().includes(term) || opt.value.toLowerCase().includes(term)
+                opt.value === '' || opt.label.toLowerCase().includes(term) || opt.value.toLowerCase().includes(term)
               );
               laborUnitRenderList();
             });
@@ -5882,7 +5882,7 @@ export default function BuildingNConstructionFormPage() {
         is_other: formValues.isOther ? 1 : 0,
         material_price_per_unit: formValues.pricePerUnit,
         labor_price_per_unit: formValues.laborPricePerUnit,
-        labor_unit: formValues.laborUnit || '',
+        labor_unit: (formValues.laborUnit && formValues.laborUnit.trim() !== '') ? formValues.laborUnit : null,
         purchaseCompanyId: formValues.isOther ? null : (formValues.purchaseCompanyId || null),
         purchaseCompanyCode: formValues.isOther ? null : (formValues.purchaseCompanyCode || null),
       };
@@ -6277,7 +6277,7 @@ export default function BuildingNConstructionFormPage() {
             const username = user?.username || user?.user_name || '';
             if (!username) return [];
             const tokenVal = encrypt(username);
-            const authResponse = await fetch(`${APPROVAL_API_BASE_URL}/v1/auth/employee/encuserlogin/${tokenVal}`, { method: 'POST', headers: { accept: '*/*' } });
+            const authResponse = await fetch(`${API_APPROVE_APIX_URL}/v1/auth/employee/encuserlogin/${tokenVal}`, { method: 'POST', headers: { accept: '*/*' } });
             if (!authResponse.ok) throw new Error(`Auth failed: ${authResponse.status}`);
             const authData = await authResponse.json();
             const actualToken = authData?.results?.token;
@@ -6324,8 +6324,8 @@ export default function BuildingNConstructionFormPage() {
             div.onmouseout = () => { div.style.background = 'transparent'; };
             div.onclick = () => {
               unitHidden.value = opt.value;
-              unitSelectedLabel.textContent = opt.label;
-              unitSelected.style.color = '#111827';
+              unitSelectedLabel.textContent = opt.value === '' && opt.label === 'ไม่ระบุ' ? opt.label : (opt.label || 'เลือกหน่วย');
+              unitSelected.style.color = (opt.value || opt.label === 'ไม่ระบุ') ? '#111827' : '#6b7280';
               closeUnitDropdown();
             };
             unitList.appendChild(div);
@@ -6348,7 +6348,8 @@ export default function BuildingNConstructionFormPage() {
 
           if (unitOptions.length === 0) {
             unitList.innerHTML = '<div style="padding:10px; text-align:center; color:#9ca3af;">กำลังโหลด...</div>';
-            unitOptions = await fetchUOM('');
+            const uomList = await fetchUOM('');
+            unitOptions = [{ value: '', label: 'ไม่ระบุ' }, ...uomList];
             renderOptions(unitOptions);
           }
           unitSearch.focus();
@@ -6363,7 +6364,7 @@ export default function BuildingNConstructionFormPage() {
         unitSearch.oninput = async (e) => {
           const val = (e.target as HTMLInputElement).value;
           const filtered = await fetchUOM(val);
-          renderOptions(filtered);
+          renderOptions([{ value: '', label: 'ไม่ระบุ' }, ...filtered]);
         };
 
         unitSearch.onclick = (e) => e.stopPropagation();
@@ -6572,7 +6573,7 @@ export default function BuildingNConstructionFormPage() {
               total: materialTotal,
               laborPricePerUnit,
               laborTotal,
-              laborUnit: item?.labor_unit ? String(item.labor_unit) : undefined,
+              laborUnit: (item?.labor_unit != null && String(item.labor_unit).trim() !== '') ? String(item.labor_unit) : undefined,
               sumAllTotal,
               description: item?.description ? String(item.description) : '',
               tier: item?.tier ? String(item.tier) : undefined,
@@ -7537,8 +7538,8 @@ export default function BuildingNConstructionFormPage() {
                   rawIsOther !== null && rawIsOther !== undefined
                     ? rawIsOther === 1 || rawIsOther === '1' || rawIsOther === true
                     : grandchild?.isOther === true ||
-                      (grandchild as any)?.isOther === 1 ||
-                      (grandchild as any)?.isOther === '1';
+                    (grandchild as any)?.isOther === 1 ||
+                    (grandchild as any)?.isOther === '1';
 
                 if (isOther) return;
                 const code = String(grandchild?.partNo ?? '').trim();
@@ -7634,15 +7635,12 @@ export default function BuildingNConstructionFormPage() {
       // Call API with FormData
       await callApi('/v1/brc/assign-task-inspection', 'POST', formData);
 
-      // Show success message
+      // Show success message (อยู่หน้านี้ ไม่กลับไป /assign-task/)
       Swal.fire({
         title: 'บันทึกสำเร็จ!',
         text: acceptTerms ? 'ส่งตรวจสอบเรียบร้อยแล้ว' : `${isEditMode ? 'แก้ไข' : 'เพิ่ม'}ประเภทงานซ่อมเรียบร้อยแล้ว`,
         icon: 'success',
         confirmButtonText: 'ตกลง',
-      }).then(() => {
-        // Navigate back to the list page
-        router.push('/assign-task');
       });
     } catch (err: any) {
       console.error('Error submitting form:', err);
@@ -8192,7 +8190,7 @@ export default function BuildingNConstructionFormPage() {
                     onChange={(e) =>
                       setNewProblem({ ...newProblem, additionalDetails: e.target.value })
                     }
-                    className="mt-2 w-full rounded-md border border-gray-300 px-3 py-2"
+                    className="mt-2 w-full rounded-md border border-gray-300 px-3 py-2 text-base font-semibold text-blue-800 dark:bg-gray-700/50 dark:border-gray-600 dark:text-cyan-300"
                   ></textarea>
                 </div>
               </div>
@@ -8605,7 +8603,7 @@ export default function BuildingNConstructionFormPage() {
             <div className="rounded-md border p-4">
               <h2 className="mb-4 text-lg font-semibold -m-4 p-2 bg-gray-200">ส่วนที่ 3 : การควบคุมงาน</h2>
               <div className="py-1">
-                <span className="text-sm font-bold text-gray-700">ผู้ควบคุมงาน :</span>
+                <span className="text-sm font-bold text-gray-700">พนักงานบริหารโครงการ : </span>
                 <span className="ml-2 text-sm text-gray-900"> {repairRequestData?.engineer_name || '-'}</span>
               </div>
               {/* <div className="py-4 mb-2 flex items-center space-x-4 px-4 bg-orange-50 rounded-2xl">
@@ -8633,7 +8631,7 @@ export default function BuildingNConstructionFormPage() {
                   {usePTGWorkers && (
                     <>
                       <label className="mb-1 block text-sm font-medium mr-2 whitespace-nowrap text-align-center">
-                        พนักงานบริหารโครงการ: <span className="text-red-500">*</span>
+                        ผู้ควบคุมงาน : <span className="text-red-500">*</span>
                       </label>
                       {
                         isViewMode ? (
@@ -8921,7 +8919,7 @@ export default function BuildingNConstructionFormPage() {
                                         <td className="border border-gray-300 px-2 py-1 text-right">
                                           {grandchild.quantity > 0 ? grandchild.quantity.toFixed(2) : ''}
                                         </td>
-                                        <td className="border border-gray-300 px-2 py-1 text-center">{grandchild.laborUnit ? grandchild.laborUnit : grandchild.unit}  </td>
+                                        <td className="border border-gray-300 px-2 py-1 text-center">{grandchild.unit}</td>
                                         <td className="border border-gray-300 px-2 py-1 text-right">
                                           {grandchild.pricePerUnit > 0 ? grandchild.pricePerUnit.toLocaleString('th-TH', { minimumFractionDigits: 2 }) : ''}
                                         </td>
