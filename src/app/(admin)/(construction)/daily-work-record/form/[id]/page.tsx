@@ -287,10 +287,10 @@ export default function DailyWorkRecordFormPage() {
   const validateWorkBeforeAddWorkItem = (): boolean => {
     const newErrors: { currentCategory?: string; currentDetail?: string } = {};
     let isValid = true;
-    if (!currentCategory) {
-      newErrors.currentCategory = "กรุณาเลือกหมวดงาน";
-      isValid = false;
-    }
+    // if (!currentCategory) {
+    //   newErrors.currentCategory = "กรุณาเลือกหมวดงาน";
+    //   isValid = false;
+    // }
 
     if (!currentDetail) {
       newErrors.currentDetail = "กรุณากรอกรายละเอียดการปฏิบัติงาน";
@@ -307,14 +307,12 @@ export default function DailyWorkRecordFormPage() {
     const category = workCategories.find(
       (c) => parseInt(c.id) === parseInt(currentCategory)
     );
-    console.log("handleAddWorkItem", workCategories);
-    console.log("handleAddWorkItem", currentCategory, category);
-    if (!category) return;
+    
 
     const newWorkItem: WorkItem = {
       id: Date.now().toString(),
-      categoryId: currentCategory,
-      categoryName: `${category.text}`,
+      categoryId: currentCategory ?? '',
+      categoryName: `${category?.text ?? ''}`,
       detail: currentDetail,
       images: currentImages,
       progress: currentProgress,
@@ -1095,7 +1093,7 @@ export default function DailyWorkRecordFormPage() {
               <div className="grid grid-cols-[2fr_1fr_1fr] gap-4">
                 <div className="">
                   <label className="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300">
-                    หมวดการปฏิบัติงาน <span className="text-red-500">*</span>
+                    หมวดการปฏิบัติงาน
                   </label>
                   <select
                     value={currentCategory}
