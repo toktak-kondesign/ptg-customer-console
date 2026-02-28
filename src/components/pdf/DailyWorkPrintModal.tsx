@@ -110,6 +110,7 @@ interface ServiceReq {
   ticket_no: string;
   engineerName: string;
   foremanName: string;
+  problem_detail: string;
 }
 
 interface SelectOption {
@@ -254,7 +255,11 @@ const DailyWorkDetailView = ({
                   <span className="ml-2 text-sm text-[#111827]">
                     {project?.serviceReq.find(
                       (opt) => opt.serviceReq_id === String(data.serviceReq_id)
-                    )?.ticket_no || "-"}
+                    )?.ticket_no || "-"} ({project?.serviceReq.find(
+                          (opt) =>
+                            opt.serviceReq_id ===
+                            String(data?.serviceReq_id)
+                        )?.problem_detail ?? '-'})
                   </span>
                 </div>
                 <div>

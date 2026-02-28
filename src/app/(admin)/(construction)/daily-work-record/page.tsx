@@ -1615,7 +1615,7 @@ export default function RepairBuildingConstructPage() {
                   ค้นหา
                 </label>
                 <Input
-                  placeholder="ระบุเลขที่แจ้งซ่อม"
+                  placeholder="ระบุเลขที่แจ้งซ่อม, รายละเอียดโครงการ"
                   type="text"
                   name="search"
                   className="bg-white"
@@ -1881,6 +1881,12 @@ export default function RepairBuildingConstructPage() {
                 align: "left",
                 nowrap: true,
                 sortable: true,
+                  renderCell: (_,row) => (
+                 <div>
+                  <p>{row.project_name}</p>
+                  <small>{row.problem_detail}</small>
+                 </div>
+                ),
               },
               {
                 id: "work_date",

@@ -129,6 +129,7 @@ interface ServiceReq {
   ticket_no: string;
   engineerName: string;
   foremanName: string;
+  problem_detail: string;
 }
 
 interface SelectOption {
@@ -404,7 +405,11 @@ export default function BuildingNConstructionFormPage() {
                             opt.serviceReq_id ===
                             String(dailyWorkData?.serviceReq_id)
                         )?.ticket_no
-                      }
+                      } ({project?.serviceReq.find(
+                          (opt) =>
+                            opt.serviceReq_id ===
+                            String(dailyWorkData?.serviceReq_id)
+                        )?.problem_detail ?? '-'})
                     </span>
                   </div>
                   <div>
