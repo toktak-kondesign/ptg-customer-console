@@ -8899,7 +8899,9 @@ export default function BuildingNConstructionFormPage() {
                                     </tr>
 
                                     {/* Grandchild Rows (Level 4 - list) */}
-                                    {child.children.map((grandchild) => (
+                                    {child.children.map((grandchild) => {
+                                      console.log(grandchild," grandchild");
+                                    return (
                                       <tr key={grandchild.id} className="text-[#777]">
                                         <td className="border border-gray-300 px-2 py-1"></td>
                                         <td className="border border-gray-300 px-2 py-1 pl-8 text-gray-500">
@@ -8958,7 +8960,8 @@ export default function BuildingNConstructionFormPage() {
                                         )}
 
                                       </tr>
-                                    ))}
+                                    )
+                                    })}
 
                                     {/* แถวสรุปยอดรวม grandchildren (ถ้ามี) */}
                                     {child.children.length > 0 && (
