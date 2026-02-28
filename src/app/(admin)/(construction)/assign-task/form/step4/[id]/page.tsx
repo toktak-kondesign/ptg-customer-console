@@ -334,6 +334,7 @@ interface GrandchildItem {
   isOther?: boolean; // สำหรับเก็บสถานะ checkbox "Other"
   purchaseCompanyCode?: string;
   purchaseCompanyId?: string;
+  list_name?: string;
 }
 
 // Interface สำหรับ Child Item (รายการย่อยระดับที่ 3 - cate)
@@ -6558,6 +6559,12 @@ export default function BuildingNConstructionFormPage() {
               Number(item?.labor_price_total ?? 0) || quantity * laborPricePerUnit;
             const sumAllTotal = Number(item?.total_all ?? 0) || materialTotal + laborTotal;
 
+            let itemDescription = item?.description ? String(item.description) : '';
+            if (item?.supplierName) {
+              // supplierName: "S6900083 | CHANGSHA XIANGJIA"
+              const supplierName = item?.supplierName.split(' | ')[1];
+              itemDescription = `${supplierName}`;
+            }
             return {
               id: `grandchild-${item?.list_id ?? `${main?.mainCate_id}-${cate?.cate_id}-${item?.list_name}`}`,
               name: String(item?.list_name ?? ''),
@@ -6575,10 +6582,12 @@ export default function BuildingNConstructionFormPage() {
               laborTotal,
               laborUnit: (item?.labor_unit != null && String(item.labor_unit).trim() !== '') ? String(item.labor_unit) : undefined,
               sumAllTotal,
-              description: item?.description ? String(item.description) : '',
+              description: itemDescription,
               tier: item?.tier ? String(item.tier) : undefined,
               purchaseCompanyCode: item?.purchaseCompanyCode ? String(item.purchaseCompanyCode) : undefined,
               purchaseCompanyId: item?.purchaseCompanyId ? String(item.purchaseCompanyId) : undefined,
+              list_name: item?.list_name ? String(item.list_name) : undefined,
+              
             };
           });
 
@@ -8915,7 +8924,7 @@ export default function BuildingNConstructionFormPage() {
                                           {grandchild?.isOther === true ? (
                                             <div className="text-orange-500 text-xs ml-1.5">Other</div>
                                           ) : grandchild.partNo ? (
-                                            <div className="text-orange-500 text-xs ml-1.5">({grandchild?.purchaseCompanyCode} | {grandchild.partNo}) </div>
+                                            <div className="text-orange-500 text-xs ml-1.5">({grandchild?.purchaseCompanyCode} | {grandchild.partNo} | {grandchild.list_name}) </div>
                                           ) : null}
                                         </td>
                                         <td className="border border-gray-300 px-2 py-1 text-right">
@@ -8935,7 +8944,7 @@ export default function BuildingNConstructionFormPage() {
                                           {grandchild.laborTotal > 0 ? grandchild.laborTotal.toLocaleString('th-TH', { minimumFractionDigits: 2 }) : ''}
                                         </td>
                                         <td className="border border-gray-300 px-2 py-1 text-right">{grandchild.sumAllTotal > 0 ? grandchild.sumAllTotal.toLocaleString('th-TH', { minimumFractionDigits: 2 }) : ''}</td>
-                                        <td className="border border-gray-300 px-2 py-2 text-center">{grandchild.description}</td>
+                                        <td className="border border-gray-300 px-2 py-2 text-left text-xs">{grandchild.description} </td>
                                         {!isViewMode && (
                                           <td className="w-[16px] px-1 py-1 text-right">
                                             <div className="flex items-center justify-end gap-2">
