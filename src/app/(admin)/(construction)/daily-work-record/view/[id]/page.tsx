@@ -701,13 +701,7 @@ export default function BuildingNConstructionFormPage() {
                                         <span className="text-xl relative">
                                           {workRecordsList.work_qty}
                                         </span>{" "}
-                                        {
-                                          units.find(
-                                            (option) =>
-                                              String(option.id) ===
-                                              String(workRecordsList.units)
-                                          )?.name
-                                        }{" "}
+                                        {workRecordsList.units}
                                         |{" "}
                                         <span className="!text-yellow-200">
                                           ความคืบหน้า{" "}

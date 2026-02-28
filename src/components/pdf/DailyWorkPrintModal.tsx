@@ -561,11 +561,7 @@ const DailyWorkDetailView = ({
                             <span className="font-bold text-lg">
                               {record.work_qty}
                             </span>{" "}
-                            {
-                              UNITS.find(
-                                (u) => String(u.id) === String(record.units)
-                              )?.name
-                            }
+                            {record.units}
                           </span>
                           <span className="text-[#fef08a]">
                             ความคืบหน้า:{" "}
