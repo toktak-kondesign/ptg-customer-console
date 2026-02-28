@@ -116,7 +116,13 @@ interface ProjectApiResponse {
 interface SelectOption {
   id: string;
   text: string;
+  option?: Option
 }
+ interface Option {
+  quantity: number
+  unit: string
+}
+
 
 export default function DailyWorkRecordFormPage() {
   const router = useRouter();
@@ -145,6 +151,7 @@ export default function DailyWorkRecordFormPage() {
   const [workItemErrors, setWorkItemErrors] = useState<{
     currentCategory?: string;
     currentDetail?: string;
+    quantity?: string;
   }>({});
 
   // States
@@ -158,6 +165,8 @@ export default function DailyWorkRecordFormPage() {
   const [currentDetail, setCurrentDetail] = useState("");
   const [currentImages, setCurrentImages] = useState<File[]>([]);
   const [currentProgress, setCurrentProgress] = useState("0");
+  const [maxQuantity, setMaxQuantity] = useState(0);
+
   const [currentQuantity, setCurrentQuantity] = useState("");
   const [currentUnit, setCurrentUnit] = useState("");
   const [projects, setProjects] = useState<ProjectApiResponse[]>([]);
@@ -285,12 +294,12 @@ export default function DailyWorkRecordFormPage() {
   };
 
   const validateWorkBeforeAddWorkItem = (): boolean => {
-    const newErrors: { currentCategory?: string; currentDetail?: string } = {};
+    const newErrors: { currentCategory?: string; currentDetail?: string,quantity?:string } = {};
     let isValid = true;
-    // if (!currentCategory) {
-    //   newErrors.currentCategory = "กรุณาเลือกหมวดงาน";
-    //   isValid = false;
-    // }
+   if (parseFloat(currentQuantity) > maxQuantity) {
+      newErrors.quantity = `ห้ามกรอกเกิน ${maxQuantity}`;
+      isValid = false;
+    }
 
     if (!currentDetail) {
       newErrors.currentDetail = "กรุณากรอกรายละเอียดการปฏิบัติงาน";
@@ -770,6 +779,26 @@ export default function DailyWorkRecordFormPage() {
     return `${h.toString().padStart(2, "0")}:${m.toString().padStart(2, "0")}`;
   };
 
+const handleQuantityChange = (e: React.ChangeEvent<HTMLInputElement>): void => {
+  const value = e.target.value;
+  const numValue = parseFloat(value);
+
+  // 1. ถ้าค่าที่กรอกมามากกว่า maxQuantity ให้บังคับเป็น maxQuantity ทันที (หรือจะปล่อยให้พิมพ์แล้วขึ้น Error ก็ได้)
+  if (numValue > maxQuantity) {
+    setCurrentQuantity(maxQuantity.toString());
+    
+    // ตั้ง Error แจ้งเตือน (ถ้ามี state เก็บ error)
+    setWorkItemErrors(prev => ({ ...prev, quantity: `ห้ามกรอกเกิน ${maxQuantity}` }));
+  } else {
+    setCurrentQuantity(value);
+    
+    // เคลียร์ Error เมื่อค่าถูกต้อง
+    if (workItemErrors.quantity) {
+      setWorkItemErrors(prev => ({ ...prev, quantity: undefined }));
+    }
+  }
+};
+
   if (isLoading) {
     return <LoadingScreen />;
   }
@@ -1097,15 +1126,22 @@ export default function DailyWorkRecordFormPage() {
                   </label>
                   <select
                     value={currentCategory}
-                    onChange={(e) => {
-                      setCurrentCategory(e.target.value);
-                      if (workItemErrors.currentCategory) {
-                        setWorkItemErrors((prev) => ({
-                          ...prev,
-                          currentCategory: undefined,
-                        }));
-                      }
-                    }}
+                  onChange={(e) => {
+                    const selectedId = e.target.value;
+                    const selectedCat = workCategories.find((p) => parseInt(p.id) === parseInt(selectedId));
+                    setCurrentCategory(selectedId);
+                    // 2. อัปเดต Max Quantity และ Unit (ใช้ค่า Default ถ้าหาไม่เจอ)
+                    setCurrentQuantity(parseFloat(currentQuantity) > maxQuantity ? maxQuantity.toString() : currentQuantity.toString());
+                    setMaxQuantity(selectedCat?.option?.quantity ?? 99999);
+                    setCurrentUnit(selectedCat?.option?.unit ?? '');
+                    // 3. ล้าง Error ถ้ามี
+                    if (workItemErrors.currentCategory) {
+                      setWorkItemErrors((prev) => ({
+                        ...prev,
+                        currentCategory: undefined,
+                      }));
+                    }
+                  }}
                     className={`w-full rounded-md border border-gray-300 px-3 py-2 text-sm bg-white focus:outline-none ${
                       workItemErrors.currentCategory
                         ? "border-red-500 focus:border-red-500"
@@ -1132,28 +1168,28 @@ export default function DailyWorkRecordFormPage() {
                   <input
                     type="number"
                     value={currentQuantity}
-                    onChange={(e) => setCurrentQuantity(e.target.value)}
+                    onChange={handleQuantityChange}
                     className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm bg-white"
                     placeholder="กรอกปริมาณงานที่ทำได้จริง"
                     min={0}
+                    max={maxQuantity}
+                    
                   />
+                  {workItemErrors.quantity && (
+                    <span className="text-xs text-red-500">{workItemErrors.quantity}</span>
+                  )}
                 </div>
                 <div className="">
                   <label className="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300">
                     หน่วย
                   </label>
-                  <select
+                 <input
+                    type="text"
                     value={currentUnit}
-                    onChange={(e) => setCurrentUnit(e.target.value)}
+                    readOnly={true}
                     className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm bg-white"
-                  >
-                    <option value="">-- เลือกหน่วย --</option>
-                    {units.map((unit) => (
-                      <option key={unit.id} value={unit.id}>
-                        {unit.name}
-                      </option>
-                    ))}
-                  </select>
+                    placeholder="หน่วย"
+                  />
                 </div>
               </div>
               {/* รายละเอียดการปฏิบัติงาน */}
