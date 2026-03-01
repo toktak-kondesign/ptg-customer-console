@@ -1,6 +1,6 @@
 "use client";
 import * as React from "react";
-import { useState, useCallback, ChangeEvent } from "react";
+import { useState, useCallback, ChangeEvent, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import PageBreadCrumb from "@/components/common/PageBreadCrumb";
 import Button from "@/components/ui/button/Button";
@@ -107,11 +107,10 @@ export default function RepairBuildingConstructPage() {
   const router = useRouter();
   const [isOpenAddWork, setIsOpenAddWork] = useState<boolean>(false);
   const [isOpenInspect, setIsOpenInspect] = useState<boolean>(false);
+  const [isMounted, setIsMounted] = useState(false);
   const [workRecordMode, setWorkRecordMode] = useState<"add" | "update">("add");
 
-  const [workDate, setWorkDate] = useState<string>(
-    formatDateToGregorian(dayjs()),
-  );
+  const [workDate, setWorkDate] = useState<string>("");
   // Form states for Add Work Modal
   const [projects, setProjects] = useState<ProjectApiResponse[]>([]);
   const [contractors, setContractors] = useState<SelectOption[]>([]);
@@ -162,6 +161,11 @@ export default function RepairBuildingConstructPage() {
     foreman_id: "",
     contractor_id: "",
   });
+
+  useEffect(() => {
+    setIsMounted(true);
+    setWorkDate(formatDateToGregorian(dayjs()));
+  }, []);
 
   const statusOptions = [
     { value: "1", label: "เข้าทำงานแล้ว" },
@@ -821,10 +825,10 @@ export default function RepairBuildingConstructPage() {
               </label> */}
               {/* <input type="text" value={getCurrentDate()} readOnly /> */}
               <DatepickerSearch
-                key={`end-${resetKey}`}
+                key={`workdate-${isMounted}`}
                 label="วันที่"
                 // className="w-full rounded-md border border-gray-300 bg-gray-100 px-3 py-2 text-2xl"
-                defaultDate={workDate}
+                defaultDate={workDate || formatDateToGregorian(dayjs())}
                 formatCallback={formatDateToGregorian}
                 onDateChange={(date) => {
                   setWorkDate(date);
@@ -1674,7 +1678,7 @@ export default function RepairBuildingConstructPage() {
                   placeholder="ระบุเลขที่แจ้งซ่อม, รายละเอียดโครงการ, เลขที่บันทึกประจำวัน"
                   type="text"
                   name="search"
-                  className="bg-white"
+                  className="h-[38px] bg-white text-sm"
                   defaultValue={search.search || undefined}
                   onChange={handleSearchInputChange}
                 />
@@ -1733,9 +1737,7 @@ export default function RepairBuildingConstructPage() {
                     }),
                     menuPortal: (base) => ({ ...base, zIndex: 9999 }),
                   }}
-                  menuPortalTarget={
-                    typeof document !== "undefined" ? document.body : null
-                  }
+                  menuPortalTarget={isMounted ? document.body : null}
                 />
               </div>
             </div>
@@ -1746,7 +1748,7 @@ export default function RepairBuildingConstructPage() {
                   โครงการ
                 </label>
                 <AsyncSelect<ReactSelectOption, false>
-                  instanceId="repair-type-select"
+                  instanceId="project-select"
                   cacheOptions
                   defaultOptions
                   loadOptions={loadSearchProjectOptions}
@@ -1760,9 +1762,7 @@ export default function RepairBuildingConstructPage() {
                   value={selectedSearchProjects}
                   placeholder="ทั้งหมด"
                   isClearable={true}
-                  menuPortalTarget={
-                    typeof window !== "undefined" ? document.body : null
-                  }
+                  menuPortalTarget={isMounted ? document.body : null}
                   styles={{
                     menuPortal: (base) => ({ ...base, zIndex: 9999 }),
                     menu: (base) => ({ ...base, zIndex: 9999 }),
@@ -1775,7 +1775,7 @@ export default function RepairBuildingConstructPage() {
                   วิศวกร
                 </label>
                 <AsyncSelect<ReactSelectOption, false>
-                  instanceId="repair-type-select"
+                  instanceId="engineer-select"
                   cacheOptions
                   defaultOptions
                   loadOptions={loadSearchEngineerOptions}
@@ -1789,9 +1789,7 @@ export default function RepairBuildingConstructPage() {
                   value={selectedSearchEngineer}
                   placeholder="ทั้งหมด"
                   isClearable={true}
-                  menuPortalTarget={
-                    typeof window !== "undefined" ? document.body : null
-                  }
+                  menuPortalTarget={isMounted ? document.body : null}
                   styles={{
                     menuPortal: (base) => ({ ...base, zIndex: 9999 }),
                     menu: (base) => ({ ...base, zIndex: 9999 }),
@@ -1804,7 +1802,7 @@ export default function RepairBuildingConstructPage() {
                   ผู้ควบคุมงาน
                 </label>
                 <AsyncSelect<ReactSelectOption, false>
-                  instanceId="repair-type-select"
+                  instanceId="foreman-select"
                   cacheOptions
                   defaultOptions
                   loadOptions={loadSearchEngineerOptions}
@@ -1818,9 +1816,7 @@ export default function RepairBuildingConstructPage() {
                   value={selectedSearchForeman}
                   placeholder="ทั้งหมด"
                   isClearable={true}
-                  menuPortalTarget={
-                    typeof window !== "undefined" ? document.body : null
-                  }
+                  menuPortalTarget={isMounted ? document.body : null}
                   styles={{
                     menuPortal: (base) => ({ ...base, zIndex: 9999 }),
                     menu: (base) => ({ ...base, zIndex: 9999 }),
@@ -1832,7 +1828,7 @@ export default function RepairBuildingConstructPage() {
                   ผู้รับเหมา
                 </label>
                 <AsyncSelect<ReactSelectOption, false>
-                  instanceId="repair-type-select"
+                  instanceId="contractor-select"
                   cacheOptions
                   defaultOptions
                   loadOptions={loadSearchContractorOptions}
@@ -1846,9 +1842,7 @@ export default function RepairBuildingConstructPage() {
                   value={selectedSearchContractor}
                   placeholder="ทั้งหมด"
                   isClearable={true}
-                  menuPortalTarget={
-                    typeof window !== "undefined" ? document.body : null
-                  }
+                  menuPortalTarget={isMounted ? document.body : null}
                   styles={{
                     menuPortal: (base) => ({ ...base, zIndex: 9999 }),
                     menu: (base) => ({ ...base, zIndex: 9999 }),
