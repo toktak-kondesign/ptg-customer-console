@@ -161,14 +161,14 @@ export default function BuildingNConstructionFormPage() {
       try {
         const data = await callApi<DailyWorkRecord>(
           `${API_BASE_URL}/v1/daily-work-record/view/${id}`,
-          "GET"
+          "GET",
         );
         console.log("Edit Data:", data);
         if (data) {
           setFormattedRequestDate(formatDate(data.work_date));
           setDailyWorkData(data);
           const selectedWeather = weatherOptions.find(
-            (option) => option.value === String(data.weather)
+            (option) => option.value === String(data.weather),
           );
           setWeather(selectedWeather);
           if (data.serviceReq_id) {
@@ -198,7 +198,7 @@ export default function BuildingNConstructionFormPage() {
         search: code, // Empty search to get initial list
         length: "-1",
         include_PJserviceReq: true,
-      }
+      },
     ).then((data) => {
       setProject(data[0]);
     });
@@ -218,7 +218,7 @@ export default function BuildingNConstructionFormPage() {
       // 2. Collect ALL After-Work images from all records using flatMap
       const afterImages = dailyWorkData.workRecordsList
         ? dailyWorkData.workRecordsList.flatMap(
-            (record) => record.afterWork_image_array ?? []
+            (record) => record.afterWork_image_array ?? [],
           )
         : [];
 
@@ -243,7 +243,7 @@ export default function BuildingNConstructionFormPage() {
   const prevImage = useCallback(() => {
     setCurrentImageIndex(
       (prev) =>
-        (prev - 1 + allDailyWorkImages.length) % allDailyWorkImages.length
+        (prev - 1 + allDailyWorkImages.length) % allDailyWorkImages.length,
     );
   }, [allDailyWorkImages.length]);
 
@@ -324,7 +324,7 @@ export default function BuildingNConstructionFormPage() {
       {
         search: "", // Empty search to get initial list
         serviceReq_id: id,
-      }
+      },
     ).then((data) => {
       setWorkCategories(data);
     });
@@ -343,11 +343,11 @@ export default function BuildingNConstructionFormPage() {
         paths={["", "/daily-work-record/", ""]}
       />
 
-      <div className="rounded-lg bg-white p-8 shadow dark:bg-gray-800 text-sm">
+      <div className="rounded-lg bg-white p-8 text-sm shadow dark:bg-gray-800">
         <form>
           <div className="space-y-6">
-            <div className="mt-4 mb-4 flex justify-between items-center">
-              <div className="flex items-center gap-4 text-lg px-4 py-2 bg-blue-300 border-blue-500 border rounded-sm">
+            <div className="mt-4 mb-4 flex items-center justify-between">
+              <div className="flex items-center gap-4 rounded-sm border border-blue-500 bg-blue-300 px-4 py-2 text-lg">
                 <label className="font-medium">
                   วันที่ : {formattedRequestDate}
                 </label>
@@ -355,7 +355,7 @@ export default function BuildingNConstructionFormPage() {
               <button
                 type="button"
                 onClick={() => router.push("/daily-work-record")}
-                className="flex items-center gap-2 px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 transition"
+                className="flex items-center gap-2 rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-700 transition hover:bg-gray-50"
               >
                 <svg
                   xmlns="http://www.w3.org/2000/svg"
@@ -363,7 +363,7 @@ export default function BuildingNConstructionFormPage() {
                   viewBox="0 0 24 24"
                   strokeWidth={1.5}
                   stroke="currentColor"
-                  className="w-5 h-5"
+                  className="h-5 w-5"
                 >
                   <path
                     strokeLinecap="round"
@@ -376,7 +376,7 @@ export default function BuildingNConstructionFormPage() {
             </div>
             {/* ข้อมูลผู้แจ้งซ่อม */}
             <div className="rounded-md border p-4">
-              <h2 className="mb-4 text-lg font-semibold -m-4 p-2 bg-gray-200 flex justify-between">
+              <h2 className="-m-4 mb-4 flex justify-between bg-gray-200 p-2 text-lg font-semibold">
                 <span>ข้อมูลโครงการ</span>
                 {/* <span className="border-2 bg-red-50 border-red-500 px-2 py-2 rounded-sm">
                   {" "}
@@ -384,7 +384,7 @@ export default function BuildingNConstructionFormPage() {
                 </span> */}
               </h2>
 
-              <div className="grid grid-cols-1 gap-2 md:grid-cols-2">
+              <div className="grid grid-cols-1 gap-2">
                 <div className="py-1">
                   <div>
                     <span className="text-sm font-bold text-gray-700">
@@ -403,13 +403,16 @@ export default function BuildingNConstructionFormPage() {
                         project?.serviceReq.find(
                           (opt) =>
                             opt.serviceReq_id ===
-                            String(dailyWorkData?.serviceReq_id)
+                            String(dailyWorkData?.serviceReq_id),
                         )?.ticket_no
-                      } ({project?.serviceReq.find(
-                          (opt) =>
-                            opt.serviceReq_id ===
-                            String(dailyWorkData?.serviceReq_id)
-                        )?.problem_detail ?? '-'})
+                      }{" "}
+                      (
+                      {project?.serviceReq.find(
+                        (opt) =>
+                          opt.serviceReq_id ===
+                          String(dailyWorkData?.serviceReq_id),
+                      )?.problem_detail ?? "-"}
+                      )
                     </span>
                   </div>
                   <div>
@@ -429,7 +432,7 @@ export default function BuildingNConstructionFormPage() {
                         project?.serviceReq.find(
                           (option) =>
                             option.serviceReq_id ===
-                            String(dailyWorkData?.serviceReq_id)
+                            String(dailyWorkData?.serviceReq_id),
                         )?.foremanName
                       }
                     </span>
@@ -443,7 +446,7 @@ export default function BuildingNConstructionFormPage() {
                         project?.serviceReq.find(
                           (option) =>
                             option.serviceReq_id ===
-                            String(dailyWorkData?.serviceReq_id)
+                            String(dailyWorkData?.serviceReq_id),
                         )?.engineerName
                       }
                     </span>
@@ -454,7 +457,7 @@ export default function BuildingNConstructionFormPage() {
 
             {isViewMode && (
               <div className="rounded-md border p-4">
-                <h2 className="mb-4 text-lg font-semibold -m-4 p-2 bg-gray-200 flex justify-between">
+                <h2 className="-m-4 mb-4 flex justify-between bg-gray-200 p-2 text-lg font-semibold">
                   <span>การปฏิบัติงานประจำวัน</span>
                 </h2>
 
@@ -464,10 +467,10 @@ export default function BuildingNConstructionFormPage() {
                     {activeDailyWorkTab === "worker" && (
                       <button
                         type="button"
-                        className={`px-4 py-2 text-sm font-medium border-b-2 transition-colors ${
+                        className={`border-b-2 px-4 py-2 text-sm font-medium transition-colors ${
                           activeDailyWorkTab === "worker"
                             ? "border-blue-500 text-blue-600"
-                            : "border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300"
+                            : "border-transparent text-gray-500 hover:border-gray-300 hover:text-gray-700"
                         }`}
                       >
                         การปฏิบัติงานของช่าง
@@ -476,10 +479,10 @@ export default function BuildingNConstructionFormPage() {
                     {activeDailyWorkTab === "engineer" && (
                       <button
                         type="button"
-                        className={`px-4 py-2 text-sm font-medium border-b-2 transition-colors ${
+                        className={`border-b-2 px-4 py-2 text-sm font-medium transition-colors ${
                           activeDailyWorkTab === "engineer"
                             ? "border-blue-500 text-blue-600"
-                            : "border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300"
+                            : "border-transparent text-gray-500 hover:border-gray-300 hover:text-gray-700"
                         }`}
                       >
                         วิศวกรตรวจงานผู้รับเหมา
@@ -494,7 +497,7 @@ export default function BuildingNConstructionFormPage() {
                     {/* Daily Work Table */}
                     {dailyWorkData &&
                       dailyWorkData?.technicians?.length > 0 && (
-                        <div className="overflow-x-auto mt-4">
+                        <div className="mt-4 overflow-x-auto">
                           <table className="w-full border-collapse border border-gray-400 text-xs">
                             <thead className="bg-gray-100">
                               <tr>
@@ -593,11 +596,11 @@ export default function BuildingNConstructionFormPage() {
                                     </td>
                                     <td className="border border-gray-400 px-2 py-2 text-right">
                                       {row.labor_costs_day.toLocaleString(
-                                        "th-TH"
+                                        "th-TH",
                                       )}
                                     </td>
                                   </tr>
-                                )
+                                ),
                               )}
                               <tr className="bg-gray-200 font-semibold">
                                 <td
@@ -610,7 +613,7 @@ export default function BuildingNConstructionFormPage() {
                                   {dailyWorkData.technicians
                                     .reduce(
                                       (sum, row) => sum + row.labor_costs_day,
-                                      0
+                                      0,
                                     )
                                     .toLocaleString("th-TH", {
                                       minimumFractionDigits: 2,
@@ -627,7 +630,7 @@ export default function BuildingNConstructionFormPage() {
                         รายละเอียดการปฏิบัติงาน
                       </h4>
                       <div className="mt-6">
-                        <h5 className="text-md font-semibold mb-3">
+                        <h5 className="text-md mb-3 font-semibold">
                           สภาพอากาศ :{" "}
                           <span
                             className={`${weather?.bgColor} rounded px-3 py-1`}
@@ -635,30 +638,30 @@ export default function BuildingNConstructionFormPage() {
                             {weather?.label}
                           </span>
                         </h5>
-                        <h5 className="text-md font-semibold mb-3">
+                        <h5 className="text-md mb-3 font-semibold">
                           รูปภาพก่อนการปฏิบัติงาน
                         </h5>
-                        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3">
+                        <div className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-6">
                           {dailyWorkData &&
                             dailyWorkData?.preOperation_image_array.map(
                               (image, index) => (
                                 <div
                                   key={index}
-                                  className="relative aspect-square overflow-hidden rounded-lg border-2 border-gray-200 hover:border-blue-500 cursor-pointer transition-all hover:shadow-lg"
+                                  className="relative aspect-square cursor-pointer overflow-hidden rounded-lg border-2 border-gray-200 transition-all hover:border-blue-500 hover:shadow-lg"
                                   onClick={() => openLightbox(index)}
                                 >
                                   <img
                                     src={image}
                                     alt={`งานประจำวัน ${index + 1}`}
-                                    className="w-full h-full object-cover hover:scale-110 transition-transform duration-300"
+                                    className="h-full w-full object-cover transition-transform duration-300 hover:scale-110"
                                   />
-                                  <div className="absolute inset-0 transition-all flex items-center justify-center">
-                                    <span className="text-white opacity-0 hover:opacity-100 text-2xl">
+                                  <div className="absolute inset-0 flex items-center justify-center transition-all">
+                                    <span className="text-2xl text-white opacity-0 hover:opacity-100">
                                       🔍
                                     </span>
                                   </div>
                                 </div>
-                              )
+                              ),
                             )}
                         </div>
                       </div>
@@ -666,7 +669,7 @@ export default function BuildingNConstructionFormPage() {
                         dailyWorkData?.workRecordsList.map(
                           (
                             workRecordsList: WorkRecordsList,
-                            recordIndex: number
+                            recordIndex: number,
                           ) => {
                             // Calculate the starting index for the current workRecordsList's images
                             let currentRecordStartIndex =
@@ -683,8 +686,8 @@ export default function BuildingNConstructionFormPage() {
                             return (
                               <div key={`workRecordsList-${recordIndex}`}>
                                 <div className="mt-6">
-                                  <h5 className="text-md font-semibold mb-3 bg-cyan-500 text-white relative after:content-[''] after:absolute after:bottom-0 after:left-0 after:w-[10%] after:h-1.5 after:bg-amber-400">
-                                    <div className="w-full flex justify-between items-center px-3 py-2">
+                                  <h5 className="text-md relative mb-3 bg-cyan-500 font-semibold text-white after:absolute after:bottom-0 after:left-0 after:h-1.5 after:w-[10%] after:bg-amber-400 after:content-['']">
+                                    <div className="flex w-full items-center justify-between px-3 py-2">
                                       <span className="flex-1">
                                         {" "}
                                         หมวดงาน :{" "}
@@ -692,20 +695,19 @@ export default function BuildingNConstructionFormPage() {
                                           workCategories.find(
                                             (option) =>
                                               String(option.id) ===
-                                              String(workRecordsList.cate_id)
+                                              String(workRecordsList.cate_id),
                                           )?.text
                                         }
                                       </span>
                                       <span>
                                         ปริมาณงาน{" "}
-                                        <span className="text-xl relative">
+                                        <span className="relative text-xl">
                                           {workRecordsList.work_qty}
                                         </span>{" "}
-                                        {workRecordsList.units}
-                                        |{" "}
+                                        {workRecordsList.units}|{" "}
                                         <span className="!text-yellow-200">
                                           ความคืบหน้า{" "}
-                                          <span className="text-4xl relative left-2">
+                                          <span className="relative left-2 text-4xl">
                                             {workRecordsList.progress}
                                             <span className="text-base">%</span>
                                           </span>
@@ -715,28 +717,28 @@ export default function BuildingNConstructionFormPage() {
                                   </h5>
                                 </div>
 
-                                <div className="bg-gray-50 p-4 rounded-lg">
-                                  <p className="text-sm text-gray-700 whitespace-pre-line leading-relaxed">
+                                <div className="rounded-lg bg-gray-50 p-4">
+                                  <p className="text-sm leading-relaxed whitespace-pre-line text-gray-700">
                                     {workRecordsList.description}
                                   </p>
                                 </div>
 
                                 {/* Image Gallery */}
                                 <div className="mt-6">
-                                  <h5 className="text-md font-semibold mb-3">
+                                  <h5 className="text-md mb-3 font-semibold">
                                     รูปภาพหลังการปฏิบัติงาน
                                   </h5>
-                                  <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3">
+                                  <div className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-6">
                                     {workRecordsList.afterWork_image_array.map(
                                       (image, imageIndex) => (
                                         <div
                                           key={imageIndex}
-                                          className="relative aspect-square overflow-hidden rounded-lg border-2 border-gray-200 hover:border-blue-500 cursor-pointer transition-all hover:shadow-lg"
+                                          className="relative aspect-square cursor-pointer overflow-hidden rounded-lg border-2 border-gray-200 transition-all hover:border-blue-500 hover:shadow-lg"
                                           onClick={() =>
                                             // The final index in the combined array is the starting index + the index within this list
                                             openLightbox(
                                               currentRecordStartIndex +
-                                                imageIndex
+                                                imageIndex,
                                             )
                                           }
                                         >
@@ -745,21 +747,21 @@ export default function BuildingNConstructionFormPage() {
                                             alt={`งานประจำวัน ${
                                               imageIndex + 1
                                             }`}
-                                            className="w-full h-full object-cover hover:scale-110 transition-transform duration-300"
+                                            className="h-full w-full object-cover transition-transform duration-300 hover:scale-110"
                                           />
-                                          <div className="absolute inset-0 transition-all flex items-center justify-center">
-                                            <span className="text-white opacity-0 hover:opacity-100 text-2xl">
+                                          <div className="absolute inset-0 flex items-center justify-center transition-all">
+                                            <span className="text-2xl text-white opacity-0 hover:opacity-100">
                                               🔍
                                             </span>
                                           </div>
                                         </div>
-                                      )
+                                      ),
                                     )}
                                   </div>
                                 </div>
                               </div>
                             );
-                          }
+                          },
                         )}
                     </div>
                   </div>
@@ -774,7 +776,7 @@ export default function BuildingNConstructionFormPage() {
                       </h4>
 
                       <div className="py-1">
-                        <div className="px-2 py-2 bg-green-50 border border-green-300">
+                        <div className="border border-green-300 bg-green-50 px-2 py-2">
                           <span className="text-base font-bold text-gray-700">
                             บริษัท:
                           </span>
@@ -786,30 +788,30 @@ export default function BuildingNConstructionFormPage() {
 
                       {/* Image Gallery */}
                       <div className="mt-6">
-                        <h5 className="text-md font-semibold mb-3">
+                        <h5 className="text-md mb-3 font-semibold">
                           รูปภาพก่อนการปฏิบัติงาน
                         </h5>
-                        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3">
+                        <div className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-6">
                           {dailyWorkData &&
                             dailyWorkData?.preOperation_image_array.map(
                               (image, index) => (
                                 <div
                                   key={index}
-                                  className="relative aspect-square overflow-hidden rounded-lg border-2 border-gray-200 hover:border-blue-500 cursor-pointer transition-all hover:shadow-lg"
+                                  className="relative aspect-square cursor-pointer overflow-hidden rounded-lg border-2 border-gray-200 transition-all hover:border-blue-500 hover:shadow-lg"
                                   onClick={() => openLightbox(index)}
                                 >
                                   <img
                                     src={image}
                                     alt={`งานประจำวัน ${index + 1}`}
-                                    className="w-full h-full object-cover hover:scale-110 transition-transform duration-300"
+                                    className="h-full w-full object-cover transition-transform duration-300 hover:scale-110"
                                   />
-                                  <div className="absolute inset-0 transition-all flex items-center justify-center">
-                                    <span className="text-white opacity-0 hover:opacity-100 text-2xl">
+                                  <div className="absolute inset-0 flex items-center justify-center transition-all">
+                                    <span className="text-2xl text-white opacity-0 hover:opacity-100">
                                       🔍
                                     </span>
                                   </div>
                                 </div>
-                              )
+                              ),
                             )}
                         </div>
                       </div>
@@ -817,7 +819,7 @@ export default function BuildingNConstructionFormPage() {
                         dailyWorkData?.workRecordsList.map(
                           (
                             workRecordsList: WorkRecordsList,
-                            recordIndex: number
+                            recordIndex: number,
                           ) => {
                             // Calculate the starting index for the current workRecordsList's images
                             let currentRecordStartIndex =
@@ -834,8 +836,8 @@ export default function BuildingNConstructionFormPage() {
                             return (
                               <div key={`workRecordsList-${recordIndex}`}>
                                 <div className="mt-6">
-                                  <h5 className="text-md font-semibold mb-3 bg-cyan-500 text-white relative after:content-[''] after:absolute after:bottom-0 after:left-0 after:w-[10%] after:h-1.5 after:bg-amber-400">
-                                    <div className="w-full flex justify-between items-center px-3 py-2">
+                                  <h5 className="text-md relative mb-3 bg-cyan-500 font-semibold text-white after:absolute after:bottom-0 after:left-0 after:h-1.5 after:w-[10%] after:bg-amber-400 after:content-['']">
+                                    <div className="flex w-full items-center justify-between px-3 py-2">
                                       <span className="flex-1">
                                         {" "}
                                         หมวดงาน :{" "}
@@ -843,13 +845,13 @@ export default function BuildingNConstructionFormPage() {
                                           workCategories.find(
                                             (option) =>
                                               String(option.id) ===
-                                              String(workRecordsList.cate_id)
+                                              String(workRecordsList.cate_id),
                                           )?.text
                                         }
                                       </span>
                                       <span>
                                         ความคืบหน้า{" "}
-                                        <span className="text-4xl relative left-2">
+                                        <span className="relative left-2 text-4xl">
                                           {workRecordsList.progress}
                                           <span className="text-base">%</span>
                                         </span>
@@ -858,11 +860,11 @@ export default function BuildingNConstructionFormPage() {
                                   </h5>
                                 </div>
 
-                                <div className="bg-gray-50 p-4 rounded-lg">
-                                  <h4 className="text-md font-semibold mb-3">
+                                <div className="rounded-lg bg-gray-50 p-4">
+                                  <h4 className="text-md mb-3 font-semibold">
                                     รายละเอียดงานที่ทำ
                                   </h4>
-                                  <p className="text-sm text-gray-700 whitespace-pre-line leading-relaxed">
+                                  <p className="text-sm leading-relaxed whitespace-pre-line text-gray-700">
                                     {workRecordsList.description}
                                   </p>
                                 </div>
@@ -870,20 +872,20 @@ export default function BuildingNConstructionFormPage() {
                                 {/* Image Gallery */}
 
                                 <div className="mt-6">
-                                  <h5 className="text-md font-semibold mb-3">
+                                  <h5 className="text-md mb-3 font-semibold">
                                     รูปภาพหลังการปฏิบัติงาน
                                   </h5>
-                                  <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3">
+                                  <div className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-6">
                                     {workRecordsList.afterWork_image_array.map(
                                       (image, imageIndex) => (
                                         <div
                                           key={imageIndex}
-                                          className="relative aspect-square overflow-hidden rounded-lg border-2 border-gray-200 hover:border-blue-500 cursor-pointer transition-all hover:shadow-lg"
+                                          className="relative aspect-square cursor-pointer overflow-hidden rounded-lg border-2 border-gray-200 transition-all hover:border-blue-500 hover:shadow-lg"
                                           onClick={() =>
                                             // The final index in the combined array is the starting index + the index within this list
                                             openLightbox(
                                               currentRecordStartIndex +
-                                                imageIndex
+                                                imageIndex,
                                             )
                                           }
                                         >
@@ -892,21 +894,21 @@ export default function BuildingNConstructionFormPage() {
                                             alt={`งานประจำวัน ${
                                               imageIndex + 1
                                             }`}
-                                            className="w-full h-full object-cover hover:scale-110 transition-transform duration-300"
+                                            className="h-full w-full object-cover transition-transform duration-300 hover:scale-110"
                                           />
-                                          <div className="absolute inset-0 transition-all flex items-center justify-center">
-                                            <span className="text-white opacity-0 hover:opacity-100 text-2xl">
+                                          <div className="absolute inset-0 flex items-center justify-center transition-all">
+                                            <span className="text-2xl text-white opacity-0 hover:opacity-100">
                                               🔍
                                             </span>
                                           </div>
                                         </div>
-                                      )
+                                      ),
                                     )}
                                   </div>
                                 </div>
                               </div>
                             );
-                          }
+                          },
                         )}
                     </div>
                   </div>
@@ -921,11 +923,11 @@ export default function BuildingNConstructionFormPage() {
       {isLightboxOpen &&
         typeof document !== "undefined" &&
         createPortal(
-          <div className="fixed inset-0 z-[10000] flex items-center justify-center bg-black bg-opacity-90">
+          <div className="bg-opacity-90 fixed inset-0 z-[10000] flex items-center justify-center bg-black">
             {/* Close button */}
             <button
               onClick={closeLightbox}
-              className="absolute top-4 right-4 text-white text-4xl hover:text-gray-300 z-10"
+              className="absolute top-4 right-4 z-10 text-4xl text-white hover:text-gray-300"
               aria-label="Close"
             >
               ×
@@ -934,20 +936,20 @@ export default function BuildingNConstructionFormPage() {
             {/* Previous button */}
             <button
               onClick={prevImage}
-              className="absolute left-4 text-white text-6xl hover:text-gray-300 z-10"
+              className="absolute left-4 z-10 text-6xl text-white hover:text-gray-300"
               aria-label="Previous"
             >
               ‹
             </button>
 
             {/* Image */}
-            <div className="relative max-w-7xl max-h-screen p-4">
+            <div className="relative max-h-screen max-w-7xl p-4">
               <img
                 src={allDailyWorkImages[currentImageIndex]}
                 alt={`รูปภาพงานประจำวัน ${currentImageIndex + 1}`}
-                className="max-w-full max-h-[90vh] object-contain"
+                className="max-h-[90vh] max-w-full object-contain"
               />
-              <div className="absolute bottom-8 left-1/2 transform -translate-x-1/2 text-white text-lg bg-black bg-opacity-50 px-4 py-2 rounded">
+              <div className="bg-opacity-50 absolute bottom-8 left-1/2 -translate-x-1/2 transform rounded bg-black px-4 py-2 text-lg text-white">
                 {currentImageIndex + 1} / {allDailyWorkImages.length}
               </div>
             </div>
@@ -955,18 +957,18 @@ export default function BuildingNConstructionFormPage() {
             {/* Next button */}
             <button
               onClick={nextImage}
-              className="absolute right-4 text-white text-6xl hover:text-gray-300 z-10"
+              className="absolute right-4 z-10 text-6xl text-white hover:text-gray-300"
               aria-label="Next"
             >
               ›
             </button>
 
             {/* Keyboard navigation hint */}
-            <div className="absolute bottom-4 left-1/2 transform -translate-x-1/2 text-white text-sm opacity-50">
+            <div className="absolute bottom-4 left-1/2 -translate-x-1/2 transform text-sm text-white opacity-50">
               กดลูกศร ← → เพื่อเปลี่ยนภาพ | กด ESC เพื่อปิด
             </div>
           </div>,
-          document.body
+          document.body,
         )}
     </div>
   );
