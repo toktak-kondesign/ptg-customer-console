@@ -285,7 +285,7 @@ export default function RepairRequestApprovePage() {
 
       // รวม 3 ช่องแรก (ลำดับ, ชื่อ, บัญชี)
       worksheet.mergeCells(footerRowIndex, 1, footerRowIndex, 3);
-      footerRow.getCell(1).value = "รวมทั้งสิ้น";
+      footerRow.getCell(1).value = "รวม";
       footerRow.getCell(1).alignment = { horizontal: "right" };
       footerRow.getCell(1).font = { bold: true };
 
@@ -590,7 +590,7 @@ export default function RepairRequestApprovePage() {
                 <tr className="bg-blue-50">
                   {/* 1. คอลัมน์เริ่มต้น: ลำดับ, ชื่อ, เลขบัญชี */}
                   <td colSpan={3} className="border px-4 py-2 text-right">
-                    รวมรายโครงการ
+                    รวม
                   </td>
 
                   {/* 2. วนลูปคำนวณผลรวมแยกตามแต่ละโครงการ (Vertical Sum) */}

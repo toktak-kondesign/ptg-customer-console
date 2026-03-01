@@ -144,7 +144,7 @@ const MonthlyIncomeDetailView = ({
                   colSpan={3}
                   className={`${tableBorderClass} px-2 py-2 text-right`}
                 >
-                  รวมทั้งสิ้น
+                  รวม
                 </td>
                 {data.project_headers.map((_, i) => {
                   const projectSum = data.employees.reduce(
