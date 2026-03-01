@@ -2059,6 +2059,13 @@ export default function RepairBuildingConstructPage() {
                 align: "center",
                 nowrap: true,
                 sortable: true,
+                renderCell: (_, row) => (
+                  <p>
+                    {row.work_statusName === "ส่งงานแล้ว"
+                      ? row.max_working_hours
+                      : ""}
+                  </p>
+                ),
               },
               {
                 id: "laborCount",
