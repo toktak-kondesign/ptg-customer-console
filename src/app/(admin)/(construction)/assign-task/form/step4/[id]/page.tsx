@@ -7644,12 +7644,14 @@ export default function BuildingNConstructionFormPage() {
       // Call API with FormData
       await callApi('/v1/brc/assign-task-inspection', 'POST', formData);
 
-      // Show success message (อยู่หน้านี้ ไม่กลับไป /assign-task/)
+      // บันทึกแบบไม่เลือก 'ส่งตรวจสอบ' = อยู่หน้าเดิม | บันทึกแบบเลือก 'ส่งตรวจสอบ' = ไป /assign-task
       Swal.fire({
         title: 'บันทึกสำเร็จ!',
         text: acceptTerms ? 'ส่งตรวจสอบเรียบร้อยแล้ว' : `${isEditMode ? 'แก้ไข' : 'เพิ่ม'}ประเภทงานซ่อมเรียบร้อยแล้ว`,
         icon: 'success',
         confirmButtonText: 'ตกลง',
+      }).then(() => {
+        if (acceptTerms) router.push('/assign-task');
       });
     } catch (err: any) {
       console.error('Error submitting form:', err);
