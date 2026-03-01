@@ -116,13 +116,12 @@ interface ProjectApiResponse {
 interface SelectOption {
   id: string;
   text: string;
-  option?: Option
+  option?: Option;
 }
- interface Option {
-  quantity: number
-  unit: string
+interface Option {
+  quantity: number;
+  unit: string;
 }
-
 
 export default function DailyWorkRecordFormPage() {
   const router = useRouter();
@@ -249,7 +248,7 @@ export default function DailyWorkRecordFormPage() {
           const restoreTime = worker.old_end_time || "";
           return calculateWorkerMetrics(worker, restoreTime);
         }
-      })
+      }),
     );
   };
 
@@ -265,7 +264,7 @@ export default function DailyWorkRecordFormPage() {
           end_time: worker.old_end_time ?? "",
           actual_work_hours: 0, // ล้างชั่วโมง
           labor_costs_day: "", // ล้างค่าแรง
-        }))
+        })),
       );
     } else {
       // Check All -> ดึงค่าเดิมกลับมาคำนวณ
@@ -276,7 +275,7 @@ export default function DailyWorkRecordFormPage() {
         prevWorkers.map((worker) => {
           const restoreTime = worker.old_end_time || "";
           return calculateWorkerMetrics(worker, restoreTime);
-        })
+        }),
       );
     }
   };
@@ -294,9 +293,13 @@ export default function DailyWorkRecordFormPage() {
   };
 
   const validateWorkBeforeAddWorkItem = (): boolean => {
-    const newErrors: { currentCategory?: string; currentDetail?: string,quantity?:string } = {};
+    const newErrors: {
+      currentCategory?: string;
+      currentDetail?: string;
+      quantity?: string;
+    } = {};
     let isValid = true;
-   if (parseFloat(currentQuantity) > maxQuantity) {
+    if (parseFloat(currentQuantity) > maxQuantity) {
       newErrors.quantity = `ห้ามกรอกเกิน ${maxQuantity}`;
       isValid = false;
     }
@@ -314,14 +317,13 @@ export default function DailyWorkRecordFormPage() {
     if (!validate) return;
 
     const category = workCategories.find(
-      (c) => parseInt(c.id) === parseInt(currentCategory)
+      (c) => parseInt(c.id) === parseInt(currentCategory),
     );
-    
 
     const newWorkItem: WorkItem = {
       id: Date.now().toString(),
-      categoryId: currentCategory ?? '',
-      categoryName: `${category?.text ?? ''}`,
+      categoryId: currentCategory ?? "",
+      categoryName: `${category?.text ?? ""}`,
       detail: currentDetail,
       images: currentImages,
       progress: currentProgress,
@@ -452,7 +454,7 @@ export default function DailyWorkRecordFormPage() {
         search: "", // Empty search to get initial list
         length: "-1",
         include_PJserviceReq: true,
-      }
+      },
     ).then((data) => {
       setProjects(data);
     });
@@ -465,7 +467,7 @@ export default function DailyWorkRecordFormPage() {
         setIsLoading(true);
         const data = await callApi<DailyWorkRecord>(
           `${API_BASE_URL}/v1/daily-work-record/dataEdit/${recordId}`,
-          "GET"
+          "GET",
         );
         setIsLoading(false);
         console.log("Edit Data:", data);
@@ -522,175 +524,100 @@ export default function DailyWorkRecordFormPage() {
 
   const currentProject = projects.find((p) => p.id === selectedProjectId);
   const currentServiceReq = currentProject?.serviceReq.find(
-    (req) => req.serviceReq_id === selectedRepairId
+    (req) => req.serviceReq_id === selectedRepairId,
   );
-
-  // const calculateWorkerMetrics = (worker: Technician, newEndTime?: string) => {
-  //   console.log(
-  //     "Calculating metrics for worker:",
-  //     worker,
-  //     "with newEndTime:",
-  //     newEndTime
-  //   );
-  //   // ใช้งาน worker.end_time เดิม หากไม่มี newEndTime ระบุมา
-  //   const targetEndTime =
-  //     newEndTime !== undefined ? newEndTime : worker.end_time;
-
-  //   // 1. Hourly Rate 💰
-  //   // ค่าแรงรายวัน / 8 ชั่วโมง
-
-  //   // 2. Prepare Time Data ⏰
-  //   // แปลงเวลากลางและเวลาจริงให้เป็นนาทีเพื่อใช้ในการคำนวณส่วนต่างที่แม่นยำ
-  //   const standardStartMin = timeToMinutes("08:00");
-  //   const standardEndMin = timeToMinutes("17:00");
-  //   const actualStartMin = timeToMinutes(worker.start_time);
-  //   const actualEndMin = timeToMinutes(targetEndTime);
-
-  //   // ชั่วโมงทำงานมาตรฐานคือ 8 ชั่วโมง
-  //   let totalWorkedHours = parseFloat(worker.working_hours) - 1 || 0;
-
-  //   const dailyWage = parseFloat(worker.labor_costs) || 0;
-  //   const hourlyRate =
-  //     worker.calculateLaborCosts?.hourly_rate ||
-  //     parseFloat(worker.labor_costs) / totalWorkedHours ||
-  //     0; // อัตราค่าแรงต่อชั่วโมง (อาจเป็นทศนิยม)
-
-  //   // --- Logic Conditions ---
-  //   if (actualStartMin === null || actualEndMin === null) {
-  //     // 🚩 หากไม่มีเวลาเข้า หรือ ไม่มีเวลาออก ให้หักออก 4 ชั่วโมงจากเวลามาตรฐาน (8 ชม.)
-  //     // ผลลัพธ์คือจะเหลือชั่วโมงทำงานเพียง 4 ชั่วโมง
-  //     const penaltyForMissingTime = 4;
-  //     totalWorkedHours = totalWorkedHours - penaltyForMissingTime;
-  //   } else {
-  //     // A. คำนวณนาทีที่มาสายรวมกับนาทีที่กลับก่อน
-  //     let lateMinutes = 0;
-  //     if (standardStartMin && actualStartMin > standardStartMin + 10) {
-  //       lateMinutes = actualStartMin - standardStartMin;
-  //     }
-
-  //     let earlyMinutes = 0;
-  //     if (standardEndMin && actualEndMin < standardEndMin - 10) {
-  //       earlyMinutes = standardEndMin - actualEndMin;
-  //     }
-
-  //     const totalPenaltyMinutes = lateMinutes + earlyMinutes;
-
-  //     // B. การหักเวลาตามเงื่อนไข (หน่วยเป็นชั่วโมง)
-  //     let penaltyHours = 0;
-
-  //     // หัก 1 ชั่วโมง: 10 นาที < รวม <= 60 นาที
-  //     if (totalPenaltyMinutes > 10 && totalPenaltyMinutes <= 60) {
-  //       penaltyHours = 1;
-  //     }
-  //     // หัก 2 ชั่วโมง: 60 นาที < รวม <= 120 นาที
-  //     else if (totalPenaltyMinutes > 60 && totalPenaltyMinutes <= 120) {
-  //       penaltyHours = 2;
-  //     }
-  //     // หัก 4 ชั่วโมง: รวม > 120 นาที
-  //     else if (totalPenaltyMinutes > 120) {
-  //       penaltyHours = 4;
-  //     }
-
-  //     // หักชั่วโมงทำงานรวม (ผลลัพธ์จะเป็นจำนวนเต็ม)
-  //     totalWorkedHours -= penaltyHours;
-  //   }
-
-  //   // ชั่วโมงทำงานรวมต้องไม่ติดลบ
-  //   if (totalWorkedHours < 0) totalWorkedHours = 0;
-
-  //   console.log(
-  //     `Worker ${worker.running_no} - Total Worked Hours: ${totalWorkedHours}, Hourly Rate: ${hourlyRate}, Daily Wage: ${dailyWage}`
-  //   );
-  //   // 3. Calculate Cost 💵
-  //   // คำนวณค่าแรงใหม่ และใช้ Math.round() เพื่อปัดเศษให้เป็นจำนวนเต็มเท่านั้น
-  //   let newTotalCost = Math.round(totalWorkedHours * hourlyRate);
-  //   // ตรวจสอบว่าไม่เกินค่าแรงรายวัน (ปัดเป็นจำนวนเต็มแล้ว)
-  //   if (newTotalCost > dailyWage) newTotalCost = Math.round(dailyWage);
-
-  //   // 4. Format Display (H.MM) ⏳
-  //   // แสดงผลชั่วโมงทำงานเป็นจำนวนเต็มชั่วโมง
-  //   const displayHours = `${totalWorkedHours}.00`;
-
-  //   return {
-  //     ...worker,
-  //     end_time: targetEndTime,
-  //     // ชั่วโมงทำงานจะถูกแสดงเป็น 'X.00' (เช่น 8.00, 4.00)
-  //     actual_work_hours: parseFloat(displayHours),
-  //     // ค่าแรงเป็นจำนวนเต็มเท่านั้น
-  //     labor_costs_day: newTotalCost,
-  //   };
-  // };
 
   const calculateWorkerMetrics = (worker: Technician, newEndTime?: string) => {
     const targetEndTime = newEndTime ?? worker.end_time ?? "";
-    const targetStartTime = worker.start_time ?? ""; // เช็คค่าว่างจาก start_time ด้วย
+    const targetStartTime = worker.start_time ?? "";
 
-    let totalWorkedHours = 8;
+    let totalWorkedHours = 0;
     const standardStartTimeStr = worker.shiftTimeIn || "08:00";
     const standardEndTimeStr = worker.shiftTimeOut || "17:00";
 
     const stdStartMin = timeToMinutes(standardStartTimeStr)!;
     const stdEndMin = timeToMinutes(standardEndTimeStr)!;
+    const lunchStartMin = 720; // 12:00
+    const lunchEndMin = 780; // 13:00
 
-    // คำนวณฐานชั่วโมงทำงานมาตรฐาน (เช่น 17:00 - 08:00 = 9 ชม. หักพัก 1 = 8 ชม.)
     const baseStandardHours = (stdEndMin - stdStartMin) / 60 - 1;
-
     const actualStartMin = timeToMinutes(targetStartTime);
     const actualEndMin = timeToMinutes(targetEndTime);
 
     const dailyWage = parseFloat(worker.labor_costs) || 0;
     const hourlyRate = dailyWage / baseStandardHours;
 
-    // ฟังก์ชันช่วยเช็คว่าข้อมูลเวลา "ไม่มี" (เป็น null หรือ string ว่าง)
     const isTimeMissing = (min: number | null, str: string) =>
       min === null || str.trim() === "";
 
     const startMissing = isTimeMissing(actualStartMin, targetStartTime);
     const endMissing = isTimeMissing(actualEndMin, targetEndTime);
 
-    // --- 1. เช็คกรณีลืมสแกนนิ้ว/ไม่มีข้อมูลเวลา ---
-  // 1. เช็คกรณีไม่มีข้อมูล
-    if (startMissing && endMissing) {
+    // --- 1. เช็คเงื่อนไขการขาดข้อมูล / เวลาว่าง ---
+
+    if (endMissing) {
+      // กฎใหม่: ถ้าเวลาออกว่าง ให้เป็น 0 ตลอด (ไม่ว่าจะเข้ากี่โมงหรือลืมสแกนเข้า)
       totalWorkedHours = 0;
-    } 
-    // 2. เพิ่มเงื่อนไข: ถ้าเวลาเข้า-ออกเป็นเวลาเดียวกัน ให้ได้ 0 ชม.
-    else if (actualStartMin === actualEndMin) {
+    } else if (startMissing) {
+      // ถ้ามีเวลาออก แต่ไม่มีเวลาเข้า (ลืมสแกนเข้า) ให้ 4 ชม.
+      totalWorkedHours = 4;
+    } else if (actualStartMin === actualEndMin) {
+      // เวลาเข้า-ออกเท่ากัน
       totalWorkedHours = 0;
     }
-    // 3. กรณีมีข้อมูลแค่ข้างเดียว
-    else if (startMissing || endMissing) {
-      totalWorkedHours = 4;
-    } // --- 2. กรณีมีเวลาครบทั้งคู่: คำนวณหักจากเวลาที่อยู่จริง ---
+    // --- 2. กรณีมีเวลาครบทั้งคู่ (Normal Case) ---
     else {
-      // 1. คำนวณเวลาที่อยู่ในที่ทำงานจริง (หน่วยนาที)
-      const durationMinutes = actualEndMin! - actualStartMin!;
-      
-      // 2. หาชั่วโมงที่อยู่จริง (ปัดลงเป็นจำนวนเต็ม เช่น อยู่ 7 ชม. 50 นาที ก็นับแค่ 7 ชม.)
-      // และจำกัดสูงสุดที่ 8 ชั่วโมง
-      const actualDurationHours = Math.min(8, Math.floor(durationMinutes / 60));
+      let netDurationMinutes = actualEndMin! - actualStartMin!;
 
-      // 3. คำนวณค่าปรับ (Penalty)
-      const getPenalty = (minutes: number) => {
-        if (minutes <= 10) return 0;
-        if (minutes <= 60) return 1;
-        if (minutes <= 120) return 2;
+      // หักพักเที่ยงถ้าอยู่ทำงานคาบเกี่ยวช่วง 12:00 - 13:00
+      if (actualStartMin! < lunchStartMin && actualEndMin! > lunchEndMin) {
+        netDurationMinutes -= 60;
+      }
+
+      let actualDurationHours = Math.floor(netDurationMinutes / 60);
+      actualDurationHours = Math.min(8, actualDurationHours);
+
+      // Penalty สำหรับการมาสาย (Late)
+      const lateMinutes =
+        actualStartMin! > stdStartMin ? actualStartMin! - stdStartMin : 0;
+      const getLatePenalty = (min: number) => {
+        if (min <= 10) return 0;
+        if (min <= 60) return 1;
+        if (min <= 120) return 2;
         return 4;
       };
+      const latePenalty = getLatePenalty(lateMinutes);
 
-      const lateMinutes = actualStartMin! > stdStartMin! ? actualStartMin! - stdStartMin! : 0;
-      const latePenalty = getPenalty(lateMinutes);
+      // Penalty สำหรับการออกก่อน (Early)
+      let earlyPenalty = 0;
+      if (actualEndMin! >= lunchStartMin) {
+        const earlyMinutes =
+          actualEndMin! < stdEndMin ? stdEndMin - actualEndMin! : 0;
+        const getEarlyPenalty = (min: number) => {
+          if (min <= 10) return 0;
+          if (min <= 60) return 1;
+          if (min > 60) return 4; // ออกก่อนเกิน 1 ชม. (รวมถึง 2 ชม.) หัก 4
+          return 0;
+        };
+        earlyPenalty = getEarlyPenalty(earlyMinutes);
+      }
 
-      const earlyMinutes = actualEndMin! < stdEndMin! ? stdEndMin! - actualEndMin! : 0;
-      const earlyPenalty = getPenalty(earlyMinutes);
-
-      const totalPenalty = latePenalty + earlyPenalty;
-
-      // 4. ผลลัพธ์: (ชั่วโมงที่อยู่จริง) - (ค่าปรับ)
-      // ถ้าติดลบให้ปัดเป็น 0
-      totalWorkedHours = Math.max(0, actualDurationHours - totalPenalty);
+      // สรุปชั่วโมง
+      if (actualEndMin! <= lunchEndMin && actualEndMin! >= lunchStartMin) {
+        // กรณีออกช่วงเที่ยงพอดี ได้ 4 ชม. หักแค่สาย
+        totalWorkedHours = Math.max(
+          0,
+          Math.min(4, actualDurationHours - latePenalty),
+        );
+      } else {
+        totalWorkedHours = Math.max(
+          0,
+          actualDurationHours - (latePenalty + earlyPenalty),
+        );
+      }
     }
 
-    // 3. คำนวณค่าแรง
+    // 3. คำนวณค่าแรง (ถ้า totalWorkedHours เป็น 0 ค่าแรงจะเป็น 0 โดยอัตโนมัติ)
     let newTotalCost = Math.round(totalWorkedHours * hourlyRate);
     if (newTotalCost > dailyWage) newTotalCost = Math.round(dailyWage);
 
@@ -709,7 +636,7 @@ export default function DailyWorkRecordFormPage() {
       prevWorkers.map((worker) => {
         if (worker.running_no !== workerId) return worker;
         return calculateWorkerMetrics(worker, newEndTime);
-      })
+      }),
     );
   };
 
@@ -720,7 +647,7 @@ export default function DailyWorkRecordFormPage() {
       {
         search: "",
         serviceReq_id: id,
-      }
+      },
     )
       .then((data) => {
         setWorkCategories(data);
@@ -779,25 +706,30 @@ export default function DailyWorkRecordFormPage() {
     return `${h.toString().padStart(2, "0")}:${m.toString().padStart(2, "0")}`;
   };
 
-const handleQuantityChange = (e: React.ChangeEvent<HTMLInputElement>): void => {
-  const value = e.target.value;
-  const numValue = parseFloat(value);
+  const handleQuantityChange = (
+    e: React.ChangeEvent<HTMLInputElement>,
+  ): void => {
+    const value = e.target.value;
+    const numValue = parseFloat(value);
 
-  // 1. ถ้าค่าที่กรอกมามากกว่า maxQuantity ให้บังคับเป็น maxQuantity ทันที (หรือจะปล่อยให้พิมพ์แล้วขึ้น Error ก็ได้)
-  if (numValue > maxQuantity) {
-    setCurrentQuantity(maxQuantity.toString());
-    
-    // ตั้ง Error แจ้งเตือน (ถ้ามี state เก็บ error)
-    setWorkItemErrors(prev => ({ ...prev, quantity: `ห้ามกรอกเกิน ${maxQuantity}` }));
-  } else {
-    setCurrentQuantity(value);
-    
-    // เคลียร์ Error เมื่อค่าถูกต้อง
-    if (workItemErrors.quantity) {
-      setWorkItemErrors(prev => ({ ...prev, quantity: undefined }));
+    // 1. ถ้าค่าที่กรอกมามากกว่า maxQuantity ให้บังคับเป็น maxQuantity ทันที (หรือจะปล่อยให้พิมพ์แล้วขึ้น Error ก็ได้)
+    if (numValue > maxQuantity) {
+      setCurrentQuantity(maxQuantity.toString());
+
+      // ตั้ง Error แจ้งเตือน (ถ้ามี state เก็บ error)
+      setWorkItemErrors((prev) => ({
+        ...prev,
+        quantity: `ห้ามกรอกเกิน ${maxQuantity}`,
+      }));
+    } else {
+      setCurrentQuantity(value);
+
+      // เคลียร์ Error เมื่อค่าถูกต้อง
+      if (workItemErrors.quantity) {
+        setWorkItemErrors((prev) => ({ ...prev, quantity: undefined }));
+      }
     }
-  }
-};
+  };
 
   if (isLoading) {
     return <LoadingScreen />;
@@ -874,7 +806,7 @@ const handleQuantityChange = (e: React.ChangeEvent<HTMLInputElement>): void => {
               >
                 {currentProject.serviceReq.map((req: ServiceReq) => (
                   <option key={req.serviceReq_id} value={req.serviceReq_id}>
-                      {`${req.ticket_no} (${req.problem_detail})`}
+                    {`${req.ticket_no} (${req.problem_detail})`}
                   </option>
                 ))}
               </select>
@@ -996,7 +928,7 @@ const handleQuantityChange = (e: React.ChangeEvent<HTMLInputElement>): void => {
                     <th className="px-2 py-2 text-center">ค่าแรง / กิจกรรม</th>
                   </tr>
                   <tr className="bg-gray-50">
-                    <th className="border-r border-t border-gray-300">
+                    <th className="border-t border-r border-gray-300">
                       <input
                         type="checkbox"
                         checked={selectAllWorkers}
@@ -1004,22 +936,22 @@ const handleQuantityChange = (e: React.ChangeEvent<HTMLInputElement>): void => {
                         className="h-4 w-4 cursor-pointer"
                       />
                     </th>
-                    <th className="border-r border-t border-gray-300"></th>
-                    <th className="border-r border-t border-gray-300"></th>
-                    <th className="border-r border-t border-gray-300"></th>
-                    <th className="border-r border-t border-gray-300 px-2 py-1 text-center text-xs">
+                    <th className="border-t border-r border-gray-300"></th>
+                    <th className="border-t border-r border-gray-300"></th>
+                    <th className="border-t border-r border-gray-300"></th>
+                    <th className="border-t border-r border-gray-300 px-2 py-1 text-center text-xs">
                       เวลาเริ่ม
                     </th>
-                    <th className="border-r border-t border-gray-300 px-2 py-1 text-center text-xs">
+                    <th className="border-t border-r border-gray-300 px-2 py-1 text-center text-xs">
                       เวลาสิ้นสุด
                     </th>
-                    <th className="border-r border-t border-gray-300 px-2 py-1 text-center text-xs">
+                    <th className="border-t border-r border-gray-300 px-2 py-1 text-center text-xs">
                       เวลาเริ่ม
                     </th>
-                    <th className="border-r border-t border-gray-300 px-2 py-1 text-center text-xs">
+                    <th className="border-t border-r border-gray-300 px-2 py-1 text-center text-xs">
                       เวลาสิ้นสุด
                     </th>
-                    <th className="border-r border-t border-gray-300"></th>
+                    <th className="border-t border-r border-gray-300"></th>
                     <th className="border-t border-gray-300"></th>
                   </tr>
                 </thead>
@@ -1063,27 +995,27 @@ const handleQuantityChange = (e: React.ChangeEvent<HTMLInputElement>): void => {
                               // Apply the mask immediately
                               console.log("Raw input value:", e.target.value);
                               const maskedValue = formatTimeInput(
-                                e.target.value
+                                e.target.value,
                               );
 
                               handleWorkerTimeChange(
                                 worker.running_no,
-                                maskedValue
+                                maskedValue,
                               );
                             }}
                             onBlur={(e) => {
                               // Fix invalid numbers when user leaves the box
                               const fixedValue = validateAndFixTime(
-                                e.target.value
+                                e.target.value,
                               );
                               if (fixedValue !== e.target.value) {
                                 handleWorkerTimeChange(
                                   worker.running_no,
-                                  fixedValue
+                                  fixedValue,
                                 );
                               }
                             }}
-                            className="mx-auto block w-[110px] rounded border border-blue-400 bg-white px-1 py-1 text-center text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                            className="mx-auto block w-[110px] rounded border border-blue-400 bg-white px-1 py-1 text-center text-sm focus:ring-2 focus:ring-blue-500 focus:outline-none"
                           />
                         ) : (
                           <span>{formatTimeInput(worker.end_time)}</span>
@@ -1126,23 +1058,29 @@ const handleQuantityChange = (e: React.ChangeEvent<HTMLInputElement>): void => {
                   </label>
                   <select
                     value={currentCategory}
-                  onChange={(e) => {
-                    const selectedId = e.target.value;
-                    const selectedCat = workCategories.find((p) => parseInt(p.id) === parseInt(selectedId));
-                    setCurrentCategory(selectedId);
-                    // 2. อัปเดต Max Quantity และ Unit (ใช้ค่า Default ถ้าหาไม่เจอ)
-                    setCurrentQuantity(parseFloat(currentQuantity) > maxQuantity ? maxQuantity.toString() : currentQuantity.toString());
-                    setMaxQuantity(selectedCat?.option?.quantity ?? 99999);
-                    setCurrentUnit(selectedCat?.option?.unit ?? '');
-                    // 3. ล้าง Error ถ้ามี
-                    if (workItemErrors.currentCategory) {
-                      setWorkItemErrors((prev) => ({
-                        ...prev,
-                        currentCategory: undefined,
-                      }));
-                    }
-                  }}
-                    className={`w-full rounded-md border border-gray-300 px-3 py-2 text-sm bg-white focus:outline-none ${
+                    onChange={(e) => {
+                      const selectedId = e.target.value;
+                      const selectedCat = workCategories.find(
+                        (p) => parseInt(p.id) === parseInt(selectedId),
+                      );
+                      setCurrentCategory(selectedId);
+                      // 2. อัปเดต Max Quantity และ Unit (ใช้ค่า Default ถ้าหาไม่เจอ)
+                      setCurrentQuantity(
+                        parseFloat(currentQuantity) > maxQuantity
+                          ? maxQuantity.toString()
+                          : currentQuantity.toString(),
+                      );
+                      setMaxQuantity(selectedCat?.option?.quantity ?? 99999);
+                      setCurrentUnit(selectedCat?.option?.unit ?? "");
+                      // 3. ล้าง Error ถ้ามี
+                      if (workItemErrors.currentCategory) {
+                        setWorkItemErrors((prev) => ({
+                          ...prev,
+                          currentCategory: undefined,
+                        }));
+                      }
+                    }}
+                    className={`w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm focus:outline-none ${
                       workItemErrors.currentCategory
                         ? "border-red-500 focus:border-red-500"
                         : "border-gray-300 focus:border-blue-500"
@@ -1169,25 +1107,26 @@ const handleQuantityChange = (e: React.ChangeEvent<HTMLInputElement>): void => {
                     type="number"
                     value={currentQuantity}
                     onChange={handleQuantityChange}
-                    className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm bg-white"
+                    className="w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm"
                     placeholder="กรอกปริมาณงานที่ทำได้จริง"
                     min={0}
                     max={maxQuantity}
-                    
                   />
                   {workItemErrors.quantity && (
-                    <span className="text-xs text-red-500">{workItemErrors.quantity}</span>
+                    <span className="text-xs text-red-500">
+                      {workItemErrors.quantity}
+                    </span>
                   )}
                 </div>
                 <div className="">
                   <label className="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300">
                     หน่วย
                   </label>
-                 <input
+                  <input
                     type="text"
                     value={currentUnit}
                     readOnly={true}
-                    className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm bg-white"
+                    className="w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm"
                     placeholder="หน่วย"
                   />
                 </div>
@@ -1211,7 +1150,7 @@ const handleQuantityChange = (e: React.ChangeEvent<HTMLInputElement>): void => {
                   }}
                   rows={5}
                   placeholder="ระบุรายละเอียดการปฏิบัติงาน, ข้อสังเกต, หรือหมายเหตุ..."
-                  className={`w-full rounded-md border border-gray-300 px-3 py-2 text-sm bg-white ${
+                  className={`w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm ${
                     workItemErrors.currentDetail
                       ? "border-red-500 focus:border-red-500"
                       : "border-gray-300 focus:border-blue-500"
@@ -1287,7 +1226,7 @@ const handleQuantityChange = (e: React.ChangeEvent<HTMLInputElement>): void => {
                   multiple
                   accept="image/*"
                   onChange={handleImageUpload}
-                  className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm bg-white"
+                  className="w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm"
                 />
                 {currentImages.length > 0 && (
                   <div className="mt-3 grid grid-cols-4 gap-3">
@@ -1301,7 +1240,7 @@ const handleQuantityChange = (e: React.ChangeEvent<HTMLInputElement>): void => {
                         <button
                           type="button"
                           onClick={() => removeImage(index)}
-                          className="absolute -right-2 -top-2 rounded-full bg-red-500 p-1 text-white hover:bg-red-600"
+                          className="absolute -top-2 -right-2 rounded-full bg-red-500 p-1 text-white hover:bg-red-600"
                         >
                           <FiX className="h-4 w-4" />
                         </button>
@@ -1342,7 +1281,7 @@ const handleQuantityChange = (e: React.ChangeEvent<HTMLInputElement>): void => {
                     <button
                       type="button"
                       onClick={() => handleRemoveWorkItem(item.id)}
-                      className="absolute right-2 top-2 rounded-full bg-red-500 p-1.5 text-white hover:bg-red-600"
+                      className="absolute top-2 right-2 rounded-full bg-red-500 p-1.5 text-white hover:bg-red-600"
                       title="ลบรายการนี้"
                     >
                       <FiX className="h-4 w-4" />
@@ -1361,7 +1300,7 @@ const handleQuantityChange = (e: React.ChangeEvent<HTMLInputElement>): void => {
                       <h4 className="mb-2 font-medium text-gray-900">
                         {item.categoryName}
                       </h4>
-                      <p className="mb-3 whitespace-pre-wrap text-sm text-gray-700">
+                      <p className="mb-3 text-sm whitespace-pre-wrap text-gray-700">
                         {item.detail}
                       </p>
 
@@ -1399,7 +1338,7 @@ const handleQuantityChange = (e: React.ChangeEvent<HTMLInputElement>): void => {
               variant="primary"
               disabled={isLoading}
               onClick={handleSubmit}
-              className="px-2 primary-root py-2"
+              className="primary-root px-2 py-2"
             >
               บันทึกส่งงาน
             </Button>
@@ -1407,7 +1346,7 @@ const handleQuantityChange = (e: React.ChangeEvent<HTMLInputElement>): void => {
               type="button"
               size="md"
               onClick={handleCancel}
-              className="px-2 flex items-center rounded-lg border bg-red-800 py-2 text-sm font-medium text-white transition hover:bg-red-700"
+              className="flex items-center rounded-lg border bg-red-800 px-2 py-2 text-sm font-medium text-white transition hover:bg-red-700"
             >
               ยกเลิก
             </Button>
