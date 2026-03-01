@@ -146,9 +146,9 @@ const Select2: React.FC<Select2Props> = ({
       >
         <div 
           className="flex-grow truncate"
-          title={value ? displayValue : ''}
+          title={selectedOption ? displayValue : ''}
         >
-          {value ? (
+          {selectedOption ? (
             displayValue
           ) : (
             <span className="text-gray-400">{placeholder}</span>

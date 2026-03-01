@@ -1476,7 +1476,7 @@ export default function BuildingNConstructionFormPage() {
         }
     };
 
-    // Fetch projects data for Select2 component
+    // Fetch projects data for Select2 component (รายการแรก: ไม่ระบุโครงการหลัก)
     const fetchProjectsData = async (query: string): Promise<SelectOption[]> => {
         try {
             const res = await callApi<any[]>(
@@ -1487,16 +1487,17 @@ export default function BuildingNConstructionFormPage() {
 
             if (!Array.isArray(res)) {
                 console.warn('Unexpected API response format.');
-                return [];
+                return [{ value: '', label: 'ไม่ระบุโครงการหลัก' }];
             }
 
-            return res.map((item) => ({
+            const list = res.map((item) => ({
                 value: item.id,
                 label: item.text,
             }));
+            return [{ value: '', label: 'ไม่ระบุโครงการหลัก' }, ...list];
         } catch (error) {
             console.error('Failed to fetch projects:', error);
-            return [];
+            return [{ value: '', label: 'ไม่ระบุโครงการหลัก' }];
         }
     };
 
@@ -2767,7 +2768,7 @@ export default function BuildingNConstructionFormPage() {
                                 <div>
                                     <div className="py-1">
                                         <div className="px-2 py-2 bg-gray-50 border border-gray-200 flex items-center gap-2">
-                                            <span className="text-sm font-bold text-gray-700">โครงการ:<span className="text-red-500">*</span></span>
+                                            <span className="text-sm font-bold text-gray-700">โครงการ:</span>
                                             <div className="flex-1 min-w-[250px]">
                                                 <Select2
                                                     value={selectedProject}
@@ -2775,7 +2776,7 @@ export default function BuildingNConstructionFormPage() {
                                                     className="w-full"
                                                     fetchOptions={fetchProjectsData}
                                                     isSearchable={true}
-                                                    placeholder="เลือกโครงการ"
+                                                    placeholder="ไม่ระบุโครงการหลัก"
                                                     required={false}
                                                 />
                                             </div>
@@ -4481,8 +4482,7 @@ export default function BuildingNConstructionFormPage() {
                                         type="submit"
                                         disabled={
                                             (acceptTermsEdit && editReason.trim() === '') ||
-                                            (acceptTerms && !selectedProject) ||
-                                            (!acceptTerms && !acceptTermsEdit && (!selectedProject || !employeeInfo?.company_id))
+                                            (!acceptTerms && !acceptTermsEdit && !employeeInfo?.company_id)
                                         }
                                         className="primary-root ml-4 flex items-center rounded-lg px-6 py-2 text-sm font-medium text-white transition hover:bg-blue-700 focus:ring-4 focus:ring-blue-300 focus:outline-none disabled:cursor-not-allowed disabled:opacity-50"
                                     >
