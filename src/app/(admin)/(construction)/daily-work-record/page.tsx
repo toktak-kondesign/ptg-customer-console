@@ -105,10 +105,9 @@ export default function RepairBuildingConstructPage() {
   const [isOpenAddWork, setIsOpenAddWork] = useState<boolean>(false);
   const [isOpenInspect, setIsOpenInspect] = useState<boolean>(false);
   const [workRecordMode, setWorkRecordMode] = useState<"add" | "update">("add");
- 
 
   const [workDate, setWorkDate] = useState<string>(
-    formatDateToGregorian(dayjs())
+    formatDateToGregorian(dayjs()),
   );
   // Form states for Add Work Modal
   const [projects, setProjects] = useState<ProjectApiResponse[]>([]);
@@ -253,7 +252,7 @@ export default function RepairBuildingConstructPage() {
       setSelectAllWorkers(false);
     } else {
       const activeIds = workers.flatMap((w) =>
-        w.start_time ? [w.running_no] : []
+        w.start_time ? [w.running_no] : [],
       );
       setSelectedWorkerIds(activeIds);
       setSelectAllWorkers(true);
@@ -321,50 +320,50 @@ export default function RepairBuildingConstructPage() {
         formData.append(`technicians[${idx}][user_id]`, `${worker.running_no}`);
         formData.append(
           `technicians[${idx}][labor_costs]`,
-          worker.labor_costs || "0"
+          worker.labor_costs || "0",
         );
         formData.append(
           `technicians[${idx}][start_time]`,
-          worker.start_time || ""
+          worker.start_time || "",
         );
         formData.append(`technicians[${idx}][end_time]`, worker.end_time || "");
         formData.append(
           `technicians[${idx}][start_ot_time]`,
-          worker.start_ot_time || ""
+          worker.start_ot_time || "",
         );
         formData.append(
           `technicians[${idx}][end_ot_time]`,
-          worker.end_ot_time || ""
+          worker.end_ot_time || "",
         );
         formData.append(
           `technicians[${idx}][working_hours]`,
-          worker.working_hours || ""
+          worker.working_hours || "",
         );
         formData.append(
           `technicians[${idx}][labor_costs_day]`,
-          worker.labor_costs_day || ""
+          worker.labor_costs_day || "",
         );
 
         formData.append(`technicians[${idx}][salary]`, worker.salary || "");
         formData.append(
           `technicians[${idx}][start_card_time]`,
-          worker.start_card_time || ""
+          worker.start_card_time || "",
         );
         formData.append(
           `technicians[${idx}][end_card_time]`,
-          worker.end_card_time || ""
+          worker.end_card_time || "",
         );
         formData.append(
           `technicians[${idx}][moneyLevel]`,
-          worker.moneyLevel || ""
+          worker.moneyLevel || "",
         );
         formData.append(
           `technicians[${idx}][minInLate]`,
-          worker.minInLate || ""
+          worker.minInLate || "",
         );
         formData.append(
           `technicians[${idx}][minOutBefor]`,
-          worker.minOutBefor || ""
+          worker.minOutBefor || "",
         );
       }
     });
@@ -487,7 +486,7 @@ export default function RepairBuildingConstructPage() {
         hour: "2-digit",
         minute: "2-digit",
         hour12: false,
-      })
+      }),
     );
 
     formData.append("project_id", selectedProjectId);
@@ -558,7 +557,7 @@ export default function RepairBuildingConstructPage() {
 
   const prepareModalWorkForm = (
     mode: "add" | "update",
-    id: string | number | null = null
+    id: string | number | null = null,
   ) => {
     console.log("Preparing modal for mode:", mode, "with ID:", id);
     setWorkRecordMode(mode);
@@ -569,7 +568,7 @@ export default function RepairBuildingConstructPage() {
 
   const prepareModalInspectForm = (
     mode: "add" | "update",
-    id: string | number | null = null
+    id: string | number | null = null,
   ) => {
     console.log("Preparing modal for mode:", mode, "with ID:", id);
     setIsOpenInspect(true);
@@ -585,7 +584,7 @@ export default function RepairBuildingConstructPage() {
         search: "", // Empty search to get initial list
         length: "-1",
         include_PJserviceReq: true,
-      }
+      },
     ).then((data) => {
       setProjects(data);
     });
@@ -606,7 +605,7 @@ export default function RepairBuildingConstructPage() {
       {
         search: "",
         serviceReq_id: id,
-      }
+      },
     )
       .then((data) => {
         setWorkCategories(data);
@@ -629,7 +628,7 @@ export default function RepairBuildingConstructPage() {
     setIsLoadingScreen(true);
     callApi<WorkerApiResponse[]>(
       `${API_BASE_URL}/v1/daily-work-record/technician-list/${date}`,
-      "GET"
+      "GET",
     ).then((data) => {
       const processedData = data.map((worker) => ({
         ...worker,
@@ -643,7 +642,7 @@ export default function RepairBuildingConstructPage() {
 
   const currentProject = projects.find((p) => p.id === selectedProjectId);
   const currentServiceReq = currentProject?.serviceReq.find(
-    (req) => req.serviceReq_id === selectedRepairId
+    (req) => req.serviceReq_id === selectedRepairId,
   );
 
   const fetchData = useCallback(
@@ -672,7 +671,7 @@ export default function RepairBuildingConstructPage() {
       });
 
       const response = await callApi<ResponseTableRecords>(
-        `${API_BASE_URL}/v1/daily-work-record/list?${query.toString()}`
+        `${API_BASE_URL}/v1/daily-work-record/list?${query.toString()}`,
       );
       const enrichedData = response.data.map((data: any, index: number) => ({
         ...data,
@@ -682,7 +681,7 @@ export default function RepairBuildingConstructPage() {
       setTotalCount(response.total);
       setLoading(false);
     },
-    [refetchTrigger]
+    [refetchTrigger],
   );
 
   const formatTimeInput = (value: string) => {
@@ -701,23 +700,23 @@ export default function RepairBuildingConstructPage() {
         type === "radio"
           ? parseInt(value)
           : type === "checkbox"
-          ? checked
-            ? 1
-            : 0
-          : value.trim(), // ★ ตัดช่องว่างหน้าและหลังทุกครั้งที่พิมพ์
+            ? checked
+              ? 1
+              : 0
+            : value.trim(), // ★ ตัดช่องว่างหน้าและหลังทุกครั้งที่พิมพ์
     }));
   };
 
   const loadSearchProjectOptions = (
     inputValue: string,
-    callback: (options: ReactSelectOption[]) => void
+    callback: (options: ReactSelectOption[]) => void,
   ) => {
     callApi<ReactSelectOption[]>(
       `${API_BASE_URL}/v1/select/project-information`,
       "POST",
       {
         search: inputValue,
-      }
+      },
     ).then((data) => {
       const options = data.map((item: any) => ({
         value: item.id,
@@ -748,7 +747,7 @@ export default function RepairBuildingConstructPage() {
         }}
         disableBackdropClose={true}
         disableEscClose={true}
-        className="max-w-6xl p-5 lg:p-8 max-h-[90vh] overflow-y-auto"
+        className="max-h-[90vh] max-w-6xl overflow-y-auto p-5 lg:p-8"
       >
         <h4 className="mb-6 text-lg font-medium text-gray-800 dark:text-white/90">
           {workRecordMode === "add"
@@ -902,11 +901,11 @@ export default function RepairBuildingConstructPage() {
             <label className="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300">
               สภาพอากาศ <span className="text-red-500">*</span>
             </label>
-            <div className="space-y-2 grid grid-cols-4 gap-4">
+            <div className="grid grid-cols-4 gap-4 space-y-2">
               {weatherOptions.map((weather) => (
                 <label
                   key={weather.value}
-                  className={`flex cursor-pointer items-center gap-3 rounded-md px-4 py-2 h-full ${weather.bgColor} ${weather.textColor}`}
+                  className={`flex h-full cursor-pointer items-center gap-3 rounded-md px-4 py-2 ${weather.bgColor} ${weather.textColor}`}
                 >
                   <input
                     type="radio"
@@ -965,7 +964,7 @@ export default function RepairBuildingConstructPage() {
                     <th className="px-2 py-2 text-center">ค่าแรง / กิจกรรม</th>
                   </tr>
                   <tr className="bg-gray-50">
-                    <th className="border-r border-t border-gray-300">
+                    <th className="border-t border-r border-gray-300">
                       <input
                         type="checkbox"
                         checked={selectAllWorkers}
@@ -981,29 +980,29 @@ export default function RepairBuildingConstructPage() {
                         className="h-4 w-4 cursor-pointer"
                       />
                     </th>
-                    <th className="border-r border-t border-gray-300"></th>
-                    <th className="border-r border-t border-gray-300"></th>
-                    <th className="border-r border-t border-gray-300"></th>
-                    <th className="border-r border-t border-gray-300 px-2 py-1 text-center text-xs">
+                    <th className="border-t border-r border-gray-300"></th>
+                    <th className="border-t border-r border-gray-300"></th>
+                    <th className="border-t border-r border-gray-300"></th>
+                    <th className="border-t border-r border-gray-300 px-2 py-1 text-center text-xs">
                       เวลาเริ่ม
                     </th>
-                    <th className="border-r border-t border-gray-300 px-2 py-1 text-center text-xs">
+                    <th className="border-t border-r border-gray-300 px-2 py-1 text-center text-xs">
                       เวลาสิ้นสุด
                     </th>
-                    <th className="border-r border-t border-gray-300 px-2 py-1 text-center text-xs">
+                    <th className="border-t border-r border-gray-300 px-2 py-1 text-center text-xs">
                       เวลาเริ่ม
                     </th>
-                    <th className="border-r border-t border-gray-300 px-2 py-1 text-center text-xs">
+                    <th className="border-t border-r border-gray-300 px-2 py-1 text-center text-xs">
                       เวลาสิ้นสุด
                     </th>
-                    <th className="border-r border-t border-gray-300"></th>
+                    <th className="border-t border-r border-gray-300"></th>
                     <th className="border-t border-gray-300"></th>
                   </tr>
                 </thead>
                 <tbody>
                   {isLoadingScreen ? (
                     <tr>
-                      <td colSpan={10} className="text-center py-4">
+                      <td colSpan={10} className="py-4 text-center">
                         Loading...
                       </td>
                     </tr>
@@ -1017,7 +1016,7 @@ export default function RepairBuildingConstructPage() {
                           <input
                             type="checkbox"
                             checked={selectedWorkerIds.includes(
-                              worker.running_no
+                              worker.running_no,
                             )}
                             onChange={() => {
                               toggleWorkerSelection(worker.running_no);
@@ -1111,7 +1110,7 @@ export default function RepairBuildingConstructPage() {
                 <label className="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300">
                   ความคืบหน้างาน (%)
                 </label>
-                <div className="space-y-3 -mt-3">
+                <div className="-mt-3 space-y-3">
                   {/* Progress Value Display */}
                   <div className="flex items-center justify-between">
                     <span className="text-sm text-gray-600"></span>
@@ -1189,7 +1188,7 @@ export default function RepairBuildingConstructPage() {
                     <button
                       type="button"
                       onClick={() => removeImage(index)}
-                      className="absolute -right-2 -top-2 rounded-full bg-red-500 p-1 text-white hover:bg-red-600"
+                      className="absolute -top-2 -right-2 rounded-full bg-red-500 p-1 text-white hover:bg-red-600"
                     >
                       <svg
                         className="h-4 w-4"
@@ -1241,7 +1240,7 @@ export default function RepairBuildingConstructPage() {
         }}
         disableBackdropClose={true}
         disableEscClose={true}
-        className="max-w-4xl p-5 lg:p-8 max-h-[90vh] overflow-y-auto"
+        className="max-h-[90vh] max-w-4xl overflow-y-auto p-5 lg:p-8"
       >
         <h4 className="mb-6 text-lg font-medium text-gray-800 dark:text-white/90">
           บันทึกตรวจงานผู้รับเหมา
@@ -1440,11 +1439,11 @@ export default function RepairBuildingConstructPage() {
             <label className="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300">
               สภาพอากาศ <span className="text-red-500">*</span>
             </label>
-            <div className="space-y-2 grid grid-cols-4 gap-4">
+            <div className="grid grid-cols-4 gap-4 space-y-2">
               {weatherOptions.map((weather) => (
                 <label
                   key={weather.value}
-                  className={`flex cursor-pointer items-center gap-3 rounded-md px-4 py-2 h-full ${weather.bgColor} ${weather.textColor}`}
+                  className={`flex h-full cursor-pointer items-center gap-3 rounded-md px-4 py-2 ${weather.bgColor} ${weather.textColor}`}
                 >
                   <input
                     type="radio"
@@ -1508,7 +1507,7 @@ export default function RepairBuildingConstructPage() {
                     <button
                       type="button"
                       onClick={() => removeImage(index)}
-                      className="absolute -right-2 -top-2 rounded-full bg-red-500 p-1 text-white hover:bg-red-600"
+                      className="absolute -top-2 -right-2 rounded-full bg-red-500 p-1 text-white hover:bg-red-600"
                     >
                       <svg
                         className="h-4 w-4"
@@ -1553,7 +1552,7 @@ export default function RepairBuildingConstructPage() {
                     <button
                       type="button"
                       onClick={() => removeInspectImage(index)}
-                      className="absolute -right-2 -top-2 rounded-full bg-red-500 p-1 text-white hover:bg-red-600"
+                      className="absolute -top-2 -right-2 rounded-full bg-red-500 p-1 text-white hover:bg-red-600"
                     >
                       <svg
                         className="h-4 w-4"
@@ -1602,14 +1601,14 @@ export default function RepairBuildingConstructPage() {
       />
       <div className="rounded-lg bg-white p-6 shadow dark:bg-gray-800">
         {/* Search and Filter */}
-        <div className="px-6 py-2 rounded-lg border shadow-sm bg-gray-50 border-gray-100 dark:bg-gray-800 text-sm">
+        <div className="rounded-lg border border-gray-100 bg-gray-50 px-6 py-2 text-sm shadow-sm dark:bg-gray-800">
           <form
             onSubmit={(e) => {
               e.preventDefault(); // ป้องกันการ reload หน้า
               setRefetchTrigger((prev) => prev + 1); // ทำงานเหมือนปุ่มค้นหา
             }}
           >
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
               <div>
                 <label className="mb-2 block text-sm font-medium text-gray-700">
                   ค้นหา
@@ -1649,7 +1648,7 @@ export default function RepairBuildingConstructPage() {
               />
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 mt-4">
+            <div className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
               <div>
                 <label className="mb-2 block text-sm font-medium text-gray-700">
                   โครงการ
@@ -1717,7 +1716,7 @@ export default function RepairBuildingConstructPage() {
                 <Button
                   size="sm"
                   type="submit"
-                  className="mt-5 mr-2  primary-root"
+                  className="primary-root mt-5 mr-2"
                   onClick={() => setRefetchTrigger((prev) => prev + 1)}
                 >
                   <svg
@@ -1743,7 +1742,7 @@ export default function RepairBuildingConstructPage() {
                 >
                   <svg
                     xmlns="http://www.w3.org/2000/svg"
-                    className="w-5 h-5"
+                    className="h-5 w-5"
                     fill="none"
                     viewBox="0 0 24 24"
                     stroke="currentColor"
@@ -1768,7 +1767,7 @@ export default function RepairBuildingConstructPage() {
               <Button
                 size="sm"
                 variant="secondary"
-                className="mt-0 mb-4 me-2 !bg-[#fffa71] !border-[#444444] hover:!bg-[#ffaf47fc] !font-bold"
+                className="me-2 mt-0 mb-4 !border-[#444444] !bg-[#fffa71] !font-bold hover:!bg-[#ffaf47fc]"
                 onClick={() => {
                   prepareModalWorkForm("add", null);
                 }}
@@ -1804,7 +1803,7 @@ export default function RepairBuildingConstructPage() {
                 size="sm"
                 variant="secondary"
                 disabled={isLoading}
-                className="mt-0 mb-4 !bg-[#98d2ff] !border-[#333333] hover:!bg-[#16a2ff] !font-bold"
+                className="mt-0 mb-4 !border-[#333333] !bg-[#98d2ff] !font-bold hover:!bg-[#16a2ff]"
                 onClick={() => prepareModalInspectForm("add", null)}
               >
                 <svg
@@ -1869,6 +1868,13 @@ export default function RepairBuildingConstructPage() {
                 sortable: true,
               },
               {
+                id: "problem_detail",
+                label: "ชื่องานแจ้งซ่อม",
+                align: "left",
+                nowrap: true,
+                sortable: true,
+              },
+              {
                 id: "project_code",
                 label: "เลขที่โครงการ",
                 align: "left",
@@ -1881,12 +1887,20 @@ export default function RepairBuildingConstructPage() {
                 align: "left",
                 nowrap: true,
                 sortable: true,
-                  renderCell: (_,row) => (
-                 <div>
-                  <p>{row.project_name}</p>
-                  <small>{row.problem_detail}</small>
-                 </div>
-                ),
+              },
+              {
+                id: "project_name",
+                label: "วิศวกร",
+                align: "left",
+                nowrap: true,
+                sortable: true,
+              },
+              {
+                id: "project_name",
+                label: "หัวหน้างาน",
+                align: "left",
+                nowrap: true,
+                sortable: true,
               },
               {
                 id: "work_date",
