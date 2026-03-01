@@ -70,6 +70,9 @@ interface Search {
   status: string | null;
   start_date: string;
   end_date: string;
+  engineer_id: string | null;
+  foreman_id: string | null;
+  contractor_id: string | null;
 }
 
 interface ResponseTableRecords {
@@ -140,6 +143,12 @@ export default function RepairBuildingConstructPage() {
   const [data, setData] = useState<RowData[]>([]);
   const [selectedSearchProjects, setSelectedSearchProjects] =
     useState<SingleValue<ReactSelectOption>>(null);
+  const [selectedSearchEngineer, setSelectedSearchEngineer] =
+    useState<SingleValue<ReactSelectOption>>(null);
+  const [selectedSearchForeman, setSelectedSearchForeman] =
+    useState<SingleValue<ReactSelectOption>>(null);
+  const [selectedSearchContractor, setSelectedSearchContractor] =
+    useState<SingleValue<ReactSelectOption>>(null);
   const [selectedRecord, setSelectedRecord] = useState<any>(null);
   const [isPrintModalOpen, setIsPrintModalOpen] = useState(false);
 
@@ -149,6 +158,9 @@ export default function RepairBuildingConstructPage() {
     project_id: "",
     start_date: "",
     end_date: "",
+    engineer_id: "",
+    foreman_id: "",
+    contractor_id: "",
   });
 
   const statusOptions = [
@@ -163,6 +175,9 @@ export default function RepairBuildingConstructPage() {
       project_id: "",
       start_date: "",
       end_date: "",
+      engineer_id: "",
+      foreman_id: "",
+      contractor_id: "",
     });
     setSelectedSearchProjects(null);
     setResetKey((prev) => prev + 1); // บังคับให้ DatepickerSearch re-render
@@ -668,6 +683,9 @@ export default function RepairBuildingConstructPage() {
         status: search.status ?? "",
         start_date: search.start_date ?? "",
         end_date: search.end_date ?? "",
+        engineer_id: search.engineer_id ?? "",
+        foreman_id: search.foreman_id ?? "",
+        contractor_id: search.contractor_id ?? "",
       });
 
       const response = await callApi<ResponseTableRecords>(
@@ -713,6 +731,45 @@ export default function RepairBuildingConstructPage() {
   ) => {
     callApi<ReactSelectOption[]>(
       `${API_BASE_URL}/v1/select/project-information`,
+      "POST",
+      {
+        search: inputValue,
+      },
+    ).then((data) => {
+      const options = data.map((item: any) => ({
+        value: item.id,
+        label: item.text,
+      }));
+      callback(options);
+    });
+  };
+
+  const loadSearchEngineerOptions = (
+    inputValue: string,
+    callback: (options: ReactSelectOption[]) => void,
+  ) => {
+    callApi<ReactSelectOption[]>(
+      `${API_BASE_URL}/v1/select/userByCompanyLogin`,
+      "POST",
+      {
+        search: inputValue,
+        getAll: true,
+      },
+    ).then((data) => {
+      const options = data.map((item: any) => ({
+        value: item.id,
+        label: item.text,
+      }));
+      callback(options);
+    });
+  };
+
+  const loadSearchContractorOptions = (
+    inputValue: string,
+    callback: (options: ReactSelectOption[]) => void,
+  ) => {
+    callApi<ReactSelectOption[]>(
+      `${API_BASE_URL}/v1/select/suppliers`,
       "POST",
       {
         search: inputValue,
@@ -1608,13 +1665,13 @@ export default function RepairBuildingConstructPage() {
               setRefetchTrigger((prev) => prev + 1); // ทำงานเหมือนปุ่มค้นหา
             }}
           >
-            <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-4">
               <div>
                 <label className="mb-2 block text-sm font-medium text-gray-700">
                   ค้นหา
                 </label>
                 <Input
-                  placeholder="ระบุเลขที่แจ้งซ่อม, รายละเอียดโครงการ"
+                  placeholder="ระบุเลขที่แจ้งซ่อม, รายละเอียดโครงการ, เลขที่บันทึกประจำวัน"
                   type="text"
                   name="search"
                   className="bg-white"
@@ -1646,37 +1703,6 @@ export default function RepairBuildingConstructPage() {
                   }));
                 }}
               />
-            </div>
-
-            <div className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
-              <div>
-                <label className="mb-2 block text-sm font-medium text-gray-700">
-                  โครงการ
-                </label>
-                <AsyncSelect<ReactSelectOption, false>
-                  instanceId="repair-type-select"
-                  cacheOptions
-                  defaultOptions
-                  loadOptions={loadSearchProjectOptions}
-                  onChange={(option) => {
-                    setSearch((prevParams) => ({
-                      ...prevParams,
-                      project_id: option?.value ?? null, // ใช้ null แทน undefined
-                    }));
-                    setSelectedSearchProjects(option);
-                  }}
-                  value={selectedSearchProjects}
-                  placeholder="ทั้งหมด"
-                  isClearable={true}
-                  menuPortalTarget={
-                    typeof window !== "undefined" ? document.body : null
-                  }
-                  styles={{
-                    menuPortal: (base) => ({ ...base, zIndex: 9999 }),
-                    menu: (base) => ({ ...base, zIndex: 9999 }),
-                  }}
-                />
-              </div>
               <div>
                 <label className="mb-2 block text-sm font-medium text-gray-700">
                   สถานะ
@@ -1712,6 +1738,124 @@ export default function RepairBuildingConstructPage() {
                   }
                 />
               </div>
+            </div>
+
+            <div className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-5">
+              <div>
+                <label className="mb-2 block text-sm font-medium text-gray-700">
+                  โครงการ
+                </label>
+                <AsyncSelect<ReactSelectOption, false>
+                  instanceId="repair-type-select"
+                  cacheOptions
+                  defaultOptions
+                  loadOptions={loadSearchProjectOptions}
+                  onChange={(option) => {
+                    setSearch((prevParams) => ({
+                      ...prevParams,
+                      project_id: option?.value ?? null, // ใช้ null แทน undefined
+                    }));
+                    setSelectedSearchProjects(option);
+                  }}
+                  value={selectedSearchProjects}
+                  placeholder="ทั้งหมด"
+                  isClearable={true}
+                  menuPortalTarget={
+                    typeof window !== "undefined" ? document.body : null
+                  }
+                  styles={{
+                    menuPortal: (base) => ({ ...base, zIndex: 9999 }),
+                    menu: (base) => ({ ...base, zIndex: 9999 }),
+                  }}
+                />
+              </div>
+
+              <div>
+                <label className="mb-2 block text-sm font-medium text-gray-700">
+                  วิศวกร
+                </label>
+                <AsyncSelect<ReactSelectOption, false>
+                  instanceId="repair-type-select"
+                  cacheOptions
+                  defaultOptions
+                  loadOptions={loadSearchEngineerOptions}
+                  onChange={(option) => {
+                    setSearch((prevParams) => ({
+                      ...prevParams,
+                      engineer_id: option?.value ?? null, // ใช้ null แทน undefined
+                    }));
+                    setSelectedSearchEngineer(option);
+                  }}
+                  value={selectedSearchEngineer}
+                  placeholder="ทั้งหมด"
+                  isClearable={true}
+                  menuPortalTarget={
+                    typeof window !== "undefined" ? document.body : null
+                  }
+                  styles={{
+                    menuPortal: (base) => ({ ...base, zIndex: 9999 }),
+                    menu: (base) => ({ ...base, zIndex: 9999 }),
+                  }}
+                />
+              </div>
+
+              <div>
+                <label className="mb-2 block text-sm font-medium text-gray-700">
+                  ผู้ควบคุมงาน
+                </label>
+                <AsyncSelect<ReactSelectOption, false>
+                  instanceId="repair-type-select"
+                  cacheOptions
+                  defaultOptions
+                  loadOptions={loadSearchEngineerOptions}
+                  onChange={(option) => {
+                    setSearch((prevParams) => ({
+                      ...prevParams,
+                      foreman_id: option?.value ?? null, // ใช้ null แทน undefined
+                    }));
+                    setSelectedSearchForeman(option);
+                  }}
+                  value={selectedSearchForeman}
+                  placeholder="ทั้งหมด"
+                  isClearable={true}
+                  menuPortalTarget={
+                    typeof window !== "undefined" ? document.body : null
+                  }
+                  styles={{
+                    menuPortal: (base) => ({ ...base, zIndex: 9999 }),
+                    menu: (base) => ({ ...base, zIndex: 9999 }),
+                  }}
+                />
+              </div>
+              <div>
+                <label className="mb-2 block text-sm font-medium text-gray-700">
+                  ผู้รับเหมา
+                </label>
+                <AsyncSelect<ReactSelectOption, false>
+                  instanceId="repair-type-select"
+                  cacheOptions
+                  defaultOptions
+                  loadOptions={loadSearchContractorOptions}
+                  onChange={(option) => {
+                    setSearch((prevParams) => ({
+                      ...prevParams,
+                      contractor_id: option?.value ?? null, // ใช้ null แทน undefined
+                    }));
+                    setSelectedSearchContractor(option);
+                  }}
+                  value={selectedSearchContractor}
+                  placeholder="ทั้งหมด"
+                  isClearable={true}
+                  menuPortalTarget={
+                    typeof window !== "undefined" ? document.body : null
+                  }
+                  styles={{
+                    menuPortal: (base) => ({ ...base, zIndex: 9999 }),
+                    menu: (base) => ({ ...base, zIndex: 9999 }),
+                  }}
+                />
+              </div>
+
               <div className="flex justify-end">
                 <Button
                   size="sm"
@@ -1889,14 +2033,14 @@ export default function RepairBuildingConstructPage() {
                 sortable: true,
               },
               {
-                id: "project_name",
+                id: "engineer_name",
                 label: "วิศวกร",
                 align: "left",
                 nowrap: true,
                 sortable: true,
               },
               {
-                id: "project_name",
+                id: "foreman_name",
                 label: "หัวหน้างาน",
                 align: "left",
                 nowrap: true,
@@ -1906,6 +2050,13 @@ export default function RepairBuildingConstructPage() {
                 id: "work_date",
                 label: "วันที่ปฏิบัติงาน",
                 align: "left",
+                nowrap: true,
+                sortable: true,
+              },
+              {
+                id: "max_working_hours",
+                label: "จำนวนชั่วโมง",
+                align: "center",
                 nowrap: true,
                 sortable: true,
               },
