@@ -1138,7 +1138,7 @@ const TableActions: React.FC<TableActionProps> = ({
 
       {/* Close Project Button */}
       {onCloseProject && (
-        <Tooltip content="ปิดโครงการ">
+        <Tooltip content="ดำเนินการ">
           <button
             onClick={handleCloseProjectClick}
             className="mb-2 inline-flex items-center justify-center rounded-lg p-1 font-medium transition hover:bg-red-600 hover:text-white dark:bg-red-600 dark:hover:bg-red-700"
