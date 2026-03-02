@@ -63,6 +63,15 @@ export default function CheckTheCarCondition({ register, control, setValue }: Pr
       onChange: () => handleAbnormalChange(itemNo),
     });
 
+  const abnormal1 = useWatch({
+    control,
+    name: "CheckTheCarCondition.itemsNo1.abnormalChecked"
+  });
+  const abnormal2 = useWatch({
+    control,
+    name: "CheckTheCarCondition.itemsNo2.abnormalChecked"
+  });
+
   return (
     <div className="col-span-12 space-y-2">
       <div className="col-span-4 border border-gray-400 p-1">
@@ -81,6 +90,16 @@ export default function CheckTheCarCondition({ register, control, setValue }: Pr
                   pattern="[0-9]*"
                   onKeyDown={(e) => { if (!/[0-9]|Backspace|Tab|Delete|ArrowLeft|ArrowRight|\./.test(e.key)) e.preventDefault(); }}
                   className="w-full border border-gray-300 rounded px-1 py-1 mt-2 text-center text-[12px] bg-gray-50 focus:outline-none focus:border-blue-400"
+                  onFocus={(e) => {
+                    if (e.target.value === "0") {
+                      e.target.value = "";
+                    }
+                  }}
+                  onBlur={(e) => {
+                    if (e.target.value === "") {
+                      e.target.value = "0";
+                    }
+                  }}
                 />
                 <input
                   {...register('carCondition.tirepressure.rearLeft')}
@@ -89,6 +108,16 @@ export default function CheckTheCarCondition({ register, control, setValue }: Pr
                   pattern="[0-9]*"
                   onKeyDown={(e) => { if (!/[0-9]|Backspace|Tab|Delete|ArrowLeft|ArrowRight|\./.test(e.key)) e.preventDefault(); }}
                   className="w-full border border-gray-300 rounded px-1 py-1 mt-1 text-center text-[12px] bg-gray-50 focus:outline-none focus:border-blue-400"
+                  onFocus={(e) => {
+                    if (e.target.value === "0") {
+                      e.target.value = "";
+                    }
+                  }}
+                  onBlur={(e) => {
+                    if (e.target.value === "") {
+                      e.target.value = "0";
+                    }
+                  }}
                 />
               </div>
               <div className="flex flex-col items-center gap-0 justify-content-center -mb-4">
@@ -105,6 +134,16 @@ export default function CheckTheCarCondition({ register, control, setValue }: Pr
                   pattern="[0-9]*"
                   onKeyDown={(e) => { if (!/[0-9]|Backspace|Tab|Delete|ArrowLeft|ArrowRight|\./.test(e.key)) e.preventDefault(); }}
                   className="w-full border border-gray-300 rounded px-1 py-1 text-center text-[12px] bg-gray-50 focus:outline-none focus:border-blue-400"
+                  onFocus={(e) => {
+                    if (e.target.value === "0") {
+                      e.target.value = "";
+                    }
+                  }}
+                  onBlur={(e) => {
+                    if (e.target.value === "") {
+                      e.target.value = "0";
+                    }
+                  }}
                 />
               </div>
               <div className="flex-col gap-4 w-6/12">
@@ -115,6 +154,16 @@ export default function CheckTheCarCondition({ register, control, setValue }: Pr
                   pattern="[0-9]*"
                   onKeyDown={(e) => { if (!/[0-9]|Backspace|Tab|Delete|ArrowLeft|ArrowRight|\./.test(e.key)) e.preventDefault(); }}
                   className="w-full border border-gray-300 rounded px-1 py-1 mt-2 text-center text-[12px] bg-gray-50 focus:outline-none focus:border-blue-400"
+                  onFocus={(e) => {
+                    if (e.target.value === "0") {
+                      e.target.value = "";
+                    }
+                  }}
+                  onBlur={(e) => {
+                    if (e.target.value === "") {
+                      e.target.value = "0";
+                    }
+                  }}
                 />
                 <input
                   {...register('carCondition.tirepressure.rearRight')}
@@ -123,6 +172,16 @@ export default function CheckTheCarCondition({ register, control, setValue }: Pr
                   pattern="[0-9]*"
                   onKeyDown={(e) => { if (!/[0-9]|Backspace|Tab|Delete|ArrowLeft|ArrowRight|\./.test(e.key)) e.preventDefault(); }}
                   className="w-full border border-gray-300 rounded px-1 py-1 mt-1 text-center text-[12px] bg-gray-50 focus:outline-none focus:border-blue-400"
+                  onFocus={(e) => {
+                    if (e.target.value === "0") {
+                      e.target.value = "";
+                    }
+                  }}
+                  onBlur={(e) => {
+                    if (e.target.value === "") {
+                      e.target.value = "0";
+                    }
+                  }}
                 />
               </div>
             </div>
@@ -203,9 +262,8 @@ export default function CheckTheCarCondition({ register, control, setValue }: Pr
                     shouldValidate: true,
                   })
                 }
-                className={`flex-1 h-3 rounded-sm cursor-pointer transition-colors ${
-                  FuelLevel >= 1 ? 'bg-red-500 hover:bg-red-600' : 'bg-gray-300 hover:bg-gray-400'
-                }`}
+                className={`flex-1 h-3 rounded-sm cursor-pointer transition-colors ${FuelLevel >= 1 ? 'bg-red-500 hover:bg-red-600' : 'bg-gray-300 hover:bg-gray-400'
+                  }`}
               />
               <div
                 onClick={() =>
@@ -214,9 +272,8 @@ export default function CheckTheCarCondition({ register, control, setValue }: Pr
                     shouldValidate: true,
                   })
                 }
-                className={`flex-1 h-4 rounded-sm cursor-pointer transition-colors ${
-                  FuelLevel >= 2 ? 'bg-orange-500 hover:bg-orange-600' : 'bg-gray-300 hover:bg-gray-400'
-                }`}
+                className={`flex-1 h-4 rounded-sm cursor-pointer transition-colors ${FuelLevel >= 2 ? 'bg-orange-500 hover:bg-orange-600' : 'bg-gray-300 hover:bg-gray-400'
+                  }`}
               />
               <div
                 onClick={() =>
@@ -225,9 +282,8 @@ export default function CheckTheCarCondition({ register, control, setValue }: Pr
                     shouldValidate: true,
                   })
                 }
-                className={`flex-1 h-5 rounded-sm cursor-pointer transition-colors ${
-                  FuelLevel >= 3 ? 'bg-yellow-500 hover:bg-yellow-600' : 'bg-gray-300 hover:bg-gray-400'
-                }`}
+                className={`flex-1 h-5 rounded-sm cursor-pointer transition-colors ${FuelLevel >= 3 ? 'bg-yellow-500 hover:bg-yellow-600' : 'bg-gray-300 hover:bg-gray-400'
+                  }`}
               />
               <div
                 onClick={() =>
@@ -236,9 +292,8 @@ export default function CheckTheCarCondition({ register, control, setValue }: Pr
                     shouldValidate: true,
                   })
                 }
-                className={`flex-1 h-6 rounded-sm cursor-pointer transition-colors ${
-                  FuelLevel >= 4 ? 'bg-lime-500 hover:bg-lime-600' : 'bg-gray-300 hover:bg-gray-400'
-                }`}
+                className={`flex-1 h-6 rounded-sm cursor-pointer transition-colors ${FuelLevel >= 4 ? 'bg-lime-500 hover:bg-lime-600' : 'bg-gray-300 hover:bg-gray-400'
+                  }`}
               />
               <div
                 onClick={() =>
@@ -247,9 +302,8 @@ export default function CheckTheCarCondition({ register, control, setValue }: Pr
                     shouldValidate: true,
                   })
                 }
-                className={`flex-1 h-7 rounded-sm cursor-pointer transition-colors ${
-                  FuelLevel >= 5 ? 'bg-green-500 hover:bg-green-600' : 'bg-gray-300 hover:bg-gray-400'
-                }`}
+                className={`flex-1 h-7 rounded-sm cursor-pointer transition-colors ${FuelLevel >= 5 ? 'bg-green-500 hover:bg-green-600' : 'bg-gray-300 hover:bg-gray-400'
+                  }`}
               />
             </div>
           </div>
@@ -342,7 +396,7 @@ export default function CheckTheCarCondition({ register, control, setValue }: Pr
                   />{' '}
                   ไฟ{' '}
                   <input
-                    disabled={!acceptAll || safetyCheck}
+                    disabled={!acceptAll || safetyCheck || !abnormal1}
                     type="text"
                     className="w-[100px] border-b border-gray-200 "
                     {...regAbnormal(1, 'note')}
@@ -370,7 +424,7 @@ export default function CheckTheCarCondition({ register, control, setValue }: Pr
                   />{' '}
                   ไฟ{' '}
                   <input
-                    disabled={!acceptAll || safetyCheck}
+                    disabled={!acceptAll || safetyCheck || !abnormal2}
                     type="text"
                     className="w-[100px] border-b border-gray-200 "
                     {...regAbnormal(2, 'note')}
@@ -1271,6 +1325,13 @@ export default function CheckTheCarCondition({ register, control, setValue }: Pr
                     disabled={!acceptAll}
                     type="checkbox"
                     {...regAbnormal(23, 'val1')}
+                    onChange={(e) => {
+                      setValue("CheckTheCarCondition.itemsNo23.val1", e.target.checked);
+
+                      if (e.target.checked) {
+                        setValue("CheckTheCarCondition.itemsNo23.val2", false);
+                      }
+                    }}
                   />{' '}
                   ควรเปลี่ยน ยางกันฝุ่นขาด
                 </label>
@@ -1279,6 +1340,13 @@ export default function CheckTheCarCondition({ register, control, setValue }: Pr
                     disabled={!acceptAll}
                     type="checkbox"
                     {...regAbnormal(23, 'val2')}
+                    onChange={(e) => {
+                      setValue("CheckTheCarCondition.itemsNo23.val2", e.target.checked);
+
+                      if (e.target.checked) {
+                        setValue("CheckTheCarCondition.itemsNo23.val1", false);
+                      }
+                    }}
                   />{' '}
                   ควรซ่อม เนื่องจากเสียงดัง
                 </label>
