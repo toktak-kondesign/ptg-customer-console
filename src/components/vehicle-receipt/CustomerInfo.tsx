@@ -113,7 +113,7 @@ export default function CustomerInfo({ register, control, setValue }: CustomerIn
               aria-label="ชื่อ - นามสกุล"
             /> */}
             <Select2
-              disabled={serviceHistory == '2'}
+              // disabled={serviceHistory == '2'}
               value={CustomerCode}
               onChange={handlCustomerSelect}
               options={[]}

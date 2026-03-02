@@ -63,7 +63,7 @@ export default function Search({
                                 <input
                                     type="text"
                                     value={search}
-                                    placeholder="ค้นหาจากชื่อพนักงาน..."
+                                    placeholder="ค้นหาจากชื่อเจ้าของรถ..."
                                     onChange={(e) => onSearchChange(e.target.value)}
                                     className="placeholder:italic placeholder:text-slate-400 block bg-white w-full rounded-md border border-gray-300 py-3 pl-2 pr-2 text-sm"
                                 />

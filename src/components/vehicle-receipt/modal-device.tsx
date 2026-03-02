@@ -330,6 +330,7 @@ export default function ModalDevice({ open, onClose, onSuccess }: ModalDevicePro
                   value={formData.Model}
                   onChange={handleInputChange}
                   required
+                  autoComplete="off"
                 />
               </div>
             </div>
