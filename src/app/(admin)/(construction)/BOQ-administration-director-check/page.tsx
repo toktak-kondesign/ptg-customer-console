@@ -117,6 +117,8 @@ export default function BOQAdministrationDirectorCheckPage() {
         if (searchParams.actual_cost) queryParams.append('actual_cost', searchParams.actual_cost);
         // repair_type_id
         if (searchParams.repair_type_id) queryParams.append('repair_type_id', searchParams.repair_type_id);
+        // status_approve: 1=ผจก.ฝ่ายอำนวยการ, 2=MD
+        if (searchParams.status_approve) queryParams.append('status_approve', String(searchParams.status_approve));
 
         const url = `/v1/brc/management-list?${queryParams.toString()}`;
         const response = await callApi<BOQResponse>(url, 'GET');

@@ -3,7 +3,6 @@ import React, { useState, useRef, useEffect } from 'react';
 import dayjs from 'dayjs';
 import buddhistEra from 'dayjs/plugin/buddhistEra';
 import 'dayjs/locale/th';
-import Select from '@/components/form/Select';
 import Select2 from '@/components/ui/select/Select2';
 import Label from '@/components/form/Label';
 import Input from '@/components/form/input/InputField';
@@ -52,6 +51,7 @@ export default function SearchForm({ onSearch }: SearchFormProps) {
   const [selectedOptionSupervisor, setSelectedOptionSupervisor] = useState<SingleValue<ReactSelectOption>>(null);
 const [selectedOptionEstimatedCost, setSelectedOptionEstimatedCost] = useState<SingleValue<ReactSelectOption>>(null);
   const [selectedOptionActualCost, setSelectedOptionActualCost] = useState<SingleValue<ReactSelectOption>>(null);
+  const [selectedOptionStatusApprove, setSelectedOptionStatusApprove] = useState<SingleValue<ReactSelectOption>>(null);
   const [selectedOptionEquip, setSelectedOptionEquip] = useState<SingleValue<ReactSelectOption>>(null);
   const [selectedOptionCompany, setSelectedOptionCompany] = useState<SingleValue<ReactSelectOption>>(null);
   const [selectedOptionEngineer, setSelectedOptionEngineer] = useState<SingleValue<ReactSelectOption>>(null);
@@ -209,6 +209,7 @@ const [selectedOptionEstimatedCost, setSelectedOptionEstimatedCost] = useState<S
     // Always include these fields, even if null/undefined, so they can be cleared from searchParams
     searchParams.estimated_cost = selectedOptionEstimatedCost?.value ?? null;
     searchParams.actual_cost = selectedOptionActualCost?.value ?? null;
+    searchParams.status_approve = (selectedOptionStatusApprove?.value && selectedOptionStatusApprove.value !== '') ? selectedOptionStatusApprove.value : null;
     searchParams.repair_type_id = selectedOptionRepairType?.value ?? null;
     searchParams.equip_id = selectedOptionEquip?.value ?? null;
     searchParams.company_id = selectedOptionCompany?.value ?? null;
@@ -288,6 +289,7 @@ const [selectedOptionEstimatedCost, setSelectedOptionEstimatedCost] = useState<S
     setPriceEnd('');
     setStartDate('');
     setEndDate('');
+    setSelectedOptionStatusApprove(null);
 
     // Force form re-render by changing key
     setFormKey(prev => prev + 1);
@@ -306,7 +308,8 @@ const [selectedOptionEstimatedCost, setSelectedOptionEstimatedCost] = useState<S
         price_start: undefined,
         price_end: undefined,
         start_date: undefined,
-        end_date: undefined
+        end_date: undefined,
+        status_approve: undefined
       };
       onSearch(resetParams);
     }
@@ -567,7 +570,35 @@ const [selectedOptionEstimatedCost, setSelectedOptionEstimatedCost] = useState<S
               onChange={setSelectedOptionActualCost}
             />
           </div>
-          <div></div>
+          <div>
+            <Label>อนุมัติโดย</Label>
+            <AsyncSelect<ReactSelectOption, false>
+              instanceId="status-approve-select"
+              cacheOptions
+              defaultOptions
+              loadOptions={(inputValue, callback) => {
+                const options: ReactSelectOption[] = [
+                  { value: '1', label: 'ผจก.ฝ่ายอำนวยการ' },
+                  { value: '2', label: 'MD' },
+                ];
+                const filtered = inputValue
+                  ? options.filter((opt) =>
+                      opt.label.toLowerCase().includes(inputValue.toLowerCase())
+                    )
+                  : options;
+                callback([{ value: '', label: 'ทั้งหมด' }, ...filtered]);
+              }}
+              onChange={(option) => setSelectedOptionStatusApprove(option)}
+              value={selectedOptionStatusApprove}
+              placeholder="ทั้งหมด"
+              isClearable={true}
+              menuPortalTarget={typeof window !== 'undefined' ? document.body : null}
+              styles={{
+                menuPortal: (base) => ({ ...base, zIndex: 9999 }),
+                menu: (base) => ({ ...base, zIndex: 9999 }),
+              }}
+            />
+          </div>
           <div>
             <label
               className="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400"
@@ -638,51 +669,13 @@ const [selectedOptionEstimatedCost, setSelectedOptionEstimatedCost] = useState<S
               </div>
             </div>
           </div>
-
-          {/* Calendar Popup */}
-          {calendarOpen && (
-            <div
-              ref={calendarRef}
-              className="absolute z-50 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg shadow-lg p-4"
-              style={{ position: 'fixed' }}
-            >
-              <DatePickerCalendar onSelect={handleDateSelect} />
-            </div>
-          )}
-
-          {/* <div>
-            <Label>ราคาประมาณการ</Label>
-            <div className="flex items-center gap-2">
-              <Input
-                placeholder="เริ่มต้น"
-                type="text"
-                value={priceStart || ''}
-                onChange={(e) => {
-                  const value = e.target.value.replace(/[^0-9]/g, '').replace(/^0+/, '');
-                  setPriceStart(value);
-                }}
-                className="w-1/2 me-2 !h-10"
-              />
-              <Input
-                placeholder="สิ้นสุด"
-                type="text"
-                value={priceEnd || ''}
-                onChange={(e) => {
-                  const value = e.target.value.replace(/[^0-9]/g, '').replace(/^0+/, '');
-                  setPriceEnd(value);
-                }}
-                className="w-1/2 !h-10"
-              />
-            </div>
-          </div> */}
-
           <div></div>
-          <div className="flex items-center justify-end pt-4">
+          <div className="flex items-end justify-end gap-2">
             <button
               type="button"
               id="search"
               onClick={handleSearchSubmit}
-              className="flex items-center justify-center mr-2 gap-2 w-fit primary-root text-white px-4 py-2 rounded-md hover:bg-blue-600 transition"
+              className="flex items-center justify-center gap-2 w-fit primary-root text-white px-4 py-2 rounded-md hover:bg-blue-600 transition"
             >
               <svg
                 xmlns="http://www.w3.org/2000/svg"
@@ -725,6 +718,43 @@ const [selectedOptionEstimatedCost, setSelectedOptionEstimatedCost] = useState<S
               <span className="text-sm whitespace-nowrap">ล้างค่า</span>
             </button>
           </div>
+
+          {/* Calendar Popup */}
+          {calendarOpen && (
+            <div
+              ref={calendarRef}
+              className="absolute z-50 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg shadow-lg p-4"
+              style={{ position: 'fixed' }}
+            >
+              <DatePickerCalendar onSelect={handleDateSelect} />
+            </div>
+          )}
+
+          {/* <div>
+            <Label>ราคาประมาณการ</Label>
+            <div className="flex items-center gap-2">
+              <Input
+                placeholder="เริ่มต้น"
+                type="text"
+                value={priceStart || ''}
+                onChange={(e) => {
+                  const value = e.target.value.replace(/[^0-9]/g, '').replace(/^0+/, '');
+                  setPriceStart(value);
+                }}
+                className="w-1/2 me-2 !h-10"
+              />
+              <Input
+                placeholder="สิ้นสุด"
+                type="text"
+                value={priceEnd || ''}
+                onChange={(e) => {
+                  const value = e.target.value.replace(/[^0-9]/g, '').replace(/^0+/, '');
+                  setPriceEnd(value);
+                }}
+                className="w-1/2 !h-10"
+              />
+            </div>
+          </div> */}
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-4 gap-4 mt-4">
