@@ -4916,23 +4916,89 @@ export default function BuildingNConstructionFormPage() {
                                                                                     hasCateOnProducts
                                                                                         ? allL1Products.filter((p) => Number(p?.cate_id ?? 0) === Number(l2Item.cate_id ?? 0))
                                                                                         : [];
-                                                                                const fallbackNoCate = hasCateOnProducts
-                                                                                    ? (l2Item.products || []).filter((p) => typeof p?.cate_id !== 'number' || (p.cate_id ?? 0) === 0)
-                                                                                    : [];
+
+                                                                                const buildProductsFromL3 = (): SyncPoProduct[] => {
+                                                                                    const l3Items = l2Item.l3_items || [];
+                                                                                    return l3Items.map((l3) => {
+                                                                                        const isLabor = l3.list_name === 'ค่าแรง';
+                                                                                        const totalAll = typeof l3.total_all === 'number'
+                                                                                            ? l3.total_all
+                                                                                            : (l3.material_price_total || 0) + (l3.labor_price_total || 0);
+                                                                                        const pricePerUnit = (l3.material_price_per_unit || 0) + (l3.labor_price_per_unit || 0);
+                                                                                        const remark = `${category.mainCate_id || 0}|${l2Item.cate_id || 0}|${l3.list_id || 0}`;
+
+                                                                                        return {
+                                                                                            partNum: l3.ref_productCode ?? '',
+                                                                                            partDescription: l3.list_name || (isLabor ? 'ค่าแรง' : ''),
+                                                                                            orderQty: l3.quantity,
+                                                                                            pricePerUnit,
+                                                                                            unit: l3.units,
+                                                                                            amount: totalAll,
+                                                                                            vat: 0,
+                                                                                            remark,
+                                                                                            cate_id: l2Item.cate_id,
+                                                                                            cateL1_id: l2Item.cateL1_id,
+                                                                                        } as SyncPoProduct;
+                                                                                    });
+                                                                                };
 
                                                                                 const l2Products = (() => {
-                                                                                    if (!hasCateOnProducts) return l2Item.products || [];
+                                                                                    // เริ่มจาก products ที่มาจากโครงสร้างเดิมหรือจาก l3_items (หากไม่มี products)
+                                                                                    const baseProducts: SyncPoProduct[] =
+                                                                                        (l2Item.products && l2Item.products.length > 0)
+                                                                                            ? l2Item.products
+                                                                                            : buildProductsFromL3();
+
+                                                                                    // กรณีไม่มีข้อมูล cate_id บน product เลย ให้ใช้ baseProducts ตรง ๆ
+                                                                                    if (!hasCateOnProducts) return baseProducts;
+
+                                                                                    // มี cate_id บน product (ส่วนใหญ่จาก PO / sync เพิ่มเติม)
+                                                                                    const allFromOthers = allL1Products;
                                                                                     const map = new Map<string, SyncPoProduct>();
-                                                                                    // ใส่ของที่ไม่มี cate_id จากตำแหน่งเดิมก่อน
-                                                                                    fallbackNoCate.forEach((p) => {
-                                                                                        const k = p.uuid ? `uuid:${p.uuid}` : `idx:${p.poRef ?? ''}:${p.partNum}:${p.partDescription}`;
-                                                                                        map.set(k, p);
+
+                                                                                    // 1) ใส่ baseProducts ที่ไม่มี cate_id ก่อน
+                                                                                    baseProducts.forEach((p) => {
+                                                                                        const hasCate = typeof (p as any)?.cate_id === 'number' && ((p as any).cate_id ?? 0) !== 0;
+                                                                                        if (!hasCate) {
+                                                                                            const k = p.uuid
+                                                                                                ? `uuid:${p.uuid}`
+                                                                                                : (p.remark
+                                                                                                    ? `remark:${p.remark}`
+                                                                                                    : `idx:${p.poRef ?? ''}:${p.partNum}:${p.partDescription}`);
+                                                                                            map.set(k, p);
+                                                                                        }
                                                                                     });
-                                                                                    // แล้วค่อยใส่ของที่มี cate_id ที่ตรงกับ l2Item
-                                                                                    groupedByCateId.forEach((p) => {
-                                                                                        const k = p.uuid ? `uuid:${p.uuid}` : `idx:${p.poRef ?? ''}:${p.partNum}:${p.partDescription}`;
-                                                                                        map.set(k, p);
+
+                                                                                    // 2) ใส่ product ที่มี cate_id ตรงกับ l2Item (จาก allL1Products)
+                                                                                    allFromOthers
+                                                                                        .filter((p) => Number(p?.cate_id ?? 0) === Number(l2Item.cate_id ?? 0))
+                                                                                        .forEach((p) => {
+                                                                                            const k = p.uuid
+                                                                                                ? `uuid:${p.uuid}`
+                                                                                                : (p.remark
+                                                                                                    ? `remark:${p.remark}`
+                                                                                                    : `idx:${p.poRef ?? ''}:${p.partNum}:${p.partDescription}`);
+                                                                                            map.set(k, p);
+                                                                                        });
+
+                                                                                    // 3) เพิ่ม fallback จาก l3_items ถ้ายังไม่มี PO ผูกอยู่ (ดูจาก remark)
+                                                                                    const otherCategory = syncPoData.find((cat) => cat.mainCate_id === 0);
+                                                                                    const l3Fallback = buildProductsFromL3();
+                                                                                    l3Fallback.forEach((p) => {
+                                                                                        if (!p.remark) return;
+                                                                                        const hasPo = (otherCategory?.products || []).some((po) => String(po.remark) === String(p.remark) && po.poStatus !== 'ยกเลิก');
+                                                                                        if (hasPo) return;
+
+                                                                                        const k = p.uuid
+                                                                                            ? `uuid:${p.uuid}`
+                                                                                            : (p.remark
+                                                                                                ? `remark:${p.remark}`
+                                                                                                : `idx:${p.poRef ?? ''}:${p.partNum}:${p.partDescription}`);
+                                                                                        if (!map.has(k)) {
+                                                                                            map.set(k, p);
+                                                                                        }
                                                                                     });
+
                                                                                     return Array.from(map.values());
                                                                                 })();
                                                                                 const l2MaterialProducts = l2Products.filter((p: SyncPoProduct) =>
