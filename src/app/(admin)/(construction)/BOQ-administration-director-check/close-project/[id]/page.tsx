@@ -1316,18 +1316,75 @@ export default function BuildingNConstructionFormPage() {
 
     // Helper: ดึง products จาก category (รองรับ 4 level: mainCate -> l1 -> l2 -> products)
     // รวม category.products (รายการที่อยู่ตรง mainCate โดยตรง) ด้วย
+    // และดึงข้อมูลจากหมวด mainCate_id = 0 ที่ผูกด้วย remark (รูปแบบ: mainCateId|cateId|listId)
     const getCategoryProducts = (category: SyncPoCategory): SyncPoProduct[] => {
+        // หมวด mainCate_id = 0 ใช้เป็นแหล่งข้อมูลกลางของ PO เท่านั้น ไม่ต้องแสดงตรง ๆ
+        if (category.mainCate_id === 0) {
+            return [];
+        }
+
         const directProducts = category.products || [];
-        if (category.l1_items && category.l1_items.length > 0) {
-            const fromStructure = category.l1_items.flatMap((l1) => {
+
+        // products ที่ผูกอยู่ในโครงสร้าง l1 -> l2 อยู่แล้ว
+        const fromStructure = (category.l1_items && category.l1_items.length > 0)
+            ? category.l1_items.flatMap((l1) => {
                 if (l1.l2_items && l1.l2_items.length > 0) {
                     return l1.l2_items.flatMap((l2) => l2.products || []);
                 }
                 return l1.products || [];
+            })
+            : [];
+
+        // ดึงรายการ PO จากหมวด mainCate_id = 0 ที่อ้างอิงมาหาหมวดนี้ผ่าน remark (mainCateId|cateId|listId)
+        const otherCategory = syncPoData.find((cat) => cat.mainCate_id === 0);
+        const fromOthers: SyncPoProduct[] = [];
+
+        if (otherCategory && otherCategory.products && otherCategory.products.length > 0) {
+            otherCategory.products.forEach((p) => {
+                if (!p.remark) return;
+                const parts = String(p.remark).split('|');
+                if (parts.length < 2) return;
+
+                const mainCateFromRemark = Number(parts[0]) || 0;
+                const cateIdFromRemark = Number(parts[1]) || 0;
+
+                if (mainCateFromRemark !== category.mainCate_id) return;
+
+                const cloned: SyncPoProduct = { ...p };
+
+                // เติม cate_id จาก remark ถ้ายังไม่มี
+                if (typeof cloned.cate_id !== 'number' || cloned.cate_id === 0) {
+                    cloned.cate_id = cateIdFromRemark;
+                }
+
+                // หา cateL1_id จากโครงสร้าง l1 -> l2 ของหมวดเป้าหมาย
+                if (typeof cloned.cateL1_id !== 'number' || cloned.cateL1_id === 0) {
+                    let foundCateL1Id: number | undefined;
+                    (category.l1_items || []).forEach((l1) => {
+                        const hasCate = (l1.l2_items || []).some((l2) => l2.cate_id === cateIdFromRemark);
+                        if (hasCate && typeof l1.cateL1_id === 'number') {
+                            foundCateL1Id = l1.cateL1_id;
+                        }
+                    });
+                    if (typeof foundCateL1Id === 'number') {
+                        cloned.cateL1_id = foundCateL1Id;
+                    }
+                }
+
+                fromOthers.push(cloned);
             });
-            return [...directProducts, ...fromStructure];
         }
-        return directProducts;
+
+        // รวมทั้งหมดแล้วกันข้อมูลซ้ำด้วย key (uuid หรือ poRef+partNum+partDescription)
+        const map = new Map<string, SyncPoProduct>();
+        [...directProducts, ...fromStructure, ...fromOthers].forEach((p) => {
+            const key = p.uuid
+                ? `uuid:${p.uuid}`
+                : `idx:${p.poRef ?? ''}:${p.partNum}:${p.partDescription}`;
+            map.set(key, p);
+        });
+
+        return Array.from(map.values());
     };
 
     // คำนวณยอดรวมจาก syncPoData (products เท่านั้น)
@@ -4814,7 +4871,7 @@ export default function BuildingNConstructionFormPage() {
                                                                     const l1LaborAmount = laborProducts.reduce((sum: number, p: SyncPoProduct) => sum + (p.amount || 0), 0);
                                                                     const l1LaborWithVat = laborProducts.reduce((sum: number, p: SyncPoProduct) => sum + (p.amount || 0) + (p.vat || 0), 0);
                                                                     const l1GrandTotal = l1MaterialWithVat + l1LaborWithVat;
-                                                                    const showL1Row = hasL1 && l1Item.mainCateL1_no && l1Item.cateL1_name;
+                                                                    const showL1Row = true //hasL1 && l1Item.mainCateL1_no && l1Item.cateL1_name;
 
                                                                     return (
                                                                         <React.Fragment key={`sync-po-l1-${category.mainCate_id}-${l1Index}-${l1Item.cateL1_id}`}>
@@ -4889,7 +4946,7 @@ export default function BuildingNConstructionFormPage() {
                                                                                 const l2LaborAmount = l2LaborProducts.reduce((s, p) => s + (p.amount || 0), 0);
                                                                                 const l2LaborWithVat = l2LaborProducts.reduce((s, p) => s + (p.amount || 0) + (p.vat || 0), 0);
                                                                                 const l2GrandTotal = l2MaterialWithVat + l2LaborWithVat;
-                                                                                const showL2Row = l2Item.mainCate_no && l2Item.cate_name;
+                                                                                const showL2Row = true //l2Item.mainCate_no && l2Item.cate_name;
 
                                                                                 return (
                                                                                     <React.Fragment key={`sync-po-l2-${l2Item.cate_id}-${l2Index}`}>
