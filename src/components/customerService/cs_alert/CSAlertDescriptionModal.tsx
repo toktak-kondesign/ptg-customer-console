@@ -478,22 +478,84 @@ export default function CSAlertDescriptionModal({
             <Modal
                 isOpen={isQuotationModalOpen}
                 onClose={() => setIsQuotationModalOpen(false)}
-                className="max-w-[500px] m-4"
+                className="max-w-[580px] m-4"
             >
-                <div className="relative w-full p-6 bg-white no-scrollbar rounded-3xl dark:bg-gray-900">
-                    <h4 className="mb-4 text-xl font-semibold text-gray-800 dark:text-white/90">
-                        รายการสั่งซ่อมทั้งหมด
-                    </h4>
-                    <ul className="space-y-2 max-h-[400px] overflow-y-auto">
-                        {quotationModalItems.map((item, idx) => (
-                            <li key={idx} className="flex items-start gap-2 text-sm text-gray-700 dark:text-gray-300">
-                                <span className="font-medium text-gray-500 min-w-[24px]">{idx + 1}.</span>
-                                <span>{item}</span>
-                            </li>
-                        ))}
-                    </ul>
-                    <div className="flex justify-end mt-6">
-                        <Button size="sm" variant="outline" onClick={() => setIsQuotationModalOpen(false)}>
+                <div className="relative w-full bg-white no-scrollbar rounded-3xl dark:bg-gray-900 overflow-hidden">
+                    {/* Header - Invoice style */}
+                    <div className="relative bg-white dark:bg-gray-900 px-8 pt-6 pb-4">
+                        <div className="absolute top-0 left-0 w-full h-1.5 bg-gradient-to-r from-[#1B3A5C] to-[#2E5A88]"></div>
+                        <div className="flex items-start justify-between">
+                            <div>
+                                <div className="flex items-center gap-2.5">
+                                    <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-[#1B3A5C]">
+                                        <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5 text-white" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor">
+                                            <path strokeLinecap="round" strokeLinejoin="round" d="M11.42 15.17 17.25 21A2.652 2.652 0 0 0 21 17.25l-5.877-5.877M11.42 15.17l2.496-3.03c.317-.384.74-.626 1.208-.766M11.42 15.17l-4.655 5.653a2.548 2.548 0 1 1-3.586-3.586l6.837-5.63m5.108-.233c.55-.164 1.163-.188 1.743-.14a4.5 4.5 0 0 0 4.486-6.336l-3.276 3.277a3.004 3.004 0 0 1-2.25-2.25l3.276-3.276a4.5 4.5 0 0 0-6.336 4.486c.049.58.025 1.194-.14 1.743" />
+                                        </svg>
+                                    </div>
+                                    <div>
+                                        <h4 className="text-base font-bold text-[#1B3A5C] dark:text-blue-300 tracking-tight">รายการแจ้งซ่อม</h4>
+                                        <p className="text-[10px] text-gray-400 dark:text-gray-500 font-medium tracking-widest uppercase">Service Order</p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    {/* Divider */}
+                    <div className="mx-8">
+                        <div className="h-px bg-gradient-to-r from-[#1B3A5C]/20 via-[#1B3A5C]/40 to-[#1B3A5C]/20"></div>
+                    </div>
+
+                    {/* Table */}
+                    <div className="px-8 py-4">
+                        {/* Table Header */}
+                        <div className="grid grid-cols-[48px_1fr] bg-[#D6DFE8] dark:bg-gray-800 rounded-t-lg overflow-hidden">
+                            <div className="px-3 py-2.5 text-center">
+                                <span className="text-[11px] font-bold text-[#1B3A5C] dark:text-gray-300 uppercase tracking-wider">#</span>
+                            </div>
+                            <div className="px-4 py-2.5">
+                                <span className="text-[11px] font-bold text-[#1B3A5C] dark:text-gray-300 uppercase tracking-wider">รายละเอียด</span>
+                            </div>
+                        </div>
+
+                        {/* Table Body */}
+                        <div className="max-h-[340px] overflow-y-auto border-x border-gray-200 dark:border-gray-700">
+                            {quotationModalItems.map((item, idx) => (
+                                <div
+                                    key={idx}
+                                    className={`grid grid-cols-[48px_1fr] items-center border-b border-gray-100 dark:border-gray-800 transition-colors hover:bg-blue-50/40 dark:hover:bg-gray-800/40 ${idx % 2 === 0
+                                        ? "bg-white dark:bg-gray-900"
+                                        : "bg-gray-50/60 dark:bg-gray-800/20"
+                                        }`}
+                                >
+                                    <div className="px-3 py-3 text-center">
+                                        <span className="text-xs font-semibold text-gray-500 dark:text-gray-400">{idx + 1}</span>
+                                    </div>
+                                    <div className="px-4 py-3">
+                                        <span className="text-sm text-gray-800 dark:text-gray-200">{item}</span>
+                                    </div>
+                                </div>
+                            ))}
+                        </div>
+
+                        {/* Table Footer - Total */}
+                        <div className="grid grid-cols-[48px_1fr] bg-[#D6DFE8] dark:bg-gray-800 rounded-b-lg overflow-hidden">
+                            <div className="px-3 py-2.5"></div>
+                            <div className="px-4 py-2.5 flex items-center justify-between">
+                                <span className="text-xs font-bold text-[#1B3A5C] dark:text-gray-300 uppercase tracking-wide">จำนวนทั้งหมด</span>
+                                <span className="text-sm font-extrabold text-[#1B3A5C] dark:text-blue-300">{quotationModalItems.length} รายการ</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    {/* Footer bar */}
+                    <div className="mt-2 bg-[#1B3A5C] px-8 py-3 flex items-center justify-between">
+                        <span className="text-[10px] text-blue-200/70 tracking-wide"></span>
+                        <Button
+                            size="sm"
+                            className="bg-white/10 hover:bg-white/20 text-white border border-white/20 text-xs px-4"
+                            onClick={() => setIsQuotationModalOpen(false)}
+                        >
                             ปิด
                         </Button>
                     </div>
