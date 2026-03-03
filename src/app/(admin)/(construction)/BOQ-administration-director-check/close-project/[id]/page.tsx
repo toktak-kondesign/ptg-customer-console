@@ -1555,6 +1555,7 @@ export default function BuildingNConstructionFormPage() {
     const [workDays, setWorkDays] = useState<string>('');
     const [actualWorkDays, setActualWorkDays] = useState<string>('');
     const [closeRemark, setCloseRemark] = useState<string>('');
+    const [actualRemark, setActualRemark] = useState<string>('');
     const [calendarOpen, setCalendarOpen] = useState<boolean>(false);
     const [activeCalendar, setActiveCalendar] = useState<'start' | 'end' | 'actual-start' | 'actual-end' | 'work' | null>(null);
     const [selectedEquipment, setSelectedEquipment] = useState<string>('');
@@ -1682,7 +1683,11 @@ export default function BuildingNConstructionFormPage() {
             console.log('Sync PO response:', response);
 
             // เก็บข้อมูลจาก response
-            // รองรับโครงสร้าง: { success: true, data: { message: "Success", data: [...] }, status_code: 200 }
+            // รองรับโครงสร้าง: { message: "Success", actual_remark: "...", data: [...] }
+            const res = response as { data?: { data?: unknown[]; actual_remark?: string }; actual_remark?: string };
+            if (res?.data?.actual_remark != null) setActualRemark(String(res.data.actual_remark));
+            else if (res?.actual_remark != null) setActualRemark(String(res.actual_remark));
+
             if (response?.data?.data && Array.isArray(response.data.data)) {
                 setSyncPoData(response.data.data);
             } else if (response?.data && Array.isArray(response.data)) {
@@ -3496,6 +3501,7 @@ export default function BuildingNConstructionFormPage() {
                 serviceReq_id: serviceReqId,
                 projectStatus_id: buildingType,
                 close_remark: closeRemark || '',
+                actual_remark: actualRemark || '',
                 actual_start_date: actualStartDateFormatted,
                 actual_end_date: actualEndDateFormatted,
                 actual_days: Number(actualWorkDays) || 0,
@@ -5226,6 +5232,16 @@ export default function BuildingNConstructionFormPage() {
                                             })()}
                                         </tbody>
                                     </table>
+                                    <div className="mt-4">
+                                        <label className="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">หมายเหตุ</label>
+                                        <textarea
+                                            value={actualRemark}
+                                            onChange={(e) => setActualRemark(e.target.value)}
+                                            placeholder="หมายเหตุ..."
+                                            rows={3}
+                                            className="w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-700 shadow-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-300"
+                                        />
+                                    </div>
                                 </div>
                             )}
                         </div>

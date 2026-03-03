@@ -1434,6 +1434,7 @@ export default function BuildingNConstructionFormPage() {
     const [equipmentType, setEquipmentType] = useState<string>('building-n-contruction');
     const [buildingType, setBuildingType] = useState<number>(1);
     const [closeRemark, setCloseRemark] = useState<string>(''); // หมายเหตุ
+    const [actualRemark, setActualRemark] = useState<string>(''); // หมายเหตุ (แท็บค่าใช้จ่ายจริง จาก get-sync-po-data)
     // Estimated work duration
     const [startDate, setStartDate] = useState<string>('');
     const [endDate, setEndDate] = useState<string>('');
@@ -1705,6 +1706,26 @@ export default function BuildingNConstructionFormPage() {
         };
 
         fetchBoqSumAll();
+    }, [isEditMode, id]);
+
+    // เรียก get-sync-po-data เพื่อดึง actual_remark สำหรับแสดงในแท็บค่าใช้จ่ายจริง
+    useEffect(() => {
+        if (!isEditMode || !id || id === 'new' || id === 'view') return;
+        const fetchSyncPoData = async () => {
+            try {
+                const response = await callApi<any>(
+                    '/v1/maintenance-plan/get-sync-po-data',
+                    'POST',
+                    { serviceReq_id: id }
+                );
+                const res = response as { data?: { actual_remark?: string }; actual_remark?: string };
+                if (res?.data?.actual_remark != null) setActualRemark(String(res.data.actual_remark));
+                else if (res?.actual_remark != null) setActualRemark(String(res.actual_remark));
+            } catch {
+                // ไม่แสดง error เพื่อไม่รบกวนผู้ใช้
+            }
+        };
+        fetchSyncPoData();
     }, [isEditMode, id]);
 
     const loadRepairTypeOptions = (
@@ -3616,9 +3637,17 @@ export default function BuildingNConstructionFormPage() {
 
                             {/* Tab Content - Actual (B) */}
                             {activeExpenseTab === 'actual' && isActualExpenseApproved && (
-                                <div className="mt-4 overflow-x-auto">
-                                    <ActualExpenseTable serviceReqId={id} categoryIndexMode="nonZeroOnly" />
-                                </div>
+                                <>
+                                    <div className="mt-4 overflow-x-auto">
+                                        <ActualExpenseTable serviceReqId={id} categoryIndexMode="nonZeroOnly" />
+                                    </div>
+                                    <div className="mt-4">
+                                        <label className="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">หมายเหตุ</label>
+                                        <div className="w-full rounded-md border border-gray-300 bg-gray-50 px-3 py-2 text-sm text-gray-700 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-300 whitespace-pre-wrap min-h-[4.5rem]">
+                                            {actualRemark || '-'}
+                                        </div>
+                                    </div>
+                                </>
                             )}
                         </div>
 

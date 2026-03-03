@@ -1533,6 +1533,7 @@ export default function BuildingNConstructionFormPage() {
     const [equipmentType, setEquipmentType] = useState<string>('building-n-contruction');
     const [buildingType, setBuildingType] = useState<number>(1);
     const [closeRemark, setCloseRemark] = useState<string>(''); // หมายเหตุ
+    const [actualRemark, setActualRemark] = useState<string>(''); // หมายเหตุ (แท็บค่าใช้จ่ายจริง จาก get-sync-po-data)
     // ระยะเวลาตามจริง
     const [startDate, setStartDate] = useState<string>(''); // ใช้กับส่วนอื่น (คำนวณวัน) ถ้าต้องการ
     const [endDate, setEndDate] = useState<string>('');     // ใช้กับส่วนอื่น (คำนวณวัน) ถ้าต้องการ
@@ -1665,15 +1666,16 @@ export default function BuildingNConstructionFormPage() {
                 );
                 console.log('Sync PO response:', response);
 
-                // เก็บข้อมูลจาก response
-                // รองรับโครงสร้าง: { success: true, data: { message: "Success", data: [...] }, status_code: 200 }
+                // เก็บข้อมูลจาก response (รองรับ actual_remark จาก get-sync-po-data)
+                const res = response as { data?: { data?: unknown[]; actual_remark?: string }; actual_remark?: string };
+                if (res?.data?.actual_remark != null) setActualRemark(String(res.data.actual_remark));
+                else if (res?.actual_remark != null) setActualRemark(String(res.actual_remark));
+
                 if (response?.data?.data && Array.isArray(response.data.data)) {
                     setSyncPoData(response.data.data);
                 } else if (response?.data && Array.isArray(response.data)) {
-                    // กรณีที่ response.data เป็น array โดยตรง
                     setSyncPoData(response.data);
                 } else if (Array.isArray(response)) {
-                    // กรณีที่ response เป็น array โดยตรง
                     setSyncPoData(response);
                 } else {
                     setSyncPoData([]);
@@ -3424,7 +3426,15 @@ export default function BuildingNConstructionFormPage() {
 
                             {/* Tab Content - Actual (B) */}
                             {activeExpenseTab === 'actual' && isActualExpenseApproved && (
-                                <ActualExpenseTable syncPoData={syncPoData} categoryIndexMode="nonZeroOnly" />
+                                <>
+                                    <ActualExpenseTable syncPoData={syncPoData} categoryIndexMode="nonZeroOnly" />
+                                    <div className="mt-4">
+                                        <label className="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">หมายเหตุ</label>
+                                        <div className="w-full rounded-md border border-gray-300 bg-gray-50 px-3 py-2 text-sm text-gray-700 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-300 whitespace-pre-wrap min-h-[4.5rem]">
+                                            {actualRemark || '-'}
+                                        </div>
+                                    </div>
+                                </>
                             )}
                         </div>
 

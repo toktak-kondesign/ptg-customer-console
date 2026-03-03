@@ -331,6 +331,7 @@ interface RepairRequestDetailResponse {
     bill_company_name?: string | null;
     projectStatus_id?: number | null;
     close_remark?: string | null;
+    actual_remark?: string | null;
     estimate_start_date: string | null;
     estimate_end_date: string | null;
     estimate_days?: number | null;
@@ -766,6 +767,9 @@ export default function BuildingNConstructionFormPage() {
                 // Set close remark from API
                 if (response.close_remark) {
                     setCloseRemark(response.close_remark);
+                }
+                if (response.actual_remark) {
+                    setActualRemark(response.actual_remark);
                 }
 
                 handleSelectResult(response.ticket_no);
@@ -1503,6 +1507,7 @@ export default function BuildingNConstructionFormPage() {
     const [actualWorkDays, setActualWorkDays] = useState<string>(''); // ระยะเวลาตามจริง - จำนวนวัน
     const [estimatedStartDate, setEstimatedStartDate] = useState<string>(''); // ประมาณการ - เริ่มวันที่
     const [closeRemark, setCloseRemark] = useState<string>(''); // หมายเหตุ
+    const [actualRemark, setActualRemark] = useState<string>(''); // หมายเหตุ (แท็บค่าใช้จ่ายจริง)
     const [estimatedEndDate, setEstimatedEndDate] = useState<string>(''); // ประมาณการ - สิ้นสุดวันที่
     const [estimatedWorkDays, setEstimatedWorkDays] = useState<string>(''); // ประมาณการ - จำนวนวัน
     const [calendarOpen, setCalendarOpen] = useState<boolean>(false);
@@ -1599,7 +1604,11 @@ export default function BuildingNConstructionFormPage() {
                 console.log('Sync PO response:', response);
 
                 // เก็บข้อมูลจาก response
-                // รองรับโครงสร้าง: { success: true, data: { message: "Success", data: [...] }, status_code: 200 }
+                // รองรับโครงสร้าง: { message: "Success", actual_remark: "...", data: [...] }
+                const res = response as { data?: { data?: unknown[]; actual_remark?: string }; actual_remark?: string };
+                if (res?.data?.actual_remark != null) setActualRemark(String(res.data.actual_remark));
+                else if (res?.actual_remark != null) setActualRemark(String(res.actual_remark));
+
                 if (response?.data?.data && Array.isArray(response.data.data)) {
                     setSyncPoData(response.data.data);
                 } else if (response?.data && Array.isArray(response.data)) {
@@ -3790,7 +3799,15 @@ export default function BuildingNConstructionFormPage() {
                                 }
 
                                 return (
-                                    <ActualExpenseTable syncPoData={syncPoData} categoryIndexMode="nonZeroOnly" />
+                                    <>
+                                        <ActualExpenseTable syncPoData={syncPoData} categoryIndexMode="nonZeroOnly" />
+                                        <div className="mt-4">
+                                            <label className="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">หมายเหตุ</label>
+                                            <div className="w-full rounded-md border border-gray-300 bg-gray-50 px-3 py-2 text-sm text-gray-700 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-300 whitespace-pre-wrap min-h-[4.5rem]">
+                                                {actualRemark || '-'}
+                                            </div>
+                                        </div>
+                                    </>
                                 );
                             })()}
                         </div>

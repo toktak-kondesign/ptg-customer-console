@@ -15,6 +15,36 @@ export type SyncPoProduct = {
   poStatus?: string;
   poId?: string;
   uuid?: string;
+  cate_id?: number;
+  cateL1_id?: number;
+};
+
+export type SyncPoL3Item = {
+  list_id: number;
+  cate_id: number;
+  list_name: string;
+  quantity: number;
+  units: string;
+  material_price_per_unit: number;
+  material_price_total: number;
+  labor_price_per_unit: number;
+  labor_price_total: number;
+  total_all: number;
+  ref_productCode?: string | null;
+  ref_productDescription?: string | null;
+};
+
+export type SyncPoL2Item = {
+  cate_id: number;
+  cateL1_id: number;
+  cate_name: string;
+  mainCate_no: string;
+  quantityL2: number;
+  unitL2: string;
+  l3_items?: SyncPoL3Item[];
+  products?: SyncPoProduct[];
+  total_quantity: number;
+  total_amount: number;
 };
 
 export type SyncPoL1Item = {
@@ -22,7 +52,8 @@ export type SyncPoL1Item = {
   mainCate_id: number;
   mainCateL1_no: string;
   cateL1_name: string;
-  products: SyncPoProduct[];
+  l2_items?: SyncPoL2Item[];
+  products?: SyncPoProduct[];
   total_quantity: number;
   total_amount: number;
 };
@@ -57,11 +88,46 @@ export type ActualExpenseTableProps = {
   categoryIndexMode?: 'all' | 'nonZeroOnly';
 };
 
-function getCategoryProducts(category: SyncPoCategory): SyncPoProduct[] {
-  if (category?.l1_items && category.l1_items.length > 0) {
-    return category.l1_items.flatMap((l1) => l1.products || []);
+/** ดึง products จาก category (รองรับ 4 level: mainCate -> l1 -> l2 -> products) รวม category.products และจากหมวด mainCate_id=0 ที่ผูกด้วย remark */
+function getCategoryProducts(syncPoData: SyncPoCategory[], category: SyncPoCategory): SyncPoProduct[] {
+  if (category.mainCate_id === 0) return [];
+  const directProducts = category.products || [];
+  const fromStructure =
+    category.l1_items && category.l1_items.length > 0
+      ? category.l1_items.flatMap((l1) => {
+          if (l1.l2_items && l1.l2_items.length > 0) {
+            return l1.l2_items.flatMap((l2) => l2.products || []);
+          }
+          return l1.products || [];
+        })
+      : [];
+  const otherCategory = syncPoData.find((c) => c.mainCate_id === 0);
+  const fromOthers: SyncPoProduct[] = [];
+  if (otherCategory?.products?.length) {
+    otherCategory.products.forEach((p) => {
+      if (!p.remark) return;
+      const parts = String(p.remark).split('|');
+      if (parts.length < 2) return;
+      const mainCateFromRemark = Number(parts[0]) || 0;
+      const cateIdFromRemark = Number(parts[1]) || 0;
+      if (mainCateFromRemark !== category.mainCate_id) return;
+      const cloned = { ...p } as SyncPoProduct;
+      if (typeof cloned.cate_id !== 'number' || cloned.cate_id === 0) cloned.cate_id = cateIdFromRemark;
+      if (typeof cloned.cateL1_id !== 'number' || cloned.cateL1_id === 0) {
+        const found = (category.l1_items || []).find((l1) =>
+          (l1.l2_items || []).some((l2) => l2.cate_id === cateIdFromRemark)
+        );
+        if (found && typeof found.cateL1_id === 'number') cloned.cateL1_id = found.cateL1_id;
+      }
+      fromOthers.push(cloned);
+    });
   }
-  return category.products ?? [];
+  const map = new Map<string, SyncPoProduct>();
+  [...directProducts, ...fromStructure, ...fromOthers].forEach((p) => {
+    const key = p.uuid ? `uuid:${p.uuid}` : `idx:${p.poRef ?? ''}:${p.partNum}:${p.partDescription}`;
+    map.set(key, p);
+  });
+  return Array.from(map.values());
 }
 
 function isMaterial(p: SyncPoProduct) {
@@ -182,19 +248,35 @@ export function ActualExpenseTable({
             <>
               {syncPoData.map((category, categoryIndex) => {
                 const hasL1 = category.l1_items && category.l1_items.length > 0;
+                const directProducts = category.products || [];
+                const directL1Item: SyncPoL1Item | null =
+                  directProducts.length > 0
+                    ? {
+                        cateL1_id: 0,
+                        mainCate_id: category.mainCate_id,
+                        mainCateL1_no: '',
+                        cateL1_name: '',
+                        l2_items: [],
+                        products: directProducts,
+                        total_quantity: directProducts.reduce((s, p) => s + (p.orderQty || 0), 0),
+                        total_amount: directProducts.reduce((s, p) => s + (p.amount || 0), 0),
+                      }
+                    : null;
+                const appendDirectL1 = directL1Item && category.mainCate_id !== 0;
                 const itemsToRender: SyncPoL1Item[] = hasL1
-                  ? category.l1_items!
+                  ? [...(category.l1_items || []), ...(appendDirectL1 ? [directL1Item!] : [])]
                   : [{
                     cateL1_id: 0,
                     mainCate_id: category.mainCate_id,
                     mainCateL1_no: '',
                     cateL1_name: '',
+                    l2_items: [],
                     products: category.products ?? [],
                     total_quantity: category.total_quantity,
                     total_amount: category.total_amount,
                   }];
 
-                const categoryProducts = getCategoryProducts(category);
+                const categoryProducts = getCategoryProducts(syncPoData, category);
                 const categoryMaterialProducts = categoryProducts.filter(isMaterial);
                 const categoryLaborProducts = categoryProducts.filter(isLabor);
 
@@ -244,25 +326,58 @@ export function ActualExpenseTable({
                     ) : null}
 
                     {itemsToRender.map((l1Item, l1Index) => {
-                      const products = l1Item.products || [];
-                      const materialProducts = products.filter(isMaterial);
-                      const laborProducts = products.filter(isLabor);
-
+                      const l2ItemsToRender: SyncPoL2Item[] =
+                        l1Item.l2_items && l1Item.l2_items.length > 0
+                          ? l1Item.l2_items
+                          : l1Item.products && l1Item.products.length > 0
+                            ? [{
+                                cate_id: 0,
+                                cateL1_id: l1Item.cateL1_id,
+                                cate_name: '',
+                                mainCate_no: '',
+                                quantityL2: 0,
+                                unitL2: '',
+                                l3_items: [],
+                                products: l1Item.products,
+                                total_quantity: l1Item.total_quantity,
+                                total_amount: l1Item.total_amount,
+                              }]
+                            : [];
+                      const l1ProductsFromStructure = l2ItemsToRender.flatMap((l2) => l2.products || []);
+                      const hasCateL1OnProducts = categoryProducts.some(
+                        (p) => typeof (p as SyncPoProduct).cateL1_id === 'number' && ((p as SyncPoProduct).cateL1_id ?? 0) !== 0
+                      );
+                      const l1Products = (() => {
+                        if (!hasCateL1OnProducts) return l1ProductsFromStructure;
+                        const targetCateL1Id = Number(l1Item.cateL1_id ?? 0) || 0;
+                        const fromCateField = targetCateL1Id
+                          ? categoryProducts.filter((p) => Number((p as SyncPoProduct).cateL1_id ?? 0) === targetCateL1Id)
+                          : [];
+                        const noCateField = l1ProductsFromStructure.filter(
+                          (p) => !(typeof (p as SyncPoProduct).cateL1_id === 'number' && ((p as SyncPoProduct).cateL1_id ?? 0) !== 0)
+                        );
+                        const map = new Map<string, SyncPoProduct>();
+                        [...noCateField, ...fromCateField].forEach((p) => {
+                          const k = p.uuid ? `uuid:${p.uuid}` : `idx:${p.poRef ?? ''}:${p.partNum}:${p.partDescription}`;
+                          map.set(k, p);
+                        });
+                        return Array.from(map.values());
+                      })();
+                      const materialProducts = l1Products.filter(isMaterial);
+                      const laborProducts = l1Products.filter(isLabor);
                       const l1MaterialAmount = materialProducts.reduce((s, p) => s + (Number(p.amount) || 0), 0);
                       const l1MaterialWithVat = materialProducts.reduce((s, p) => s + (Number(p.amount) || 0) + (Number(p.vat) || 0), 0);
                       const l1LaborAmount = laborProducts.reduce((s, p) => s + (Number(p.amount) || 0), 0);
                       const l1LaborWithVat = laborProducts.reduce((s, p) => s + (Number(p.amount) || 0) + (Number(p.vat) || 0), 0);
                       const l1GrandTotal = l1MaterialWithVat + l1LaborWithVat;
-
-                      const showL1Row = hasL1 && l1Item.mainCateL1_no && l1Item.cateL1_name;
-                      const indentClass = showL1Row ? 'pl-8' : 'pl-6';
+                      const showL1Row = true;
 
                       return (
                         <React.Fragment key={`sync-po-l1-${category.mainCate_id}-${l1Index}-${l1Item.cateL1_id}`}>
                           {showL1Row && (
                             <tr className="bg-gray-100 font-medium">
-                              <td className="border border-gray-300 px-2 py-1 text-center">{l1Item.mainCateL1_no}</td>
-                              <td className="border border-gray-300 px-2 py-1 pl-4">{l1Item.cateL1_name}</td>
+                              <td className="border border-gray-300 px-2 py-1 text-center"></td>
+                              <td className="border border-gray-300 px-2 py-1 pl-4">{`${l1Item.mainCateL1_no || ''} ${l1Item.cateL1_name || ''}`.trim() || '-'}</td>
                               <td className="border border-gray-300 px-2 py-1 text-right">
                                 {l1Item.total_quantity > 0 ? Number(l1Item.total_quantity).toFixed(2) : ''}
                               </td>
@@ -290,84 +405,193 @@ export function ActualExpenseTable({
                             </tr>
                           )}
 
-                          {materialProducts.map((product, productIndex) => {
-                            const productAmount = calcMaterialAmount(product);
-                            const productTotal = productAmount + (Number(product.vat) || 0);
-                            return (
-                              <tr key={`sync-po-product-${product.poRef || productIndex}-${productIndex}`} className="text-[#777]">
-                                <td className="border border-gray-300 px-2 py-1"></td>
-                                <td className={`border border-gray-300 px-2 py-1 ${indentClass}`}>
-                                  <div className="flex items-start gap-2">
-                                    <span className="mt-0.5">-</span>
-                                    <div className="flex flex-col">
-                                      <span>{product.partDescription}</span>
-                                      {product.partNum &&
-                                        String(product.partNum).trim() !== '' &&
-                                        Number(product.partNum) !== 9999999 &&
-                                        Number(product.partNum) !== 0 ? (
-                                        <div className="text-orange-500 text-[10px] leading-tight">
-                                          ({product.partNum})
-                                        </div>
-                                      ) : null}
-                                    </div>
-                                  </div>
-                                </td>
-                                <td className="border border-gray-300 px-2 py-1 text-right">
-                                  {product.orderQty > 0 ? Number(product.orderQty).toFixed(2) : ''}
-                                </td>
-                                <td className="border border-gray-300 px-2 py-1 text-center">{product.unit || '-'}</td>
-                                <td className="border border-gray-300 px-2 py-1 text-right">
-                                  {product.pricePerUnit > 0 ? Number(product.pricePerUnit).toLocaleString('th-TH', { minimumFractionDigits: 2 }) : ''}
-                                </td>
-                                <td className="border border-gray-300 px-2 py-1 text-right">
-                                  {productAmount > 0 ? productAmount.toLocaleString('th-TH', { minimumFractionDigits: 2 }) : ''}
-                                </td>
-                                <td className="border border-gray-300 px-2 py-1 text-right">
-                                  {productTotal > 0 ? productTotal.toLocaleString('th-TH', { minimumFractionDigits: 2 }) : ''}
-                                </td>
-                                <td className="border border-gray-300 px-2 py-1 text-right">-</td>
-                                <td className="border border-gray-300 px-2 py-1 text-right">-</td>
-                                <td className="border border-gray-300 px-2 py-1 text-right">-</td>
-                                <td className="border border-gray-300 px-2 py-1 text-right">
-                                  {productTotal > 0 ? productTotal.toLocaleString('th-TH', { minimumFractionDigits: 2 }) : ''}
-                                </td>
-                                <td className="border border-gray-300 px-2 py-1 text-left">
-                                  {renderLastCell({ rowType: 'material', category, l1Item, product })}
-                                </td>
-                              </tr>
+                          {l2ItemsToRender.map((l2Item, l2Index) => {
+                            const allL1Products = l1Products;
+                            const hasCateOnProducts = allL1Products.some(
+                              (p) => typeof (p as SyncPoProduct).cate_id === 'number' && (p as SyncPoProduct).cate_id !== 0
                             );
-                          })}
+                            const buildProductsFromL3 = (): SyncPoProduct[] => {
+                              const l3Items = l2Item.l3_items || [];
+                              return l3Items.map((l3) => {
+                                const isLaborL3 = l3.list_name === 'ค่าแรง';
+                                const totalAll =
+                                  typeof l3.total_all === 'number'
+                                    ? l3.total_all
+                                    : (l3.material_price_total || 0) + (l3.labor_price_total || 0);
+                                const pricePerUnit = (l3.material_price_per_unit || 0) + (l3.labor_price_per_unit || 0);
+                                const remark = `${category.mainCate_id || 0}|${l2Item.cate_id || 0}|${l3.list_id || 0}`;
+                                return {
+                                  partNum: l3.ref_productCode ?? '',
+                                  partDescription: l3.list_name || (isLaborL3 ? 'ค่าแรง' : ''),
+                                  orderQty: l3.quantity,
+                                  pricePerUnit,
+                                  unit: l3.units,
+                                  amount: totalAll,
+                                  vat: 0,
+                                  remark,
+                                  cate_id: l2Item.cate_id,
+                                  cateL1_id: l2Item.cateL1_id,
+                                } as SyncPoProduct;
+                              });
+                            };
+                            const l2Products = (() => {
+                              const baseProducts: SyncPoProduct[] =
+                                l2Item.products && l2Item.products.length > 0
+                                  ? l2Item.products
+                                  : buildProductsFromL3();
+                              if (!hasCateOnProducts) return baseProducts;
+                              const map = new Map<string, SyncPoProduct>();
+                              baseProducts.forEach((p) => {
+                                const hasCate = typeof (p as SyncPoProduct).cate_id === 'number' && ((p as SyncPoProduct).cate_id ?? 0) !== 0;
+                                if (!hasCate) {
+                                  const k = p.uuid
+                                    ? `uuid:${p.uuid}`
+                                    : (p.remark ? `remark:${p.remark}` : `idx:${p.poRef ?? ''}:${p.partNum}:${p.partDescription}`);
+                                  map.set(k, p);
+                                }
+                              });
+                              allL1Products
+                                .filter((p) => Number((p as SyncPoProduct).cate_id ?? 0) === Number(l2Item.cate_id ?? 0))
+                                .forEach((p) => {
+                                  const k = p.uuid
+                                    ? `uuid:${p.uuid}`
+                                    : (p.remark ? `remark:${p.remark}` : `idx:${p.poRef ?? ''}:${p.partNum}:${p.partDescription}`);
+                                  map.set(k, p);
+                                });
+                              const otherCategory = syncPoData.find((c) => c.mainCate_id === 0);
+                              const l3Fallback = buildProductsFromL3();
+                              l3Fallback.forEach((p) => {
+                                if (!p.remark) return;
+                                const hasPo = (otherCategory?.products || []).some(
+                                  (po) => String(po.remark) === String(p.remark) && po.poStatus !== 'ยกเลิก'
+                                );
+                                if (hasPo) return;
+                                const k = p.uuid
+                                  ? `uuid:${p.uuid}`
+                                  : (p.remark ? `remark:${p.remark}` : `idx:${p.poRef ?? ''}:${p.partNum}:${p.partDescription}`);
+                                if (!map.has(k)) map.set(k, p);
+                              });
+                              return Array.from(map.values());
+                            })();
+                            const l2MaterialProducts = l2Products.filter(isMaterial);
+                            const l2LaborProducts = l2Products.filter(isLabor);
+                            const l2MaterialAmount = l2MaterialProducts.reduce((s, p) => s + (p.amount || 0), 0);
+                            const l2MaterialWithVat = l2MaterialProducts.reduce((s, p) => s + (p.amount || 0) + (p.vat || 0), 0);
+                            const l2LaborAmount = l2LaborProducts.reduce((s, p) => s + (p.amount || 0), 0);
+                            const l2LaborWithVat = l2LaborProducts.reduce((s, p) => s + (p.amount || 0) + (p.vat || 0), 0);
+                            const l2GrandTotal = l2MaterialWithVat + l2LaborWithVat;
+                            const showL2Row = true;
 
-                          {laborProducts.map((product, productIndex) => {
-                            const productAmount = calcLaborAmount(product);
-                            const productTotal = productAmount + (Number(product.vat) || 0);
                             return (
-                              <tr key={`sync-po-labor-${product.poRef || productIndex}-${productIndex}`} className="text-[#777]">
-                                <td className="border border-gray-300 px-2 py-1"></td>
-                                <td className={`border border-gray-300 px-2 py-1 ${indentClass}`}>
-                                  - {product.partDescription || 'ค่าแรง'}
-                                </td>
-                                <td className="border border-gray-300 px-2 py-1 text-right">-</td>
-                                <td className="border border-gray-300 px-2 py-1 text-center">-</td>
-                                <td className="border border-gray-300 px-2 py-1 text-right">-</td>
-                                <td className="border border-gray-300 px-2 py-1 text-right">-</td>
-                                <td className="border border-gray-300 px-2 py-1 text-right">-</td>
-                                <td className="border border-gray-300 px-2 py-1 text-right">
-                                  {product.pricePerUnit > 0 ? Number(product.pricePerUnit).toLocaleString('th-TH', { minimumFractionDigits: 2 }) : ''}
-                                </td>
-                                <td className="border border-gray-300 px-2 py-1 text-right">
-                                  {productAmount > 0 ? productAmount.toLocaleString('th-TH', { minimumFractionDigits: 2 }) : ''}
-                                </td>
-                                <td className="border border-gray-300 px-2 py-1 text-right">
-                                  {productTotal > 0 ? productTotal.toLocaleString('th-TH', { minimumFractionDigits: 2 }) : ''}
-                                </td>
-                                <td className="border border-gray-300 px-2 py-1 text-right">
-                                  {productTotal > 0 ? productTotal.toLocaleString('th-TH', { minimumFractionDigits: 2 }) : ''}
-                                </td>
-                                <td className="border border-gray-300 px-2 py-1 text-left">
-                                  {renderLastCell({ rowType: 'labor', category, l1Item, product })}
-                                </td>
-                              </tr>
+                              <React.Fragment key={`sync-po-l2-${l2Item.cate_id}-${l2Index}`}>
+                                {showL2Row && (
+                                  <tr className="bg-gray-50 font-medium">
+                                    <td className="border border-gray-300 px-2 py-1 text-center"></td>
+                                    <td className="border border-gray-300 px-2 py-1 pl-6">{`${l2Item.mainCate_no || ''} ${l2Item.cate_name || ''}`.trim() || '-'}</td>
+                                    <td className="border border-gray-300 px-2 py-1 text-right">
+                                      {l2Item.quantityL2 > 0 ? l2Item.quantityL2.toFixed(2) : ''}
+                                    </td>
+                                    <td className="border border-gray-300 px-2 py-1 text-center">{l2Item.unitL2 || '-'}</td>
+                                    <td className="border border-gray-300 px-2 py-1 text-right">-</td>
+                                    <td className="border border-gray-300 px-2 py-1 text-right">
+                                      {l2MaterialAmount > 0 ? l2MaterialAmount.toLocaleString('th-TH', { minimumFractionDigits: 2 }) : ''}
+                                    </td>
+                                    <td className="border border-gray-300 px-2 py-1 text-right">
+                                      {l2MaterialWithVat > 0 ? l2MaterialWithVat.toLocaleString('th-TH', { minimumFractionDigits: 2 }) : ''}
+                                    </td>
+                                    <td className="border border-gray-300 px-2 py-1 text-right">-</td>
+                                    <td className="border border-gray-300 px-2 py-1 text-right">
+                                      {l2LaborAmount > 0 ? l2LaborAmount.toLocaleString('th-TH', { minimumFractionDigits: 2 }) : ''}
+                                    </td>
+                                    <td className="border border-gray-300 px-2 py-1 text-right">
+                                      {l2LaborWithVat > 0 ? l2LaborWithVat.toLocaleString('th-TH', { minimumFractionDigits: 2 }) : ''}
+                                    </td>
+                                    <td className="border border-gray-300 px-2 py-1 text-right">
+                                      {l2GrandTotal > 0 ? l2GrandTotal.toLocaleString('th-TH', { minimumFractionDigits: 2 }) : ''}
+                                    </td>
+                                    <td className="border border-gray-300 px-2 py-1 text-left !bg-gray-50"></td>
+                                  </tr>
+                                )}
+
+                                {l2MaterialProducts.map((product, productIndex) => {
+                                  const productAmount = calcMaterialAmount(product);
+                                  const productTotal = productAmount + (Number(product.vat) || 0);
+                                  return (
+                                    <tr key={`sync-po-product-${product.poRef || productIndex}-${productIndex}`} className="text-[#777]">
+                                      <td className="border border-gray-300 px-2 py-1"></td>
+                                      <td className="border border-gray-300 px-2 py-1 pl-8">
+                                        <div className="flex items-start gap-2">
+                                          <span className="mt-0.5">-</span>
+                                          <div className="flex flex-col">
+                                            <span>{product.partDescription}</span>
+                                            {product.partNum &&
+                                              String(product.partNum).trim() !== '' &&
+                                              Number(product.partNum) !== 9999999 &&
+                                              Number(product.partNum) !== 0 ? (
+                                              <div className="text-orange-500 text-[10px] leading-tight">({product.partNum})</div>
+                                            ) : null}
+                                          </div>
+                                        </div>
+                                      </td>
+                                      <td className="border border-gray-300 px-2 py-1 text-right">
+                                        {product.orderQty > 0 ? Number(product.orderQty).toFixed(2) : ''}
+                                      </td>
+                                      <td className="border border-gray-300 px-2 py-1 text-center">{product.unit || '-'}</td>
+                                      <td className="border border-gray-300 px-2 py-1 text-right">
+                                        {product.pricePerUnit > 0 ? Number(product.pricePerUnit).toLocaleString('th-TH', { minimumFractionDigits: 2 }) : ''}
+                                      </td>
+                                      <td className="border border-gray-300 px-2 py-1 text-right">
+                                        {productAmount > 0 ? productAmount.toLocaleString('th-TH', { minimumFractionDigits: 2 }) : ''}
+                                      </td>
+                                      <td className="border border-gray-300 px-2 py-1 text-right">
+                                        {productTotal > 0 ? productTotal.toLocaleString('th-TH', { minimumFractionDigits: 2 }) : ''}
+                                      </td>
+                                      <td className="border border-gray-300 px-2 py-1 text-right">-</td>
+                                      <td className="border border-gray-300 px-2 py-1 text-right">-</td>
+                                      <td className="border border-gray-300 px-2 py-1 text-right">-</td>
+                                      <td className="border border-gray-300 px-2 py-1 text-right">
+                                        {productTotal > 0 ? productTotal.toLocaleString('th-TH', { minimumFractionDigits: 2 }) : ''}
+                                      </td>
+                                      <td className="border border-gray-300 px-2 py-1 text-left">
+                                        {renderLastCell({ rowType: 'material', category, l1Item, product })}
+                                      </td>
+                                    </tr>
+                                  );
+                                })}
+
+                                {l2LaborProducts.map((product, productIndex) => {
+                                  const productAmount = calcLaborAmount(product);
+                                  const productTotal = productAmount + (Number(product.vat) || 0);
+                                  return (
+                                    <tr key={`sync-po-labor-${product.poRef || productIndex}-${productIndex}`} className="text-[#777]">
+                                      <td className="border border-gray-300 px-2 py-1"></td>
+                                      <td className="border border-gray-300 px-2 py-1 pl-8">
+                                        - {product.partDescription || 'ค่าแรง'}
+                                      </td>
+                                      <td className="border border-gray-300 px-2 py-1 text-right">-</td>
+                                      <td className="border border-gray-300 px-2 py-1 text-center">-</td>
+                                      <td className="border border-gray-300 px-2 py-1 text-right">-</td>
+                                      <td className="border border-gray-300 px-2 py-1 text-right">-</td>
+                                      <td className="border border-gray-300 px-2 py-1 text-right">-</td>
+                                      <td className="border border-gray-300 px-2 py-1 text-right">
+                                        {product.pricePerUnit > 0 ? Number(product.pricePerUnit).toLocaleString('th-TH', { minimumFractionDigits: 2 }) : ''}
+                                      </td>
+                                      <td className="border border-gray-300 px-2 py-1 text-right">
+                                        {productAmount > 0 ? productAmount.toLocaleString('th-TH', { minimumFractionDigits: 2 }) : ''}
+                                      </td>
+                                      <td className="border border-gray-300 px-2 py-1 text-right">
+                                        {productTotal > 0 ? productTotal.toLocaleString('th-TH', { minimumFractionDigits: 2 }) : ''}
+                                      </td>
+                                      <td className="border border-gray-300 px-2 py-1 text-right">
+                                        {productTotal > 0 ? productTotal.toLocaleString('th-TH', { minimumFractionDigits: 2 }) : ''}
+                                      </td>
+                                      <td className="border border-gray-300 px-2 py-1 text-left">
+                                        {renderLastCell({ rowType: 'labor', category, l1Item, product })}
+                                      </td>
+                                    </tr>
+                                  );
+                                })}
+                              </React.Fragment>
                             );
                           })}
                         </React.Fragment>
@@ -385,7 +609,7 @@ export function ActualExpenseTable({
                 let grandTotalLaborWithVat = 0;
 
                 syncPoData.forEach((category) => {
-                  const products = getCategoryProducts(category);
+                  const products = getCategoryProducts(syncPoData, category);
                   grandTotalMaterialAmount += products.filter(isMaterial).reduce((s, p) => s + (Number(p.amount) || 0), 0);
                   grandTotalMaterialWithVat += products.filter(isMaterial).reduce((s, p) => s + (Number(p.amount) || 0) + (Number(p.vat) || 0), 0);
                   grandTotalLaborAmount += products.filter(isLabor).reduce((s, p) => s + (Number(p.amount) || 0), 0);
