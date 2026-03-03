@@ -1,5 +1,6 @@
+import { useEffect, useState, useRef } from 'react';
 import { Control, UseFormRegister, FieldErrors, useWatch, UseFormSetValue } from 'react-hook-form';
-import { z } from 'zod';
+import { set, z } from 'zod';
 import { checkTheCarCondition } from '@/schemas/vehicle-receipt/checkTheCarCondition';
 import DatepickerSearch2 from '@/components/form/DatepickerSearch2';
 import dayjs from 'dayjs';
@@ -11,8 +12,12 @@ type Props = {
   setValue: UseFormSetValue<FormValues>;
   errors: FieldErrors<FormValues>;
   isChecked?: boolean;
+  CheckTheCarConditionisLoadsEdit?: boolean;
 };
-export default function CheckTheCarCondition({ register, control, setValue }: Props) {
+export default function CheckTheCarCondition({ register, control, setValue, CheckTheCarConditionisLoadsEdit }: Props) {
+  // ref สำหรับ skip effect รอบแรกหลังโหลดข้อมูล edit เสร็จ (ป้องกัน React batching ทับข้อมูล)
+  const isEditInitialLoadRef = useRef(!!CheckTheCarConditionisLoadsEdit);
+
   const acceptAll = useWatch({
     control,
     name: 'is_consent_to_check',
@@ -30,6 +35,59 @@ export default function CheckTheCarCondition({ register, control, setValue }: Pr
     control,
     name: 'nextservicedate',
   });
+  const currentMileage = useWatch({
+    control,
+    name: 'carCondition.Currentmileage',
+  });
+  const nextMileage = useWatch({
+    control,
+    name: 'carCondition.Nextmileagere',
+  });
+
+  // ตรวจสอบเลขไมล์ครั้งถัดไปต้องไม่ต่ำกว่าเลขไมล์ปัจจุบัน
+  const nextMileageError =
+    nextMileage && currentMileage && Number(nextMileage) < Number(currentMileage);
+
+  // อัพเดท ref เมื่อเริ่มโหลด edit ใหม่
+  useEffect(() => {
+    if (CheckTheCarConditionisLoadsEdit) {
+      isEditInitialLoadRef.current = true;
+    }
+  }, [CheckTheCarConditionisLoadsEdit]);
+
+  useEffect(() => {
+    console.log('CheckTheCarConditionisLoadsEdit:', CheckTheCarConditionisLoadsEdit);
+    // ยังโหลดข้อมูล edit อยู่ → ข้าม
+    if (CheckTheCarConditionisLoadsEdit) {
+      return;
+    }
+    // เพิ่งโหลดเสร็จครั้งแรก → ข้ามรอบนี้เพื่อไม่ให้ทับข้อมูลที่ set มา (รอให้ set เสร็จก่อน)
+    if (isEditInitialLoadRef.current) {
+      isEditInitialLoadRef.current = false;
+      return;
+    }
+    const No = safetyCheck ? 10 : 1;
+    if (acceptAll) {
+      for (let i = No; i <= 25; i++) {
+        setValue(`CheckTheCarCondition.itemsNo${i}.normalChecked` as any, true);
+        setValue(`CheckTheCarCondition.itemsNo${i}.abnormalChecked` as any, false);
+        handleNormalCheck(i); // เรียกฟังก์ชันช่วยเหลือเพื่อล้างค่าฝั่งความผิดปกติเมื่อติ๊กปกติ
+      }
+    } else {
+      for (let i = No; i <= 25; i++) {
+        setValue(`CheckTheCarCondition.itemsNo${i}.normalChecked` as any, false);
+        setValue(`CheckTheCarCondition.itemsNo${i}.abnormalChecked` as any, false);
+        handleNormalCheck(i); // เรียกฟังก์ชันช่วยเหลือเพื่อล้างค่าฝั่งความผิดปกติเมื่อติ๊กปกติ
+      }
+    }
+    if (safetyCheck) {
+      for (let i = 1; i <= 9; i++) {
+        setValue(`CheckTheCarCondition.itemsNo${i}.normalChecked` as any, false);
+        setValue(`CheckTheCarCondition.itemsNo${i}.abnormalChecked` as any, false);
+        handleNormalCheck(i); // เรียกฟังก์ชันช่วยเหลือเพื่อล้างค่าฝั่งความผิดปกติเมื่อติ๊กปกติ
+      }
+    }
+  }, [acceptAll, safetyCheck]);
 
   // Helper: เมื่อติ๊กปกติ → ล้างค่าฝั่งความผิดปกติทั้งหมด
   const handleNormalCheck = (itemNo: number) => {
@@ -71,7 +129,6 @@ export default function CheckTheCarCondition({ register, control, setValue }: Pr
     control,
     name: "CheckTheCarCondition.itemsNo2.abnormalChecked"
   });
-
   return (
     <div className="col-span-12 space-y-2">
       <div className="col-span-4 border border-gray-400 p-1">
@@ -238,11 +295,17 @@ export default function CheckTheCarCondition({ register, control, setValue }: Pr
                 inputMode="numeric"
                 pattern="[0-9]*"
                 onKeyDown={(e) => { if (!/[0-9]|Backspace|Tab|Delete|ArrowLeft|ArrowRight|\./.test(e.key)) e.preventDefault(); }}
-                className="w-full border border-gray-300 rounded px-2 py-1 text-[12px] bg-gray-50 focus:outline-none focus:border-blue-400"
+                className={`w-full border rounded px-2 py-1 text-[12px] bg-gray-50 focus:outline-none ${nextMileageError
+                    ? 'border-red-500 focus:border-red-500'
+                    : 'border-gray-300 focus:border-blue-400'
+                  }`}
                 {...register('carCondition.Nextmileagere')}
               />
               <span className="text-[10px] whitespace-nowrap">กม.</span>
             </div>
+            {nextMileageError && (
+              <div className="text-red-500 text-[9px]  mt-1">เลขไมล์ครั้งถัดไปต้องไม่ต่ำกว่าเลขไมล์ปัจจุบัน</div>
+            )}
             <div className="mt-1 text-[10px]">
               <DatepickerSearch2
                 labelClassName="!text-[10px] !font-medium"
@@ -321,6 +384,16 @@ export default function CheckTheCarCondition({ register, control, setValue }: Pr
                 onKeyDown={(e) => { if (!/[0-9]|Backspace|Tab|Delete|ArrowLeft|ArrowRight|\./.test(e.key)) e.preventDefault(); }}
                 className="w-full border border-gray-300 rounded px-2 py-1 text-[12px] bg-gray-50 focus:outline-none focus:border-blue-400"
                 {...register('carCondition.Oldtiresize.front')}
+                onFocus={(e) => {
+                  if (e.target.value === "0") {
+                    e.target.value = "";
+                  }
+                }}
+                onBlur={(e) => {
+                  if (e.target.value === "") {
+                    e.target.value = "0";
+                  }
+                }}
               />
             </label>
           </div>
@@ -334,6 +407,16 @@ export default function CheckTheCarCondition({ register, control, setValue }: Pr
                 onKeyDown={(e) => { if (!/[0-9]|Backspace|Tab|Delete|ArrowLeft|ArrowRight|\./.test(e.key)) e.preventDefault(); }}
                 className="w-full border border-gray-300 rounded px-2 py-1 text-[12px] bg-gray-50 focus:outline-none focus:border-blue-400"
                 {...register('carCondition.Oldtiresize.rear')}
+                onFocus={(e) => {
+                  if (e.target.value === "0") {
+                    e.target.value = "";
+                  }
+                }}
+                onBlur={(e) => {
+                  if (e.target.value === "") {
+                    e.target.value = "0";
+                  }
+                }}
               />
             </label>
           </div>

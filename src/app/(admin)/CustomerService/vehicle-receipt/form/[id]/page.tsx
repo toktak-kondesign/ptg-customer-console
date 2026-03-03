@@ -33,6 +33,7 @@ export default function VehicleReceiptPage() {
   const [equipmentsModalOpen, setEquipmentsModalOpen] = useState(false);
   const [refreshEquipmentsKey, setRefreshEquipmentsKey] = useState(0);
   const id = params?.id as string;
+  const [CheckTheCarConditionisLoadsEdit, setCheckTheCarConditionisLoadsEdit] = useState(id === 'create' ? false : true);
   // const isEditMode = id !== 'new';
   // New State
   const now = new Date();
@@ -406,7 +407,6 @@ export default function VehicleReceiptPage() {
   useEffect(() => {
     if (id && id !== 'create') {
       setEditMode(true);
-
       // Fetch data from API and populate the form
       const fetchData = async () => {
         try {
@@ -420,6 +420,7 @@ export default function VehicleReceiptPage() {
           console.error('Error fetching vehicle receipt data:', error);
           showError('เกิดข้อผิดพลาดในการดึงข้อมูล');
         } finally {
+          setCheckTheCarConditionisLoadsEdit(false);
           setIsLoading(false);
         }
       };
@@ -635,6 +636,7 @@ export default function VehicleReceiptPage() {
                 control={control}
                 setValue={setValue}
                 watch={watch}
+                CheckTheCarConditionisLoadsEdit={CheckTheCarConditionisLoadsEdit}
               />
               {/* Right Column - Service Sections with Price Columns */}
               <OrderRepairInformation

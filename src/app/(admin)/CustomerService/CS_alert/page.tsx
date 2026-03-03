@@ -7,6 +7,7 @@ import DataTable, { Column, RowData } from '@/components/ui/table/DataTableApi';
 import callApi, { API_BASE_URL } from '@/services/api';
 import Image from 'next/image';
 import { numberFormat } from 'highcharts';
+import CSAlertDescriptionModal from '@/components/customerService/cs_alert/CSAlertDescriptionModal';
 
 // --------- Interfaces ---------
 export interface ResponseDataTable {
@@ -34,6 +35,7 @@ export interface AlertDataApi {
     next_mileage: number;
     csServiceReq_date: string;
     nextservicedate: string;
+    hash: string;
 }
 
 export interface AlertStatusCount {
@@ -79,10 +81,13 @@ export default function CSAlertPage() {
     const [refetchTrigger, setRefetchTrigger] = useState<number>(0);
     const [totalCount, setTotalCount] = useState<number>(0);
     const [loading, setLoading] = useState(false);
-    const [dataList, setDataList] = useState<AlertDataApi[]>([]);
+    const [dataList, setDataList] = useState<RowData[]>([]);
     const [statusCount, setStatusCount] = useState<AlertStatusCount[]>([]);
     const [search, setSearch] = useState<string>('');
     const [status, setPmStatus] = useState<string>('');
+
+    const [isDescriptionOpen, setIsDescriptionOpen] = useState(false);
+    const [selectedRow, setSelectedRow] = useState<RowData | null>(null);
 
     // Applied values (ใช้จริงตอน fetch - อัพเดตเฉพาะตอนกดปุ่มค้นหา)
     const [appliedSearch, setAppliedSearch] = useState<string>('');
@@ -105,6 +110,16 @@ export default function CSAlertPage() {
 
     const handleGoBack = () => {
         router.back();
+    };
+
+    const handleOpenDescription = (row: RowData) => {
+        setSelectedRow(row);
+        setIsDescriptionOpen(true);
+    };
+
+    const handleCloseDescription = () => {
+        setIsDescriptionOpen(false);
+        setSelectedRow(null);
     };
 
     // --------- Fetch Data (DataTable API) ---------
@@ -159,11 +174,12 @@ export default function CSAlertPage() {
     // --------- Columns ---------
     const columns: Column[] = [
         {
-            id: 'id',
+            id: 'running_no',
             label: 'ลำดับ',
             align: 'center',
             width: '70px',
             sortable: true,
+            renderCell: (_value, row: RowData) => <div className="text-center">{row.running_no}</div>,
         },
         {
             id: 'registrationNumber',
@@ -172,8 +188,14 @@ export default function CSAlertPage() {
             sortable: true,
             renderCell: (_value, row: RowData) => (
                 <div>
-                    <div>{row.xVehicleID_c}</div>
-                    <div className="text-xs text-blue-500">{row.EquipDescription}</div>
+                    <button
+                        type="button"
+                        onClick={() => handleOpenDescription(row)}
+                        className="block w-full text-left hover:bg-gray-50 p-1 rounded"
+                    >
+                        <div>{row.xVehicleID_c}</div>
+                        <div className="text-xs text-blue-500">{row.EquipDescription}</div>
+                    </button>
                 </div>
             ),
         },
@@ -330,12 +352,21 @@ export default function CSAlertPage() {
                             totalCount={totalCount}
                             isLoading={loading}
                             pageSizeOptions={[10, 25, 50, 100]}
+                            defaultSortColumn="running_no"
+                            defaultSortDirection="desc"
                             stateSave={true}
                             stateDuration={0}
                         />
                     </div>
                 </div>
             </div>
+
+            <CSAlertDescriptionModal
+                isOpen={isDescriptionOpen}
+                onClose={handleCloseDescription}
+                row={selectedRow}
+                runningNo={selectedRow?.running_no ? Number(selectedRow.running_no) : null}
+            />
         </div>
     );
 }
