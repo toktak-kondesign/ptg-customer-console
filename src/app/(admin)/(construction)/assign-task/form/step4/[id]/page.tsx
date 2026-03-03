@@ -1690,7 +1690,7 @@ export default function BuildingNConstructionFormPage() {
 
                     <div class="form-group">
                         <label class="form-label">รายการ/สินค้าบริษัท <span style="color: #ef4444;">*</span></label>
-                        <div id="child-company-select" style="position: relative; min-width: 0; max-width: 100%;">
+                        <div id="child-company-select" style="position: relative; min-width: 0; max-width: 100%; pointer-events: none; opacity: 0.7;">
                             <input type="hidden" id="child-company" value="" />
                             <div
                                 id="child-company-selected"
@@ -1700,13 +1700,13 @@ export default function BuildingNConstructionFormPage() {
                                     padding: 3px 12px;
                                     border: 2px solid #d1d5db;
                                     border-radius: 0.75rem;
-                                    background: #ffffff;
+                                    background: #e5e7eb;
                                     min-height: 44px;
                                     display: flex;
                                     align-items: center;
                                     justify-content: space-between;
                                     color: #6b7280;
-                                    cursor: pointer;
+                                    cursor: not-allowed;
                                     box-sizing: border-box;
                                     font-size: 14px;
                                     line-height: 1.25;
@@ -3879,7 +3879,7 @@ export default function BuildingNConstructionFormPage() {
                     <h2 style="color: #059669; margin-bottom: 16px;">${child.itemNo} ${child.name}</h2>
                     <div class="form-group">
                         <label class="form-label">รายการ/สินค้าบริษัท <span style="color: #ef4444;">*</span></label>
-                        <div id="child-company-select" style="position: relative; min-width: 0; max-width: 100%;">
+                        <div id="child-company-select" style="position: relative; min-width: 0; max-width: 100%; pointer-events: none; opacity: 0.7;">
                             <input type="hidden" id="child-company" value="" />
                             <div
                                 id="child-company-selected"
@@ -3889,13 +3889,13 @@ export default function BuildingNConstructionFormPage() {
                                     padding: 3px 12px;
                                     border: 2px solid #d1d5db;
                                     border-radius: 0.75rem;
-                                    background: #ffffff;
+                                    background: #e5e7eb;
                                     min-height: 44px;
                                     display: flex;
                                     align-items: center;
                                     justify-content: space-between;
                                     color: #6b7280;
-                                    cursor: pointer;
+                                    cursor: not-allowed;
                                     box-sizing: border-box;
                                     font-size: 14px;
                                     line-height: 1.25;
