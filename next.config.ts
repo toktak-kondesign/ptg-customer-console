@@ -55,7 +55,7 @@ const nextConfig: NextConfig = {
       },
       {
         protocol: 'http',
-        hostname: 'www.kdsdev.ptgpms.com',
+        hostname: 'kdsdev.ptgpms.com',
       },
       {
         protocol: 'https',
@@ -67,7 +67,7 @@ const nextConfig: NextConfig = {
       },
       {
         protocol: 'https',
-        hostname: 'www.kdsdev.ptgpms.com',
+        hostname: 'kdsdev.ptgpms.com',
       },
     ],
     // Increase timeouts to prevent upstream timeout issues

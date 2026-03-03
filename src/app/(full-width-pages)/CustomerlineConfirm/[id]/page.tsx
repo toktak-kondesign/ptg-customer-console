@@ -33,7 +33,7 @@ export default function CustomerlineConfirmPage() {
     const [verifyError, setVerifyError] = useState('');
 
     const [lineUserId, setLineUserId] = useState<string | null>(null)
-    const API_BASE_URL = process.env.NEXT_PUBLIC_ENV === "development" ? 'https://www.kdsdev.ptgpms.com/api/' : 'https://www.ptgpms.com/api/';
+    const API_BASE_URL = process.env.NEXT_PUBLIC_ENV === "development" ? 'https://kdsdev.ptgpms.com/api/' : 'https://www.ptgpms.com/api/';
 
     // Init LIFF after company data is fetched (uses company.liff_id)
     useEffect(() => {
