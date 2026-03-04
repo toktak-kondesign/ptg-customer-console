@@ -63,11 +63,11 @@ export default function VehicleReceiptPage() {
     stock: 0,
     cost: 0,
     price: 0,
-    note: false,
+    note: '',
     discount: 0,
     discount_type: 1,
     status_serial_number: false,
-    serial_number: 'false',
+    serial_number: '',
     attribute_status: false,
     sku_code: '',
     enable_topping: false,
@@ -333,7 +333,7 @@ export default function VehicleReceiptPage() {
         const extractErrors = (obj: any, prefix: string = '') => {
           Object.entries(obj).forEach(([key, value]: [string, any]) => {
             if (value?.message) {
-              errorMessages.push(`${value.message}`);
+              errorMessages.push(`${prefix}${key}: ${value.message}`);
             } else if (typeof value === 'object' && value !== null) {
               extractErrors(value, `${prefix}${key}.`);
             }
@@ -401,6 +401,7 @@ export default function VehicleReceiptPage() {
                 register={register}
                 control={control}
                 setValue={setValue}
+                errors={errors}
                 watch={watch}
               />
               {/* Right Column - Service Sections with Price Columns */}
