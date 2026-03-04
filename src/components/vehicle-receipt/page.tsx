@@ -97,9 +97,15 @@ export default function VehicleReceiptPage() {
           Brand: '',
           xBrand_c: '',
           xColor_c: '',
+          color_name: '',
           equipType_code: '',
           xFuelType_c: [],
           carType_id: [],
+          tire_fl: 0,
+          tire_fr: 0,
+          tire_rl: 0,
+          tire_rr: 0,
+          tire_spare: 0,
         },
       },
       CustomerInfo: {
@@ -207,6 +213,7 @@ export default function VehicleReceiptPage() {
     handleSubmit,
     setValue, // 👈 ต้องมี
     watch, // (แนะนำ)
+    trigger,
     formState: { errors },
   } = formCheckCarCondition;
 
@@ -300,7 +307,28 @@ export default function VehicleReceiptPage() {
   //     }
   //   },
   // );
-  const handleSubmittion = (csServiceReqStatus_id: number) => {
+  const handleSubmittion = async (csServiceReqStatus_id: number) => {
+    // เช็ค required fields ก่อนบันทึก
+    const isValid = await trigger();
+    if (!isValid) {
+      const currentErrors = formCheckCarCondition.formState.errors;
+      const errorMessages: string[] = [];
+      const extractErrors = (obj: any) => {
+        Object.entries(obj).forEach(([key, value]: [string, any]) => {
+          if (value?.message) {
+            errorMessages.push(`${key}: ${value.message}`);
+          } else if (typeof value === 'object' && value !== null) {
+            extractErrors(value);
+          }
+        });
+      };
+      extractErrors(currentErrors);
+      if (errorMessages.length > 0) {
+        showError(errorMessages.join(' • '));
+      }
+      return;
+    }
+
     setValue('csServiceReqStatus_id', csServiceReqStatus_id);
 
     handleSubmit(

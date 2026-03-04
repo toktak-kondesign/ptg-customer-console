@@ -310,15 +310,18 @@ export default function CheckTheCarCondition({ register, control, setValue, erro
               <div className="text-red-500 text-[9px] mt-1">{errors.carCondition.Nextmileagere.message}</div>
             )}
             <div className="mt-1 text-[10px]">
+              <div className="font-medium mb-1">วันที่เข้ารับบริการครั้งถัดไป <span className="text-red-500">*</span></div>
               <DatepickerSearch2
-                labelClassName="!text-[10px] !font-medium"
-                label="วันที่เข้ารับบริการครั้งถัดไป"
+                labelClassName="!hidden"
                 defaultDate={nextServiceDate || undefined}
                 formatCallback={(date) => date.format('YYYY-MM-DD')}
                 onDateChange={(date) => setValue('nextservicedate', date, { shouldDirty: true, shouldValidate: true })}
               />
+              {errors?.nextservicedate && (
+                <div className="text-red-500 text-[9px] mt-1">{errors.nextservicedate.message}</div>
+              )}
             </div>
-            <div className="font-medium mb-1 mt-1">ระดับเชื้อเพลิง <span className="text-red-500">*</span></div>
+            <div className="font-medium mb-1 mt-1">ระดับเชื้อเพลิง</div>
 
             <div className="flex gap-1 items-end mt-1">
               <div
@@ -372,9 +375,7 @@ export default function CheckTheCarCondition({ register, control, setValue, erro
                   }`}
               />
             </div>
-            {errors?.carCondition?.FuelLevel && (
-              <div className="text-red-500 text-[9px] mt-1">{errors.carCondition.FuelLevel.message}</div>
-            )}
+
           </div>
         </div>
 

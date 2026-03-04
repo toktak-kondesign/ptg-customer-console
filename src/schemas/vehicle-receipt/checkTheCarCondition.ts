@@ -41,13 +41,13 @@ export const normalItem = z.object({
 export const normalAbnormalItem = z.object({
   normalChecked: bool,
   abnormalChecked: bool,
-  note: z.string().optional(),
+  note: stringFromInput,
 });
 
 export const radioItem = z.object({
   normalChecked: bool,
   abnormalChecked: bool,
-  radioChecked: z.string().optional(),
+  radioChecked: stringFromInput,
 });
 
 const toppingsItemSchema = z.object({
@@ -120,72 +120,93 @@ const quotationOrderListSchema = z.preprocess((val) => {
 }, z.array(quotationItemSchema));
 
 export const checkTheCarCondition = z.object({
-  nextservicedate: z.string().optional(),
-  csServiceReq_id: z.string().optional(),
-  serviceHistory: z.string().default('2'), // 1 = เคย, 2 = ไม่เคย
+  nextservicedate: z.preprocess((val) => (typeof val === 'number' ? String(val) : val), z.string().min(1, 'กรุณาเลือกวันที่เข้ารับบริการครั้งถัดไป')),
+  csServiceReq_id: stringFromInput,
+  serviceHistory: z.preprocess((val) => (typeof val === 'number' ? String(val) : val), z.string().default('2')), // 1 = เคย, 2 = ไม่เคย
   AcceptDataInfo: bool.default(false),
   UnAcceptDataInfo: bool.default(false),
 
-  csServiceReq_date: z.string().optional(),
-  csServiceReq_time: z.string().optional(),
-  is_consent_to_use: z.string().default(''),
+  csServiceReq_date: stringFromInput,
+  csServiceReq_time: stringFromInput,
+  is_consent_to_use: z.preprocess((val) => {
+    if (val === undefined || val === null) return '';
+    if (typeof val === 'number') return String(val);
+    return val;
+  }, z.string()).default(''),
   is_consent_to_check: bool,
   is_sefety_check: bool,
 
   ServiceType: z.object({
-    Equipments_id: z.string().min(1, 'กรุณาเลือกทะเบียนรถ'),
+    Equipments_id: z.preprocess((val) => (typeof val === 'number' ? String(val) : val), z.string().min(1, 'กรุณาเลือกทะเบียนรถ')),
     equipmentsDetail: z.object({
-      EquipID: z.string().optional(),
-      EquipDescription: z.string().optional(),
-      xVehicleID_c: z.string().optional(),
-      Brand: z.string().optional(),
-      xBrand_c: z.string().optional(),
-      xColor_c: z.string().optional(),
-      color_name: z.string().optional(),
-      equipType_code: z.string().optional(),
-      xFuelType_c: z.array(z.string()).optional(),
-      carType_id: z.array(z.string()).optional(),
+      EquipID: stringFromInput,
+      EquipDescription: stringFromInput,
+      xVehicleID_c: stringFromInput,
+      Brand: stringFromInput,
+      xBrand_c: stringFromInput,
+      xColor_c: stringFromInput,
+      color_name: stringFromInput,
+      equipType_code: stringFromInput,
+      xFuelType_c: z.preprocess(
+        (val) => {
+          if (!Array.isArray(val)) return val;
+          return val.map((v: any) => (typeof v === 'number' ? String(v) : v));
+        },
+        z.array(z.string()).optional(),
+      ),
+      carType_id: z.preprocess(
+        (val) => {
+          if (!Array.isArray(val)) return val;
+          return val.map((v: any) => (typeof v === 'number' ? String(v) : v));
+        },
+        z.array(z.string()).optional(),
+      ),
+      tire_fl: numberFromInput,
+      tire_fr: numberFromInput,
+      tire_rl: numberFromInput,
+      tire_rr: numberFromInput,
+      tire_spare: numberFromInput,
     }),
   }),
   CustomerInfo: z.object({
-    value: z.string().optional(),
-    label: z.string().optional(),
+    value: stringFromInput,
+    label: stringFromInput,
     details: z.object({
-      code: z.string().optional(),
-      firstname: z.string().optional(),
-      lastname: z.string().optional(),
-      sex: z.string().optional(),
-      address: z.string().optional(),
-      district: z.string().optional(),
-      province: z.string().optional(),
-      zipcode: z.string().optional(),
-      phonenumber: z.string().optional(),
-      email: z.string().optional(),
+      code: stringFromInput,
+      firstname: stringFromInput,
+      lastname: stringFromInput,
+      sex: stringFromInput,
+      address: stringFromInput,
+      district: stringFromInput,
+      province: stringFromInput,
+      zipcode: stringFromInput,
+      phonenumber: stringFromInput,
+      email: stringFromInput,
     }),
   }),
   carCondition: z.object({
-    Vehiclecondition: z.string().optional(), //สภาพรถ
-    Wheelcover: z.string().optional(), //ฝาครอบล้อ
-    Sparetire: z.string().optional(), //ยางอะไหล่
-    Currentmileage: z.string().min(1, 'กรุณากรอกเลขไมล์ปัจจุบัน'), //เลขไมล์ปัจจุบัน
-    Nextmileagere: z.string().min(1, 'กรุณากรอกเลขไมล์ครั้งถัดไป'), //เลขไมล์ครั้งถัดไป
+    Vehiclecondition: stringFromInput, //สภาพรถ
+    Wheelcover: stringFromInput, //ฝาครอบล้อ
+    Sparetire: stringFromInput, //ยางอะไหล่
+    Currentmileage: z.preprocess((val) => (typeof val === 'number' ? String(val) : val), z.string().min(1, 'กรุณากรอกเลขไมล์ปัจจุบัน')), //เลขไมล์ปัจจุบัน
+    Nextmileagere: z.preprocess((val) => (typeof val === 'number' ? String(val) : val), z.string().min(1, 'กรุณากรอกเลขไมล์ครั้งถัดไป')), //เลขไมล์ครั้งถัดไป
     FuelLevel: z
       .preprocess((val) => {
         if (val === '' || val === null || val === undefined) return 0;
         if (typeof val === 'string') return Number(val.replace(/,/g, '').trim());
         return val;
       }, z.number().finite())
-      .refine((val) => val >= 1, { message: 'กรุณาเลือกระดับเชื้อเพลิง' }), //ระดับเชื้อเพลิง
+      .default(0), //ระดับเชื้อเพลิง
     Oldtiresize: z.object({
-      front: z.string().optional(),
-      rear: z.string().optional(),
+      front: stringFromInput,
+      rear: stringFromInput,
     }), //ขนาดยางเก่าติดรถ
     tirepressure: z.object({
-      frontLeft: z.string().optional(),
-      frontRight: z.string().optional(),
-      rearLeft: z.string().optional(),
-      rearRight: z.string().optional(),
-      spare: z.string().optional(),
+      frontLeft: z.preprocess((val) => (typeof val === 'number' ? String(val) : val), z.string().optional()),
+      frontRight: z.preprocess((val) => (typeof val === 'number' ? String(val) : val), z.string().optional()),
+      rearLeft: z.preprocess((val) => (typeof val === 'number' ? String(val) : val), z.string().optional()),
+      rearRight: z.preprocess((val) => (typeof val === 'number' ? String(val) : val), z.string().optional()),
+      spare: z.preprocess((val) => (typeof val === 'number' ? String(val) : val), z.string().optional()),
     }),
   }),
 
@@ -214,13 +235,13 @@ export const checkTheCarCondition = z.object({
       normalChecked: bool,
       val1: bool,
       val2: bool,
-      radioChecked: z.string().optional(),
+      radioChecked: stringFromInput,
     }),
     itemsNo17: z.object({
       normalChecked: bool,
       val1: bool,
       val2: bool,
-      radioChecked: z.string().optional(),
+      radioChecked: stringFromInput,
     }),
 
     itemsNo18: radioItem,
@@ -232,7 +253,7 @@ export const checkTheCarCondition = z.object({
       val1: bool,
       val2: bool,
       val3: bool,
-      radioChecked: z.string().optional(),
+      radioChecked: stringFromInput,
     }),
 
     itemsNo21: z.object({
@@ -242,7 +263,7 @@ export const checkTheCarCondition = z.object({
       bottomleft: bool,
       bottomright: bool,
       val1: bool,
-      radioChecked: z.string().optional(),
+      radioChecked: stringFromInput,
     }),
     itemsNo22: z.object({
       normalChecked: bool,
@@ -251,7 +272,7 @@ export const checkTheCarCondition = z.object({
       bottomleft: bool,
       bottomright: bool,
       val1: bool,
-      radioChecked: z.string().optional(),
+      radioChecked: stringFromInput,
     }),
 
     itemsNo23: z.object({ normalChecked: bool, val1: bool, val2: bool }),
@@ -261,7 +282,7 @@ export const checkTheCarCondition = z.object({
   }),
 
   total_amount: numberFromInput,
-  remark: z.string().optional(),
+  remark: stringFromInput,
   csServiceReqStatus_id: z
     .preprocess(
       (val) =>
@@ -275,8 +296,8 @@ export const checkTheCarCondition = z.object({
     .default(1), // accept "1" too
 
   quotation: z.object({
-    member_code: z.string().optional(),
-    note: z.string().optional(),
+    member_code: stringFromInput,
+    note: stringFromInput,
     discount: numberFromInput,
     discount_type: numberFromInput, // was z.string().optional()
     order_list: quotationOrderListSchema.default([]),

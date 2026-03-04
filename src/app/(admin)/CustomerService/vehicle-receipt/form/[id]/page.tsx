@@ -262,6 +262,11 @@ export default function VehicleReceiptPage() {
           equipType_code: '',
           xFuelType_c: [],
           carType_id: [],
+          tire_fl: 0,
+          tire_fr: 0,
+          tire_rl: 0,
+          tire_rr: 0,
+          tire_spare: 0,
         },
       },
       CustomerInfo: {
@@ -394,6 +399,7 @@ export default function VehicleReceiptPage() {
     setValue, // 👈 ต้องมี
     watch, // (แนะนำ)
     getValues,
+    trigger,
     formState: { errors },
   } = formCheckCarCondition;
 
@@ -492,6 +498,27 @@ export default function VehicleReceiptPage() {
     const equipmentsId = getValues('ServiceType.Equipments_id');
     if (!equipmentsId) {
       showError('กรุณาเลือกทะเบียนรถ');
+      return;
+    }
+
+    // เช็ค required fields ก่อนแสดง Swal
+    const isValid = await trigger();
+    if (!isValid) {
+      const currentErrors = formCheckCarCondition.formState.errors;
+      const errorMessages: string[] = [];
+      const extractErrors = (obj: any) => {
+        Object.entries(obj).forEach(([key, value]: [string, any]) => {
+          if (value?.message) {
+            errorMessages.push(`${value.message}`);
+          } else if (typeof value === 'object' && value !== null) {
+            extractErrors(value);
+          }
+        });
+      };
+      extractErrors(currentErrors);
+      if (errorMessages.length > 0) {
+        showError(errorMessages.join(' • '));
+      }
       return;
     }
 
