@@ -840,37 +840,30 @@ export default function DailyWorkRecordFormPage() {
               <label className="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300">
                 เลขที่ใบแจ้งซ่อม <span className="text-red-500">*</span>
               </label>
-              <select
-                value={selectedRepairId}
-                onChange={(e) => {
-                  setSelectedRepairId(e.target.value);
-                }}
-                disabled
-                className={`w-full rounded-md border px-3 py-2 text-sm focus:outline-none`}
-              >
-                {currentProject.serviceReq.map((req: ServiceReq) => (
-                  <option key={req.serviceReq_id} value={req.serviceReq_id}>
-                    {`${req.ticket_no} (${req.problem_detail})`}
-                  </option>
-                ))}
-              </select>
+
+              {/* ค้นหาข้อมูล Repair ที่ตรงกับ ID ที่เลือก */}
+              {(() => {
+                const selectedReq = currentProject.serviceReq.find(
+                  (req: ServiceReq) =>
+                    String(req.serviceReq_id) === String(selectedRepairId),
+                );
+
+                return (
+                  <input
+                    type="text"
+                    readOnly // ใช้ readOnly แทน disabled เพื่อให้ก๊อปปี้ข้อความได้แต่แก้ไม่ได้
+                    value={
+                      selectedReq
+                        ? `${selectedReq.ticket_no} (${selectedReq.problem_detail})`
+                        : "-"
+                    }
+                    className="w-full cursor-default rounded-md border border-gray-300 bg-gray-50 px-3 py-2 text-sm text-gray-600 outline-none"
+                  />
+                );
+              })()}
             </div>
           )}
 
-          {/* 3. สถานที่หน่วยงาน */}
-          {currentProject && (
-            <div className="mt-4">
-              <label className="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300">
-                สถานที่หน่วยงาน
-              </label>
-              <input
-                type="text"
-                value={currentProject.fullAddress || ""}
-                readOnly
-                className="w-full rounded-md border border-gray-300 bg-gray-100 px-3 py-2 text-sm"
-              />
-            </div>
-          )}
           {/* 4. วิศวกร (Comes from Selected Ticket) */}
           {currentServiceReq && (
             <div className="mt-4">
@@ -940,6 +933,7 @@ export default function DailyWorkRecordFormPage() {
                   {/* 80% Area */}
                   <input
                     type="text" // เปลี่ยนเป็น text เพื่อคุม format เอง
+                    readOnly
                     name="estimate_start_time"
                     maxLength={5} // HH:mm คือ 5 ตัวอักษร
                     placeholder="HH:mm"
@@ -972,6 +966,7 @@ export default function DailyWorkRecordFormPage() {
                   <input
                     type="text"
                     name="estimate_end_time"
+                    readOnly
                     maxLength={5}
                     placeholder="HH:mm"
                     className="h-full w-full border-none bg-white px-3 text-sm outline-none focus:ring-0 focus-visible:ring-0"
