@@ -58,14 +58,6 @@ export default function CustomerlineConfirmPage() {
                     return
                 }
 
-                const friendship = await liff.getFriendship();
-
-                // ❗ ยังไม่ได้เป็นเพื่อน หรือเคย block
-                if (!friendship.friendFlag) {
-                    setStep('not-friend')
-                    return;
-                }
-
                 const profile = await liff.getProfile()
                 setLineUserId(profile.userId)
                 setStep('info')
@@ -79,7 +71,7 @@ export default function CustomerlineConfirmPage() {
         init()
     }, [company?.liff_id, company?.ChannelAccessToken])
 
-    // ตรวจสอบสถานะเพื่อนอีกครั้ง (หลังเพิ่มเพื่อนแล้ว)
+    // ตรวจสอบสถานะเพื่อนอีกครั้ง (หลังเพิ่มเพื่อนแล้ว) → ถ้าเป็นเพื่อนแล้วไปหน้า success
     const recheckFriendship = useCallback(async () => {
         if (!company?.liff_id) return;
         try {
@@ -92,9 +84,7 @@ export default function CustomerlineConfirmPage() {
                 return;
             }
 
-            const profile = await liff.getProfile()
-            setLineUserId(profile.userId)
-            setStep('info')
+            setStep('success')
         } catch (err) {
             console.error('Recheck friendship error:', err)
             setLiffError('ไม่สามารถตรวจสอบสถานะได้ กรุณาลองใหม่')
@@ -149,6 +139,22 @@ export default function CustomerlineConfirmPage() {
                 setVerifyError(err.message || 'ไม่พบเบอร์โทรศัพท์นี้ในระบบ');
                 return;
             }
+
+            // ✅ verifyPhone สำเร็จ → ตรวจสอบว่าเป็นเพื่อนกับ LINE OA หรือยัง
+            try {
+                const liff = (await import("@line/liff")).default
+                const friendship = await liff.getFriendship();
+                if (!friendship.friendFlag) {
+                    setStep('not-friend')
+                    return;
+                }
+            } catch (err) {
+                console.error('Friendship check error:', err)
+                // ถ้าตรวจสอบไม่ได้ ให้ไปหน้า not-friend เผื่อกรณี
+                setStep('not-friend')
+                return;
+            }
+
             setStep('success');
         } catch {
             setVerifyError('เกิดข้อผิดพลาด กรุณาลองใหม่อีกครั้ง');
