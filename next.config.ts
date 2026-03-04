@@ -5,6 +5,27 @@ const nextConfig: NextConfig = {
   env: {
     NEXT_PUBLIC_ENV: process.env.NEXT_PUBLIC_ENV || 'production'
   },
+  /* ตั้งค่าการ redirect */
+  async redirects() {
+    return [
+      {
+        // ดักจับทุก path ที่เข้ามา
+        source: '/:path*', 
+        has: [
+          {
+            type: 'host',
+            // ระบุ domain เต็มที่ต้องการให้เกิด redirect เท่านั้น
+            value: 'www.kdsdev.ptgpms.com', 
+          },
+        ],
+        // ปลายทางที่ต้องการให้ไป (ลบ www. ออก)
+        destination: 'https://kdsdev.ptgpms.com*', 
+        // permanent: true จะใช้ status code 308 (ถาวร) 
+        // ถ้าต้องการทดสอบก่อนให้ใช้ false (307)
+        permanent: true, 
+      },
+    ]
+  },
   webpack(config, { dev, isServer }) {
     config.module.rules.push({
       test: /\.svg$/,
