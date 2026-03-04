@@ -3,8 +3,8 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { useParams } from 'next/navigation';
 import Image from 'next/image';
-import { FiPhone, FiMail, FiMapPin, FiCheckCircle, FiAlertCircle, FiLoader } from 'react-icons/fi';
-import { BsBuilding } from 'react-icons/bs';
+import { FiPhone, FiMail, FiMapPin, FiCheckCircle, FiAlertCircle, FiLoader, FiUserPlus, FiRefreshCw } from 'react-icons/fi';
+import { BsBuilding, BsLine } from 'react-icons/bs';
 // ============ Types ============
 
 interface CompanyInfo {
@@ -15,9 +15,10 @@ interface CompanyInfo {
     phone: string;
     address: string;
     liff_id: string;
+    ChannelAccessToken: string;
 }
 
-type ConfirmStep = 'info' | 'verify' | 'success' | 'error';
+type ConfirmStep = 'liff-loading' | 'not-friend' | 'info' | 'verify' | 'success' | 'error';
 
 export default function CustomerlineConfirmPage() {
     const params = useParams();
@@ -27,35 +28,79 @@ export default function CustomerlineConfirmPage() {
     const [loading, setLoading] = useState(true);
     const [fetchError, setFetchError] = useState(false);
 
-    const [step, setStep] = useState<ConfirmStep>('info');
+    const [step, setStep] = useState<ConfirmStep>('liff-loading');
     const [phone, setPhone] = useState('');
     const [verifying, setVerifying] = useState(false);
     const [verifyError, setVerifyError] = useState('');
 
     const [lineUserId, setLineUserId] = useState<string | null>(null)
-    const API_BASE_URL = process.env.NEXT_PUBLIC_ENV === "development" ? 'https://kdsdev.ptgpms.com/api/' : 'https://www.ptgpms.com/api/';
+    const [liffError, setLiffError] = useState<string | null>(null)
+    const [checkingFriend, setCheckingFriend] = useState(false)
+    const API_BASE_URL = process.env.NEXT_PUBLIC_ENV === "development" ? 'https://kdsdev.ptgpms.com/api' : 'https://www.ptgpms.com/api';
 
     // Init LIFF after company data is fetched (uses company.liff_id)
     useEffect(() => {
         if (!company?.liff_id) return;
 
         const init = async () => {
+            try {
+                setStep('liff-loading')
+                setLiffError(null)
+
+                const liff = (await import("@line/liff")).default
+
+                await liff.init({
+                    liffId: company.liff_id
+                })
+
+                if (!liff.isLoggedIn()) {
+                    liff.login()
+                    return
+                }
+
+                const friendship = await liff.getFriendship();
+
+                // ❗ ยังไม่ได้เป็นเพื่อน หรือเคย block
+                if (!friendship.friendFlag) {
+                    setStep('not-friend')
+                    return;
+                }
+
+                const profile = await liff.getProfile()
+                setLineUserId(profile.userId)
+                setStep('info')
+            } catch (err) {
+                console.error('LIFF init error:', err)
+                setLiffError('ไม่สามารถเชื่อมต่อ LINE ได้ กรุณาลองใหม่อีกครั้ง')
+                setStep('error')
+            }
+        }
+
+        init()
+    }, [company?.liff_id, company?.ChannelAccessToken])
+
+    // ตรวจสอบสถานะเพื่อนอีกครั้ง (หลังเพิ่มเพื่อนแล้ว)
+    const recheckFriendship = useCallback(async () => {
+        if (!company?.liff_id) return;
+        try {
+            setCheckingFriend(true)
             const liff = (await import("@line/liff")).default
 
-            await liff.init({
-                liffId: company.liff_id
-            })
-
-            if (!liff.isLoggedIn()) {
-                liff.login()
-                return
+            const friendship = await liff.getFriendship();
+            if (!friendship.friendFlag) {
+                setStep('not-friend')
+                return;
             }
 
             const profile = await liff.getProfile()
             setLineUserId(profile.userId)
+            setStep('info')
+        } catch (err) {
+            console.error('Recheck friendship error:', err)
+            setLiffError('ไม่สามารถตรวจสอบสถานะได้ กรุณาลองใหม่')
+        } finally {
+            setCheckingFriend(false)
         }
-
-        init()
     }, [company?.liff_id])
 
     useEffect(() => {
@@ -67,7 +112,7 @@ export default function CustomerlineConfirmPage() {
         setLoading(true);
         setFetchError(false);
         try {
-            const res = await fetch(API_BASE_URL + `/line/company/${companyId}`);
+            const res = await fetch(`${API_BASE_URL}/line/company/${companyId}`);
             if (!res.ok) throw new Error('Not found');
             const json = await res.json();
             // console.log('Fetched company data:', json);
@@ -94,7 +139,7 @@ export default function CustomerlineConfirmPage() {
         setVerifying(true);
         setVerifyError('');
         try {
-            const res = await fetch(API_BASE_URL + `/line/verifyPhone/${companyId}`, {
+            const res = await fetch(`${API_BASE_URL}/line/verifyPhone/${companyId}`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ phone: cleaned, lineUserId }),
@@ -112,7 +157,7 @@ export default function CustomerlineConfirmPage() {
         }
     };
 
-    // ============ Loading State ============
+    // ============ Loading State (fetch company) ============
     if (loading) {
         return (
             <div className="min-h-screen bg-gradient-to-br from-green-50 to-green-100 flex items-center justify-center p-4">
@@ -134,6 +179,90 @@ export default function CustomerlineConfirmPage() {
                     <p className="text-gray-500 text-sm">
                         ลิงก์อาจไม่ถูกต้องหรือหมดอายุ กรุณาติดต่อเจ้าหน้าที่
                     </p>
+                </div>
+            </div>
+        );
+    }
+
+    // ============ LIFF Loading State ============
+    if (step === 'liff-loading') {
+        return (
+            <div className="min-h-screen bg-gradient-to-br from-green-50 to-green-100 flex items-center justify-center p-4">
+                <div className="bg-white rounded-2xl shadow-lg p-8 max-w-md w-full text-center">
+                    <div className="w-16 h-16 bg-[#06C755] rounded-full flex items-center justify-center mx-auto mb-4">
+                        <BsLine className="w-8 h-8 text-white" />
+                    </div>
+                    <div className="animate-spin w-8 h-8 border-4 border-green-500 border-t-transparent rounded-full mx-auto mb-4" />
+                    <p className="text-gray-600 font-medium">กำลังเชื่อมต่อ LINE...</p>
+                    <p className="text-gray-400 text-sm mt-1">กรุณารอสักครู่</p>
+                </div>
+            </div>
+        );
+    }
+
+    // ============ LIFF Error State ============
+    if (step === 'error') {
+        return (
+            <div className="min-h-screen bg-gradient-to-br from-red-50 to-red-100 flex items-center justify-center p-4">
+                <div className="bg-white rounded-2xl shadow-lg p-8 max-w-md w-full text-center">
+                    <FiAlertCircle className="w-14 h-14 text-red-500 mx-auto mb-4" />
+                    <h2 className="text-xl font-semibold text-gray-800 mb-2">เกิดข้อผิดพลาด</h2>
+                    <p className="text-gray-500 text-sm mb-6">
+                        {liffError || 'ไม่สามารถเชื่อมต่อ LINE ได้'}
+                    </p>
+                    <button
+                        onClick={() => window.location.reload()}
+                        className="py-3 px-6 bg-[#06C755] text-white font-medium rounded-xl hover:bg-[#05b34d] transition-colors text-sm inline-flex items-center gap-2"
+                    >
+                        <FiRefreshCw className="w-4 h-4" />
+                        ลองใหม่อีกครั้ง
+                    </button>
+                </div>
+            </div>
+        );
+    }
+
+    // ============ Not Friend State ============
+    if (step === 'not-friend') {
+        return (
+            <div className="min-h-screen bg-gradient-to-br from-green-50 to-green-100 flex items-center justify-center p-4">
+                <div className="bg-white rounded-2xl shadow-lg p-8 max-w-md w-full text-center">
+                    <div className="w-20 h-20 bg-[#06C755] rounded-full flex items-center justify-center mx-auto mb-6">
+                        <FiUserPlus className="w-10 h-10 text-white" />
+                    </div>
+                    <h2 className="text-xl font-bold text-gray-800 mb-2">เพิ่มเพื่อนก่อนดำเนินการ</h2>
+                    <p className="text-gray-500 text-sm mb-6">
+                        กรุณาเพิ่ม <strong>{company.company_name}</strong> เป็นเพื่อนใน LINE
+                        <br />เพื่อรับการแจ้งเตือนผ่าน LINE ได้
+                    </p>
+
+                    <a
+                        href={`https://line.me/R/ti/p/@${company.ChannelAccessToken}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="w-full py-3 px-4 bg-[#06C755] text-white font-medium rounded-xl hover:bg-[#05b34d] transition-colors text-sm inline-flex items-center justify-center gap-2 mb-3"
+                    >
+                        <BsLine className="w-5 h-5" />
+                        เพิ่มเพื่อนใน LINE
+                    </a>
+
+                    <button
+                        onClick={recheckFriendship}
+                        disabled={checkingFriend}
+                        className="w-full py-3 px-4 bg-gray-100 text-gray-700 font-medium rounded-xl hover:bg-gray-200 disabled:opacity-50 disabled:cursor-not-allowed transition-colors text-sm flex items-center justify-center gap-2"
+                    >
+                        {checkingFriend ? (
+                            <>
+                                <FiLoader className="w-4 h-4 animate-spin" />
+                                กำลังตรวจสอบ...
+                            </>
+                        ) : (
+                            <>
+                                <FiRefreshCw className="w-4 h-4" />
+                                เพิ่มเพื่อนแล้ว ตรวจสอบอีกครั้ง
+                            </>
+                        )}
+                    </button>
                 </div>
             </div>
         );
@@ -211,9 +340,17 @@ export default function CustomerlineConfirmPage() {
 
                             <button
                                 onClick={() => setStep('verify')}
-                                className="w-full py-3 px-4 bg-[#06C755] text-white font-medium rounded-xl hover:bg-[#05b34d] transition-colors text-sm"
+                                disabled={!lineUserId}
+                                className="w-full py-3 px-4 bg-[#06C755] text-white font-medium rounded-xl hover:bg-[#05b34d] disabled:opacity-50 disabled:cursor-not-allowed transition-colors text-sm"
                             >
-                                ยืนยันตัวตนเพื่อรับการแจ้งเตือน
+                                {!lineUserId ? (
+                                    <span className="inline-flex items-center gap-2">
+                                        <FiLoader className="w-4 h-4 animate-spin" />
+                                        กำลังเชื่อมต่อ LINE...
+                                    </span>
+                                ) : (
+                                    'ยืนยันตัวตนเพื่อรับการแจ้งเตือน'
+                                )}
                             </button>
                         </>
                     )}
