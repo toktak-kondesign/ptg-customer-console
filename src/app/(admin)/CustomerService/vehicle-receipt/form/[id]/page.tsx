@@ -8,6 +8,7 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { check, z } from 'zod';
 import Swal from 'sweetalert2';
+import { checkTheCarCondition } from '@/schemas/vehicle-receipt/checkTheCarCondition';
 
 import ZoomController from '@/components/vehicle-receipt/ZoomController';
 import Header from '@/components/vehicle-receipt/Header';
@@ -232,10 +233,10 @@ export default function VehicleReceiptPage() {
 
   // ✅ fallback schema to avoid "Invalid element at key 'toppings'"
   // (lets the page build/run; you can later restore real schema after fixing it)
-  const vehicleReceiptSchema = z.object({}).passthrough();
+  // const vehicleReceiptSchema = z.object({}).passthrough();
 
   const formCheckCarCondition = useForm({
-    resolver: zodResolver(vehicleReceiptSchema),
+    resolver: zodResolver(checkTheCarCondition),
     defaultValues: {
       nextservicedate: '',
       csServiceReq_id: '',
@@ -374,7 +375,7 @@ export default function VehicleReceiptPage() {
           discount: 0,
           discount_type: 1,
           status_serial_number: false,
-          serial_number: false,
+          serial_number: '',
           attribute_status: false,
           sku_code: '',
           enable_toppings: false,
@@ -635,6 +636,7 @@ export default function VehicleReceiptPage() {
                 register={register}
                 control={control}
                 setValue={setValue}
+                errors={errors}
                 watch={watch}
                 CheckTheCarConditionisLoadsEdit={CheckTheCarConditionisLoadsEdit}
               />

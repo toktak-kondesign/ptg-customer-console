@@ -25,6 +25,14 @@ const numberFromInput = z
 // add small aliases for readability + consistency
 const bool = booleanFromInput;
 
+// Accept: string | boolean | number | null | undefined -> string (tolerant)
+const stringFromInput = z.preprocess((val) => {
+  if (val === undefined || val === null) return undefined;
+  if (typeof val === 'boolean') return val ? 'true' : '';
+  if (typeof val === 'number') return String(val);
+  return val;
+}, z.string().optional());
+
 export const normalItem = z.object({
   normalChecked: bool,
   checkedArray: z.array(z.string()).optional(),
@@ -62,24 +70,24 @@ const toppingsSchema = z
 // New: normalized quotation item (drop legacy fields: checked/total)
 const quotationItemSchema = z
   .object({
-    dot_left: z.string().optional(),
-    dot_right: z.string().optional(),
-    csRepairList_type_id: z.string().optional(),
+    dot_left: stringFromInput,
+    dot_right: stringFromInput,
+    csRepairList_type_id: stringFromInput,
     checked: booleanFromInput.optional(), // legacy
-    label: z.string().optional(),
+    label: stringFromInput,
     total: numberFromInput.optional(), // legacy
-    code: z.string().optional(),
+    code: stringFromInput,
     stock: numberFromInput,
     cost: numberFromInput,
     price: numberFromInput,
-    note: z.string().optional(),
-    value_name: z.string().optional(),
+    note: stringFromInput,
+    value_name: stringFromInput,
     discount: numberFromInput,
     discount_type: numberFromInput,
     status_serial_number: booleanFromInput,
-    serial_number: z.string().optional(),
+    serial_number: stringFromInput,
     attribute_status: booleanFromInput,
-    sku_code: z.string().optional(),
+    sku_code: stringFromInput,
     enable_topping: booleanFromInput,
     toppings: toppingsSchema,
   })
@@ -159,9 +167,15 @@ export const checkTheCarCondition = z.object({
     Vehiclecondition: z.string().optional(), //สภาพรถ
     Wheelcover: z.string().optional(), //ฝาครอบล้อ
     Sparetire: z.string().optional(), //ยางอะไหล่
-    Currentmileage: z.string().optional(), //เลขไมล์ปัจจุบัน
-    Nextmileagere: z.string().optional(), //เลขไมล์ครั้งถัดไป
-    FuelLevel: numberFromInput, //ระดับเชื้อเพลิง
+    Currentmileage: z.string().min(1, 'กรุณากรอกเลขไมล์ปัจจุบัน'), //เลขไมล์ปัจจุบัน
+    Nextmileagere: z.string().min(1, 'กรุณากรอกเลขไมล์ครั้งถัดไป'), //เลขไมล์ครั้งถัดไป
+    FuelLevel: z
+      .preprocess((val) => {
+        if (val === '' || val === null || val === undefined) return 0;
+        if (typeof val === 'string') return Number(val.replace(/,/g, '').trim());
+        return val;
+      }, z.number().finite())
+      .refine((val) => val >= 1, { message: 'กรุณาเลือกระดับเชื้อเพลิง' }), //ระดับเชื้อเพลิง
     Oldtiresize: z.object({
       front: z.string().optional(),
       rear: z.string().optional(),

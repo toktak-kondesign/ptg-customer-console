@@ -1,9 +1,8 @@
-import { useEffect, useState, useRef } from 'react';
+import { useEffect, useRef } from 'react';
 import { Control, UseFormRegister, FieldErrors, useWatch, UseFormSetValue } from 'react-hook-form';
-import { set, z } from 'zod';
+import { z } from 'zod';
 import { checkTheCarCondition } from '@/schemas/vehicle-receipt/checkTheCarCondition';
 import DatepickerSearch2 from '@/components/form/DatepickerSearch2';
-import dayjs from 'dayjs';
 import Image from 'next/image';
 type FormValues = z.infer<typeof checkTheCarCondition>;
 type Props = {
@@ -14,7 +13,7 @@ type Props = {
   isChecked?: boolean;
   CheckTheCarConditionisLoadsEdit?: boolean;
 };
-export default function CheckTheCarCondition({ register, control, setValue, CheckTheCarConditionisLoadsEdit }: Props) {
+export default function CheckTheCarCondition({ register, control, setValue, errors, CheckTheCarConditionisLoadsEdit }: Props) {
   // ref สำหรับ skip effect รอบแรกหลังโหลดข้อมูล edit เสร็จ (ป้องกัน React batching ทับข้อมูล)
   const isEditInitialLoadRef = useRef(!!CheckTheCarConditionisLoadsEdit);
 
@@ -56,8 +55,6 @@ export default function CheckTheCarCondition({ register, control, setValue, Chec
   }, [CheckTheCarConditionisLoadsEdit]);
 
   useEffect(() => {
-    console.log('CheckTheCarConditionisLoadsEdit:', CheckTheCarConditionisLoadsEdit);
-    // ยังโหลดข้อมูล edit อยู่ → ข้าม
     if (CheckTheCarConditionisLoadsEdit) {
       return;
     }
@@ -276,35 +273,41 @@ export default function CheckTheCarCondition({ register, control, setValue, Chec
           </div>
           {/* block3 */}
           <div>
-            <div className="font-medium mb-1 mt-1">เลขไมล์ปัจจุบัน</div>
+            <div className="font-medium mb-1 mt-1">เลขไมล์ปัจจุบัน <span className="text-red-500">*</span></div>
             <div className="flex gap-1 items-center">
               <input
                 type="text"
                 inputMode="numeric"
                 pattern="[0-9]*"
                 onKeyDown={(e) => { if (!/[0-9]|Backspace|Tab|Delete|ArrowLeft|ArrowRight|\./.test(e.key)) e.preventDefault(); }}
-                className="w-full border border-gray-300 rounded px-2 py-1 text-[12px] bg-gray-50 focus:outline-none focus:border-blue-400"
+                className={`w-full border rounded px-2 py-1 text-[12px] bg-gray-50 focus:outline-none ${errors?.carCondition?.Currentmileage ? 'border-red-500 focus:border-red-500' : 'border-gray-300 focus:border-blue-400'}`}
                 {...register('carCondition.Currentmileage')}
               />
               <span className="text-[10px] whitespace-nowrap">กม.</span>
             </div>
-            <div className="font-medium mb-1 mt-1">เลขไมล์ครั้งถัดไป</div>
+            {errors?.carCondition?.Currentmileage && (
+              <div className="text-red-500 text-[9px] mt-1">{errors.carCondition.Currentmileage.message}</div>
+            )}
+            <div className="font-medium mb-1 mt-1">เลขไมล์ครั้งถัดไป <span className="text-red-500">*</span></div>
             <div className="flex gap-1 items-center">
               <input
                 type="text"
                 inputMode="numeric"
                 pattern="[0-9]*"
                 onKeyDown={(e) => { if (!/[0-9]|Backspace|Tab|Delete|ArrowLeft|ArrowRight|\./.test(e.key)) e.preventDefault(); }}
-                className={`w-full border rounded px-2 py-1 text-[12px] bg-gray-50 focus:outline-none ${nextMileageError
-                    ? 'border-red-500 focus:border-red-500'
-                    : 'border-gray-300 focus:border-blue-400'
+                className={`w-full border rounded px-2 py-1 text-[12px] bg-gray-50 focus:outline-none ${nextMileageError || errors?.carCondition?.Nextmileagere
+                  ? 'border-red-500 focus:border-red-500'
+                  : 'border-gray-300 focus:border-blue-400'
                   }`}
                 {...register('carCondition.Nextmileagere')}
               />
               <span className="text-[10px] whitespace-nowrap">กม.</span>
             </div>
             {nextMileageError && (
-              <div className="text-red-500 text-[9px]  mt-1">เลขไมล์ครั้งถัดไปต้องไม่ต่ำกว่าเลขไมล์ปัจจุบัน</div>
+              <div className="text-red-500 text-[9px] mt-1">เลขไมล์ครั้งถัดไปต้องไม่ต่ำกว่าเลขไมล์ปัจจุบัน</div>
+            )}
+            {!nextMileageError && errors?.carCondition?.Nextmileagere && (
+              <div className="text-red-500 text-[9px] mt-1">{errors.carCondition.Nextmileagere.message}</div>
             )}
             <div className="mt-1 text-[10px]">
               <DatepickerSearch2
@@ -315,7 +318,7 @@ export default function CheckTheCarCondition({ register, control, setValue, Chec
                 onDateChange={(date) => setValue('nextservicedate', date, { shouldDirty: true, shouldValidate: true })}
               />
             </div>
-            <div className="font-medium mb-1 mt-1">ระดับเชื้อเพลิง</div>
+            <div className="font-medium mb-1 mt-1">ระดับเชื้อเพลิง <span className="text-red-500">*</span></div>
 
             <div className="flex gap-1 items-end mt-1">
               <div
@@ -369,6 +372,9 @@ export default function CheckTheCarCondition({ register, control, setValue, Chec
                   }`}
               />
             </div>
+            {errors?.carCondition?.FuelLevel && (
+              <div className="text-red-500 text-[9px] mt-1">{errors.carCondition.FuelLevel.message}</div>
+            )}
           </div>
         </div>
 
@@ -1407,13 +1413,14 @@ export default function CheckTheCarCondition({ register, control, setValue, Chec
                   <input
                     disabled={!acceptAll}
                     type="checkbox"
-                    {...regAbnormal(23, 'val1')}
+                    // {...regAbnormal(23, 'val1')}
+                    {...register('CheckTheCarCondition.itemsNo23.val1')}
                     onChange={(e) => {
                       setValue("CheckTheCarCondition.itemsNo23.val1", e.target.checked);
-
                       if (e.target.checked) {
                         setValue("CheckTheCarCondition.itemsNo23.val2", false);
                       }
+                      setValue("CheckTheCarCondition.itemsNo23.normalChecked", false);
                     }}
                   />{' '}
                   ควรเปลี่ยน ยางกันฝุ่นขาด
@@ -1422,13 +1429,14 @@ export default function CheckTheCarCondition({ register, control, setValue, Chec
                   <input
                     disabled={!acceptAll}
                     type="checkbox"
-                    {...regAbnormal(23, 'val2')}
+                    // {...regAbnormal(23, 'val2')}
+                    {...register('CheckTheCarCondition.itemsNo23.val2')}
                     onChange={(e) => {
                       setValue("CheckTheCarCondition.itemsNo23.val2", e.target.checked);
-
                       if (e.target.checked) {
                         setValue("CheckTheCarCondition.itemsNo23.val1", false);
                       }
+                      setValue("CheckTheCarCondition.itemsNo23.normalChecked", false);
                     }}
                   />{' '}
                   ควรซ่อม เนื่องจากเสียงดัง
