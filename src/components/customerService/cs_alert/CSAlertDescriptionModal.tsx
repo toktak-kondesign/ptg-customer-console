@@ -397,7 +397,7 @@ export default function CSAlertDescriptionModal({
                 <div className="flex items-start justify-between gap-4">
                     <div className="min-w-0">
                         <div className="text-lg font-semibold tracking-tight text-gray-900 dark:text-gray-100">
-                            รายละเอียดการแจ้งเตือน
+                            ข้อมูลลูกค้า
                         </div>
                         <div className="mt-1 truncate text-sm text-gray-600 dark:text-gray-300">
                             {vehicle ? (
