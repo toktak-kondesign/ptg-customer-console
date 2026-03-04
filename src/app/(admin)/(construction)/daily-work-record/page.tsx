@@ -26,6 +26,8 @@ const formatDateToGregorian = (date: dayjs.Dayjs) => {
 interface ReactSelectOption {
   value: string;
   label: string;
+  engineerName?: string;
+  foremanName?: string;
 }
 
 interface ServiceReq {
@@ -99,6 +101,8 @@ interface TableRecords {
 interface SelectOption {
   id: string;
   text: string;
+  engineerName?: string;
+  foremanName?: string;
 }
 
 export default function RepairBuildingConstructPage() {
@@ -140,6 +144,8 @@ export default function RepairBuildingConstructPage() {
   const [loading, setLoading] = useState(false);
   const [totalCount, setTotalCount] = useState<number>(0);
   const [data, setData] = useState<RowData[]>([]);
+  const [selectedRepair, setSelectedRepair] =
+    useState<SingleValue<ReactSelectOption>>(null);
   const [selectedSearchProjects, setSelectedSearchProjects] =
     useState<SingleValue<ReactSelectOption>>(null);
   const [selectedSearchEngineer, setSelectedSearchEngineer] =
@@ -172,6 +178,46 @@ export default function RepairBuildingConstructPage() {
     { value: "2", label: "ส่งงานแล้ว" },
   ];
 
+  const [workTimes, setWorkTimes] = useState({
+    estimate_start_time: "", // Format "HH:mm"
+    estimate_end_time: "", // Format "HH:mm"
+    estimate_work_time: "", // Calculated result
+  });
+
+  useEffect(() => {
+    const { estimate_start_time, estimate_end_time } = workTimes;
+
+    // Validation: Check if both fields match HH:mm pattern
+    const timeRegex = /^([01]\d|2[0-3]):([0-5]\d)$/;
+
+    if (
+      timeRegex.test(estimate_start_time) &&
+      timeRegex.test(estimate_end_time)
+    ) {
+      const [startH, startM] = estimate_start_time.split(":").map(Number);
+      const [endH, endM] = estimate_end_time.split(":").map(Number);
+
+      // Convert everything to total minutes
+      const startTotal = startH * 60 + startM;
+      const endTotal = endH * 60 + endM;
+
+      if (endTotal >= startTotal) {
+        const diffTotal = endTotal - startTotal;
+        const hours = Math.floor(diffTotal / 60);
+        const minutes = diffTotal % 60;
+
+        // Format as H:mm (e.g., 8:30 or 10:46)
+        setWorkTimes((prev) => ({
+          ...prev,
+          estimate_work_time: `${hours}:${minutes.toString().padStart(2, "0")}`,
+        }));
+      } else {
+        // If end time is before start time (e.g. overnight), you can handle or clear
+        setWorkTimes((prev) => ({ ...prev, estimate_work_time: "0:00" }));
+      }
+    }
+  }, [workTimes.estimate_start_time, workTimes.estimate_end_time]);
+
   const handleResetForm = () => {
     setSearch({
       search: "",
@@ -194,6 +240,7 @@ export default function RepairBuildingConstructPage() {
     workers?: string;
     contractor?: string;
     workCategory?: string;
+    estimate_time?: string;
   }>({});
 
   // Handler for print
@@ -293,15 +340,13 @@ export default function RepairBuildingConstructPage() {
   };
 
   const validateWorkBeforeSubmit = (): boolean => {
-    const newErrors: { project?: string; repair?: string; workers?: string } =
-      {};
+    const newErrors: {
+      project?: string;
+      repair?: string;
+      workers?: string;
+      estimate_time?: string; // สำหรับช่องเวลา
+    } = {};
     let isValid = true;
-
-    // 1. Validate Project
-    if (!selectedProjectId) {
-      newErrors.project = "กรุณาเลือกโครงการ";
-      isValid = false;
-    }
 
     // 2. Validate Repair Ticket
     if (!selectedRepairId) {
@@ -315,6 +360,21 @@ export default function RepairBuildingConstructPage() {
       isValid = false;
     }
 
+    // 4. Validate Time (เช็คค่าว่างและรูปแบบ HH:mm)
+    const timeRegex = /^([01]\d|2[0-3]):([0-5]\d)$/;
+    if (!workTimes.estimate_start_time || !workTimes.estimate_end_time) {
+      newErrors.estimate_time = "กรุณาระบุเวลาเริ่ม-สิ้นสุดให้ครบถ้วน";
+      isValid = false;
+    } else if (
+      !timeRegex.test(workTimes.estimate_start_time) ||
+      !timeRegex.test(workTimes.estimate_end_time)
+    ) {
+      newErrors.estimate_time = "รูปแบบเวลาไม่ถูกต้อง";
+      isValid = false;
+    }
+
+    console.log(isValid);
+    console.log("error", newErrors);
     setErrors(newErrors);
     return isValid;
   };
@@ -329,9 +389,12 @@ export default function RepairBuildingConstructPage() {
     const url = `${API_BASE_URL}/v1/daily-work-record/insert`;
     const formData = new FormData();
     formData.append("work_date", workDate);
-    formData.append("project_id", selectedProjectId);
     formData.append("serviceReq_id", selectedRepairId);
     formData.append("weather", selectedWeather);
+
+    formData.append("estimate_start_time", workTimes.estimate_start_time);
+    formData.append("estimate_end_time", workTimes.estimate_end_time);
+    formData.append("estimate_work_time", workTimes.estimate_work_time);
 
     selectedWorkerIds.forEach((id: number, idx: number) => {
       const worker = workers.find((w) => w.running_no === id);
@@ -411,7 +474,7 @@ export default function RepairBuildingConstructPage() {
       showApiErrorAlert(error);
     } finally {
       setIsLoading(false);
-      setSelectedProjectId("");
+      setSelectedRepair(null);
       setSelectedRepairId("");
       setSelectedWeather("1");
       setSelectedWorkerIds([]);
@@ -419,13 +482,18 @@ export default function RepairBuildingConstructPage() {
       setIsOpenAddWork(false);
       setSelectAllWorkers(false);
       setDetailWork("");
+      setWorkTimes({
+        estimate_start_time: "",
+        estimate_end_time: "",
+        estimate_work_time: "",
+      });
       setRefetchTrigger((prev) => prev + 1);
     }
   };
 
   // Handle cancel
   const handleCancelWorkRecord = () => {
-    setSelectedProjectId("");
+    setSelectedRepair(null);
     setSelectedRepairId("");
     setSelectedWeather("1");
     setSelectedWorkerIds([]);
@@ -433,6 +501,11 @@ export default function RepairBuildingConstructPage() {
     setSelectAllWorkers(false);
     setIsOpenAddWork(false);
     setDetailWork("");
+    setWorkTimes({
+      estimate_start_time: "",
+      estimate_end_time: "",
+      estimate_work_time: "",
+    });
   };
 
   // Handle image upload for inspect
@@ -707,11 +780,27 @@ export default function RepairBuildingConstructPage() {
   );
 
   const formatTimeInput = (value: string) => {
-    const v = value.replace(/\D/g, "").slice(0, 4);
-    if (v.length >= 4) {
-      return `${v.slice(0, 2)}:${v.slice(2, 4)}`;
+    // 1. ลบทุกอย่างที่ไม่ใช่ตัวเลข
+    const digits = value.replace(/\D/g, "").slice(0, 4);
+
+    let hh = digits.slice(0, 2);
+    let mm = digits.slice(2);
+
+    // 2. ตรวจสอบชั่วโมง (ไม่เกิน 23)
+    if (hh.length === 2) {
+      if (parseInt(hh) > 23) hh = "23";
     }
-    return v;
+
+    // 3. ตรวจสอบนาที (ไม่เกิน 59)
+    if (mm.length === 2) {
+      if (parseInt(mm) > 59) mm = "59";
+    }
+
+    // 4. คืนค่าพร้อม Format :
+    if (digits.length > 2) {
+      return `${hh}:${mm}`;
+    }
+    return hh;
   };
 
   const handleSearchInputChange = (e: ChangeEvent<HTMLInputElement>) => {
@@ -727,6 +816,28 @@ export default function RepairBuildingConstructPage() {
               : 0
             : value.trim(), // ★ ตัดช่องว่างหน้าและหลังทุกครั้งที่พิมพ์
     }));
+  };
+
+  const loadServicesOptions = (
+    inputValue: string,
+    callback: (options: ReactSelectOption[]) => void,
+  ) => {
+    callApi<ReactSelectOption[]>(
+      `${API_BASE_URL}/v1/select/serviceReq-daily-work`,
+      "POST",
+      {
+        search: inputValue,
+        length: "-1",
+      },
+    ).then((data) => {
+      const options = data.map((item: any) => ({
+        value: item.serviceReq_id,
+        label: `${item.ticket_no} | ${item.problem_detail}`,
+        foremanName: item.foremanName,
+        engineerName: item.engineerName,
+      }));
+      callback(options);
+    });
   };
 
   const loadSearchProjectOptions = (
@@ -838,103 +949,54 @@ export default function RepairBuildingConstructPage() {
             </div>
           </div>
 
-          {/* 2. ชื่อโครงการ */}
-          <div>
+          <div className="mt-4">
             <label className="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300">
-              ชื่อโครงการ <span className="text-red-500">*</span>
+              เลขที่ใบแจ้งซ่อม <span className="text-red-500">*</span>
             </label>
-            <select
-              value={selectedProjectId}
-              onChange={(e) => {
-                const newProjectId = e.target.value;
-                setSelectedProjectId(newProjectId);
-                const project = projects.find((p) => p.id === newProjectId);
-                if (project && project.serviceReq.length > 0) {
-                  setSelectedRepairId(project.serviceReq[0].serviceReq_id);
-                } else {
-                  setSelectedRepairId("");
-                }
-                if (errors.project) {
-                  setErrors((prev) => ({ ...prev, project: undefined }));
-                }
-
+            <AsyncSelect<ReactSelectOption, false>
+              instanceId="services-select"
+              cacheOptions
+              defaultOptions
+              loadOptions={loadServicesOptions}
+              onChange={(option) => {
+                setSelectedRepairId(option?.value ?? "");
                 if (errors.repair) {
                   setErrors((prev) => ({ ...prev, repair: undefined }));
                 }
+                setSelectedRepair(option);
               }}
-              className={`w-full rounded-md border px-3 py-2 text-sm focus:outline-none ${
-                errors.project
-                  ? "border-red-500 focus:border-red-500"
-                  : "border-gray-300 focus:border-blue-500"
-              }`}
-            >
-              <option value="">-- เลือกโครงการ --</option>
-              {projects.map((project) => (
-                <option key={project.id} value={project.id}>
-                  {project.text}
-                </option>
-              ))}
-            </select>
-            {errors.project && (
-              <p className="mt-1 text-xs text-red-500">{errors.project}</p>
+              value={selectedRepair}
+              placeholder="เลือกใบแจ้งซ่อม"
+              isClearable={true}
+              menuPortalTarget={
+                typeof document !== "undefined" ? document.body : null
+              }
+              menuPosition="fixed"
+              styles={{
+                menuPortal: (base) => ({
+                  ...base,
+                  zIndex: 999999, // Set this higher than your Modal's z-index
+                }),
+                menu: (base) => ({
+                  ...base,
+                  zIndex: 999999,
+                }),
+              }}
+            />
+            {errors.repair && (
+              <p className="mt-1 text-xs text-red-500">{errors.repair}</p>
             )}
           </div>
 
-          {currentProject && (
-            <div className="mt-4">
-              <label className="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300">
-                เลขที่ใบแจ้งซ่อม <span className="text-red-500">*</span>
-              </label>
-              <select
-                value={selectedRepairId}
-                onChange={(e) => {
-                  setSelectedRepairId(e.target.value);
-                  if (errors.repair) {
-                    setErrors((prev) => ({ ...prev, repair: undefined }));
-                  }
-                }}
-                className={`w-full rounded-md border px-3 py-2 text-sm focus:outline-none ${
-                  errors.repair
-                    ? "border-red-500 focus:border-red-500"
-                    : "border-gray-300 focus:border-blue-500"
-                }`}
-              >
-                {currentProject.serviceReq.map((req: ServiceReq) => (
-                  <option key={req.serviceReq_id} value={req.serviceReq_id}>
-                    {`${req.ticket_no} (${req.problem_detail})`}
-                  </option>
-                ))}
-              </select>
-              {errors.repair && (
-                <p className="mt-1 text-xs text-red-500">{errors.repair}</p>
-              )}
-            </div>
-          )}
-
-          {/* 3. สถานที่หน่วยงาน */}
-          {currentProject && (
-            <div className="mt-4">
-              <label className="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300">
-                สถานที่หน่วยงาน
-              </label>
-              <input
-                type="text"
-                value={currentProject.fullAddress || ""}
-                readOnly
-                className="w-full rounded-md border border-gray-300 bg-gray-100 px-3 py-2 text-sm"
-              />
-            </div>
-          )}
           {/* 4. วิศวกร (Comes from Selected Ticket) */}
-          {currentServiceReq && (
+          {selectedRepair && (
             <div className="mt-4">
               <label className="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300">
                 วิศวกร
               </label>
               <input
                 type="text"
-                // Use currentServiceReq, not index [0]
-                value={currentServiceReq?.foremanName || ""}
+                value={selectedRepair.foremanName || ""}
                 readOnly
                 className="w-full rounded-md border border-gray-300 bg-gray-100 px-3 py-2 text-sm"
               />
@@ -942,15 +1004,14 @@ export default function RepairBuildingConstructPage() {
           )}
 
           {/* 5. หัวหน้างาน (Comes from Selected Ticket) */}
-          {currentServiceReq && (
+          {selectedRepair && (
             <div className="mt-4">
               <label className="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300">
                 หัวหน้างาน
               </label>
               <input
                 type="text"
-                // Use currentServiceReq, not index [0]
-                value={currentServiceReq?.engineerName || ""}
+                value={selectedRepair?.engineerName || ""}
                 readOnly
                 className="w-full rounded-md border border-gray-300 bg-gray-100 px-3 py-2 text-sm"
               />
@@ -980,6 +1041,97 @@ export default function RepairBuildingConstructPage() {
                 </label>
               ))}
             </div>
+          </div>
+
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
+            {/* เริ่มต้น */}
+            <div>
+              <label className="mb-1.5 block text-sm font-semibold text-gray-700">
+                กำหนดเวลาปฏิบัติงานเริ่มต้น
+              </label>
+              <div className="flex h-[40px] overflow-hidden rounded-md border border-gray-300 focus-within:ring-1 focus-within:ring-blue-500">
+                <div className="basis-4/5">
+                  {" "}
+                  {/* 80% Area */}
+                  <input
+                    type="text" // เปลี่ยนเป็น text เพื่อคุม format เอง
+                    name="estimate_start_time"
+                    maxLength={5} // HH:mm คือ 5 ตัวอักษร
+                    placeholder="HH:mm"
+                    className="h-full w-full border-none bg-white px-3 text-sm outline-none focus:ring-0 focus-visible:ring-0"
+                    value={workTimes.estimate_start_time}
+                    onChange={(e) => {
+                      const formatted = formatTimeInput(e.target.value);
+                      setWorkTimes((p) => ({
+                        ...p,
+                        estimate_start_time: formatted,
+                      }));
+                    }}
+                  />
+                </div>
+                <div className="flex basis-1/5 items-center justify-center border-l border-gray-300 bg-gray-50 text-xs font-medium text-gray-500">
+                  น.
+                </div>
+              </div>
+            </div>
+
+            {/* สิ้นสุด */}
+            <div>
+              <label className="mb-1.5 block text-sm font-semibold text-gray-700">
+                สิ้นสุด
+              </label>
+              <div className="flex h-[40px] overflow-hidden rounded-md border border-gray-300 focus-within:ring-1 focus-within:ring-blue-500">
+                <div className="basis-4/5">
+                  {" "}
+                  {/* 80% Area */}
+                  <input
+                    type="text"
+                    name="estimate_end_time"
+                    maxLength={5}
+                    placeholder="HH:mm"
+                    className="h-full w-full border-none bg-white px-3 text-sm outline-none focus:ring-0 focus-visible:ring-0"
+                    value={workTimes.estimate_end_time}
+                    onChange={(e) => {
+                      const formatted = formatTimeInput(e.target.value);
+                      setWorkTimes((p) => ({
+                        ...p,
+                        estimate_end_time: formatted,
+                      }));
+                    }}
+                  />
+                </div>
+                <div className="flex basis-1/5 items-center justify-center border-l border-gray-300 bg-gray-50 text-xs font-medium text-gray-500">
+                  น.
+                </div>
+              </div>
+            </div>
+
+            {/* จำนวนชั่วโมง */}
+            <div>
+              <label className="mb-1.5 block text-sm font-semibold text-gray-700">
+                จำนวน
+              </label>
+              <div className="flex h-[40px] overflow-hidden rounded-md border border-gray-200 bg-gray-50">
+                <div className="basis-4/5">
+                  {" "}
+                  {/* 80% Area */}
+                  <input
+                    type="text"
+                    readOnly
+                    className="h-full w-full border-none bg-transparent px-3 text-sm font-bold text-blue-700 focus:ring-0"
+                    value={workTimes.estimate_work_time}
+                  />
+                </div>
+                <div className="flex basis-1/5 items-center justify-center border-l border-gray-200 bg-gray-100 text-xs font-bold text-gray-500">
+                  ชม.
+                </div>
+              </div>
+            </div>
+            {errors.estimate_time && (
+              <p className="mt-1 text-xs text-red-500">
+                {errors.estimate_time}
+              </p>
+            )}
           </div>
 
           {/* 7. รายการชุดช่าง */}

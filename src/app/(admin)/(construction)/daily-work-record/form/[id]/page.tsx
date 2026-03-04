@@ -201,6 +201,12 @@ export default function DailyWorkRecordFormPage() {
     },
   ];
 
+  const [workTimes, setWorkTimes] = useState({
+    estimate_start_time: "", // Format "HH:mm"
+    estimate_end_time: "", // Format "HH:mm"
+    estimate_work_time: "", // Calculated result
+  });
+
   const units = [
     { id: "1", name: "ตารางเมตร (ตร.ม.)", abbr: "ตร.ม.", type: "area" },
     { id: "2", name: "เมตร (ม.)", abbr: "ม.", type: "length" },
@@ -527,99 +533,166 @@ export default function DailyWorkRecordFormPage() {
     (req) => req.serviceReq_id === selectedRepairId,
   );
 
+  // const calculateWorkerMetrics = (worker: Technician, newEndTime?: string) => {
+  //   const targetEndTime = newEndTime ?? worker.end_time ?? "";
+  //   const targetStartTime = worker.start_time ?? "";
+
+  //   let totalWorkedHours = 0;
+  //   const standardStartTimeStr = worker.shiftTimeIn || "08:00";
+  //   const standardEndTimeStr = worker.shiftTimeOut || "17:00";
+
+  //   const stdStartMin = timeToMinutes(standardStartTimeStr)!;
+  //   const stdEndMin = timeToMinutes(standardEndTimeStr)!;
+  //   const lunchStartMin = 720; // 12:00
+  //   const lunchEndMin = 780; // 13:00
+
+  //   const baseStandardHours = (stdEndMin - stdStartMin) / 60 - 1;
+  //   const actualStartMin = timeToMinutes(targetStartTime);
+  //   const actualEndMin = timeToMinutes(targetEndTime);
+
+  //   const dailyWage = parseFloat(worker.labor_costs) || 0;
+  //   const hourlyRate = dailyWage / baseStandardHours;
+
+  //   const isTimeMissing = (min: number | null, str: string) =>
+  //     min === null || str.trim() === "";
+
+  //   const startMissing = isTimeMissing(actualStartMin, targetStartTime);
+  //   const endMissing = isTimeMissing(actualEndMin, targetEndTime);
+
+  //   // --- 1. เช็คเงื่อนไขการขาดข้อมูล / เวลาว่าง ---
+
+  //   if (endMissing) {
+  //     // กฎใหม่: ถ้าเวลาออกว่าง ให้เป็น 0 ตลอด (ไม่ว่าจะเข้ากี่โมงหรือลืมสแกนเข้า)
+  //     totalWorkedHours = 0;
+  //   } else if (startMissing) {
+  //     // ถ้ามีเวลาออก แต่ไม่มีเวลาเข้า (ลืมสแกนเข้า) ให้ 4 ชม.
+  //     totalWorkedHours = 4;
+  //   } else if (actualStartMin === actualEndMin) {
+  //     // เวลาเข้า-ออกเท่ากัน
+  //     totalWorkedHours = 0;
+  //   }
+  //   // --- 2. กรณีมีเวลาครบทั้งคู่ (Normal Case) ---
+  //   else {
+  //     let netDurationMinutes = actualEndMin! - actualStartMin!;
+
+  //     // หักพักเที่ยงถ้าอยู่ทำงานคาบเกี่ยวช่วง 12:00 - 13:00
+  //     if (actualStartMin! < lunchStartMin && actualEndMin! > lunchEndMin) {
+  //       netDurationMinutes -= 60;
+  //     }
+
+  //     let actualDurationHours = Math.floor(netDurationMinutes / 60);
+  //     actualDurationHours = Math.min(8, actualDurationHours);
+
+  //     // Penalty สำหรับการมาสาย (Late)
+  //     const lateMinutes =
+  //       actualStartMin! > stdStartMin ? actualStartMin! - stdStartMin : 0;
+  //     const getLatePenalty = (min: number) => {
+  //       if (min <= 10) return 0;
+  //       if (min <= 60) return 1;
+  //       if (min <= 120) return 2;
+  //       return 4;
+  //     };
+  //     const latePenalty = getLatePenalty(lateMinutes);
+
+  //     // Penalty สำหรับการออกก่อน (Early)
+  //     let earlyPenalty = 0;
+  //     if (actualEndMin! >= lunchStartMin) {
+  //       const earlyMinutes =
+  //         actualEndMin! < stdEndMin ? stdEndMin - actualEndMin! : 0;
+  //       const getEarlyPenalty = (min: number) => {
+  //         if (min <= 10) return 0;
+  //         if (min <= 60) return 1;
+  //         if (min > 60) return 4; // ออกก่อนเกิน 1 ชม. (รวมถึง 2 ชม.) หัก 4
+  //         return 0;
+  //       };
+  //       earlyPenalty = getEarlyPenalty(earlyMinutes);
+  //     }
+
+  //     // สรุปชั่วโมง
+  //     if (actualEndMin! <= lunchEndMin && actualEndMin! >= lunchStartMin) {
+  //       // กรณีออกช่วงเที่ยงพอดี ได้ 4 ชม. หักแค่สาย
+  //       totalWorkedHours = Math.max(
+  //         0,
+  //         Math.min(4, actualDurationHours - latePenalty),
+  //       );
+  //     } else {
+  //       totalWorkedHours = Math.max(
+  //         0,
+  //         actualDurationHours - (latePenalty + earlyPenalty),
+  //       );
+  //     }
+  //   }
+
+  //   // 3. คำนวณค่าแรง (ถ้า totalWorkedHours เป็น 0 ค่าแรงจะเป็น 0 โดยอัตโนมัติ)
+  //   let newTotalCost = Math.round(totalWorkedHours * hourlyRate);
+  //   if (newTotalCost > dailyWage) newTotalCost = Math.round(dailyWage);
+
+  //   return {
+  //     ...worker,
+  //     start_time: targetStartTime,
+  //     end_time: targetEndTime,
+  //     working_hours: `${totalWorkedHours}.00`,
+  //     actual_work_hours: totalWorkedHours,
+  //     labor_costs_day: newTotalCost.toString(),
+  //   };
+  // };
+
   const calculateWorkerMetrics = (worker: Technician, newEndTime?: string) => {
     const targetEndTime = newEndTime ?? worker.end_time ?? "";
     const targetStartTime = worker.start_time ?? "";
 
-    let totalWorkedHours = 0;
-    const standardStartTimeStr = worker.shiftTimeIn || "08:00";
-    const standardEndTimeStr = worker.shiftTimeOut || "17:00";
-
-    const stdStartMin = timeToMinutes(standardStartTimeStr)!;
-    const stdEndMin = timeToMinutes(standardEndTimeStr)!;
-    const lunchStartMin = 720; // 12:00
-    const lunchEndMin = 780; // 13:00
-
-    const baseStandardHours = (stdEndMin - stdStartMin) / 60 - 1;
     const actualStartMin = timeToMinutes(targetStartTime);
     const actualEndMin = timeToMinutes(targetEndTime);
 
+    const standardStartTimeStr = worker.shiftTimeIn || "08:00";
+    const standardEndTimeStr = worker.shiftTimeOut || "17:00";
+    const stdStartMin = timeToMinutes(standardStartTimeStr)!;
+    const stdEndMin = timeToMinutes(standardEndTimeStr)!;
+    const baseStandardHours = (stdEndMin - stdStartMin) / 60 - 1;
     const dailyWage = parseFloat(worker.labor_costs) || 0;
+    const maxDailyWage = dailyWage;
     const hourlyRate = dailyWage / baseStandardHours;
+    const lunchStartMin = 720; // 12:00
+    const lunchEndMin = 780; // 13:00
 
-    const isTimeMissing = (min: number | null, str: string) =>
-      min === null || str.trim() === "";
+    let totalWorkedHours = 0;
 
-    const startMissing = isTimeMissing(actualStartMin, targetStartTime);
-    const endMissing = isTimeMissing(actualEndMin, targetEndTime);
+    if (
+      actualStartMin === null ||
+      actualEndMin === null ||
+      targetEndTime.trim() === ""
+    ) {
+      totalWorkedHours =
+        actualStartMin === null && actualEndMin !== null ? 4 : 0;
+    } else {
+      let netDurationMinutes = actualEndMin - actualStartMin;
 
-    // --- 1. เช็คเงื่อนไขการขาดข้อมูล / เวลาว่าง ---
-
-    if (endMissing) {
-      // กฎใหม่: ถ้าเวลาออกว่าง ให้เป็น 0 ตลอด (ไม่ว่าจะเข้ากี่โมงหรือลืมสแกนเข้า)
-      totalWorkedHours = 0;
-    } else if (startMissing) {
-      // ถ้ามีเวลาออก แต่ไม่มีเวลาเข้า (ลืมสแกนเข้า) ให้ 4 ชม.
-      totalWorkedHours = 4;
-    } else if (actualStartMin === actualEndMin) {
-      // เวลาเข้า-ออกเท่ากัน
-      totalWorkedHours = 0;
-    }
-    // --- 2. กรณีมีเวลาครบทั้งคู่ (Normal Case) ---
-    else {
-      let netDurationMinutes = actualEndMin! - actualStartMin!;
-
-      // หักพักเที่ยงถ้าอยู่ทำงานคาบเกี่ยวช่วง 12:00 - 13:00
-      if (actualStartMin! < lunchStartMin && actualEndMin! > lunchEndMin) {
+      // 1. หักพักเที่ยง 1 ชม. ถ้าคาบเกี่ยวช่วง 12:00 - 13:00
+      if (actualStartMin < lunchStartMin && actualEndMin > lunchEndMin) {
         netDurationMinutes -= 60;
       }
 
-      let actualDurationHours = Math.floor(netDurationMinutes / 60);
-      actualDurationHours = Math.min(8, actualDurationHours);
-
-      // Penalty สำหรับการมาสาย (Late)
-      const lateMinutes =
-        actualStartMin! > stdStartMin ? actualStartMin! - stdStartMin : 0;
-      const getLatePenalty = (min: number) => {
-        if (min <= 10) return 0;
-        if (min <= 60) return 1;
-        if (min <= 120) return 2;
-        return 4;
-      };
-      const latePenalty = getLatePenalty(lateMinutes);
-
-      // Penalty สำหรับการออกก่อน (Early)
-      let earlyPenalty = 0;
-      if (actualEndMin! >= lunchStartMin) {
-        const earlyMinutes =
-          actualEndMin! < stdEndMin ? stdEndMin - actualEndMin! : 0;
-        const getEarlyPenalty = (min: number) => {
-          if (min <= 10) return 0;
-          if (min <= 60) return 1;
-          if (min > 60) return 4; // ออกก่อนเกิน 1 ชม. (รวมถึง 2 ชม.) หัก 4
-          return 0;
-        };
-        earlyPenalty = getEarlyPenalty(earlyMinutes);
-      }
-
-      // สรุปชั่วโมง
-      if (actualEndMin! <= lunchEndMin && actualEndMin! >= lunchStartMin) {
-        // กรณีออกช่วงเที่ยงพอดี ได้ 4 ชม. หักแค่สาย
-        totalWorkedHours = Math.max(
-          0,
-          Math.min(4, actualDurationHours - latePenalty),
-        );
+      if (netDurationMinutes <= 0) {
+        totalWorkedHours = 0;
       } else {
-        totalWorkedHours = Math.max(
-          0,
-          actualDurationHours - (latePenalty + earlyPenalty),
-        );
+        const hours = Math.floor(netDurationMinutes / 60);
+        const mins = netDurationMinutes % 60;
+
+        // ✅ กฎใหม่: 29 นาทีปัดลง, 30 นาทีปัดขึ้น
+        if (mins >= 30) {
+          totalWorkedHours = hours + 1;
+        } else {
+          totalWorkedHours = hours;
+        }
+
+        // จำกัดสูงสุดไม่เกิน 8 ชม.
+        totalWorkedHours = Math.min(8, totalWorkedHours);
       }
     }
 
-    // 3. คำนวณค่าแรง (ถ้า totalWorkedHours เป็น 0 ค่าแรงจะเป็น 0 โดยอัตโนมัติ)
-    let newTotalCost = Math.round(totalWorkedHours * hourlyRate);
-    if (newTotalCost > dailyWage) newTotalCost = Math.round(dailyWage);
+    // 2. คำนวณค่าแรง (ชม. x 62.5)
+    let newTotalCost = totalWorkedHours * hourlyRate;
+    if (newTotalCost > maxDailyWage) newTotalCost = maxDailyWage;
 
     return {
       ...worker,
@@ -627,7 +700,7 @@ export default function DailyWorkRecordFormPage() {
       end_time: targetEndTime,
       working_hours: `${totalWorkedHours}.00`,
       actual_work_hours: totalWorkedHours,
-      labor_costs_day: newTotalCost.toString(),
+      labor_costs_day: Math.round(newTotalCost).toString(),
     };
   };
 
@@ -762,35 +835,6 @@ export default function DailyWorkRecordFormPage() {
             />
           </div>
 
-          {/* 2. ชื่อโครงการ */}
-          <div>
-            <label className="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300">
-              ชื่อโครงการ <span className="text-red-500">*</span>
-            </label>
-            <select
-              value={selectedProjectId}
-              disabled
-              onChange={(e) => {
-                const newProjectId = e.target.value;
-                setSelectedProjectId(newProjectId);
-                const project = projects.find((p) => p.id === newProjectId);
-                if (project && project.serviceReq.length > 0) {
-                  setSelectedRepairId(project.serviceReq[0].serviceReq_id);
-                } else {
-                  setSelectedRepairId("");
-                }
-              }}
-              className={`w-full rounded-md border px-3 py-2 text-sm focus:outline-none`}
-            >
-              <option value="">-- เลือกโครงการ --</option>
-              {projects.map((project) => (
-                <option key={project.id} value={project.id}>
-                  {project.text}
-                </option>
-              ))}
-            </select>
-          </div>
-
           {currentProject && (
             <div className="mt-4">
               <label className="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300">
@@ -881,6 +925,92 @@ export default function DailyWorkRecordFormPage() {
                   <span className="font-medium">{weather.label}</span>
                 </label>
               ))}
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
+            {/* เริ่มต้น */}
+            <div>
+              <label className="mb-1.5 block text-sm font-semibold text-gray-700">
+                กำหนดเวลาปฏิบัติงานเริ่มต้น
+              </label>
+              <div className="flex h-[40px] overflow-hidden rounded-md border border-gray-300 focus-within:ring-1 focus-within:ring-blue-500">
+                <div className="basis-4/5">
+                  {" "}
+                  {/* 80% Area */}
+                  <input
+                    type="text" // เปลี่ยนเป็น text เพื่อคุม format เอง
+                    name="estimate_start_time"
+                    maxLength={5} // HH:mm คือ 5 ตัวอักษร
+                    placeholder="HH:mm"
+                    className="h-full w-full border-none bg-white px-3 text-sm outline-none focus:ring-0 focus-visible:ring-0"
+                    value={workTimes.estimate_start_time}
+                    onChange={(e) => {
+                      const formatted = formatTimeInput(e.target.value);
+                      setWorkTimes((p) => ({
+                        ...p,
+                        estimate_start_time: formatted,
+                      }));
+                    }}
+                  />
+                </div>
+                <div className="flex basis-1/5 items-center justify-center border-l border-gray-300 bg-gray-50 text-xs font-medium text-gray-500">
+                  น.
+                </div>
+              </div>
+            </div>
+
+            {/* สิ้นสุด */}
+            <div>
+              <label className="mb-1.5 block text-sm font-semibold text-gray-700">
+                สิ้นสุด
+              </label>
+              <div className="flex h-[40px] overflow-hidden rounded-md border border-gray-300 focus-within:ring-1 focus-within:ring-blue-500">
+                <div className="basis-4/5">
+                  {" "}
+                  {/* 80% Area */}
+                  <input
+                    type="text"
+                    name="estimate_end_time"
+                    maxLength={5}
+                    placeholder="HH:mm"
+                    className="h-full w-full border-none bg-white px-3 text-sm outline-none focus:ring-0 focus-visible:ring-0"
+                    value={workTimes.estimate_end_time}
+                    onChange={(e) => {
+                      const formatted = formatTimeInput(e.target.value);
+                      setWorkTimes((p) => ({
+                        ...p,
+                        estimate_end_time: formatted,
+                      }));
+                    }}
+                  />
+                </div>
+                <div className="flex basis-1/5 items-center justify-center border-l border-gray-300 bg-gray-50 text-xs font-medium text-gray-500">
+                  น.
+                </div>
+              </div>
+            </div>
+
+            {/* จำนวนชั่วโมง */}
+            <div>
+              <label className="mb-1.5 block text-sm font-semibold text-gray-700">
+                จำนวน
+              </label>
+              <div className="flex h-[40px] overflow-hidden rounded-md border border-gray-200 bg-gray-50">
+                <div className="basis-4/5">
+                  {" "}
+                  {/* 80% Area */}
+                  <input
+                    type="text"
+                    readOnly
+                    className="h-full w-full border-none bg-transparent px-3 text-sm font-bold text-blue-700 focus:ring-0"
+                    value={workTimes.estimate_work_time}
+                  />
+                </div>
+                <div className="flex basis-1/5 items-center justify-center border-l border-gray-200 bg-gray-100 text-xs font-bold text-gray-500">
+                  ชม.
+                </div>
+              </div>
             </div>
           </div>
 
