@@ -1,4 +1,3 @@
-import { dot } from 'node:test/reporters';
 import { z } from 'zod';
 
 const booleanFromInput = z.preprocess((val) => {
@@ -69,6 +68,7 @@ const toppingsSchema = z
 
 // Quotation item: keep checked & total so data survives save→load round-trip
 const quotationItemSchema = z.object({
+  id: numberFromInput.optional(),
   dot_left: stringFromInput,
   dot_right: stringFromInput,
   csRepairList_type_id: stringFromInput,
@@ -87,7 +87,7 @@ const quotationItemSchema = z.object({
   serial_number: stringFromInput,
   attribute_status: booleanFromInput,
   sku_code: stringFromInput,
-  enable_topping: booleanFromInput,
+  enable_toppings: booleanFromInput,
   toppings: toppingsSchema,
 });
 
@@ -116,6 +116,7 @@ export const checkTheCarCondition = z.object({
   csServiceReq_time: stringFromInput,
   is_consent_to_use: z.preprocess((val) => {
     if (val === undefined || val === null) return '';
+    if (typeof val === 'boolean') return val ? '1' : '';
     if (typeof val === 'number') return String(val);
     return val;
   }, z.string()).default(''),
@@ -266,6 +267,29 @@ export const checkTheCarCondition = z.object({
     itemsNo24: radioItem,
     itemsNo25: radioItem,
   }),
+
+  BasicInspection: z
+    .preprocess((val) => {
+      if (Array.isArray(val)) return val;
+      if (val && typeof val === 'object') return Object.values(val);
+      return [];
+    }, z.array(
+      z.object({
+        checked: booleanFromInput,
+        label: stringFromInput,
+        options: z.preprocess((val) => {
+          if (Array.isArray(val)) return val;
+          if (val && typeof val === 'object') return Object.values(val);
+          return [];
+        }, z.array(
+          z.object({
+            checked: booleanFromInput,
+            text: stringFromInput,
+          })
+        )).default([]),
+      })
+    ))
+    .default([]),
 
   total_amount: numberFromInput,
   remark: stringFromInput,

@@ -6,7 +6,7 @@ import { useAuth } from '@/context/auth/AuthContext';
 import { VehicleReceiptApi } from '@/services/vehicle-receipt-api';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { check, z } from 'zod';
+import { z } from 'zod';
 import Swal from 'sweetalert2';
 import { checkTheCarCondition } from '@/schemas/vehicle-receipt/checkTheCarCondition';
 
@@ -383,6 +383,7 @@ export default function VehicleReceiptPage() {
           serial_number: '',
           attribute_status: false,
           sku_code: '',
+          checked: false,
           enable_toppings: false,
           toppings: [],
         })),
