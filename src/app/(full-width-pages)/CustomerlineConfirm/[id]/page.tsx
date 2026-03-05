@@ -243,7 +243,7 @@ export default function CustomerlineConfirmPage() {
                     </p>
 
                     <a
-                        href={`https://line.me/R/ti/p/@${company.lineOaId}`}
+                        href={`https://line.me/R/ti/p/${company.lineOaId}`}
                         target="_blank"
                         rel="noopener noreferrer"
                         className="w-full py-3 px-4 bg-[#06C755] text-white font-medium rounded-xl hover:bg-[#05b34d] transition-colors text-sm inline-flex items-center justify-center gap-2 mb-3"
