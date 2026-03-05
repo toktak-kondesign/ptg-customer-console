@@ -1,6 +1,30 @@
 import React from 'react'
 import Image from 'next/image';
 import { CarInspectionType } from '@/types/vehicle-receipt-print';
+
+const THAI_MONTHS = [
+    'มกราคม', 'กุมภาพันธ์', 'มีนาคม', 'เมษายน', 'พฤษภาคม', 'มิถุนายน',
+    'กรกฎาคม', 'สิงหาคม', 'กันยายน', 'ตุลาคม', 'พฤศจิกายน', 'ธันวาคม',
+];
+
+/** แปลง "YYYY-MM-DD" (ปี พ.ศ. หรือ ค.ศ.) → "01 กรกฎาคม 2569" */
+function formatThaiDate(dateStr?: string): string {
+    if (!dateStr) return '-';
+    const parts = dateStr.split('-');
+    if (parts.length !== 3) return dateStr; // fallback ถ้ารูปแบบไม่ตรง
+
+    const [yearStr, monthStr, dayStr] = parts;
+    const day = dayStr.padStart(2, '0');
+    const monthIndex = parseInt(monthStr, 10) - 1;
+    let year = parseInt(yearStr, 10);
+
+    // ถ้าเป็นปี ค.ศ. → แปลงเป็น พ.ศ.
+    if (year < 2500) year += 543;
+
+    const monthName = THAI_MONTHS[monthIndex] ?? monthStr;
+    return `${day} ${monthName} ${year}`;
+}
+
 type Props = {
     CarInspectionData: CarInspectionType
 }
@@ -99,7 +123,7 @@ export default function CarInspection({ CarInspectionData }: Props) {
                         </div>
                         <div className="font-semibold">วันที่เข้ารับบริการครั้งถัดไป</div>
                         <div className="flex gap-1 items-center">
-                            <span className="text-[10px] w-full ">Date</span>
+                            <span className="text-[10px] w-full ">{formatThaiDate(CarInspectionData?.nextservicedate)}</span>
                         </div>
                         <div className="font-semibold">ระดับเชื้อเพลิง</div>
 
