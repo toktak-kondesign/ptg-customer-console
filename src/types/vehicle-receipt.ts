@@ -103,6 +103,11 @@ export interface EquipmentsProps {
   xColor_c?: string;
   repair_type_id?: string;
   color_name?: string;
+  tire_fl?: number;
+  tire_fr?: number;
+  tire_rl?: number;
+  tire_rr?: number;
+  tire_spare?: number;
 }
 export interface OrderRepairInformationProps {
   onDataChange?: (data: OrderData) => void;

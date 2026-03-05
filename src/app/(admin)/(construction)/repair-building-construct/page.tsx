@@ -650,8 +650,8 @@ export default function RepairBuildingConstructPage() {
             serviceReq_date: selectedRecord?.serviceReq_date || "-",
             staff_list: Array.isArray((selectedRecord as any)?.staff_list)
               ? (selectedRecord as any).staff_list.map(
-                  (staff: any) => `${staff.firstName_th} ${staff.lastName_th}`,
-                )
+                (staff: any) => `${staff.firstName_th} ${staff.lastName_th}`,
+              )
               : [],
           },
           section2: data,
@@ -678,11 +678,10 @@ export default function RepairBuildingConstructPage() {
               className="focus:outline-none"
             >
               <svg
-                className={`h-8 w-8 transition-colors ${
-                  (hover || rating) >= star
+                className={`h-8 w-8 transition-colors ${(hover || rating) >= star
                     ? "text-yellow-400"
                     : "text-gray-300"
-                }`}
+                  }`}
                 fill="currentColor"
                 viewBox="0 0 20 20"
               >
@@ -939,7 +938,7 @@ export default function RepairBuildingConstructPage() {
                     start_date: date,
                   }));
                 }}
-                // autoComplete="off"
+              // autoComplete="off"
               />
               <DatepickerSearch
                 key={`end-${resetKey}`}
@@ -1075,12 +1074,10 @@ export default function RepairBuildingConstructPage() {
                 renderCell: (_, row: RowData) => {
                   const text = `${row.action_name}<br/>
                                         ตำแหน่ง ${row.user_positions || "-"}<br />
-                                        <span style="color:#858585">แผนก ${
-                                          row.department_name || "-"
-                                        }</span><br />
-                                        <span style="color:#858585">โทร. ${
-                                          row.user_phone || "-"
-                                        }</span>`;
+                                        <span style="color:#858585">แผนก ${row.department_name || "-"
+                    }</span><br />
+                                        <span style="color:#858585">โทร. ${row.user_phone || "-"
+                    }</span>`;
                   return <div dangerouslySetInnerHTML={{ __html: text }} />;
                 },
               },
@@ -1144,7 +1141,7 @@ export default function RepairBuildingConstructPage() {
                                 }
                               >
                                 <p
-                                  className="line-clamp-3 max-w-sm cursor-help overflow-hidden text-start text-sm text-gray-400"
+                                  className="line-clamp-3 max-w-sm cursor-help overflow-hidden text-start text-sm font-bold text-blue-800"
                                   style={{ wordBreak: "break-word" }}
                                 >
                                   {detailText}
@@ -1225,7 +1222,7 @@ export default function RepairBuildingConstructPage() {
                       />
 
                       {(row.serviceStatus_id === 11 && row.cancel_reason) ||
-                      (row.serviceStatus_id === 9 && row.approve_remark) ? (
+                        (row.serviceStatus_id === 9 && row.approve_remark) ? (
                         <div
                           className="absolute top-full left-1/2 z-10 mt-1 hidden w-max max-w-xs -translate-x-1/2 rounded bg-black px-3 py-2 text-center text-sm whitespace-normal text-white shadow-lg group-hover:block"
                           dangerouslySetInnerHTML={{

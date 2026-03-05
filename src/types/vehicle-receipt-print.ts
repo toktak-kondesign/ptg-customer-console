@@ -61,6 +61,7 @@ export interface CarInspectionType  {
         rearRight: string;
         spare: string;
     }
+    nextservicedate: string;
 }
 
 export interface Quotation {

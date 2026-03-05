@@ -62,6 +62,11 @@ export default function ServiceType({
           equipType_code: equipmentsSelect?.equipType_code ?? '',
           xFuelType_c: equipmentsSelect?.xFuelType_c ? [].concat(equipmentsSelect.xFuelType_c) : [],
           carType_id: equipmentsSelect?.carType_id ? [].concat(equipmentsSelect.carType_id) : [],
+          tire_fl: equipmentsSelect?.tire_fl ?? 0,
+          tire_fr: equipmentsSelect?.tire_fr ?? 0,
+          tire_rl: equipmentsSelect?.tire_rl ?? 0,
+          tire_rr: equipmentsSelect?.tire_rr ?? 0,
+          tire_spare: equipmentsSelect?.tire_spare ?? 0,
         },
       },
       {
@@ -69,6 +74,13 @@ export default function ServiceType({
         // shouldValidate: true,
       },
     );
+
+    // ตั้งค่าลมยางจากข้อมูลทะเบียนรถ
+    setValue('carCondition.tirepressure.frontLeft', String(equipmentsSelect?.tire_fl ?? 0));
+    setValue('carCondition.tirepressure.frontRight', String(equipmentsSelect?.tire_fr ?? 0));
+    setValue('carCondition.tirepressure.rearLeft', String(equipmentsSelect?.tire_rl ?? 0));
+    setValue('carCondition.tirepressure.rearRight', String(equipmentsSelect?.tire_rr ?? 0));
+    setValue('carCondition.tirepressure.spare', String(equipmentsSelect?.tire_spare ?? 0));
   };
   const fetchFuelTypes = useCallback(async (query: string) => {
     const data = await VehicleReceiptApi.fuel_type(query);
