@@ -15,7 +15,7 @@ interface CompanyInfo {
     phone: string;
     address: string;
     liff_id: string;
-    ChannelAccessToken: string;
+    lineOaId: string;
 }
 
 type ConfirmStep = 'liff-loading' | 'not-friend' | 'info' | 'verify' | 'success' | 'error';
@@ -69,7 +69,7 @@ export default function CustomerlineConfirmPage() {
         }
 
         init()
-    }, [company?.liff_id, company?.ChannelAccessToken])
+    }, [company?.liff_id, company?.lineOaId])
 
     // ตรวจสอบสถานะเพื่อนอีกครั้ง (หลังเพิ่มเพื่อนแล้ว) → ถ้าเป็นเพื่อนแล้วไปหน้า success
     const recheckFriendship = useCallback(async () => {
@@ -243,7 +243,7 @@ export default function CustomerlineConfirmPage() {
                     </p>
 
                     <a
-                        href={`https://line.me/R/ti/p/@${company.ChannelAccessToken}`}
+                        href={`https://line.me/R/ti/p/@${company.lineOaId}`}
                         target="_blank"
                         rel="noopener noreferrer"
                         className="w-full py-3 px-4 bg-[#06C755] text-white font-medium rounded-xl hover:bg-[#05b34d] transition-colors text-sm inline-flex items-center justify-center gap-2 mb-3"

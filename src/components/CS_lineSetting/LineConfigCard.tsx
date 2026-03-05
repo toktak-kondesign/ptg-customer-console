@@ -34,6 +34,7 @@ const LineConfigCard: React.FC<LineConfigCardProps> = ({
     saving = false,
 }) => {
     const [isEditing, setIsEditing] = useState(false);
+    const [editLineOaId, setEditLineOaId] = useState('');
     const [editToken, setEditToken] = useState('');
     const [editLiffId, setEditLiffId] = useState('');
     const [editLiffUrl, setEditLiffUrl] = useState('');
@@ -42,6 +43,7 @@ const LineConfigCard: React.FC<LineConfigCardProps> = ({
     // Sync edit fields when settings change
     useEffect(() => {
         if (settings) {
+            setEditLineOaId(settings?.lineOaId || '');
             setEditToken(settings?.ChannelAccessToken || '');
             setEditLiffId(settings?.LIFFID || '');
             setEditLiffUrl(settings?.LIFFURL || '');
@@ -50,6 +52,7 @@ const LineConfigCard: React.FC<LineConfigCardProps> = ({
 
     const handleStartEdit = () => {
         if (settings) {
+            setEditLineOaId(settings?.lineOaId || '');
             setEditToken(settings?.ChannelAccessToken || '');
             setEditLiffId(settings?.LIFFID || '');
             setEditLiffUrl(settings?.LIFFURL || '');
@@ -61,6 +64,7 @@ const LineConfigCard: React.FC<LineConfigCardProps> = ({
         setIsEditing(false);
         setShowToken(false);
         if (settings) {
+            setEditLineOaId(settings?.lineOaId || '');
             setEditToken(settings?.ChannelAccessToken || '');
             setEditLiffId(settings?.LIFFID || '');
             setEditLiffUrl(settings?.LIFFURL || '');
@@ -69,6 +73,7 @@ const LineConfigCard: React.FC<LineConfigCardProps> = ({
 
     const handleSave = async () => {
         await onUpdateSettings({
+            lineOaId: editLineOaId.trim(),
             ChannelAccessToken: editToken.trim(),
             LIFFID: editLiffId.trim(),
             LIFFURL: editLiffUrl.trim(),
@@ -140,6 +145,18 @@ const LineConfigCard: React.FC<LineConfigCardProps> = ({
 
             {/* Info Grid */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
+                {/* LINE OA ID */}
+                {isEditing ? (
+                    <EditableItem
+                        label="LINE OA ID"
+                        value={editLineOaId}
+                        onChange={setEditLineOaId}
+                        placeholder="กรอก LINE OA ID เช่น @xxxxx"
+                    />
+                ) : (
+                    <InfoItem label="LINE OA ID" value={settings?.lineOaId || '(ยังไม่ได้ตั้งค่า)'} mono />
+                )}
+
                 {/* Channel Access Token */}
                 {isEditing ? (
                     <EditableItem

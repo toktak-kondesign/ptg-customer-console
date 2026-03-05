@@ -2,6 +2,7 @@
 
 export interface LineSettings {
   company_id: string;
+  lineOaId: string;
   ChannelAccessToken: string;
   LIFFID: string;
   LIFFURL: string;
@@ -9,6 +10,7 @@ export interface LineSettings {
   updated_at: string;
 }
 export interface LineSettingsUpdatePayload {
+  lineOaId: string;
   ChannelAccessToken: string;
   LIFFID: string;
   LIFFURL: string;
