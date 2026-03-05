@@ -10,7 +10,7 @@ import Input from "@/components/form/input/InputField";
 import Select from "react-select";
 import Swal from "sweetalert2";
 import ExcelJS from "exceljs";
-import MonthlyIncomePrintModal from "@/components/pdf/MonthlyIncomePrintModal";
+import MonthlyIncomeWorkerPrintModal from "@/components/pdf/MonthlyIncomeWorkerPrintModal";
 
 const customStyles = {
   control: (base: any) => ({
@@ -53,11 +53,15 @@ interface Days {
 }
 
 interface Project {
-  text: string;
-  id: string;
+  serviceReq_id: string;
+  ticket_no: string;
+  problem_detail: string;
+  project_name: string;
   project_code: string;
+  project_id: string;
+  engineerName: string;
+  foremanName: string;
   fullAddress: string;
-  serviceReq: ServiceReq[];
 }
 
 interface ServiceReq {
@@ -99,6 +103,7 @@ export default function monthlyIncomeByWorker() {
   const [data, setData] = useState<Data | null>(null);
   const [projectId, setProjectId] = useState<string>("");
   const [employeeName, setEmployeeName] = useState<string>("");
+  const [printData, setPrintData] = useState<any>(null);
 
   const [projects, setProjects] = useState<Project[]>();
 
@@ -119,9 +124,22 @@ export default function monthlyIncomeByWorker() {
       Swal.fire("แจ้งเตือน", "ไม่มีข้อมูลสำหรับส่งออก", "warning");
       return;
     }
+
+    // จัดโครงสร้างข้อมูลใหม่ให้ Modal
+    const formattedData = {
+      month: MONTHS.find((m) => m.value === month)?.label || "",
+      year: year ? (parseInt(year) + 543).toString() : "",
+      days_in_month: data.days_in_month,
+      employees: data.employees,
+      company_name: selectedProject?.project_name || "-",
+      project_code: selectedProject?.project_code || "-",
+      details: selectedProject?.problem_detail || "-",
+      address: selectedProject?.fullAddress || "-",
+    };
+
+    setPrintData(formattedData);
     setIsPrintModalOpen(true);
   };
-
   const fetchData = async () => {
     if (!projectId) {
       Swal.fire({
@@ -180,13 +198,10 @@ export default function monthlyIncomeByWorker() {
     };
   });
 
-  const exportToExcel = async () => {};
-
   const loadProject = () => {
-    callApi<any>(`${API_BASE_URL}/v1/select/project-information`, "POST", {
+    callApi<any>(`${API_BASE_URL}/v1/select/serviceReq-daily-work`, "POST", {
       search: "",
       length: "-1",
-      include_PJserviceReq: true,
     }).then((res) => {
       setProjects(res);
     });
@@ -196,15 +211,15 @@ export default function monthlyIncomeByWorker() {
     inputValue: string,
     callback: (options: ReactSelectOption[]) => void,
   ) => {
-    callApi<any>(`${API_BASE_URL}/v1/select/project-information`, "POST", {
+    callApi<any>(`${API_BASE_URL}/v1/select/serviceReq-daily-work`, "POST", {
       search: inputValue,
       length: "-1",
-      include_PJserviceReq: true,
     }).then((res) => {
       const options = res.map((item: any) => ({
-        value: item.id,
-        label: item.text,
-        serviceReq: item.serviceReq,
+        value: item.serviceReq_id,
+        label: `${item.ticket_no} | ${item.problem_detail}`,
+        foremanName: item.foremanName,
+        engineerName: item.engineerName,
       }));
       callback(options);
     });
@@ -214,7 +229,210 @@ export default function monthlyIncomeByWorker() {
     loadProject();
   }, []);
 
-  const selectedProject = projects?.find((project) => (project.id = projectId));
+  const exportToExcel = async () => {
+    if (!data || data.employees.length === 0) {
+      Swal.fire("แจ้งเตือน", "ไม่มีข้อมูลสำหรับส่งออก", "warning");
+      return;
+    }
+
+    try {
+      setLoading(true);
+      const workbook = new ExcelJS.Workbook();
+      const worksheet = workbook.addWorksheet("ค่าแรงพนักงานรายวัน");
+
+      // 1. เตรียมข้อมูลพื้นฐาน
+      const monthLabel = MONTHS.find((m) => m.value === month)?.label || "";
+      const yearBE = year ? parseInt(year) + 543 : 0;
+      const lastColIndex = 6 + data.days_in_month;
+
+      // 2. กำหนดโครงสร้างคอลัมน์และหัวตาราง (Column Definitions)
+      const columnDefinitions = [
+        { headerName: "ลำดับ", key: "no", width: 8 },
+        { headerName: "รายชื่อพนักงาน", key: "full_name", width: 25 },
+        { headerName: "เลขที่ใบแจ้งซ่อม", key: "ticket_no", width: 18 },
+        { headerName: "ค่าแรง/วัน", key: "labor_costs", width: 12 },
+      ];
+
+      // เพิ่มคอลัมน์วันที่ 1, 2, 3...
+      for (let i = 1; i <= data.days_in_month; i++) {
+        columnDefinitions.push({
+          headerName: i.toString(),
+          key: `day_${i}`,
+          width: 5,
+        });
+      }
+
+      columnDefinitions.push(
+        { headerName: "รวมแรง", key: "total_days", width: 10 },
+        { headerName: "รวมเงิน", key: "total_cost", width: 15 },
+      );
+
+      worksheet.columns = columnDefinitions.map((col) => ({
+        key: col.key,
+        width: col.width,
+      }));
+
+      // 3. ส่วนหัวข้อรายงาน (Row 1-3)
+      worksheet.mergeCells(1, 1, 1, columnDefinitions.length);
+      const titleCell = worksheet.getCell(1, 1);
+      titleCell.value = "รายงาน: ค่าแรงประจำเดือน มิติคนงานเเต่ละคน";
+      titleCell.font = { bold: true, size: 14 };
+      titleCell.alignment = { horizontal: "center" };
+
+      worksheet.mergeCells(2, 1, 2, columnDefinitions.length);
+      const projectCell = worksheet.getCell(2, 1);
+      projectCell.value = `โครงการ: ${selectedProject?.project_code} - ${selectedProject?.project_name}`;
+      projectCell.font = { bold: true };
+
+      worksheet.mergeCells(3, 1, 3, columnDefinitions.length);
+      const detailCell = worksheet.getCell(3, 1);
+      detailCell.value = `รายละเอียด: ${selectedProject?.problem_detail}`;
+      detailCell.font = { bold: true };
+
+      worksheet.mergeCells(4, 1, 4, columnDefinitions.length);
+      const dateCell = worksheet.getCell(4, 1);
+      dateCell.value = `ประจำเดือน: ${monthLabel} ${yearBE}`;
+      dateCell.font = { bold: true };
+
+      // 4. เขียน Header Row (Row 5)
+      const headerRow = worksheet.getRow(6);
+      headerRow.values = columnDefinitions.map((col) => col.headerName);
+      headerRow.height = 25;
+      headerRow.eachCell((cell) => {
+        cell.fill = {
+          type: "pattern",
+          pattern: "solid",
+          fgColor: { argb: "FFE0E0E0" },
+        };
+        cell.font = { bold: true };
+        cell.alignment = { horizontal: "center", vertical: "middle" };
+        cell.border = {
+          top: { style: "thin" },
+          left: { style: "thin" },
+          bottom: { style: "thin" },
+          right: { style: "thin" },
+        };
+      });
+
+      // 5. ใส่ข้อมูลพนักงาน
+      let currentRowIndex = 6;
+      data.employees.forEach((emp, empIdx) => {
+        const startRow = currentRowIndex;
+
+        emp.tickets.forEach((ticket) => {
+          const rowData: any = {
+            no: empIdx + 1,
+            full_name: emp.full_name,
+            ticket_no: ticket.ticket_no,
+            labor_costs: ticket.labor_costs,
+            total_days: ticket.total_days,
+            total_cost: ticket.total_cost,
+          };
+
+          // ใส่ข้อมูลรายวัน
+          for (let i = 1; i <= data.days_in_month; i++) {
+            rowData[`day_${i}`] = ticket.days[i] || "";
+          }
+
+          const row = worksheet.addRow(rowData);
+
+          // จัดสไตล์เซลล์ข้อมูล
+          row.eachCell((cell, colNumber) => {
+            cell.border = {
+              top: { style: "thin" },
+              left: { style: "thin" },
+              bottom: { style: "thin" },
+              right: { style: "thin" },
+            };
+
+            // คอลัมน์ "ค่าแรง/วัน" (4) และ "รวมเงิน" (สุดท้าย)
+            if (colNumber === 4 || colNumber === columnDefinitions.length) {
+              cell.numFmt = "#,##0.00";
+              cell.alignment = { horizontal: "right" };
+            }
+            // คอลัมน์วันที่และรวมแรง (ตั้งแต่คอลัมน์ 5 เป็นต้นไป)
+            else if (colNumber >= 5) {
+              cell.alignment = { horizontal: "right" };
+            }
+          });
+
+          row.getCell("no").alignment = { horizontal: "center" };
+          currentRowIndex++;
+        });
+
+        // Merge Cells สำหรับ ลำดับ และ รายชื่อ (ถ้ามีหลาย Ticket)
+        if (emp.tickets.length > 1) {
+          worksheet.mergeCells(startRow, 1, currentRowIndex - 1, 1);
+          worksheet.mergeCells(startRow, 2, currentRowIndex - 1, 2);
+          worksheet.getCell(startRow, 1).alignment = {
+            vertical: "middle",
+            horizontal: "center",
+          };
+          worksheet.getCell(startRow, 2).alignment = {
+            vertical: "middle",
+            horizontal: "left",
+          };
+        }
+
+        // 6. เพิ่มแถว Summary ของพนักงานแต่ละคน
+        const summaryRow = worksheet.getRow(currentRowIndex);
+        // รวมเซลล์ตั้งแต่คอลัมน์ 1 ถึง 3 (ลำดับ, รายชื่อ, เลขที่ตั๋ว)
+        worksheet.mergeCells(
+          currentRowIndex,
+          1,
+          currentRowIndex,
+          lastColIndex - 2,
+        );
+
+        summaryRow.getCell(1).value = `รวม`;
+        summaryRow.getCell(1).alignment = { horizontal: "right" };
+        summaryRow.getCell(1).font = { bold: true };
+
+        // ใส่ผลรวม (Grand Total) ท้ายแถวพนักงาน
+        const totalDaysCell = summaryRow.getCell(columnDefinitions.length - 1);
+        const totalCostCell = summaryRow.getCell(columnDefinitions.length);
+
+        totalDaysCell.value = emp.grand_total_days;
+        totalCostCell.value = emp.grand_total_cost;
+
+        totalCostCell.numFmt = "#,##0.00";
+
+        summaryRow.eachCell((cell, colNumber) => {
+          cell.font = { bold: true };
+          cell.border = {
+            top: { style: "thin" },
+            left: { style: "thin" },
+            bottom: { style: "thin" },
+            right: { style: "thin" },
+          };
+          if (colNumber >= 4) cell.alignment = { horizontal: "right" };
+        });
+
+        currentRowIndex++;
+      });
+
+      // 7. ดาวน์โหลดไฟล์
+      const buffer = await workbook.xlsx.writeBuffer();
+      const blob = new Blob([buffer], {
+        type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+      });
+      const url = window.URL.createObjectURL(blob);
+      const anchor = document.createElement("a");
+      anchor.href = url;
+      anchor.download = `ค่าแรงประจำเดือน_มิติคนงานเเต่ละคน${selectedProject?.project_name || "รายงาน"}_${monthLabel}.xlsx`;
+      anchor.click();
+      window.URL.revokeObjectURL(url);
+    } catch (error) {
+      console.error("Export error:", error);
+      Swal.fire("เกิดข้อผิดพลาด", "ไม่สามารถส่งออกไฟล์ได้", "error");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const selectedProject = projects?.find(
+    (project) => (project.serviceReq_id = projectId),
+  );
 
   return (
     <div className="p-4">
@@ -239,7 +457,7 @@ export default function monthlyIncomeByWorker() {
             <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-4">
               {/* โครงการ */}
               <div>
-                <Label>โครงการ</Label>
+                <Label>เลขที่ใบแจ้งซ่อม</Label>
                 <AsyncSelect<ReactSelectOption, false>
                   cacheOptions
                   defaultOptions
@@ -373,7 +591,8 @@ export default function monthlyIncomeByWorker() {
           <div className="my-2 overflow-x-auto rounded-lg border px-2 py-2 shadow-sm">
             <h2 className="text-xl font-bold">รายละเอียด</h2>
             <p>รหัสโครงการ : {selectedProject?.project_code ?? "-"}</p>
-            <p>ชื่อโครงการ : {selectedProject?.text ?? "-"}</p>
+            <p>ชื่อโครงการ : {selectedProject?.project_name ?? "-"}</p>
+            <p>รายละเอียด : {selectedProject?.problem_detail ?? "-"}</p>
             <p>สถานที่ : {selectedProject?.fullAddress ?? "-"}</p>
             ประจำเดือน {MONTHS.find((m) => m.value === month)?.label || ""}{" "}
             {year ? parseInt(year) + 543 : ""}
@@ -499,6 +718,11 @@ export default function monthlyIncomeByWorker() {
           </div>
         </div>
       </div>
+      <MonthlyIncomeWorkerPrintModal
+        isOpen={isPrintModalOpen}
+        onClose={() => setIsPrintModalOpen(false)}
+        data={printData}
+      />
     </div>
   );
 }
