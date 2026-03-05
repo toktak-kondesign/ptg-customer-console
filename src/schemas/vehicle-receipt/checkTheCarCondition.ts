@@ -67,53 +67,39 @@ const toppingsSchema = z
   }, z.array(toppingsItemSchema))
   .default([]);
 
-// New: normalized quotation item (drop legacy fields: checked/total)
-const quotationItemSchema = z
-  .object({
-    dot_left: stringFromInput,
-    dot_right: stringFromInput,
-    csRepairList_type_id: stringFromInput,
-    checked: booleanFromInput.optional(), // legacy
-    label: stringFromInput,
-    total: numberFromInput.optional(), // legacy
-    code: stringFromInput,
-    stock: numberFromInput,
-    cost: numberFromInput,
-    price: numberFromInput,
-    note: stringFromInput,
-    value_name: stringFromInput,
-    discount: numberFromInput,
-    discount_type: numberFromInput,
-    status_serial_number: booleanFromInput,
-    serial_number: stringFromInput,
-    attribute_status: booleanFromInput,
-    sku_code: stringFromInput,
-    enable_topping: booleanFromInput,
-    toppings: toppingsSchema,
-  })
-  .transform(({ checked: _checked, total: _total, ...rest }) => rest);
+// Quotation item: keep checked & total so data survives save→load round-trip
+const quotationItemSchema = z.object({
+  dot_left: stringFromInput,
+  dot_right: stringFromInput,
+  csRepairList_type_id: stringFromInput,
+  checked: booleanFromInput.optional(),
+  label: stringFromInput,
+  total: numberFromInput.optional(),
+  code: stringFromInput,
+  stock: numberFromInput,
+  cost: numberFromInput,
+  price: numberFromInput,
+  note: stringFromInput,
+  value_name: stringFromInput,
+  discount: numberFromInput,
+  discount_type: numberFromInput,
+  status_serial_number: booleanFromInput,
+  serial_number: stringFromInput,
+  attribute_status: booleanFromInput,
+  sku_code: stringFromInput,
+  enable_topping: booleanFromInput,
+  toppings: toppingsSchema,
+});
 
 // Accept legacy order_list object (itemsNo1..N) OR new array; normalize to array
+// Keep ALL items (including unchecked) so array indices stay consistent
 const quotationOrderListSchema = z.preprocess((val) => {
   if (Array.isArray(val)) return val;
 
   if (val && typeof val === 'object') {
-    const values = Object.values(val as Record<string, unknown>).filter((v) => v != null);
-
-    // if legacy items have "checked", keep only checked=true; otherwise keep all
-    return values.filter((v: any) => {
-      if (!v || typeof v !== 'object') return false;
-      if (!('checked' in v)) return true;
-      const c = (v as any).checked;
-      if (c === undefined) return true;
-      if (typeof c === 'boolean') return c;
-      if (typeof c === 'number') return c === 1;
-      if (typeof c === 'string') {
-        const s = c.trim().toLowerCase();
-        return s === '1' || s === 'true' || s === 'on' || s === 'yes';
-      }
-      return Boolean(c);
-    });
+    return Object.values(val as Record<string, unknown>).filter(
+      (v) => v != null && typeof v === 'object',
+    );
   }
 
   return [];
