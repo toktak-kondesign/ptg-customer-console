@@ -187,7 +187,7 @@ export default function RepairRequestApprovePage() {
       const yearBE = year ? parseInt(year) + 543 : 0;
       const companyLabel = selectedOptionCompany?.label || "";
 
-      // 2. ส่วนหัวข้อรายงาน (Row 1-3)
+      // 2. ส่วนหัวข้อรายงาน
       worksheet.mergeCells("A1:E1");
       worksheet.getCell("A1").value = `รายงาน: รายได้พนักงานจ้างเหมา`;
       worksheet.getCell("A1").font = { bold: true, size: 14 };
@@ -197,19 +197,18 @@ export default function RepairRequestApprovePage() {
       worksheet.mergeCells("A3:E3");
       worksheet.getCell("A3").value = `ประจำเดือน: ${monthLabel} ${yearBE}`;
 
-      // 3. กำหนดโครงสร้างคอลัมน์
+      // 3. กำหนดโครงสร้างคอลัมน์ (เอาเลขบัญชีออกแล้ว)
       const columnDefinitions = [
         { headerName: "ลำดับ", key: "no", width: 8 },
-        { headerName: "รายชื่อพนักงาน", key: "full_name", width: 25 },
-        { headerName: "เลขบัญชี", key: "bank_account", width: 18 },
+        { headerName: "รายชื่อพนักงาน", key: "full_name", width: 30 }, // ขยายความกว้างชื่อเพิ่มนิดหน่อย
       ];
 
-      // เพิ่มคอลัมน์ตามชื่อโครงการจริง
+      // เพิ่มคอลัมน์ตามชื่อโครงการ
       data.project_headers.forEach((header, i) => {
         columnDefinitions.push({
           headerName: header,
           key: `project_${i}`,
-          width: 12,
+          width: 15,
         });
       });
 
@@ -224,7 +223,7 @@ export default function RepairRequestApprovePage() {
         width: col.width,
       }));
 
-      // 4. เขียน Header จริงที่ Row 5
+      // 4. เขียน Header
       const headerRow = worksheet.getRow(5);
       headerRow.values = columnDefinitions.map((col) => col.headerName);
       headerRow.height = 25;
@@ -249,20 +248,18 @@ export default function RepairRequestApprovePage() {
         const rowData: any = {
           no: index + 1,
           full_name: emp.full_name,
-          bank_account: emp.bank_account ?? "-",
+          // bank_account ถูกเอาออกไปแล้ว
           total_gross: emp.total_gross,
           tax_3_percent: emp.tax_3_percent,
           total_net: emp.total_net,
         };
 
-        // ใส่ข้อมูลรายโครงการให้ตรง Key
         data.project_headers.forEach((_, i) => {
           rowData[`project_${i}`] = Number(emp.projects[i]) || 0;
         });
 
         const row = worksheet.addRow(rowData);
 
-        // จัด Format ตัวเลขและเส้นขอบ
         row.eachCell((cell, colNumber) => {
           cell.border = {
             top: { style: "thin" },
@@ -270,8 +267,8 @@ export default function RepairRequestApprovePage() {
             bottom: { style: "thin" },
             right: { style: "thin" },
           };
-          // ถ้าเป็นคอลัมน์ตัวเลข (ตั้งแต่คอลัมน์ที่ 4 เป็นต้นไป)
-          if (colNumber >= 4) {
+          // ปรับ Logic: คอลัมน์ตัวเลขเริ่มตั้งแต่คอลัมน์ที่ 3 (โครงการแรก)
+          if (colNumber >= 3) {
             cell.numFmt = "#,##0.00";
             cell.alignment = { horizontal: "right" };
           }
@@ -283,26 +280,26 @@ export default function RepairRequestApprovePage() {
       const footerRowIndex = worksheet.rowCount + 1;
       const footerRow = worksheet.getRow(footerRowIndex);
 
-      // รวม 3 ช่องแรก (ลำดับ, ชื่อ, บัญชี)
-      worksheet.mergeCells(footerRowIndex, 1, footerRowIndex, 3);
+      // รวมเซลล์ช่อง ลำดับ และ รายชื่อ (คอลัมน์ 1-2)
+      worksheet.mergeCells(footerRowIndex, 1, footerRowIndex, 2);
       footerRow.getCell(1).value = "รวม";
       footerRow.getCell(1).alignment = { horizontal: "right" };
       footerRow.getCell(1).font = { bold: true };
 
-      // คำนวณยอดรวมรายโครงการ (Vertical Sum)
+      // คำนวณยอดรวมรายโครงการ (เริ่มที่คอลัมน์ 3)
       data.project_headers.forEach((_, i) => {
         const projectSum = data.employees.reduce(
           (sum, emp) => sum + (Number(emp.projects[i]) || 0),
           0,
         );
-        const cell = footerRow.getCell(4 + i); // เริ่มที่คอลัมน์ 4
+        const cell = footerRow.getCell(3 + i);
         cell.value = projectSum;
         cell.numFmt = "#,##0.00";
         cell.font = { bold: true };
       });
 
-      // ยอดรวมท้ายแถว (Gross, Tax, Net)
-      const lastStartCol = 4 + data.project_headers.length;
+      // ยอดรวมท้ายแถว
+      const lastStartCol = 3 + data.project_headers.length;
       const totals = [
         data.employees.reduce((sum, e) => sum + (e.total_gross || 0), 0),
         data.employees.reduce((sum, e) => sum + (e.tax_3_percent || 0), 0),
@@ -313,13 +310,9 @@ export default function RepairRequestApprovePage() {
         const cell = footerRow.getCell(lastStartCol + idx);
         cell.value = val;
         cell.numFmt = "#,##0.00";
-        cell.font = {
-          bold: true,
-          // color: { argb: idx === 2 ? "FF008000" : "FF000000" },
-        }; // Net เป็นสีเขียว
+        cell.font = { bold: true };
       });
 
-      // ใส่เส้นขอบให้ Footer ทั้งแถว
       footerRow.eachCell((cell) => {
         cell.border = {
           top: { style: "thin" },
@@ -517,10 +510,6 @@ export default function RepairRequestApprovePage() {
                   <th className="border px-2 py-2 text-center whitespace-nowrap">
                     รายชื่อพนักงาน
                   </th>
-                  <th className="border px-2 py-2 text-center whitespace-nowrap">
-                    เลขบัญชี
-                  </th>
-
                   {data?.project_headers.map((project, i) => (
                     <th
                       key={i}
@@ -543,9 +532,6 @@ export default function RepairRequestApprovePage() {
                     <td className="border px-2 py-2 text-center">{idx + 1}</td>
                     <td className="border px-2 whitespace-nowrap">
                       {emp.full_name}
-                    </td>
-                    <td className="border px-2 text-center">
-                      {emp?.bank_account}
                     </td>
 
                     {/* Render ข้อมูลรายวัน */}
@@ -589,7 +575,7 @@ export default function RepairRequestApprovePage() {
               <tfoot className="bg-gray-100 font-bold">
                 <tr className="bg-blue-50">
                   {/* 1. คอลัมน์เริ่มต้น: ลำดับ, ชื่อ, เลขบัญชี */}
-                  <td colSpan={3} className="border px-4 py-2 text-right">
+                  <td colSpan={2} className="border px-4 py-2 text-right">
                     รวม
                   </td>
 

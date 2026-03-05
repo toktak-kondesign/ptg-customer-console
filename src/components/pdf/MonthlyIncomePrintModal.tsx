@@ -72,10 +72,6 @@ const MonthlyIncomeDetailView = ({
                 >
                   รายชื่อพนักงาน
                 </th>
-                <th className={`${tableBorderClass} px-2 py-2 text-center`}>
-                  เลขบัญชี
-                </th>
-
                 {data.project_headers.map((header, i) => (
                   <th
                     key={i}
@@ -108,10 +104,6 @@ const MonthlyIncomeDetailView = ({
                   <td className={`${tableBorderClass} px-2 whitespace-nowrap`}>
                     {emp.full_name}
                   </td>
-                  <td className={`${tableBorderClass} text-center`}>
-                    {emp.bank_account || "-"}
-                  </td>
-
                   {data.project_headers.map((_, i) => (
                     <td
                       key={i}
@@ -141,7 +133,7 @@ const MonthlyIncomeDetailView = ({
             <tfoot className="bg-gray-100 font-bold">
               <tr>
                 <td
-                  colSpan={3}
+                  colSpan={2}
                   className={`${tableBorderClass} px-2 py-2 text-right`}
                 >
                   รวม
