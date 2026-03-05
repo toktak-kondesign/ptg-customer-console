@@ -78,7 +78,7 @@ export default function FooterSignatures({ Data }: Props) {
                 </div>
                 <div className="w-full text-[12px] mt-1">
                     บันทึกเพิ่มเติม
-                    <textarea className="w-full h-28 border border-gray-200 p-2" readOnly>{Data?.remark}</textarea>
+                    <textarea className="w-full h-28 border border-gray-200 p-2" readOnly defaultValue={Data?.remark ?? ''} />
                     <div>
                         <div className="footerlabel"></div>
                         <div className="flex justify-end text-white pr-2">เอกสารสำหรับช่าง</div>
