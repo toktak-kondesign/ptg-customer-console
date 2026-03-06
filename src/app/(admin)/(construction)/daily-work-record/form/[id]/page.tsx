@@ -37,6 +37,9 @@ interface DailyWorkRecord {
   update_date: string;
   update_by: any;
   ticket_no: string;
+  estimate_start_time: string;
+  estimate_end_time: string;
+  estimate_work_time: string;
   Projectinformation: Projectinformation;
   technicians: Technician[];
 }
@@ -99,20 +102,21 @@ interface CalculateLaborCosts {
   hourly_rate: number;
   total_cost: number;
 }
-interface ServiceReq {
+interface ProjectApiResponse {
   serviceReq_id: string;
   ticket_no: string;
   engineerName: string;
   foremanName: string;
   problem_detail: string;
-}
-interface ProjectApiResponse {
-  id: string;
-  text: string; // Note: Your API returns 'text', not 'name'
-  project_code: string;
   fullAddress: string;
-  serviceReq: ServiceReq[];
 }
+// interface ProjectApiResponse {
+//   id: string;
+//   text: string; // Note: Your API returns 'text', not 'name'
+//   project_code: string;
+//   fullAddress: string;
+//   serviceReq: ServiceReq[];
+// }
 interface SelectOption {
   id: string;
   text: string;
@@ -169,7 +173,6 @@ export default function DailyWorkRecordFormPage() {
   const [currentQuantity, setCurrentQuantity] = useState("");
   const [currentUnit, setCurrentUnit] = useState("");
   const [projects, setProjects] = useState<ProjectApiResponse[]>([]);
-  const [selectedProjectId, setSelectedProjectId] = useState<string>("");
   const [selectedRepairId, setSelectedRepairId] = useState<string>("");
   const [workCategories, setWorkCategories] = useState<SelectOption[]>([]);
   const [isLoading, setIsLoading] = useState<boolean>(false);
@@ -454,12 +457,11 @@ export default function DailyWorkRecordFormPage() {
 
   const loadProjectOptions = () => {
     callApi<ProjectApiResponse[]>(
-      `${API_BASE_URL}/v1/select/project-information`,
+      `${API_BASE_URL}/v1/select/serviceReq-daily-work`,
       "POST",
       {
         search: "", // Empty search to get initial list
         length: "-1",
-        include_PJserviceReq: true,
       },
     ).then((data) => {
       setProjects(data);
@@ -478,13 +480,19 @@ export default function DailyWorkRecordFormPage() {
         setIsLoading(false);
         console.log("Edit Data:", data);
         if (data) {
-          setSelectedProjectId(data.Projectinformation.project_id);
           if (data.serviceReq_id) {
             setSelectedRepairId(data.serviceReq_id);
             loadType(data.serviceReq_id);
           }
           setDate(formatDate(data.work_date));
           setSelectedWeather(String(data.weather));
+
+          setWorkTimes({
+            estimate_start_time: formatTimeInput(data?.estimate_start_time), // Format "HH:mm"
+            estimate_end_time: formatTimeInput(data?.estimate_end_time), // Format "HH:mm"
+            estimate_work_time: data?.estimate_work_time, // Calculated result
+          });
+
           if (data.technicians && Array.isArray(data.technicians)) {
             const calculatedWorkers = data.technicians.map((tech) => {
               const safeEndTime = tech.end_time ? tech.end_time : "";
@@ -528,9 +536,8 @@ export default function DailyWorkRecordFormPage() {
     fetchEditData();
   }, [recordId]);
 
-  const currentProject = projects.find((p) => p.id === selectedProjectId);
-  const currentServiceReq = currentProject?.serviceReq.find(
-    (req) => req.serviceReq_id === selectedRepairId,
+  const currentServiceReq = projects.find(
+    (p) => p.serviceReq_id === selectedRepairId,
   );
 
   // const calculateWorkerMetrics = (worker: Technician, newEndTime?: string) => {
@@ -638,16 +645,21 @@ export default function DailyWorkRecordFormPage() {
   // };
 
   const calculateWorkerMetrics = (worker: Technician, newEndTime?: string) => {
+    console.log("calculateWorkerMetrics :: ", worker);
     const targetEndTime = newEndTime ?? worker.end_time ?? "";
     const targetStartTime = worker.start_time ?? "";
-
-    const actualStartMin = timeToMinutes(targetStartTime);
-    const actualEndMin = timeToMinutes(targetEndTime);
 
     const standardStartTimeStr = worker.shiftTimeIn || "08:00";
     const standardEndTimeStr = worker.shiftTimeOut || "17:00";
     const stdStartMin = timeToMinutes(standardStartTimeStr)!;
     const stdEndMin = timeToMinutes(standardEndTimeStr)!;
+
+    const actualStartMin =
+      timeToMinutes(targetStartTime) <= stdStartMin
+        ? stdStartMin
+        : timeToMinutes(targetStartTime);
+    const actualEndMin = timeToMinutes(targetEndTime);
+
     const baseStandardHours = (stdEndMin - stdStartMin) / 60 - 1;
     const dailyWage = parseFloat(worker.labor_costs) || 0;
     const maxDailyWage = dailyWage;
@@ -685,8 +697,16 @@ export default function DailyWorkRecordFormPage() {
           totalWorkedHours = hours;
         }
 
-        // จำกัดสูงสุดไม่เกิน 8 ชม.
-        totalWorkedHours = Math.min(8, totalWorkedHours);
+        // เพิ่ม log เพื่อดูค่านาทีสุทธิ
+        console.log(
+          "Net Mins:",
+          netDurationMinutes,
+          "Hours:",
+          hours,
+          "Mins:",
+          mins,
+        );
+        totalWorkedHours = Math.min(baseStandardHours, totalWorkedHours);
       }
     }
 
@@ -835,32 +855,35 @@ export default function DailyWorkRecordFormPage() {
             />
           </div>
 
-          {currentProject && (
+          {currentServiceReq && (
             <div className="mt-4">
               <label className="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300">
                 เลขที่ใบแจ้งซ่อม <span className="text-red-500">*</span>
               </label>
 
               {/* ค้นหาข้อมูล Repair ที่ตรงกับ ID ที่เลือก */}
-              {(() => {
-                const selectedReq = currentProject.serviceReq.find(
-                  (req: ServiceReq) =>
-                    String(req.serviceReq_id) === String(selectedRepairId),
-                );
 
-                return (
-                  <input
-                    type="text"
-                    readOnly // ใช้ readOnly แทน disabled เพื่อให้ก๊อปปี้ข้อความได้แต่แก้ไม่ได้
-                    value={
-                      selectedReq
-                        ? `${selectedReq.ticket_no} (${selectedReq.problem_detail})`
-                        : "-"
-                    }
-                    className="w-full cursor-default rounded-md border border-gray-300 bg-gray-50 px-3 py-2 text-sm text-gray-600 outline-none"
-                  />
-                );
-              })()}
+              <input
+                type="text"
+                readOnly // ใช้ readOnly แทน disabled เพื่อให้ก๊อปปี้ข้อความได้แต่แก้ไม่ได้
+                value={`${currentServiceReq.ticket_no} | ${currentServiceReq.problem_detail}`}
+                className="w-full cursor-default rounded-md border border-gray-300 bg-gray-50 px-3 py-2 text-sm text-gray-600 outline-none"
+              />
+            </div>
+          )}
+
+          {/* 3. สถานที่หน่วยงาน */}
+          {currentServiceReq && (
+            <div className="mt-4">
+              <label className="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300">
+                สถานที่หน่วยงาน
+              </label>
+              <input
+                type="text"
+                value={currentServiceReq.fullAddress || ""}
+                readOnly
+                className="w-full rounded-md border border-gray-300 bg-gray-100 px-3 py-2 text-sm"
+              />
             </div>
           )}
 
@@ -925,7 +948,7 @@ export default function DailyWorkRecordFormPage() {
             {/* เริ่มต้น */}
             <div>
               <label className="mb-1.5 block text-sm font-semibold text-gray-700">
-                กำหนดเวลาปฏิบัติงานเริ่มต้น
+                เวลาปฏิบัติงานเริ่มต้น
               </label>
               <div className="flex h-[40px] overflow-hidden rounded-md border border-gray-300 focus-within:ring-1 focus-within:ring-blue-500">
                 <div className="basis-4/5">
@@ -939,13 +962,6 @@ export default function DailyWorkRecordFormPage() {
                     placeholder="HH:mm"
                     className="h-full w-full border-none bg-white px-3 text-sm outline-none focus:ring-0 focus-visible:ring-0"
                     value={workTimes.estimate_start_time}
-                    onChange={(e) => {
-                      const formatted = formatTimeInput(e.target.value);
-                      setWorkTimes((p) => ({
-                        ...p,
-                        estimate_start_time: formatted,
-                      }));
-                    }}
                   />
                 </div>
                 <div className="flex basis-1/5 items-center justify-center border-l border-gray-300 bg-gray-50 text-xs font-medium text-gray-500">
