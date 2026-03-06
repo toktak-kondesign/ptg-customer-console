@@ -28,6 +28,7 @@ interface ReactSelectOption {
   label: string;
   engineerName?: string;
   foremanName?: string;
+  fullAddress?: string;
 }
 
 interface ServiceReq {
@@ -835,6 +836,7 @@ export default function RepairBuildingConstructPage() {
         label: `${item.ticket_no} | ${item.problem_detail}`,
         foremanName: item.foremanName,
         engineerName: item.engineerName,
+        fullAddress: item.fullAddress,
       }));
       callback(options);
     });
@@ -987,6 +989,21 @@ export default function RepairBuildingConstructPage() {
               <p className="mt-1 text-xs text-red-500">{errors.repair}</p>
             )}
           </div>
+
+          {/* 3. สถานที่หน่วยงาน */}
+          {selectedRepair && (
+            <div className="mt-4">
+              <label className="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300">
+                สถานที่หน่วยงาน
+              </label>
+              <input
+                type="text"
+                value={selectedRepair.fullAddress || ""}
+                readOnly
+                className="w-full rounded-md border border-gray-300 bg-gray-100 px-3 py-2 text-sm"
+              />
+            </div>
+          )}
 
           {/* 4. วิศวกร (Comes from Selected Ticket) */}
           {selectedRepair && (
