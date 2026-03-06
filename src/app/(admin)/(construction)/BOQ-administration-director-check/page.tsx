@@ -500,6 +500,7 @@ export default function BOQAdministrationDirectorCheckPage() {
                 label: 'ปัญหาที่แจ้งซ่อม',
                 align: 'center',
                 sortable: true,
+                renderCell: (value) => <div className="font-bold text-blue-800">{value}</div>,
               },
               {
                 id: 'estimated_cost',
