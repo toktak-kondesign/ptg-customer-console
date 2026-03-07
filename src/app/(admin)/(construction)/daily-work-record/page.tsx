@@ -188,7 +188,6 @@ export default function RepairBuildingConstructPage() {
   useEffect(() => {
     const { estimate_start_time, estimate_end_time } = workTimes;
 
-    // Validation: Check if both fields match HH:mm pattern
     const timeRegex = /^([01]\d|2[0-3]):([0-5]\d)$/;
 
     if (
@@ -198,22 +197,31 @@ export default function RepairBuildingConstructPage() {
       const [startH, startM] = estimate_start_time.split(":").map(Number);
       const [endH, endM] = estimate_end_time.split(":").map(Number);
 
-      // Convert everything to total minutes
       const startTotal = startH * 60 + startM;
       const endTotal = endH * 60 + endM;
 
       if (endTotal >= startTotal) {
-        const diffTotal = endTotal - startTotal;
+        let diffTotal = endTotal - startTotal;
+
+        const lunchStart = 720; // 12:00
+        const lunchEnd = 780; // 13:00
+
+        // ✅ ปรับเงื่อนไขเป็น >= เพื่อให้ครอบคลุมคนที่เลิกงานตอน 13:00 พอดี
+        // ถ้าเริ่มก่อนเที่ยง (หรือเที่ยงพอดี) และ เลิกงานตั้งแต่บ่ายโมงเป็นต้นไป
+        if (startTotal <= lunchStart && endTotal >= lunchEnd) {
+          diffTotal -= 60;
+        }
+
+        diffTotal = Math.max(0, diffTotal);
+
         const hours = Math.floor(diffTotal / 60);
         const minutes = diffTotal % 60;
 
-        // Format as H:mm (e.g., 8:30 or 10:46)
         setWorkTimes((prev) => ({
           ...prev,
           estimate_work_time: `${hours}:${minutes.toString().padStart(2, "0")}`,
         }));
       } else {
-        // If end time is before start time (e.g. overnight), you can handle or clear
         setWorkTimes((prev) => ({ ...prev, estimate_work_time: "0:00" }));
       }
     }
