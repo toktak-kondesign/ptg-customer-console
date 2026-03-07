@@ -217,10 +217,10 @@ export default function ServiceList({ Data }: props) {
                             </label>
                             (
                             <label className="flex items-center gap-1">
-                                <input type="radio" readOnly checked={Data?.itemsNo10.radioChecked === 'อุดตัน/ดำ'} /> อุดตัน/ดำ
+                                <input type="radio" readOnly checked={Data?.itemsNo10.radioChecked === '1'} /> อุดตัน/ดำ
                             </label>
                             <label className="flex items-center gap-1">
-                                <input type="radio" readOnly checked={Data?.itemsNo10.radioChecked === 'เสียรูป'} /> เสียรูป
+                                <input type="radio" readOnly checked={Data?.itemsNo10.radioChecked === '2'} /> เสียรูป
                             </label>
                             )
                         </div>
@@ -296,11 +296,11 @@ export default function ServiceList({ Data }: props) {
                             </label>
                             <div className="flex-col">
                                 <label className="flex items-center gap-1 mb-1 whitespace-nowrap">
-                                    <input type="radio" readOnly checked={Data?.itemsNo14.radioChecked === 'สีเปลี่ยน'} />
+                                    <input type="radio" readOnly checked={Data?.itemsNo14.radioChecked === '1'} />
                                     สีเปลี่ยน
                                 </label>
                                 <label className="flex items-center gap-1 whitespace-nowrap">
-                                    <input type="radio" readOnly checked={Data?.itemsNo14.radioChecked === 'ควรตรวจสอบรอยรั่วซึม'} />
+                                    <input type="radio" readOnly checked={Data?.itemsNo14.radioChecked === '2'} />
                                     ควรตรวจสอบรอยรั่วซึม
                                 </label>
                             </div>
@@ -342,11 +342,11 @@ export default function ServiceList({ Data }: props) {
                             </label>
                             (
                             <label className="flex items-center gap-1 mb-1 whitespace-nowrap">
-                                <input type="radio" readOnly checked={Data?.itemsNo16.radioChecked === 'สีเปลี่ยน'} />
+                                <input type="radio" readOnly checked={Data?.itemsNo16.radioChecked === '1'} />
                                 สีเปลี่ยน
                             </label>
                             <label className="flex items-center gap-1 whitespace-nowrap">
-                                <input type="radio" readOnly checked={Data?.itemsNo16.radioChecked === 'ขาดควรตรวจ'} />
+                                <input type="radio" readOnly checked={Data?.itemsNo16.radioChecked === '2'} />
                                 ขาดควรตรวจ
                             </label>
                             )
@@ -370,11 +370,11 @@ export default function ServiceList({ Data }: props) {
                             </label>
                             (
                             <label className="flex items-center gap-1 mb-1 whitespace-nowrap">
-                                <input type="radio" readOnly checked={Data?.itemsNo17.radioChecked === 'สีเปลี่ยน'} />
+                                <input type="radio" readOnly checked={Data?.itemsNo17.radioChecked === '1'} />
                                 สีเปลี่ยน
                             </label>
                             <label className="flex items-center gap-1 whitespace-nowrap">
-                                <input type="radio" readOnly checked={Data?.itemsNo17.radioChecked === 'ขาดควรตรวจ'} />
+                                <input type="radio" readOnly checked={Data?.itemsNo17.radioChecked === '2'} />
                                 ขาดควรตรวจ
                             </label>
                             )
@@ -394,15 +394,15 @@ export default function ServiceList({ Data }: props) {
                             </label>
                             (
                             <label className="flex items-center gap-1 mb-1 whitespace-nowrap">
-                                <input type="radio" readOnly checked={Data?.itemsNo18.radioChecked === 'แตกลายงา/ขาด'} />
+                                <input type="radio" readOnly checked={Data?.itemsNo18.radioChecked === '1'} />
                                 แตกลายงา/ขาด
                             </label>
                             <label className="flex items-center gap-1 whitespace-nowrap">
-                                <input type="radio" readOnly checked={Data?.itemsNo18.radioChecked === 'จมร่อง'} />
+                                <input type="radio" readOnly checked={Data?.itemsNo18.radioChecked === '2'} />
                                 จมร่อง
                             </label>
                             <label className="flex items-center gap-1 whitespace-nowrap">
-                                <input type="radio" readOnly checked={Data?.itemsNo18.radioChecked === 'เสียงดัง'} />
+                                <input type="radio" readOnly checked={Data?.itemsNo18.radioChecked === '3'} />
                                 เสียงดัง
                             </label>
                             )
@@ -456,11 +456,11 @@ export default function ServiceList({ Data }: props) {
                             </label>
                             (
                             <label className="flex items-center gap-1 whitespace-nowrap">
-                                <input type="radio" readOnly checked={Data?.itemsNo20.radioChecked === 'รั่วซึม'} />
+                                <input type="radio" readOnly checked={Data?.itemsNo20.radioChecked === '1'} />
                                 รั่วซึม
                             </label>
                             <label className="flex items-center gap-1 whitespace-nowrap">
-                                <input type="radio" readOnly checked={Data?.itemsNo20.radioChecked === 'อื่นๆ'} />
+                                <input type="radio" readOnly checked={Data?.itemsNo20.radioChecked === '2'} />
                                 อื่นๆ
                             </label>
                             )
@@ -498,11 +498,11 @@ export default function ServiceList({ Data }: props) {
                             </label>
                             <div className="flex-col">
                                 <label className="flex items-center gap-1 whitespace-nowrap mb-1">
-                                    <input type="radio" readOnly checked={Data?.itemsNo21.radioChecked === 'หลวม'} />
+                                    <input type="radio" readOnly checked={Data?.itemsNo21.radioChecked === '1'} />
                                     หลวม
                                 </label>
                                 <label className="flex items-center gap-1 whitespace-nowrap">
-                                    <input type="radio" readOnly checked={Data?.itemsNo21.radioChecked === 'ยางกันหุ้มขาด'} />
+                                    <input type="radio" readOnly checked={Data?.itemsNo21.radioChecked === '2'} />
                                     ยางกันหุ้มขาด
                                 </label>
                             </div>
@@ -540,11 +540,11 @@ export default function ServiceList({ Data }: props) {
                             </label>
                             <div className="flex-col">
                                 <label className="flex items-center gap-1 whitespace-nowrap mb-1">
-                                    <input type="radio" readOnly checked={Data?.itemsNo22.radioChecked === 'หลวม'} />
+                                    <input type="radio" readOnly checked={Data?.itemsNo22.radioChecked === '1'} />
                                     หลวม
                                 </label>
                                 <label className="flex items-center gap-1 whitespace-nowrap">
-                                    <input type="radio" readOnly checked={Data?.itemsNo22.radioChecked === 'ยางกันหุ้มขาด'} />
+                                    <input type="radio" readOnly checked={Data?.itemsNo22.radioChecked === '2'} />
                                     ยางกันหุ้มขาด
                                 </label>
                             </div>
@@ -581,15 +581,15 @@ export default function ServiceList({ Data }: props) {
                             </label>
                             (
                             <label className="flex items-center gap-1 whitespace-nowrap mb-sm-n1">
-                                <input type="radio" readOnly checked={Data?.itemsNo24.radioChecked === 'หลวม'} />
+                                <input type="radio" readOnly checked={Data?.itemsNo24.radioChecked === '1'} />
                                 หลวม
                             </label>
                             <label className="flex items-center gap-1 whitespace-nowrap">
-                                <input type="radio" readOnly checked={Data?.itemsNo24.radioChecked === 'เสียรูป'} />
+                                <input type="radio" readOnly checked={Data?.itemsNo24.radioChecked === '2'} />
                                 เสียรูป
                             </label>
                             <label className="flex items-center gap-1 whitespace-nowrap">
-                                <input type="radio" readOnly checked={Data?.itemsNo24.radioChecked === 'ดัง'} />
+                                <input type="radio" readOnly checked={Data?.itemsNo24.radioChecked === '3'} />
                                 ดัง
                             </label>
                             )
@@ -609,15 +609,15 @@ export default function ServiceList({ Data }: props) {
                             </label>
                             (
                             <label className="flex items-center gap-1 whitespace-nowrap mb-sm-n1">
-                                <input type="radio" readOnly checked={Data?.itemsNo25.radioChecked === 'หลวม'} />
+                                <input type="radio" readOnly checked={Data?.itemsNo25.radioChecked === '1'} />
                                 หลวม
                             </label>
                             <label className="flex items-center gap-1 whitespace-nowrap">
-                                <input type="radio" readOnly checked={Data?.itemsNo25.radioChecked === 'เสียรูป'} />
+                                <input type="radio" readOnly checked={Data?.itemsNo25.radioChecked === '2'} />
                                 เสียรูป
                             </label>
                             <label className="flex items-center gap-1 whitespace-nowrap">
-                                <input type="radio" readOnly checked={Data?.itemsNo25.radioChecked === 'ดัง'} />
+                                <input type="radio" readOnly checked={Data?.itemsNo25.radioChecked === '3'} />
                                 ดัง
                             </label>
                             )

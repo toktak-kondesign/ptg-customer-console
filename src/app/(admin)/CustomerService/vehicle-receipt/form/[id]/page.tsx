@@ -236,6 +236,7 @@ export default function VehicleReceiptPage() {
   // const vehicleReceiptSchema = z.object({}).passthrough();
 
   const formCheckCarCondition = useForm({
+    mode: 'onChange',
     resolver: zodResolver(checkTheCarCondition),
     defaultValues: {
       nextservicedate: '',
