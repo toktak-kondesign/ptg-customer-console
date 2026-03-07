@@ -144,7 +144,7 @@ export default function monthlyIncomeByWorker() {
     if (!projectId) {
       Swal.fire({
         title: "แจ้งเตือน",
-        text: "กรุณาเลือกบริษัท",
+        text: "กรุณาเลือกเลขที่ใบแจ้งซ่อม",
         icon: "warning",
         confirmButtonText: "ตกลง",
         confirmButtonColor: "#3085d6", // Optional: Custom button color
