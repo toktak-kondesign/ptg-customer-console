@@ -6675,6 +6675,8 @@ export default function BuildingNConstructionFormPage() {
   });
 
   const [isBoqLoading, setIsBoqLoading] = useState(false);
+  const [isSubmitLoading, setIsSubmitLoading] = useState(false);
+  const [isCancelLoading, setIsCancelLoading] = useState(false);
 
   const handleFetchBoqData = async () => {
     if (!constructionDocs.boq.file) return;
@@ -7504,7 +7506,7 @@ export default function BuildingNConstructionFormPage() {
   // Handle form submission
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-
+    setIsSubmitLoading(true);
     try {
       const serviceReqId = repairRequestData?.serviceReq_id || id;
       const ticketNo = repairRequestData?.ticket_no;
@@ -7672,11 +7674,14 @@ export default function BuildingNConstructionFormPage() {
         });
 
       }
+    } finally {
+      setIsSubmitLoading(false);
     }
   };
 
   // Handle cancel
   const handleCancel = () => {
+    setIsCancelLoading(true);
     router.push('/assign-task');
   };
 
@@ -9318,21 +9323,33 @@ export default function BuildingNConstructionFormPage() {
                 />
                 <button
                   type="submit"
-                  disabled={acceptTerms && ((!startDate || !endDate) || (usePTGWorkers && (!selectedOptions || selectedOptions.length === 0)))}
-                  className={`primary-root ml-4 flex items-center rounded-lg px-6 py-2 text-sm font-medium text-white transition focus:ring-4 focus:ring-blue-300 focus:outline-none ${acceptTerms && ((!startDate || !endDate) || (usePTGWorkers && (!selectedOptions || selectedOptions.length === 0)))
+                  disabled={isSubmitLoading || isCancelLoading || (acceptTerms && ((!startDate || !endDate) || (usePTGWorkers && (!selectedOptions || selectedOptions.length === 0))))}
+                  className={`primary-root ml-4 flex items-center gap-2 rounded-lg px-6 py-2 text-sm font-medium text-white transition focus:ring-4 focus:ring-blue-300 focus:outline-none disabled:opacity-70 disabled:cursor-not-allowed ${isSubmitLoading || (acceptTerms && ((!startDate || !endDate) || (usePTGWorkers && (!selectedOptions || selectedOptions.length === 0))))
                     ? 'opacity-50 cursor-not-allowed bg-gray-400 hover:bg-gray-400'
                     : 'hover:bg-blue-700'
                     }`}
                 >
-                  {/* {isEditMode ? 'บันทึก' : 'บันทึก'} */}
+                  {isSubmitLoading && (
+                    <svg className="animate-spin h-4 w-4 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" aria-hidden="true">
+                      <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
+                      <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
+                    </svg>
+                  )}
                   บันทึก
                 </button>
 
                 <button
                   type="button"
                   onClick={handleCancel}
-                  className="flex items-center rounded-lg border border-gray-300 bg-red-800 px-3 py-2 text-sm font-medium text-white transition hover:bg-red-700"
+                  disabled={isSubmitLoading || isCancelLoading}
+                  className="flex items-center gap-2 rounded-lg border border-gray-300 bg-red-800 px-3 py-2 text-sm font-medium text-white transition hover:bg-red-700 disabled:opacity-70 disabled:cursor-not-allowed"
                 >
+                  {isCancelLoading && (
+                    <svg className="animate-spin h-4 w-4 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" aria-hidden="true">
+                      <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
+                      <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
+                    </svg>
+                  )}
                   ยกเลิก
                 </button>
               </div>

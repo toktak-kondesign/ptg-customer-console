@@ -113,6 +113,7 @@ export default function ProjectAssignPage() {
   });
   const [currentUserRunningNo, setCurrentUserRunningNo] = useState<number | null>(null);
   const [isOpenCancel, setIsOpenCancel] = useState(false);
+  const [isCancelSubmitLoading, setIsCancelSubmitLoading] = useState(false);
   const [cancelComment, setCancelComment] = useState('');
   const [selectedCancelRecord, setSelectedCancelRecord] = useState<{
     serviceReq_id: string;
@@ -260,9 +261,24 @@ export default function ProjectAssignPage() {
                         {reqItem.EquipID || ''} | {reqItem.EquipDescription || ''} {reqItem.fileData && reqItem.fileData.length > 0 && <span><FaPaperclip /></span>}
                       </span>
                       <div className="text-gray-700">โครงการ : {item.project_name || 'ไม่ระบุโครงการ'}</div>
-                      <p className="min-w-sm max-w-sm text-sm text-gray-400 line-clamp-3 text-start overflow-hidden cursor-help" style={{ wordBreak: 'break-word' }}>
-                        {reqItem.problem_detail || 'ไม่ระบุรายละเอียดปัญหา'}
-                      </p>
+                      {/* รายละเอียดปัญหา แบบ tooltip + line-clamp-3 */}
+                      {reqItem.problem_detail ? (
+                        <Tooltip
+                          side="top"
+                          content={
+                            <div className="text-sm">{reqItem.problem_detail}</div>
+                          }
+                        >
+                          <p
+                            className="line-clamp-3 max-w-sm cursor-help overflow-hidden text-start text-sm font-bold text-blue-800"
+                            style={{ wordBreak: 'break-word' }}
+                          >
+                            {reqItem.problem_detail}
+                          </p>
+                        </Tooltip>
+                      ) : (
+                        <p className="text-sm text-gray-400">-</p>
+                      )}
                       {/* คั่นระหว่างรายการ */}
                       {idx < item.serviceReqList.length - 1 && (
                         <hr className="my-2 border-t border-gray-200" />
@@ -465,6 +481,7 @@ export default function ProjectAssignPage() {
         const userData = JSON.parse(localStorage.getItem('user') || '{}');
         const picked = selectedUndertaker;
         if (!picked?.running_no) {
+          setIsAcceptingTask(false);
           alert('กรุณาเลือกผู้รับผิดชอบ');
           return;
         }
@@ -534,6 +551,7 @@ export default function ProjectAssignPage() {
       alert('กรุณาระบุเหตุผลที่ต้องการยกเลิก');
       return;
     }
+    setIsCancelSubmitLoading(true);
     try {
       const cancelData = {
         serviceReq_id: selectedCancelRecord.serviceReq_id,
@@ -547,6 +565,8 @@ export default function ProjectAssignPage() {
     } catch (err: any) {
       console.error('Error canceling:', err);
       Swal.fire('เกิดข้อผิดพลาด', 'ไม่สามารถยกเลิกได้', 'error');
+    } finally {
+      setIsCancelSubmitLoading(false);
     }
   };
 
@@ -746,7 +766,7 @@ export default function ProjectAssignPage() {
                 label: 'ปัญหาที่แจ้งซ่อม',
                 align: 'center',
                 sortable: true,
-                renderCell: (value) => <div className="font-bold text-blue-800">{value}</div>,
+                renderCell: (value) => <div className="text-blue-800">{value}</div>,
               },
               {
                 id: 'status',
@@ -849,53 +869,53 @@ export default function ProjectAssignPage() {
                             acceptHref={isCanShowAccept ? '/project-assign/form/step4' : undefined}
                             onCancel={row.status === 'มอบหมายงาน' || row.status === 'รอมอบหมายงาน' ? (id) => handleCancel(id) : undefined}
                           />
-                          {isApproved && (
-                            <Tooltip content="พิมพ์">
-                              <button
-                                onClick={() => handleApprovePrint(row.serviceReq_id)}
-                                className="mb-2 inline-flex items-center justify-center rounded-lg p-1 font-medium transition hover:bg-blue-600 hover:text-white dark:bg-blue-600 dark:hover:bg-blue-700 relative"
+                          {/* {isApproved && ( */}
+                          <Tooltip content="พิมพ์ใบบันทึกการมอบหมายงาน">
+                            <button
+                              onClick={() => handleApprovePrint(row.serviceReq_id)}
+                              className="mb-2 inline-flex items-center justify-center rounded-lg p-1 font-medium transition hover:bg-blue-600 hover:text-white dark:bg-blue-600 dark:hover:bg-blue-700 relative"
+                            >
+                              <svg
+                                xmlns="http://www.w3.org/2000/svg"
+                                fill="none"
+                                viewBox="0 0 24 24"
+                                strokeWidth={1.5}
+                                stroke="currentColor"
+                                className="h-5 w-5 absolute -right-1 -top-1 z-20"
                               >
-                                <svg
-                                  xmlns="http://www.w3.org/2000/svg"
+                                <circle
+                                  cx="12"
+                                  cy="12"
+                                  r="10"
+                                  fill="black"
+                                  stroke="none"
+                                />
+                                <path
+                                  strokeLinecap="round"
+                                  strokeLinejoin="round"
+                                  strokeWidth={3}
+                                  stroke="white"
                                   fill="none"
-                                  viewBox="0 0 24 24"
-                                  strokeWidth={1.5}
-                                  stroke="currentColor"
-                                  className="h-5 w-5 absolute -right-1 -top-1 z-20"
-                                >
-                                  <circle
-                                    cx="12"
-                                    cy="12"
-                                    r="10"
-                                    fill="black"
-                                    stroke="none"
-                                  />
-                                  <path
-                                    strokeLinecap="round"
-                                    strokeLinejoin="round"
-                                    strokeWidth={3}
-                                    stroke="white"
-                                    fill="none"
-                                    d="M9 12l2 2 4-4"
-                                  />
-                                </svg>
-                                <svg
-                                  xmlns="http://www.w3.org/2000/svg"
-                                  fill="none"
-                                  viewBox="0 0 24 24"
-                                  strokeWidth={1.5}
-                                  stroke="currentColor"
-                                  className="h-5 w-5 relative z-10"
-                                >
-                                  <path
-                                    strokeLinecap="round"
-                                    strokeLinejoin="round"
-                                    d="M6.72 13.829c-.24.03-.48.062-.72.096m.72-.096a42.415 42.415 0 0 1 10.56 0m-10.56 0L6.34 18m10.94-4.171c.24.03.48.062.72.096m-.72-.096L17.66 18m0 0 .229 2.523a1.125 1.125 0 0 1-1.12 1.227H7.231c-.662 0-1.18-.568-1.12-1.227L6.34 18m11.318 0h1.091A2.25 2.25 0 0 0 21 15.75V9.456c0-1.081-.768-2.015-1.837-2.175a48.055 48.055 0 0 0-1.913-.247M6.34 18H5.25A2.25 2.25 0 0 1 3 15.75V9.456c0-1.081.768-2.015 1.837-2.175a48.041 48.041 0 0 1 1.913-.247m10.5 0a48.536 48.536 0 0 0-10.5 0m10.5 0V3.375c0-.621-.504-1.125-1.125-1.125h-8.25c-.621 0-1.125.504-1.125 1.125v3.659M18 10.5h.008v.008H18V10.5Zm-3 0h.008v.008H15V10.5Z"
-                                  />
-                                </svg>
-                              </button>
-                            </Tooltip>
-                          )}
+                                  d="M9 12l2 2 4-4"
+                                />
+                              </svg>
+                              <svg
+                                xmlns="http://www.w3.org/2000/svg"
+                                fill="none"
+                                viewBox="0 0 24 24"
+                                strokeWidth={1.5}
+                                stroke="currentColor"
+                                className="h-5 w-5 relative z-10"
+                              >
+                                <path
+                                  strokeLinecap="round"
+                                  strokeLinejoin="round"
+                                  d="M6.72 13.829c-.24.03-.48.062-.72.096m.72-.096a42.415 42.415 0 0 1 10.56 0m-10.56 0L6.34 18m10.94-4.171c.24.03.48.062.72.096m-.72-.096L17.66 18m0 0 .229 2.523a1.125 1.125 0 0 1-1.12 1.227H7.231c-.662 0-1.18-.568-1.12-1.227L6.34 18m11.318 0h1.091A2.25 2.25 0 0 0 21 15.75V9.456c0-1.081-.768-2.015-1.837-2.175a48.055 48.055 0 0 0-1.913-.247M6.34 18H5.25A2.25 2.25 0 0 1 3 15.75V9.456c0-1.081.768-2.015 1.837-2.175a48.041 48.041 0 0 1 1.913-.247m10.5 0a48.536 48.536 0 0 0-10.5 0m10.5 0V3.375c0-.621-.504-1.125-1.125-1.125h-8.25c-.621 0-1.125.504-1.125 1.125v3.659M18 10.5h.008v.008H18V10.5Zm-3 0h.008v.008H15V10.5Z"
+                                />
+                              </svg>
+                            </button>
+                          </Tooltip>
+                          {/* )} */}
                         </div>
                       );
                     })()
@@ -996,9 +1016,7 @@ export default function ProjectAssignPage() {
                 )}
                 {modalMode === 'edit'
                   ? 'แก้ไขรายการ'
-                  : isAcceptingTask
-                    ? 'กำลังบันทึก...'
-                    : 'บันทึก'}
+                  : 'บันทึก'}
               </button>
               <button
                 onClick={handleCancelModal}
@@ -1040,18 +1058,25 @@ export default function ProjectAssignPage() {
           <button
             type="button"
             onClick={handleCancelSubmit}
-            className={`flex items-center rounded-lg px-3 py-2 text-sm font-medium transition
-              ${!cancelComment.trim()
+            disabled={isCancelSubmitLoading || !cancelComment.trim()}
+            className={`flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium transition disabled:opacity-70 disabled:cursor-not-allowed
+              ${!cancelComment.trim() || isCancelSubmitLoading
                 ? 'bg-gray-400 cursor-not-allowed text-white'
                 : 'bg-blue-600 hover:bg-blue-700 focus:ring-4 focus:ring-blue-300 text-white'}`}
-            disabled={loading || !cancelComment.trim()}
           >
+            {isCancelSubmitLoading && (
+              <svg className="animate-spin h-4 w-4 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" aria-hidden="true">
+                <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
+                <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
+              </svg>
+            )}
             บันทึก
           </button>
           <button
             type="button"
             onClick={handleCloseCancelModal}
-            className="flex items-center rounded-lg border border-gray-300 bg-red-800 px-3 py-2 text-sm font-medium text-white transition hover:bg-red-700"
+            disabled={isCancelSubmitLoading}
+            className="flex items-center rounded-lg border border-gray-300 bg-red-800 px-3 py-2 text-sm font-medium text-white transition hover:bg-red-700 disabled:opacity-70 disabled:cursor-not-allowed"
           >
             ยกเลิก
           </button>

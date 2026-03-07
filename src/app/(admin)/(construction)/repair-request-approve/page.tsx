@@ -215,9 +215,24 @@ export default function RepairRequestApprovePage() {
                             reqItem.projectName ||
                             'ไม่ระบุโครงการ'}
                         </div>
-                        <p className="min-w-sm max-w-sm text-sm text-gray-400 line-clamp-3 text-start overflow-hidden cursor-help" style={{ wordBreak: 'break-word' }}>
-                          {reqItem.problem_detail || 'ไม่ระบุรายละเอียดปัญหา'}
-                        </p>
+                        {/* รายละเอียดปัญหา แบบ tooltip + line-clamp-3 (เหมือน repair-building-construct) */}
+                        {reqItem.problem_detail ? (
+                          <Tooltip
+                            side="top"
+                            content={
+                              <div className="text-sm">{reqItem.problem_detail}</div>
+                            }
+                          >
+                            <p
+                              className="line-clamp-3 max-w-sm cursor-help overflow-hidden text-start text-sm font-bold text-blue-800"
+                              style={{ wordBreak: 'break-word' }}
+                            >
+                              {reqItem.problem_detail}
+                            </p>
+                          </Tooltip>
+                        ) : (
+                          <p className="text-sm text-gray-400">-</p>
+                        )}
                         {/* คั่นระหว่างรายการ */}
                         {idx < item.serviceReqList.length - 1 && (
                           <hr className="my-2 border-t border-gray-200" />
@@ -565,7 +580,7 @@ export default function RepairRequestApprovePage() {
                 label: 'ปัญหาที่แจ้งซ่อม',
                 align: 'center',
                 sortable: true,
-                renderCell: (value) => <div className="font-bold text-blue-800">{value}</div>,
+                renderCell: (value) => <div className="text-blue-800">{value}</div>,
               },
               {
                 id: 'approver',

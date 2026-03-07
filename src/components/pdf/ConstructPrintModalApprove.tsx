@@ -1285,7 +1285,10 @@ export default function ConstructPrintModalApprove({
                   <div style={{ display: "flex", gap: 8, alignItems: "baseline" }}>
                     <span style={{ width: 18 }}>2)</span>
                     <div style={{ flex: 1 }}>
-                      <UnderlineField label="ผู้รับเหมาช่วง :" value={section1?.subcontractor || ""} />
+                      <UnderlineField label="ผู้รับเหมาช่วง :"
+                        // value={section1?.subcontractor || ""} 
+                        value={""}
+                      />
                     </div>
                   </div>
                 </div>
@@ -1681,7 +1684,7 @@ export default function ConstructPrintModalApprove({
 
             {/* ส่วนลงนาม/อนุมัติ (ต่อจากตาราง) */}
             <div style={{ marginTop: 14 }}>
-              <div style={{ display: "flex", width: "100%", border: "1px solid #333", height: 170 }}>
+              <div style={{ display: "flex", width: "100%", border: "1px solid #333", minHeight: 210, overflow: "hidden" }}>
                 {/* ซ้าย: ผู้อนุมัติ */}
                 <div
                   style={{
@@ -1763,11 +1766,40 @@ export default function ConstructPrintModalApprove({
                 </div>
 
                 {/* ขวา: ลงชื่อ 2 ช่อง */}
-                <div style={{ width: "50%", display: "flex", flexDirection: "column" }}>
-                  <div style={{ flex: 1, borderBottom: "1px solid #333", padding: 12 }}>
+                <div style={{ width: "50%", display: "flex", flexDirection: "column", overflow: "hidden", minHeight: 0 }}>
+                  <div style={{ flex: 1, minHeight: 0, padding: 12, paddingBottom: 24, display: "flex", flexDirection: "column", gap: 8, overflow: "hidden" }}>
                     <UnderlineField label="ลงชื่อ" value="" afterLabel="พนักงานบริหารโครงการ" />
+                    <div
+                      style={{
+                        display: "flex",
+                        justifyContent: "center",
+                        alignItems: "baseline",
+                        gap: 4,
+                        textAlign: "center",
+                        marginTop: 12,
+                      }}
+                    >
+                      <span>(</span>
+                      <span
+                        style={{
+                          width: 240,
+                          minHeight: 26,
+                          lineHeight: "24px",
+                          padding: "0 4px 4px",
+                          borderBottom: "2px dotted #333",
+                          display: "inline-block",
+                          textAlign: "center",
+                          whiteSpace: "nowrap",
+                          overflow: "hidden",
+                          textOverflow: "ellipsis",
+                        }}
+                      >
+                        {section1?.engineer_name || " "}
+                      </span>
+                      <span>)</span>
+                    </div>
                   </div>
-                  <div style={{ flex: 1, padding: 12, display: "flex", flexDirection: "column", gap: 8 }}>
+                  <div style={{ flex: 1, minHeight: 0, padding: 12, display: "flex", flexDirection: "column", gap: 8, overflow: "hidden" }}>
                     <UnderlineField label="ลงชื่อ" value="" afterLabel="ผจก.ฝ่ายอำนวยการ" />
                     <div
                       style={{
@@ -1776,6 +1808,7 @@ export default function ConstructPrintModalApprove({
                         alignItems: "baseline",
                         gap: 4,
                         textAlign: "center",
+                        marginTop: 12,
                       }}
                     >
                       <span>(</span>

@@ -443,6 +443,8 @@ export default function BuildingNConstructionFormPage() {
     const [acceptTermsEdit, setAcceptTermsEdit] = useState(false);
     const [editReason, setEditReason] = useState('');
     const editReasonRef = useRef<any>(null);
+    const [isSubmitLoading, setIsSubmitLoading] = useState(false);
+    const [isCancelLoading, setIsCancelLoading] = useState(false);
     const [employeeInfo, setEmployeeInfo] = useState<EmployeeInfo>({} as EmployeeInfo);
 
 
@@ -2402,12 +2404,13 @@ export default function BuildingNConstructionFormPage() {
     // Handle form submission
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
-
+        setIsSubmitLoading(true);
         // Get user running_no from localStorage
         const userData = typeof window !== 'undefined' ? localStorage.getItem('user') : null;
         const userRunningNo = userData ? JSON.parse(userData).running_no : null;
 
         if (!repairRequestData) {
+            setIsSubmitLoading(false);
             Swal.fire({
                 title: 'เกิดข้อผิดพลาด!',
                 text: 'ไม่พบข้อมูลการแจ้งซ่อม',
@@ -2531,11 +2534,14 @@ export default function BuildingNConstructionFormPage() {
                 icon: 'error',
                 confirmButtonText: 'ตกลง',
             });
+        } finally {
+            setIsSubmitLoading(false);
         }
     };
 
     // Handle cancel
     const handleCancel = () => {
+        setIsCancelLoading(true);
         router.push('/BOQ-administration-director-check');
     };
 
@@ -2657,10 +2663,10 @@ export default function BuildingNConstructionFormPage() {
     return (
         <div className="p-4">
             <PageBreadCrumb
-                pageTitle="ตรวจสอบ BOQ (ฝ่ายอำนวยการ)"
+                pageTitle="ตรวจสอบ BOQ"
                 pageName={[
                     'งานซ่อมอาคารและก่อสร้าง',
-                    'ตรวจสอบ BOQ (ฝ่ายอำนวยการ)',
+                    'ตรวจสอบ BOQ',
                     'เจ้าหน้าที่ตรวจสอบ BOQ'
                 ]}
                 paths={['', '/assign-task/', '']}
@@ -4481,20 +4487,34 @@ export default function BuildingNConstructionFormPage() {
                                     <button
                                         type="submit"
                                         disabled={
+                                            isSubmitLoading ||
+                                            isCancelLoading ||
                                             (acceptTermsEdit && editReason.trim() === '') ||
                                             (!acceptTerms && !acceptTermsEdit && !employeeInfo?.company_id)
                                         }
-                                        className="primary-root ml-4 flex items-center rounded-lg px-6 py-2 text-sm font-medium text-white transition hover:bg-blue-700 focus:ring-4 focus:ring-blue-300 focus:outline-none disabled:cursor-not-allowed disabled:opacity-50"
+                                        className="primary-root ml-4 flex items-center gap-2 rounded-lg px-6 py-2 text-sm font-medium text-white transition hover:bg-blue-700 focus:ring-4 focus:ring-blue-300 focus:outline-none disabled:cursor-not-allowed disabled:opacity-50"
                                     >
+                                        {isSubmitLoading && (
+                                            <svg className="animate-spin h-4 w-4 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" aria-hidden="true">
+                                                <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
+                                                <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
+                                            </svg>
+                                        )}
                                         บันทึก
-                                        {/* {isEditMode ? 'บันทึก' : 'บันทึก'} */}
                                     </button>
 
                                     <button
                                         type="button"
                                         onClick={handleCancel}
-                                        className="flex items-center rounded-lg border border-gray-300 bg-red-800 px-3 py-2 text-sm font-medium text-white transition hover:bg-red-700"
+                                        disabled={isSubmitLoading || isCancelLoading}
+                                        className="flex items-center gap-2 rounded-lg border border-gray-300 bg-red-800 px-3 py-2 text-sm font-medium text-white transition hover:bg-red-700 disabled:opacity-70 disabled:cursor-not-allowed"
                                     >
+                                        {isCancelLoading && (
+                                            <svg className="animate-spin h-4 w-4 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" aria-hidden="true">
+                                                <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
+                                                <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
+                                            </svg>
+                                        )}
                                         ยกเลิก
                                     </button>
                                 </div>

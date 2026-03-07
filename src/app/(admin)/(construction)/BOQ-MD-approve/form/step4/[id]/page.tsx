@@ -378,6 +378,8 @@ export default function BuildingNConstructionFormPage() {
     const [selectedOptions, setSelectedOptions] = useState<UnderTakerOption[]>([]);
     const [selectedSuppliers, setSelectedSuppliers] = useState<SupplierOption[]>([]);
     const [acceptTerms, setAcceptTerms] = useState(false);
+    const [isSubmitLoading, setIsSubmitLoading] = useState(false);
+    const [isCancelLoading, setIsCancelLoading] = useState(false);
     const [employeeInfo, setEmployeeInfo] = useState<EmployeeInfo>({} as EmployeeInfo);
 
 
@@ -2114,8 +2116,9 @@ export default function BuildingNConstructionFormPage() {
     // Handle form submission
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
-
+        setIsSubmitLoading(true);
         if (!repairRequestData) {
+            setIsSubmitLoading(false);
             Swal.fire({
                 title: 'เกิดข้อผิดพลาด!',
                 text: 'ไม่พบข้อมูลการแจ้งซ่อม',
@@ -2245,11 +2248,14 @@ export default function BuildingNConstructionFormPage() {
                 icon: 'error',
                 confirmButtonText: 'ตกลง',
             });
+        } finally {
+            setIsSubmitLoading(false);
         }
     };
 
     // Handle cancel
     const handleCancel = () => {
+        setIsCancelLoading(true);
         router.push('/BOQ-MD-approve');
     };
 
@@ -2711,17 +2717,20 @@ export default function BuildingNConstructionFormPage() {
                                                 <div className="flex items-center justify-between">
                                                     <div>
                                                         <p className="text-xs text-green-600 font-medium mb-1">กำไร/ขาดทุน</p>
-                                                        <p className="text-xl font-bold text-green-700">
-                                                            ฿{(() => {
-                                                                const estimated = Number(repairRequestData?.estimated_cost) || 0;
-                                                                const actual = Number(repairRequestData?.actual_cost) || 0;
-                                                                const difference = estimated - actual;
-                                                                return difference.toLocaleString('th-TH', {
-                                                                    minimumFractionDigits: 2,
-                                                                    maximumFractionDigits: 2
-                                                                });
-                                                            })()}
-                                                        </p>
+                                                        {(() => {
+                                                            const estimated = Number(repairRequestData?.estimated_cost) || 0;
+                                                            const actual = Number(repairRequestData?.actual_cost) || 0;
+                                                            const difference = estimated - actual;
+                                                            const isNegative = difference < 0;
+                                                            return (
+                                                                <p className={`text-xl font-bold ${isNegative ? 'text-red-600' : 'text-green-700'}`}>
+                                                                    ฿{difference.toLocaleString('th-TH', {
+                                                                        minimumFractionDigits: 2,
+                                                                        maximumFractionDigits: 2
+                                                                    })}
+                                                                </p>
+                                                            );
+                                                        })()}
                                                     </div>
                                                     <div className="bg-green-100 rounded-full p-3">
                                                         <svg className="w-6 h-6 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -2735,17 +2744,20 @@ export default function BuildingNConstructionFormPage() {
                                                 <div className="flex items-center justify-between">
                                                     <div>
                                                         <p className="text-xs text-green-600 font-medium mb-1">คิดเป็นเปอร์เซนต์</p>
-                                                        <p className="text-xl font-bold text-green-700">
-                                                            {(() => {
-                                                                const estimated = Number(repairRequestData?.estimated_cost) || 0;
-                                                                const actual = Number(repairRequestData?.actual_cost) || 0;
-                                                                const difference = estimated - actual;
-                                                                const percentage = estimated !== 0
-                                                                    ? (difference / estimated) * 100
-                                                                    : 0;
-                                                                return percentage.toFixed(2) + ' %';
-                                                            })()}
-                                                        </p>
+                                                        {(() => {
+                                                            const estimated = Number(repairRequestData?.estimated_cost) || 0;
+                                                            const actual = Number(repairRequestData?.actual_cost) || 0;
+                                                            const difference = estimated - actual;
+                                                            const percentage = estimated !== 0
+                                                                ? (difference / estimated) * 100
+                                                                : 0;
+                                                            const isNegative = percentage < 0;
+                                                            return (
+                                                                <p className={`text-xl font-bold ${isNegative ? 'text-red-600' : 'text-green-700'}`}>
+                                                                    {percentage.toFixed(2)} %
+                                                                </p>
+                                                            );
+                                                        })()}
                                                     </div>
                                                     <div className="bg-green-100 rounded-full p-3">
                                                         <svg className="w-6 h-6 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -3847,17 +3859,30 @@ export default function BuildingNConstructionFormPage() {
                                 /> */}
                             <button
                                 type="submit"
-                                disabled={checked === 0}
-                                className={`primary-root ml-4 flex items-center rounded-lg px-6 py-2 text-sm font-medium text-white transition hover:bg-blue-700 focus:ring-4 focus:ring-blue-300 focus:outline-none disabled:cursor-not-allowed disabled:opacity-50`}
+                                disabled={isSubmitLoading || isCancelLoading || checked === 0}
+                                className="primary-root ml-4 flex items-center gap-2 rounded-lg px-6 py-2 text-sm font-medium text-white transition hover:bg-blue-700 focus:ring-4 focus:ring-blue-300 focus:outline-none disabled:cursor-not-allowed disabled:opacity-50"
                             >
+                                {isSubmitLoading && (
+                                    <svg className="animate-spin h-4 w-4 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" aria-hidden="true">
+                                        <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
+                                        <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
+                                    </svg>
+                                )}
                                 {isEditMode ? 'อนุมัติ' : 'บันทึก'}
                             </button>
 
                             <button
                                 type="button"
                                 onClick={handleCancel}
-                                className="flex items-center rounded-lg border border-gray-300 bg-red-800 px-3 py-2 text-sm font-medium text-white transition hover:bg-red-700"
+                                disabled={isSubmitLoading || isCancelLoading}
+                                className="flex items-center gap-2 rounded-lg border border-gray-300 bg-red-800 px-3 py-2 text-sm font-medium text-white transition hover:bg-red-700 disabled:opacity-70 disabled:cursor-not-allowed"
                             >
+                                {isCancelLoading && (
+                                    <svg className="animate-spin h-4 w-4 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" aria-hidden="true">
+                                        <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
+                                        <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
+                                    </svg>
+                                )}
                                 ยกเลิก
                             </button>
                         </div>

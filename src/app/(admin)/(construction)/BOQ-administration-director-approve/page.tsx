@@ -156,9 +156,24 @@ export default function BOQAdministrationDirectorApprovePage() {
                           return topLevelProject || listProject || "ไม่ระบุโครงการ";
                         })()}
                       </div>
-                      <p className="min-w-sm max-w-sm text-sm text-gray-400 line-clamp-3 text-start overflow-hidden cursor-help" style={{ wordBreak: 'break-word' }}>
-                        {reqItem.problem_detail || 'ไม่ระบุรายละเอียดปัญหา'}
-                      </p>
+                      {/* รายละเอียดปัญหา แบบ tooltip + line-clamp-3 */}
+                      {reqItem.problem_detail ? (
+                        <Tooltip
+                          side="top"
+                          content={
+                            <div className="text-sm">{reqItem.problem_detail}</div>
+                          }
+                        >
+                          <p
+                            className="line-clamp-3 min-w-[280px] max-w-md cursor-help overflow-hidden text-start text-sm font-bold text-blue-800"
+                            style={{ wordBreak: 'break-word' }}
+                          >
+                            {reqItem.problem_detail}
+                          </p>
+                        </Tooltip>
+                      ) : (
+                        <p className="text-sm text-gray-400">-</p>
+                      )}
                       {/* คั่นระหว่างรายการ */}
                       {idx < item.serviceReqList.length - 1 && (
                         <hr className="my-2 border-t border-gray-200" />
@@ -482,7 +497,8 @@ export default function BOQAdministrationDirectorApprovePage() {
                 label: 'ปัญหาที่แจ้งซ่อม',
                 align: 'center',
                 sortable: true,
-                renderCell: (value) => <div className="font-bold text-blue-800">{value}</div>,
+                width: '380px',
+                renderCell: (value) => <div className="text-blue-800">{value}</div>,
               },
               {
                 id: 'price',
@@ -684,47 +700,47 @@ export default function BOQAdministrationDirectorApprovePage() {
                         approveBOQHref={row.serviceStatus_id === 7 ? "/BOQ-administration-director-approve/form/step4" : undefined}
                       />
 
-                      {isApproved && (
-                        <Tooltip content="พิมพ์">
-                          <button
-                            onClick={() => handleApprovePrint((row as any).serviceReq_id)}
-                            className="mb-2 inline-flex items-center justify-center rounded-lg p-1 font-medium transition hover:bg-blue-600 hover:text-white dark:bg-blue-600 dark:hover:bg-blue-700 relative"
+                      {/* {isApproved && ( */}
+                      <Tooltip content="พิมพ์ใบบันทึกการอนุมัติโครงการ">
+                        <button
+                          onClick={() => handleApprovePrint((row as any).serviceReq_id)}
+                          className="mb-2 inline-flex items-center justify-center rounded-lg p-1 font-medium transition hover:bg-blue-600 hover:text-white dark:bg-blue-600 dark:hover:bg-blue-700 relative"
+                        >
+                          <svg
+                            xmlns="http://www.w3.org/2000/svg"
+                            fill="none"
+                            viewBox="0 0 24 24"
+                            strokeWidth={1.5}
+                            stroke="currentColor"
+                            className="h-5 w-5 absolute -right-1 -top-1 z-20"
                           >
-                            <svg
-                              xmlns="http://www.w3.org/2000/svg"
+                            <circle cx="12" cy="12" r="10" fill="black" stroke="none" />
+                            <path
+                              strokeLinecap="round"
+                              strokeLinejoin="round"
+                              strokeWidth={3}
+                              stroke="white"
                               fill="none"
-                              viewBox="0 0 24 24"
-                              strokeWidth={1.5}
-                              stroke="currentColor"
-                              className="h-5 w-5 absolute -right-1 -top-1 z-20"
-                            >
-                              <circle cx="12" cy="12" r="10" fill="black" stroke="none" />
-                              <path
-                                strokeLinecap="round"
-                                strokeLinejoin="round"
-                                strokeWidth={3}
-                                stroke="white"
-                                fill="none"
-                                d="M9 12l2 2 4-4"
-                              />
-                            </svg>
-                            <svg
-                              xmlns="http://www.w3.org/2000/svg"
-                              fill="none"
-                              viewBox="0 0 24 24"
-                              strokeWidth={1.5}
-                              stroke="currentColor"
-                              className="h-5 w-5 relative z-10"
-                            >
-                              <path
-                                strokeLinecap="round"
-                                strokeLinejoin="round"
-                                d="M6.72 13.829c-.24.03-.48.062-.72.096m.72-.096a42.415 42.415 0 0 1 10.56 0m-10.56 0L6.34 18m10.94-4.171c.24.03.48.062.72.096m-.72-.096L17.66 18m0 0 .229 2.523a1.125 1.125 0 0 1-1.12 1.227H7.231c-.662 0-1.18-.568-1.12-1.227L6.34 18m11.318 0h1.091A2.25 2.25 0 0 0 21 15.75V9.456c0-1.081-.768-2.015-1.837-2.175a48.055 48.055 0 0 0-1.913-.247M6.34 18H5.25A2.25 2.25 0 0 1 3 15.75V9.456c0-1.081.768-2.015 1.837-2.175a48.041 48.041 0 0 1 1.913-.247m10.5 0a48.536 48.536 0 0 0-10.5 0m10.5 0V3.375c0-.621-.504-1.125-1.125-1.125h-8.25c-.621 0-1.125.504-1.125 1.125v3.659M18 10.5h.008v.008H18V10.5Zm-3 0h.008v.008H15V10.5Z"
-                              />
-                            </svg>
-                          </button>
-                        </Tooltip>
-                      )}
+                              d="M9 12l2 2 4-4"
+                            />
+                          </svg>
+                          <svg
+                            xmlns="http://www.w3.org/2000/svg"
+                            fill="none"
+                            viewBox="0 0 24 24"
+                            strokeWidth={1.5}
+                            stroke="currentColor"
+                            className="h-5 w-5 relative z-10"
+                          >
+                            <path
+                              strokeLinecap="round"
+                              strokeLinejoin="round"
+                              d="M6.72 13.829c-.24.03-.48.062-.72.096m.72-.096a42.415 42.415 0 0 1 10.56 0m-10.56 0L6.34 18m10.94-4.171c.24.03.48.062.72.096m-.72-.096L17.66 18m0 0 .229 2.523a1.125 1.125 0 0 1-1.12 1.227H7.231c-.662 0-1.18-.568-1.12-1.227L6.34 18m11.318 0h1.091A2.25 2.25 0 0 0 21 15.75V9.456c0-1.081-.768-2.015-1.837-2.175a48.055 48.055 0 0 0-1.913-.247M6.34 18H5.25A2.25 2.25 0 0 1 3 15.75V9.456c0-1.081.768-2.015 1.837-2.175a48.041 48.041 0 0 1 1.913-.247m10.5 0a48.536 48.536 0 0 0-10.5 0m10.5 0V3.375c0-.621-.504-1.125-1.125-1.125h-8.25c-.621 0-1.125.504-1.125 1.125v3.659M18 10.5h.008v.008H18V10.5Zm-3 0h.008v.008H15V10.5Z"
+                            />
+                          </svg>
+                        </button>
+                      </Tooltip>
+                      {/* )} */}
                     </div>
                   );
                 },
