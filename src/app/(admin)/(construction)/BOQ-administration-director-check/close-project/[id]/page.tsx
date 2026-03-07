@@ -3887,567 +3887,34 @@ export default function BuildingNConstructionFormPage() {
                             <path d="M3.5 0a.5.5 0 0 1 .5.5V1h8V.5a.5.5 0 0 1 1 0V1h1a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H2a2 2 0 0 1-2-2V3a2 2 0 0 1 2-2h1V.5a.5.5 0 0 1 .5-.5zM1 4v10a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V4H1z" />
                           </svg>
                         </div>
-
-                        <div className="rounded-md border p-4">
-                            <h2 className="mb-4 text-lg font-semibold -m-4 p-2 bg-gray-200 flex justify-between">
-                                <span>ส่วนที่ 1 : ข้อมูลโครงการ</span>
-                                <span className="border-2 bg-red-50 border-red-500 px-2 py-2 rounded-sm"> สถานะ : {getServiceStatusByRunningNo(repairRequestData?.serviceStatus_id as number)?.serviceStatus_name || '-'}</span>
-                            </h2>
-
-                            {/* Hidden inputs to store project data */}
-                            <input type="hidden" name="formattedCurrentDate" value={formattedCurrentDate} />
-                            <input type="hidden" name="equipmentType" value={equipmentType} />
-                            <input type="hidden" name="selectedProject" value={selectedProject} />
-                            <input type="hidden" name="projectDetails" value={newProblem.additionalDetails} />
-
-                            {/* Project Information Display */}
-                            <div className="grid grid-cols-1 gap-2 md:grid-cols-2">
-                                <div className="py-1">
-                                    <div>
-                                        <span className="text-sm font-bold text-gray-700">วันที่แจ้งซ่อม:</span>
-                                        <span className="ml-2 text-sm text-gray-900">
-                                            {formatThaiDateWithFullMonth(repairRequestData?.create_date) || '-'}
-                                        </span>
-                                    </div>
-                                    <div className="mt-1">
-                                        <span className="text-sm font-bold text-green-600">เลขที่แจ้งซ่อม:</span>
-                                        <span className="ml-2 text-sm text-gray-900">{repairRequestData?.ticket_no || '-'}</span>
-                                    </div>
-
-
-                                </div>
-                                <div className="py-1">
-                                    <span className="text-sm font-bold text-gray-700">สถานะโครงการ:</span>
-                                    <div className="ml-2 inline-block" style={{ minWidth: '150px' }}>
-                                        <Select2
-                                            options={buildingTypeOptions}
-                                            value={buildingType.toString()}
-                                            onChange={(value) => setBuildingType(Number(value))}
-                                            isClearable={false}
-                                        />
-                                    </div>
-                                </div>
-
-                            </div>
-
-                            {/* Grid 2 columns: โครงการ และ ประมาณการระยะเวลาทำงาน */}
-                            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 mt-2">
-                                {/* ฝั่งซ้าย: โครงการ */}
-                                <div>
-                                    <div className="py-1">
-                                        <div className="px-2 py-2 bg-gray-50 border border-gray-200 flex items-center gap-2">
-                                            <span className="text-sm font-bold text-gray-700">โครงการ:<span className="text-red-500">*</span></span>
-                                            <div className="flex-1 min-w-[250px]">
-                                                <Select2
-                                                    value={selectedProject}
-                                                    onChange={(value) => setSelectedProject(value)}
-                                                    className="w-full"
-                                                    fetchOptions={fetchProjectsData}
-                                                    isSearchable={true}
-                                                    placeholder="เลือกโครงการ"
-                                                    required={false}
-                                                    disabled={true}
-                                                />
-                                            </div>
-                                        </div>
-                                    </div>
-
-                                    <div className="py-1">
-                                        <div className="px-2 py-2 bg-green-50 border border-green-200 flex items-center gap-2">
-                                            <span className="text-sm font-bold text-gray-700">บริษัท:</span>
-                                            <div className="flex-1 min-w-[250px]">
-                                                {/* <span className="ml-2 text-sm text-gray-900">{repairRequestData?.bill_company_name || '-'}</span> */}
-                                                <Select2
-                                                    value={employeeInfo?.company_id ?? ''}
-                                                    disabled={true}
-                                                    onChange={(value) => {
-                                                        setEmployeeInfo((prevData) => ({
-                                                            ...prevData,
-                                                            company_id: value,
-                                                        }));
-                                                    }}
-                                                    className="w-full"
-                                                    fetchOptions={fetchCompaniesData}
-                                                    isSearchable={true}
-                                                    placeholder="เลือกบริษัท"
-                                                    required={false}
-                                                />
-                                            </div>
-                                        </div>
-                                    </div>
-                                    <div className="mt-2">
-                                        <h3 className="text-sm font-bold text-gray-700 mb-1">รายละเอียดของปัญหาที่แจ้งซ่อม:</h3>
-                                        <div className="space-y-2">
-                                            {repairOptions.length > 0 ? (
-                                                repairOptions.map((item) => {
-                                                    const isChecked = repairItems.some((i) => i.id === item.id ||
-                                                        i.id.replace(/[ID]$/i, '') === item.id.replace(/[ID]$/i, ''));
-                                                    return (
-                                                        <div key={item.id} className="flex items-start gap-4">
-                                                            <div className="flex items-center min-w-[400px]">
-                                                                <input
-                                                                    id={`opt-${item.id}`}
-                                                                    type="checkbox"
-                                                                    disabled={true}
-                                                                    checked={isChecked}
-                                                                    className="h-4 w-4 rounded border-gray-300"
-                                                                />
-                                                                <label htmlFor={`opt-${item.id}`} className="ml-2 text-sm text-gray-700">
-                                                                    {item.text}
-                                                                </label>
-                                                            </div>
-                                                        </div>
-                                                    );
-                                                })
-                                            ) : (
-                                                <div className="text-sm text-gray-500">ไม่มีรายการ</div>
-                                            )}
-                                        </div>
-                                        <textarea
-                                            className="mt-1 w-full rounded-md border border-gray-200 bg-gray-50 px-3 py-2 text-base font-semibold text-blue-800 dark:bg-gray-700/50 dark:border-gray-600 dark:text-cyan-300"
-                                            rows={4}
-                                            value={repairRequestData?.serviceReqList?.[0]?.problem_detail || ''}
-                                            readOnly
-                                            placeholder="-"
-                                        />
-                                    </div>
-                                </div>
-
-                                {/* ฝั่งขวา: ประมาณการระยะเวลาทำงาน */}
-                                <div>
-                                    {(buildingType === 3 || buildingType === 4) && (
-                                        <div className="py-2 -mt-2 mb-2  items-center gap-2">
-                                            <span className="text-xs font-medium text-gray-700">หมายเหตุ :</span>
-                                            <div className="flex-1 min-w-[250px]">
-                                                <textarea
-                                                    placeholder="ระบุข้อความหมายเหตุ"
-                                                    rows={4}
-                                                    value={closeRemark}
-                                                    onChange={(e) => setCloseRemark(e.target.value)}
-                                                    disabled={isViewMode}
-                                                    className="mt-2 w-full rounded-md border border-gray-300 px-3 py-2"
-                                                ></textarea>
-                                            </div>
-                                        </div>
-                                    )}
-                                    <div className="mb-2 border-b pb-1">
-                                        <span className="text-sm font-bold text-gray-700">ประมาณการระยะเวลาทำงาน</span>
-                                    </div>
-                                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-                                        <div>
-                                            <label className="text-sm font-medium text-gray-700">เริ่มวันที่</label>
-                                            <div className="relative mt-1">
-                                                <input
-                                                    type="text"
-                                                    ref={startDateRef}
-                                                    value={startDate}
-                                                    onClick={() => !isViewMode && openCalendar('start')}
-                                                    placeholder={'วัน/เดือน/ปี'}
-                                                    readOnly
-                                                    disabled={true}
-                                                    className={`w-full rounded-md border border-gray-300 px-3 py-2 text-sm ${isViewMode ? 'bg-gray-100 cursor-not-allowed' : 'cursor-pointer'}`}
-                                                />
-                                                <div
-                                                    className="calendar-icon absolute right-2 top-1/2 transform -translate-y-1/2 text-gray-400 cursor-pointer w-6 h-6 flex items-center justify-center"
-                                                    onClick={() => openCalendar('start')}
-                                                >
-                                                    <svg
-                                                        xmlns="http://www.w3.org/2000/svg"
-                                                        width="16"
-                                                        height="16"
-                                                        fill="currentColor"
-                                                        viewBox="0 0 16 16"
-                                                    >
-                                                        <path d="M3.5 0a.5.5 0 0 1 .5.5V1h8V.5a.5.5 0 0 1 1 0V1h1a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H2a2 2 0 0 1-2-2V3a2 2 0 0 1 2-2h1V.5a.5.5 0 0 1 .5-.5zM1 4v10a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V4H1z" />
-                                                    </svg>
-                                                </div>
-                                            </div>
-                                        </div>
-                                        <div>
-                                            <label className="text-sm font-medium text-gray-700">สิ้นสุดวันที่</label>
-                                            <div className="relative mt-1">
-                                                <input
-                                                    type="text"
-                                                    ref={endDateRef}
-                                                    value={endDate}
-                                                    onClick={() => !isViewMode && openCalendar('end')}
-                                                    placeholder={'วัน/เดือน/ปี'}
-                                                    readOnly
-                                                    disabled={true}
-                                                    className={`w-full rounded-md border border-gray-300 px-3 py-2 text-sm ${isViewMode ? 'bg-gray-100 cursor-not-allowed' : 'cursor-pointer'}`}
-                                                />
-                                                <div
-                                                    className="calendar-icon absolute right-2 top-1/2 transform -translate-y-1/2 text-gray-400 cursor-pointer w-6 h-6 flex items-center justify-center"
-                                                    onClick={() => openCalendar('end')}
-                                                >
-                                                    <svg
-                                                        xmlns="http://www.w3.org/2000/svg"
-                                                        width="16"
-                                                        height="16"
-                                                        fill="currentColor"
-                                                        viewBox="0 0 16 16"
-                                                    >
-                                                        <path d="M3.5 0a.5.5 0 0 1 .5.5V1h8V.5a.5.5 0 0 1 1 0V1h1a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H2a2 2 0 0 1-2-2V3a2 2 0 0 1 2-2h1V.5a.5.5 0 0 1 .5-.5zM1 4v10a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V4H1z" />
-                                                    </svg>
-                                                </div>
-                                            </div>
-                                        </div>
-                                        <div>
-                                            <label className="text-sm font-medium text-gray-700">จำนวน (วัน)</label>
-                                            <input
-                                                type="number"
-                                                value={workDays}
-                                                readOnly
-                                                disabled={true}
-                                                onChange={(e) => setWorkDays(e.target.value)}
-                                                className="mt-1 w-full rounded-md border border-gray-300 px-3 py-2 text-sm bg-gray-50"
-                                            />
-                                        </div>
-                                    </div>
-
-                                    {/* ระยะเวลาการทำงานจริง */}
-                                    <div className="py-2 px-2 mt-4 bg-[#f0efed] rounded-sm">
-                                        <div className="mb-2 border-b pb-1">
-                                            <span className="text-sm font-bold text-orange-500">ระบุระยะเวลาที่ทำจริง</span>
-                                        </div>
-                                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-                                            <div>
-                                                <label className="text-sm font-medium text-gray-700">
-                                                    เริ่มวันที่
-                                                    {buildingType === 3 && <span className="text-red-500">*</span>}
-                                                </label>
-                                                <div className="relative mt-1">
-                                                    <input
-                                                        type="text"
-                                                        ref={actualStartDateRef}
-                                                        value={actualStartDate}
-                                                        onClick={() => !isViewMode && buildingType === 3 && openCalendar('actual-start')}
-                                                        placeholder={'วัน/เดือน/ปี'}
-                                                        readOnly
-                                                        disabled={buildingType !== 3}
-                                                        style={{
-                                                            cursor: buildingType === 3 ? 'pointer' : 'not-allowed',
-                                                            backgroundColor: buildingType === 3 ? '#ffffff' : '#f3f4f6'
-                                                        }}
-                                                        className={`w-full rounded-md border border-gray-300 px-3 py-2 text-sm ${buildingType === 3
-                                                            ? 'cursor-pointer bg-white hover:bg-gray-50 hover:border-gray-400'
-                                                            : 'cursor-not-allowed bg-gray-100'
-                                                            } transition-colors`}
-                                                    />
-                                                    <div
-                                                        className={`calendar-icon absolute right-2 top-1/2 transform -translate-y-1/2 w-6 h-6 flex items-center justify-center ${buildingType === 3 ? 'text-gray-400 cursor-pointer' : 'text-gray-300 cursor-not-allowed'
-                                                            }`}
-                                                        onClick={() => buildingType === 3 && openCalendar('actual-start')}
-                                                    >
-                                                        <svg
-                                                            xmlns="http://www.w3.org/2000/svg"
-                                                            width="16"
-                                                            height="16"
-                                                            fill="currentColor"
-                                                            viewBox="0 0 16 16"
-                                                        >
-                                                            <path d="M3.5 0a.5.5 0 0 1 .5.5V1h8V.5a.5.5 0 0 1 1 0V1h1a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H2a2 2 0 0 1-2-2V3a2 2 0 0 1 2-2h1V.5a.5.5 0 0 1 .5-.5zM1 4v10a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V4H1z" />
-                                                        </svg>
-                                                    </div>
-                                                </div>
-                                            </div>
-                                            <div>
-                                                <label className="text-sm font-medium text-gray-700">
-                                                    สิ้นสุดวันที่
-                                                    {buildingType === 3 && <span className="text-red-500">*</span>}
-                                                </label>
-                                                <div className="relative mt-1">
-                                                    <input
-                                                        type="text"
-                                                        ref={actualEndDateRef}
-                                                        value={actualEndDate}
-                                                        onClick={() => !isViewMode && buildingType === 3 && openCalendar('actual-end')}
-                                                        placeholder={'วัน/เดือน/ปี'}
-                                                        readOnly
-                                                        disabled={buildingType !== 3}
-                                                        style={{
-                                                            cursor: buildingType === 3 ? 'pointer' : 'not-allowed',
-                                                            backgroundColor: buildingType === 3 ? '#ffffff' : '#f3f4f6'
-                                                        }}
-                                                        className={`w-full rounded-md border border-gray-300 px-3 py-2 text-sm ${buildingType === 3
-                                                            ? 'cursor-pointer bg-white hover:bg-gray-50 hover:border-gray-400'
-                                                            : 'cursor-not-allowed bg-gray-100'
-                                                            } transition-colors`}
-                                                    />
-                                                    <div
-                                                        className={`calendar-icon absolute right-2 top-1/2 transform -translate-y-1/2 w-6 h-6 flex items-center justify-center ${buildingType === 3 ? 'text-gray-400 cursor-pointer' : 'text-gray-300 cursor-not-allowed'
-                                                            }`}
-                                                        onClick={() => buildingType === 3 && openCalendar('actual-end')}
-                                                    >
-                                                        <svg
-                                                            xmlns="http://www.w3.org/2000/svg"
-                                                            width="16"
-                                                            height="16"
-                                                            fill="currentColor"
-                                                            viewBox="0 0 16 16"
-                                                        >
-                                                            <path d="M3.5 0a.5.5 0 0 1 .5.5V1h8V.5a.5.5 0 0 1 1 0V1h1a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H2a2 2 0 0 1-2-2V3a2 2 0 0 1 2-2h1V.5a.5.5 0 0 1 .5-.5zM1 4v10a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V4H1z" />
-                                                        </svg>
-                                                    </div>
-                                                </div>
-                                            </div>
-                                            <div>
-                                                <label className="text-sm font-medium text-gray-700">จำนวน (วัน)</label>
-                                                <input
-                                                    type="number"
-                                                    value={actualWorkDays}
-                                                    readOnly
-                                                    disabled={isViewMode || buildingType !== 3}
-                                                    onChange={(e) => setActualWorkDays(e.target.value)}
-                                                    className={`mt-1 w-full rounded-md border border-gray-300 px-3 py-2 text-sm ${buildingType === 3 && !isViewMode ? 'bg-white' : 'bg-gray-50'
-                                                        }`}
-                                                />
-                                            </div>
-                                        </div>
-                                        {/* ระยะเวลาการทำงานจริง */}
-                                    </div>
-
-                                    <div className="mt-4">
-                                        <div className="grid grid-cols-2 md:grid-cols-2 lg:grid-cols-2 gap-2">
-                                            {/* มูลค่าประมาณการ */}
-                                            <div className="bg-blue-50 rounded-lg p-4 border border-blue-200 shadow-sm">
-                                                <div className="flex items-center justify-between">
-                                                    <div>
-                                                        <p className="text-xs text-blue-600 font-medium mb-1">มูลค่าประมาณการ</p>
-                                                        <p className="text-xl font-bold text-blue-700">
-                                                            ฿{repairRequestData?.estimated_cost?.toLocaleString('th-TH', {
-                                                                minimumFractionDigits: 2,
-                                                                maximumFractionDigits: 2
-                                                            })}
-                                                        </p>
-                                                    </div>
-                                                    <div className="bg-blue-100 rounded-full p-3">
-                                                        <svg className="w-6 h-6 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z" />
-                                                        </svg>
-                                                    </div>
-                                                </div>
-                                            </div>
-
-                                            {/* ค่าใช้จ่ายจริง */}
-                                            <div className="bg-purple-50 rounded-lg p-4 border border-purple-200 shadow-sm">
-                                                <div className="flex items-center justify-between">
-                                                    <div>
-                                                        <p className="text-xs text-purple-600 font-medium mb-1">ค่าใช้จ่ายจริง</p>
-                                                        <p className="text-xl font-bold text-purple-700">
-                                                            ฿{repairRequestData?.actual_cost?.toLocaleString('th-TH', {
-                                                                minimumFractionDigits: 2,
-                                                                maximumFractionDigits: 2
-                                                            })}
-                                                        </p>
-                                                    </div>
-                                                    <div className="bg-purple-100 rounded-full p-3">
-                                                        <svg className="w-6 h-6 text-purple-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm7-5a2 2 0 11-4 0 2 2 0 014 0z" />
-                                                        </svg>
-                                                    </div>
-                                                </div>
-                                            </div>
-
-                                            {/* กำไร/ขาดทุน */}
-                                            <div className="bg-green-50 rounded-lg p-4 border border-green-200 shadow-sm">
-                                                <div className="flex items-center justify-between">
-                                                    <div>
-                                                        <p className="text-xs text-green-600 font-medium mb-1">กำไร/ขาดทุน</p>
-                                                        {(() => {
-                                                            const estimated = Number(repairRequestData?.estimated_cost) || 0;
-                                                            const actual = Number(repairRequestData?.actual_cost) || 0;
-                                                            const difference = estimated - actual;
-                                                            const isNegative = difference < 0;
-                                                            return (
-                                                                <p className={`text-xl font-bold ${isNegative ? 'text-red-600' : 'text-green-700'}`}>
-                                                                    ฿{difference.toLocaleString('th-TH', {
-                                                                        minimumFractionDigits: 2,
-                                                                        maximumFractionDigits: 2
-                                                                    })}
-                                                                </p>
-                                                            );
-                                                        })()}
-                                                    </div>
-                                                    <div className="bg-green-100 rounded-full p-3">
-                                                        <svg className="w-6 h-6 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6" />
-                                                        </svg>
-                                                    </div>
-                                                </div>
-                                            </div>
-                                            {/* เปอร์เซนต์ */}
-                                            <div className="bg-green-50 rounded-lg p-4 border border-green-200 shadow-sm">
-                                                <div className="flex items-center justify-between">
-                                                    <div>
-                                                        <p className="text-xs text-green-600 font-medium mb-1">คิดเป็นเปอร์เซนต์</p>
-                                                        {(() => {
-                                                            const estimated = Number(repairRequestData?.estimated_cost) || 0;
-                                                            const actual = Number(repairRequestData?.actual_cost) || 0;
-                                                            const difference = estimated - actual;
-                                                            const percentage = estimated !== 0
-                                                                ? (difference / estimated) * 100
-                                                                : 0;
-                                                            const isNegative = percentage < 0;
-                                                            return (
-                                                                <p className={`text-xl font-bold ${isNegative ? 'text-red-600' : 'text-green-700'}`}>
-                                                                    {percentage.toFixed(2)} %
-                                                                </p>
-                                                            );
-                                                        })()}
-                                                    </div>
-                                                    <div className="bg-green-100 rounded-full p-3">
-                                                        <svg className="w-6 h-6 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6" />
-                                                        </svg>
-                                                    </div>
-                                                </div>
-                                            </div>
-                                        </div>
-
-                                    </div>
-                                </div>
-                            </div>
-
-
-
-                            <h2 className="mb-4 text-lg font-semibold mt-4">เอกสารแนบ</h2>
-                            {(repairRequestData?.serviceReqList?.[0]?.fileData ?? []).length > 0 && (
-                                <div className="mt-4">
-                                    <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4 mt-3">
-                                        {(repairRequestData?.serviceReqList?.[0]?.fileData ?? []).map((file: any, index: number) => {
-                                            const fileName =
-                                                'file_name' in file
-                                                    ? file.file_name
-                                                    : file.name ||
-                                                    (file.linkFile
-                                                        ? String(file.linkFile).split('/').pop()
-                                                        : '');
-                                            const fileUrl: string | undefined =
-                                                (file.linkFile as string | undefined) || undefined;
-
-                                            const extension = fileName
-                                                .split('.')
-                                                .pop()
-                                                ?.toLowerCase();
-                                            const isImage =
-                                                ['jpg', 'jpeg', 'png', 'gif', 'bmp', 'webp'].includes(
-                                                    extension || '',
-                                                ) && !!fileUrl;
-
-                                            // Determine file type and icon (for non-image files)
-                                            const getFileIcon = () => {
-                                                if (extension === 'pdf') {
-                                                    return (
-                                                        <svg
-                                                            className="h-8 w-8 text-red-500"
-                                                            fill="currentColor"
-                                                            viewBox="0 0 20 20"
-                                                            xmlns="http://www.w3.org/2000/svg"
-                                                        >
-                                                            <path
-                                                                fillRule="evenodd"
-                                                                d="M4 4a2 2 0 012-2h4.586A2 2 0 0112 2.586L15.414 6A2 2 0 0116 7.414V16a2 2 0 01-2 2H6a2 2 0 01-2-2V4zm2 6a1 1 0 011-1h6a1 1 0 110 2H7a1 1 0 01-1-1zm1 3a1 1 0 100 2h6a1 1 0 100-2H7z"
-                                                                clipRule="evenodd"
-                                                            />
-                                                        </svg>
-                                                    );
-                                                } else if (
-                                                    ['doc', 'docx', 'txt', 'rtf'].includes(
-                                                        extension || '',
-                                                    )
-                                                ) {
-                                                    return (
-                                                        <svg
-                                                            className="h-8 w-8 text-blue-700"
-                                                            fill="currentColor"
-                                                            viewBox="0 0 20 20"
-                                                            xmlns="http://www.w3.org/2000/svg"
-                                                        >
-                                                            <path
-                                                                fillRule="evenodd"
-                                                                d="M4 4a2 2 0 012-2h4.586A2 2 0 0112 2.586L15.414 6A2 2 0 0116 7.414V16a2 2 0 01-2 2H6a2 2 0 01-2-2V4zm2 6a1 1 0 011-1h6a1 1 0 110 2H7a1 1 0 01-1-1zm1 3a1 1 0 100 2h6a1 1 0 100-2H7z"
-                                                                clipRule="evenodd"
-                                                            />
-                                                        </svg>
-                                                    );
-                                                } else if (
-                                                    ['xls', 'xlsx', 'csv'].includes(extension || '')
-                                                ) {
-                                                    return (
-                                                        <svg
-                                                            className="h-8 w-8 text-green-600"
-                                                            fill="currentColor"
-                                                            viewBox="0 0 20 20"
-                                                            xmlns="http://www.w3.org/2000/svg"
-                                                        >
-                                                            <path
-                                                                fillRule="evenodd"
-                                                                d="M5 4a3 3 0 00-3 3v6a3 3 0 003 3h10a3 3 0 003-3V7a3 3 0 00-3-3H5zm0 2h10a1 1 0 011 1v6a1 1 0 01-1 1H5a1 1 0 01-1-1V7a1 1 0 011-1z"
-                                                                clipRule="evenodd"
-                                                            />
-                                                        </svg>
-                                                    );
-                                                } else {
-                                                    return (
-                                                        <svg
-                                                            className="h-8 w-8 text-gray-500"
-                                                            fill="currentColor"
-                                                            viewBox="0 0 20 20"
-                                                            xmlns="http://www.w3.org/2000/svg"
-                                                        >
-                                                            <path
-                                                                fillRule="evenodd"
-                                                                d="M4 4a2 2 0 012-2h4.586A2 2 0 0112 2.586L15.414 6A2 2 0 0116 7.414V16a2 2 0 01-2 2H6a2 2 0 01-2-2V4z"
-                                                                clipRule="evenodd"
-                                                            />
-                                                        </svg>
-                                                    );
-                                                }
-                                            };
-
-                                            // If image file with URL -> show thumbnail + lightbox (no new tab)
-                                            if (isImage && fileUrl) {
-                                                const imageIndex = attachmentImageFiles.findIndex(
-                                                    (img: any) => img.file_id === file.file_id,
-                                                );
-
-                                                return (
-                                                    <Tooltip key={index} content={fileName}>
-                                                        <button
-                                                            type="button"
-                                                            onClick={() => openAttachmentLightbox(imageIndex)}
-                                                            className="block w-full"
-                                                        >
-                                                            <div className="bg-white border rounded-lg p-1 shadow-sm flex items-center justify-center h-24 cursor-pointer hover:bg-gray-50 hover:border-blue-300 transition duration-150">
-                                                                <img
-                                                                    src={fileUrl}
-                                                                    alt={fileName}
-                                                                    className="max-h-full max-w-full object-contain"
-                                                                />
-                                                            </div>
-                                                        </button>
-                                                    </Tooltip>
-                                                );
-                                            }
-
-                                            // Non-image files -> use icon + name
-                                            return (
-                                                <Tooltip key={index} content={fileName}>
-                                                    <div className="bg-white border rounded-lg p-4 shadow-sm flex flex-col items-center justify-center h-24 cursor-default">
-                                                        {getFileIcon()}
-                                                        <span className="mt-2 text-xs text-gray-500 truncate w-full text-center">
-                                                            {fileName.length > 15
-                                                                ? `${fileName.substring(0, 12)}...`
-                                                                : fileName}
-                                                        </span>
-                                                    </div>
-                                                </Tooltip>
-                                            );
-                                        })}
-                                    </div>
-                                </div>
-                            )}
+                      </div>
+                    </div>
+                    <div>
+                      <label className="text-sm font-medium text-gray-700">สิ้นสุดวันที่</label>
+                      <div className="relative mt-1">
+                        <input
+                          type="text"
+                          ref={endDateRef}
+                          value={endDate}
+                          onClick={() => !isViewMode && openCalendar('end')}
+                          placeholder={'วัน/เดือน/ปี'}
+                          readOnly
+                          disabled={true}
+                          className={`w-full rounded-md border border-gray-300 px-3 py-2 text-sm ${isViewMode ? 'bg-gray-100 cursor-not-allowed' : 'cursor-pointer'}`}
+                        />
+                        <div
+                          className="calendar-icon absolute right-2 top-1/2 transform -translate-y-1/2 text-gray-400 cursor-pointer w-6 h-6 flex items-center justify-center"
+                          onClick={() => openCalendar('end')}
+                        >
+                          <svg
+                            xmlns="http://www.w3.org/2000/svg"
+                            width="16"
+                            height="16"
+                            fill="currentColor"
+                            viewBox="0 0 16 16"
+                          >
+                            <path d="M3.5 0a.5.5 0 0 1 .5.5V1h8V.5a.5.5 0 0 1 1 0V1h1a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H2a2 2 0 0 1-2-2V3a2 2 0 0 1 2-2h1V.5a.5.5 0 0 1 .5-.5zM1 4v10a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V4H1z" />
+                          </svg>
                         </div>
                       </div>
                     </div>
@@ -4608,55 +4075,55 @@ export default function BuildingNConstructionFormPage() {
                         </div>
                       </div>
 
-                      {/* กำไร/ขาดทุน */}
-                      <div className="bg-green-50 rounded-lg p-4 border border-green-200 shadow-sm">
-                        <div className="flex items-center justify-between">
-                          <div>
-                            <p className="text-xs text-green-600 font-medium mb-1">กำไร/ขาดทุน</p>
-                            <p className="text-xl font-bold text-green-700">
-                              ฿{(() => {
-                                const estimated = Number(repairRequestData?.estimated_cost) || 0;
-                                const actual = Number(repairRequestData?.actual_cost) || 0;
-                                const difference = estimated - actual;
-                                return difference.toLocaleString('th-TH', {
-                                  minimumFractionDigits: 2,
-                                  maximumFractionDigits: 2
-                                });
-                              })()}
-                            </p>
-                          </div>
-                          <div className="bg-green-100 rounded-full p-3">
-                            <svg className="w-6 h-6 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6" />
-                            </svg>
-                          </div>
-                        </div>
-                      </div>
-                      {/* เปอร์เซนต์ */}
-                      <div className="bg-green-50 rounded-lg p-4 border border-green-200 shadow-sm">
-                        <div className="flex items-center justify-between">
-                          <div>
-                            <p className="text-xs text-green-600 font-medium mb-1">คิดเป็นเปอร์เซนต์</p>
-                            <p className="text-xl font-bold text-green-700">
-                              {(() => {
-                                const estimated = Number(repairRequestData?.estimated_cost) || 0;
-                                const actual = Number(repairRequestData?.actual_cost) || 0;
-                                const difference = estimated - actual;
-                                const percentage = estimated !== 0
-                                  ? (difference / estimated) * 100
-                                  : 0;
-                                return percentage.toFixed(2) + ' %';
-                              })()}
-                            </p>
-                          </div>
-                          <div className="bg-green-100 rounded-full p-3">
-                            <svg className="w-6 h-6 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6" />
-                            </svg>
-                          </div>
-                        </div>
-                      </div>
-                    </div>
+                                            {/* กำไร/ขาดทุน */}
+                                            <div className="bg-green-50 rounded-lg p-4 border border-green-200 shadow-sm">
+                                                <div className="flex items-center justify-between">
+                                                    <div>
+                                                        <p className="text-xs text-green-600 font-medium mb-1">กำไร/ขาดทุน</p>
+                                                        <p className="text-xl font-bold text-green-700">
+                                                            ฿{(() => {
+                                                                const estimated = Number(repairRequestData?.estimated_cost) || 0;
+                                                                const actual = Number(repairRequestData?.actual_cost) || 0;
+                                                                const difference = estimated - actual;
+                                                                return difference.toLocaleString('th-TH', {
+                                                                    minimumFractionDigits: 2,
+                                                                    maximumFractionDigits: 2
+                                                                });
+                                                            })()}
+                                                        </p>
+                                                    </div>
+                                                    <div className="bg-green-100 rounded-full p-3">
+                                                        <svg className="w-6 h-6 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6" />
+                                                        </svg>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                            {/* เปอร์เซนต์ */}
+                                            <div className="bg-green-50 rounded-lg p-4 border border-green-200 shadow-sm">
+                                                <div className="flex items-center justify-between">
+                                                    <div>
+                                                        <p className="text-xs text-green-600 font-medium mb-1">คิดเป็นเปอร์เซนต์</p>
+                                                        <p className="text-xl font-bold text-green-700">
+                                                            {(() => {
+                                                                const estimated = Number(repairRequestData?.estimated_cost) || 0;
+                                                                const actual = Number(repairRequestData?.actual_cost) || 0;
+                                                                const difference = estimated - actual;
+                                                                const percentage = estimated !== 0
+                                                                    ? (difference / estimated) * 100
+                                                                    : 0;
+                                                                return percentage.toFixed(2) + ' %';
+                                                            })()}
+                                                        </p>
+                                                    </div>
+                                                    <div className="bg-green-100 rounded-full p-3">
+                                                        <svg className="w-6 h-6 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6" />
+                                                        </svg>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
 
                   </div>
                 </div>
