@@ -645,43 +645,60 @@ export default function DailyWorkRecordFormPage() {
   // };
 
   const calculateWorkerMetrics = (worker: Technician, newEndTime?: string) => {
-    console.log("calculateWorkerMetrics :: ", worker);
     const targetEndTime = newEndTime ?? worker.end_time ?? "";
     const targetStartTime = worker.start_time ?? "";
 
-    const standardStartTimeStr = worker.shiftTimeIn || "08:00";
-    const standardEndTimeStr = worker.shiftTimeOut || "17:00";
-    const stdStartMin = timeToMinutes(standardStartTimeStr)!;
-    const stdEndMin = timeToMinutes(standardEndTimeStr)!;
+    // 1. ตรวจสอบและดึงค่าเวลา (ใส่ || "00:00" กันเหนียว)
+    const standardStartTimeStr = workTimes?.estimate_start_time || "08:00";
+    const standardEndTimeStr = workTimes?.estimate_end_time || "17:00";
+    const stdStartMin = timeToMinutes(standardStartTimeStr) ?? 480;
+    const stdEndMin = timeToMinutes(standardEndTimeStr) ?? 1020;
 
-    const actualStartMin =
-      timeToMinutes(targetStartTime) <= stdStartMin
-        ? stdStartMin
-        : timeToMinutes(targetStartTime);
-    const actualEndMin = timeToMinutes(targetEndTime);
+    const shiftStartTimeStr = worker?.shiftTimeIn || "08:00";
+    const shiftEndTimeStr = worker?.shiftTimeOut || "17:00";
+    const shiftStartMin = timeToMinutes(shiftStartTimeStr) ?? 480;
+    const shiftEndMin = timeToMinutes(shiftEndTimeStr) ?? 1020;
 
-    const baseStandardHours = (stdEndMin - stdStartMin) / 60 - 1;
-    const dailyWage = parseFloat(worker.labor_costs) || 0;
-    const maxDailyWage = dailyWage;
-    const hourlyRate = dailyWage / baseStandardHours;
-    const lunchStartMin = 720; // 12:00
-    const lunchEndMin = 780; // 13:00
+    // 2. คำนวณชั่วโมงฐาน (ใช้ Number() เพื่อความมั่นใจ)
+    const shiftStandardHours =
+      Math.max(0, (shiftEndMin - shiftStartMin) / 60 - 1) || 0;
+
+    let maxPossibleMinutes = stdEndMin - stdStartMin;
+    if (stdStartMin < 720 && stdEndMin > 780) {
+      maxPossibleMinutes -= 60;
+    }
+    const baseStandardHours = Math.max(0, maxPossibleMinutes / 60) || 0;
+
+    const rawStartMin = timeToMinutes(targetStartTime);
+    const rawEndMin = timeToMinutes(targetEndTime);
+
+    const dailyWage = parseFloat(worker?.labor_costs) || 0;
+
+    // 3. ป้องกันการหารด้วย 0
+    const hourlyRate =
+      shiftStandardHours > 0 ? dailyWage / shiftStandardHours : 0;
+
+    const lunchStartMin = 720;
+    const lunchEndMin = 780;
 
     let totalWorkedHours = 0;
 
-    if (
-      actualStartMin === null ||
-      actualEndMin === null ||
-      targetEndTime.trim() === ""
-    ) {
-      totalWorkedHours =
-        actualStartMin === null && actualEndMin !== null ? 4 : 0;
+    // 4. เช็คว่ามีค่าเวลาเริ่ม-เลิกงานไหม
+    if (rawStartMin === null || rawEndMin === null || !targetEndTime.trim()) {
+      totalWorkedHours = 0;
     } else {
-      let netDurationMinutes = actualEndMin - actualStartMin;
+      // คำนวณนาทีสุทธิ
+      let netDurationMinutes = Math.max(0, rawEndMin - stdStartMin);
 
-      // 1. หักพักเที่ยง 1 ชม. ถ้าคาบเกี่ยวช่วง 12:00 - 13:00
-      if (actualStartMin < lunchStartMin && actualEndMin > lunchEndMin) {
+      // หักพักเที่ยง
+      if (stdStartMin < lunchStartMin && rawEndMin > lunchEndMin) {
         netDurationMinutes -= 60;
+      }
+
+      // หักนาทีที่สาย
+      if (rawStartMin > stdStartMin) {
+        const lateMinutes = rawStartMin - stdStartMin;
+        netDurationMinutes -= lateMinutes;
       }
 
       if (netDurationMinutes <= 0) {
@@ -690,37 +707,30 @@ export default function DailyWorkRecordFormPage() {
         const hours = Math.floor(netDurationMinutes / 60);
         const mins = netDurationMinutes % 60;
 
-        // ✅ กฎใหม่: 29 นาทีปัดลง, 30 นาทีปัดขึ้น
-        if (mins >= 30) {
-          totalWorkedHours = hours + 1;
-        } else {
-          totalWorkedHours = hours;
-        }
+        // กฎปัดเศษ
+        totalWorkedHours = mins >= 30 ? hours + 1 : hours;
 
-        // เพิ่ม log เพื่อดูค่านาทีสุทธิ
-        console.log(
-          "Net Mins:",
-          netDurationMinutes,
-          "Hours:",
-          hours,
-          "Mins:",
-          mins,
-        );
-        totalWorkedHours = Math.min(baseStandardHours, totalWorkedHours);
+        // ป้องกัน NaN และคุมไม่ให้เกินฐาน
+        totalWorkedHours = isNaN(totalWorkedHours)
+          ? 0
+          : Math.min(baseStandardHours, totalWorkedHours);
       }
     }
 
-    // 2. คำนวณค่าแรง (ชม. x 62.5)
-    let newTotalCost = totalWorkedHours * hourlyRate;
-    if (newTotalCost > maxDailyWage) newTotalCost = maxDailyWage;
+    // 5. สรุปค่าแรง (ใส่ || 0 ทุกจุด)
+    let newTotalCost = Number(totalWorkedHours) * Number(hourlyRate) || 0;
+    if (newTotalCost > dailyWage) newTotalCost = dailyWage;
+
+    // ตรวจสอบขั้นสุดท้ายก่อน return
+    const finalHours = isNaN(totalWorkedHours) ? 0 : totalWorkedHours;
 
     return {
       ...worker,
       start_time: targetStartTime,
       end_time: targetEndTime,
-      working_hours: `${totalWorkedHours}.00`,
-      actual_work_hours: totalWorkedHours,
-      labor_costs_day: Math.round(newTotalCost).toString(),
+      working_hours: `${finalHours.toFixed(2)}`,
+      actual_work_hours: finalHours,
+      labor_costs_day: Math.round(newTotalCost || 0).toString(),
     };
   };
 

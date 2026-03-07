@@ -734,6 +734,7 @@ export default function RepairBuildingConstructPage() {
   };
 
   const currentProject = projects.find((p) => p.id === selectedProjectId);
+
   const currentServiceReq = currentProject?.serviceReq.find(
     (req) => req.serviceReq_id === selectedRepairId,
   );
@@ -824,22 +825,29 @@ export default function RepairBuildingConstructPage() {
     callback: (options: ReactSelectOption[]) => void,
   ) => {
     callApi<ReactSelectOption[]>(
-      `${API_BASE_URL}/v1/select/serviceReq-daily-work`,
+      `${API_BASE_URL}v1/select/serviceReq-daily-work`,
       "POST",
       {
         search: inputValue,
         length: "-1",
       },
-    ).then((data) => {
-      const options = data.map((item: any) => ({
-        value: item.serviceReq_id,
-        label: `${item.ticket_no} | ${item.problem_detail}`,
-        foremanName: item.foremanName,
-        engineerName: item.engineerName,
-        fullAddress: item.fullAddress,
-      }));
-      callback(options);
-    });
+    )
+      .then((data) => {
+        // Ensure data exists and is an array before mapping
+        const options = (data || []).map((item: any) => ({
+          value: item.serviceReq_id,
+          label: `${item.ticket_no} | ${item.problem_detail}`,
+          foremanName: item.foremanName,
+          engineerName: item.engineerName,
+          fullAddress: item.fullAddress,
+        }));
+        callback(options);
+      })
+      .catch((error) => {
+        console.error("API Error:", error);
+        // Return an empty array on 404 or any other fetch error
+        callback([]);
+      });
   };
 
   const loadSearchProjectOptions = (
@@ -898,6 +906,46 @@ export default function RepairBuildingConstructPage() {
       }));
       callback(options);
     });
+  };
+
+  // 2. Helper function to validate time on Blur (The Fixer)
+  const validateAndFixTime = (timeString: string) => {
+    if (!timeString) return "";
+    const clean = timeString.replace(":", "");
+    let h = 0,
+      m = 0;
+
+    if (clean.length === 1) {
+      h = parseInt(clean);
+    } else if (clean.length === 2) {
+      h = parseInt(clean);
+    } else if (clean.length === 3) {
+      h = parseInt(clean.substring(0, 1));
+      m = parseInt(clean.substring(1));
+    } else {
+      // 4 digits
+      h = parseInt(clean.substring(0, 2));
+      m = parseInt(clean.substring(2));
+    }
+
+    // Validate 24h Limits
+    if (h > 23) h = 23;
+    if (m > 59) m = 59;
+
+    // Return formatted HH:mm
+    return `${h.toString().padStart(2, "0")}:${m.toString().padStart(2, "0")}`;
+  };
+
+  const handleWorkerTimeChange = (workerId: number, newStartTime: string) => {
+    setWorkers((prevWorkers) =>
+      prevWorkers.map((worker) => {
+        if (worker.running_no !== workerId) return worker;
+        return {
+          ...worker,
+          start_time: newStartTime,
+        };
+      }),
+    );
   };
 
   return (
@@ -1271,7 +1319,39 @@ export default function RepairBuildingConstructPage() {
                           {worker.labor_costs}
                         </td>
                         <td className="border-r border-gray-300 px-2 py-2 text-center">
-                          {formatTimeInput(worker.start_time)}
+                          {/* {formatTimeInput(worker.start_time)} */}
+                          {selectedWorkerIds.includes(worker.running_no) ? (
+                            <input
+                              type="text"
+                              inputMode="numeric"
+                              placeholder="HH:mm"
+                              maxLength={5} // Max length including colons (e.g. 12:30)
+                              value={formatTimeInput(worker.start_time || "")}
+                              onChange={(e) => {
+                                const maskedValue = formatTimeInput(
+                                  e.target.value,
+                                );
+                                handleWorkerTimeChange(
+                                  worker.running_no,
+                                  maskedValue,
+                                );
+                              }}
+                              onBlur={(e) => {
+                                const fixedValue = validateAndFixTime(
+                                  e.target.value,
+                                );
+                                if (fixedValue !== e.target.value) {
+                                  handleWorkerTimeChange(
+                                    worker.running_no,
+                                    fixedValue,
+                                  );
+                                }
+                              }}
+                              className="mx-auto block w-[110px] rounded border border-blue-400 bg-white px-1 py-1 text-center text-sm focus:ring-2 focus:ring-blue-500 focus:outline-none"
+                            />
+                          ) : (
+                            <span>{formatTimeInput(worker.start_time)}</span>
+                          )}
                         </td>
                         <td className="border-r border-gray-300 px-2 py-2 text-center">
                           {workRecordMode === "add" ? "" : worker.end_time}
