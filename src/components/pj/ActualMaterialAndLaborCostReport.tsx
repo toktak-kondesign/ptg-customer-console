@@ -16,8 +16,8 @@ interface SyncPoResponse {
 
 /** โครงสร้างจาก API ใหม่ (sync-po-v2) */
 interface RawL3Item {
-  list_id: number;
-  cate_id: number;
+  list_id: number | null;
+  cate_id: number | null;
   list_name: string;
   quantity: number;
   units: string;
@@ -26,9 +26,12 @@ interface RawL3Item {
   labor_price_per_unit: number;
   labor_price_total: number;
   total_all: number;
-  ref_productCode?: string;
+  ref_productCode?: string | null;
   ref_productDescription?: string | null;
   uuid?: string;
+  /** ค่าที่บันทึกไว้ตอนสร้าง/แก้ไข – ใช้กำหนด dropdown ตอนแก้ไข */
+  mainCate_id?: number | null;
+  cateL1_id?: number | null;
 }
 
 interface RawL2Item {
@@ -76,6 +79,11 @@ function transformSyncPoResponse(rawList: RawSyncPoMainCate[]): SyncPoCategory[]
         unitL2: l2.unitL2 ?? null,
         children: (l2.l3_items ?? []).map((l3): SyncPoItem => {
           const isLabor = (l3.material_price_total ?? 0) === 0 && (l3.labor_price_total ?? 0) > 0;
+          const savedMain = l3.mainCate_id !== undefined && l3.mainCate_id !== null ? l3.mainCate_id : main.mainCate_id;
+          const savedL1 = l3.cateL1_id !== undefined ? l3.cateL1_id : l1.cateL1_id;
+          const savedCate = l3.cate_id !== undefined && l3.cate_id !== null
+            ? (l3.cate_id === 0 || l3.cate_id === 9999999999 ? null : l3.cate_id)
+            : (l2.cate_id === 0 || l2.cate_id === 9999999999 ? null : l2.cate_id);
           return {
             list_id: l3.list_id,
             partNum: l3.ref_productCode ?? '',
@@ -91,6 +99,9 @@ function transformSyncPoResponse(rawList: RawSyncPoMainCate[]): SyncPoCategory[]
             poRef: null,
             poId: null,
             poStatus: null,
+            mainCate_id: savedMain,
+            cateL1_id: savedL1 === 9999999999 ? null : savedL1,
+            cate_id: savedCate,
           };
         }),
       })),
@@ -116,6 +127,10 @@ interface SyncPoItem {
   poStatus: string | null;
   isMrData?: boolean;
   uuid?: string;
+  /** หมวดที่รายการนี้อยู่ (จาก tree ตอนโหลด หรือจาก API ถ้า backend ส่งมา) ใช้ตอนเปิดแก้ไข */
+  mainCate_id?: number;
+  cateL1_id?: number | null;
+  cate_id?: number | null;
 }
 
 /** Level 3: หมวด L2 */
@@ -172,6 +187,8 @@ interface AddExpenseModalProps {
   level1Sums?: Level1SumItem[];
   level2Sums?: Level2SumItem[];
   level3Sums?: Level3SumItem[];
+  /** หมวดที่ใช้แสดงในโหมดแก้ไข (ให้ dropdown Level 1/2/3 ถูกเลือกไว้, cate_id เป็น null = ไม่เลือก Level 3) */
+  editCategoryContext?: { mainCate_id: number; cateL1_id: number | null; cate_id: number | null } | null;
 }
 
 function AddExpenseModal({
@@ -185,6 +202,7 @@ function AddExpenseModal({
   level1Sums,
   level2Sums,
   level3Sums,
+  editCategoryContext,
 }: AddExpenseModalProps) {
   const [itemName, setItemName] = React.useState('');
   const [quantity, setQuantity] = React.useState('');
@@ -235,11 +253,20 @@ function AddExpenseModal({
         setPricePerUnit('');
         setExpenseType('material');
       }
-      setSelectedLevel1Id(null);
-      setSelectedLevel2Key(null);
-      setSelectedLevel3Key(null);
+      if (mode === 'edit' && editCategoryContext) {
+        const { mainCate_id, cateL1_id, cate_id } = editCategoryContext;
+        setSelectedLevel1Id(mainCate_id === 9999999999 ? null : mainCate_id);
+        setSelectedLevel2Key(cateL1_id == null || cateL1_id === 9999999999 ? null : String(cateL1_id));
+        setSelectedLevel3Key(
+          cate_id == null || cate_id === 0 || cate_id === 9999999999 ? null : String(cate_id)
+        );
+      } else {
+        setSelectedLevel1Id(null);
+        setSelectedLevel2Key(null);
+        setSelectedLevel3Key(null);
+      }
     }
-  }, [isOpen, mode, editItem]);
+  }, [isOpen, mode, editItem, editCategoryContext]);
 
   const handleLevel1Change = (value: number | null) => {
     setSelectedLevel1Id(value);
@@ -555,6 +582,7 @@ const ActualMaterialAndLaborCostReport = ({ id, action }: { id: string, action?:
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [modalMode, setModalMode] = useState<'add' | 'edit'>('add');
   const [modalEditItem, setModalEditItem] = useState<SyncPoItem | null>(null);
+  const [modalEditCategory, setModalEditCategory] = useState<{ mainCate_id: number; cateL1_id: number | null; cate_id: number | null } | null>(null);
 
   const formatNum = (n: number | null | undefined) =>
     n != null ? Number(n).toLocaleString('th-TH', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : '-';
@@ -900,9 +928,17 @@ const ActualMaterialAndLaborCostReport = ({ id, action }: { id: string, action?:
     setIsModalOpen(true);
   };
 
-  const handleEditExpense = (item: SyncPoItem) => {
+  const handleEditExpense = (
+    item: SyncPoItem,
+    row: { mainCate: SyncPoCategory; l1: SyncPoCateL1; cate: SyncPoCate }
+  ) => {
     setModalMode('edit');
     setModalEditItem(item);
+    const mainCate_id = item.mainCate_id !== undefined && item.mainCate_id !== null ? item.mainCate_id : row.mainCate.mainCate_id;
+    const cateL1_id = item.cateL1_id !== undefined ? (item.cateL1_id === 9999999999 ? null : item.cateL1_id) : row.l1.cateL1_id;
+    const rawCateId = item.cate_id !== undefined ? item.cate_id : row.cate.cate_id;
+    const cate_id = rawCateId === 0 || rawCateId === 9999999999 ? null : rawCateId;
+    setModalEditCategory({ mainCate_id, cateL1_id: cateL1_id ?? null, cate_id: cate_id ?? null });
     setIsModalOpen(true);
   };
 
@@ -940,6 +976,7 @@ const ActualMaterialAndLaborCostReport = ({ id, action }: { id: string, action?:
   const handleCloseModal = () => {
     setIsModalOpen(false);
     setModalEditItem(null);
+    setModalEditCategory(null);
   };
   const handleSaveExpense = async (payload: AddExpenseModalSavePayload) => {
     
@@ -1225,7 +1262,7 @@ const ActualMaterialAndLaborCostReport = ({ id, action }: { id: string, action?:
                                 <>
                                 <button
                                   type="button"
-                                  onClick={() => handleEditExpense(item)}
+                                  onClick={() => handleEditExpense(item, { mainCate: row.mainCate, l1: row.l1, cate: row.cate })}
                                   className="p-1 text-blue-600 hover:text-blue-800 hover:bg-blue-50 rounded"
                                   title="แก้ไข"
                                 >
@@ -1287,6 +1324,7 @@ const ActualMaterialAndLaborCostReport = ({ id, action }: { id: string, action?:
       onSave={handleSaveExpense}
       mode={modalMode}
       editItem={modalEditItem ?? undefined}
+      editCategoryContext={modalEditCategory}
       level1Sums={level1Sums}
       level2Sums={level2Sums}
       level3Sums={level3Sums}
