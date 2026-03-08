@@ -130,6 +130,7 @@ interface ServiceReq {
   engineerName: string;
   foremanName: string;
   problem_detail: string;
+  fullAddress: string;
 }
 
 interface SelectOption {
@@ -144,7 +145,7 @@ export default function BuildingNConstructionFormPage() {
   const id = params?.id as string;
   const mode = searchParams?.get("mode");
   const isViewMode = mode === "view";
-  const [project, setProject] = useState<ProjectApiResponse>();
+  const [project, setProject] = useState<ServiceReq>();
   const [activeDailyWorkTab, setActiveDailyWorkTab] = useState<
     "worker" | "engineer" | "safety"
   >("worker");
@@ -174,7 +175,7 @@ export default function BuildingNConstructionFormPage() {
           if (data.serviceReq_id) {
             loadType(data.serviceReq_id);
           }
-          loadProjectOptions(data.Projectinformation.project_code);
+          loadProjectOptions(data.serviceReq_id);
           if (data.technicians.length > 0) {
             setActiveDailyWorkTab("worker");
           } else {
@@ -191,16 +192,23 @@ export default function BuildingNConstructionFormPage() {
   }, [id]);
 
   const loadProjectOptions = (code: string) => {
-    callApi<ProjectApiResponse[]>(
-      `${API_BASE_URL}/v1/select/project-information`,
+    callApi<ServiceReq[]>(
+      `${API_BASE_URL}/v1/select/serviceReq-daily-work`,
       "POST",
       {
-        search: code, // Empty search to get initial list
+        search: "",
         length: "-1",
-        include_PJserviceReq: true,
       },
     ).then((data) => {
-      setProject(data[0]);
+      // Look for the item that matches the code
+      const selectedProject = data.find((item) => item.serviceReq_id === code);
+
+      // Set the state only if the project is found
+      if (selectedProject) {
+        setProject(selectedProject);
+      } else {
+        console.warn(`Project with ID ${code} not found.`);
+      }
     });
   };
 
@@ -378,41 +386,15 @@ export default function BuildingNConstructionFormPage() {
             <div className="rounded-md border p-4">
               <h2 className="-m-4 mb-4 flex justify-between bg-gray-200 p-2 text-lg font-semibold">
                 <span>ข้อมูลโครงการ</span>
-                {/* <span className="border-2 bg-red-50 border-red-500 px-2 py-2 rounded-sm">
-                  {" "}
-                  สถานะ :
-                </span> */}
               </h2>
-
               <div className="grid grid-cols-1 gap-2">
                 <div className="py-1">
-                  <div>
-                    <span className="text-sm font-bold text-gray-700">
-                      ชื่อโครงการ:
-                    </span>
-                    <span className="ml-2 text-sm text-gray-900">
-                      {dailyWorkData?.Projectinformation.project_name}
-                    </span>
-                  </div>
                   <div className="mt-1">
                     <span className="text-sm font-bold text-green-600">
                       เลขที่แจ้งซ่อม:
                     </span>
                     <span className="ml-2 text-sm text-gray-900">
-                      {
-                        project?.serviceReq.find(
-                          (opt) =>
-                            opt.serviceReq_id ===
-                            String(dailyWorkData?.serviceReq_id),
-                        )?.ticket_no
-                      }{" "}
-                      (
-                      {project?.serviceReq.find(
-                        (opt) =>
-                          opt.serviceReq_id ===
-                          String(dailyWorkData?.serviceReq_id),
-                      )?.problem_detail ?? "-"}
-                      )
+                      {`${project?.ticket_no} | ${project?.problem_detail}`}
                     </span>
                   </div>
                   <div>
@@ -420,7 +402,7 @@ export default function BuildingNConstructionFormPage() {
                       สถานที่หน่วยงาน:
                     </span>
                     <span className="ml-2 text-sm text-gray-900">
-                      {project?.fullAddress}
+                      {project?.fullAddress ?? "-"}
                     </span>
                   </div>
                   <div>
@@ -428,13 +410,7 @@ export default function BuildingNConstructionFormPage() {
                       วิศวกร:
                     </span>
                     <span className="ml-2 text-sm text-gray-900">
-                      {
-                        project?.serviceReq.find(
-                          (option) =>
-                            option.serviceReq_id ===
-                            String(dailyWorkData?.serviceReq_id),
-                        )?.foremanName
-                      }
+                      {project?.engineerName}
                     </span>
                   </div>
                   <div>
@@ -442,13 +418,7 @@ export default function BuildingNConstructionFormPage() {
                       หัวหน้างาน:
                     </span>
                     <span className="ml-2 text-sm text-gray-900">
-                      {
-                        project?.serviceReq.find(
-                          (option) =>
-                            option.serviceReq_id ===
-                            String(dailyWorkData?.serviceReq_id),
-                        )?.engineerName
-                      }
+                      {project?.foremanName}
                     </span>
                   </div>
                 </div>

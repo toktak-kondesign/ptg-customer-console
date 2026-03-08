@@ -111,6 +111,7 @@ interface ServiceReq {
   engineerName: string;
   foremanName: string;
   problem_detail: string;
+  fullAddress: string;
 }
 
 interface SelectOption {
@@ -187,7 +188,7 @@ const DailyWorkDetailView = ({
   isPrintMode = false,
 }: {
   data: DailyWorkRecord;
-  project: ProjectApiResponse | undefined;
+  project: ServiceReq | undefined;
   formattedRequestDate: string;
   weather: any;
   activeDailyWorkTab: "worker" | "engineer" | "safety";
@@ -199,7 +200,7 @@ const DailyWorkDetailView = ({
 
   const totalLaborCost = data.technicians.reduce(
     (sum, row) => sum + row.labor_costs_day,
-    0
+    0,
   );
 
   const tableBorderClass = "border border-[#9ca3af]";
@@ -207,24 +208,24 @@ const DailyWorkDetailView = ({
 
   return (
     <div
-      className={`w-full font-sarabun text-[#000000] bg-[#ffffff] ${
+      className={`font-sarabun w-full bg-[#ffffff] text-[#000000] ${
         isPrintMode ? "p-4" : "p-4"
       }`}
       style={{ backgroundColor: "#ffffff", color: "#000000" }}
     >
       <div
         className={`rounded-lg bg-[#ffffff] text-sm ${
-          !isPrintMode ? "shadow border border-[#e5e7eb] p-8" : ""
+          !isPrintMode ? "border border-[#e5e7eb] p-8 shadow" : ""
         }`}
       >
         <div className="space-y-6">
           {/* Header & Date */}
-          <div className="print-break-avoid px-2 mt-4 mb-4 flex justify-between items-center border-b bg-[#E5E7EB] border-[#d1d5db]">
-            <div className="flex items-center gap-4 text-lg py-2 w-full rounded-sm">
+          <div className="print-break-avoid mt-4 mb-4 flex items-center justify-between border-b border-[#d1d5db] bg-[#E5E7EB] px-2">
+            <div className="flex w-full items-center gap-4 rounded-sm py-2 text-lg">
               <label className="font-bold">การปฏิบัติงานประจำวัน</label>
             </div>
 
-            <div className="flex items-center justify-end gap-4 text-lg py-2 w-full rounded-sm">
+            <div className="flex w-full items-center justify-end gap-4 rounded-sm py-2 text-lg">
               <label className="font-bold">
                 วันที่ : {formattedRequestDate}
               </label>
@@ -233,33 +234,19 @@ const DailyWorkDetailView = ({
 
           {/* Project Information */}
           <div className="print-break-avoid">
-            <div className="mt-4 mb-4 flex justify-between items-center border-b border-[#d1d5db]">
-              <div className="py-2 text-lg font-bold flex justify-between">
+            <div className="mt-4 mb-4 flex items-center justify-between border-b border-[#d1d5db]">
+              <div className="flex justify-between py-2 text-lg font-bold">
                 <label className="font-bold">ข้อมูลโครงการ</label>
               </div>
             </div>
             <div className="grid grid-cols-1 gap-2 md:grid-cols-2">
-              <div className="py-1 space-y-1">
-                <div>
-                  <span className="text-sm font-bold text-[#374151]">
-                    ชื่อโครงการ:
-                  </span>
-                  <span className="ml-2 text-sm text-[#111827]">
-                    {data.Projectinformation.project_name}
-                  </span>
-                </div>
+              <div className="space-y-1 py-1">
                 <div>
                   <span className="text-sm font-bold text-[#16a34a]">
                     เลขที่แจ้งซ่อม:
                   </span>
                   <span className="ml-2 text-sm text-[#111827]">
-                    {project?.serviceReq.find(
-                      (opt) => opt.serviceReq_id === String(data.serviceReq_id)
-                    )?.ticket_no || "-"} ({project?.serviceReq.find(
-                          (opt) =>
-                            opt.serviceReq_id ===
-                            String(data?.serviceReq_id)
-                        )?.problem_detail ?? '-'})
+                    {`${project?.ticket_no} | ${project?.problem_detail}`}
                   </span>
                 </div>
                 <div>
@@ -272,22 +259,18 @@ const DailyWorkDetailView = ({
                 </div>
                 <div>
                   <span className="text-sm font-bold text-[#374151]">
-                    พนักงานบริหารโครงการ:
+                    วิศวกร:
                   </span>
                   <span className="ml-2 text-sm text-[#111827]">
-                    {project?.serviceReq.find(
-                      (opt) => opt.serviceReq_id === String(data.serviceReq_id)
-                    )?.foremanName || "-"}
+                    {project?.engineerName || "-"}
                   </span>
                 </div>
                 <div>
                   <span className="text-sm font-bold text-[#374151]">
-                    ผู้ควบคุมงาน:
+                    หัวหน้างาน:
                   </span>
                   <span className="ml-2 text-sm text-[#111827]">
-                    {project?.serviceReq.find(
-                      (opt) => opt.serviceReq_id === String(data.serviceReq_id)
-                    )?.engineerName || "-"}
+                    {project?.foremanName || "-"}
                   </span>
                 </div>
               </div>
@@ -295,8 +278,8 @@ const DailyWorkDetailView = ({
           </div>
 
           {/* Tabs */}
-          <div className="print-break-avoid mt-4 mb-4 flex justify-between items-center border-b border-[#d1d5db]">
-            <div className="py-2 text-lg font-bold flex justify-between">
+          <div className="print-break-avoid mt-4 mb-4 flex items-center justify-between border-b border-[#d1d5db]">
+            <div className="flex justify-between py-2 text-lg font-bold">
               <label className="font-bold">
                 {activeDailyWorkTab === "worker"
                   ? "การปฏิบัติงานของช่าง"
@@ -310,7 +293,7 @@ const DailyWorkDetailView = ({
             <div className="mt-4 mb-4">
               {/* Technician Table */}
               {data.technicians?.length > 0 && (
-                <div className="print-break-avoid overflow-x-auto mt-4">
+                <div className="print-break-avoid mt-4 overflow-x-auto">
                   <table
                     className={`w-full border-collapse ${tableBorderClass} text-xs`}
                   >
@@ -318,7 +301,7 @@ const DailyWorkDetailView = ({
                       <tr>
                         <th
                           rowSpan={2}
-                          className={`${tableBorderClass} px-2 py-2 w-[5%] text-center`}
+                          className={`${tableBorderClass} w-[5%] px-2 py-2 text-center`}
                           style={{
                             textAlign: "center",
                             verticalAlign: "middle",
@@ -328,7 +311,7 @@ const DailyWorkDetailView = ({
                         </th>
                         <th
                           rowSpan={2}
-                          className={`${tableBorderClass} px-2 py-2 w-[20%] text-center`}
+                          className={`${tableBorderClass} w-[20%] px-2 py-2 text-center`}
                           style={{
                             textAlign: "center",
                             verticalAlign: "middle",
@@ -338,7 +321,7 @@ const DailyWorkDetailView = ({
                         </th>
                         <th
                           rowSpan={2}
-                          className={`${tableBorderClass} px-2 py-2 w-[10%] text-center`}
+                          className={`${tableBorderClass} w-[10%] px-2 py-2 text-center`}
                           style={{
                             textAlign: "center",
                             verticalAlign: "middle",
@@ -348,7 +331,7 @@ const DailyWorkDetailView = ({
                         </th>
                         <th
                           colSpan={2}
-                          className={`${tableBorderClass} px-2 py-2 w-[20%] text-center`}
+                          className={`${tableBorderClass} w-[20%] px-2 py-2 text-center`}
                           style={{
                             textAlign: "center",
                             verticalAlign: "middle",
@@ -358,7 +341,7 @@ const DailyWorkDetailView = ({
                         </th>
                         <th
                           colSpan={2}
-                          className={`${tableBorderClass} px-2 py-2 w-[20%] text-center`}
+                          className={`${tableBorderClass} w-[20%] px-2 py-2 text-center`}
                           style={{
                             textAlign: "center",
                             verticalAlign: "middle",
@@ -368,7 +351,7 @@ const DailyWorkDetailView = ({
                         </th>
                         <th
                           rowSpan={2}
-                          className={`${tableBorderClass} px-2 py-2 w-[10%] text-center`}
+                          className={`${tableBorderClass} w-[10%] px-2 py-2 text-center`}
                           style={{
                             textAlign: "center",
                             verticalAlign: "middle",
@@ -378,7 +361,7 @@ const DailyWorkDetailView = ({
                         </th>
                         <th
                           rowSpan={2}
-                          className={`${tableBorderClass} px-2 py-2 w-[15%] text-center`}
+                          className={`${tableBorderClass} w-[15%] px-2 py-2 text-center`}
                           style={{
                             textAlign: "center",
                             verticalAlign: "middle",
@@ -499,17 +482,17 @@ const DailyWorkDetailView = ({
                 </div>
               )}
 
-              <div className="print-break-avoid mt-4 mb-4 flex justify-between items-center border-b border-[#d1d5db]">
-                <div className="py-2 text-lg font-bold flex justify-between">
+              <div className="print-break-avoid mt-4 mb-4 flex items-center justify-between border-b border-[#d1d5db]">
+                <div className="flex justify-between py-2 text-lg font-bold">
                   <label className="font-bold">รายละเอียดการปฏิบัติงาน</label>
                 </div>
               </div>
 
               <div className="print-break-avoid mt-2">
-                <h5 className="text-md font-bold mb-3 flex items-center gap-2">
+                <h5 className="text-md mb-3 flex items-center gap-2 font-bold">
                   สภาพอากาศ :
                   <span
-                    className="px-3 py-1 rounded border"
+                    className="rounded border px-3 py-1"
                     style={weather?.style || {}}
                   >
                     {weather?.label || "-"}
@@ -517,19 +500,19 @@ const DailyWorkDetailView = ({
                 </h5>
 
                 {/* Pre-Op Images */}
-                <h5 className="text-md font-bold mb-3">
+                <h5 className="text-md mb-3 font-bold">
                   รูปภาพก่อนการปฏิบัติงาน
                 </h5>
-                <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3">
+                <div className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-6">
                   {data.preOperation_image_array.map((image, index) => (
                     <div
                       key={`pre-${index}`}
-                      className="relative aspect-square overflow-hidden rounded-lg border border-[#d1d5db] break-inside-avoid"
+                      className="relative aspect-square break-inside-avoid overflow-hidden rounded-lg border border-[#d1d5db]"
                     >
                       <img
                         src={image}
                         alt={`Pre-Op ${index + 1}`}
-                        className="w-full h-full object-cover"
+                        className="h-full w-full object-cover"
                       />
                     </div>
                   ))}
@@ -541,31 +524,31 @@ const DailyWorkDetailView = ({
                 return (
                   <div
                     key={`record-${recordIndex}`}
-                    className="print-break-avoid mt-6 border-t border-[#e5e7eb] pt-4 break-inside-avoid"
+                    className="print-break-avoid mt-6 break-inside-avoid border-t border-[#e5e7eb] pt-4"
                   >
                     {/* Header Work List */}
                     <div
-                      className="text-white p-2 rounded-t-md mb-0"
+                      className="mb-0 rounded-t-md p-2 text-white"
                       style={{ backgroundColor: "#06b6d4" }}
                     >
-                      <div className="flex flex-wrap justify-between items-center gap-2">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
                         <span className="font-bold">
                           หมวดงาน:{" "}
                           {workCategories.find(
-                            (c) => String(c.id) === String(record.cate_id)
+                            (c) => String(c.id) === String(record.cate_id),
                           )?.text || "-"}
                         </span>
                         <div className="flex items-center gap-4 text-sm">
                           <span>
                             ปริมาณ:{" "}
-                            <span className="font-bold text-lg">
+                            <span className="text-lg font-bold">
                               {record.work_qty}
                             </span>{" "}
                             {record.units}
                           </span>
                           <span className="text-[#fef08a]">
                             ความคืบหน้า:{" "}
-                            <span className="font-bold text-lg">
+                            <span className="text-lg font-bold">
                               {record.progress}%
                             </span>
                           </span>
@@ -573,26 +556,26 @@ const DailyWorkDetailView = ({
                       </div>
                     </div>
 
-                    <div className="bg-[#f9fafb] p-4 border border-t-0 border-[#e5e7eb] rounded-b-md mb-3">
-                      <p className="text-sm text-[#1f2937] whitespace-pre-line leading-relaxed">
+                    <div className="mb-3 rounded-b-md border border-t-0 border-[#e5e7eb] bg-[#f9fafb] p-4">
+                      <p className="text-sm leading-relaxed whitespace-pre-line text-[#1f2937]">
                         {record.description || "-"}
                       </p>
                     </div>
 
                     {/* Post-Op Images */}
-                    <h5 className="text-md font-bold mb-2">
+                    <h5 className="text-md mb-2 font-bold">
                       รูปภาพหลังการปฏิบัติงาน
                     </h5>
-                    <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3">
+                    <div className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-6">
                       {record.afterWork_image_array.map((image, imgIndex) => (
                         <div
                           key={`post-${recordIndex}-${imgIndex}`}
-                          className="relative aspect-square overflow-hidden rounded-lg border border-[#d1d5db] break-inside-avoid"
+                          className="relative aspect-square break-inside-avoid overflow-hidden rounded-lg border border-[#d1d5db]"
                         >
                           <img
                             src={image}
                             alt={`Post-Op ${recordIndex}-${imgIndex}`}
-                            className="w-full h-full object-cover"
+                            className="h-full w-full object-cover"
                           />
                         </div>
                       ))}
@@ -607,19 +590,19 @@ const DailyWorkDetailView = ({
           {activeDailyWorkTab === "engineer" && (
             <div className="mt-4 mb-4">
               <div className="print-break-avoid">
-                <h4 className="mt-4 mb-2 text-lg font-bold border-b border-[#e5e7eb] pb-1">
+                <h4 className="mt-4 mb-2 border-b border-[#e5e7eb] pb-1 text-lg font-bold">
                   รายละเอียดการปฏิบัติงาน
                 </h4>
-                <div className="px-3 py-2 bg-[#f0fdf4] border border-[#86efac] mb-4 rounded">
+                <div className="mb-4 rounded border border-[#86efac] bg-[#f0fdf4] px-3 py-2">
                   <span className="font-bold">บริษัท:</span>{" "}
                   {data?.supplier_name}
                 </div>
 
                 {/* Pre-Op Images */}
-                <h5 className="text-md font-bold mb-3">
+                <h5 className="text-md mb-3 font-bold">
                   รูปภาพก่อนการปฏิบัติงาน
                 </h5>
-                <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3">
+                <div className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-6">
                   {data.preOperation_image_array.map((image, index) => (
                     <div
                       key={`pre-eng-${index}`}
@@ -628,7 +611,7 @@ const DailyWorkDetailView = ({
                       <img
                         src={image}
                         alt={`Pre-Op ${index + 1}`}
-                        className="w-full h-full object-cover"
+                        className="h-full w-full object-cover"
                       />
                     </div>
                   ))}
@@ -640,17 +623,17 @@ const DailyWorkDetailView = ({
                 return (
                   <div
                     key={`eng-record-${recordIndex}`}
-                    className="print-break-avoid mt-6 border-t border-[#e5e7eb] pt-4 break-inside-avoid"
+                    className="print-break-avoid mt-6 break-inside-avoid border-t border-[#e5e7eb] pt-4"
                   >
                     <div
-                      className="text-white p-2 rounded-t-md mb-0"
+                      className="mb-0 rounded-t-md p-2 text-white"
                       style={{ backgroundColor: "#0891b2" }} // cyan-600
                     >
-                      <div className="flex flex-wrap justify-between items-center gap-2">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
                         <span className="font-bold">
                           หมวดงาน:{" "}
                           {workCategories.find(
-                            (c) => String(c.id) === String(record.cate_id)
+                            (c) => String(c.id) === String(record.cate_id),
                           )?.text || "-"}
                         </span>
                         <div className="flex items-center gap-4 text-sm">
@@ -658,7 +641,7 @@ const DailyWorkDetailView = ({
                             ปริมาณ: {record.work_qty}{" "}
                             {
                               UNITS.find(
-                                (u) => String(u.id) === String(record.units)
+                                (u) => String(u.id) === String(record.units),
                               )?.name
                             }
                           </span>
@@ -668,15 +651,15 @@ const DailyWorkDetailView = ({
                         </div>
                       </div>
                     </div>
-                    <div className="bg-[#f9fafb] p-4 border border-t-0 border-[#e5e7eb] rounded-b-md mb-3">
-                      <p className="text-sm text-[#1f2937] whitespace-pre-line">
+                    <div className="mb-3 rounded-b-md border border-t-0 border-[#e5e7eb] bg-[#f9fafb] p-4">
+                      <p className="text-sm whitespace-pre-line text-[#1f2937]">
                         {record.description}
                       </p>
                     </div>
-                    <h5 className="text-md font-bold mb-2">
+                    <h5 className="text-md mb-2 font-bold">
                       รูปภาพหลังการปฏิบัติงาน
                     </h5>
-                    <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3">
+                    <div className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-6">
                       {record.afterWork_image_array.map((image, imgIndex) => (
                         <div
                           key={`eng-post-${recordIndex}-${imgIndex}`}
@@ -685,7 +668,7 @@ const DailyWorkDetailView = ({
                           <img
                             src={image}
                             alt={`Post-Op ${recordIndex}-${imgIndex}`}
-                            className="w-full h-full object-cover"
+                            className="h-full w-full object-cover"
                           />
                         </div>
                       ))}
@@ -712,7 +695,7 @@ export default function DailyWorkPrintModal({
   const [isPdfMode, setIsPdfMode] = useState(false);
 
   const id = data?.work_id as string;
-  const [project, setProject] = useState<ProjectApiResponse>();
+  const [project, setProject] = useState<ServiceReq>();
   const [activeDailyWorkTab, setActiveDailyWorkTab] = useState<
     "worker" | "engineer" | "safety"
   >("worker");
@@ -728,19 +711,19 @@ export default function DailyWorkPrintModal({
       try {
         const data = await callApi<DailyWorkRecord>(
           `${API_BASE_URL}/v1/daily-work-record/view/${id}`,
-          "GET"
+          "GET",
         );
         if (data) {
           setFormattedRequestDate(formatDate(data.work_date));
           setDailyWorkData(data);
           const selectedWeather = WEATHER_OPTIONS.find(
-            (option) => option.value === String(data.weather)
+            (option) => option.value === String(data.weather),
           );
           setWeather(selectedWeather);
           if (data.serviceReq_id) {
             loadType(data.serviceReq_id);
           }
-          loadProjectOptions(data.Projectinformation.project_code);
+          loadProjectOptions(data?.serviceReq_id);
 
           // --- LOGIC TO HIDE/SHOW TABS ---
           if (data.technicians.length > 0) {
@@ -757,16 +740,23 @@ export default function DailyWorkPrintModal({
   }, [id]);
 
   const loadProjectOptions = (code: string) => {
-    callApi<ProjectApiResponse[]>(
-      `${API_BASE_URL}/v1/select/project-information`,
+    callApi<ServiceReq[]>(
+      `${API_BASE_URL}/v1/select/serviceReq-daily-work`,
       "POST",
       {
-        search: code,
+        search: "",
         length: "-1",
-        include_PJserviceReq: true,
-      }
+      },
     ).then((data) => {
-      setProject(data[0]);
+      // Look for the item that matches the code
+      const selectedProject = data.find((item) => item.serviceReq_id === code);
+
+      // Set the state only if the project is found
+      if (selectedProject) {
+        setProject(selectedProject);
+      } else {
+        console.warn(`Project with ID ${code} not found.`);
+      }
     });
   };
 
@@ -777,7 +767,7 @@ export default function DailyWorkPrintModal({
       {
         search: "",
         serviceReq_id: id,
-      }
+      },
     ).then((data) => {
       setWorkCategories(data);
     });
@@ -896,7 +886,7 @@ export default function DailyWorkPrintModal({
       pdf.save(
         `DailyWork-${
           dailyWorkData?.ticket_no || dayjs().format("YYYYMMDD")
-        }.pdf`
+        }.pdf`,
       );
     } catch (error) {
       console.error("Error generating PDF:", error);
@@ -924,7 +914,7 @@ export default function DailyWorkPrintModal({
         disableEscClose={true}
       >
         <div
-          className="modal-body bg-white rounded-lg h-full flex flex-col"
+          className="modal-body flex h-full flex-col rounded-lg bg-white"
           style={{ maxHeight: "90vh" }}
         >
           <div
@@ -938,7 +928,7 @@ export default function DailyWorkPrintModal({
             }}
           >
             <button
-              className="bg-blue-500 text-white px-4 py-2 rounded-md"
+              className="rounded-md bg-blue-500 px-4 py-2 text-white"
               onClick={handleDownloadPdf}
               disabled={isLoadingPdf}
             >
@@ -946,7 +936,7 @@ export default function DailyWorkPrintModal({
             </button>
 
             <button
-              className="bg-gray-300 text-gray-800 px-4 py-2 rounded-md"
+              className="rounded-md bg-gray-300 px-4 py-2 text-gray-800"
               onClick={onClose}
               disabled={isLoadingPdf}
             >
@@ -954,7 +944,7 @@ export default function DailyWorkPrintModal({
             </button>
           </div>
 
-          <div className="overflow-y-auto p-4 flex-1">
+          <div className="flex-1 overflow-y-auto p-4">
             {dailyWorkData && (
               <DailyWorkDetailView
                 data={dailyWorkData}

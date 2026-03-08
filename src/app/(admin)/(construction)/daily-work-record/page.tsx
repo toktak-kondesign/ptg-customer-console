@@ -1069,7 +1069,7 @@ export default function RepairBuildingConstructPage() {
               </label>
               <input
                 type="text"
-                value={selectedRepair.foremanName || ""}
+                value={selectedRepair.engineerName || ""}
                 readOnly
                 className="w-full rounded-md border border-gray-300 bg-gray-100 px-3 py-2 text-sm"
               />
@@ -1084,7 +1084,7 @@ export default function RepairBuildingConstructPage() {
               </label>
               <input
                 type="text"
-                value={selectedRepair?.engineerName || ""}
+                value={selectedRepair?.foremanName || ""}
                 readOnly
                 className="w-full rounded-md border border-gray-300 bg-gray-100 px-3 py-2 text-sm"
               />
