@@ -439,8 +439,8 @@ export default function BOQAdministrationDirectorApprovePage() {
       />
 
       <PageBreadCrumb
-        pageTitle="อนุมัติ BOQ (ผู้จัดการฝ่ายอำนวยการ)"
-        pageName={['งานซ่อมอาคารและก่อสร้าง', 'อนุมัติ BOQ (ผู้จัดการฝ่ายอำนวยการ)']}
+        pageTitle="อนุมัติ BOQ (ผู้จัดการฝ่าย)"
+        pageName={['งานซ่อมอาคารและก่อสร้าง', 'อนุมัติ BOQ (ผู้จัดการฝ่าย)']}
         paths={['', '/BOQ-administration-director-approve']}
       />
       <div className="rounded-lg bg-white p-6 shadow dark:bg-gray-800">

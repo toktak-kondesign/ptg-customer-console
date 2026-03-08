@@ -2335,10 +2335,10 @@ export default function BuildingNConstructionFormPage() {
     return (
         <div className="p-4">
             <PageBreadCrumb
-                pageTitle="อนุมัติ BOQ (ผู้จัดการฝ่ายอำนวยการ)"
+                pageTitle="อนุมัติ BOQ (ผู้จัดการฝ่าย)"
                 pageName={[
                     'งานซ่อมอาคารและก่อสร้าง',
-                    'อนุมัติ BOQ (ผู้จัดการฝ่ายอำนวยการ)',
+                    'อนุมัติ BOQ (ผู้จัดการฝ่าย)',
                 ]}
                 paths={['', '/BOQ-administration-director-approve/', '']}
             />
