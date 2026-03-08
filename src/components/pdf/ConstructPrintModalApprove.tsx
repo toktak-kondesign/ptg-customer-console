@@ -506,6 +506,8 @@ interface GrandchildItem {
   id: string;
   name: string;
   partNo: string;
+  purchaseCompanyCode?: string;
+  isOther?: boolean;
   quantity: number;
   unit: string;
   pricePerUnit: number;
@@ -532,6 +534,19 @@ interface ChildItem {
   children: GrandchildItem[];
 }
 
+/** ระดับ Section (1.1 งานพื้น) - ใช้เมื่อโครงสร้าง 4 ระดับ mainCate -> cateL1 -> cate -> list */
+interface SectionItem {
+  id: string;
+  itemNo: string;
+  name: string;
+  children: ChildItem[];
+}
+
+function isSectionItem(item: SectionItem | ChildItem): item is SectionItem {
+  const c = (item as any).children?.[0];
+  return Array.isArray(c?.children);
+}
+
 interface ParentItem {
   id: string;
   itemNo: number | string;
@@ -545,7 +560,7 @@ interface ParentItem {
   laborTotal: number;
   sumAllTotal: number;
   description: string;
-  children: ChildItem[];
+  children: Array<SectionItem | ChildItem>;
 }
 
 export default function ConstructPrintModalApprove({
@@ -565,12 +580,42 @@ export default function ConstructPrintModalApprove({
   const { section1: dataSection1 } = data;
   const serviceReqId = dataSection1?.id;
 
-  // Function to map BOQ API data to project items structure
+  // Function to map BOQ API data to project items structure (เหมือน BOQ-administration-director-check/view/step4)
+  // รองรับโครงสร้าง 4 ระดับ: mainCate -> cateL1 -> cate -> list
   const mapBoqApiToProjectItems = (apiData: any[]): ParentItem[] => {
     if (!Array.isArray(apiData)) return [];
 
+    const pick = (obj: any, keys: string[]) => {
+      for (const k of keys) {
+        const v = obj?.[k];
+        if (v !== null && v !== undefined) return v;
+      }
+      return undefined;
+    };
+
+    const hasAny = (obj: any, keys: string[]) =>
+      keys.some((k) => obj?.[k] !== null && obj?.[k] !== undefined);
+
+    const cateL1IdKeys = ['cateL1_id', 'cateL1Id', 'cate_l1_id', 'cate_l1Id'];
+    const cateL1NameKeys = ['cateL1_name', 'cateL1Name', 'cate_l1_name', 'cate_l1Name'];
+    const mainCateL1NoKeys = ['mainCateL1_no', 'mainCateL1No', 'mainCate_l1_no', 'mainCate_l1No'];
+
+    const is4Level = (main: any) => {
+      const firstChild = main?.children?.[0];
+      const firstGrand = firstChild?.children?.[0];
+      if (!firstChild) return false;
+      return (
+        hasAny(firstChild, cateL1IdKeys) ||
+        hasAny(firstChild, cateL1NameKeys) ||
+        hasAny(firstChild, mainCateL1NoKeys) ||
+        (firstGrand && (firstGrand?.cate_id != null || firstGrand?.cateId != null))
+      );
+    };
+
     return apiData.map((main: any) => {
-      const childItems: ChildItem[] = (main?.children ?? []).map((cate: any) => {
+      const rawChildren = main?.children ?? [];
+
+      const mapCateToChild = (cate: any) => {
         const grandChildren: GrandchildItem[] = (cate?.children ?? []).map((item: any) => {
           const quantity = Number(item?.quantity ?? 0) || 0;
           const materialPricePerUnit = Number(item?.material_price_per_unit ?? 0) || 0;
@@ -584,12 +629,23 @@ export default function ConstructPrintModalApprove({
           const sumAllTotal =
             Number(item?.total_all ?? 0) || materialTotal + laborTotal;
 
+          const purchaseCompanyCodeRaw = item?.purchaseCompanyCode ?? item?.purchase_company_code;
+          const purchaseCompanyCode =
+            purchaseCompanyCodeRaw != null && String(purchaseCompanyCodeRaw).trim() !== ''
+              ? String(purchaseCompanyCodeRaw).trim()
+              : undefined;
+
+          const isOtherRaw = pick(item, ['is_other', 'isOther']);
+          const isOther = isOtherRaw === 1 || isOtherRaw === '1' || isOtherRaw === true;
+
           return {
             id: `grandchild-${item?.list_id ?? `${main?.mainCate_id}-${cate?.cate_id}-${item?.list_name}`}`,
             name: String(item?.list_name ?? ''),
-            partNo: String(item?.ref_productCode ?? ''),
+            partNo: String(item?.ref_productCode ?? item?.ref_product_code ?? ''),
+            purchaseCompanyCode: purchaseCompanyCode || undefined,
+            isOther,
             quantity,
-            unit: String(item?.units ?? ''),
+            unit: String(item?.units ?? item?.unit ?? ''),
             pricePerUnit: materialPricePerUnit,
             total: materialTotal,
             laborPricePerUnit,
@@ -599,14 +655,29 @@ export default function ConstructPrintModalApprove({
           };
         });
 
-        const total = grandChildren.reduce((sum, gc) => sum + gc.total, 0);
-        const laborTotal = grandChildren.reduce((sum, gc) => sum + gc.laborTotal, 0);
-        const sumAllTotal = grandChildren.reduce(
-          (sum, gc) => sum + gc.sumAllTotal,
-          0,
-        );
+        // รวมค่าจาก grandChildren (เหมือน EstimatedExpenseTable)
+        const aggTotal = grandChildren.reduce((sum, gc) => sum + gc.total, 0);
+        const aggLaborTotal = grandChildren.reduce((sum, gc) => sum + gc.laborTotal, 0);
+        const aggSumAllTotal = grandChildren.reduce((sum, gc) => sum + gc.sumAllTotal, 0);
 
-        // คำอธิบายผู้รับผิดชอบ
+        // ถ้า API ส่งยอดรวมมาที่ระดับ cate ให้ใช้ค่านั้นก่อน
+        const total =
+          Number(pick(cate, ['material_price_total', 'materialPriceTotal', 'material_priceTotal']) ?? aggTotal) || aggTotal;
+        const laborTotal =
+          Number(pick(cate, ['labor_price_total', 'laborPriceTotal', 'labor_priceTotal']) ?? aggLaborTotal) || aggLaborTotal;
+        const sumAllTotal =
+          Number(pick(cate, ['total_all', 'totalAll']) ?? aggSumAllTotal) || aggSumAllTotal || total + laborTotal;
+
+        // ราคาต่อหน่วยระดับ cate (ถ้ามีจาก API - เหมือน step4/EstimatedExpenseTable)
+        const pricePerUnit =
+          Number(pick(cate, ['material_price_per_unit', 'materialPricePerUnit', 'material_pricePerUnit']) ?? 0) || 0;
+        const laborPricePerUnit =
+          Number(pick(cate, ['labor_price_per_unit', 'laborPricePerUnit', 'labor_pricePerUnit']) ?? 0) || 0;
+
+        // quantity, unit ระดับ cate (quantityL2, unitL2 - เหมือน step4)
+        const quantity = Number(pick(cate, ['quantityL2', 'quantity_l2', 'quantity']) ?? 0) || 0;
+        const unit = String(pick(cate, ['unitL2', 'unit_l2', 'unit']) ?? '');
+
         let description = '';
         const isPtg = Boolean(cate?.is_responsible_ptg);
         const isSupplier = Boolean(cate?.is_responsible_supplier);
@@ -620,33 +691,83 @@ export default function ConstructPrintModalApprove({
 
         return {
           id: `child-${cate?.cate_id ?? `${main?.mainCate_id}-${cate?.cate_name}`}`,
-          itemNo: String(cate?.mainCate_no ?? ''),
+          itemNo: String(cate?.mainCate_no ?? cate?.mainCateNo ?? ''),
           cateId: typeof cate?.cate_id === 'number' ? cate.cate_id : undefined,
-          name: String(cate?.cate_name ?? ''),
-          quantity: 0,
-          unit: '',
-          pricePerUnit: 0,
+          name: String(cate?.cate_name ?? cate?.cateName ?? ''),
+          quantity,
+          unit,
+          pricePerUnit,
           total,
-          laborPricePerUnit: 0,
+          laborPricePerUnit,
           laborTotal,
           sumAllTotal,
           description,
           children: grandChildren,
         };
-      });
+      };
 
-      const parentTotal = childItems.reduce((sum, c) => sum + c.total, 0);
-      const parentLaborTotal = childItems.reduce((sum, c) => sum + c.laborTotal, 0);
-      const parentSumAllTotal = childItems.reduce(
-        (sum, c) => sum + c.sumAllTotal,
-        0,
-      );
+      let parentChildren: Array<SectionItem | ChildItem>;
+      if (is4Level(main)) {
+        const sections: SectionItem[] = [];
+        for (const cateL1 of rawChildren) {
+          const sectionItemNo = String(
+            pick(cateL1, [...mainCateL1NoKeys, 'mainCate_no', 'mainCateNo']) ?? '',
+          ).trim();
+          const sectionName = String(
+            pick(cateL1, [...cateL1NameKeys, 'cate_name', 'cateName', 'name']) ?? '',
+          ).trim();
+          const cateList = cateL1?.children ?? [];
+          const sectionChildren: ChildItem[] = [];
+          for (const cate of cateList) {
+            sectionChildren.push(mapCateToChild(cate));
+          }
+          sections.push({
+            id: `section-${main?.mainCate_id ?? 'x'}-${sectionItemNo}`,
+            itemNo: sectionItemNo,
+            name: sectionName,
+            children: sectionChildren,
+          });
+        }
+        parentChildren = sections;
+      } else {
+        const childItems: ChildItem[] = [];
+        for (const cate of rawChildren) {
+          childItems.push(mapCateToChild(cate));
+        }
+        parentChildren = childItems;
+      }
+
+      const sumFromChildren = (items: (ChildItem | GrandchildItem)[]) =>
+        items.reduce((s, c) => s + (c.total ?? 0), 0);
+      const sumLaborFromChildren = (items: (ChildItem | GrandchildItem)[]) =>
+        items.reduce((s, c) => s + (c.laborTotal ?? 0), 0);
+      const sumAllFromChildren = (items: (ChildItem | GrandchildItem)[]) =>
+        items.reduce((s, c) => s + (c.sumAllTotal ?? 0), 0);
+
+      const parentTotal = parentChildren.reduce((sum, c) => {
+        if ('children' in c && Array.isArray(c.children) && c.children.length > 0) {
+          return sum + sumFromChildren(c.children);
+        }
+        return sum + ('total' in c ? (c.total ?? 0) : 0);
+      }, 0);
+      const parentLaborTotal = parentChildren.reduce((sum, c) => {
+        if ('children' in c && Array.isArray(c.children) && c.children.length > 0) {
+          return sum + sumLaborFromChildren(c.children);
+        }
+        return sum + ('laborTotal' in c ? (c.laborTotal ?? 0) : 0);
+      }, 0);
+      const parentSumAllTotal = parentChildren.reduce((sum, c) => {
+        if ('children' in c && Array.isArray(c.children) && c.children.length > 0) {
+          return sum + sumAllFromChildren(c.children);
+        }
+        return sum + ('sumAllTotal' in c ? (c.sumAllTotal ?? 0) : 0);
+      }, 0);
 
       return {
         id: `parent-${main?.mainCate_id ?? main?.mainCate_name ?? 'unknown'}`,
-        itemNo: String((main?.mainCate_no ?? '').replace(/\.$/, '')),
+        itemNo: String((main?.mainCate_no ?? main?.mainCateNo ?? '').replace(/\.$/, '')),
         mainCateId: typeof main?.mainCate_id === 'number' ? main.mainCate_id : undefined,
-        name: String(main?.mainCate_name ?? ''),
+        name: String(main?.mainCate_name ?? main?.mainCateName ?? ''),
         quantity: 0,
         unit: '',
         pricePerUnit: 0,
@@ -655,7 +776,7 @@ export default function ConstructPrintModalApprove({
         laborTotal: parentLaborTotal,
         sumAllTotal: parentSumAllTotal,
         description: '',
-        children: childItems,
+        children: parentChildren,
       };
     });
   };
@@ -670,13 +791,14 @@ export default function ConstructPrintModalApprove({
 
     const fetchBoqData = async () => {
       try {
+        // ใช้ API เดียวกับหน้า view (EstimatedExpenseTable ใช้ boq-upload-excel/sum-all)
         const res = await callApi<any>(
-          `/v1/read-excel/sum-all?serviceReq_id=${encodeURIComponent(serviceReqId)}`,
+          `/v1/boq-upload-excel/sum-all?serviceReq_id=${encodeURIComponent(serviceReqId)}`,
           'GET',
         );
-
-        if (Array.isArray(res?.data) && res.data.length > 0) {
-          const mappedItems = mapBoqApiToProjectItems(res.data);
+        const rawData = Array.isArray(res?.data) ? res.data : Array.isArray(res) ? res : [];
+        if (rawData.length > 0) {
+          const mappedItems = mapBoqApiToProjectItems(rawData);
           setProjectItems(mappedItems);
         } else {
           setProjectItems([]);
@@ -1333,10 +1455,8 @@ export default function ConstructPrintModalApprove({
               <table
                 style={{
                   width: "100%",
-                  // html2canvas มีอาการ render พื้นหลัง (thead/tr) + rowSpan เพี้ยนใน PDF บางครั้ง
-                  // ใช้ separate + borderSpacing:0 จะลดอาการเหมือน "สีเทาทับ" ได้ดีกว่า
-                  borderCollapse: "separate",
-                  borderSpacing: 0,
+                  // ใช้ collapse เพื่อให้เส้นขอบแนวตั้งแสดงชัดเจนใน PDF
+                  borderCollapse: "collapse",
                   border: "1px solid #333",
                   fontSize: "12px",
                   tableLayout: "fixed", // ล็อคความกว้างเพื่อให้การคำนวณตำแหน่งตัวอักษรแม่นยำ
@@ -1348,8 +1468,9 @@ export default function ConstructPrintModalApprove({
                       rowSpan={3}
                       style={{
                         border: "1px solid #333",
+                        borderRight: "1px solid #333",
                         padding: "4px 2px",
-                        textAlign: "center",
+                        textAlign: "right",
                         width: "35px",
                         backgroundColor: "#ffffff",
                       }}
@@ -1360,6 +1481,7 @@ export default function ConstructPrintModalApprove({
                       rowSpan={3}
                       style={{
                         border: "1px solid #333",
+                        borderLeft: "1px solid #333",
                         padding: "4px 12px",
                         textAlign: "center",
                         width: "220px",
@@ -1498,159 +1620,326 @@ export default function ConstructPrintModalApprove({
                         <React.Fragment key={parent.id}>
                           {/* Parent Row */}
                           <tr style={{ backgroundColor: "#f0f9ff", fontWeight: "bold" }}>
-                            <td style={{ border: "1px solid #333", padding: "6px 2px", textAlign: "center", backgroundColor: "#bae6fd" }}>
+                            <td style={{ border: "1px solid #333", borderLeft: "1px solid #333", borderRight: "1px solid #333", padding: "6px 2px", textAlign: "right", backgroundColor: "#bae6fd" }}>
                               {parent.itemNo}
                             </td>
-                            <td style={{ border: "1px solid #333", padding: "6px 12px", backgroundColor: "#bae6fd" }}>
+                            <td style={{ border: "1px solid #333", borderLeft: "1px solid #333", borderRight: "1px solid #333", padding: "6px 12px", backgroundColor: "#bae6fd" }}>
                               {parent.name}
                             </td>
-                            <td style={{ border: "1px solid #333", padding: "6px 8px", textAlign: "right", backgroundColor: "#bae6fd", whiteSpace: "nowrap" }}>
+                            <td style={{ border: "1px solid #333", borderLeft: "1px solid #333", borderRight: "1px solid #333", padding: "6px 8px", textAlign: "right", backgroundColor: "#bae6fd", whiteSpace: "nowrap" }}>
                               {parent.quantity > 0 ? parent.quantity.toFixed(2) : ""}
                             </td>
-                            <td style={{ border: "1px solid #333", padding: "6px 4px", textAlign: "center", backgroundColor: "#bae6fd" }}>
+                            <td style={{ border: "1px solid #333", borderLeft: "1px solid #333", borderRight: "1px solid #333", padding: "6px 4px", textAlign: "center", backgroundColor: "#bae6fd" }}>
                               {parent.unit}
                             </td>
-                            <td style={{ border: "1px solid #333", padding: "6px 8px", textAlign: "right", backgroundColor: "#bae6fd", whiteSpace: "nowrap" }}>
+                            <td style={{ border: "1px solid #333", borderLeft: "1px solid #333", borderRight: "1px solid #333", padding: "6px 8px", textAlign: "right", backgroundColor: "#bae6fd", whiteSpace: "nowrap" }}>
                               {parent.pricePerUnit > 0 ? parent.pricePerUnit.toLocaleString("th-TH", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : ""}
                             </td>
-                            <td style={{ border: "1px solid #333", padding: "6px 8px", textAlign: "right", backgroundColor: "#bae6fd", whiteSpace: "nowrap" }}>
+                            <td style={{ border: "1px solid #333", borderLeft: "1px solid #333", borderRight: "1px solid #333", padding: "6px 8px", textAlign: "right", backgroundColor: "#bae6fd", whiteSpace: "nowrap" }}>
                               {parent.total > 0 ? parent.total.toLocaleString("th-TH", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : ""}
                             </td>
-                            <td style={{ border: "1px solid #333", padding: "6px 8px", textAlign: "right", backgroundColor: "#bae6fd", whiteSpace: "nowrap" }}>
+                            <td style={{ border: "1px solid #333", borderLeft: "1px solid #333", borderRight: "1px solid #333", padding: "6px 8px", textAlign: "right", backgroundColor: "#bae6fd", whiteSpace: "nowrap" }}>
                               {parent.laborPricePerUnit > 0 ? parent.laborPricePerUnit.toLocaleString("th-TH", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : ""}
                             </td>
-                            <td style={{ border: "1px solid #333", padding: "6px 8px", textAlign: "right", backgroundColor: "#bae6fd", whiteSpace: "nowrap" }}>
+                            <td style={{ border: "1px solid #333", borderLeft: "1px solid #333", borderRight: "1px solid #333", padding: "6px 8px", textAlign: "right", backgroundColor: "#bae6fd", whiteSpace: "nowrap" }}>
                               {parent.laborTotal > 0 ? parent.laborTotal.toLocaleString("th-TH", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : ""}
                             </td>
-                            <td style={{ border: "1px solid #333", padding: "6px 8px", textAlign: "right", fontWeight: "600", backgroundColor: "#bae6fd", whiteSpace: "nowrap" }}>
+                            <td style={{ border: "1px solid #333", borderLeft: "1px solid #333", borderRight: "1px solid #333", padding: "6px 8px", textAlign: "right", fontWeight: "600", backgroundColor: "#bae6fd", whiteSpace: "nowrap" }}>
                               {parent.sumAllTotal > 0 ? parent.sumAllTotal.toLocaleString("th-TH", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : ""}
                             </td>
-                            <td style={{ border: "1px solid #333", padding: "6px 8px", textAlign: "center", backgroundColor: "#bae6fd" }}></td>
+                            <td
+                              className="forceLastThBg"
+                              style={{ border: "1px solid #333", borderLeft: "1px solid #333", borderRight: "1px solid #333", padding: "6px 8px", textAlign: "center", ...({ ["--force-bg" as any]: "#bae6fd" } as any) }}
+                            >
+                              {"\u00A0"}
+                            </td>
                           </tr>
 
-                          {/* Child Rows with Grandchildren */}
-                          {parent.children.map((child) => (
-                            <React.Fragment key={child.id}>
-                              {/* Child Row (Level 2) */}
-                              <tr style={{ color: "#444" }}>
-                                <td style={{ border: "1px solid #333", padding: "4px 2px", color: "#0c4a6e", textAlign: "center" }}>
-                                  {child.itemNo}
-                                </td>
-                                <td style={{ border: "1px solid #333", padding: "4px 12px", color: "#0c4a6e", fontWeight: "500" }}>
-                                  {child.name}
-                                </td>
-                                <td style={{ border: "1px solid #333", padding: "4px 8px", textAlign: "right", whiteSpace: "nowrap" }}>
-                                  {child.quantity > 0 ? child.quantity.toFixed(2) : ""}
-                                </td>
-                                <td style={{ border: "1px solid #333", padding: "4px 4px", textAlign: "center" }}>
-                                  {child.unit}
-                                </td>
-                                <td style={{ border: "1px solid #333", padding: "4px 8px", textAlign: "right", whiteSpace: "nowrap" }}>
-                                  {child.pricePerUnit > 0 ? child.pricePerUnit.toLocaleString("th-TH", { minimumFractionDigits: 2 }) : ""}
-                                </td>
-                                <td style={{ border: "1px solid #333", padding: "4px 8px", textAlign: "right", whiteSpace: "nowrap" }}>
-                                  {child.pricePerUnit > 0 && child.total > 0 ? child.total.toLocaleString("th-TH", { minimumFractionDigits: 2 }) : ""}
-                                </td>
-                                <td style={{ border: "1px solid #333", padding: "4px 8px", textAlign: "right", whiteSpace: "nowrap" }}>
-                                  {child.laborPricePerUnit > 0 ? child.laborPricePerUnit.toLocaleString("th-TH", { minimumFractionDigits: 2 }) : ""}
-                                </td>
-                                <td style={{ border: "1px solid #333", padding: "4px 8px", textAlign: "right", whiteSpace: "nowrap" }}>
-                                  {child.laborTotal > 0 ? child.laborTotal.toLocaleString("th-TH", { minimumFractionDigits: 2 }) : ""}
-                                </td>
-                                <td style={{ border: "1px solid #333", padding: "4px 8px", textAlign: "right", whiteSpace: "nowrap" }}>
-                                  {child.sumAllTotal > 0 ? child.sumAllTotal.toLocaleString("th-TH", { minimumFractionDigits: 2 }) : ""}
-                                </td>
-                                <td style={{ border: "1px solid #333", padding: "4px 8px", textAlign: "center" }}>
-                                  {child.description}
-                                </td>
-                              </tr>
-
-                              {/* Grandchild Rows (Level 3) */}
-                              {child.children.map((grandchild) => (
-                                <tr key={grandchild.id} style={{ color: "#777" }}>
-                                  <td style={{ border: "1px solid #333", padding: "6px 2px" }}></td>
-                                  <td style={{ border: "1px solid #333", padding: "6px 12px 6px 28px", color: "#6b7280" }}>
-                                    <div style={{ lineHeight: "14px" }}>- {grandchild.name}</div>
-                                    {grandchild.partNo ? (
-                                      <div
-                                        style={{
-                                          marginTop: 2,
-                                          marginBottom: 2, // กันชิดเส้นขอบล่างใน PDF
-                                          color: "#ea580c",
-                                          fontSize: "10px",
-                                          lineHeight: "12px",
-                                        }}
-                                      >
-                                        ({grandchild.partNo})
-                                      </div>
-                                    ) : null}
+                          {/* Child/Section Rows with Grandchildren */}
+                          {parent.children.map((item) => {
+                            if (isSectionItem(item)) {
+                              const section = item;
+                              return (
+                                <React.Fragment key={section.id}>
+                                  {/* Section Row (1.1 งานพื้น) - แสดงเฉพาะเลขและชื่อ ไม่มีตัวเลข แยก 8 เซลล์เพื่อให้มีเส้นแนวตั้ง */}
+                                  <tr style={{ backgroundColor: "#f0f9ff", color: "#0c4a6e", fontWeight: "500" }}>
+                                    <td style={{ border: "1px solid #333", borderLeft: "1px solid #333", borderRight: "1px solid #333", padding: "4px 2px", textAlign: "right", backgroundColor: "#e0f2fe" }}>
+                                      {section.itemNo}
+                                    </td>
+                                    <td style={{ border: "1px solid #333", borderLeft: "1px solid #333", borderRight: "1px solid #333", padding: "4px 12px", backgroundColor: "#e0f2fe" }}>
+                                      {section.name}
+                                    </td>
+                                    <td style={{ border: "1px solid #333", borderLeft: "1px solid #333", borderRight: "1px solid #333", padding: "4px 8px", backgroundColor: "#e0f2fe" }}>{"\u00A0"}</td>
+                                    <td style={{ border: "1px solid #333", borderLeft: "1px solid #333", borderRight: "1px solid #333", padding: "4px 4px", backgroundColor: "#e0f2fe" }}>{"\u00A0"}</td>
+                                    <td style={{ border: "1px solid #333", borderLeft: "1px solid #333", borderRight: "1px solid #333", padding: "4px 8px", backgroundColor: "#e0f2fe" }}>{"\u00A0"}</td>
+                                    <td style={{ border: "1px solid #333", borderLeft: "1px solid #333", borderRight: "1px solid #333", padding: "4px 8px", backgroundColor: "#e0f2fe" }}>{"\u00A0"}</td>
+                                    <td style={{ border: "1px solid #333", borderLeft: "1px solid #333", borderRight: "1px solid #333", padding: "4px 8px", backgroundColor: "#e0f2fe" }}>{"\u00A0"}</td>
+                                    <td style={{ border: "1px solid #333", borderLeft: "1px solid #333", borderRight: "1px solid #333", padding: "4px 8px", backgroundColor: "#e0f2fe" }}>{"\u00A0"}</td>
+                                    <td style={{ border: "1px solid #333", borderLeft: "1px solid #333", borderRight: "1px solid #333", padding: "4px 8px", backgroundColor: "#e0f2fe" }}>{"\u00A0"}</td>
+                                    <td
+                                      className="forceLastThBg"
+                                      style={{ border: "1px solid #333", borderLeft: "1px solid #333", borderRight: "1px solid #333", padding: "4px 8px", ...({ ["--force-bg" as any]: "#e0f2fe" } as any) }}
+                                    >
+                                      {"\u00A0"}
+                                    </td>
+                                  </tr>
+                                  {/* Child Rows under Section */}
+                                  {section.children.map((child) => (
+                                    <React.Fragment key={child.id}>
+                                      {/* Child Row (1.1.1 พื้น ค.ส.ล. ผิวขัดมันเรียบ) */}
+                                      <tr style={{ color: "#444" }}>
+                                        <td style={{ border: "1px solid #333", borderLeft: "1px solid #333", borderRight: "1px solid #333", padding: "4px 2px", color: "#0c4a6e", textAlign: "right" }}>
+                                          {child.itemNo}
+                                        </td>
+                                        <td style={{ border: "1px solid #333", borderLeft: "1px solid #333", borderRight: "1px solid #333", padding: "4px 12px", color: "#0c4a6e", fontWeight: "500" }}>
+                                          {child.name}
+                                        </td>
+                                        <td style={{ border: "1px solid #333", borderLeft: "1px solid #333", borderRight: "1px solid #333", padding: "4px 8px", textAlign: "right", whiteSpace: "nowrap" }}>
+                                          {child.quantity > 0 ? child.quantity.toFixed(2) : ""}
+                                        </td>
+                                        <td style={{ border: "1px solid #333", borderLeft: "1px solid #333", borderRight: "1px solid #333", padding: "4px 4px", textAlign: "center" }}>
+                                          {child.unit}
+                                        </td>
+                                        <td style={{ border: "1px solid #333", borderLeft: "1px solid #333", borderRight: "1px solid #333", padding: "4px 8px", textAlign: "right", whiteSpace: "nowrap" }}>
+                                          {child.pricePerUnit > 0 ? child.pricePerUnit.toLocaleString("th-TH", { minimumFractionDigits: 2 }) : ""}
+                                        </td>
+                                        <td style={{ border: "1px solid #333", borderLeft: "1px solid #333", borderRight: "1px solid #333", padding: "4px 8px", textAlign: "right", whiteSpace: "nowrap" }}>
+                                          {child.pricePerUnit > 0 && child.total > 0 ? child.total.toLocaleString("th-TH", { minimumFractionDigits: 2 }) : ""}
+                                        </td>
+                                        <td style={{ border: "1px solid #333", borderLeft: "1px solid #333", borderRight: "1px solid #333", padding: "4px 8px", textAlign: "right", whiteSpace: "nowrap" }}>
+                                          {child.laborPricePerUnit > 0 ? child.laborPricePerUnit.toLocaleString("th-TH", { minimumFractionDigits: 2 }) : ""}
+                                        </td>
+                                        <td style={{ border: "1px solid #333", borderLeft: "1px solid #333", borderRight: "1px solid #333", padding: "4px 8px", textAlign: "right", whiteSpace: "nowrap" }}>
+                                          {child.laborTotal > 0 ? child.laborTotal.toLocaleString("th-TH", { minimumFractionDigits: 2 }) : ""}
+                                        </td>
+                                        <td style={{ border: "1px solid #333", borderLeft: "1px solid #333", borderRight: "1px solid #333", padding: "4px 8px", textAlign: "right", whiteSpace: "nowrap" }}>
+                                          {child.sumAllTotal > 0 ? child.sumAllTotal.toLocaleString("th-TH", { minimumFractionDigits: 2 }) : ""}
+                                        </td>
+                                        <td style={{ border: "1px solid #333", borderLeft: "1px solid #333", borderRight: "1px solid #333", padding: "4px 8px", textAlign: "center" }}>
+                                          {child.description}
+                                        </td>
+                                      </tr>
+                                      {/* Grandchild Rows */}
+                                      {child.children.map((grandchild) => (
+                                        <tr key={grandchild.id} style={{ color: "#777" }}>
+                                          <td style={{ border: "1px solid #333", borderLeft: "1px solid #333", borderRight: "1px solid #333", padding: "6px 2px", minWidth: 1, textAlign: "right" }}>{"\u00A0"}</td>
+                                          <td style={{ border: "1px solid #333", borderLeft: "1px solid #333", borderRight: "1px solid #333", padding: "6px 12px 6px 28px", color: "#6b7280" }}>
+                                            <div style={{ lineHeight: "14px" }}>- {grandchild.name}</div>
+                                            {grandchild?.isOther === true ? (
+                                              <div style={{ marginTop: 2, marginBottom: 2, color: "#ea580c", fontSize: "10px", lineHeight: "12px" }}>
+                                                Other
+                                              </div>
+                                            ) : (grandchild.partNo || grandchild.purchaseCompanyCode) &&
+                                              String(grandchild.partNo || '').trim() !== '' &&
+                                              String(grandchild.partNo || '').trim() !== '0' ? (
+                                              <div style={{ marginTop: 2, marginBottom: 2, color: "#ea580c", fontSize: "10px", lineHeight: "12px" }}>
+                                                ({grandchild?.purchaseCompanyCode ? `${grandchild.purchaseCompanyCode} | ` : ''}{grandchild.partNo})
+                                              </div>
+                                            ) : null}
+                                          </td>
+                                          <td style={{ border: "1px solid #333", borderLeft: "1px solid #333", borderRight: "1px solid #333", padding: "6px 8px", textAlign: "right", whiteSpace: "nowrap" }}>
+                                            {grandchild.quantity > 0 ? grandchild.quantity.toFixed(2) : ""}
+                                          </td>
+                                          <td style={{ border: "1px solid #333", borderLeft: "1px solid #333", borderRight: "1px solid #333", padding: "6px 4px", textAlign: "center" }}>
+                                            {grandchild.unit}
+                                          </td>
+                                          <td style={{ border: "1px solid #333", borderLeft: "1px solid #333", borderRight: "1px solid #333", padding: "6px 8px", textAlign: "right", whiteSpace: "nowrap" }}>
+                                            {grandchild.pricePerUnit > 0 ? grandchild.pricePerUnit.toLocaleString("th-TH", { minimumFractionDigits: 2 }) : ""}
+                                          </td>
+                                          <td style={{ border: "1px solid #333", borderLeft: "1px solid #333", borderRight: "1px solid #333", padding: "6px 8px", textAlign: "right", whiteSpace: "nowrap" }}>
+                                            {grandchild.pricePerUnit > 0 && grandchild.total > 0 ? grandchild.total.toLocaleString("th-TH", { minimumFractionDigits: 2 }) : ""}
+                                          </td>
+                                          <td style={{ border: "1px solid #333", borderLeft: "1px solid #333", borderRight: "1px solid #333", padding: "6px 8px", textAlign: "right", whiteSpace: "nowrap" }}>
+                                            {grandchild.laborPricePerUnit > 0 ? grandchild.laborPricePerUnit.toLocaleString("th-TH", { minimumFractionDigits: 2 }) : ""}
+                                          </td>
+                                          <td style={{ border: "1px solid #333", borderLeft: "1px solid #333", borderRight: "1px solid #333", padding: "6px 8px", textAlign: "right", whiteSpace: "nowrap" }}>
+                                            {grandchild.laborTotal > 0 ? grandchild.laborTotal.toLocaleString("th-TH", { minimumFractionDigits: 2 }) : ""}
+                                          </td>
+                                          <td style={{ border: "1px solid #333", borderLeft: "1px solid #333", borderRight: "1px solid #333", padding: "6px 8px", textAlign: "right", whiteSpace: "nowrap" }}>
+                                            {grandchild.sumAllTotal > 0 ? grandchild.sumAllTotal.toLocaleString("th-TH", { minimumFractionDigits: 2 }) : ""}
+                                          </td>
+                                          <td style={{ border: "1px solid #333", borderLeft: "1px solid #333", borderRight: "1px solid #333", padding: "6px 8px", textAlign: "center" }}>
+                                            {grandchild.description}
+                                          </td>
+                                        </tr>
+                                      ))}
+                                      {/* Summary row for child */}
+                                      {child.children.length > 0 && (
+                                        <tr style={{ backgroundColor: "#e5e7eb", fontWeight: "600", color: "#374151" }}>
+                                          <td colSpan={5} style={{ border: "1px solid #333", borderLeft: "1px solid #333", borderRight: "1px solid #333", padding: "6px 12px", textAlign: "center", backgroundColor: "#e5e7eb" }}>
+                                            รวมราคา {child.name}
+                                          </td>
+                                          <td style={{ border: "1px solid #333", borderLeft: "1px solid #333", borderRight: "1px solid #333", padding: "6px 8px", textAlign: "right", backgroundColor: "#e5e7eb", whiteSpace: "nowrap" }}>
+                                            {child.children.reduce((sum, gc) => sum + gc.total, 0).toLocaleString("th-TH", { minimumFractionDigits: 2 })}
+                                          </td>
+                                          <td style={{ border: "1px solid #333", borderLeft: "1px solid #333", borderRight: "1px solid #333", padding: "6px 8px", backgroundColor: "#e5e7eb" }}>{"\u00A0"}</td>
+                                          <td style={{ border: "1px solid #333", borderLeft: "1px solid #333", borderRight: "1px solid #333", padding: "6px 8px", textAlign: "right", backgroundColor: "#e5e7eb", whiteSpace: "nowrap" }}>
+                                            {child.children.reduce((sum, gc) => sum + gc.laborTotal, 0).toLocaleString("th-TH", { minimumFractionDigits: 2 })}
+                                          </td>
+                                          <td style={{ border: "1px solid #333", borderLeft: "1px solid #333", borderRight: "1px solid #333", padding: "6px 8px", textAlign: "right", backgroundColor: "#e5e7eb", whiteSpace: "nowrap" }}>
+                                            {child.children.reduce((sum, gc) => sum + gc.sumAllTotal, 0).toLocaleString("th-TH", { minimumFractionDigits: 2 })}
+                                          </td>
+                                          <td
+                                            className="forceLastThBg"
+                                            style={{ border: "1px solid #333", borderLeft: "1px solid #333", borderRight: "1px solid #333", padding: "6px 8px", textAlign: "center", ...({ ["--force-bg" as any]: "#e5e7eb" } as any) }}
+                                          >
+                                            {"\u00A0"}
+                                          </td>
+                                        </tr>
+                                      )}
+                                    </React.Fragment>
+                                  ))}
+                                </React.Fragment>
+                              );
+                            }
+                            const child = item as ChildItem;
+                            return (
+                              <React.Fragment key={child.id}>
+                                {/* Child Row (Level 2) - โครงสร้าง 3 ระดับ */}
+                                <tr style={{ color: "#444" }}>
+                                  <td style={{ border: "1px solid #333", borderLeft: "1px solid #333", borderRight: "1px solid #333", padding: "4px 2px", color: "#0c4a6e", textAlign: "right" }}>
+                                    {child.itemNo}
                                   </td>
-                                  <td style={{ border: "1px solid #333", padding: "6px 8px", textAlign: "right", whiteSpace: "nowrap" }}>
-                                    {grandchild.quantity > 0 ? grandchild.quantity.toFixed(2) : ""}
+                                  <td style={{ border: "1px solid #333", borderLeft: "1px solid #333", borderRight: "1px solid #333", padding: "4px 12px", color: "#0c4a6e", fontWeight: "500" }}>
+                                    {child.name}
                                   </td>
-                                  <td style={{ border: "1px solid #333", padding: "6px 4px", textAlign: "center" }}>
-                                    {grandchild.unit}
+                                  <td style={{ border: "1px solid #333", borderLeft: "1px solid #333", borderRight: "1px solid #333", padding: "4px 8px", textAlign: "right", whiteSpace: "nowrap" }}>
+                                    {child.quantity > 0 ? child.quantity.toFixed(2) : ""}
                                   </td>
-                                  <td style={{ border: "1px solid #333", padding: "6px 8px", textAlign: "right", whiteSpace: "nowrap" }}>
-                                    {grandchild.pricePerUnit > 0 ? grandchild.pricePerUnit.toLocaleString("th-TH", { minimumFractionDigits: 2 }) : ""}
+                                  <td style={{ border: "1px solid #333", borderLeft: "1px solid #333", borderRight: "1px solid #333", padding: "4px 4px", textAlign: "center" }}>
+                                    {child.unit}
                                   </td>
-                                  <td style={{ border: "1px solid #333", padding: "6px 8px", textAlign: "right", whiteSpace: "nowrap" }}>
-                                    {grandchild.pricePerUnit > 0 && grandchild.total > 0 ? grandchild.total.toLocaleString("th-TH", { minimumFractionDigits: 2 }) : ""}
+                                  <td style={{ border: "1px solid #333", borderLeft: "1px solid #333", borderRight: "1px solid #333", padding: "4px 8px", textAlign: "right", whiteSpace: "nowrap" }}>
+                                    {child.pricePerUnit > 0 ? child.pricePerUnit.toLocaleString("th-TH", { minimumFractionDigits: 2 }) : ""}
                                   </td>
-                                  <td style={{ border: "1px solid #333", padding: "6px 8px", textAlign: "right", whiteSpace: "nowrap" }}>
-                                    {grandchild.laborPricePerUnit > 0 ? grandchild.laborPricePerUnit.toLocaleString("th-TH", { minimumFractionDigits: 2 }) : ""}
+                                  <td style={{ border: "1px solid #333", borderLeft: "1px solid #333", borderRight: "1px solid #333", padding: "4px 8px", textAlign: "right", whiteSpace: "nowrap" }}>
+                                    {child.pricePerUnit > 0 && child.total > 0 ? child.total.toLocaleString("th-TH", { minimumFractionDigits: 2 }) : ""}
                                   </td>
-                                  <td style={{ border: "1px solid #333", padding: "6px 8px", textAlign: "right", whiteSpace: "nowrap" }}>
-                                    {grandchild.laborTotal > 0 ? grandchild.laborTotal.toLocaleString("th-TH", { minimumFractionDigits: 2 }) : ""}
+                                  <td style={{ border: "1px solid #333", borderLeft: "1px solid #333", borderRight: "1px solid #333", padding: "4px 8px", textAlign: "right", whiteSpace: "nowrap" }}>
+                                    {child.laborPricePerUnit > 0 ? child.laborPricePerUnit.toLocaleString("th-TH", { minimumFractionDigits: 2 }) : ""}
                                   </td>
-                                  <td style={{ border: "1px solid #333", padding: "6px 8px", textAlign: "right", whiteSpace: "nowrap" }}>
-                                    {grandchild.sumAllTotal > 0 ? grandchild.sumAllTotal.toLocaleString("th-TH", { minimumFractionDigits: 2 }) : ""}
+                                  <td style={{ border: "1px solid #333", borderLeft: "1px solid #333", borderRight: "1px solid #333", padding: "4px 8px", textAlign: "right", whiteSpace: "nowrap" }}>
+                                    {child.laborTotal > 0 ? child.laborTotal.toLocaleString("th-TH", { minimumFractionDigits: 2 }) : ""}
                                   </td>
-                                  <td style={{ border: "1px solid #333", padding: "6px 8px", textAlign: "center" }}>
-                                    {grandchild.description}
+                                  <td style={{ border: "1px solid #333", borderLeft: "1px solid #333", borderRight: "1px solid #333", padding: "4px 8px", textAlign: "right", whiteSpace: "nowrap" }}>
+                                    {child.sumAllTotal > 0 ? child.sumAllTotal.toLocaleString("th-TH", { minimumFractionDigits: 2 }) : ""}
+                                  </td>
+                                  <td style={{ border: "1px solid #333", borderLeft: "1px solid #333", borderRight: "1px solid #333", padding: "4px 8px", textAlign: "center" }}>
+                                    {child.description}
                                   </td>
                                 </tr>
-                              ))}
 
-                              {/* Summary row for child (if has grandchildren) */}
-                              {child.children.length > 0 && (
-                                <tr style={{ backgroundColor: "#e5e7eb", fontWeight: "600", color: "#374151" }}>
-                                  <td colSpan={5} style={{ border: "1px solid #333", padding: "6px 12px", textAlign: "center", backgroundColor: "#e5e7eb" }}>
-                                    รวมราคา {child.name}
-                                  </td>
-                                  <td style={{ border: "1px solid #333", padding: "6px 8px", textAlign: "right", backgroundColor: "#e5e7eb", whiteSpace: "nowrap" }}>
-                                    {child.children.reduce((sum, gc) => sum + gc.total, 0).toLocaleString("th-TH", { minimumFractionDigits: 2 })}
-                                  </td>
-                                  <td style={{ border: "1px solid #333", padding: "6px 8px", backgroundColor: "#e5e7eb" }}></td>
-                                  <td style={{ border: "1px solid #333", padding: "6px 8px", textAlign: "right", backgroundColor: "#e5e7eb", whiteSpace: "nowrap" }}>
-                                    {child.children.reduce((sum, gc) => sum + gc.laborTotal, 0).toLocaleString("th-TH", { minimumFractionDigits: 2 })}
-                                  </td>
-                                  <td style={{ border: "1px solid #333", padding: "6px 8px", textAlign: "right", backgroundColor: "#e5e7eb", whiteSpace: "nowrap" }}>
-                                    {child.children.reduce((sum, gc) => sum + gc.sumAllTotal, 0).toLocaleString("th-TH", { minimumFractionDigits: 2 })}
-                                  </td>
-                                  <td style={{ border: "1px solid #333", padding: "6px 8px", backgroundColor: "#e5e7eb" }}></td>
-                                </tr>
-                              )}
-                            </React.Fragment>
-                          ))}
+                                {/* Grandchild Rows (Level 3) */}
+                                {child.children.map((grandchild) => (
+                                  <tr key={grandchild.id} style={{ color: "#777" }}>
+                                    <td style={{ border: "1px solid #333", borderLeft: "1px solid #333", borderRight: "1px solid #333", padding: "6px 2px", minWidth: 1, textAlign: "right" }}>{"\u00A0"}</td>
+                                    <td style={{ border: "1px solid #333", borderLeft: "1px solid #333", borderRight: "1px solid #333", padding: "6px 12px 6px 28px", color: "#6b7280" }}>
+                                      <div style={{ lineHeight: "14px" }}>- {grandchild.name}</div>
+                                      {grandchild?.isOther === true ? (
+                                        <div
+                                          style={{
+                                            marginTop: 2,
+                                            marginBottom: 2,
+                                            color: "#ea580c",
+                                            fontSize: "10px",
+                                            lineHeight: "12px",
+                                          }}
+                                        >
+                                          Other
+                                        </div>
+                                      ) : (grandchild.partNo || grandchild.purchaseCompanyCode) &&
+                                        String(grandchild.partNo || '').trim() !== '' &&
+                                        String(grandchild.partNo || '').trim() !== '0' ? (
+                                        <div
+                                          style={{
+                                            marginTop: 2,
+                                            marginBottom: 2,
+                                            color: "#ea580c",
+                                            fontSize: "10px",
+                                            lineHeight: "12px",
+                                          }}
+                                        >
+                                          ({grandchild?.purchaseCompanyCode ? `${grandchild.purchaseCompanyCode} | ` : ''}{grandchild.partNo})
+                                        </div>
+                                      ) : null}
+                                    </td>
+                                    <td style={{ border: "1px solid #333", borderLeft: "1px solid #333", borderRight: "1px solid #333", padding: "6px 8px", textAlign: "right", whiteSpace: "nowrap" }}>
+                                      {grandchild.quantity > 0 ? grandchild.quantity.toFixed(2) : ""}
+                                    </td>
+                                    <td style={{ border: "1px solid #333", borderLeft: "1px solid #333", borderRight: "1px solid #333", padding: "6px 4px", textAlign: "center" }}>
+                                      {grandchild.unit}
+                                    </td>
+                                    <td style={{ border: "1px solid #333", borderLeft: "1px solid #333", borderRight: "1px solid #333", padding: "6px 8px", textAlign: "right", whiteSpace: "nowrap" }}>
+                                      {grandchild.pricePerUnit > 0 ? grandchild.pricePerUnit.toLocaleString("th-TH", { minimumFractionDigits: 2 }) : ""}
+                                    </td>
+                                    <td style={{ border: "1px solid #333", borderLeft: "1px solid #333", borderRight: "1px solid #333", padding: "6px 8px", textAlign: "right", whiteSpace: "nowrap" }}>
+                                      {grandchild.pricePerUnit > 0 && grandchild.total > 0 ? grandchild.total.toLocaleString("th-TH", { minimumFractionDigits: 2 }) : ""}
+                                    </td>
+                                    <td style={{ border: "1px solid #333", borderLeft: "1px solid #333", borderRight: "1px solid #333", padding: "6px 8px", textAlign: "right", whiteSpace: "nowrap" }}>
+                                      {grandchild.laborPricePerUnit > 0 ? grandchild.laborPricePerUnit.toLocaleString("th-TH", { minimumFractionDigits: 2 }) : ""}
+                                    </td>
+                                    <td style={{ border: "1px solid #333", borderLeft: "1px solid #333", borderRight: "1px solid #333", padding: "6px 8px", textAlign: "right", whiteSpace: "nowrap" }}>
+                                      {grandchild.laborTotal > 0 ? grandchild.laborTotal.toLocaleString("th-TH", { minimumFractionDigits: 2 }) : ""}
+                                    </td>
+                                    <td style={{ border: "1px solid #333", borderLeft: "1px solid #333", borderRight: "1px solid #333", padding: "6px 8px", textAlign: "right", whiteSpace: "nowrap" }}>
+                                      {grandchild.sumAllTotal > 0 ? grandchild.sumAllTotal.toLocaleString("th-TH", { minimumFractionDigits: 2 }) : ""}
+                                    </td>
+                                    <td style={{ border: "1px solid #333", borderLeft: "1px solid #333", borderRight: "1px solid #333", padding: "6px 8px", textAlign: "center" }}>
+                                      {grandchild.description}
+                                    </td>
+                                  </tr>
+                                ))}
+
+                                {/* Summary row for child (if has grandchildren) */}
+                                {child.children.length > 0 && (
+                                  <tr style={{ backgroundColor: "#e5e7eb", fontWeight: "600", color: "#374151" }}>
+                                    <td colSpan={5} style={{ border: "1px solid #333", borderLeft: "1px solid #333", borderRight: "1px solid #333", padding: "6px 12px", textAlign: "center", backgroundColor: "#e5e7eb" }}>
+                                      รวมราคา {child.name}
+                                    </td>
+                                    <td style={{ border: "1px solid #333", borderLeft: "1px solid #333", borderRight: "1px solid #333", padding: "6px 8px", textAlign: "right", backgroundColor: "#e5e7eb", whiteSpace: "nowrap" }}>
+                                      {child.children.reduce((sum, gc) => sum + gc.total, 0).toLocaleString("th-TH", { minimumFractionDigits: 2 })}
+                                    </td>
+                                    <td style={{ border: "1px solid #333", borderLeft: "1px solid #333", borderRight: "1px solid #333", padding: "6px 8px", backgroundColor: "#e5e7eb" }}>{"\u00A0"}</td>
+                                    <td style={{ border: "1px solid #333", borderLeft: "1px solid #333", borderRight: "1px solid #333", padding: "6px 8px", textAlign: "right", backgroundColor: "#e5e7eb", whiteSpace: "nowrap" }}>
+                                      {child.children.reduce((sum, gc) => sum + gc.laborTotal, 0).toLocaleString("th-TH", { minimumFractionDigits: 2 })}
+                                    </td>
+                                    <td style={{ border: "1px solid #333", borderLeft: "1px solid #333", borderRight: "1px solid #333", padding: "6px 8px", textAlign: "right", backgroundColor: "#e5e7eb", whiteSpace: "nowrap" }}>
+                                      {child.children.reduce((sum, gc) => sum + gc.sumAllTotal, 0).toLocaleString("th-TH", { minimumFractionDigits: 2 })}
+                                    </td>
+                                    <td
+                                      className="forceLastThBg"
+                                      style={{ border: "1px solid #333", borderLeft: "1px solid #333", borderRight: "1px solid #333", padding: "6px 8px", textAlign: "center", ...({ ["--force-bg" as any]: "#e5e7eb" } as any) }}
+                                    >
+                                      {"\u00A0"}
+                                    </td>
+                                  </tr>
+                                )}
+                              </React.Fragment>
+                            );
+                          })}
 
                           {/* Summary row for parent (if has children) */}
                           {parent.children.length > 0 && (
-                            <tr style={{ backgroundColor: "#fef3c7", fontWeight: "bold", color: "#78350f" }}>
-                              <td colSpan={5} style={{ border: "1px solid #333", padding: "6px 12px", backgroundColor: "#fef3c7", textAlign: "center" }}>
+                            <tr style={{ backgroundColor: "#fef3c7", fontWeight: "bold", color: "#000" }}>
+                              <td colSpan={5} style={{ border: "1px solid #333", borderLeft: "1px solid #333", borderRight: "1px solid #333", padding: "6px 12px", backgroundColor: "#fef3c7", textAlign: "center" }}>
                                 รวม {parent.name}
                               </td>
-                              <td style={{ border: "1px solid #333", padding: "6px 8px", textAlign: "right", backgroundColor: "#fef3c7", whiteSpace: "nowrap" }}>
-                                {parent.children.reduce((sum, child) => sum + child.children.reduce((childSum, gc) => childSum + gc.total, 0), 0).toLocaleString("th-TH", { minimumFractionDigits: 2 })}
+                              <td style={{ border: "1px solid #333", borderLeft: "1px solid #333", borderRight: "1px solid #333", padding: "6px 8px", textAlign: "right", backgroundColor: "#fef3c7", whiteSpace: "nowrap" }}>
+                                {parent.total.toLocaleString("th-TH", { minimumFractionDigits: 2 })}
                               </td>
-                              <td style={{ border: "1px solid #333", padding: "6px 8px", backgroundColor: "#fef3c7" }}></td>
-                              <td style={{ border: "1px solid #333", padding: "6px 8px", textAlign: "right", backgroundColor: "#fef3c7", whiteSpace: "nowrap" }}>
-                                {parent.children.reduce((sum, child) => sum + child.children.reduce((childSum, gc) => childSum + gc.laborTotal, 0), 0).toLocaleString("th-TH", { minimumFractionDigits: 2 })}
+                              <td style={{ border: "1px solid #333", borderLeft: "1px solid #333", borderRight: "1px solid #333", padding: "6px 8px", backgroundColor: "#fef3c7" }}>{"\u00A0"}</td>
+                              <td style={{ border: "1px solid #333", borderLeft: "1px solid #333", borderRight: "1px solid #333", padding: "6px 8px", textAlign: "right", backgroundColor: "#fef3c7", whiteSpace: "nowrap" }}>
+                                {parent.laborTotal.toLocaleString("th-TH", { minimumFractionDigits: 2 })}
                               </td>
-                              <td style={{ border: "1px solid #333", padding: "6px 8px", textAlign: "right", backgroundColor: "#fef3c7", whiteSpace: "nowrap" }}>
-                                {parent.children.reduce((sum, child) => sum + child.children.reduce((childSum, gc) => childSum + gc.sumAllTotal, 0), 0).toLocaleString("th-TH", { minimumFractionDigits: 2 })}
+                              <td style={{ border: "1px solid #333", borderLeft: "1px solid #333", borderRight: "1px solid #333", padding: "6px 8px", textAlign: "right", backgroundColor: "#fef3c7", whiteSpace: "nowrap" }}>
+                                {parent.sumAllTotal.toLocaleString("th-TH", { minimumFractionDigits: 2 })}
                               </td>
-                              <td style={{ border: "1px solid #333", padding: "6px 8px", backgroundColor: "#fef3c7" }}></td>
+                              <td
+                                className="forceLastThBg"
+                                style={{ border: "1px solid #333", borderLeft: "1px solid #333", borderRight: "1px solid #333", padding: "6px 8px", textAlign: "center", ...({ ["--force-bg" as any]: "#fef3c7" } as any) }}
+                              >
+                                {"\u00A0"}
+                              </td>
                             </tr>
                           )}
                         </React.Fragment>
@@ -1662,19 +1951,27 @@ export default function ConstructPrintModalApprove({
                           colSpan={5}
                           style={{
                             border: "1px solid #333",
+                            borderLeft: "1px solid #333",
+                            borderRight: "1px solid #333",
                             padding: "6px 12px",
                             textAlign: "right",
+                            backgroundColor: "#f3f4f6",
                           }}
                         >
                           <span>รวม</span>
                         </td>
-                        <td style={{ border: "1px solid #333", padding: "6px 8px", textAlign: "right" }}></td>
-                        <td style={{ border: "1px solid #333", padding: "6px 8px", textAlign: "center" }}>-</td>
-                        <td style={{ border: "1px solid #333", padding: "6px 8px", textAlign: "right" }}></td>
-                        <td style={{ border: "1px solid #333", padding: "6px 8px", textAlign: "right", backgroundColor: "#fef3c7", fontWeight: "bold", whiteSpace: "nowrap" }}>
+                        <td style={{ border: "1px solid #333", borderLeft: "1px solid #333", borderRight: "1px solid #333", padding: "6px 8px", textAlign: "right", backgroundColor: "#f3f4f6" }}>{"\u00A0"}</td>
+                        <td style={{ border: "1px solid #333", borderLeft: "1px solid #333", borderRight: "1px solid #333", padding: "6px 8px", textAlign: "center", backgroundColor: "#f3f4f6" }}>-</td>
+                        <td style={{ border: "1px solid #333", borderLeft: "1px solid #333", borderRight: "1px solid #333", padding: "6px 8px", textAlign: "right", backgroundColor: "#f3f4f6" }}>{"\u00A0"}</td>
+                        <td style={{ border: "1px solid #333", borderLeft: "1px solid #333", borderRight: "1px solid #333", padding: "6px 8px", textAlign: "right", backgroundColor: "#fef3c7", fontWeight: "bold", whiteSpace: "nowrap" }}>
                           {projectItems.reduce((sum, parent) => sum + parent.sumAllTotal, 0).toLocaleString("th-TH", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                         </td>
-                        <td style={{ border: "1px solid #333", padding: "6px 8px", backgroundColor: "#f3f4f6" }}></td>
+                        <td
+                          className="forceLastThBg"
+                          style={{ border: "1px solid #333", borderLeft: "1px solid #333", borderRight: "1px solid #333", padding: "6px 8px", textAlign: "center", ...({ ["--force-bg" as any]: "#f3f4f6" } as any) }}
+                        >
+                          {"\u00A0"}
+                        </td>
                       </tr>
                     </>
                   )}

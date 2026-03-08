@@ -3576,7 +3576,7 @@ export default function BuildingNConstructionFormPage() {
                                                                         </div>
                                                                     </td>
                                                                 )}
-                                                                <td className="border border-gray-300 px-2 py-2 text-center !bg-cyan-100"></td>
+                                                                <td className="forceLastThBg border border-gray-300 px-2 py-2 text-center" style={{ ['--force-bg' as string]: '#cffafe' }}></td>
                                                             </tr>
 
                                                             {/* Child Rows with Grandchildren (รองรับการแทรกแถวหัวข้อย่อย cateL1) */}
@@ -3590,11 +3590,17 @@ export default function BuildingNConstructionFormPage() {
                                                                             <td className="border border-gray-300 px-2 py-1 pl-3 text-black font-medium bg-cyan-50">
                                                                                 {group.name}
                                                                             </td>
-                                                                            <td colSpan={7} className="border border-gray-300 px-2 py-1 bg-cyan-50"></td>
+                                                                            <td className="border border-gray-300 px-2 py-1 bg-cyan-50"></td>
+                                                                            <td className="border border-gray-300 px-2 py-1 bg-cyan-50"></td>
+                                                                            <td className="border border-gray-300 px-2 py-1 bg-cyan-50"></td>
+                                                                            <td className="border border-gray-300 px-2 py-1 bg-cyan-50"></td>
+                                                                            <td className="border border-gray-300 px-2 py-1 bg-cyan-50"></td>
+                                                                            <td className="border border-gray-300 px-2 py-1 bg-cyan-50"></td>
+                                                                            <td className="border border-gray-300 px-2 py-1 bg-cyan-50"></td>
                                                                             {!isViewMode && (
                                                                                 <td className="w-[16px] px-1 py-1 text-right bg-cyan-50"></td>
                                                                             )}
-                                                                            <td className="border border-gray-300 px-2 py-2 text-center bg-cyan-50"></td>
+                                                                            <td className="forceLastThBg border border-gray-300 px-2 py-2 text-center" style={{ ['--force-bg' as string]: '#ecfeff' }}></td>
                                                                         </tr>
                                                                     )}
 
@@ -3708,7 +3714,7 @@ export default function BuildingNConstructionFormPage() {
                                                                                     {!isViewMode && (
                                                                                         <td className="w-[16px] px-1 py-1 bg-gray-200"></td>
                                                                                     )}
-                                                                                    <td className="border border-gray-300 px-2 py-1 !bg-gray-200"></td>
+                                                                                    <td className="forceLastThBg border border-gray-300 px-2 py-1" style={{ ['--force-bg' as string]: '#e5e7eb' }}></td>
                                                                                 </tr>
                                                                             )}
 
@@ -3744,7 +3750,7 @@ export default function BuildingNConstructionFormPage() {
                                                                     {!isViewMode && (
                                                                         <td className="w-[16px] px-1 py-2 bg-yellow-100"></td>
                                                                     )}
-                                                                    <td className="border border-gray-300 px-2 py-2 !bg-yellow-100"></td>
+                                                                    <td className="forceLastThBg border border-gray-300 px-2 py-2" style={{ ['--force-bg' as string]: '#fef3c7' }}></td>
                                                                 </tr>
                                                             )}
                                                         </React.Fragment>
@@ -3778,7 +3784,7 @@ export default function BuildingNConstructionFormPage() {
                                                         <td className="border border-gray-300 px-2 py-2 text-right font-bold">
                                                             {calculateGrandTotal().toLocaleString('th-TH', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                                                         </td>
-                                                        {!isViewMode && <td className="border border-gray-300 px-2 py-2 text-right font-semibold !bg-gray-100"></td>}
+                                                        {!isViewMode && <td className="forceLastThBg border border-gray-300 px-2 py-2 text-right font-semibold" style={{ ['--force-bg' as string]: '#f3f4f6' }}></td>}
                                                     </tr>
                                                 </tbody>
                                             </table>
