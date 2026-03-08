@@ -29,7 +29,7 @@ import AsyncSelect from 'react-select/async';
 import { SingleValue } from 'react-select';
 import DailyWorkSection from '@/components/pj/DailyWorkSection';
 import { EstimatedExpenseTable } from '@/components/construction/EstimatedExpenseTable';
-import { ActualExpenseTable } from '@/components/construction/ActualExpenseTable';
+import ActualMaterialAndLaborCostReport from '@/components/pj/ActualMaterialAndLaborCostReport';
 
 // Configure dayjs
 dayjs.extend(buddhistEra);
@@ -3643,17 +3643,15 @@ export default function BuildingNConstructionFormPage() {
 
                             {/* Tab Content - Actual (B) */}
                             {activeExpenseTab === 'actual' && isActualExpenseApproved && (
-                                <>
-                                    <div className="mt-4 overflow-x-auto">
-                                        <ActualExpenseTable serviceReqId={id} categoryIndexMode="nonZeroOnly" />
-                                    </div>
+                                <div className="mt-4 overflow-x-auto">
+                                    <ActualMaterialAndLaborCostReport id={id} action={false} />
                                     <div className="mt-4">
                                         <label className="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">หมายเหตุ</label>
                                         <div className="w-full rounded-md border border-gray-300 bg-gray-50 px-3 py-2 text-sm text-gray-700 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-300 whitespace-pre-wrap min-h-[4.5rem]">
                                             {actualRemark || '-'}
                                         </div>
                                     </div>
-                                </>
+                                </div>
                             )}
                         </div>
 

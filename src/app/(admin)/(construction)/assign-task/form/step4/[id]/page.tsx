@@ -6587,7 +6587,7 @@ export default function BuildingNConstructionFormPage() {
               purchaseCompanyCode: item?.purchaseCompanyCode ? String(item.purchaseCompanyCode) : undefined,
               purchaseCompanyId: item?.purchaseCompanyId ? String(item.purchaseCompanyId) : undefined,
               list_name: item?.list_name ? String(item.list_name) : undefined,
-              
+
             };
           });
 
@@ -8916,67 +8916,67 @@ export default function BuildingNConstructionFormPage() {
 
                                     {/* Grandchild Rows (Level 4 - list) */}
                                     {child.children.map((grandchild) => {
-                                      console.log(grandchild," grandchild");
-                                    return (
-                                      <tr key={grandchild.id} className="text-[#777]">
-                                        <td className="border border-gray-300 px-2 py-1"></td>
-                                        <td className="border border-gray-300 px-2 py-1 pl-8 text-gray-500">
-                                          <span
-                                            className={!isViewMode ? 'cursor-pointer hover:text-blue-600 transition-colors' : ''}
-                                            onClick={!isViewMode ? () => handleEditGrandchildItem(parent, section, child, grandchild) : undefined}
-                                            title={!isViewMode ? 'คลิกเพื่อแก้ไขรายการ' : ''}
-                                          >
-                                            - {grandchild.name}
-                                          </span>
-                                          {grandchild?.isOther === true ? (
-                                            <div className="text-orange-500 text-xs ml-1.5">Other</div>
-                                          ) : grandchild.partNo ? (
-                                            <div className="text-orange-500 text-xs ml-1.5">({grandchild?.purchaseCompanyCode} | {grandchild.partNo} | {grandchild.list_name}) </div>
-                                          ) : null}
-                                        </td>
-                                        <td className="border border-gray-300 px-2 py-1 text-right">
-                                          {grandchild.quantity > 0 ? grandchild.quantity.toFixed(2) : ''}
-                                        </td>
-                                        <td className="border border-gray-300 px-2 py-1 text-center">{grandchild.unit}</td>
-                                        <td className="border border-gray-300 px-2 py-1 text-right">
-                                          {grandchild.pricePerUnit > 0 ? grandchild.pricePerUnit.toLocaleString('th-TH', { minimumFractionDigits: 2 }) : ''}
-                                        </td>
-                                        <td className="border border-gray-300 px-2 py-1 text-right">
-                                          {grandchild.pricePerUnit > 0 && grandchild.total > 0 ? grandchild.total.toLocaleString('th-TH', { minimumFractionDigits: 2 }) : ''}
-                                        </td>
-                                        <td className="border border-gray-300 px-2 py-1 text-right">
-                                          {grandchild.laborPricePerUnit > 0 ? grandchild.laborPricePerUnit.toLocaleString('th-TH', { minimumFractionDigits: 2 }) : ''}
-                                        </td>
-                                        <td className="border border-gray-300 px-2 py-1 text-right">
-                                          {grandchild.laborTotal > 0 ? grandchild.laborTotal.toLocaleString('th-TH', { minimumFractionDigits: 2 }) : ''}
-                                        </td>
-                                        <td className="border border-gray-300 px-2 py-1 text-right">{grandchild.sumAllTotal > 0 ? grandchild.sumAllTotal.toLocaleString('th-TH', { minimumFractionDigits: 2 }) : ''}</td>
-                                        <td className="border border-gray-300 px-2 py-2 text-left text-xs">{grandchild.description} </td>
-                                        {!isViewMode && (
-                                          <td className="w-[16px] px-1 py-1 text-right">
-                                            <div className="flex items-center justify-end gap-2">
-                                              <button
-                                                type="button"
-                                                className="text-blue-600 hover:text-blue-800 transition-colors"
-                                                onClick={() => handleEditGrandchildItem(parent, section, child, grandchild)}
-                                                title="แก้ไขรายการ"
-                                              >
-                                                <FontAwesomeIcon icon={faPenToSquare} className="w-4 h-4" />
-                                              </button>
-                                              <button
-                                                type="button"
-                                                className="text-red-500 hover:text-red-700 transition-colors"
-                                                onClick={() => handleDeleteGrandchildItem(parent.id, section.id, child.id, grandchild.id)}
-                                                title="ลบรายการย่อยระดับ 3"
-                                              >
-                                                <FontAwesomeIcon icon={faTrash} className="w-4 h-4" />
-                                              </button>
-                                            </div>
+                                      console.log(grandchild, " grandchild");
+                                      return (
+                                        <tr key={grandchild.id} className="text-[#777]">
+                                          <td className="border border-gray-300 px-2 py-1"></td>
+                                          <td className="border border-gray-300 px-2 py-1 pl-8 text-gray-500">
+                                            <span
+                                              className={!isViewMode ? 'cursor-pointer hover:text-blue-600 transition-colors' : ''}
+                                              onClick={!isViewMode ? () => handleEditGrandchildItem(parent, section, child, grandchild) : undefined}
+                                              title={!isViewMode ? 'คลิกเพื่อแก้ไขรายการ' : ''}
+                                            >
+                                              - {grandchild.name}
+                                            </span>
+                                            {grandchild?.isOther === true ? (
+                                              <div className="text-orange-500 text-xs ml-1.5">Other</div>
+                                            ) : grandchild.partNo ? (
+                                              <div className="text-orange-500 text-xs ml-1.5">({grandchild?.purchaseCompanyCode} | {grandchild.partNo} | {grandchild.list_name}) </div>
+                                            ) : null}
                                           </td>
-                                        )}
+                                          <td className="border border-gray-300 px-2 py-1 text-right">
+                                            {grandchild.quantity > 0 ? grandchild.quantity.toFixed(2) : ''}
+                                          </td>
+                                          <td className="border border-gray-300 px-2 py-1 text-center">{grandchild.unit}</td>
+                                          <td className="border border-gray-300 px-2 py-1 text-right">
+                                            {grandchild.pricePerUnit > 0 ? grandchild.pricePerUnit.toLocaleString('th-TH', { minimumFractionDigits: 2 }) : ''}
+                                          </td>
+                                          <td className="border border-gray-300 px-2 py-1 text-right">
+                                            {grandchild.pricePerUnit > 0 && grandchild.total > 0 ? grandchild.total.toLocaleString('th-TH', { minimumFractionDigits: 2 }) : ''}
+                                          </td>
+                                          <td className="border border-gray-300 px-2 py-1 text-right">
+                                            {grandchild.laborPricePerUnit > 0 ? grandchild.laborPricePerUnit.toLocaleString('th-TH', { minimumFractionDigits: 2 }) : ''}
+                                          </td>
+                                          <td className="border border-gray-300 px-2 py-1 text-right">
+                                            {grandchild.laborTotal > 0 ? grandchild.laborTotal.toLocaleString('th-TH', { minimumFractionDigits: 2 }) : ''}
+                                          </td>
+                                          <td className="border border-gray-300 px-2 py-1 text-right">{grandchild.sumAllTotal > 0 ? grandchild.sumAllTotal.toLocaleString('th-TH', { minimumFractionDigits: 2 }) : ''}</td>
+                                          <td className="border border-gray-300 px-2 py-2 text-left text-xs">{grandchild.description} </td>
+                                          {!isViewMode && (
+                                            <td className="w-[16px] px-1 py-1 text-right">
+                                              <div className="flex items-center justify-end gap-2">
+                                                <button
+                                                  type="button"
+                                                  className="text-blue-600 hover:text-blue-800 transition-colors"
+                                                  onClick={() => handleEditGrandchildItem(parent, section, child, grandchild)}
+                                                  title="แก้ไขรายการ"
+                                                >
+                                                  <FontAwesomeIcon icon={faPenToSquare} className="w-4 h-4" />
+                                                </button>
+                                                <button
+                                                  type="button"
+                                                  className="text-red-500 hover:text-red-700 transition-colors"
+                                                  onClick={() => handleDeleteGrandchildItem(parent.id, section.id, child.id, grandchild.id)}
+                                                  title="ลบรายการย่อยระดับ 3"
+                                                >
+                                                  <FontAwesomeIcon icon={faTrash} className="w-4 h-4" />
+                                                </button>
+                                              </div>
+                                            </td>
+                                          )}
 
-                                      </tr>
-                                    )
+                                        </tr>
+                                      )
                                     })}
 
                                     {/* แถวสรุปยอดรวม grandchildren (ถ้ามี) */}

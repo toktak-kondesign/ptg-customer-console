@@ -638,6 +638,14 @@ export default function ConstructPrintModalApprove({
           const isOtherRaw = pick(item, ['is_other', 'isOther']);
           const isOther = isOtherRaw === 1 || isOtherRaw === '1' || isOtherRaw === true;
 
+          // คำอธิบาย: ใช้ item.description หรือจาก supplierName (รูปแบบ "รหัส | ชื่อผู้จำหน่าย")
+          let itemDescription = item?.description ? String(item.description) : '';
+          const supplierNameRaw = pick(item, ['supplierName', 'supplier_name']);
+          if (supplierNameRaw && String(supplierNameRaw).includes(' | ')) {
+            const part = String(supplierNameRaw).split(' | ')[1];
+            if (part) itemDescription = part.trim();
+          }
+
           return {
             id: `grandchild-${item?.list_id ?? `${main?.mainCate_id}-${cate?.cate_id}-${item?.list_name}`}`,
             name: String(item?.list_name ?? ''),
@@ -651,7 +659,7 @@ export default function ConstructPrintModalApprove({
             laborPricePerUnit,
             laborTotal,
             sumAllTotal,
-            description: '',
+            description: itemDescription,
           };
         });
 
@@ -1733,7 +1741,7 @@ export default function ConstructPrintModalApprove({
                                               String(grandchild.partNo || '').trim() !== '' &&
                                               String(grandchild.partNo || '').trim() !== '0' ? (
                                               <div style={{ marginTop: 2, marginBottom: 2, color: "#ea580c", fontSize: "10px", lineHeight: "12px" }}>
-                                                ({grandchild?.purchaseCompanyCode ? `${grandchild.purchaseCompanyCode} | ` : ''}{grandchild.partNo})
+                                                ({[grandchild?.purchaseCompanyCode, grandchild.partNo, grandchild.name].filter(Boolean).join(' | ')})
                                               </div>
                                             ) : null}
                                           </td>
@@ -1859,7 +1867,7 @@ export default function ConstructPrintModalApprove({
                                             lineHeight: "12px",
                                           }}
                                         >
-                                          ({grandchild?.purchaseCompanyCode ? `${grandchild.purchaseCompanyCode} | ` : ''}{grandchild.partNo})
+                                          ({[grandchild?.purchaseCompanyCode, grandchild.partNo, grandchild.name].filter(Boolean).join(' | ')})
                                         </div>
                                       ) : null}
                                     </td>

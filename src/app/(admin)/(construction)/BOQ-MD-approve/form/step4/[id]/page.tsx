@@ -28,7 +28,7 @@ import { formatThaiDateWithAbbreviation, formatThaiDateWithFullMonth } from '@/u
 import AsyncSelect from 'react-select/async';
 import { SingleValue } from 'react-select';
 import { EstimatedExpenseTable } from '@/components/construction/EstimatedExpenseTable';
-import { ActualExpenseTable } from '@/components/construction/ActualExpenseTable';
+import ActualMaterialAndLaborCostReport from '@/components/pj/ActualMaterialAndLaborCostReport';
 
 // Configure dayjs
 dayjs.extend(buddhistEra);
@@ -3575,7 +3575,9 @@ export default function BuildingNConstructionFormPage() {
 
                             {/* Tab Content - Actual (B) */}
                             {activeExpenseTab === 'actual' && (
-                                <ActualExpenseTable serviceReqId={id} categoryIndexMode="nonZeroOnly" />
+                                <div className="mt-4 overflow-x-auto">
+                                    <ActualMaterialAndLaborCostReport id={id} action={true} />
+                                </div>
                             )}
                         </div>
 

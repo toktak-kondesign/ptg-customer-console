@@ -179,6 +179,14 @@ export function EstimatedExpenseTable({
             const isOtherRaw = pick(item, ['is_other', 'isOther']);
             const isOther = isOtherRaw === 1 || isOtherRaw === '1' || isOtherRaw === true;
 
+            // คำอธิบาย: ใช้ item.description หรือจาก supplierName (รูปแบบ "รหัส | ชื่อผู้จำหน่าย")
+            let itemDescription = item?.description ? String(item.description) : '';
+            const supplierNameRaw = pick(item, ['supplierName', 'supplier_name']);
+            if (supplierNameRaw && String(supplierNameRaw).includes(' | ')) {
+              const part = String(supplierNameRaw).split(' | ')[1];
+              if (part) itemDescription = part.trim();
+            }
+
             return {
               id: `grandchild-${pick(item, ['list_id', 'listId']) ?? `${pick(main, ['mainCate_id', 'mainCateId'])}-${pick(cate, ['cate_id', 'cateId'])}-${pick(item, ['list_name', 'listName'])}`}`,
               name: String(pick(item, ['list_name', 'listName']) ?? ''),
@@ -190,9 +198,9 @@ export function EstimatedExpenseTable({
               laborPricePerUnit,
               laborTotal,
               sumAllTotal,
-              description: item?.description ? String(item.description) : '',
+              description: itemDescription,
               isOther,
-              purchaseCompanyCode: item?.purchaseCompanyCode ? String(item.purchaseCompanyCode) : undefined,
+              purchaseCompanyCode: (item?.purchaseCompanyCode ?? item?.purchase_company_code) ? String(item?.purchaseCompanyCode ?? item?.purchase_company_code) : undefined,
               laborUnit: String(pick(item, ['labor_unit', 'laborUnit']) ?? ''),
             };
           });
@@ -444,7 +452,7 @@ export function EstimatedExpenseTable({
                                       String(grandchild.partNo).trim() !== '' &&
                                       String(grandchild.partNo).trim() !== '0' ? (
                                       <div className="text-orange-500 text-[10px] leading-tight ml-3">
-                                        ({grandchild?.purchaseCompanyCode ? `${grandchild.purchaseCompanyCode} | ` : ''}{grandchild.partNo})
+                                        ({[grandchild?.purchaseCompanyCode, grandchild.partNo, grandchild.name].filter(Boolean).join(' | ')})
                                       </div>
                                     ) : null}
                                   </div>
