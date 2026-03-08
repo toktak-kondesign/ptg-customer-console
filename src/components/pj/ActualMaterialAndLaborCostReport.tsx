@@ -1,0 +1,1299 @@
+'use client';
+
+import React, { useState, useEffect } from 'react';
+import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
+import { faPlus, faTrash, faRotate, faPenToSquare, faSpinner } from '@fortawesome/free-solid-svg-icons';
+import Swal from 'sweetalert2';
+
+import callApi from '@/services/api';
+
+interface SyncPoResponse {
+  success: boolean;
+  data: SyncPoCategory[] | { message?: string; data: RawSyncPoMainCate[] };
+  message: string;
+  status_code: number;
+}
+
+/** โครงสร้างจาก API ใหม่ (sync-po-v2) */
+interface RawL3Item {
+  list_id: number;
+  cate_id: number;
+  list_name: string;
+  quantity: number;
+  units: string;
+  material_price_per_unit: number;
+  material_price_total: number;
+  labor_price_per_unit: number;
+  labor_price_total: number;
+  total_all: number;
+  ref_productCode?: string;
+  ref_productDescription?: string | null;
+  uuid?: string;
+}
+
+interface RawL2Item {
+  cate_id: number;
+  cateL1_id: number;
+  cate_name: string;
+  mainCate_no: string;
+  quantityL2: number;
+  unitL2: string;
+  l3_items: RawL3Item[];
+  products?: unknown[];
+}
+
+interface RawL1Item {
+  cateL1_id: number;
+  mainCate_id: number;
+  mainCateL1_no: string;
+  cateL1_name: string;
+  l2_items: RawL2Item[];
+  products?: unknown[];
+}
+
+interface RawSyncPoMainCate {
+  mainCate_id: number;
+  mainCate_name: string;
+  l1_items?: RawL1Item[];
+  products?: unknown[];
+}
+
+/** แปลง response จาก API ใหม่เป็น SyncPoCategory[] */
+function transformSyncPoResponse(rawList: RawSyncPoMainCate[]): SyncPoCategory[] {
+  return rawList.map((main): SyncPoCategory => ({
+    no: null,
+    mainCate_id: main.mainCate_id,
+    mainCate_name: main.mainCate_name ?? '',
+    children: (main.l1_items ?? []).map((l1): SyncPoCateL1 => ({
+      no: l1.mainCateL1_no ?? null,
+      cateL1_id: l1.cateL1_id,
+      cateL1_name: l1.cateL1_name ?? null,
+      children: (l1.l2_items ?? []).map((l2): SyncPoCate => ({
+        no: l2.mainCate_no ?? null,
+        cate_id: l2.cate_id,
+        cate_name: l2.cate_name ?? null,
+        quantityL2: l2.quantityL2 ?? null,
+        unitL2: l2.unitL2 ?? null,
+        children: (l2.l3_items ?? []).map((l3): SyncPoItem => {
+          const isLabor = (l3.material_price_total ?? 0) === 0 && (l3.labor_price_total ?? 0) > 0;
+          return {
+            list_id: l3.list_id,
+            partNum: l3.ref_productCode ?? '',
+            partDescription: l3.list_name ?? l3.ref_productDescription ?? '',
+            orderQty: l3.quantity ?? 0,
+            pricePerUnit: l3.material_price_per_unit ?? 0,
+            laborPricePerUnit: l3.labor_price_per_unit ?? 0,
+            uuid: l3.uuid ?? '',
+            unit: l3.units ?? '',
+            amount: isLabor ? 0 : (l3.material_price_total ?? l3.total_all ?? 0),
+            vat: null,
+            remark: null,
+            poRef: null,
+            poId: null,
+            poStatus: null,
+          };
+        }),
+      })),
+    })),
+  }));
+}
+
+/** Level 4: รายการสินค้า/บริการ */
+interface SyncPoItem {
+  no?: string | null;
+  list_id: number | null;
+  partNum: string;
+  partDescription: string;
+  orderQty: number;
+  laborPricePerUnit: number;
+  pricePerUnit: number;
+  unit: string;
+  amount: number;
+  vat: number | null;
+  remark: string | null;
+  poRef: string | null;
+  poId: string | null;
+  poStatus: string | null;
+  isMrData?: boolean;
+  uuid?: string;
+}
+
+/** Level 3: หมวด L2 */
+interface SyncPoCate {
+  no: string | null;
+  cate_id: number;
+  cate_name: string | null;
+  quantityL2: number | null;
+  unitL2: string | null;
+  children: SyncPoItem[];
+}
+
+/** Level 2: หมวด L1 */
+interface SyncPoCateL1 {
+  no: string | null;
+  cateL1_id: number;
+  cateL1_name: string | null;
+  children: SyncPoCate[];
+}
+
+/** ประเภทค่าใช้จ่าย: ค่าวัสดุ | ค่าแรง */
+export type ExpenseType = 'material' | 'labor';
+
+/** Payload ตอนบันทึกจาก AddExpenseModal */
+export interface AddExpenseModalSavePayload {
+  itemName: string;
+  quantity: string;
+  unit: string;
+  /** ราคาต่อหน่วย (บาท) */
+  pricePerUnit: string;
+  /** ประเภท: ค่าวัสดุ | ค่าแรง */
+  expenseType: ExpenseType;
+  /** mainCate_id ที่เลือก (Level 1) */
+  selectedLevel1Id: number | null;
+  /** key "mainIdx-l1Idx" สำหรับ Level 2 */
+  selectedLevel2Key: string | null;
+  /** key "mainIdx-l1Idx-cateIdx" สำหรับ Level 3 */
+  selectedLevel3Key: string | null;
+  mode: 'add' | 'edit';
+  editItem?: unknown;
+}
+
+/** Modal สำหรับเพิ่ม/แก้ไขรายการ - ใช้ในไฟล์เดียวกัน */
+interface AddExpenseModalProps {
+  isOpen: boolean;
+  onClose: () => void;
+  /** เรียกเมื่อกดบันทึก (รับ payload จากฟอร์ม) */
+  onSave?: (payload: AddExpenseModalSavePayload) => void | Promise<void>;
+  mode?: 'add' | 'edit';
+  /** รายการที่กำลังแก้ไข (เมื่อ mode='edit') */
+  editItem?: unknown;
+  title?: string;
+  children?: React.ReactNode | ((props: { mode: 'add' | 'edit'; editItem?: unknown }) => React.ReactNode);
+  level1Sums?: Level1SumItem[];
+  level2Sums?: Level2SumItem[];
+  level3Sums?: Level3SumItem[];
+}
+
+function AddExpenseModal({
+  isOpen,
+  onClose,
+  onSave,
+  mode = 'add',
+  editItem,
+  title,
+  children,
+  level1Sums,
+  level2Sums,
+  level3Sums,
+}: AddExpenseModalProps) {
+  const [itemName, setItemName] = React.useState('');
+  const [quantity, setQuantity] = React.useState('');
+  const [unit, setUnit] = React.useState('');
+  const [pricePerUnit, setPricePerUnit] = React.useState('');
+  const [expenseType, setExpenseType] = React.useState<ExpenseType>('material');
+  const [selectedLevel1Id, setSelectedLevel1Id] = React.useState<number | null>(null);
+  const [selectedLevel2Key, setSelectedLevel2Key] = React.useState<string | null>(null);
+  const [selectedLevel3Key, setSelectedLevel3Key] = React.useState<string | null>(null);
+  const [saveError, setSaveError] = React.useState<string | null>(null);
+  const [priceError, setPriceError] = React.useState<string | null>(null);
+
+  /** Level 2 ที่อยู่ภายใต้ Level 1 ที่เลือก (ลำดับบนลงล่าง) */
+  const filteredLevel2 = React.useMemo(
+    () => (level2Sums ?? []).filter((x) => selectedLevel1Id != null && x.mainCate_id === selectedLevel1Id),
+    [level2Sums, selectedLevel1Id]
+  );
+
+  /** Level 3 ที่อยู่ภายใต้ Level 1 + Level 2 ที่เลือก (selectedLevel2Key = cateL1_id) */
+  const filteredLevel3 = React.useMemo(
+    () =>
+      (level3Sums ?? []).filter(
+        (x) =>
+          selectedLevel1Id != null &&
+          x.mainCate_id === selectedLevel1Id &&
+          selectedLevel2Key != null &&
+          x.cateL1_id === Number(selectedLevel2Key)
+      ),
+    [level3Sums, selectedLevel1Id, selectedLevel2Key]
+  );
+
+  React.useEffect(() => {
+    if (isOpen) {
+      setSaveError(null);
+      setPriceError(null);
+      if (mode === 'edit' && editItem && typeof editItem === 'object') {
+        const e = editItem as { partDescription?: string; orderQty?: number; unit?: string; amount?: number; pricePerUnit?: number; laborPricePerUnit?: number };
+        setItemName(String(e.partDescription ?? ''));
+        setQuantity(e.orderQty != null ? String(e.orderQty) : '');
+        setUnit(String(e.unit ?? ''));
+        const price = e.amount === 0 ? e.laborPricePerUnit : e.pricePerUnit;
+        setPricePerUnit(price != null ? String(price) : '');
+        setExpenseType(e.amount === 0 ? 'labor' : 'material');
+      } else {
+        setItemName('');
+        setQuantity('');
+        setUnit('');
+        setPricePerUnit('');
+        setExpenseType('material');
+      }
+      setSelectedLevel1Id(null);
+      setSelectedLevel2Key(null);
+      setSelectedLevel3Key(null);
+    }
+  }, [isOpen, mode, editItem]);
+
+  const handleLevel1Change = (value: number | null) => {
+    setSelectedLevel1Id(value);
+    setSelectedLevel2Key(null);
+    setSelectedLevel3Key(null);
+  };
+
+  const handleLevel2Change = (key: string | null) => {
+    setSelectedLevel2Key(key);
+    setSelectedLevel3Key(null);
+  };
+
+  const handleSave = React.useCallback(() => {
+    const name = itemName.trim();
+    if (!name) {
+      setSaveError('กรุณากรอกชื่อรายการ');
+      setPriceError(null);
+      return;
+    }
+    const price = pricePerUnit.trim();
+    if (!price || Number.isNaN(Number(price)) || Number(price) < 0) {
+      setPriceError('กรุณากรอกราคาต่อหน่วย (บาท)');
+      setSaveError(null);
+      return;
+    }
+    setSaveError(null);
+    setPriceError(null);
+    onSave?.({
+      itemName: name,
+      quantity,
+      unit,
+      pricePerUnit: price,
+      expenseType,
+      selectedLevel1Id,
+      selectedLevel2Key,
+      selectedLevel3Key,
+      mode,
+      editItem,
+    });
+    onClose();
+  }, [itemName, quantity, unit, pricePerUnit, expenseType, selectedLevel1Id, selectedLevel2Key, selectedLevel3Key, mode, editItem, onSave, onClose]);
+
+  if (!isOpen) return null;
+
+  const resolvedTitle = title ?? (mode === 'edit' ? 'แก้ไขรายการ' : 'เพิ่มรายการ');
+  const content = typeof children === 'function' ? children({ mode, editItem }) : children;
+
+  return (
+    <div
+      className="fixed inset-0 z-[1060] flex items-center justify-center bg-black/50"
+      role="presentation"
+    >
+      <div
+        className="bg-white rounded-lg shadow-xl w-full max-w-lg mx-4"
+        role="dialog"
+        aria-modal="true"
+      >
+        <div className="flex items-center justify-between p-4 border-b border-gray-200">
+          <h2 className="text-lg font-semibold text-gray-900 text-center flex-1">{resolvedTitle} - รายการอุปกรณ์</h2>
+          <button
+            type="button"
+            onClick={onClose}
+            className="p-1 text-gray-400 hover:text-gray-600 rounded hover:bg-gray-100"
+            aria-label="ปิด"
+          >
+            <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+            </svg>
+          </button>
+        </div>
+        <div className="p-8 space-y-4">
+          {content ?? (
+            <div className="space-y-4">
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">
+                  ชื่อรายการ <span className="text-red-500">*</span>
+                </label>
+                <input
+                  type="text"
+                  value={itemName}
+                  onChange={(e) => {
+                    setItemName(e.target.value);
+                    if (saveError) setSaveError(null);
+                  }}
+                  placeholder="กรอกชื่อรายการ"
+                  className={`w-full rounded-md border px-3 py-2 text-sm focus:ring-1 focus:ring-blue-500 ${saveError ? 'border-red-500 focus:border-red-500' : 'border-gray-300 focus:border-blue-500'}`}
+                />
+                {saveError && <p className="mt-1 text-sm text-red-500">{saveError}</p>}
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">
+                  หมวดสินค้า (Level 1)
+                </label>
+                <select
+                  value={selectedLevel1Id ?? ''}
+                  onChange={(e) => handleLevel1Change(e.target.value === '' ? null : Number(e.target.value))}
+                  className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
+                >
+                  <option value="">-- เลือกหมวด --</option>
+                  {level1Sums?.map((item) => (
+                    item.mainCate_id != 9999999999 && (  
+                      <option key={item.mainCate_id} value={item.mainCate_id}>
+                        {item.mainCate_name || `หมวด ${item.mainCate_id}`}
+                      </option>
+                    )
+                  ))}
+                </select>
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">
+                  หมวดสินค้า (Level 2)
+                </label>
+                <select
+                  value={selectedLevel2Key ?? ''}
+                  onChange={(e) => handleLevel2Change(e.target.value === '' ? null : e.target.value)}
+                  className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
+                  disabled={filteredLevel2.length === 0}
+                >
+                  <option value="">-- เลือกหมวด --</option>
+                  {filteredLevel2.map((item) => (
+                    <option key={`${item.mainIdx}-${item.l1Idx}`} value={item.cateL1_id}>
+                      {item.cateL1_name || `Level 2 (${item.l1Idx + 1})`}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">
+                  หมวดสินค้า (Level 3)
+                </label>
+                <select
+                  value={selectedLevel3Key ?? ''}
+                  onChange={(e) =>
+                    setSelectedLevel3Key(e.target.value === '' ? null : e.target.value)
+                  }
+                  className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
+                  disabled={filteredLevel3.length === 0}
+                >
+                  <option value="">-- เลือกหมวด --</option>
+                  {filteredLevel3.map((item) => (
+                    <option key={item.cate_id} value={item.cate_id}>
+                      {item.cate_name || `Level 3 (${item.cateIdx + 1})`}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div className="flex gap-4">
+                <div className="flex-1">
+                  <label className="block text-sm font-medium text-gray-700 mb-1">ปริมาณ</label>
+                  <input
+                    type="number"
+                    inputMode="numeric"
+                    min={0}
+                    value={quantity}
+                    onChange={(e) => setQuantity(e.target.value)}
+                    placeholder="กรอกปริมาณ"
+                    className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
+                  />
+                </div>
+                <div className="flex-1">
+                  <label className="block text-sm font-medium text-gray-700 mb-1">หน่วย</label>
+                  <input
+                    type="text"
+                    value={unit}
+                    onChange={(e) => setUnit(e.target.value)}
+                    placeholder="กรอกหน่วย"
+                    className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-2">ประเภท</label>
+                <div className="flex gap-6">
+                  <label className="inline-flex items-center gap-2 cursor-pointer">
+                    <input
+                      type="radio"
+                      name="expenseType"
+                      value="material"
+                      checked={expenseType === 'material'}
+                      onChange={() => setExpenseType('material')}
+                      className="w-4 h-4 text-blue-600 border-gray-300 focus:ring-blue-500"
+                    />
+                    <span className="text-sm text-gray-700">ค่าวัสดุ</span>
+                  </label>
+                  <label className="inline-flex items-center gap-2 cursor-pointer">
+                    <input
+                      type="radio"
+                      name="expenseType"
+                      value="labor"
+                      checked={expenseType === 'labor'}
+                      onChange={() => setExpenseType('labor')}
+                      className="w-4 h-4 text-blue-600 border-gray-300 focus:ring-blue-500"
+                    />
+                    <span className="text-sm text-gray-700">ค่าแรง</span>
+                  </label>
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">
+                  ราคาต่อหน่วย (บาท) <span className="text-red-500">*</span>
+                </label>
+                <input
+                  type="number"
+                  inputMode="decimal"
+                  min={0}
+                  step="any"
+                  value={pricePerUnit}
+                  onChange={(e) => {
+                    setPricePerUnit(e.target.value);
+                    if (priceError) setPriceError(null);
+                  }}
+                  placeholder="กรอกราคาต่อหน่วย"
+                  className={`w-full rounded-md border px-3 py-2 text-sm focus:ring-1 focus:ring-blue-500 ${priceError ? 'border-red-500 focus:border-red-500' : 'border-gray-300 focus:border-blue-500'}`}
+                />
+                {priceError && <p className="mt-1 text-sm text-red-500">{priceError}</p>}
+              </div>
+            </div>
+          )}
+        </div>
+        <div className="flex justify-end gap-2 p-4 border-t border-gray-200">
+          <button
+            type="button"
+            onClick={handleSave}
+            className="px-4 py-2 text-sm font-medium text-gray-700 bg-gray-100 rounded hover:bg-gray-200"
+          >
+            บันทึก
+          </button>
+          <button
+            type="button"
+            onClick={onClose}
+            className="px-4 py-2 text-sm font-medium text-gray-700 bg-gray-100 rounded hover:bg-gray-200"
+          >
+            ปิด
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/** Level 1: หมวดหลัก */
+interface SyncPoCategory {
+  no: string | null;
+  mainCate_id: number;
+  mainCate_name: string;
+  children: SyncPoCateL1[];
+}
+
+/** ผลรวมระดับ level 1 สำหรับเก็บใน state ใช้ในอนาคต */
+export interface Level1SumItem {
+  mainCate_id: number;
+  mainCate_name: string;
+  no: string | null;
+  sumMaterial: number;
+  sumMaterialVat: number;
+  sumLabor: number;
+  sumLaborVat: number;
+  sumTotal: number;
+}
+
+/** ผลรวมระดับ level 2 (cateL1) สำหรับเก็บใน state ใช้ในอนาคต */
+export interface Level2SumItem {
+  mainCate_id: number;
+  mainCate_name: string;
+  cateL1_id: number;
+  cateL1_name: string | null;
+  no: string | null;
+  mainIdx: number;
+  l1Idx: number;
+  sumMaterial: number;
+  sumMaterialVat: number;
+  sumLabor: number;
+  sumLaborVat: number;
+  sumTotal: number;
+}
+
+/** ผลรวมระดับ level 3 (cate) สำหรับเก็บใน state ใช้ในอนาคต */
+export interface Level3SumItem {
+  mainCate_id: number;
+  cateL1_id: number;
+  cate_id: number;
+  cate_name: string | null;
+  no: string | null;
+  quantityL2: number | null;
+  unitL2: string | null;
+  mainIdx: number;
+  l1Idx: number;
+  cateIdx: number;
+  sumMaterial: number;
+  sumMaterialVat: number;
+  sumLabor: number;
+  sumLaborVat: number;
+  sumTotal: number;
+}
+
+const ActualMaterialAndLaborCostReport = ({ id, action }: { id: string, action?: boolean }) => {
+
+  const [isLoading, setIsLoading] = useState(false);
+  const [syncPoData, setSyncPoData] = useState<SyncPoCategory[]>([]);
+  /** เก็บผลรวม level 1 (mainCate) สำหรับใช้ในอนาคต */
+  const [level1Sums, setLevel1Sums] = useState<Level1SumItem[]>([]);
+  /** เก็บผลรวม level 2 (cateL1) สำหรับใช้ในอนาคต */
+  const [level2Sums, setLevel2Sums] = useState<Level2SumItem[]>([]);
+  /** เก็บผลรวม level 3 (cate) สำหรับใช้ในอนาคต */
+  const [level3Sums, setLevel3Sums] = useState<Level3SumItem[]>([]);
+  /** เปิด/ปิด modal และโหมด add/edit */
+  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [modalMode, setModalMode] = useState<'add' | 'edit'>('add');
+  const [modalEditItem, setModalEditItem] = useState<SyncPoItem | null>(null);
+
+  const formatNum = (n: number | null | undefined) =>
+    n != null ? Number(n).toLocaleString('th-TH', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : '-';
+
+  /** สร้างแถวสำหรับแสดง tree 4 level: mainCate -> cateL1 -> cate -> item */
+  type TreeRow =
+    | { level: 1; mainCate: SyncPoCategory; mainIdx: number }
+    | { level: 2; mainCate: SyncPoCategory; l1: SyncPoCateL1; mainIdx: number; l1Idx: number }
+    | { level: 3; mainCate: SyncPoCategory; l1: SyncPoCateL1; cate: SyncPoCate; mainIdx: number; l1Idx: number; cateIdx: number }
+    | { level: 4; mainCate: SyncPoCategory; l1: SyncPoCateL1; cate: SyncPoCate; item: SyncPoItem; mainIdx: number; l1Idx: number; cateIdx: number; itemIdx: number };
+
+  const treeRows: TreeRow[] = [];
+  syncPoData.forEach((mainCate, mainIdx) => {
+    treeRows.push({ level: 1, mainCate, mainIdx });
+    mainCate.children?.forEach((l1, l1Idx) => {
+      treeRows.push({ level: 2, mainCate, l1, mainIdx, l1Idx });
+      l1.children?.forEach((cate, cateIdx) => {
+        treeRows.push({ level: 3, mainCate, l1, cate, mainIdx, l1Idx, cateIdx });
+        cate.children?.forEach((item, itemIdx) => {
+          treeRows.push({ level: 4, mainCate, l1, cate, item, mainIdx, l1Idx, cateIdx, itemIdx });
+        });
+      });
+    });
+  });
+
+  /** คำนวณค่าวัสดุและค่าแรงต่อ item (เมื่อ amount=0 ถือว่าเป็นค่าแรง) */
+  const getItemMaterialLabor = (item: SyncPoItem) => {
+    const amt = Number(item.amount) || 0;
+    const v = Number(item.vat) || 0;
+    const qty = Number(item.orderQty) || 0;
+    const laborPrice = Number(item.laborPricePerUnit) || 0;
+    const isLabor = amt === 0;
+    const materialAmount = isLabor ? 0 : amt;
+    const materialVat = isLabor ? 0 : v;
+    const laborAmount = isLabor ? laborPrice * qty : 0;
+    const laborVat = isLabor ? v : 0;
+    return {
+      materialAmount,
+      materialVat,
+      materialWithVat: materialAmount + materialVat,
+      laborAmount,
+      laborVat,
+      laborWithVat: laborAmount + laborVat,
+    };
+  };
+
+  /** ผลรวมจากรายการ level 4 เท่านั้น */
+  const footerSum = React.useMemo(() => {
+    let sumMaterial = 0;
+    let sumMaterialVat = 0;
+    let sumLabor = 0;
+    let sumLaborVat = 0;
+    syncPoData.forEach((main) => {
+      main.children?.forEach((l1) => {
+        l1.children?.forEach((cate) => {
+          cate.children?.forEach((item) => {
+            const m = getItemMaterialLabor(item);
+            sumMaterial += m.materialAmount;
+            sumMaterialVat += m.materialWithVat;
+            sumLabor += m.laborAmount;
+            sumLaborVat += m.laborWithVat;
+          });
+        });
+      });
+    });
+    return {
+      sumMaterial,
+      sumMaterialVat,
+      sumLabor,
+      sumLaborVat,
+      sumTotal: sumMaterialVat + sumLaborVat,
+    };
+  }, [syncPoData]);
+
+  /** ผลรวมต่อ mainCate (level 1) */
+  const mainCateSumMap = React.useMemo(() => {
+    const map = new Map<number, { sumMaterial: number; sumMaterialVat: number; sumLabor: number; sumLaborVat: number; sumTotal: number }>();
+    syncPoData.forEach((main, mainIdx) => {
+      let sumMaterial = 0;
+      let sumMaterialVat = 0;
+      let sumLabor = 0;
+      let sumLaborVat = 0;
+      main.children?.forEach((l1) => {
+        l1.children?.forEach((cate) => {
+          cate.children?.forEach((item) => {
+            const m = getItemMaterialLabor(item);
+            sumMaterial += m.materialAmount;
+            sumMaterialVat += m.materialWithVat;
+            sumLabor += m.laborAmount;
+            sumLaborVat += m.laborWithVat;
+          });
+        });
+      });
+      map.set(mainIdx, {
+        sumMaterial,
+        sumMaterialVat,
+        sumLabor,
+        sumLaborVat,
+        sumTotal: sumMaterialVat + sumLaborVat,
+      });
+    });
+    return map;
+  }, [syncPoData]);
+
+  /** อัปเดต state level1Sums เมื่อ syncPoData เปลี่ยน เพื่อใช้ในอนาคต */
+  useEffect(() => {
+    const items: Level1SumItem[] = syncPoData.map((main, mainIdx) => {
+      const sums = mainCateSumMap.get(mainIdx);
+      return {
+        mainCate_id: main.mainCate_id,
+        mainCate_name: main.mainCate_name,
+        no: main.no,
+        sumMaterial: sums?.sumMaterial ?? 0,
+        sumMaterialVat: sums?.sumMaterialVat ?? 0,
+        sumLabor: sums?.sumLabor ?? 0,
+        sumLaborVat: sums?.sumLaborVat ?? 0,
+        sumTotal: sums?.sumTotal ?? 0,
+      };
+    });
+    setLevel1Sums(items);
+  }, [syncPoData, mainCateSumMap]);
+
+  /** ผลรวมต่อ L1 (level 2) */
+  const l1SumMap = React.useMemo(() => {
+    const map = new Map<string, { sumMaterial: number; sumMaterialVat: number; sumLabor: number; sumLaborVat: number; sumTotal: number }>();
+    syncPoData.forEach((main, mainIdx) => {
+      main.children?.forEach((l1, l1Idx) => {
+        let sumMaterial = 0;
+        let sumMaterialVat = 0;
+        let sumLabor = 0;
+        let sumLaborVat = 0;
+        l1.children?.forEach((cate) => {
+          cate.children?.forEach((item) => {
+            const m = getItemMaterialLabor(item);
+            sumMaterial += m.materialAmount;
+            sumMaterialVat += m.materialWithVat;
+            sumLabor += m.laborAmount;
+            sumLaborVat += m.laborWithVat;
+          });
+        });
+        map.set(`${mainIdx}-${l1Idx}`, {
+          sumMaterial,
+          sumMaterialVat,
+          sumLabor,
+          sumLaborVat,
+          sumTotal: sumMaterialVat + sumLaborVat,
+        });
+      });
+    });
+    return map;
+  }, [syncPoData]);
+
+  /** ผลรวมต่อ cate (level 3) */
+  const cateSumMap = React.useMemo(() => {
+    const map = new Map<string, { sumMaterial: number; sumMaterialVat: number; sumLabor: number; sumLaborVat: number; sumTotal: number }>();
+    syncPoData.forEach((main, mainIdx) => {
+      main.children?.forEach((l1, l1Idx) => {
+        l1.children?.forEach((cate, cateIdx) => {
+          let sumMaterial = 0;
+          let sumMaterialVat = 0;
+          let sumLabor = 0;
+          let sumLaborVat = 0;
+          cate.children?.forEach((item) => {
+            const m = getItemMaterialLabor(item);
+            sumMaterial += m.materialAmount;
+            sumMaterialVat += m.materialWithVat;
+            sumLabor += m.laborAmount;
+            sumLaborVat += m.laborWithVat;
+          });
+          map.set(`${mainIdx}-${l1Idx}-${cateIdx}`, {
+            sumMaterial,
+            sumMaterialVat,
+            sumLabor,
+            sumLaborVat,
+            sumTotal: sumMaterialVat + sumLaborVat,
+          });
+        });
+      });
+    });
+    return map;
+  }, [syncPoData]);
+
+  /** อัปเดต state level2Sums เมื่อ syncPoData / l1SumMap เปลี่ยน เพื่อใช้ในอนาคต */
+  useEffect(() => {
+    const items: Level2SumItem[] = [];
+    syncPoData.forEach((main, mainIdx) => {
+      main.children?.forEach((l1, l1Idx) => {
+        const sums = l1SumMap.get(`${mainIdx}-${l1Idx}`);
+        items.push({
+          mainCate_id: main.mainCate_id,
+          mainCate_name: main.mainCate_name,
+          cateL1_id: l1.cateL1_id,
+          cateL1_name: l1.cateL1_name,
+          no: l1.no,
+          mainIdx,
+          l1Idx,
+          sumMaterial: sums?.sumMaterial ?? 0,
+          sumMaterialVat: sums?.sumMaterialVat ?? 0,
+          sumLabor: sums?.sumLabor ?? 0,
+          sumLaborVat: sums?.sumLaborVat ?? 0,
+          sumTotal: sums?.sumTotal ?? 0,
+        });
+      });
+    });
+    setLevel2Sums(items);
+  }, [syncPoData, l1SumMap]);
+
+  /** อัปเดต state level3Sums เมื่อ syncPoData / cateSumMap เปลี่ยน เพื่อใช้ในอนาคต */
+  useEffect(() => {
+    const items: Level3SumItem[] = [];
+    syncPoData.forEach((main, mainIdx) => {
+      main.children?.forEach((l1, l1Idx) => {
+        l1.children?.forEach((cate, cateIdx) => {
+          const sums = cateSumMap.get(`${mainIdx}-${l1Idx}-${cateIdx}`);
+          items.push({
+            mainCate_id: main.mainCate_id,
+            cateL1_id: l1.cateL1_id,
+            cate_id: cate.cate_id,
+            cate_name: cate.cate_name,
+            no: cate.no,
+            quantityL2: cate.quantityL2,
+            unitL2: cate.unitL2,
+            mainIdx,
+            l1Idx,
+            cateIdx,
+            sumMaterial: sums?.sumMaterial ?? 0,
+            sumMaterialVat: sums?.sumMaterialVat ?? 0,
+            sumLabor: sums?.sumLabor ?? 0,
+            sumLaborVat: sums?.sumLaborVat ?? 0,
+            sumTotal: sums?.sumTotal ?? 0,
+          });
+        });
+      });
+    });
+    setLevel3Sums(items);
+  }, [syncPoData, cateSumMap]);
+
+  useEffect(() => {
+    if (!id) return;
+    fetchSyncPoData();
+  }, [id]);
+
+  useEffect(() => {
+    console.log('level1Sums', level1Sums);
+    console.log('level2Sums', level2Sums);
+    console.log('level3Sums', level3Sums);
+  }, [level1Sums, level2Sums, level3Sums])
+
+  const handleSyncPo = async () => {
+    console.log('handleSyncPo');
+    const confirmResult = await Swal.fire({
+      title: 'ยืนยันการเชื่อมค่าใช้จ่าย',
+      html: `
+            <p style="font-size: 14px;">คุณยืนยันการเชื่อมค่าใช้จ่ายจากระบบ PO และระบบเบิกหรือไม่?</p>
+            `,
+      // <p style="margin-bottom: 12px; font-size: 14px;">หากเชื่อมค่าใช้จ่ายจากระบบ PO แล้ว รายการที่ถูกเพิ่มมาจะถูกลบออกทั้งหมด</p>
+      icon: 'warning',
+      width: '550px',
+      showCancelButton: true,
+      confirmButtonColor: '#3085d6',
+      cancelButtonColor: '#d33',
+      confirmButtonText: 'ยืนยัน',
+      cancelButtonText: 'ยกเลิก',
+    });
+    // ถ้าผู้ใช้ไม่ยืนยัน ให้ยกเลิก
+    if (!confirmResult.isConfirmed) {
+      return;
+    }
+
+    try {
+      setIsLoading(true);
+      await syncPoDataV2();
+
+    } catch (error) {
+      console.error(error);
+    }
+    finally {
+      setIsLoading(false);
+    }
+
+  }
+
+  // fetchSyncPoData();
+  const fetchSyncPoData = async () => {
+    try {
+      setIsLoading(true);
+      const response = await callApi<SyncPoResponse>(
+        '/v1/maintenance-plan/sync-po-v2',
+        'POST',
+        {
+          in_cache: true,
+          serviceReq_id: id
+        }
+      );
+      if (response?.success) {
+        const raw = response.data;
+        const list = Array.isArray(raw)
+          ? raw
+          : (raw && typeof raw === 'object' && 'data' in raw
+            ? transformSyncPoResponse((raw as { data: RawSyncPoMainCate[] }).data ?? [])
+            : []);
+        setSyncPoData(list);
+      }
+    } catch (error: unknown) {
+      console.error('fetchSyncPoData error:', error);
+      const message = error && typeof error === 'object' && 'message' in error ? String((error as { message: string }).message) : 'ไม่สามารถโหลดข้อมูลได้';
+      Swal.fire({ icon: 'error', title: 'เกิดข้อผิดพลาด', text: message });
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const syncPoDataV2 = async () => {
+    try {
+      setIsLoading(true);
+      const response = await callApi<SyncPoResponse>(
+        '/v1/maintenance-plan/sync-po-v2',
+        'POST',
+        {
+          serviceReq_id: id
+        }
+      );
+      if (response?.success) {
+        const raw = response.data;
+        const list = Array.isArray(raw)
+          ? raw
+          : (raw && typeof raw === 'object' && 'data' in raw
+            ? transformSyncPoResponse((raw as { data: RawSyncPoMainCate[] }).data ?? [])
+            : []);
+        setSyncPoData(list);
+      }
+    } catch (error: unknown) {
+      console.error('syncPoDataV2 error:', error);
+      const message = error && typeof error === 'object' && 'message' in error ? String((error as { message: string }).message) : 'ไม่สามารถเชื่อมค่าใช้จ่ายได้';
+      Swal.fire({ icon: 'error', title: 'เกิดข้อผิดพลาด', text: message });
+    } finally {
+      setIsLoading(false);
+    }
+  };
+  const handleAddExpense = () => {
+    setModalMode('add');
+    setModalEditItem(null);
+    setIsModalOpen(true);
+  };
+
+  const handleEditExpense = (item: SyncPoItem) => {
+    setModalMode('edit');
+    setModalEditItem(item);
+    setIsModalOpen(true);
+  };
+
+  const handleDeleteExpense = async (item: SyncPoItem) => {
+    if (item.uuid == null) return;
+    const confirmed = await Swal.fire({
+      icon: 'warning',
+      title: 'ยืนยันการลบ',
+      text: `ต้องการลบรายการ "${item.partDescription}" ใช่หรือไม่?`,
+      showCancelButton: true,
+      confirmButtonText: 'ลบ',
+      cancelButtonText: 'ยกเลิก',
+      confirmButtonColor: '#dc2626',
+    });
+    if (!confirmed.isConfirmed) return;
+    try {
+      const response: { status?: number; status_code?: number; success?: boolean; message?: string } = await callApi(
+        '/v1/maintenance-plan/delete-sync-po-items-v2',
+        'POST',
+        {  serviceReq_id: id, uuid: item.uuid }
+      );
+      const ok = response?.status === 200 || response?.status_code === 200 || response?.success === true;
+      if (ok) {
+        Swal.fire({ icon: 'success', title: 'ลบสำเร็จ', text: 'ลบรายการเรียบร้อยแล้ว' });
+        fetchSyncPoData();
+      } else {
+        Swal.fire({ icon: 'error', title: 'เกิดข้อผิดพลาด', text: response?.message ?? 'ไม่สามารถลบได้' });
+      }
+    } catch (err) {
+      console.error('handleDeleteExpense error:', err);
+      Swal.fire({ icon: 'error', title: 'เกิดข้อผิดพลาด', text: 'ไม่สามารถลบได้' });
+    }
+  };
+
+  const handleCloseModal = () => {
+    setIsModalOpen(false);
+    setModalEditItem(null);
+  };
+  const handleSaveExpense = async (payload: AddExpenseModalSavePayload) => {
+    // console.log('handleSaveExpense', (payload.editItem as { uuid: string }).uuid);
+    // return true;
+    const { selectedLevel1Id, selectedLevel2Key, selectedLevel3Key, itemName, quantity, unit, pricePerUnit, expenseType, mode, editItem } = payload;
+    const baseBody = {
+      serviceReq_id: id,
+      mainCate_id: selectedLevel1Id,
+      cateL1_id: selectedLevel2Key,
+      cate_id: selectedLevel3Key,
+      partDescription: itemName,
+      orderQty: Number(quantity),
+      unit,
+      pricePerUnit: expenseType === 'material' ? Number(pricePerUnit) : 0,
+      amount: expenseType === 'material' ? Number(quantity) * Number(pricePerUnit) : 0,
+      laborPricePerUnit: expenseType === 'labor' ? Number(pricePerUnit) : 0,
+      laborPriceTotal: expenseType === 'labor' ? Number(quantity) * Number(pricePerUnit) : 0,
+      vat: 0,
+      remark: null,
+      poRef: null,
+      poId: null,
+      poStatus: null,
+      isMrData: false,
+      mode:mode,
+    };
+
+    // ถ้ามีการเปลี่ยน expenseType จากเดิม (เช่น material → labor) ให้ล็อกฝั่งที่ไม่ใช้เป็น 0 และใช้ค่าจากฟอร์มฝั่งที่เลือก
+    if (mode === 'edit' && editItem != null && typeof editItem === 'object') {
+      const item = editItem as SyncPoItem;
+      const originalExpenseType: ExpenseType = item.amount === 0 && (item.laborPricePerUnit ?? 0) > 0 ? 'labor' : 'material';
+      if (expenseType !== originalExpenseType) {
+        if (expenseType === 'material') {
+          baseBody.pricePerUnit = Number(pricePerUnit);
+          baseBody.amount = Number(quantity) * Number(pricePerUnit);
+          baseBody.laborPricePerUnit = 0;
+          baseBody.laborPriceTotal = 0;
+        } else if (expenseType === 'labor') {
+          baseBody.pricePerUnit = 0;
+          baseBody.amount = 0;
+          baseBody.laborPricePerUnit = Number(pricePerUnit);
+          baseBody.laborPriceTotal = Number(quantity) * Number(pricePerUnit);
+        }
+      }
+    }
+  
+
+    const isEdit = mode === 'edit' 
+    const listId = isEdit ? (editItem as { list_id: number }).list_id : undefined;
+
+    const url = isEdit ? '/v1/maintenance-plan/update-sync-po-items-v2' : '/v1/maintenance-plan/add-sync-po-items-v2';
+    const resBody = isEdit ? { list_id: listId, ...baseBody } : { uuid: crypto.randomUUID(), ...baseBody };
+    if (mode === 'edit' && editItem != null && typeof editItem === 'object' && 'uuid' in editItem) {
+      (resBody as { uuid: string }).uuid = (editItem as { uuid: string }).uuid;
+    }
+    const response: { status?: number; message?: string } = await callApi(url, 'POST', resBody);
+    if (response?.status === 200) {
+      Swal.fire({ icon: 'success', title: isEdit ? 'อัปเดตสำเร็จ' : 'บันทึกสำเร็จ', text: isEdit ? 'อัปเดตสำเร็จ' : 'บันทึกสำเร็จ' }).then(() => {
+        fetchSyncPoData();
+        handleCloseModal();
+      });
+    } else {
+      Swal.fire({ icon: 'error', title: 'เกิดข้อผิดพลาด', text: response?.message ?? 'ไม่สามารถบันทึกได้' }).then(() => {
+        handleCloseModal();
+      });
+    }
+  };
+
+  return (
+    <>
+    <div className="mt-4 overflow-x-auto">
+      {action && (
+      <div className='flex justify-end gap-2 mb-4'>
+        <button type="button" className="py-1 px-4 bg-gray-300 border-gray-500 rounded" onClick={() => handleSyncPo()}>
+          <FontAwesomeIcon icon={faRotate} className='w-4 h-4 mr-2' />
+          เชื่อมค่าใช้จ่าย
+        </button>
+        <button type="button" className="py-1 px-4 bg-gray-300 border-gray-500 rounded" onClick={() => handleAddExpense()}>
+          <FontAwesomeIcon icon={faPlus} className="w-4 h-4 mr-2" />
+          เพิ่มรายการ
+        </button>
+      </div>
+      )}
+      <table className="min-w-full border-collapse border border-gray-300 text-xs">
+        <thead>
+          <tr>
+            <th
+              rowSpan={3}
+              className="border border-gray-300 px-2 py-2 text-center w-12 bg-pink-100"
+            >
+              No.
+            </th>
+            <th
+              rowSpan={3}
+              className="border border-gray-300 px-2 py-2 text-center min-w-[200px] bg-pink-100"
+            >
+              รายการ
+            </th>
+            <th
+              rowSpan={3}
+              className="border border-gray-300 px-2 py-2 text-center w-20 bg-pink-100"
+            >
+              ปริมาณ
+            </th>
+            <th
+              rowSpan={3}
+              className="border border-gray-300 px-2 py-2 text-center w-16 bg-pink-100"
+            >
+              หน่วย
+            </th>
+            <th
+              colSpan={6}
+              className="border border-gray-300 px-2 py-2 text-center bg-yellow-200"
+            >
+              B: ค่าใช้จ่ายจริง
+            </th>
+            <th
+              rowSpan={3}
+              className="border border-gray-300 px-2 py-2 text-center bg-pink-100"
+            >
+              ผลรวมทั้งสิ้น
+            </th>
+            <th
+              rowSpan={3}
+              className="border border-gray-300 px-2 py-2 text-center w-24 bg-pink-100"
+            >
+              คำอธิบาย
+            </th>
+          </tr>
+          <tr>
+            <th
+              colSpan={3}
+              className="border border-gray-300 px-2 py-1 text-center bg-pink-100"
+            >
+              ค่าวัสดุ
+            </th>
+            <th
+              colSpan={3}
+              className="border border-gray-300 px-2 py-1 text-center bg-pink-100"
+            >
+              ราคาค่าแรง
+            </th>
+          </tr>
+          <tr>
+            <th className="border border-gray-300 px-1 py-1 text-center bg-white">
+              ราคา/หน่วย
+            </th>
+            <th className="border border-gray-300 px-1 py-1 text-center bg-white">
+              รวมค่าวัสดุ
+            </th>
+            <th className="border border-gray-300 px-1 py-1 text-center bg-white">
+              รวมค่าวัสดุ+vat
+            </th>
+            <th className="border border-gray-300 px-1 py-1 text-center bg-white">
+              ราคา/หน่วย
+            </th>
+            <th className="border border-gray-300 px-1 py-1 text-center bg-white">
+              รวมค่าแรง
+            </th>
+            <th className="border border-gray-300 px-1 py-1 text-center bg-white">
+              รวมค่าแรง+vat
+            </th>
+          </tr>
+        </thead>
+        {isLoading ? (
+          <tbody>
+            <tr>
+              <td colSpan={12} className="text-center">
+                <div className="flex justify-center items-center h-full">
+                  <FontAwesomeIcon icon={faSpinner} className="w-4 h-4 mr-2" />
+                  <span>กำลังดึงข้อมูล...</span>
+                </div>
+              </td>
+            </tr>
+          </tbody>
+        ) : (
+          <>
+            {syncPoData.length === 0 ? (
+              <tbody>
+                <tr>
+                  <td colSpan={12} className="text-center">
+                    ไม่มีข้อมูลแสดง
+                  </td>
+                </tr>
+              </tbody>
+            ) : (
+              <tbody>
+                {treeRows.map((row, rowIndex) => {
+                  if (row.level === 1) {
+                    const mainSum = mainCateSumMap.get(row.mainIdx) ?? { sumMaterial: 0, sumMaterialVat: 0, sumLabor: 0, sumLaborVat: 0, sumTotal: 0 };
+                    return (
+                      <tr key={`L1-${row.mainIdx}`} className="bg-amber-100 font-bold">
+                        <td className="border border-gray-300 px-2 py-2 text-center">{row.mainCate.no ?? ''}</td>
+                        <td className="border border-gray-300 px-2 py-2">{row.mainCate.mainCate_name || '-'}</td>
+                        <td className="border border-gray-300 px-2 py-2 text-center">-</td>
+                        <td className="border border-gray-300 px-2 py-2 text-center"></td>
+                        <td className="border border-gray-300 px-2 py-2 text-center">-</td>
+                        <td className="border border-gray-300 px-2 py-2 text-right">{formatNum(mainSum.sumMaterial)}</td>
+                        <td className="border border-gray-300 px-2 py-2 text-right">{formatNum(mainSum.sumMaterialVat)}</td>
+                        <td className="border border-gray-300 px-2 py-2 text-center">-</td>
+                        <td className="border border-gray-300 px-2 py-2 text-right">{formatNum(mainSum.sumLabor)}</td>
+                        <td className="border border-gray-300 px-2 py-2 text-right">{formatNum(mainSum.sumLaborVat)}</td>
+                        <td className="border border-gray-300 px-2 py-2 text-right font-bold">{formatNum(mainSum.sumTotal)}</td>
+                        <td className="border border-gray-300 px-2 py-2"></td>
+                      </tr>
+                    );
+                  }
+                  if (row.level === 2) {
+                    if (row.l1.cateL1_id === 9999999999) return null;
+                    const l1Sum = l1SumMap.get(`${row.mainIdx}-${row.l1Idx}`) ?? { sumMaterial: 0, sumMaterialVat: 0, sumLabor: 0, sumLaborVat: 0, sumTotal: 0 };
+                    return (
+                      <tr key={`L2-${row.mainIdx}-${row.l1Idx}`} className="bg-gray-100 font-medium">
+                        <td className="border border-gray-300 px-2 py-2 text-center">{row.l1.no ?? ''}</td>
+                        <td className="border border-gray-300 px-2 py-2 pl-3">{row.l1.cateL1_name ?? '-'}</td>
+                        <td className="border border-gray-300 px-2 py-2 text-center">-</td>
+                        <td className="border border-gray-300 px-2 py-2 text-center"></td>
+                        <td className="border border-gray-300 px-2 py-2 text-center">-</td>
+                        <td className="border border-gray-300 px-2 py-2 text-right">{formatNum(l1Sum.sumMaterial)}</td>
+                        <td className="border border-gray-300 px-2 py-2 text-right">{formatNum(l1Sum.sumMaterialVat)}</td>
+                        <td className="border border-gray-300 px-2 py-2 text-center">-</td>
+                        <td className="border border-gray-300 px-2 py-2 text-right">{formatNum(l1Sum.sumLabor)}</td>
+                        <td className="border border-gray-300 px-2 py-2 text-right">{formatNum(l1Sum.sumLaborVat)}</td>
+                        <td className="border border-gray-300 px-2 py-2 text-right font-semibold">{formatNum(l1Sum.sumTotal)}</td>
+                        <td className="border border-gray-300 px-2 py-2"></td>
+                      </tr>
+                    );
+                  }
+                  if (row.level === 3) {
+                    if (row.cate.cate_id === 0 || row.cate.cate_id === 9999999999) return null;
+                    const cateSum = cateSumMap.get(`${row.mainIdx}-${row.l1Idx}-${row.cateIdx}`) ?? { sumMaterial: 0, sumMaterialVat: 0, sumLabor: 0, sumLaborVat: 0, sumTotal: 0 };
+                    return (
+                      <tr key={`L3-${row.mainIdx}-${row.l1Idx}-${row.cateIdx}`} className="bg-gray-50">
+                        <td className="border border-gray-300 px-2 py-2 text-center">{row.cate.no ?? ''}</td>
+                        <td className="border border-gray-300 px-2 py-2 pl-5">{row.cate.cate_name ?? '-'}</td>
+                        <td className="border border-gray-300 px-2 py-2 text-center">{formatNum(row.cate.quantityL2)}</td>
+                        <td className="border border-gray-300 px-2 py-2 text-center">{row.cate.unitL2 ?? '-'}</td>
+                        <td className="border border-gray-300 px-2 py-2 text-center">-</td>
+                        <td className="border border-gray-300 px-2 py-2 text-right">{formatNum(cateSum.sumMaterial)}</td>
+                        <td className="border border-gray-300 px-2 py-2 text-right">{formatNum(cateSum.sumMaterialVat)}</td>
+                        <td className="border border-gray-300 px-2 py-2 text-center">-</td>
+                        <td className="border border-gray-300 px-2 py-2 text-right">{formatNum(cateSum.sumLabor)}</td>
+                        <td className="border border-gray-300 px-2 py-2 text-right">{formatNum(cateSum.sumLaborVat)}</td>
+                        <td className="border border-gray-300 px-2 py-2 text-right font-medium">{formatNum(cateSum.sumTotal)}</td>
+                        <td className="border border-gray-300 px-2 py-2"></td>
+                      </tr>
+                    );
+                  }
+                  const { item } = row;
+                  const m = getItemMaterialLabor(item);
+                  const totalRow = m.materialWithVat + m.laborWithVat;
+                  return (
+                    <tr key={`L4-${row.mainIdx}-${row.l1Idx}-${row.cateIdx}-${row.itemIdx}-${item.list_id ?? item.partNum}`}>
+                      <td className="border border-gray-300 px-2 py-2 text-center">{``}</td>
+                      <td className="border border-gray-300 px-2 py-2 pl-7">
+                        <div>
+                          <div className="text-[#777]">
+                            {item.partDescription ?? item.partNum ?? '-'}
+                          </div>
+                          {item.partNum && (
+
+                          <div className="text-orange-500 text-[10px] leading-tight">
+                            ({item.partNum ?? ''})
+                          </div>
+                          )}
+                        </div>
+                      </td>
+                      <td className="border border-gray-300 px-2 py-2 text-center">{formatNum(item.orderQty)}</td>
+                      <td className="border border-gray-300 px-2 py-2 text-center">{item.unit}</td>
+                      <td className="border border-gray-300 px-2 py-2 text-right">{formatNum(item.pricePerUnit)}</td>
+                      <td className="border border-gray-300 px-2 py-2 text-right">{formatNum(m.materialAmount)}</td>
+                      <td className="border border-gray-300 px-2 py-2 text-right">{formatNum(m.materialWithVat)}</td>
+                      <td className="border border-gray-300 px-2 py-2 text-right">{formatNum(item.laborPricePerUnit)}</td>
+                      <td className="border border-gray-300 px-2 py-2 text-right">{formatNum(m.laborAmount)}</td>
+                      <td className="border border-gray-300 px-2 py-2 text-right">{formatNum(m.laborWithVat)}</td>
+                      <td className="border border-gray-300 px-2 py-2 text-right">{formatNum(totalRow)}</td>
+                      <td className="border border-gray-300 px-2 py-2">
+                        <div className="flex items-center gap-2">
+                          <div>
+                            {item.poRef && <div className="text-[#777] leading-tight">{item.poRef}</div>}
+                            {item.poStatus && <span className="text-orange-500 text-[9px] leading-tight">{item.poStatus}</span>}
+                          </div>
+                          {action && (
+                            <>
+                              {item.uuid != null && (
+                                <>
+                                <button
+                                  type="button"
+                                  onClick={() => handleEditExpense(item)}
+                                  className="p-1 text-blue-600 hover:text-blue-800 hover:bg-blue-50 rounded"
+                                  title="แก้ไข"
+                                >
+                                  <FontAwesomeIcon icon={faPenToSquare} className="w-4 h-4" />
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => handleDeleteExpense(item)}
+                                  className="p-1 text-red-600 hover:text-red-800 hover:bg-red-50 rounded"
+                                  title="ลบ"
+                                >
+                                  <FontAwesomeIcon icon={faTrash} className="w-4 h-4" />
+                                </button>
+                                </>
+                              )}
+                            
+                            </>
+                          )}
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            )}
+            <tfoot>
+              <tr className="bg-yellow-200 font-semibold">
+                <td className="border border-gray-300 px-2 py-2 text-center"></td>
+                <td className="border border-gray-300 px-2 py-2">รวม</td>
+                <td className="border border-gray-300 px-2 py-2 text-center">-</td>
+                <td className="border border-gray-300 px-2 py-2 text-center"></td>
+                <td className="border border-gray-300 px-2 py-2 text-center">-</td>
+                <td className="border border-gray-300 px-2 py-2 text-right">
+                  {formatNum(footerSum.sumMaterial)}
+                </td>
+                <td className="border border-gray-300 px-2 py-2 text-right">
+                  {formatNum(footerSum.sumMaterialVat)}
+                </td>
+                <td className="border border-gray-300 px-2 py-2 text-center">-</td>
+                <td className="border border-gray-300 px-2 py-2 text-right">
+                  {formatNum(footerSum.sumLabor)}
+                </td>
+                <td className="border border-gray-300 px-2 py-2 text-right">
+                  {formatNum(footerSum.sumLaborVat)}
+                </td>
+                <td className="border border-gray-300 px-2 py-2 text-right font-bold">
+                  {formatNum(footerSum.sumTotal)}
+                </td>
+                <td className="border border-gray-300 px-2 py-2"></td>
+              </tr>
+            </tfoot>
+          </>)}
+      </table>
+    </div>
+
+    <AddExpenseModal
+      isOpen={isModalOpen}
+      onClose={handleCloseModal}
+      onSave={handleSaveExpense}
+      mode={modalMode}
+      editItem={modalEditItem ?? undefined}
+      level1Sums={level1Sums}
+      level2Sums={level2Sums}
+      level3Sums={level3Sums}
+    />
+    </>
+  );
+};
+
+export default ActualMaterialAndLaborCostReport;
