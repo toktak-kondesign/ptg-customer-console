@@ -797,14 +797,14 @@ const ActualMaterialAndLaborCostReport = ({ id, action }: { id: string, action?:
     fetchSyncPoData();
   }, [id]);
 
-  useEffect(() => {
-    console.log('level1Sums', level1Sums);
-    console.log('level2Sums', level2Sums);
-    console.log('level3Sums', level3Sums);
-  }, [level1Sums, level2Sums, level3Sums])
+  // useEffect(() => {
+  //   console.log('level1Sums', level1Sums);
+  //   console.log('level2Sums', level2Sums);
+  //   console.log('level3Sums', level3Sums);
+  // }, [level1Sums, level2Sums, level3Sums])
 
   const handleSyncPo = async () => {
-    console.log('handleSyncPo');
+    
     const confirmResult = await Swal.fire({
       title: 'ยืนยันการเชื่อมค่าใช้จ่าย',
       html: `
@@ -859,7 +859,7 @@ const ActualMaterialAndLaborCostReport = ({ id, action }: { id: string, action?:
         setSyncPoData(list);
       }
     } catch (error: unknown) {
-      console.error('fetchSyncPoData error:', error);
+      
       const message = error && typeof error === 'object' && 'message' in error ? String((error as { message: string }).message) : 'ไม่สามารถโหลดข้อมูลได้';
       Swal.fire({ icon: 'error', title: 'เกิดข้อผิดพลาด', text: message });
     } finally {
@@ -887,7 +887,7 @@ const ActualMaterialAndLaborCostReport = ({ id, action }: { id: string, action?:
         setSyncPoData(list);
       }
     } catch (error: unknown) {
-      console.error('syncPoDataV2 error:', error);
+      
       const message = error && typeof error === 'object' && 'message' in error ? String((error as { message: string }).message) : 'ไม่สามารถเชื่อมค่าใช้จ่ายได้';
       Swal.fire({ icon: 'error', title: 'เกิดข้อผิดพลาด', text: message });
     } finally {
@@ -932,7 +932,7 @@ const ActualMaterialAndLaborCostReport = ({ id, action }: { id: string, action?:
         Swal.fire({ icon: 'error', title: 'เกิดข้อผิดพลาด', text: response?.message ?? 'ไม่สามารถลบได้' });
       }
     } catch (err) {
-      console.error('handleDeleteExpense error:', err);
+      
       Swal.fire({ icon: 'error', title: 'เกิดข้อผิดพลาด', text: 'ไม่สามารถลบได้' });
     }
   };
@@ -942,8 +942,7 @@ const ActualMaterialAndLaborCostReport = ({ id, action }: { id: string, action?:
     setModalEditItem(null);
   };
   const handleSaveExpense = async (payload: AddExpenseModalSavePayload) => {
-    // console.log('handleSaveExpense', (payload.editItem as { uuid: string }).uuid);
-    // return true;
+    
     const { selectedLevel1Id, selectedLevel2Key, selectedLevel3Key, itemName, quantity, unit, pricePerUnit, expenseType, mode, editItem } = payload;
     const baseBody = {
       serviceReq_id: id,

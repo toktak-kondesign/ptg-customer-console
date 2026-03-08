@@ -37,7 +37,7 @@ import { formatThaiDateWithAbbreviation, formatThaiDateWithFullMonth } from '@/u
 import AsyncSelect from 'react-select/async';
 import { SingleValue } from 'react-select';
 import { v4 as uuidv4 } from 'uuid';
-import ActualMaterialAndLaborCostReport from './ActualMaterialAndLaborCostReport';
+import ActualMaterialAndLaborCostReport from '@/components/pj/ActualMaterialAndLaborCostReport';
 
 // Configure dayjs
 dayjs.extend(buddhistEra);
@@ -5243,7 +5243,7 @@ export default function BuildingNConstructionFormPage() {
                       className="w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-700 shadow-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-300"
                     />
                   </div>
-                  <ActualMaterialAndLaborCostReport id={id} />
+                  <ActualMaterialAndLaborCostReport id={id} action={true} />
                 </div>
               )}
             </div>
