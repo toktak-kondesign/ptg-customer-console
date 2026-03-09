@@ -1045,6 +1045,23 @@ const ActualMaterialAndLaborCostReport = ({ id, action }: { id: string, action?:
 
   return (
     <>
+    <style dangerouslySetInnerHTML={{ __html: `
+      table.actual-material-cost-report-table thead tr:first-child th.actual-cost-report-header-b {
+        background-color: #fde68a !important;
+      }
+      table.actual-material-cost-report-table thead th.actual-cost-report-th-description {
+        background-color: #fce7f3 !important;
+      }
+        table.actual-material-cost-report-table td.actual-cost-report-td-amber {
+        background-color: oklch(96.2% 0.059 95.617) !important;
+      }
+      table.actual-material-cost-report-table td.actual-cost-report-td-amber-total {
+        background-color: #fef08a !important;
+      }
+      table.actual-material-cost-report-table thead th.actual-cost-report-th-gray-100 {
+        background-color: #f3f4f6 !important;
+      }
+    ` }} />
     <div className="mt-4 overflow-x-auto">
       {action && (
       <div className='flex justify-end gap-2 mb-4'>
@@ -1058,7 +1075,7 @@ const ActualMaterialAndLaborCostReport = ({ id, action }: { id: string, action?:
         </button>
       </div>
       )}
-      <table className="min-w-full border-collapse border border-gray-300 text-xs">
+      <table className="min-w-full border-collapse border border-gray-300 text-xs actual-material-cost-report-table">
         <thead>
           <tr>
             <th
@@ -1086,55 +1103,55 @@ const ActualMaterialAndLaborCostReport = ({ id, action }: { id: string, action?:
               หน่วย
             </th>
             <th
-              colSpan={6}
-              className="border border-gray-300 px-2 py-2 text-center bg-yellow-200"
+              colSpan={8}
+              className="border border-gray-300 px-2 py-2 text-center actual-cost-report-header-b"
             >
               B: ค่าใช้จ่ายจริง
-            </th>
-            <th
-              rowSpan={3}
-              className="border border-gray-300 px-2 py-2 text-center bg-pink-100"
-            >
-              ผลรวมทั้งสิ้น
-            </th>
-            <th
-              rowSpan={3}
-              className="border border-gray-300 px-2 py-2 text-center w-24 bg-pink-100"
-            >
-              คำอธิบาย
             </th>
           </tr>
           <tr>
             <th
               colSpan={3}
-              className="border border-gray-300 px-2 py-1 text-center bg-pink-100"
+              className="border border-gray-300 px-2 py-1 text-center bg-blue-50"
             >
               ค่าวัสดุ
             </th>
             <th
               colSpan={3}
-              className="border border-gray-300 px-2 py-1 text-center bg-pink-100"
+              className="border border-gray-300 px-2 py-1 text-center bg-gray-100"
             >
               ราคาค่าแรง
             </th>
+            <th
+              rowSpan={2}
+              className="border border-gray-300 px-2 py-1 text-center bg-pink-100"
+            >
+              ผลรวมทั้งสิ้น
+            </th>
+            <th
+              rowSpan={2}
+              className="border border-gray-300 px-2 py-1 text-center w-24 actual-cost-report-th-description"
+            >
+              คำอธิบาย
+            </th>
           </tr>
           <tr>
-            <th className="border border-gray-300 px-1 py-1 text-center bg-white">
+            <th className="border border-gray-300 px-1 py-1 text-center bg-blue-50">
               ราคา/หน่วย
             </th>
-            <th className="border border-gray-300 px-1 py-1 text-center bg-white">
+            <th className="border border-gray-300 px-1 py-1 text-center bg-blue-50">
               รวมค่าวัสดุ
             </th>
-            <th className="border border-gray-300 px-1 py-1 text-center bg-white">
+            <th className="border border-gray-300 px-1 py-1 text-center bg-blue-50">
               รวมค่าวัสดุ+vat
             </th>
-            <th className="border border-gray-300 px-1 py-1 text-center bg-white">
+            <th className="border border-gray-300 px-1 py-1 text-center bg-gray-100">
               ราคา/หน่วย
             </th>
-            <th className="border border-gray-300 px-1 py-1 text-center bg-white">
+            <th className="border border-gray-300 px-1 py-1 text-center bg-gray-100">
               รวมค่าแรง
             </th>
-            <th className="border border-gray-300 px-1 py-1 text-center bg-white">
+            <th className="border border-gray-300 px-1 py-1 text-center actual-cost-report-th-gray-100">
               รวมค่าแรง+vat
             </th>
           </tr>
@@ -1178,7 +1195,7 @@ const ActualMaterialAndLaborCostReport = ({ id, action }: { id: string, action?:
                         <td className="border border-gray-300 px-2 py-2 text-right">{formatNum(mainSum.sumLabor)}</td>
                         <td className="border border-gray-300 px-2 py-2 text-right">{formatNum(mainSum.sumLaborVat)}</td>
                         <td className="border border-gray-300 px-2 py-2 text-right font-bold">{formatNum(mainSum.sumTotal)}</td>
-                        <td className="border border-gray-300 px-2 py-2"></td>
+                        <td className="border border-gray-300 px-2 py-2 actual-cost-report-td-amber"></td>
                       </tr>
                     );
                   }
@@ -1311,7 +1328,7 @@ const ActualMaterialAndLaborCostReport = ({ id, action }: { id: string, action?:
                 <td className="border border-gray-300 px-2 py-2 text-right font-bold">
                   {formatNum(footerSum.sumTotal)}
                 </td>
-                <td className="border border-gray-300 px-2 py-2"></td>
+                <td className="border border-gray-300 px-2 py-2 actual-cost-report-td-amber-total"></td>
               </tr>
             </tfoot>
           </>)}
