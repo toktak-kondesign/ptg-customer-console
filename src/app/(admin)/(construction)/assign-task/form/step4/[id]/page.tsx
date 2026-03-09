@@ -3648,10 +3648,11 @@ export default function BuildingNConstructionFormPage() {
         const purchaseCompanyCode = isOther ? null : (purchaseCompanyId
           ? (companiesMapRef.current.get(String(purchaseCompanyId)) || companyCodeRef.current || 'PTG24')
           : (companyCodeRef.current || 'PTG24'));
+          let partDescription = partNoEl?.getAttribute('data-part-name') || '';
+          
 
         return {
           name: name || '',
-          partName: isOther ? '' : partName,
           partNo: isOther ? null : (partNo || null),
           supplierId,
           supplierName,
@@ -3667,6 +3668,7 @@ export default function BuildingNConstructionFormPage() {
           laborUnit,
           purchaseCompanyId,
           purchaseCompanyCode,
+          partDescription,
         };
       },
     });
@@ -3762,7 +3764,7 @@ export default function BuildingNConstructionFormPage() {
           // รหัสสินค้า (จาก ERP) | null ถ้า Other
           ref_productCode: formValues.isOther ? null : (formValues.partNo || null),
           // partDescription: ชื่อสินค้าจาก ERP (ถ้ามี) หรือใช้ชื่อรายการในฟอร์มเป็นค่า fallback
-          partDescription: formValues.isOther ? formValues.name : (formValues.partName || formValues.name),
+          partDescription: formValues.partDescription,
           quantity: formValues.quantity,
           units: formValues.units || formValues.unit || '',
           ium: formValues.unit || formValues.ium || '',
@@ -5859,7 +5861,11 @@ export default function BuildingNConstructionFormPage() {
         const purchaseCompanyCode = isOther ? null : (purchaseCompanyId
           ? (companiesMapRef.current.get(String(purchaseCompanyId)) || companyCodeRef.current || 'PTG24')
           : (companyCodeRef.current || 'PTG24'));
-console.log('edit partNo', {partNo, })
+          let partDescription = partNoEl?.getAttribute('data-part-name') || '';
+          if (partNo) {
+            // const part =  loadPartsWithSearch(partNo, purchaseCompanyCode || '');
+            // partDescription = part[0].partDescription;
+          }
         return {
           name,
           partNo: isOther ? '' : (partNo || ''),
@@ -5877,6 +5883,7 @@ console.log('edit partNo', {partNo, })
           laborUnit,
           purchaseCompanyId,
           purchaseCompanyCode,
+          partDescription,
         };
       },
     });
@@ -5907,7 +5914,7 @@ console.log('edit partNo', {partNo, })
         // ref_productCode: รหัสสินค้า (จาก ERP) | null ถ้า Other
         ref_productCode: formValues.isOther ? null : (formValues.partNo || null),
         // partDescription: ชื่อสินค้าจาก ERP (ถ้ามี) หรือใช้ชื่อรายการในฟอร์มเป็นค่า fallback
-        partDescription: formValues.isOther ? formValues.name : (formValues.partName || formValues.name),
+        partDescription: formValues.partDescription,
         quantity: formValues.quantity,
         units: formValues.units || formValues.unit || '',
         ium: formValues.unit || formValues.ium || '',
@@ -5922,7 +5929,7 @@ console.log('edit partNo', {partNo, })
         purchaseCompanyId: formValues.isOther ? null : (formValues.purchaseCompanyId || null),
         purchaseCompanyCode: formValues.isOther ? null : (formValues.purchaseCompanyCode || null),
       };
-
+      console.log('edit payloadpayloadpayload', payload);
       await callApi<any>('/v1/boq-upload-excel/edit-boq-l3', 'POST', payload);
 
       await refreshBoqByServiceReqId(serviceReqId);
