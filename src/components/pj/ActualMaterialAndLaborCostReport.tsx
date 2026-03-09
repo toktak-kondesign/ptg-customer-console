@@ -32,6 +32,7 @@ interface RawL3Item {
   /** ค่าที่บันทึกไว้ตอนสร้าง/แก้ไข – ใช้กำหนด dropdown ตอนแก้ไข */
   mainCate_id?: number | null;
   cateL1_id?: number | null;
+  supplierName?: string | null;
 }
 
 interface RawL2Item {
@@ -97,6 +98,7 @@ function transformSyncPoResponse(rawList: RawSyncPoMainCate[]): SyncPoCategory[]
             vat: null,
             remark: null,
             poRef: null,
+            supplierName: l3.supplierName ?? null,
             poId: null,
             poStatus: null,
             mainCate_id: savedMain,
@@ -123,6 +125,7 @@ interface SyncPoItem {
   vat: number | null;
   remark: string | null;
   poRef: string | null;
+  supplierName: string | null;
   poId: string | null;
   poStatus: string | null;
   isMrData?: boolean;
@@ -161,6 +164,8 @@ export interface AddExpenseModalSavePayload {
   unit: string;
   /** ราคาต่อหน่วย (บาท) */
   pricePerUnit: string;
+  /** หมายเหตุ */
+  remark: string;
   /** ประเภท: ค่าวัสดุ | ค่าแรง */
   expenseType: ExpenseType;
   /** mainCate_id ที่เลือก (Level 1) */
@@ -208,6 +213,7 @@ function AddExpenseModal({
   const [quantity, setQuantity] = React.useState('');
   const [unit, setUnit] = React.useState('');
   const [pricePerUnit, setPricePerUnit] = React.useState('');
+  const [remark, setRemark] = React.useState('');
   const [expenseType, setExpenseType] = React.useState<ExpenseType>('material');
   const [selectedLevel1Id, setSelectedLevel1Id] = React.useState<number | null>(null);
   const [selectedLevel2Key, setSelectedLevel2Key] = React.useState<string | null>(null);
@@ -239,19 +245,21 @@ function AddExpenseModal({
       setSaveError(null);
       setPriceError(null);
       if (mode === 'edit' && editItem && typeof editItem === 'object') {
-        const e = editItem as { partDescription?: string; orderQty?: number; unit?: string; amount?: number; pricePerUnit?: number; laborPricePerUnit?: number };
+        const e = editItem as { partDescription?: string; orderQty?: number; unit?: string; amount?: number; pricePerUnit?: number; laborPricePerUnit?: number; remark?: string | null };
         setItemName(String(e.partDescription ?? ''));
         setQuantity(e.orderQty != null ? String(e.orderQty) : '');
         setUnit(String(e.unit ?? ''));
         const price = e.amount === 0 ? e.laborPricePerUnit : e.pricePerUnit;
         setPricePerUnit(price != null ? String(price) : '');
         setExpenseType(e.amount === 0 ? 'labor' : 'material');
+        setRemark(String(e.remark ?? ''));
       } else {
         setItemName('');
         setQuantity('');
         setUnit('');
         setPricePerUnit('');
         setExpenseType('material');
+        setRemark('');
       }
       if (mode === 'edit' && editCategoryContext) {
         const { mainCate_id, cateL1_id, cate_id } = editCategoryContext;
@@ -299,6 +307,7 @@ function AddExpenseModal({
       quantity,
       unit,
       pricePerUnit: price,
+      remark,
       expenseType,
       selectedLevel1Id,
       selectedLevel2Key,
@@ -307,7 +316,7 @@ function AddExpenseModal({
       editItem,
     });
     onClose();
-  }, [itemName, quantity, unit, pricePerUnit, expenseType, selectedLevel1Id, selectedLevel2Key, selectedLevel3Key, mode, editItem, onSave, onClose]);
+  }, [itemName, quantity, unit, pricePerUnit, remark, expenseType, selectedLevel1Id, selectedLevel2Key, selectedLevel3Key, mode, editItem, onSave, onClose]);
 
   if (!isOpen) return null;
 
@@ -368,7 +377,7 @@ function AddExpenseModal({
                 >
                   <option value="">-- เลือกหมวด --</option>
                   {level1Sums?.map((item) => (
-                    item.mainCate_id != 9999999999 && (  
+                    item.mainCate_id != 9999999999 && (
                       <option key={item.mainCate_id} value={item.mainCate_id}>
                         {item.mainCate_name || `หมวด ${item.mainCate_id}`}
                       </option>
@@ -488,6 +497,20 @@ function AddExpenseModal({
                   className={`w-full rounded-md border px-3 py-2 text-sm focus:ring-1 focus:ring-blue-500 ${priceError ? 'border-red-500 focus:border-red-500' : 'border-gray-300 focus:border-blue-500'}`}
                 />
                 {priceError && <p className="mt-1 text-sm text-red-500">{priceError}</p>}
+              </div>
+
+              {/* เพิ่ม หมายเหตุ */}
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">
+                  หมายเหตุ
+                </label>
+                <input
+                  type="text"
+                  value={remark}
+                  onChange={(e) => setRemark(e.target.value)}
+                  placeholder="กรอกหมายเหตุ"
+                  className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
+                />
               </div>
             </div>
           )}
@@ -832,7 +855,7 @@ const ActualMaterialAndLaborCostReport = ({ id, action }: { id: string, action?:
   // }, [level1Sums, level2Sums, level3Sums])
 
   const handleSyncPo = async () => {
-    
+
     const confirmResult = await Swal.fire({
       title: 'ยืนยันการเชื่อมค่าใช้จ่าย',
       html: `
@@ -887,7 +910,7 @@ const ActualMaterialAndLaborCostReport = ({ id, action }: { id: string, action?:
         setSyncPoData(list);
       }
     } catch (error: unknown) {
-      
+
       const message = error && typeof error === 'object' && 'message' in error ? String((error as { message: string }).message) : 'ไม่สามารถโหลดข้อมูลได้';
       Swal.fire({ icon: 'error', title: 'เกิดข้อผิดพลาด', text: message });
     } finally {
@@ -915,7 +938,7 @@ const ActualMaterialAndLaborCostReport = ({ id, action }: { id: string, action?:
         setSyncPoData(list);
       }
     } catch (error: unknown) {
-      
+
       const message = error && typeof error === 'object' && 'message' in error ? String((error as { message: string }).message) : 'ไม่สามารถเชื่อมค่าใช้จ่ายได้';
       Swal.fire({ icon: 'error', title: 'เกิดข้อผิดพลาด', text: message });
     } finally {
@@ -958,7 +981,7 @@ const ActualMaterialAndLaborCostReport = ({ id, action }: { id: string, action?:
       const response: { status?: number; status_code?: number; success?: boolean; message?: string } = await callApi(
         '/v1/maintenance-plan/delete-sync-po-items-v2',
         'POST',
-        {  serviceReq_id: id, uuid: item.uuid }
+        { serviceReq_id: id, uuid: item.uuid }
       );
       const ok = response?.status === 200 || response?.status_code === 200 || response?.success === true;
       if (ok) {
@@ -968,7 +991,7 @@ const ActualMaterialAndLaborCostReport = ({ id, action }: { id: string, action?:
         Swal.fire({ icon: 'error', title: 'เกิดข้อผิดพลาด', text: response?.message ?? 'ไม่สามารถลบได้' });
       }
     } catch (err) {
-      
+
       Swal.fire({ icon: 'error', title: 'เกิดข้อผิดพลาด', text: 'ไม่สามารถลบได้' });
     }
   };
@@ -979,8 +1002,8 @@ const ActualMaterialAndLaborCostReport = ({ id, action }: { id: string, action?:
     setModalEditCategory(null);
   };
   const handleSaveExpense = async (payload: AddExpenseModalSavePayload) => {
-    
-    const { selectedLevel1Id, selectedLevel2Key, selectedLevel3Key, itemName, quantity, unit, pricePerUnit, expenseType, mode, editItem } = payload;
+
+    const { selectedLevel1Id, selectedLevel2Key, selectedLevel3Key, itemName, quantity, unit, pricePerUnit, remark, expenseType, mode, editItem } = payload;
     const baseBody = {
       serviceReq_id: id,
       mainCate_id: selectedLevel1Id,
@@ -994,12 +1017,13 @@ const ActualMaterialAndLaborCostReport = ({ id, action }: { id: string, action?:
       laborPricePerUnit: expenseType === 'labor' ? Number(pricePerUnit) : 0,
       laborPriceTotal: expenseType === 'labor' ? Number(quantity) * Number(pricePerUnit) : 0,
       vat: 0,
-      remark: null,
+      remark: remark || null,
       poRef: null,
+      supplierName: null,
       poId: null,
       poStatus: null,
       isMrData: false,
-      mode:mode,
+      mode: mode,
     };
 
     // ถ้ามีการเปลี่ยน expenseType จากเดิม (เช่น material → labor) ให้ล็อกฝั่งที่ไม่ใช้เป็น 0 และใช้ค่าจากฟอร์มฝั่งที่เลือก
@@ -1020,9 +1044,9 @@ const ActualMaterialAndLaborCostReport = ({ id, action }: { id: string, action?:
         }
       }
     }
-  
 
-    const isEdit = mode === 'edit' 
+
+    const isEdit = mode === 'edit'
     const listId = isEdit ? (editItem as { list_id: number }).list_id : undefined;
 
     const url = isEdit ? '/v1/maintenance-plan/update-sync-po-items-v2' : '/v1/maintenance-plan/add-sync-po-items-v2';
@@ -1045,7 +1069,8 @@ const ActualMaterialAndLaborCostReport = ({ id, action }: { id: string, action?:
 
   return (
     <>
-    <style dangerouslySetInnerHTML={{ __html: `
+      <style dangerouslySetInnerHTML={{
+        __html: `
       table.actual-material-cost-report-table thead tr:first-child th.actual-cost-report-header-b {
         background-color: #fde68a !important;
       }
@@ -1062,290 +1087,297 @@ const ActualMaterialAndLaborCostReport = ({ id, action }: { id: string, action?:
         background-color: #f3f4f6 !important;
       }
     ` }} />
-    <div className="mt-4 overflow-x-auto">
-      {action && (
-      <div className='flex justify-end gap-2 mb-4'>
-        <button type="button" className="py-1 px-4 bg-gray-300 border-gray-500 rounded" onClick={() => handleSyncPo()}>
-          <FontAwesomeIcon icon={faRotate} className='w-4 h-4 mr-2' />
-          เชื่อมค่าใช้จ่าย
-        </button>
-        <button type="button" className="py-1 px-4 bg-gray-300 border-gray-500 rounded" onClick={() => handleAddExpense()}>
-          <FontAwesomeIcon icon={faPlus} className="w-4 h-4 mr-2" />
-          เพิ่มรายการ
-        </button>
-      </div>
-      )}
-      <table className="min-w-full border-collapse border border-gray-300 text-xs actual-material-cost-report-table">
-        <thead>
-          <tr>
-            <th
-              rowSpan={3}
-              className="border border-gray-300 px-2 py-2 text-center w-12 bg-pink-100"
-            >
-              No.
-            </th>
-            <th
-              rowSpan={3}
-              className="border border-gray-300 px-2 py-2 text-center min-w-[200px] bg-pink-100"
-            >
-              รายการ
-            </th>
-            <th
-              rowSpan={3}
-              className="border border-gray-300 px-2 py-2 text-center w-20 bg-pink-100"
-            >
-              ปริมาณ
-            </th>
-            <th
-              rowSpan={3}
-              className="border border-gray-300 px-2 py-2 text-center w-16 bg-pink-100"
-            >
-              หน่วย
-            </th>
-            <th
-              colSpan={8}
-              className="border border-gray-300 px-2 py-2 text-center actual-cost-report-header-b"
-            >
-              B: ค่าใช้จ่ายจริง
-            </th>
-          </tr>
-          <tr>
-            <th
-              colSpan={3}
-              className="border border-gray-300 px-2 py-1 text-center bg-blue-50"
-            >
-              ค่าวัสดุ
-            </th>
-            <th
-              colSpan={3}
-              className="border border-gray-300 px-2 py-1 text-center bg-gray-100"
-            >
-              ราคาค่าแรง
-            </th>
-            <th
-              rowSpan={2}
-              className="border border-gray-300 px-2 py-1 text-center bg-pink-100"
-            >
-              ผลรวมทั้งสิ้น
-            </th>
-            <th
-              rowSpan={2}
-              className="border border-gray-300 px-2 py-1 text-center w-24 actual-cost-report-th-description"
-            >
-              คำอธิบาย
-            </th>
-          </tr>
-          <tr>
-            <th className="border border-gray-300 px-1 py-1 text-center bg-blue-50">
-              ราคา/หน่วย
-            </th>
-            <th className="border border-gray-300 px-1 py-1 text-center bg-blue-50">
-              รวมค่าวัสดุ
-            </th>
-            <th className="border border-gray-300 px-1 py-1 text-center bg-blue-50">
-              รวมค่าวัสดุ+vat
-            </th>
-            <th className="border border-gray-300 px-1 py-1 text-center bg-gray-100">
-              ราคา/หน่วย
-            </th>
-            <th className="border border-gray-300 px-1 py-1 text-center bg-gray-100">
-              รวมค่าแรง
-            </th>
-            <th className="border border-gray-300 px-1 py-1 text-center actual-cost-report-th-gray-100">
-              รวมค่าแรง+vat
-            </th>
-          </tr>
-        </thead>
-        {isLoading ? (
-          <tbody>
+      <div className="mt-4 overflow-x-auto">
+        {action && (
+          <div className='flex justify-end gap-2 mb-4'>
+            <button type="button" className="py-1 px-4 bg-gray-300 border-gray-500 rounded" onClick={() => handleSyncPo()}>
+              <FontAwesomeIcon icon={faRotate} className='w-4 h-4 mr-2' />
+              เชื่อมค่าใช้จ่าย
+            </button>
+            <button type="button" className="py-1 px-4 bg-gray-300 border-gray-500 rounded" onClick={() => handleAddExpense()}>
+              <FontAwesomeIcon icon={faPlus} className="w-4 h-4 mr-2" />
+              เพิ่มรายการ
+            </button>
+          </div>
+        )}
+        <table className="min-w-full border-collapse border border-gray-300 text-xs actual-material-cost-report-table">
+          <thead>
             <tr>
-              <td colSpan={12} className="text-center">
-                <div className="flex justify-center items-center h-full">
-                  <FontAwesomeIcon icon={faSpinner} className="w-4 h-4 mr-2" />
-                  <span>กำลังดึงข้อมูล...</span>
-                </div>
-              </td>
+              <th
+                rowSpan={3}
+                className="border border-gray-300 px-2 py-2 text-center w-12 bg-pink-100"
+              >
+                No.
+              </th>
+              <th
+                rowSpan={3}
+                className="border border-gray-300 px-2 py-2 text-center min-w-[200px] bg-pink-100"
+              >
+                รายการ
+              </th>
+              <th
+                rowSpan={3}
+                className="border border-gray-300 px-2 py-2 text-center w-20 bg-pink-100"
+              >
+                ปริมาณ
+              </th>
+              <th
+                rowSpan={3}
+                className="border border-gray-300 px-2 py-2 text-center w-16 bg-pink-100"
+              >
+                หน่วย
+              </th>
+              <th
+                colSpan={8}
+                className="border border-gray-300 px-2 py-2 text-center actual-cost-report-header-b"
+              >
+                B: ค่าใช้จ่ายจริง
+              </th>
             </tr>
-          </tbody>
-        ) : (
-          <>
-            {syncPoData.length === 0 ? (
-              <tbody>
-                <tr>
-                  <td colSpan={12} className="text-center">
-                    ไม่มีข้อมูลแสดง
-                  </td>
-                </tr>
-              </tbody>
-            ) : (
-              <tbody>
-                {treeRows.map((row, rowIndex) => {
-                  if (row.level === 1) {
-                    const mainSum = mainCateSumMap.get(row.mainIdx) ?? { sumMaterial: 0, sumMaterialVat: 0, sumLabor: 0, sumLaborVat: 0, sumTotal: 0 };
-                    return (
-                      <tr key={`L1-${row.mainIdx}`} className="bg-amber-100 font-bold">
-                        <td className="border border-gray-300 px-2 py-2 text-center">{row.mainCate.no ?? ''}</td>
-                        <td className="border border-gray-300 px-2 py-2">{row.mainCate.mainCate_name || '-'}</td>
-                        <td className="border border-gray-300 px-2 py-2 text-center">-</td>
-                        <td className="border border-gray-300 px-2 py-2 text-center"></td>
-                        <td className="border border-gray-300 px-2 py-2 text-center">-</td>
-                        <td className="border border-gray-300 px-2 py-2 text-right">{formatNum(mainSum.sumMaterial)}</td>
-                        <td className="border border-gray-300 px-2 py-2 text-right">{formatNum(mainSum.sumMaterialVat)}</td>
-                        <td className="border border-gray-300 px-2 py-2 text-center">-</td>
-                        <td className="border border-gray-300 px-2 py-2 text-right">{formatNum(mainSum.sumLabor)}</td>
-                        <td className="border border-gray-300 px-2 py-2 text-right">{formatNum(mainSum.sumLaborVat)}</td>
-                        <td className="border border-gray-300 px-2 py-2 text-right font-bold">{formatNum(mainSum.sumTotal)}</td>
-                        <td className="border border-gray-300 px-2 py-2 actual-cost-report-td-amber"></td>
-                      </tr>
-                    );
-                  }
-                  if (row.level === 2) {
-                    if (row.l1.cateL1_id === 9999999999) return null;
-                    const l1Sum = l1SumMap.get(`${row.mainIdx}-${row.l1Idx}`) ?? { sumMaterial: 0, sumMaterialVat: 0, sumLabor: 0, sumLaborVat: 0, sumTotal: 0 };
-                    return (
-                      <tr key={`L2-${row.mainIdx}-${row.l1Idx}`} className="bg-gray-100 font-medium">
-                        <td className="border border-gray-300 px-2 py-2 text-center">{row.l1.no ?? ''}</td>
-                        <td className="border border-gray-300 px-2 py-2 pl-3">{row.l1.cateL1_name ?? '-'}</td>
-                        <td className="border border-gray-300 px-2 py-2 text-center">-</td>
-                        <td className="border border-gray-300 px-2 py-2 text-center"></td>
-                        <td className="border border-gray-300 px-2 py-2 text-center">-</td>
-                        <td className="border border-gray-300 px-2 py-2 text-right">{formatNum(l1Sum.sumMaterial)}</td>
-                        <td className="border border-gray-300 px-2 py-2 text-right">{formatNum(l1Sum.sumMaterialVat)}</td>
-                        <td className="border border-gray-300 px-2 py-2 text-center">-</td>
-                        <td className="border border-gray-300 px-2 py-2 text-right">{formatNum(l1Sum.sumLabor)}</td>
-                        <td className="border border-gray-300 px-2 py-2 text-right">{formatNum(l1Sum.sumLaborVat)}</td>
-                        <td className="border border-gray-300 px-2 py-2 text-right font-semibold">{formatNum(l1Sum.sumTotal)}</td>
-                        <td className="border border-gray-300 px-2 py-2"></td>
-                      </tr>
-                    );
-                  }
-                  if (row.level === 3) {
-                    if (row.cate.cate_id === 0 || row.cate.cate_id === 9999999999) return null;
-                    const cateSum = cateSumMap.get(`${row.mainIdx}-${row.l1Idx}-${row.cateIdx}`) ?? { sumMaterial: 0, sumMaterialVat: 0, sumLabor: 0, sumLaborVat: 0, sumTotal: 0 };
-                    return (
-                      <tr key={`L3-${row.mainIdx}-${row.l1Idx}-${row.cateIdx}`} className="bg-gray-50">
-                        <td className="border border-gray-300 px-2 py-2 text-center">{row.cate.no ?? ''}</td>
-                        <td className="border border-gray-300 px-2 py-2 pl-5">{row.cate.cate_name ?? '-'}</td>
-                        <td className="border border-gray-300 px-2 py-2 text-center">{formatNum(row.cate.quantityL2)}</td>
-                        <td className="border border-gray-300 px-2 py-2 text-center">{row.cate.unitL2 ?? '-'}</td>
-                        <td className="border border-gray-300 px-2 py-2 text-center">-</td>
-                        <td className="border border-gray-300 px-2 py-2 text-right">{formatNum(cateSum.sumMaterial)}</td>
-                        <td className="border border-gray-300 px-2 py-2 text-right">{formatNum(cateSum.sumMaterialVat)}</td>
-                        <td className="border border-gray-300 px-2 py-2 text-center">-</td>
-                        <td className="border border-gray-300 px-2 py-2 text-right">{formatNum(cateSum.sumLabor)}</td>
-                        <td className="border border-gray-300 px-2 py-2 text-right">{formatNum(cateSum.sumLaborVat)}</td>
-                        <td className="border border-gray-300 px-2 py-2 text-right font-medium">{formatNum(cateSum.sumTotal)}</td>
-                        <td className="border border-gray-300 px-2 py-2"></td>
-                      </tr>
-                    );
-                  }
-                  const { item } = row;
-                  const m = getItemMaterialLabor(item);
-                  const totalRow = m.materialWithVat + m.laborWithVat;
-                  return (
-                    <tr key={`L4-${row.mainIdx}-${row.l1Idx}-${row.cateIdx}-${row.itemIdx}-${item.list_id ?? item.partNum}`}>
-                      <td className="border border-gray-300 px-2 py-2 text-center">{``}</td>
-                      <td className="border border-gray-300 px-2 py-2 pl-7">
-                        <div>
-                          <div className="text-[#777]">
-                            {item.partDescription ?? item.partNum ?? '-'}
-                          </div>
-                          {item.partNum && (
-
-                          <div className="text-orange-500 text-[10px] leading-tight">
-                            ({item.partNum ?? ''})
-                          </div>
-                          )}
-                        </div>
-                      </td>
-                      <td className="border border-gray-300 px-2 py-2 text-center">{formatNum(item.orderQty)}</td>
-                      <td className="border border-gray-300 px-2 py-2 text-center">{item.unit}</td>
-                      <td className="border border-gray-300 px-2 py-2 text-right">{formatNum(item.pricePerUnit)}</td>
-                      <td className="border border-gray-300 px-2 py-2 text-right">{formatNum(m.materialAmount)}</td>
-                      <td className="border border-gray-300 px-2 py-2 text-right">{formatNum(m.materialWithVat)}</td>
-                      <td className="border border-gray-300 px-2 py-2 text-right">{formatNum(item.laborPricePerUnit)}</td>
-                      <td className="border border-gray-300 px-2 py-2 text-right">{formatNum(m.laborAmount)}</td>
-                      <td className="border border-gray-300 px-2 py-2 text-right">{formatNum(m.laborWithVat)}</td>
-                      <td className="border border-gray-300 px-2 py-2 text-right">{formatNum(totalRow)}</td>
-                      <td className="border border-gray-300 px-2 py-2">
-                        <div className="flex items-center gap-2">
-                          <div>
-                            {item.poRef && <div className="text-[#777] leading-tight">{item.poRef}</div>}
-                            {item.poStatus && <span className="text-orange-500 text-[9px] leading-tight">{item.poStatus}</span>}
-                          </div>
-                          {action && (
-                            <>
-                              {item.uuid != null && (
-                                <>
-                                <button
-                                  type="button"
-                                  onClick={() => handleEditExpense(item, { mainCate: row.mainCate, l1: row.l1, cate: row.cate })}
-                                  className="p-1 text-blue-600 hover:text-blue-800 hover:bg-blue-50 rounded"
-                                  title="แก้ไข"
-                                >
-                                  <FontAwesomeIcon icon={faPenToSquare} className="w-4 h-4" />
-                                </button>
-                                <button
-                                  type="button"
-                                  onClick={() => handleDeleteExpense(item)}
-                                  className="p-1 text-red-600 hover:text-red-800 hover:bg-red-50 rounded"
-                                  title="ลบ"
-                                >
-                                  <FontAwesomeIcon icon={faTrash} className="w-4 h-4" />
-                                </button>
-                                </>
-                              )}
-                            
-                            </>
-                          )}
-                        </div>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            )}
-            <tfoot>
-              <tr className="bg-yellow-200 font-semibold">
-                <td className="border border-gray-300 px-2 py-2 text-center"></td>
-                <td className="border border-gray-300 px-2 py-2">รวม</td>
-                <td className="border border-gray-300 px-2 py-2 text-center">-</td>
-                <td className="border border-gray-300 px-2 py-2 text-center"></td>
-                <td className="border border-gray-300 px-2 py-2 text-center">-</td>
-                <td className="border border-gray-300 px-2 py-2 text-right">
-                  {formatNum(footerSum.sumMaterial)}
+            <tr>
+              <th
+                colSpan={3}
+                className="border border-gray-300 px-2 py-1 text-center bg-blue-50"
+              >
+                ค่าวัสดุ
+              </th>
+              <th
+                colSpan={3}
+                className="border border-gray-300 px-2 py-1 text-center bg-gray-100"
+              >
+                ราคาค่าแรง
+              </th>
+              <th
+                rowSpan={2}
+                className="border border-gray-300 px-2 py-1 text-center bg-pink-100"
+              >
+                ผลรวมทั้งสิ้น
+              </th>
+              <th
+                rowSpan={2}
+                className="border border-gray-300 px-2 py-1 text-center w-24 actual-cost-report-th-description"
+              >
+                คำอธิบาย
+              </th>
+            </tr>
+            <tr>
+              <th className="border border-gray-300 px-1 py-1 text-center bg-blue-50">
+                ราคา/หน่วย
+              </th>
+              <th className="border border-gray-300 px-1 py-1 text-center bg-blue-50">
+                รวมค่าวัสดุ
+              </th>
+              <th className="border border-gray-300 px-1 py-1 text-center bg-blue-50">
+                รวมค่าวัสดุ+vat
+              </th>
+              <th className="border border-gray-300 px-1 py-1 text-center bg-gray-100">
+                ราคา/หน่วย
+              </th>
+              <th className="border border-gray-300 px-1 py-1 text-center bg-gray-100">
+                รวมค่าแรง
+              </th>
+              <th className="border border-gray-300 px-1 py-1 text-center actual-cost-report-th-gray-100">
+                รวมค่าแรง+vat
+              </th>
+            </tr>
+          </thead>
+          {isLoading ? (
+            <tbody>
+              <tr>
+                <td colSpan={12} className="text-center">
+                  <div className="flex justify-center items-center h-full">
+                    <FontAwesomeIcon icon={faSpinner} className="w-4 h-4 mr-2" />
+                    <span>กำลังดึงข้อมูล...</span>
+                  </div>
                 </td>
-                <td className="border border-gray-300 px-2 py-2 text-right">
-                  {formatNum(footerSum.sumMaterialVat)}
-                </td>
-                <td className="border border-gray-300 px-2 py-2 text-center">-</td>
-                <td className="border border-gray-300 px-2 py-2 text-right">
-                  {formatNum(footerSum.sumLabor)}
-                </td>
-                <td className="border border-gray-300 px-2 py-2 text-right">
-                  {formatNum(footerSum.sumLaborVat)}
-                </td>
-                <td className="border border-gray-300 px-2 py-2 text-right font-bold">
-                  {formatNum(footerSum.sumTotal)}
-                </td>
-                <td className="border border-gray-300 px-2 py-2 actual-cost-report-td-amber-total"></td>
               </tr>
-            </tfoot>
-          </>)}
-      </table>
-    </div>
+            </tbody>
+          ) : (
+            <>
+              {syncPoData.length === 0 ? (
+                <tbody>
+                  <tr>
+                    <td colSpan={12} className="text-center">
+                      ไม่มีข้อมูลแสดง
+                    </td>
+                  </tr>
+                </tbody>
+              ) : (
+                <tbody>
+                  {treeRows.map((row, rowIndex) => {
+                    if (row.level === 1) {
+                      const mainSum = mainCateSumMap.get(row.mainIdx) ?? { sumMaterial: 0, sumMaterialVat: 0, sumLabor: 0, sumLaborVat: 0, sumTotal: 0 };
+                      return (
+                        <tr key={`L1-${row.mainIdx}`} className="bg-amber-100 font-bold">
+                          <td className="border border-gray-300 px-2 py-2 text-center">{row.mainCate.no ?? ''}</td>
+                          <td className="border border-gray-300 px-2 py-2">{row.mainCate.mainCate_name || '-'}</td>
+                          <td className="border border-gray-300 px-2 py-2 text-center">-</td>
+                          <td className="border border-gray-300 px-2 py-2 text-center"></td>
+                          <td className="border border-gray-300 px-2 py-2 text-center">-</td>
+                          <td className="border border-gray-300 px-2 py-2 text-right">{formatNum(mainSum.sumMaterial)}</td>
+                          <td className="border border-gray-300 px-2 py-2 text-right">{formatNum(mainSum.sumMaterialVat)}</td>
+                          <td className="border border-gray-300 px-2 py-2 text-center">-</td>
+                          <td className="border border-gray-300 px-2 py-2 text-right">{formatNum(mainSum.sumLabor)}</td>
+                          <td className="border border-gray-300 px-2 py-2 text-right">{formatNum(mainSum.sumLaborVat)}</td>
+                          <td className="border border-gray-300 px-2 py-2 text-right font-bold">{formatNum(mainSum.sumTotal)}</td>
+                          <td className="border border-gray-300 px-2 py-2 actual-cost-report-td-amber"></td>
+                        </tr>
+                      );
+                    }
+                    if (row.level === 2) {
+                      if (row.l1.cateL1_id === 9999999999) return null;
+                      const l1Sum = l1SumMap.get(`${row.mainIdx}-${row.l1Idx}`) ?? { sumMaterial: 0, sumMaterialVat: 0, sumLabor: 0, sumLaborVat: 0, sumTotal: 0 };
+                      return (
+                        <tr key={`L2-${row.mainIdx}-${row.l1Idx}`} className="bg-gray-100 font-medium">
+                          <td className="border border-gray-300 px-2 py-2 text-center">{row.l1.no ?? ''}</td>
+                          <td className="border border-gray-300 px-2 py-2 pl-3">{row.l1.cateL1_name ?? '-'}</td>
+                          <td className="border border-gray-300 px-2 py-2 text-center">-</td>
+                          <td className="border border-gray-300 px-2 py-2 text-center"></td>
+                          <td className="border border-gray-300 px-2 py-2 text-center">-</td>
+                          <td className="border border-gray-300 px-2 py-2 text-right">{formatNum(l1Sum.sumMaterial)}</td>
+                          <td className="border border-gray-300 px-2 py-2 text-right">{formatNum(l1Sum.sumMaterialVat)}</td>
+                          <td className="border border-gray-300 px-2 py-2 text-center">-</td>
+                          <td className="border border-gray-300 px-2 py-2 text-right">{formatNum(l1Sum.sumLabor)}</td>
+                          <td className="border border-gray-300 px-2 py-2 text-right">{formatNum(l1Sum.sumLaborVat)}</td>
+                          <td className="border border-gray-300 px-2 py-2 text-right font-semibold">{formatNum(l1Sum.sumTotal)}</td>
+                          <td className="border border-gray-300 px-2 py-2"></td>
+                        </tr>
+                      );
+                    }
+                    if (row.level === 3) {
+                      if (row.cate.cate_id === 0 || row.cate.cate_id === 9999999999) return null;
+                      const cateSum = cateSumMap.get(`${row.mainIdx}-${row.l1Idx}-${row.cateIdx}`) ?? { sumMaterial: 0, sumMaterialVat: 0, sumLabor: 0, sumLaborVat: 0, sumTotal: 0 };
+                      return (
+                        <tr key={`L3-${row.mainIdx}-${row.l1Idx}-${row.cateIdx}`} className="bg-gray-50">
+                          <td className="border border-gray-300 px-2 py-2 text-center">{row.cate.no ?? ''}</td>
+                          <td className="border border-gray-300 px-2 py-2 pl-5">{row.cate.cate_name ?? '-'}</td>
+                          <td className="border border-gray-300 px-2 py-2 text-center">{formatNum(row.cate.quantityL2)}</td>
+                          <td className="border border-gray-300 px-2 py-2 text-center">{row.cate.unitL2 ?? '-'}</td>
+                          <td className="border border-gray-300 px-2 py-2 text-center">-</td>
+                          <td className="border border-gray-300 px-2 py-2 text-right">{formatNum(cateSum.sumMaterial)}</td>
+                          <td className="border border-gray-300 px-2 py-2 text-right">{formatNum(cateSum.sumMaterialVat)}</td>
+                          <td className="border border-gray-300 px-2 py-2 text-center">-</td>
+                          <td className="border border-gray-300 px-2 py-2 text-right">{formatNum(cateSum.sumLabor)}</td>
+                          <td className="border border-gray-300 px-2 py-2 text-right">{formatNum(cateSum.sumLaborVat)}</td>
+                          <td className="border border-gray-300 px-2 py-2 text-right font-medium">{formatNum(cateSum.sumTotal)}</td>
+                          <td className="border border-gray-300 px-2 py-2"></td>
+                        </tr>
+                      );
+                    }
+                    const { item } = row;
+                    const m = getItemMaterialLabor(item);
+                    const totalRow = m.materialWithVat + m.laborWithVat;
+                    return (
+                      <tr key={`L4-${row.mainIdx}-${row.l1Idx}-${row.cateIdx}-${row.itemIdx}-${item.list_id ?? item.partNum}`}>
+                        <td className="border border-gray-300 px-2 py-2 text-center">{``}</td>
+                        <td className="border border-gray-300 px-2 py-2 pl-7">
+                          <div>
+                            <div className="text-[#777]">
+                              {item.partDescription ?? item.partNum ?? '-'}
+                            </div>
+                            {item.partNum && (
 
-    <AddExpenseModal
-      isOpen={isModalOpen}
-      onClose={handleCloseModal}
-      onSave={handleSaveExpense}
-      mode={modalMode}
-      editItem={modalEditItem ?? undefined}
-      editCategoryContext={modalEditCategory}
-      level1Sums={level1Sums}
-      level2Sums={level2Sums}
-      level3Sums={level3Sums}
-    />
+                              <div className="text-orange-500 text-[10px] leading-tight">
+                                ({item.partNum ?? ''})
+                              </div>
+                            )}
+                          </div>
+                        </td>
+                        <td className="border border-gray-300 px-2 py-2 text-center">{formatNum(item.orderQty)}</td>
+                        <td className="border border-gray-300 px-2 py-2 text-center">{item.unit}</td>
+                        <td className="border border-gray-300 px-2 py-2 text-right">{formatNum(item.pricePerUnit)}</td>
+                        <td className="border border-gray-300 px-2 py-2 text-right">{formatNum(m.materialAmount)}</td>
+                        <td className="border border-gray-300 px-2 py-2 text-right">{formatNum(m.materialWithVat)}</td>
+                        <td className="border border-gray-300 px-2 py-2 text-right">{formatNum(item.laborPricePerUnit)}</td>
+                        <td className="border border-gray-300 px-2 py-2 text-right">{formatNum(m.laborAmount)}</td>
+                        <td className="border border-gray-300 px-2 py-2 text-right">{formatNum(m.laborWithVat)}</td>
+                        <td className="border border-gray-300 px-2 py-2 text-right">{formatNum(totalRow)}</td>
+                        <td className="border border-gray-300 px-2 py-2">
+                          <div className="flex items-center gap-2">
+                            <div>
+                              {item.poRef && <div className="text-[#777] leading-tight">{item.poRef}</div>}
+                              {item.supplierName && <div className="text-[#001feb] leading-tight">{item.supplierName}</div>}
+                              {item.poStatus && <span className="text-orange-500 text-[9px] leading-tight">{item.poStatus}</span>}
+                            </div>
+                            {action && (
+                              <>
+                                {item.uuid != null && (
+                                  <div className="flex flex-col items-start gap-2">
+                                     <div>
+                                      <button
+                                        type="button"
+                                        onClick={() => handleEditExpense(item, { mainCate: row.mainCate, l1: row.l1, cate: row.cate })}
+                                        className="p-1 text-blue-600 hover:text-blue-800 hover:bg-blue-50 rounded"
+                                        title="แก้ไข"
+                                      >
+                                        <FontAwesomeIcon icon={faPenToSquare} className="w-4 h-4" />
+                                      </button>
+                                      <button
+                                        type="button"
+                                        onClick={() => handleDeleteExpense(item)}
+                                        className="p-1 text-red-600 hover:text-red-800 hover:bg-red-50 rounded"
+                                        title="ลบ"
+                                      >
+                                        <FontAwesomeIcon icon={faTrash} className="w-4 h-4" />
+                                      </button>
+                                    </div>
+                                    <div>
+                                      {item.remark && <div className="text-[#777] leading-tight">{item.remark}</div>}
+                                    </div>
+                                   
+                                  </div>
+                                )}
+
+                              </>
+                            )}
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              )}
+              <tfoot>
+                <tr className="bg-yellow-200 font-semibold">
+                  <td className="border border-gray-300 px-2 py-2 text-center"></td>
+                  <td className="border border-gray-300 px-2 py-2">รวม</td>
+                  <td className="border border-gray-300 px-2 py-2 text-center">-</td>
+                  <td className="border border-gray-300 px-2 py-2 text-center"></td>
+                  <td className="border border-gray-300 px-2 py-2 text-center">-</td>
+                  <td className="border border-gray-300 px-2 py-2 text-right">
+                    {formatNum(footerSum.sumMaterial)}
+                  </td>
+                  <td className="border border-gray-300 px-2 py-2 text-right">
+                    {formatNum(footerSum.sumMaterialVat)}
+                  </td>
+                  <td className="border border-gray-300 px-2 py-2 text-center">-</td>
+                  <td className="border border-gray-300 px-2 py-2 text-right">
+                    {formatNum(footerSum.sumLabor)}
+                  </td>
+                  <td className="border border-gray-300 px-2 py-2 text-right">
+                    {formatNum(footerSum.sumLaborVat)}
+                  </td>
+                  <td className="border border-gray-300 px-2 py-2 text-right font-bold">
+                    {formatNum(footerSum.sumTotal)}
+                  </td>
+                  <td className="border border-gray-300 px-2 py-2 actual-cost-report-td-amber-total"></td>
+                </tr>
+              </tfoot>
+            </>)}
+        </table>
+      </div>
+
+      <AddExpenseModal
+        isOpen={isModalOpen}
+        onClose={handleCloseModal}
+        onSave={handleSaveExpense}
+        mode={modalMode}
+        editItem={modalEditItem ?? undefined}
+        editCategoryContext={modalEditCategory}
+        level1Sums={level1Sums}
+        level2Sums={level2Sums}
+        level3Sums={level3Sums}
+      />
     </>
   );
 };

@@ -2275,6 +2275,19 @@ export default function BuildingNConstructionFormPage() {
           selectedLabel = label || 'เลือก รหัสสินค้า';
           hiddenInput.value = selectedValue;
           hiddenInput.setAttribute('data-ium', selectedValue ? (iumCode || '') : '');
+          // เก็บชื่อสินค้า (partName) แยกจาก label เพื่อใช้ส่งเข้า API
+          let partName = '';
+          const rawLabel = label || '';
+          const pipeIndex = rawLabel.indexOf('|');
+          if (pipeIndex >= 0) {
+            partName = rawLabel.slice(pipeIndex + 1).trim();
+          } else {
+            const dashIndex = rawLabel.indexOf('-');
+            if (dashIndex >= 0) {
+              partName = rawLabel.slice(dashIndex + 1).trim();
+            }
+          }
+          hiddenInput.setAttribute('data-part-name', selectedValue ? partName : '');
           // แสดงข้อความทั้งหมดไม่ตัดทอน
           selectedLabelEl.textContent = selectedValue ? selectedLabel : 'เลือก รหัสสินค้า';
           selectedLabelEl.style.color = selectedValue ? '#111827' : '#6b7280';
@@ -3584,6 +3597,7 @@ export default function BuildingNConstructionFormPage() {
         const name = (document.getElementById('child-name') as HTMLInputElement)?.value;
         const partNoEl = document.getElementById('child-code') as HTMLInputElement;
         const partNo = partNoEl?.value;
+        const partName = partNoEl?.getAttribute('data-part-name') || '';
         const supplierInput = document.getElementById('child-supplier') as HTMLInputElement;
         const supplierId = supplierInput?.value || '';
         const supplierName = supplierInput?.getAttribute('data-supplier-name') || '';
@@ -3637,6 +3651,7 @@ export default function BuildingNConstructionFormPage() {
 
         return {
           name: name || '',
+          partName: isOther ? '' : partName,
           partNo: isOther ? null : (partNo || null),
           supplierId,
           supplierName,
@@ -3744,7 +3759,10 @@ export default function BuildingNConstructionFormPage() {
           mainCate_id: mainCateId,
           cate_id: cateId,
           list_name: formValues.name,
+          // รหัสสินค้า (จาก ERP) | null ถ้า Other
           ref_productCode: formValues.isOther ? null : (formValues.partNo || null),
+          // partDescription: ชื่อสินค้าจาก ERP (ถ้ามี) หรือใช้ชื่อรายการในฟอร์มเป็นค่า fallback
+          partDescription: formValues.isOther ? formValues.name : (formValues.partName || formValues.name),
           quantity: formValues.quantity,
           units: formValues.units || formValues.unit || '',
           ium: formValues.unit || formValues.ium || '',
@@ -4433,6 +4451,19 @@ export default function BuildingNConstructionFormPage() {
           selectedLabel = label || 'เลือก รหัสสินค้า';
           hiddenInput.value = selectedValue;
           hiddenInput.setAttribute('data-ium', selectedValue ? (iumCode || '') : '');
+          // เก็บชื่อสินค้า (partName) แยกจาก label เพื่อใช้ส่งเข้า API
+          let partName = '';
+          const rawLabel = label || '';
+          const pipeIndex = rawLabel.indexOf('|');
+          if (pipeIndex >= 0) {
+            partName = rawLabel.slice(pipeIndex + 1).trim();
+          } else {
+            const dashIndex = rawLabel.indexOf('-');
+            if (dashIndex >= 0) {
+              partName = rawLabel.slice(dashIndex + 1).trim();
+            }
+          }
+          hiddenInput.setAttribute('data-part-name', selectedValue ? partName : '');
           // แสดงข้อความทั้งหมดไม่ตัดทอน
           selectedLabelEl.textContent = selectedValue ? selectedLabel : 'เลือก รหัสสินค้า';
           selectedLabelEl.style.color = selectedValue ? '#111827' : '#6b7280';
@@ -5828,7 +5859,7 @@ export default function BuildingNConstructionFormPage() {
         const purchaseCompanyCode = isOther ? null : (purchaseCompanyId
           ? (companiesMapRef.current.get(String(purchaseCompanyId)) || companyCodeRef.current || 'PTG24')
           : (companyCodeRef.current || 'PTG24'));
-
+console.log('edit partNo', {partNo, })
         return {
           name,
           partNo: isOther ? '' : (partNo || ''),
@@ -5868,11 +5899,15 @@ export default function BuildingNConstructionFormPage() {
 
     try {
       // สร้าง payload พื้นฐาน
+      console.log('edit formValues', formValues);
       const payload: any = {
         list_id: listId,
         mainCate_id: mainCateId,
         list_name: formValues.name,
+        // ref_productCode: รหัสสินค้า (จาก ERP) | null ถ้า Other
         ref_productCode: formValues.isOther ? null : (formValues.partNo || null),
+        // partDescription: ชื่อสินค้าจาก ERP (ถ้ามี) หรือใช้ชื่อรายการในฟอร์มเป็นค่า fallback
+        partDescription: formValues.isOther ? formValues.name : (formValues.partName || formValues.name),
         quantity: formValues.quantity,
         units: formValues.units || formValues.unit || '',
         ium: formValues.unit || formValues.ium || '',
