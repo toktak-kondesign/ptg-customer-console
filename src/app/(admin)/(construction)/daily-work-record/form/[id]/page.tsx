@@ -644,84 +644,165 @@ export default function DailyWorkRecordFormPage() {
   //   };
   // };
 
+  // const calculateWorkerMetrics = (worker: Technician, newEndTime?: string) => {
+  //   const targetEndTime = newEndTime ?? worker.end_time ?? "";
+  //   const targetStartTime = worker.start_time ?? "";
+
+  //   // 1. ตรวจสอบและดึงค่าเวลา (ใส่ || "00:00" กันเหนียว)
+  //   const standardStartTimeStr = worker?.shiftTimeIn || "08:00";
+  //   const standardEndTimeStr = worker?.shiftTimeOut || "17:00";
+  //   const stdStartMin = timeToMinutes(standardStartTimeStr) ?? 480;
+  //   const stdEndMin = timeToMinutes(standardEndTimeStr) ?? 1020;
+
+  //   const shiftStartTimeStr = worker?.shiftTimeIn || "08:00";
+  //   const shiftEndTimeStr = worker?.shiftTimeOut || "17:00";
+  //   const shiftStartMin = timeToMinutes(shiftStartTimeStr) ?? 480;
+  //   const shiftEndMin = timeToMinutes(shiftEndTimeStr) ?? 1020;
+
+  //   // 2. คำนวณชั่วโมงฐาน (ใช้ Number() เพื่อความมั่นใจ)
+  //   const shiftStandardHours =
+  //     Math.max(0, (shiftEndMin - shiftStartMin) / 60 - 1) || 0;
+
+  //   let maxPossibleMinutes = stdEndMin - stdStartMin;
+  //   if (stdStartMin < 720 && stdEndMin > 780) {
+  //     maxPossibleMinutes -= 60;
+  //   }
+  //   const baseStandardHours = Math.max(0, maxPossibleMinutes / 60) || 0;
+
+  //   const rawStartMin = timeToMinutes(targetStartTime);
+  //   const rawEndMin = timeToMinutes(targetEndTime);
+
+  //   const dailyWage = parseFloat(worker?.labor_costs) || 0;
+
+  //   // 3. ป้องกันการหารด้วย 0
+  //   const hourlyRate =
+  //     shiftStandardHours > 0 ? dailyWage / shiftStandardHours : 0;
+
+  //   const lunchStartMin = 720;
+  //   const lunchEndMin = 780;
+
+  //   let totalWorkedHours = 0;
+
+  //   // 4. เช็คว่ามีค่าเวลาเริ่ม-เลิกงานไหม
+  //   if (rawStartMin === null || rawEndMin === null || !targetEndTime.trim()) {
+  //     totalWorkedHours = 0;
+  //   } else {
+  //     // คำนวณนาทีสุทธิ
+  //     let netDurationMinutes = Math.max(0, rawEndMin - stdStartMin);
+
+  //     // หักพักเที่ยง
+  //     if (stdStartMin < lunchStartMin && rawEndMin > lunchEndMin) {
+  //       netDurationMinutes -= 60;
+  //     }
+
+  //     // หักนาทีที่สาย
+  //     if (rawStartMin > stdStartMin) {
+  //       const lateMinutes = rawStartMin - stdStartMin;
+  //       netDurationMinutes -= lateMinutes;
+  //     }
+
+  //     if (netDurationMinutes <= 0) {
+  //       totalWorkedHours = 0;
+  //     } else {
+  //       const hours = Math.floor(netDurationMinutes / 60);
+  //       const mins = netDurationMinutes % 60;
+
+  //       // กฎปัดเศษ
+  //       totalWorkedHours = mins >= 30 ? hours + 1 : hours;
+
+  //       // ป้องกัน NaN และคุมไม่ให้เกินฐาน
+  //       totalWorkedHours = isNaN(totalWorkedHours)
+  //         ? 0
+  //         : Math.min(baseStandardHours, totalWorkedHours);
+  //     }
+  //   }
+
+  //   // 5. สรุปค่าแรง (ใส่ || 0 ทุกจุด)
+  //   let newTotalCost = Number(totalWorkedHours) * Number(hourlyRate) || 0;
+  //   if (newTotalCost > dailyWage) newTotalCost = dailyWage;
+
+  //   // ตรวจสอบขั้นสุดท้ายก่อน return
+  //   const finalHours = isNaN(totalWorkedHours) ? 0 : totalWorkedHours;
+
+  //   return {
+  //     ...worker,
+  //     start_time: targetStartTime,
+  //     end_time: targetEndTime,
+  //     working_hours: `${finalHours.toFixed(2)}`,
+  //     actual_work_hours: finalHours,
+  //     labor_costs_day: Math.round(newTotalCost || 0).toString(),
+  //   };
+  // };
+
   const calculateWorkerMetrics = (worker: Technician, newEndTime?: string) => {
     const targetEndTime = newEndTime ?? worker.end_time ?? "";
     const targetStartTime = worker.start_time ?? "";
 
-    // 1. ตรวจสอบและดึงค่าเวลา (ใส่ || "00:00" กันเหนียว)
+    // 1. ดึงค่าเวลามาตรฐานเพื่อใช้หาฐานชั่วโมง
     const standardStartTimeStr = worker?.shiftTimeIn || "08:00";
     const standardEndTimeStr = worker?.shiftTimeOut || "17:00";
     const stdStartMin = timeToMinutes(standardStartTimeStr) ?? 480;
     const stdEndMin = timeToMinutes(standardEndTimeStr) ?? 1020;
 
-    const shiftStartTimeStr = worker?.shiftTimeIn || "08:00";
-    const shiftEndTimeStr = worker?.shiftTimeOut || "17:00";
-    const shiftStartMin = timeToMinutes(shiftStartTimeStr) ?? 480;
-    const shiftEndMin = timeToMinutes(shiftEndTimeStr) ?? 1020;
-
-    // 2. คำนวณชั่วโมงฐาน (ใช้ Number() เพื่อความมั่นใจ)
+    // 2. คำนวณชั่วโมงฐาน (Shift Standard Hours) เช่น (1020 - 480) / 60 - 1 = 8 ชม.
+    // ใช้ค่านี้เป็นเพดานสูงสุด (Max Cap)
     const shiftStandardHours =
-      Math.max(0, (shiftEndMin - shiftStartMin) / 60 - 1) || 0;
-
-    let maxPossibleMinutes = stdEndMin - stdStartMin;
-    if (stdStartMin < 720 && stdEndMin > 780) {
-      maxPossibleMinutes -= 60;
-    }
-    const baseStandardHours = Math.max(0, maxPossibleMinutes / 60) || 0;
+      Math.max(0, (stdEndMin - stdStartMin) / 60 - 1) || 0;
 
     const rawStartMin = timeToMinutes(targetStartTime);
     const rawEndMin = timeToMinutes(targetEndTime);
-
     const dailyWage = parseFloat(worker?.labor_costs) || 0;
 
-    // 3. ป้องกันการหารด้วย 0
+    // 3. อัตราจ้างต่อชั่วโมง (อิงจากชั่วโมงทำงานมาตรฐาน)
     const hourlyRate =
       shiftStandardHours > 0 ? dailyWage / shiftStandardHours : 0;
 
-    const lunchStartMin = 720;
-    const lunchEndMin = 780;
+    const lunchStartMin = 720; // 12:00
+    const lunchEndMin = 780; // 13:00
 
     let totalWorkedHours = 0;
 
-    // 4. เช็คว่ามีค่าเวลาเริ่ม-เลิกงานไหม
-    if (rawStartMin === null || rawEndMin === null || !targetEndTime.trim()) {
-      totalWorkedHours = 0;
-    } else {
-      // คำนวณนาทีสุทธิ
-      let netDurationMinutes = Math.max(0, rawEndMin - stdStartMin);
+    // 4. คำนวณชั่วโมงทำงานจากเวลาที่กรอกจริง (ไม่หักนาทีสาย)
+    if (rawStartMin !== null && rawEndMin !== null && targetEndTime.trim()) {
+      // ระยะเวลาทำงานรวม (นาที) ตั้งแต่เริ่มจริง ถึง จบจริง
+      let netDurationMinutes = Math.max(0, rawEndMin - rawStartMin);
 
-      // หักพักเที่ยง
-      if (stdStartMin < lunchStartMin && rawEndMin > lunchEndMin) {
+      // หักพักเที่ยง: เฉพาะกรณีที่ช่วงทำงานครอบคลุมช่วงพัก (เริ่มก่อนเที่ยง และ เลิกหลังบ่ายโมง)
+      if (rawStartMin < lunchStartMin && rawEndMin > lunchEndMin) {
         netDurationMinutes -= 60;
+      } else if (
+        rawStartMin < lunchStartMin &&
+        rawEndMin > lunchStartMin &&
+        rawEndMin <= lunchEndMin
+      ) {
+        // กรณีเลิกงานระหว่างพักเที่ยงพอดี ให้หักออกแค่ช่วงที่ทับซ้อน
+        netDurationMinutes -= rawEndMin - lunchStartMin;
+      } else if (
+        rawStartMin >= lunchStartMin &&
+        rawStartMin < lunchEndMin &&
+        rawEndMin > lunchEndMin
+      ) {
+        // กรณีเริ่มงานระหว่างพักเที่ยง ให้หักออกแค่ช่วงที่ทับซ้อน
+        netDurationMinutes -= lunchEndMin - rawStartMin;
       }
 
-      // หักนาทีที่สาย
-      if (rawStartMin > stdStartMin) {
-        const lateMinutes = rawStartMin - stdStartMin;
-        netDurationMinutes -= lateMinutes;
-      }
-
-      if (netDurationMinutes <= 0) {
-        totalWorkedHours = 0;
-      } else {
+      if (netDurationMinutes > 0) {
         const hours = Math.floor(netDurationMinutes / 60);
         const mins = netDurationMinutes % 60;
 
-        // กฎปัดเศษ
-        totalWorkedHours = mins >= 30 ? hours + 1 : hours;
+        // กฎปัดเศษ: 30 นาทีขึ้นไปปัดเป็น 1 ชม.
+        let calculatedHours = mins >= 30 ? hours + 1 : hours;
 
-        // ป้องกัน NaN และคุมไม่ให้เกินฐาน
-        totalWorkedHours = isNaN(totalWorkedHours)
-          ? 0
-          : Math.min(baseStandardHours, totalWorkedHours);
+        // --- ส่วนสำคัญ: หักพักเที่ยง max ที่ shiftStandardHours ---
+        // ป้องกันไม่ให้ชั่วโมงทำงานจริง เกินชั่วโมงมาตรฐานของกะ
+        totalWorkedHours = Math.min(shiftStandardHours, calculatedHours);
       }
     }
 
-    // 5. สรุปค่าแรง (ใส่ || 0 ทุกจุด)
+    // 5. สรุปค่าแรง (ไม่ให้เกินค่าแรงรายวัน)
     let newTotalCost = Number(totalWorkedHours) * Number(hourlyRate) || 0;
     if (newTotalCost > dailyWage) newTotalCost = dailyWage;
 
-    // ตรวจสอบขั้นสุดท้ายก่อน return
     const finalHours = isNaN(totalWorkedHours) ? 0 : totalWorkedHours;
 
     return {
