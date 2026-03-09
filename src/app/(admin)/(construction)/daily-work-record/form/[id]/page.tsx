@@ -649,8 +649,8 @@ export default function DailyWorkRecordFormPage() {
     const targetStartTime = worker.start_time ?? "";
 
     // 1. ตรวจสอบและดึงค่าเวลา (ใส่ || "00:00" กันเหนียว)
-    const standardStartTimeStr = workTimes?.estimate_start_time || "08:00";
-    const standardEndTimeStr = workTimes?.estimate_end_time || "17:00";
+    const standardStartTimeStr = worker?.shiftTimeIn || "08:00";
+    const standardEndTimeStr = worker?.shiftTimeOut || "17:00";
     const stdStartMin = timeToMinutes(standardStartTimeStr) ?? 480;
     const stdEndMin = timeToMinutes(standardEndTimeStr) ?? 1020;
 
