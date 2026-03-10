@@ -504,7 +504,7 @@ export default function UserGroupFormPage() {
     callback: (options: ReactSelectOption[]) => void
   ) => {
     callApi<ReactSelectOption[]>(
-      `${API_BASE_URL}/v1/select/repair_type`,
+      `${API_BASE_URL}/v1/select/repair_typeRepairService`,
       "POST",
       {
         search: inputValue,
@@ -1171,7 +1171,7 @@ export default function UserGroupFormPage() {
                             </td>
                             <td className="border p-2 max-w-xs overflow-x-auto break-words whitespace-pre-line">
                               {problem.FileData &&
-                              problem.FileData.length > 0 ? (
+                                problem.FileData.length > 0 ? (
                                 <ul className="list-disc pl-4">
                                   {problem.FileData.map((file, fileIndex) => {
                                     const isFileObject =
@@ -1238,8 +1238,8 @@ export default function UserGroupFormPage() {
                 {isLoading
                   ? "กำลังบันทึก..."
                   : isEditMode
-                  ? "บันทึกการเปลี่ยนแปลง"
-                  : "บันทึก"}
+                    ? "บันทึกการเปลี่ยนแปลง"
+                    : "บันทึก"}
               </button>
             )}
             {/* <button
