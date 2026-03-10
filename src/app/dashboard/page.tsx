@@ -30,9 +30,16 @@ const MetricCard = ({ title, count, color, urlLink, status }: MetricCardProps) =
           {count}
         </a>
       </div>
-      <div className={`py-2 px-4 ${color} text-center`}>
-        <span className="text-sm font-medium text-white">{title}</span>
-      </div>
+      <a
+        href={urlLink ? urlLink + status : '#'}
+        target="_blank"
+        rel="noopener noreferrer"
+        className="text-2xl font-medium text-gray-600 hover:text-blue-600 transition-colors cursor-pointer"
+      >
+        <div className={`py-2 px-4 ${color} text-center`}>
+          <span className="text-sm font-medium text-white">{title}</span>
+        </div>
+      </a>
     </div>
   );
 };
