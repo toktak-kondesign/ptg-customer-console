@@ -1,6 +1,6 @@
 'use client';
 import * as React from 'react';
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, Suspense } from 'react';
 import PageBreadCrumb from '@/components/common/PageBreadCrumb';
 // import Button from '@/components/ui/button/Button';
 import DataTable, { RowData } from '@/components/ui/table/DataTableApi';
@@ -624,7 +624,9 @@ export default function ExternalRepairListPage() {
       <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
         {/* Search and Filter */}
         {/* <SearchForm /> */}
-        <SearchForm onSearch={handleSearch} />
+        <Suspense fallback={null}>
+          <SearchForm onSearch={handleSearch} />
+        </Suspense>
         {/* Search and Filter */}
         {/* <div className="flex justify-end">
           <Button
