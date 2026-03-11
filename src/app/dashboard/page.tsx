@@ -48,6 +48,7 @@ type ServiceStatus = {
   serviceStatus_name: string;
   running_no: number;
   request_count: number;
+  urlLink: string;
 };
 
 type RepairType = {
@@ -422,7 +423,7 @@ export default function Dashboard() {
       title: item.serviceStatus_name,
       count: item.request_count ?? 0, // ถ้าไม่มี request_count ให้เป็น 0
       color: statusColors[item.serviceStatus_name] ?? 'bg-gray-400', // ถ้าไม่มีใน statusColors ให้สี default
-      urlLink: urlLink,
+      urlLink: item.urlLink,
       status: item.running_no,
     });
   });

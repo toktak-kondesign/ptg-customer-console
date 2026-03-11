@@ -1,5 +1,6 @@
 'use client';
 import React, { useState, useRef, useEffect, ChangeEvent, useCallback } from 'react';
+import { useSearchParams } from 'next/navigation';
 import dayjs from 'dayjs';
 import buddhistEra from 'dayjs/plugin/buddhistEra';
 import 'dayjs/locale/th';
@@ -52,13 +53,16 @@ interface ReactSelectOption {
 }
 
 export default function SearchForm({ onSearch }: { onSearch: (filters: any) => void }) {
+  const searchParams = useSearchParams();
+  const urlStatus = searchParams.get('status');
+
   // States for date values
   const [startDate, setStartDate] = useState<string>('');
   const [endDate, setEndDate] = useState<string>('');
   const [calendarOpen, setCalendarOpen] = useState<boolean>(false);
   const [activeCalendar, setActiveCalendar] = useState<'start' | 'end' | null>(null);
   const [serviceTypeFilter, setServiceTypeFilter] = useState<string | null | undefined>(null);
-  const [statusFilter, setStatusFilter] = useState<string>('3,4,5,6,7,8,9,11,12,13');
+  const [statusFilter, setStatusFilter] = useState<string>(urlStatus || '3,4,5,6,7,8,9,11,12,13');
   const [searchTerm, setSearchTerm] = useState<string | null | undefined>(null);
   const [partOptions, setPartOptions] = useState<Option[]>([]);
   const [departmentOptions, setDepartmentOptions] = useState<Option[]>([]);
