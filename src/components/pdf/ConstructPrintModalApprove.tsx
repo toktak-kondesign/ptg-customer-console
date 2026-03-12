@@ -914,7 +914,7 @@ export default function ConstructPrintModalApprove({
             project_name: projectName,
             problem_detail:
               response.serviceReqList?.[0]?.problem_detail ?? response.problem_detail ?? "-",
-            location: location,
+            location: response.serviceReqList?.[0]?.EquipLocation || location,
             budget: response.estimated_cost || 0,
             operator: operator,
             // ใช้ "estimate" สำหรับวันเริ่มต้น/สิ้นสุด/จำนวนวัน (ถ้าไม่มีก็แสดง "-")
@@ -928,7 +928,7 @@ export default function ConstructPrintModalApprove({
             // เก็บข้อมูลเอกสารชุดบริหารงานก่อสร้าง
             PJ_serviceReq_doc: response.PJ_serviceReq_doc || [],
             // เก็บข้อมูลส่วนที่ 3
-            engineer_name: response.engineer_name || "-",
+            engineer_name: response.foreman_name || "-",
             subcontractor: subcontractor,
             // ผู้อนุมัติ (MD) + วันที่อนุมัติ (step6)
             approve_by_name_step6: response.approve_by_name_step6 || "",

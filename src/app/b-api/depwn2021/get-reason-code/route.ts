@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 
-const DEPWN2021_BASE_URL = process.env.NEXT_PUBLIC_API_DEPWN || 'https://depwn2021.ptg.co.th/siteservice/api'
+const DEPWN2021_BASE_URL = process.env.NEXT_PUBLIC_API_DEPWN || 'https://www.ptg.co.th/siteservice/api'
 const API_KEY = process.env.NEXT_PUBLIC_API_KEY_DEPWN || ''
 
 export async function POST(request: NextRequest) {

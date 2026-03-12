@@ -135,6 +135,7 @@ const [selectedOptionEstimatedCost, setSelectedOptionEstimatedCost] = useState<S
         // Explicitly set to undefined to remove status filter
         searchParams.status = undefined;
       } else {
+        // If it contains a comma, it's our custom "All" for directors
         searchParams.status = selectedOptionStatus.value;
       }
     }
@@ -334,8 +335,8 @@ const [selectedOptionEstimatedCost, setSelectedOptionEstimatedCost] = useState<S
     });
   };
 
-  const repairStatusCacheRef = useRef<{ input: string; options: ReactSelectOption[] } | null>(null);
-  const repairStatusPromiseRef = useRef<Promise<ReactSelectOption[]> | null>(null);
+  const repairStatusCacheRef = useRef<{ [key: string]: { input: string; options: ReactSelectOption[] } }>({});
+  const repairStatusPromiseRef = useRef<{ [key: string]: Promise<ReactSelectOption[]> | null }>({});
 
   const ALL_STATUS_OPTION: ReactSelectOption = { value: 'all', label: 'ทั้งหมด' };
 
@@ -343,37 +344,52 @@ const [selectedOptionEstimatedCost, setSelectedOptionEstimatedCost] = useState<S
     inputValue: string,
     callback: (options: ReactSelectOption[]) => void
   ) => {
-    if (!inputValue && repairStatusCacheRef.current) {
-      callback(repairStatusCacheRef.current.options);
+    const directorId = selectedOptionStatusApprove?.value || 'none';
+
+    if (!inputValue && repairStatusCacheRef.current[directorId]) {
+      callback(repairStatusCacheRef.current[directorId].options);
       return;
     }
-    if (!inputValue && repairStatusPromiseRef.current) {
-      repairStatusPromiseRef.current.then(callback);
+    if (!inputValue && repairStatusPromiseRef.current[directorId]) {
+      repairStatusPromiseRef.current[directorId]?.then(callback);
       return;
     }
     const promise = callApi<any>(`${API_BASE_URL}/v1/select/pjServiceStatus`, 'POST', {
       search: inputValue,
     }).then((res) => {
       const data = res?.status === 0 && Array.isArray(res?.data) ? res.data : Array.isArray(res) ? res : [];
-      const optionsFromApi = data.map((item: { id: number; text: string }) => ({
+      let optionsFromApi = data.map((item: { id: number; text: string }) => ({
         value: item.id.toString(),
         label: item.text,
       }));
-      // เพิ่ม "ทั้งหมด" ให้เลือกได้เสมอ และไม่ซ้ำถ้า API ส่งมาแล้ว (id 12 หรือ value 'all')
+
+      let finalAllOption = ALL_STATUS_OPTION;
+
+      // Filter options based on status_approve
+      if (selectedOptionStatusApprove?.value === '1') {
+        optionsFromApi = optionsFromApi.filter((o: any) => ['7', '9', '10'].includes(o.value));
+        finalAllOption = { value: '7,9,10', label: 'ทั้งหมด' };
+      } else if (selectedOptionStatusApprove?.value === '2') {
+        optionsFromApi = optionsFromApi.filter((o: any) => ['8', '9', '10'].includes(o.value));
+        finalAllOption = { value: '8,9,10', label: 'ทั้งหมด' };
+      }
+
+      // เพิ่ม "ทั้งหมด" ให้เลือกได้เสมอ และไม่ซ้ำถ้า API ส่งมาแล้ว
       const hasAll = optionsFromApi.some(
-        (o: ReactSelectOption) => o.value === '12' || o.value === 'all'
+        (o: ReactSelectOption) => o.value === '12' || o.value === 'all' || o.value === '7,9,10' || o.value === '8,9,10'
       );
-      const options = hasAll ? optionsFromApi : [ALL_STATUS_OPTION, ...optionsFromApi];
+      const options = hasAll ? optionsFromApi : [finalAllOption, ...optionsFromApi];
+
       if (!inputValue) {
-        repairStatusCacheRef.current = { input: inputValue, options };
-        repairStatusPromiseRef.current = null;
+        repairStatusCacheRef.current[directorId] = { input: inputValue, options };
+        repairStatusPromiseRef.current[directorId] = null;
       }
       return options;
     }).catch(() => {
-      if (!inputValue) repairStatusPromiseRef.current = null;
+      if (!inputValue) repairStatusPromiseRef.current[directorId] = null;
       return [] as ReactSelectOption[];
     });
-    if (!inputValue) repairStatusPromiseRef.current = promise;
+    if (!inputValue) repairStatusPromiseRef.current[directorId] = promise;
     promise.then(callback);
   };
 
@@ -436,6 +452,31 @@ const [selectedOptionEstimatedCost, setSelectedOptionEstimatedCost] = useState<S
         setSupervisorDefaultOptions([{ value: 'all', label: 'ทั้งหมด' }]);
       });
   }, [user?.company_id]);
+
+  // Effect to handle status reset when status_approve changes
+  useEffect(() => {
+    // No need to clear cache since it's now keyed by directorId
+    
+    if (selectedOptionStatusApprove?.value === '1') {
+      // If current status is not in allowed list, reset to "All" (7,9,10)
+      if (!['7,9,10', '7', '9', '10'].includes(selectedOptionStatus?.value || '')) {
+        setSelectedOptionStatus({ value: '7,9,10', label: 'ทั้งหมด' });
+        setStatusFilter('7,9,10');
+      }
+    } else if (selectedOptionStatusApprove?.value === '2') {
+      // If current status is not in allowed list, reset to "All" (8,9,10)
+      if (!['8,9,10', '8', '9', '10'].includes(selectedOptionStatus?.value || '')) {
+        setSelectedOptionStatus({ value: '8,9,10', label: 'ทั้งหมด' });
+        setStatusFilter('8,9,10');
+      }
+    } else {
+      // If no director selected and status was one of the custom "All", reset to default "6" or "all"
+      if (['7,9,10', '8,9,10'].includes(selectedOptionStatus?.value || '')) {
+        setSelectedOptionStatus({ value: 'all', label: 'ทั้งหมด' });
+        setStatusFilter('all');
+      }
+    }
+  }, [selectedOptionStatusApprove]);
   return (
     <div className="px-6 py-2 rounded-lg border shadow-sm bg-gray-50 border-gray-100 dark:bg-gray-800 text-sm">
       <form key={formKey}>
@@ -531,6 +572,7 @@ const [selectedOptionEstimatedCost, setSelectedOptionEstimatedCost] = useState<S
           <div>
             <Label>สถานะ</Label>
             <AsyncSelect<ReactSelectOption, false>
+              key={`status-select-${selectedOptionStatusApprove?.value || 'none'}`}
               instanceId="status-select"
               cacheOptions
               defaultOptions
@@ -588,7 +630,9 @@ const [selectedOptionEstimatedCost, setSelectedOptionEstimatedCost] = useState<S
                   : options;
                 callback([{ value: '', label: 'ทั้งหมด' }, ...filtered]);
               }}
-              onChange={(option) => setSelectedOptionStatusApprove(option)}
+              onChange={(option) => {
+                setSelectedOptionStatusApprove(option);
+              }}
               value={selectedOptionStatusApprove}
               placeholder="ทั้งหมด"
               isClearable={true}

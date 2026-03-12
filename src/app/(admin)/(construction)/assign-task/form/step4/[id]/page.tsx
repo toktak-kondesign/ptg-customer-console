@@ -7493,8 +7493,9 @@ export default function BuildingNConstructionFormPage() {
   };
 
   // Handle multi-select change for undertakers
-  const handleMultiAssignChange = (newValue: MultiValue<UnderTakerOption>) => {
-    setSelectedOptions([...newValue]);
+  // Handle select change for undertaker (single value)
+  const handleAssignChange = (newValue: SingleValue<UnderTakerOption>) => {
+    setSelectedOptions(newValue ? [newValue] : []);
   };
 
   // Handle multi-select change for suppliers
@@ -8704,10 +8705,9 @@ export default function BuildingNConstructionFormPage() {
                           </div>
                         ) : (
                           <Select
-                            isMulti
                             options={options}
-                            value={selectedOptions}
-                            onChange={(newValue) => handleMultiAssignChange(newValue as MultiValue<UnderTakerOption>)}
+                            value={selectedOptions[0] || null}
+                            onChange={(newValue) => handleAssignChange(newValue as SingleValue<UnderTakerOption>)}
                             classNamePrefix="select"
                             placeholder="เลือกผู้รับผิดชอบ..."
                             noOptionsMessage={() => 'ไม่พบข้อมูลผู้รับผิดชอบ'}

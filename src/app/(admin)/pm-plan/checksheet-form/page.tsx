@@ -20,7 +20,7 @@ import { getAccessToken } from '@/services/authStorage';
 import { encrypt } from '@/lib/encryption';
 import Swal from 'sweetalert2';
 
-const APPROVAL_API_BASE_URL = process.env.NEXT_PUBLIC_API_APPROVALAPIEX || 'https://depwn2021.ptg.co.th/approvalapiex';
+const APPROVAL_API_BASE_URL = process.env.NEXT_PUBLIC_API_APPROVALAPIEX || 'https://www.ptg.co.th/approvalapiex';
 
 // Configure dayjs
 dayjs.extend(buddhistEra);

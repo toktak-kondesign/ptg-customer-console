@@ -26,7 +26,7 @@ import Star from '@/components/ui/badges/StarDisplay';
 import dayjs from 'dayjs';
 import buddhistEra from 'dayjs/plugin/buddhistEra';
 import 'dayjs/locale/th';
-import callApi, { API_BASE_URL } from '@/services/api';
+import callApi, { API_BASE_URL, API_APPROVE_APIX_URL } from '@/services/api';
 import { useAuth } from '@/context/auth/AuthContext';
 import Checkbox from '@/components/form/input/Checkbox';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
@@ -34,6 +34,7 @@ import { faPlus, faTrash, faRotate, faPenToSquare } from '@fortawesome/free-soli
 import TextArea from 'antd/es/input/TextArea';
 import { getServiceStatusByRunningNo, REPAIR_TYPE_PJ } from '@/components/pj/constant';
 import { formatThaiDateWithAbbreviation, formatThaiDateWithFullMonth } from '@/utils/dateTimeFormatUtils';
+import { encrypt } from '@/lib/encryption';
 import AsyncSelect from 'react-select/async';
 import { SingleValue } from 'react-select';
 import { v4 as uuidv4 } from 'uuid';
@@ -731,6 +732,120 @@ export default function BuildingNConstructionFormPage() {
   const [repairRequestData, setRepairRequestData] = useState<RepairRequestDetailResponse | null>(null);
   const [ticketDetails, setTicketDetails] = useState<TicketDetails | null>(null);
   const [syncPoData, setSyncPoData] = useState<SyncPoCategory[]>([]);
+
+  // State สำหรับประเภทการเบิก
+  const [reasonCodeOptions, setReasonCodeOptions] = useState<SelectOption[]>([]);
+  const [selectedReasonCode, setSelectedReasonCode] = useState<SelectOption | null>(null);
+  const [partClassOptions, setPartClassOptions] = useState<SelectOption[]>([]);
+  const [selectedPartClass, setSelectedPartClass] = useState<SelectOption | null>(null);
+
+  const fetchReasonCodeData = useCallback(async (companyCode: string) => {
+    try {
+      const response = await fetch('/b-api/depwn2021/get-reason-code', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          company: companyCode || "PTG",
+          filter: "",
+          // ใช้ username (เช่น sereephapd) แทน user_id (UUID)
+          userID: user?.username || user?.user_name || "sereephapd"
+        })
+      });
+      const data = await response.json();
+      if (data && Array.isArray(data.data)) {
+        const options = data.data.map((item: any) => ({
+          value: item.ReasonCode || item.reasonCode || item.id || '',
+          label: item.Description ? `${item.ReasonCode || item.reasonCode} - ${item.Description}` : (item.ReasonCode || item.reasonCode || 'Unknown')
+        }));
+        setReasonCodeOptions(options);
+      } else {
+        setReasonCodeOptions([]);
+      }
+    } catch (error) {
+      console.error('Error fetching Reason Code:', error);
+      setReasonCodeOptions([]);
+    }
+  }, [user]);
+
+  const fetchPartClassData = useCallback(async (companyCode: string) => {
+    try {
+      const approvalApiUrl = API_APPROVE_APIX_URL || 'https://www.ptg.co.th/approvalapiex';
+      
+      // ส่วนที่ 1: ขอ Token พิเศษ (encuserlogin)
+      const username = user?.username || user?.user_name || "sereephapd";
+      
+      const tokenVal = encrypt(username);
+      const authResponse = await fetch(
+        `${approvalApiUrl}/v1/auth/employee/encuserlogin/${tokenVal}`,
+        {
+          method: 'POST',
+          headers: {
+            accept: '*/*',
+          },
+        }
+      );
+
+      if (!authResponse.ok) {
+        throw new Error(`Failed to get auth token: ${authResponse.status}`);
+      }
+
+      const authData = await authResponse.json();
+      const actualToken = authData?.results?.token;
+
+      if (!actualToken) {
+        throw new Error('Token not found in auth response');
+      }
+
+      // ส่วนที่ 2: ดึงข้อมูล PartClass ด้วย Token ที่ได้
+      const url = `${approvalApiUrl}/v1/erp/getPartClass/${companyCode || "PTG24"}/ALL`;
+      console.log('Fetching PartClass from:', url, 'with token:', actualToken?.substring(0, 10) + '...');
+      
+      const response = await fetch(url, {
+        method: 'POST',
+        headers: {
+          'accept': '*/*',
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${actualToken}`,
+        },
+        body: JSON.stringify({})
+      });
+
+      if (!response.ok) {
+        const errText = await response.text();
+        throw new Error(`Failed to load part class: ${response.status} - ${errText}`);
+      }
+      
+      const data = await response.json();
+      // รองรับทั้ง status: "success", true, หรือ 200 และลองหา data/results ทั้งตัวเล็กตัวใหญ่
+      const results = data?.results || data?.data || (Array.isArray(data) ? data : []);
+      
+      if (Array.isArray(results) && results.length > 0) {
+        const options = results.map((item: any) => ({
+          value: item.classID || item.class_id || item.id || '',
+          label: (item.description || item.Description) 
+            ? `${item.classID || item.class_id} - ${item.description || item.Description}` 
+            : (item.classID || item.class_id || item.id || 'Unknown')
+        }));
+        setPartClassOptions(options);
+      } else {
+        setPartClassOptions([]);
+      }
+    } catch (error) {
+      console.error('Error fetching Part Class:', error);
+      setPartClassOptions([]);
+    }
+  }, []);
+
+  useEffect(() => {
+    // ใช้รหัสสั้น (code) แทน ID (UUID) เพื่อให้ API ภายนอกรับค่าได้ถูกต้อง
+    const companyToUse = user?.company_code || employeeInfo?.company || 'PTG';
+    if (companyToUse) {
+      fetchReasonCodeData(companyToUse);
+      fetchPartClassData(companyToUse);
+    }
+  }, [user?.company_code, employeeInfo?.company, fetchReasonCodeData, fetchPartClassData]);
 
 
   const fetchRepairRequestData = async (serviceReqId: string) => {
@@ -3834,8 +3949,54 @@ export default function BuildingNConstructionFormPage() {
                       rows={4}
                       value={repairRequestData?.serviceReqList?.[0]?.problem_detail || ''}
                       readOnly
-                      placeholder="-"
                     />
+                  </div>
+
+                  {/* ประเภทการเบิก */}
+                  <div className="mt-4 border border-gray-300 rounded-lg p-4">
+                    <h3 className="mb-3 text-sm font-bold text-gray-800">ประเภทการเบิก</h3>
+                    <div className="grid grid-cols-1 gap-4">
+                      <div>
+                        <label className="block text-sm font-medium text-gray-700 mb-1">Reason Code</label>
+                        <div title={selectedReasonCode?.label || ''}>
+                          <Select
+                            options={reasonCodeOptions}
+                            value={selectedReasonCode}
+                            onChange={(val) => setSelectedReasonCode(val as SelectOption)}
+                            onMenuOpen={() => {
+                              if (reasonCodeOptions.length === 0) {
+                                const companyToUse = user?.company_code || employeeInfo?.company || 'PTG';
+                                fetchReasonCodeData(companyToUse);
+                              }
+                            }}
+                            placeholder="เลือก Reason Code"
+                            className="text-sm"
+                            isClearable
+                            isDisabled={true}
+                          />
+                        </div>
+                      </div>
+                      <div>
+                        <label className="block text-sm font-medium text-gray-700 mb-1">PartClass</label>
+                        <div title={selectedPartClass?.label || ''}>
+                          <Select
+                            options={partClassOptions}
+                            value={selectedPartClass}
+                            onChange={(val) => setSelectedPartClass(val as SelectOption)}
+                            onMenuOpen={() => {
+                              if (partClassOptions.length === 0) {
+                                const companyToUse = user?.company_code || employeeInfo?.company || 'PTG';
+                                fetchPartClassData(companyToUse);
+                              }
+                            }}
+                            placeholder="เลือก PartClass"
+                            className="text-sm"
+                            isClearable
+                            isDisabled={true}
+                          />
+                        </div>
+                      </div>
+                    </div>
                   </div>
                 </div>
 

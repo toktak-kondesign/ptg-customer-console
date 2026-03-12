@@ -26,6 +26,7 @@ import { faPlus, faTrash, faRotate } from '@fortawesome/free-solid-svg-icons';
 import TextArea from 'antd/es/input/TextArea';
 import { getServiceStatusByRunningNo, REPAIR_TYPE_PJ } from '@/components/pj/constant';
 import { formatThaiDateWithAbbreviation, formatThaiDateWithFullMonth } from '@/utils/dateTimeFormatUtils';
+import { encrypt } from '@/lib/encryption';
 import AsyncSelect from 'react-select/async';
 import { SingleValue } from 'react-select';
 import { EstimatedExpenseTable } from '@/components/construction/EstimatedExpenseTable';
@@ -183,6 +184,7 @@ interface User {
 interface SelectOption {
     value: string;
     label: string;
+    description?: string;
 }
 
 interface CompanyApiResponseItem {
@@ -340,6 +342,8 @@ interface RepairRequestDetailResponse {
     project_id: string | null;
     bill_company_id: string | null;
     bill_company_name: string | null;
+    bill_company_code?: string | null;
+    company_code?: string | null;
     projectStatus_id?: number | null;
     estimate_start_date: string | null;
     estimate_end_date: string | null;
@@ -418,6 +422,11 @@ interface RepairRequestDetailResponse {
             linkFile?: string | null;
         }>;
     }>;
+    project_note?: string;
+    reason_code?: string;
+    reason_code_description?: string;
+    class_id?: string;
+    class_description?: string;
 }
 
 
@@ -695,7 +704,116 @@ export default function BuildingNConstructionFormPage() {
     const [repairRequestData, setRepairRequestData] = useState<RepairRequestDetailResponse | null>(null);
     const [ticketDetails, setTicketDetails] = useState<TicketDetails | null>(null);
     const [problemDetail, setProblemDetail] = useState<string>('');
+    const [projectNote, setProjectNote] = useState<string>('');
     const [syncPoData, setSyncPoData] = useState<SyncPoCategory[]>([]);
+
+    // State สำหรับประเภทการเบิก (Reason Code / PartClass)
+    const [reasonCodeOptions, setReasonCodeOptions] = useState<SelectOption[]>([]);
+    const [selectedReasonCode, setSelectedReasonCode] = useState<SelectOption | null>(null);
+    const [partClassOptions, setPartClassOptions] = useState<SelectOption[]>([]);
+    const [selectedPartClass, setSelectedPartClass] = useState<SelectOption | null>(null);
+
+    const fetchReasonCodeData = useCallback(async (companyCode: string) => {
+        try {
+            const response = await fetch('/b-api/depwn2021/get-reason-code', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({
+                    company: companyCode || "PTG",
+                    filter: "",
+                    // ใช้ username (เช่น sereephapd) แทน user_id (UUID)
+                    userID: user?.username || user?.user_name || "sereephapd"
+                }),
+            });
+
+            if (!response.ok) {
+                throw new Error(`Failed to load reason codes: ${response.status}`);
+            }
+
+            const data = await response.json();
+            if (data && Array.isArray(data.data)) {
+                const options = data.data.map((item: any) => ({
+                    value: item.ReasonCode || item.reasonCode || item.id || '',
+                    label: item.Description ? `${item.ReasonCode || item.reasonCode} - ${item.Description}` : (item.ReasonCode || item.reasonCode || 'Unknown'),
+                    description: item.Description || ''
+                }));
+                setReasonCodeOptions(options);
+            } else {
+                setReasonCodeOptions([]);
+            }
+        } catch (error) {
+            console.error('Error fetching Reason Code data:', error);
+            setReasonCodeOptions([]);
+        }
+    }, [user]);
+
+    const fetchPartClassData = useCallback(async (companyCode: string) => {
+        try {
+            const approvalApiUrl = process.env.NEXT_PUBLIC_API_APPROVE_APIX_URL || 'https://www.ptg.co.th/approvalapiex';
+            
+            // ส่วนที่ 1: ขอ Token พิเศษ (encuserlogin)
+            const username = user?.username || user?.user_name || "sereephapd";
+            const tokenVal = encrypt(username);
+            const authResponse = await fetch(
+                `${approvalApiUrl}/v1/auth/employee/encuserlogin/${tokenVal}`,
+                {
+                    method: 'POST',
+                    headers: {
+                        accept: '*/*',
+                    },
+                }
+            );
+
+            if (!authResponse.ok) throw new Error(`Auth failed: ${authResponse.status}`);
+            const authData = await authResponse.json();
+            const actualToken = authData?.results?.token;
+            if (!actualToken) throw new Error('Token not found');
+
+            // ส่วนที่ 2: ดึงข้อมูล PartClass ด้วย Token ที่ได้
+            const url = `${approvalApiUrl}/v1/erp/getPartClass/${companyCode || "PTG24"}/ALL`;
+            const response = await fetch(url, {
+                method: 'POST',
+                headers: {
+                    'accept': '*/*',
+                    'Content-Type': 'application/json',
+                    'Authorization': `Bearer ${actualToken}`,
+                },
+                body: JSON.stringify({})
+            });
+
+            if (!response.ok) throw new Error(`Fetch failed: ${response.status}`);
+            
+            const data = await response.json();
+            // รองรับทั้ง status: "success", true, หรือ 200 และลองหา data/results ทั้งตัวเล็กตัวใหญ่
+            const results = data?.results || data?.data || (Array.isArray(data) ? data : []);
+            
+            if (Array.isArray(results) && results.length > 0) {
+                const options = results.map((item: any) => ({
+                    value: item.classID || item.class_id || item.id || '',
+                    label: (item.description || item.Description) 
+                        ? `${item.classID || item.class_id} - ${item.description || item.Description}` 
+                        : (item.classID || item.class_id || item.id || 'Unknown'),
+                    description: item.description || item.Description || ''
+                }));
+                setPartClassOptions(options);
+            } else {
+                setPartClassOptions([]);
+            }
+        } catch (error) {
+            console.error('Error fetching Part Class data:', error);
+            setPartClassOptions([]);
+        }
+    }, [user]);
+
+    useEffect(() => {
+        const companyToUse = user?.company_code || employeeInfo?.company || 'PTG';
+        if (companyToUse) {
+            fetchReasonCodeData(companyToUse);
+            fetchPartClassData(companyToUse);
+        }
+    }, [user?.company_code, employeeInfo?.company, fetchReasonCodeData, fetchPartClassData]);
 
 
     const fetchRepairRequestData = async (serviceReqId: string) => {
@@ -718,6 +836,8 @@ export default function BuildingNConstructionFormPage() {
                 setEmployeeInfo({
                     ...(response as unknown as EmployeeInfo),
                     company_id: response.bill_company_id ?? response.company_id ?? '',
+                    // เก็บ code (เช่น PTG) ไว้ใน field company เพื่อใช้ดึงข้อมูล ReasonCode/PartClass
+                    company: response.bill_company_code || response.company_code || response.bill_company_id || response.company_id || 'PTG'
                 });
 
                 // Update formatted dates
@@ -780,6 +900,29 @@ export default function BuildingNConstructionFormPage() {
                 // Set problem detail from API
                 if (response.serviceReqList?.[0]?.problem_detail) {
                     setProblemDetail(response.serviceReqList[0].problem_detail);
+                }
+
+                // Set project note from API
+                if (response.project_note) {
+                    setProjectNote(response.project_note);
+                }
+
+                // Set Reason Code from API
+                if (response.reason_code) {
+                    setSelectedReasonCode({
+                        value: response.reason_code,
+                        label: response.reason_code_description ? `${response.reason_code} - ${response.reason_code_description}` : response.reason_code,
+                        description: response.reason_code_description
+                    });
+                }
+
+                // Set Part Class from API
+                if (response.class_id) {
+                    setSelectedPartClass({
+                        value: response.class_id,
+                        label: response.class_description ? `${response.class_id} - ${response.class_description}` : response.class_id,
+                        description: response.class_description
+                    });
                 }
 
                 handleSelectResult(response.ticket_no);
@@ -2348,14 +2491,25 @@ export default function BuildingNConstructionFormPage() {
         }));
     };
 
-    // Handle multi-select change for undertakers
-    const handleMultiAssignChange = (newValue: MultiValue<UnderTakerOption>) => {
-        setSelectedOptions([...newValue]);
+    // Handle select change for undertaker (single value)
+    const handleAssignChange = (newValue: SingleValue<UnderTakerOption>) => {
+        setSelectedOptions(newValue ? [newValue] : []);
     };
 
     // Handle multi-select change for suppliers
     const handleSupplierChange = (newValue: MultiValue<SupplierOption>) => {
         setSelectedSuppliers([...newValue]);
+    };
+
+    const handleRepairItemChange = (item: Option) => {
+        setRepairItems(prev => {
+            const isExist = prev.some(i => i.id === item.id);
+            if (isExist) {
+                return prev.filter(i => i.id !== item.id);
+            } else {
+                return [...prev, item];
+            }
+        });
     };
 
     // Fetch undertaker list from API
@@ -2457,14 +2611,20 @@ export default function BuildingNConstructionFormPage() {
                     ticket_no: ticketNo,
                     approve_remark: editReason.trim(),
                     reCheck_by: userRunningNo,
+                    foreman: selectedOptions[0]?.running_no || null,
+                    project_note: projectNote.trim(),
                 };
+
+                // Add repair_list_id to payload
+                const repairListId = repairItems.map(item => item.id).join(',');
 
                 // Add problem_detail in serviceReqList array if serviceReqList_id exists
                 if (repairRequestData?.serviceReqList?.[0]?.serviceReqList_id) {
                     payload.serviceReqList = [
                         {
                             serviceReqList_id: repairRequestData.serviceReqList[0].serviceReqList_id,
-                            problem_detail: problemDetail.trim()
+                            problem_detail: problemDetail.trim(),
+                            repair_list_id: repairListId
                         }
                     ];
                 }
@@ -2482,8 +2642,7 @@ export default function BuildingNConstructionFormPage() {
                 return;
             }
 
-            // Case 3: Send for approval (ส่งอนุมัติ BOQ)
-            // if (acceptTerms) {
+            // Case 3: Send for approval (ส่งอนุมัติ BOQ) หรือ บันทึกข้อมูลเฉยๆ
             const actualStartDateFormatted = actualStartDateObj && actualStartDateObj.format('YYYY-MM-DD');
             const actualEndDateFormatted = actualEndDateObj && actualEndDateObj.format('YYYY-MM-DD');
 
@@ -2497,14 +2656,24 @@ export default function BuildingNConstructionFormPage() {
                 actual_start_date: actualStartDateFormatted || '',
                 actual_end_date: actualEndDateFormatted || '',
                 actual_days: Number(actualWorkDays),
+                reason_code: selectedReasonCode?.value || '',
+                reason_code_description: selectedReasonCode?.description || selectedReasonCode?.label || '',
+                class_id: selectedPartClass?.value || '',
+                class_description: selectedPartClass?.description || selectedPartClass?.label || '',
+                foreman: selectedOptions[0]?.running_no || null,
+                project_note: projectNote.trim(),
             };
+
+            // Add repair_list_id to payload
+            const currentRepairListId = repairItems.map(item => item.id).join(',');
 
             // Add problem_detail in serviceReqList array if serviceReqList_id exists
             if (repairRequestData?.serviceReqList?.[0]?.serviceReqList_id) {
                 reqBoyApprove.serviceReqList = [
                     {
                         serviceReqList_id: repairRequestData.serviceReqList[0].serviceReqList_id,
-                        problem_detail: problemDetail.trim()
+                        problem_detail: problemDetail.trim(),
+                        repair_list_id: currentRepairListId
                     }
                 ];
             }
@@ -2512,20 +2681,22 @@ export default function BuildingNConstructionFormPage() {
             if (acceptTerms) {
                 reqBoyApprove.serviceStatus_id = 7;
                 reqBoyApprove.estimated_cost = repairRequestData.estimated_cost != 0 ? Number(repairRequestData.estimated_cost) : 999;
+            } else {
+                // หากไม่ได้เลือก "ส่งอนุมัติ" ให้ใช้สถานะปัจจุบัน เพื่อเป็นการบันทึกข้อมูลเฉยๆ
+                reqBoyApprove.serviceStatus_id = repairRequestData.serviceStatus_id;
             }
-            console.log(" acceptTerms : ", acceptTerms)
+
             await callApi('/v1/brc/assign-task-request-approve', 'POST', reqBoyApprove);
 
             Swal.fire({
                 title: 'บันทึกสำเร็จ!',
-                text: 'ส่งอนุมัติ BOQ เรียบร้อยแล้ว',
+                text: acceptTerms ? 'ส่งอนุมัติ BOQ เรียบร้อยแล้ว' : 'บันทึกข้อมูลเรียบร้อยแล้ว',
                 icon: 'success',
                 confirmButtonText: 'ตกลง',
             }).then(() => {
                 router.push('/BOQ-administration-director-check');
             });
             return;
-            // }
         } catch (error: any) {
             console.error('Error saving data:', error);
             Swal.fire({
@@ -2825,8 +2996,9 @@ export default function BuildingNConstructionFormPage() {
                                                                 <input
                                                                     id={`opt-${item.id}`}
                                                                     type="checkbox"
-                                                                    disabled={true}
+
                                                                     checked={isChecked}
+                                                                    onChange={() => handleRepairItemChange(item)}
                                                                     className="h-4 w-4 rounded border-gray-300"
                                                                 />
                                                                 <label htmlFor={`opt-${item.id}`} className="ml-2 text-sm text-gray-700">
@@ -2846,8 +3018,59 @@ export default function BuildingNConstructionFormPage() {
                                             value={problemDetail}
                                             onChange={(e) => setProblemDetail(e.target.value)}
                                             placeholder="-"
-                                            disabled={isViewMode}
+
                                         />
+
+                                        <h3 className="text-sm font-bold text-gray-700 mt-4 mb-1">รายละเอียดเพิ่มเติม:</h3>
+                                        <textarea
+                                            className="mt-1 w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-base font-semibold text-blue-800 dark:bg-gray-700/50 dark:border-gray-600 dark:text-cyan-300 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                                            rows={4}
+                                            value={projectNote}
+                                            onChange={(e) => setProjectNote(e.target.value)}
+                                            placeholder="-"
+
+                                        />
+
+                                        {/* ประเภทการเบิก (ERP) - วางใต้ TextArea */}
+                                        <div className="mt-4 border border-gray-300 rounded-lg p-4">
+                                            <h3 className="mb-3 text-sm font-bold text-gray-800">ประเภทการเบิก</h3>
+                                            <div className="grid grid-cols-1 gap-4">
+                                                <div>
+                                                    <label className="block text-sm font-medium text-gray-700 mb-1">Reason Code</label>
+                                                    <div title={selectedReasonCode?.label || ''}>
+                                                        <Select
+                                                            options={reasonCodeOptions}
+                                                            value={selectedReasonCode}
+                                                            onChange={setSelectedReasonCode}
+                                                            placeholder="เลือก Reason Code"
+                                                            isClearable
+                                                            className="text-sm"
+                                                            onMenuOpen={() => {
+                                                                const company = user?.company_code || employeeInfo?.company || 'PTG';
+                                                                fetchReasonCodeData(company);
+                                                            }}
+                                                        />
+                                                    </div>
+                                                </div>
+                                                <div>
+                                                    <label className="block text-sm font-medium text-gray-700 mb-1">PartClass</label>
+                                                    <div title={selectedPartClass?.label || ''}>
+                                                        <Select
+                                                            options={partClassOptions}
+                                                            value={selectedPartClass}
+                                                            onChange={setSelectedPartClass}
+                                                            placeholder="เลือก PartClass"
+                                                            isClearable
+                                                            className="text-sm"
+                                                            onMenuOpen={() => {
+                                                                const company = user?.company_code || employeeInfo?.company || 'PTG';
+                                                                fetchPartClassData(company);
+                                                            }}
+                                                        />
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
                                     </div>
                                 </div>
 
@@ -3613,30 +3836,15 @@ export default function BuildingNConstructionFormPage() {
                                             <label className="mb-1 block text-sm font-medium mr-2 whitespace-nowrap text-align-center">
                                                 ผู้ควบคุมงาน :
                                             </label>
-                                            {
-                                                isViewMode ? (
-                                                    <div className="flex-1">
-                                                        <div className="p-2 bg-gray-50 rounded border border-gray-300">
-                                                            {selectedOptions.map((option, idx) => (
-                                                                <span key={idx} className="inline-block bg-blue-100 text-blue-800 text-xs px-2 py-1 rounded mr-2 mb-1">
-                                                                    {option.label}
-                                                                </span>
-                                                            ))}
-                                                        </div>
-                                                    </div>
-                                                ) : (
-                                                    <Select
-                                                        isDisabled
-                                                        isMulti
-                                                        options={options}
-                                                        value={selectedOptions}
-                                                        onChange={handleMultiAssignChange}
-                                                        classNamePrefix="select"
-                                                        placeholder="เลือกผู้รับผิดชอบ..."
-                                                        noOptionsMessage={() => 'ไม่พบข้อมูลผู้รับผิดชอบ'}
-                                                        className="basic-multi-select w-full"
-                                                    />
-                                                )}
+                                             <Select
+                                                 options={options}
+                                                 value={selectedOptions[0] || null}
+                                                 onChange={handleAssignChange}
+                                                 classNamePrefix="select"
+                                                 placeholder="เลือกผู้รับผิดชอบ..."
+                                                 noOptionsMessage={() => 'ไม่พบข้อมูลผู้รับผิดชอบ'}
+                                                 className="basic-multi-select w-full"
+                                             />
                                         </>
                                     )}
                                 </div>
