@@ -19,6 +19,7 @@ export type EstimatedGrandchildItem = {
   isOther?: boolean;
   purchaseCompanyCode?: string;
   laborUnit?: string;
+  productDescription?: string | null;
 };
 
 export type EstimatedChildItem = {
@@ -202,6 +203,7 @@ export function EstimatedExpenseTable({
               isOther,
               purchaseCompanyCode: (item?.purchaseCompanyCode ?? item?.purchase_company_code) ? String(item?.purchaseCompanyCode ?? item?.purchase_company_code) : undefined,
               laborUnit: String(pick(item, ['labor_unit', 'laborUnit']) ?? ''),
+              productDescription: pick(item, ['ref_productDescription', 'refProductDescription']) != null ? String(pick(item, ['ref_productDescription', 'refProductDescription'])) : null,
             };
           });
 
@@ -452,7 +454,7 @@ export function EstimatedExpenseTable({
                                       String(grandchild.partNo).trim() !== '' &&
                                       String(grandchild.partNo).trim() !== '0' ? (
                                       <div className="text-orange-500 text-[10px] leading-tight ml-3">
-                                        ({[grandchild?.purchaseCompanyCode, grandchild.partNo, grandchild.name].filter(Boolean).join(' | ')})
+                                        ({[grandchild?.purchaseCompanyCode, grandchild.partNo, grandchild.productDescription].filter(Boolean).join(' | ')})
                                       </div>
                                     ) : null}
                                   </div>

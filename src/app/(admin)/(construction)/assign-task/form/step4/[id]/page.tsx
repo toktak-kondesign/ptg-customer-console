@@ -335,6 +335,7 @@ interface GrandchildItem {
   purchaseCompanyCode?: string;
   purchaseCompanyId?: string;
   list_name?: string;
+  ref_productDescription?: string | null;
 }
 
 // Interface สำหรับ Child Item (รายการย่อยระดับที่ 3 - cate)
@@ -6629,7 +6630,7 @@ export default function BuildingNConstructionFormPage() {
               purchaseCompanyCode: item?.purchaseCompanyCode ? String(item.purchaseCompanyCode) : undefined,
               purchaseCompanyId: item?.purchaseCompanyId ? String(item.purchaseCompanyId) : undefined,
               list_name: item?.list_name ? String(item.list_name) : undefined,
-
+              ref_productDescription: (item?.ref_productDescription || item?.refProductDescription) ? String(item?.ref_productDescription || item?.refProductDescription) : null,
             };
           });
 
@@ -8973,7 +8974,7 @@ export default function BuildingNConstructionFormPage() {
                                             {grandchild?.isOther === true ? (
                                               <div className="text-orange-500 text-xs ml-1.5">Other</div>
                                             ) : grandchild.partNo ? (
-                                              <div className="text-orange-500 text-xs ml-1.5">({grandchild?.purchaseCompanyCode} | {grandchild.partNo} | {grandchild.list_name}) </div>
+                                              <div className="text-orange-500 text-xs ml-1.5">({[grandchild?.purchaseCompanyCode, grandchild.partNo, grandchild.ref_productDescription].filter(Boolean).join(' | ')})</div>
                                             ) : null}
                                           </td>
                                           <td className="border border-gray-300 px-2 py-1 text-right">
