@@ -1,0 +1,122 @@
+'use client';
+import { useState, useCallback, useRef } from 'react'
+import { DayDataApiProps, SearchDayParams } from '../../types/workSuspend'
+import SearchDay from "../search/searchDay";
+import DayDatatable from '../datatable/day';
+import { WorkSuspendService } from '../../services/workSuspendService';
+import { exportExcel } from '../../services/downloadReport';
+import { columnsDayData } from '../../types/columnsDatatable';
+import ExportButtons from '../ExportButtons';
+import dayjs from 'dayjs';
+
+const suspendRemarkMap: Record<string, string> = {
+    '1': 'รออะไหล่',
+    '2': 'อื่นๆ',
+};
+
+export default function DayTab() {
+    const [loading, setLoading] = useState(false);
+    const [exporting, setExporting] = useState(false);
+    const hasSearched = useRef(false);
+    const [tableKey, setTableKey] = useState(0);
+    const [dayData, setDayData] = useState<DayDataApiProps>({
+        total: 0,
+        perPage: "10",
+        page: "1",
+        data: []
+    });
+    const [searchParams, setSearchParams] = useState<SearchDayParams>({
+        startDate: dayjs().startOf('month').format('YYYY-MM-DD'),
+        endDate: dayjs().endOf('month').format('YYYY-MM-DD'),
+        repair_type: '',
+        equipment_id: '',
+        suspend_remark_id: '',
+    });
+
+    const fetchData = useCallback(async (params: {
+        page: number;
+        pageSize: number;
+        sortColumn: string | null;
+        sortDirection: "asc" | "desc";
+    }) => {
+        if (!hasSearched.current) return;
+        try {
+            setLoading(true);
+            const res = await WorkSuspendService.fetchDayData({
+                page: params.page,
+                perPage: params.pageSize,
+                order: params.sortColumn || 'ticket_no_assign',
+                sort: params.sortDirection,
+                ...searchParams
+            });
+            setDayData(res);
+        } catch (error) {
+            console.error('Error fetching day data:', error);
+        } finally {
+            setLoading(false);
+        }
+    }, [searchParams]);
+
+    const handleSearch = () => {
+        hasSearched.current = true;
+        setTableKey(prev => prev + 1);
+    };
+
+    const handleReset = () => {
+        const reset: SearchDayParams = {
+            startDate: dayjs().startOf('month').format('YYYY-MM-DD'),
+            endDate: dayjs().endOf('month').format('YYYY-MM-DD'),
+            repair_type: '',
+            equipment_id: '',
+            suspend_remark_id: '',
+        };
+        setSearchParams(reset);
+        hasSearched.current = true;
+        setTableKey(prev => prev + 1);
+    };
+
+    const handleExportExcel = async () => {
+        try {
+            setExporting(true);
+            const allData = await WorkSuspendService.fetchAllDayData(searchParams);
+            const exportData = allData.map((row) => ({
+                ...row,
+                suspend_remark_id: suspendRemarkMap[row.suspend_remark_id] || row.suspend_remark_id || '-',
+            }));
+            await exportExcel({
+                title: 'สรุปการพักใบงานรายวัน',
+                columns: columnsDayData,
+                data: exportData,
+                fileName: `work-suspend-day-${dayjs().format('YYYYMMDD-HHmmss')}`,
+            });
+        } catch (error) {
+            console.error('Error exporting Excel:', error);
+        } finally {
+            setExporting(false);
+        }
+    };
+
+    return (
+        <div>
+            <SearchDay
+                searchParams={searchParams}
+                setSearchParams={setSearchParams}
+                onSearch={handleSearch}
+                onReset={handleReset}
+            />
+            <div className="flex justify-end mt-4">
+                <ExportButtons
+                    onExportExcel={handleExportExcel}
+                    loading={loading}
+                    exporting={exporting}
+                />
+            </div>
+            <DayDatatable
+                key={tableKey}
+                DayData={dayData}
+                loading={loading}
+                onFetchData={fetchData}
+            />
+        </div>
+    )
+}
