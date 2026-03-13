@@ -307,7 +307,7 @@ const DailyWorkDetailView = ({
                             verticalAlign: "middle",
                           }}
                         >
-                          no.
+                          ลำดับ
                         </th>
                         <th
                           rowSpan={2}
@@ -372,7 +372,7 @@ const DailyWorkDetailView = ({
                       </tr>
                       <tr>
                         <th
-                          className={`${tableBorderClass} px-1 py-1 text-center`}
+                          className={`${tableBorderClass} px-2 py-2 text-center`}
                           style={{
                             textAlign: "center",
                             verticalAlign: "middle",
@@ -381,7 +381,7 @@ const DailyWorkDetailView = ({
                           เริ่ม
                         </th>
                         <th
-                          className={`${tableBorderClass} px-1 py-1 text-center`}
+                          className={`${tableBorderClass} px-2 py-2 text-center`}
                           style={{
                             textAlign: "center",
                             verticalAlign: "middle",
@@ -390,7 +390,7 @@ const DailyWorkDetailView = ({
                           สิ้นสุด
                         </th>
                         <th
-                          className={`${tableBorderClass} px-1 py-1 text-center`}
+                          className={`${tableBorderClass} px-2 py-2 text-center`}
                           style={{
                             textAlign: "center",
                             verticalAlign: "middle",
@@ -399,7 +399,7 @@ const DailyWorkDetailView = ({
                           เริ่ม
                         </th>
                         <th
-                          className={`${tableBorderClass} px-1 py-1 text-center`}
+                          className={`${tableBorderClass} px-2 py-2 text-center`}
                           style={{
                             textAlign: "center",
                             verticalAlign: "middle",
@@ -453,7 +453,15 @@ const DailyWorkDetailView = ({
                           <td
                             className={`${tableBorderClass} px-2 py-2 text-center`}
                           >
-                            {row.working_hours}
+                            {row.working_hours &&
+                            row.working_hours > 0 &&
+                            row.working_hours < 0.3
+                              ? parseInt(
+                                  row?.working_hours
+                                    .toFixed(2)
+                                    .replace("0.", ""),
+                                ) + " นาที"
+                              : row.working_hours}
                           </td>
                           <td
                             className={`${tableBorderClass} px-2 py-2 text-right`}
@@ -492,7 +500,7 @@ const DailyWorkDetailView = ({
                 <h5 className="text-md mb-3 flex items-center gap-2 font-bold">
                   สภาพอากาศ :
                   <span
-                    className="rounded border px-3 py-1"
+                    className="rounded border px-2 py-2"
                     style={weather?.style || {}}
                   >
                     {weather?.label || "-"}

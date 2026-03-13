@@ -734,18 +734,96 @@ export default function DailyWorkRecordFormPage() {
   //   };
   // };
 
+  // const calculateWorkerMetrics = (worker: Technician, newEndTime?: string) => {
+  //   const targetEndTime = newEndTime ?? worker.end_time ?? "";
+  //   const targetStartTime = worker.start_time ?? "";
+
+  //   // 1. ดึงค่าเวลามาตรฐานเพื่อใช้หาฐานชั่วโมง
+  //   const standardStartTimeStr = worker?.shiftTimeIn || "08:00";
+  //   const standardEndTimeStr = worker?.shiftTimeOut || "17:00";
+  //   const stdStartMin = timeToMinutes(standardStartTimeStr) ?? 480;
+  //   const stdEndMin = timeToMinutes(standardEndTimeStr) ?? 1020;
+
+  //   // 2. คำนวณชั่วโมงฐาน (Shift Standard Hours) เช่น (1020 - 480) / 60 - 1 = 8 ชม.
+  //   // ใช้ค่านี้เป็นเพดานสูงสุด (Max Cap)
+  //   const shiftStandardHours =
+  //     Math.max(0, (stdEndMin - stdStartMin) / 60 - 1) || 0;
+
+  //   const rawStartMin = timeToMinutes(targetStartTime);
+  //   const rawEndMin = timeToMinutes(targetEndTime);
+  //   const dailyWage = parseFloat(worker?.labor_costs) || 0;
+
+  //   // 3. อัตราจ้างต่อชั่วโมง (อิงจากชั่วโมงทำงานมาตรฐาน)
+  //   const hourlyRate =
+  //     shiftStandardHours > 0 ? dailyWage / shiftStandardHours : 0;
+
+  //   const lunchStartMin = 720; // 12:00
+  //   const lunchEndMin = 780; // 13:00
+
+  //   let totalWorkedHours = 0;
+
+  //   // 4. คำนวณชั่วโมงทำงานจากเวลาที่กรอกจริง (ไม่หักนาทีสาย)
+  //   if (rawStartMin !== null && rawEndMin !== null && targetEndTime.trim()) {
+  //     // ระยะเวลาทำงานรวม (นาที) ตั้งแต่เริ่มจริง ถึง จบจริง
+  //     let netDurationMinutes = Math.max(0, rawEndMin - rawStartMin);
+
+  //     // หักพักเที่ยง: เฉพาะกรณีที่ช่วงทำงานครอบคลุมช่วงพัก (เริ่มก่อนเที่ยง และ เลิกหลังบ่ายโมง)
+  //     if (rawStartMin < lunchStartMin && rawEndMin > lunchEndMin) {
+  //       netDurationMinutes -= 60;
+  //     } else if (
+  //       rawStartMin < lunchStartMin &&
+  //       rawEndMin > lunchStartMin &&
+  //       rawEndMin <= lunchEndMin
+  //     ) {
+  //       // กรณีเลิกงานระหว่างพักเที่ยงพอดี ให้หักออกแค่ช่วงที่ทับซ้อน
+  //       netDurationMinutes -= rawEndMin - lunchStartMin;
+  //     } else if (
+  //       rawStartMin >= lunchStartMin &&
+  //       rawStartMin < lunchEndMin &&
+  //       rawEndMin > lunchEndMin
+  //     ) {
+  //       // กรณีเริ่มงานระหว่างพักเที่ยง ให้หักออกแค่ช่วงที่ทับซ้อน
+  //       netDurationMinutes -= lunchEndMin - rawStartMin;
+  //     }
+
+  //     if (netDurationMinutes > 0) {
+  //       const hours = Math.floor(netDurationMinutes / 60);
+  //       const mins = netDurationMinutes % 60;
+
+  //       // กฎปัดเศษ: 30 นาทีขึ้นไปปัดเป็น 1 ชม.
+  //       let calculatedHours = mins >= 30 ? hours + 1 : hours;
+
+  //       // --- ส่วนสำคัญ: หักพักเที่ยง max ที่ shiftStandardHours ---
+  //       // ป้องกันไม่ให้ชั่วโมงทำงานจริง เกินชั่วโมงมาตรฐานของกะ
+  //       totalWorkedHours = Math.min(shiftStandardHours, calculatedHours);
+  //     }
+  //   }
+
+  //   // 5. สรุปค่าแรง (ไม่ให้เกินค่าแรงรายวัน)
+  //   let newTotalCost = Number(totalWorkedHours) * Number(hourlyRate) || 0;
+  //   if (newTotalCost > dailyWage) newTotalCost = dailyWage;
+
+  //   const finalHours = isNaN(totalWorkedHours) ? 0 : totalWorkedHours;
+
+  //   return {
+  //     ...worker,
+  //     start_time: targetStartTime,
+  //     end_time: targetEndTime,
+  //     working_hours: `${finalHours.toFixed(2)}`,
+  //     actual_work_hours: finalHours,
+  //     labor_costs_day: Math.round(newTotalCost || 0).toString(),
+  //   };
+  // };
+
   const calculateWorkerMetrics = (worker: Technician, newEndTime?: string) => {
     const targetEndTime = newEndTime ?? worker.end_time ?? "";
     const targetStartTime = worker.start_time ?? "";
 
-    // 1. ดึงค่าเวลามาตรฐานเพื่อใช้หาฐานชั่วโมง
     const standardStartTimeStr = worker?.shiftTimeIn || "08:00";
     const standardEndTimeStr = worker?.shiftTimeOut || "17:00";
     const stdStartMin = timeToMinutes(standardStartTimeStr) ?? 480;
     const stdEndMin = timeToMinutes(standardEndTimeStr) ?? 1020;
 
-    // 2. คำนวณชั่วโมงฐาน (Shift Standard Hours) เช่น (1020 - 480) / 60 - 1 = 8 ชม.
-    // ใช้ค่านี้เป็นเพดานสูงสุด (Max Cap)
     const shiftStandardHours =
       Math.max(0, (stdEndMin - stdStartMin) / 60 - 1) || 0;
 
@@ -753,21 +831,19 @@ export default function DailyWorkRecordFormPage() {
     const rawEndMin = timeToMinutes(targetEndTime);
     const dailyWage = parseFloat(worker?.labor_costs) || 0;
 
-    // 3. อัตราจ้างต่อชั่วโมง (อิงจากชั่วโมงทำงานมาตรฐาน)
     const hourlyRate =
       shiftStandardHours > 0 ? dailyWage / shiftStandardHours : 0;
 
-    const lunchStartMin = 720; // 12:00
-    const lunchEndMin = 780; // 13:00
+    const lunchStartMin = 720;
+    const lunchEndMin = 780;
 
-    let totalWorkedHours = 0;
+    let totalWorkedHours = 0; // ตัวเลขที่จะเอาไปคำนวณเงิน
+    let actualWorkHours = 0; // ตัวเลขที่จะส่งกลับไปบันทึก (เป็น Number เสมอ)
 
-    // 4. คำนวณชั่วโมงทำงานจากเวลาที่กรอกจริง (ไม่หักนาทีสาย)
     if (rawStartMin !== null && rawEndMin !== null && targetEndTime.trim()) {
-      // ระยะเวลาทำงานรวม (นาที) ตั้งแต่เริ่มจริง ถึง จบจริง
       let netDurationMinutes = Math.max(0, rawEndMin - rawStartMin);
 
-      // หักพักเที่ยง: เฉพาะกรณีที่ช่วงทำงานครอบคลุมช่วงพัก (เริ่มก่อนเที่ยง และ เลิกหลังบ่ายโมง)
+      // หักพักเที่ยง (Logic เดิม)
       if (rawStartMin < lunchStartMin && rawEndMin > lunchEndMin) {
         netDurationMinutes -= 60;
       } else if (
@@ -775,42 +851,43 @@ export default function DailyWorkRecordFormPage() {
         rawEndMin > lunchStartMin &&
         rawEndMin <= lunchEndMin
       ) {
-        // กรณีเลิกงานระหว่างพักเที่ยงพอดี ให้หักออกแค่ช่วงที่ทับซ้อน
         netDurationMinutes -= rawEndMin - lunchStartMin;
       } else if (
         rawStartMin >= lunchStartMin &&
         rawStartMin < lunchEndMin &&
         rawEndMin > lunchEndMin
       ) {
-        // กรณีเริ่มงานระหว่างพักเที่ยง ให้หักออกแค่ช่วงที่ทับซ้อน
         netDurationMinutes -= lunchEndMin - rawStartMin;
       }
 
       if (netDurationMinutes > 0) {
-        const hours = Math.floor(netDurationMinutes / 60);
-        const mins = netDurationMinutes % 60;
+        if (netDurationMinutes < 30) {
+          // --- ไม่ถึง 30 นาที: บันทึกเป็นทศนิยมตามนาทีจริง (0.01 - 0.29) ---
+          totalWorkedHours = 0;
+          actualWorkHours = netDurationMinutes / 100; // เช่น 25 นาที -> 0.25
+        } else {
+          // --- 30 นาทีขึ้นไป: ปัดเศษเป็นชั่วโมงเต็ม ---
+          const hours = Math.floor(netDurationMinutes / 60);
+          const mins = netDurationMinutes % 60;
+          let calculatedHours = mins >= 30 ? hours + 1 : hours;
 
-        // กฎปัดเศษ: 30 นาทีขึ้นไปปัดเป็น 1 ชม.
-        let calculatedHours = mins >= 30 ? hours + 1 : hours;
-
-        // --- ส่วนสำคัญ: หักพักเที่ยง max ที่ shiftStandardHours ---
-        // ป้องกันไม่ให้ชั่วโมงทำงานจริง เกินชั่วโมงมาตรฐานของกะ
-        totalWorkedHours = Math.min(shiftStandardHours, calculatedHours);
+          totalWorkedHours = Math.min(shiftStandardHours, calculatedHours);
+          actualWorkHours = totalWorkedHours;
+        }
       }
     }
 
-    // 5. สรุปค่าแรง (ไม่ให้เกินค่าแรงรายวัน)
-    let newTotalCost = Number(totalWorkedHours) * Number(hourlyRate) || 0;
+    let newTotalCost = totalWorkedHours * hourlyRate;
     if (newTotalCost > dailyWage) newTotalCost = dailyWage;
-
-    const finalHours = isNaN(totalWorkedHours) ? 0 : totalWorkedHours;
 
     return {
       ...worker,
       start_time: targetStartTime,
       end_time: targetEndTime,
-      working_hours: `${finalHours.toFixed(2)}`,
-      actual_work_hours: finalHours,
+      // ส่งกลับเป็น String หรือ Number ตาม Interface เดิมของคุณ
+      // (ถ้าเดิมเป็น String ให้เติม .toFixed(2) ต่อท้าย actualWorkHours)
+      actual_work_hours: actualWorkHours,
+      working_hours: actualWorkHours.toFixed(2),
       labor_costs_day: Math.round(newTotalCost || 0).toString(),
     };
   };
@@ -1260,7 +1337,15 @@ export default function DailyWorkRecordFormPage() {
                         {worker.end_ot_time}
                       </td>
                       <td className="border-r border-gray-300 px-2 py-2 text-center">
-                        {worker.actual_work_hours?.toFixed(2)}
+                        {worker.actual_work_hours &&
+                        worker.actual_work_hours > 0 &&
+                        worker.actual_work_hours < 0.3
+                          ? parseInt(
+                              worker?.actual_work_hours
+                                .toFixed(2)
+                                .replace("0.", ""),
+                            ) + " นาที"
+                          : worker.actual_work_hours}
                       </td>
                       <td className="px-2 py-2 text-center">
                         {worker.labor_costs_day}
