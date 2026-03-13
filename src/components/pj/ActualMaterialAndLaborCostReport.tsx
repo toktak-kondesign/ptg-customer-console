@@ -5,7 +5,9 @@ import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faPlus, faTrash, faRotate, faPenToSquare, faSpinner } from '@fortawesome/free-solid-svg-icons';
 import Swal from 'sweetalert2';
 
-import callApi from '@/services/api';
+import callApi, { API_APPROVE_APIX_URL } from '@/services/api';
+import { useAuth } from '@/context/auth/AuthContext';
+import { encrypt } from '@/lib/encryption';
 
 interface SyncPoResponse {
   success: boolean;
@@ -209,6 +211,7 @@ function AddExpenseModal({
   level3Sums,
   editCategoryContext,
 }: AddExpenseModalProps) {
+  const { user } = useAuth();
   const [itemName, setItemName] = React.useState('');
   const [quantity, setQuantity] = React.useState('');
   const [unit, setUnit] = React.useState('');
@@ -220,6 +223,12 @@ function AddExpenseModal({
   const [selectedLevel3Key, setSelectedLevel3Key] = React.useState<string | null>(null);
   const [saveError, setSaveError] = React.useState<string | null>(null);
   const [priceError, setPriceError] = React.useState<string | null>(null);
+  /** รายการหน่วยจาก API getUOM */
+  const [unitOptions, setUnitOptions] = React.useState<Array<{ value: string; label: string }>>([]);
+  const [unitOptionsLoading, setUnitOptionsLoading] = React.useState(false);
+  const [isUnitDropdownOpen, setIsUnitDropdownOpen] = React.useState(false);
+  const [unitSearchTerm, setUnitSearchTerm] = React.useState('');
+  const unitDropdownRef = React.useRef<HTMLDivElement>(null);
 
   /** Level 2 ที่อยู่ภายใต้ Level 1 ที่เลือก (ลำดับบนลงล่าง) */
   const filteredLevel2 = React.useMemo(
@@ -275,6 +284,75 @@ function AddExpenseModal({
       }
     }
   }, [isOpen, mode, editItem, editCategoryContext]);
+
+  /** โหลดรายการหน่วยจาก API getUOM เมื่อเปิด modal */
+  React.useEffect(() => {
+    if (!isOpen) return;
+    let cancelled = false;
+    const fetchUOM = async () => {
+      try {
+        const username = user?.username || user?.user_name || '';
+        if (!username) return;
+        setUnitOptionsLoading(true);
+        const tokenVal = encrypt(username);
+        const authRes = await fetch(
+          `${API_APPROVE_APIX_URL}/v1/auth/employee/encuserlogin/${tokenVal}`,
+          { method: 'POST', headers: { accept: '*/*' } }
+        );
+        if (!authRes.ok || cancelled) return;
+        const authData = await authRes.json();
+        const token = authData?.results?.token;
+        if (!token || cancelled) return;
+        const res = await fetch(
+          `${API_APPROVE_APIX_URL}/v1/master/getUOM`,
+          {
+            method: 'POST',
+            headers: { accept: '*/*', 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+            body: JSON.stringify({ searchTerm: '' }),
+          }
+        );
+        if (!res.ok || cancelled) return;
+        const data = await res.json();
+        const list = data?.results ?? data?.data ?? (Array.isArray(data) ? data : []);
+        const options = Array.isArray(list)
+          ? list.map((item: { uomDesc?: string; uomCode?: string; uom?: string; uomName?: string; name?: string; [k: string]: unknown }) => ({
+              value: String(item.uomDesc ?? item.uomCode ?? item.uom ?? item.code ?? item.value ?? ''),
+              label: String(item.uomDesc ?? item.uomName ?? item.name ?? item.label ?? ''),
+            }))
+          : [];
+        if (!cancelled) setUnitOptions(options);
+      } catch (err) {
+        if (!cancelled) setUnitOptions([]);
+        console.error('Error loading UOM:', err);
+      } finally {
+        if (!cancelled) setUnitOptionsLoading(false);
+      }
+    };
+    fetchUOM();
+    return () => { cancelled = true; };
+  }, [isOpen, user?.username, user?.user_name]);
+
+  /** รายการหน่วยที่กรองจาก search (สำหรับ custom dropdown) */
+  const unitFilteredOptions = React.useMemo(() => {
+    const term = unitSearchTerm.trim().toLowerCase();
+    if (!term) return unitOptions;
+    return unitOptions.filter(
+      (o) =>
+        (o.label || '').toLowerCase().includes(term) || (o.value || '').toLowerCase().includes(term)
+    );
+  }, [unitOptions, unitSearchTerm]);
+
+  /** ปิด dropdown เมื่อคลิกนอก */
+  React.useEffect(() => {
+    if (!isUnitDropdownOpen) return;
+    const onPointerDown = (e: MouseEvent) => {
+      if (unitDropdownRef.current && !unitDropdownRef.current.contains(e.target as Node)) {
+        setIsUnitDropdownOpen(false);
+      }
+    };
+    document.addEventListener('pointerdown', onPointerDown, true);
+    return () => document.removeEventListener('pointerdown', onPointerDown, true);
+  }, [isUnitDropdownOpen]);
 
   const handleLevel1Change = (value: number | null) => {
     setSelectedLevel1Id(value);
@@ -373,7 +451,8 @@ function AddExpenseModal({
                 <select
                   value={selectedLevel1Id ?? ''}
                   onChange={(e) => handleLevel1Change(e.target.value === '' ? null : Number(e.target.value))}
-                  className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
+                  className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:ring-1 focus:ring-blue-500 disabled:bg-gray-100 disabled:cursor-not-allowed"
+                  disabled={mode === 'edit'}
                 >
                   <option value="">-- เลือกหมวด --</option>
                   {level1Sums?.map((item) => (
@@ -393,8 +472,8 @@ function AddExpenseModal({
                 <select
                   value={selectedLevel2Key ?? ''}
                   onChange={(e) => handleLevel2Change(e.target.value === '' ? null : e.target.value)}
-                  className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
-                  disabled={filteredLevel2.length === 0}
+                  className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:ring-1 focus:ring-blue-500 disabled:bg-gray-100 disabled:cursor-not-allowed"
+                  disabled={filteredLevel2.length === 0 || mode === 'edit'}
                 >
                   <option value="">-- เลือกหมวด --</option>
                   {filteredLevel2.map((item) => (
@@ -414,8 +493,8 @@ function AddExpenseModal({
                   onChange={(e) =>
                     setSelectedLevel3Key(e.target.value === '' ? null : e.target.value)
                   }
-                  className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
-                  disabled={filteredLevel3.length === 0}
+                  className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:ring-1 focus:ring-blue-500 disabled:bg-gray-100 disabled:cursor-not-allowed"
+                  disabled={filteredLevel3.length === 0 || mode === 'edit'}
                 >
                   <option value="">-- เลือกหมวด --</option>
                   {filteredLevel3.map((item) => (
@@ -439,15 +518,121 @@ function AddExpenseModal({
                     className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
                   />
                 </div>
-                <div className="flex-1">
+                <div className="flex-1" ref={unitDropdownRef}>
                   <label className="block text-sm font-medium text-gray-700 mb-1">หน่วย</label>
-                  <input
-                    type="text"
-                    value={unit}
-                    onChange={(e) => setUnit(e.target.value)}
-                    placeholder="กรอกหน่วย"
-                    className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
-                  />
+                  <div className="relative min-w-0 max-w-full">
+                    <div
+                      role="button"
+                      tabIndex={0}
+                      onClick={() => !unitOptionsLoading && setIsUnitDropdownOpen((o) => !o)}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' || e.key === ' ') {
+                          e.preventDefault();
+                          if (!unitOptionsLoading) setIsUnitDropdownOpen((o) => !o);
+                        }
+                      }}
+                      className="w-full max-w-full min-h-[44px] flex items-center justify-between gap-2 px-3 py-2 border-2 border-gray-300 rounded-xl bg-white cursor-pointer box-border text-sm leading-tight hover:border-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                      style={{ color: unit ? '#111827' : '#6b7280' }}
+                    >
+                      <span className="flex-1 min-w-0 truncate pr-2 text-left">
+                        {unit
+                          ? unitOptions.find((o) => (o.value || o.label) === unit)?.label || unit
+                          : 'เลือกหน่วย'}
+                      </span>
+                      <span className="text-gray-900 text-base leading-none flex-shrink-0">
+                        {isUnitDropdownOpen ? '▴' : '▾'}
+                      </span>
+                    </div>
+                    {isUnitDropdownOpen && (
+                      <div
+                        className="absolute top-[calc(100%+6px)] left-0 right-0 z-[99999] bg-white border border-gray-200 rounded-xl shadow-lg overflow-hidden"
+                        style={{ boxShadow: '0 12px 28px rgba(0,0,0,0.12)' }}
+                      >
+                        <div className="p-2.5">
+                          <input
+                            type="text"
+                            value={unitSearchTerm}
+                            onChange={(e) => setUnitSearchTerm(e.target.value)}
+                            placeholder="ค้นหา..."
+                            className="w-full px-3 py-2.5 border-2 border-blue-500 rounded-xl outline-none box-border text-sm leading-tight"
+                            autoFocus
+                          />
+                        </div>
+                        <div
+                          className="max-h-[260px] overflow-y-auto py-1.5"
+                          style={{ padding: '6px 0' }}
+                        >
+                          {unitOptionsLoading ? (
+                            <div className="py-3 text-center text-sm text-gray-500">
+                              กำลังโหลด...
+                            </div>
+                          ) : unitFilteredOptions.length === 0 ? (
+                            <div className="py-3 text-center text-sm text-gray-500">
+                              ไม่พบข้อมูล
+                            </div>
+                          ) : (
+                            <>
+                              {unit.trim() &&
+                                !unitFilteredOptions.some(
+                                  (o) => (o.value || o.label) === unit
+                                ) && (
+                                  <div
+                                    role="button"
+                                    tabIndex={0}
+                                    onClick={() => {
+                                      setIsUnitDropdownOpen(false);
+                                      setUnitSearchTerm('');
+                                    }}
+                                    onKeyDown={(e) => {
+                                      if (e.key === 'Enter' || e.key === ' ') {
+                                        e.preventDefault();
+                                        setIsUnitDropdownOpen(false);
+                                        setUnitSearchTerm('');
+                                      }
+                                    }}
+                                    className="px-3 py-2.5 cursor-pointer text-sm border-b border-gray-100 hover:bg-blue-50 bg-blue-600 text-white"
+                                  >
+                                    {unit}
+                                  </div>
+                                )}
+                              {unitFilteredOptions.map((opt) => {
+                              const val = opt.value || opt.label;
+                              const label = opt.label || opt.value;
+                              const isSelected = Boolean(unit && (val === unit || label === unit));
+                              return (
+                                <div
+                                  key={val || label}
+                                  role="button"
+                                  tabIndex={0}
+                                  onClick={() => {
+                                    setUnit(val || '');
+                                    setIsUnitDropdownOpen(false);
+                                    setUnitSearchTerm('');
+                                  }}
+                                  onKeyDown={(e) => {
+                                    if (e.key === 'Enter' || e.key === ' ') {
+                                      e.preventDefault();
+                                      setUnit(val || '');
+                                      setIsUnitDropdownOpen(false);
+                                      setUnitSearchTerm('');
+                                    }
+                                  }}
+                                  className="px-3 py-2.5 cursor-pointer text-sm border-b border-gray-100 last:border-0 hover:bg-blue-50"
+                                  style={{
+                                    backgroundColor: isSelected ? '#3b82f6' : 'white',
+                                    color: isSelected ? 'white' : '#111827',
+                                  }}
+                                >
+                                  {label}
+                                </div>
+                              );
+                            })}
+                            </>
+                          )}
+                        </div>
+                      </div>
+                    )}
+                  </div>
                 </div>
               </div>
 
@@ -1303,7 +1488,7 @@ const ActualMaterialAndLaborCostReport = ({ id, action }: { id: string, action?:
                               <>
                                 {item.uuid != null && (
                                   <div className="flex flex-col items-start gap-2">
-                                     <div>
+                                    <div>
                                       <button
                                         type="button"
                                         onClick={() => handleEditExpense(item, { mainCate: row.mainCate, l1: row.l1, cate: row.cate })}
@@ -1324,7 +1509,7 @@ const ActualMaterialAndLaborCostReport = ({ id, action }: { id: string, action?:
                                     <div>
                                       {item.remark && <div className="text-[#777] leading-tight">{item.remark}</div>}
                                     </div>
-                                   
+
                                   </div>
                                 )}
 

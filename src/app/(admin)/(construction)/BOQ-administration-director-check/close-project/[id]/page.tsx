@@ -2656,6 +2656,8 @@ export default function BuildingNConstructionFormPage() {
     }
   };
 
+  const APPROVAL_API_BASE_URL = API_APPROVE_APIX_URL;
+
   // เพิ่มรายการอุปกรณ์
   const handleAddExpense = async () => {
     // สร้าง options สำหรับ select หมวดสินค้า
@@ -2702,7 +2704,19 @@ export default function BuildingNConstructionFormPage() {
                         </div>
                         <div class="form-group">
                             <label class="form-label">หน่วย</label>
-                            <input id="equipment-unit" class="compact-input" placeholder="เช่น ตร.ว, ตร.ม" />
+                            <div id="equipment-unit-select" style="position: relative; min-width: 0; max-width: 100%;">
+                                <input type="hidden" id="equipment-unit-hidden" value="" />
+                                <div id="equipment-unit-selected" style="width:100%;max-width:100%;padding:3px 12px;border:2px solid #d1d5db;border-radius:0.75rem;background:#fff;min-height:44px;display:flex;align-items:center;justify-content:space-between;color:#6b7280;cursor:pointer;box-sizing:border-box;font-size:14px;line-height:1.25;">
+                                    <span id="equipment-unit-selected-label" style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding-right:10px;">เลือกหน่วย</span>
+                                    <span id="equipment-unit-arrow" style="color:#111827;font-size:16px;">▾</span>
+                                </div>
+                                <div id="equipment-unit-dropdown" style="position:absolute;top:calc(100% + 6px);left:0;right:0;background:#fff;border:1px solid #e5e7eb;border-radius:0.75rem;box-shadow:0 12px 28px rgba(0,0,0,0.12);z-index:99999;display:none;overflow:hidden;">
+                                    <div style="padding:10px;">
+                                        <input id="equipment-unit-search" placeholder="ค้นหา..." style="width:100%;padding:10px 12px;border:2px solid #3b82f6;border-radius:0.75rem;outline:none;box-sizing:border-box;font-size:14px;" />
+                                    </div>
+                                    <div id="equipment-unit-list" style="max-height:260px;overflow-y:auto;padding:6px 0;"></div>
+                                </div>
+                            </div>
                         </div>
                     </div>
                     <div class="form-group">
@@ -2806,6 +2820,133 @@ export default function BuildingNConstructionFormPage() {
         subcategorySelect.addEventListener('change', populateLevel3);
 
         populateSubcategory();
+
+        // Unit dropdown (ดึงจาก API getUOM)
+        const popup = Swal.getPopup();
+        if (popup) {
+          const unitSearchInput = popup.querySelector('#equipment-unit-search') as HTMLInputElement | null;
+          const unitListContainer = popup.querySelector('#equipment-unit-list') as HTMLDivElement | null;
+          const unitDropdown = popup.querySelector('#equipment-unit-dropdown') as HTMLDivElement | null;
+          const unitHiddenInput = popup.querySelector('#equipment-unit-hidden') as HTMLInputElement | null;
+          const unitSelectedDisplay = popup.querySelector('#equipment-unit-selected') as HTMLDivElement | null;
+          const unitSelectedLabelEl = popup.querySelector('#equipment-unit-selected-label') as HTMLSpanElement | null;
+          const unitArrowEl = popup.querySelector('#equipment-unit-arrow') as HTMLSpanElement | null;
+
+          const fetchUOM = async (searchTerm: string = ''): Promise<Array<{ value: string; label: string }>> => {
+            try {
+              const username = user?.username || user?.user_name || '';
+              if (!username) return [];
+              const tokenVal = encrypt(username);
+              const authResponse = await fetch(
+                `${API_APPROVE_APIX_URL}/v1/auth/employee/encuserlogin/${tokenVal}`,
+                { method: 'POST', headers: { accept: '*/*' } }
+              );
+              if (!authResponse.ok) throw new Error(`Auth failed: ${authResponse.status}`);
+              const authData = await authResponse.json();
+              const actualToken = authData?.results?.token;
+              if (!actualToken) throw new Error('Token not found');
+              const response = await fetch(
+                `${APPROVAL_API_BASE_URL}/v1/master/getUOM`,
+                {
+                  method: 'POST',
+                  headers: { accept: '*/*', 'Content-Type': 'application/json', Authorization: `Bearer ${actualToken}` },
+                  body: JSON.stringify({ searchTerm }),
+                }
+              );
+              if (!response.ok) throw new Error(`getUOM failed: ${response.status}`);
+              const apiResponse = await response.json();
+              const uomList = apiResponse?.results || apiResponse?.data || (Array.isArray(apiResponse) ? apiResponse : []);
+              return Array.isArray(uomList)
+                ? uomList.map((item: any) => ({
+                    value: item.uomDesc || item.uomCode || item.uom || item.code || item.value || String(item),
+                    label: item.uomDesc || item.uomName || item.name || item.label || String(item),
+                  }))
+                : [];
+            } catch (err) {
+              console.error('Error loading UOM:', err);
+              return [];
+            }
+          };
+
+          if (unitSearchInput && unitListContainer && unitDropdown && unitHiddenInput && unitSelectedDisplay && unitSelectedLabelEl && unitArrowEl) {
+            let unitOptions: Array<{ value: string; label: string }> = [];
+            let unitFilteredOptions: Array<{ value: string; label: string }> = [];
+            let isUnitOpen = false;
+            let unitLoading = false;
+
+            const unitSetSelected = (value: string, label: string) => {
+              unitHiddenInput.value = value;
+              unitSelectedLabelEl.textContent = value ? (label || 'เลือกหน่วย') : 'เลือกหน่วย';
+              unitSelectedLabelEl.style.color = value ? '#111827' : '#6b7280';
+              unitDropdown.style.display = 'none';
+              isUnitOpen = false;
+              if (unitArrowEl) unitArrowEl.textContent = '▾';
+            };
+
+            const unitRenderList = () => {
+              unitListContainer.innerHTML = '';
+              if (unitLoading) {
+                const loadingItem = document.createElement('div');
+                loadingItem.style.padding = '12px'; loadingItem.style.textAlign = 'center'; loadingItem.style.color = '#6b7280';
+                loadingItem.textContent = 'กำลังโหลด...';
+                unitListContainer.appendChild(loadingItem);
+                return;
+              }
+              if (unitFilteredOptions.length === 0) {
+                const emptyItem = document.createElement('div');
+                emptyItem.style.padding = '12px'; emptyItem.style.textAlign = 'center'; emptyItem.style.color = '#6b7280';
+                emptyItem.textContent = 'ไม่พบข้อมูล';
+                unitListContainer.appendChild(emptyItem);
+                return;
+              }
+              unitFilteredOptions.forEach((option) => {
+                const item = document.createElement('div');
+                item.style.padding = '10px 12px'; item.style.cursor = 'pointer'; item.style.fontSize = '14px'; item.style.borderBottom = '1px solid #f3f4f6';
+                item.textContent = option.label;
+                item.addEventListener('click', () => unitSetSelected(option.value, option.label));
+                unitListContainer.appendChild(item);
+              });
+            };
+
+            const loadUOM = async (searchText: string = '') => {
+              unitLoading = true;
+              unitRenderList();
+              unitOptions = await fetchUOM(searchText);
+              unitFilteredOptions = [...unitOptions];
+              unitLoading = false;
+              unitRenderList();
+            };
+
+            unitSelectedDisplay.addEventListener('click', (e) => {
+              e.stopPropagation();
+              if (!isUnitOpen && unitOptions.length === 0) loadUOM();
+              isUnitOpen = !isUnitOpen;
+              unitDropdown.style.display = isUnitOpen ? 'block' : 'none';
+              unitArrowEl.textContent = isUnitOpen ? '▴' : '▾';
+            });
+
+            unitSearchInput.addEventListener('input', async () => {
+              const term = unitSearchInput.value.trim();
+              unitLoading = true;
+              unitRenderList();
+              unitOptions = await fetchUOM(term);
+              unitFilteredOptions = [...unitOptions];
+              unitLoading = false;
+              unitRenderList();
+              unitDropdown.style.display = 'block';
+              isUnitOpen = true;
+            });
+
+            document.addEventListener('pointerdown', (e: Event) => {
+              if (!isUnitOpen) return;
+              const target = e.target as Node | null;
+              if (!target || unitSelectedDisplay.contains(target) || unitDropdown.contains(target)) return;
+              unitDropdown.style.display = 'none';
+              isUnitOpen = false;
+              unitArrowEl.textContent = '▾';
+            }, true);
+          }
+        }
       },
       preConfirm: () => {
         const categoryId = (document.getElementById('equipment-category') as HTMLSelectElement)?.value;
@@ -2813,7 +2954,7 @@ export default function BuildingNConstructionFormPage() {
         const level3Id = (document.getElementById('equipment-level3') as HTMLSelectElement)?.value;
         const name = (document.getElementById('equipment-name') as HTMLInputElement)?.value;
         const quantity = parseFloat((document.getElementById('equipment-quantity') as HTMLInputElement)?.value || '0');
-        const unit = (document.getElementById('equipment-unit') as HTMLInputElement)?.value;
+        const unit = (document.getElementById('equipment-unit-hidden') as HTMLInputElement)?.value?.trim() ?? '';
         const type = (document.querySelector('input[name="equipment-type"]:checked') as HTMLInputElement)?.value || 'material';
         const price = parseFloat((document.getElementById('equipment-price') as HTMLInputElement)?.value || '0');
 
@@ -3003,6 +3144,7 @@ export default function BuildingNConstructionFormPage() {
     // กำหนดค่าเริ่มต้น
     const defaultType = product.partNum === 9999999 ? 'labor' : 'material';
     const defaultCategoryId = category?.mainCate_id || 0;
+    const currentUnit = (product.unit || '').trim();
 
     const { value: formValues } = await Swal.fire({
       title: 'แก้ไขรายการ - รายการอุปกรณ์',
@@ -3043,7 +3185,19 @@ export default function BuildingNConstructionFormPage() {
                       </div>
                       <div class="form-group">
                           <label class="form-label">หน่วย</label>
-                          <input id="equipment-unit" class="compact-input" placeholder="เช่น ตร.ว, ตร.ม" value="${(product.unit || '').replace(/"/g, '&quot;')}" />
+                          <div id="equipment-unit-select" style="position: relative; min-width: 0; max-width: 100%;">
+                              <input type="hidden" id="equipment-unit-hidden" value="${(currentUnit || '').replace(/"/g, '&quot;')}" />
+                              <div id="equipment-unit-selected" style="width:100%;max-width:100%;padding:3px 12px;border:2px solid #d1d5db;border-radius:0.75rem;background:#fff;min-height:44px;display:flex;align-items:center;justify-content:space-between;color:#6b7280;cursor:pointer;box-sizing:border-box;font-size:14px;line-height:1.25;">
+                                  <span id="equipment-unit-selected-label" style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding-right:10px;">${currentUnit ? (currentUnit.replace(/</g, '&lt;')) : 'เลือกหน่วย'}</span>
+                                  <span id="equipment-unit-arrow" style="color:#111827;font-size:16px;">▾</span>
+                              </div>
+                              <div id="equipment-unit-dropdown" style="position:absolute;top:calc(100% + 6px);left:0;right:0;background:#fff;border:1px solid #e5e7eb;border-radius:0.75rem;box-shadow:0 12px 28px rgba(0,0,0,0.12);z-index:99999;display:none;overflow:hidden;">
+                                  <div style="padding:10px;">
+                                      <input id="equipment-unit-search" placeholder="ค้นหา..." style="width:100%;padding:10px 12px;border:2px solid #3b82f6;border-radius:0.75rem;outline:none;box-sizing:border-box;font-size:14px;" />
+                                  </div>
+                                  <div id="equipment-unit-list" style="max-height:260px;overflow-y:auto;padding:6px 0;"></div>
+                              </div>
+                          </div>
                       </div>
                   </div>
                   <div class="form-group">
@@ -3159,6 +3313,135 @@ export default function BuildingNConstructionFormPage() {
 
         populateSubcategory();
         populateLevel3();
+
+        // Unit dropdown (ดึงจาก API getUOM) - แก้ไข modal
+        const popup = Swal.getPopup();
+        if (popup) {
+          const unitSearchInput = popup.querySelector('#equipment-unit-search') as HTMLInputElement | null;
+          const unitListContainer = popup.querySelector('#equipment-unit-list') as HTMLDivElement | null;
+          const unitDropdown = popup.querySelector('#equipment-unit-dropdown') as HTMLDivElement | null;
+          const unitHiddenInput = popup.querySelector('#equipment-unit-hidden') as HTMLInputElement | null;
+          const unitSelectedDisplay = popup.querySelector('#equipment-unit-selected') as HTMLDivElement | null;
+          const unitSelectedLabelEl = popup.querySelector('#equipment-unit-selected-label') as HTMLSpanElement | null;
+          const unitArrowEl = popup.querySelector('#equipment-unit-arrow') as HTMLSpanElement | null;
+
+          const fetchUOM = async (searchTerm: string = ''): Promise<Array<{ value: string; label: string }>> => {
+            try {
+              const username = user?.username || user?.user_name || '';
+              if (!username) return [];
+              const tokenVal = encrypt(username);
+              const authResponse = await fetch(
+                `${API_APPROVE_APIX_URL}/v1/auth/employee/encuserlogin/${tokenVal}`,
+                { method: 'POST', headers: { accept: '*/*' } }
+              );
+              if (!authResponse.ok) throw new Error(`Auth failed: ${authResponse.status}`);
+              const authData = await authResponse.json();
+              const actualToken = authData?.results?.token;
+              if (!actualToken) throw new Error('Token not found');
+              const response = await fetch(
+                `${APPROVAL_API_BASE_URL}/v1/master/getUOM`,
+                {
+                  method: 'POST',
+                  headers: { accept: '*/*', 'Content-Type': 'application/json', Authorization: `Bearer ${actualToken}` },
+                  body: JSON.stringify({ searchTerm }),
+                }
+              );
+              if (!response.ok) throw new Error(`getUOM failed: ${response.status}`);
+              const apiResponse = await response.json();
+              const uomList = apiResponse?.results || apiResponse?.data || (Array.isArray(apiResponse) ? apiResponse : []);
+              return Array.isArray(uomList)
+                ? uomList.map((item: any) => ({
+                    value: item.uomDesc || item.uomCode || item.uom || item.code || item.value || String(item),
+                    label: item.uomDesc || item.uomName || item.name || item.label || String(item),
+                  }))
+                : [];
+            } catch (err) {
+              console.error('Error loading UOM:', err);
+              return [];
+            }
+          };
+
+          if (unitSearchInput && unitListContainer && unitDropdown && unitHiddenInput && unitSelectedDisplay && unitSelectedLabelEl && unitArrowEl) {
+            if (currentUnit && unitSelectedLabelEl) unitSelectedLabelEl.style.color = '#111827';
+
+            let unitOptions: Array<{ value: string; label: string }> = [];
+            let unitFilteredOptions: Array<{ value: string; label: string }> = [];
+            let isUnitOpen = false;
+            let unitLoading = false;
+
+            const unitSetSelected = (value: string, label: string) => {
+              unitHiddenInput.value = value;
+              unitSelectedLabelEl.textContent = value ? (label || 'เลือกหน่วย') : 'เลือกหน่วย';
+              unitSelectedLabelEl.style.color = value ? '#111827' : '#6b7280';
+              unitDropdown.style.display = 'none';
+              isUnitOpen = false;
+              if (unitArrowEl) unitArrowEl.textContent = '▾';
+            };
+
+            const unitRenderList = () => {
+              unitListContainer.innerHTML = '';
+              if (unitLoading) {
+                const loadingItem = document.createElement('div');
+                loadingItem.style.padding = '12px'; loadingItem.style.textAlign = 'center'; loadingItem.style.color = '#6b7280';
+                loadingItem.textContent = 'กำลังโหลด...';
+                unitListContainer.appendChild(loadingItem);
+                return;
+              }
+              if (unitFilteredOptions.length === 0) {
+                const emptyItem = document.createElement('div');
+                emptyItem.style.padding = '12px'; emptyItem.style.textAlign = 'center'; emptyItem.style.color = '#6b7280';
+                emptyItem.textContent = 'ไม่พบข้อมูล';
+                unitListContainer.appendChild(emptyItem);
+                return;
+              }
+              unitFilteredOptions.forEach((option) => {
+                const item = document.createElement('div');
+                item.style.padding = '10px 12px'; item.style.cursor = 'pointer'; item.style.fontSize = '14px'; item.style.borderBottom = '1px solid #f3f4f6';
+                item.textContent = option.label;
+                item.addEventListener('click', () => unitSetSelected(option.value, option.label));
+                unitListContainer.appendChild(item);
+              });
+            };
+
+            const loadUOM = async (searchText: string = '') => {
+              unitLoading = true;
+              unitRenderList();
+              unitOptions = await fetchUOM(searchText);
+              unitFilteredOptions = [...unitOptions];
+              unitLoading = false;
+              unitRenderList();
+            };
+
+            unitSelectedDisplay.addEventListener('click', (e) => {
+              e.stopPropagation();
+              if (!isUnitOpen && unitOptions.length === 0) loadUOM();
+              isUnitOpen = !isUnitOpen;
+              unitDropdown.style.display = isUnitOpen ? 'block' : 'none';
+              unitArrowEl.textContent = isUnitOpen ? '▴' : '▾';
+            });
+
+            unitSearchInput.addEventListener('input', async () => {
+              const term = unitSearchInput.value.trim();
+              unitLoading = true;
+              unitRenderList();
+              unitOptions = await fetchUOM(term);
+              unitFilteredOptions = [...unitOptions];
+              unitLoading = false;
+              unitRenderList();
+              unitDropdown.style.display = 'block';
+              isUnitOpen = true;
+            });
+
+            document.addEventListener('pointerdown', (e: Event) => {
+              if (!isUnitOpen) return;
+              const target = e.target as Node | null;
+              if (!target || unitSelectedDisplay.contains(target) || unitDropdown.contains(target)) return;
+              unitDropdown.style.display = 'none';
+              isUnitOpen = false;
+              unitArrowEl.textContent = '▾';
+            }, true);
+          }
+        }
       },
       preConfirm: () => {
         const categoryId = (document.getElementById('equipment-category') as HTMLSelectElement)?.value;
@@ -3166,7 +3449,7 @@ export default function BuildingNConstructionFormPage() {
         const level3Id = (document.getElementById('equipment-level3') as HTMLSelectElement)?.value;
         const name = (document.getElementById('equipment-name') as HTMLInputElement)?.value;
         const quantity = parseFloat((document.getElementById('equipment-quantity') as HTMLInputElement)?.value || '0');
-        const unit = (document.getElementById('equipment-unit') as HTMLInputElement)?.value;
+        const unit = (document.getElementById('equipment-unit-hidden') as HTMLInputElement)?.value?.trim() ?? '';
         const type = (document.querySelector('input[name="equipment-type"]:checked') as HTMLInputElement)?.value || 'material';
         const price = parseFloat((document.getElementById('equipment-price') as HTMLInputElement)?.value || '0');
 
