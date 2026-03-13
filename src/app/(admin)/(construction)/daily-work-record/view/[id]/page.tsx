@@ -562,7 +562,15 @@ export default function BuildingNConstructionFormPage() {
                                       {formatTimeInput(row.end_ot_time)}
                                     </td>
                                     <td className="border border-gray-400 px-2 py-2 text-center">
-                                      {row.working_hours}
+                                      {row.working_hours &&
+                                      row.working_hours > 0 &&
+                                      row.working_hours < 0.3
+                                        ? parseInt(
+                                            row?.working_hours
+                                              .toFixed(2)
+                                              .replace("0.", ""),
+                                          ) + " นาที"
+                                        : row.working_hours}
                                     </td>
                                     <td className="border border-gray-400 px-2 py-2 text-right">
                                       {row.labor_costs_day.toLocaleString(
