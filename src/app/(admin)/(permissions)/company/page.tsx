@@ -87,7 +87,7 @@ export default function CompanyPage() {
       });
 
       const response = await callApi<ResponseCompany>(
-        `${API_BASE_URL}/v1/companys/list?${query.toString()}`
+        `${API_BASE_URL}/v1/companys/list?${query.toString()}`,
       );
       const enrichedData = response.data.map((company, index) => ({
         ...company,
@@ -97,7 +97,7 @@ export default function CompanyPage() {
       setTotalCount(response.total);
       setLoading(false);
     },
-    [refetchTrigger]
+    [refetchTrigger],
   );
 
   const handleDelete = (id: string | number) => {
@@ -117,7 +117,7 @@ export default function CompanyPage() {
         setLoading(true);
         const responseDeleteData = await callApi(
           `${API_BASE_URL}/v1/companys/delete/${id}`,
-          "DELETE"
+          "DELETE",
         );
         if (responseDeleteData) {
           setLoading(false);
@@ -148,7 +148,7 @@ export default function CompanyPage() {
         paths={["", "/company"]}
       />
 
-      <div className="rounded-2xl border border-gray-200 bg-white p-5 dark:border-gray-800 dark:bg-white/[0.03] lg:p-6">
+      <div className="rounded-2xl border border-gray-200 bg-white p-5 lg:p-6 dark:border-gray-800 dark:bg-white/[0.03]">
         {/* Search and Filter */}
         <form
           onSubmit={(e) => {
@@ -156,11 +156,11 @@ export default function CompanyPage() {
             setRefetchTrigger((prev) => prev + 1);
           }}
         >
-          <div className="flex justify-evenly space-y-6 gap-4 px-6 py-2 border bg-gray-50 border-gray-100 rounded-lg dark:bg-gray-800">
+          <div className="flex justify-evenly gap-4 space-y-6 rounded-lg border border-gray-100 bg-gray-50 px-6 py-2 dark:bg-gray-800">
             <div className="relative w-6/12">
               <Label>ค้นหา</Label>
               <Input
-                placeholder="ระบุชื่อบริษัท หรือ เลขผู้เสียภาษี"
+                placeholder="ระบุชื่อบริษัท, รหัสหน่วยงาน หรือเลขผู้เสียภาษี"
                 type="text"
                 defaultValue={search}
                 onChange={(e) => setSearch(e.target.value)}
@@ -173,7 +173,7 @@ export default function CompanyPage() {
                 name="seach_status"
                 value={statusFilter}
                 onChange={(e) => setStatusFilter(e.target.value)}
-                className="w-full rounded-lg border border-stroke bg-transparent py-3 px-4 outline-none focus:border-primary focus-visible:shadow-none dark:border-form-strokedark dark:bg-form-input dark:focus:border-primary"
+                className="border-stroke focus:border-primary dark:border-form-strokedark dark:bg-form-input dark:focus:border-primary w-full rounded-lg border bg-transparent px-4 py-3 outline-none focus-visible:shadow-none"
               >
                 <option value="">ทั้งหมด</option>
                 <option value="0">ใช้งาน</option>
@@ -183,7 +183,7 @@ export default function CompanyPage() {
             <div className="w-2/12">
               <Button
                 size="sm"
-                className="w-full mt-6 primary-root"
+                className="primary-root mt-6 w-full"
                 onClick={() => setRefetchTrigger((prev) => prev + 1)}
               >
                 <svg
@@ -206,12 +206,12 @@ export default function CompanyPage() {
             <div className="w-1/12">
               <Button
                 size="sm"
-                className="w-full mt-6 bg-orange-500 text-white hover:bg-orange-600"
+                className="mt-6 w-full bg-orange-500 text-white hover:bg-orange-600"
                 onClick={handleResetForm}
               >
                 <svg
                   xmlns="http://www.w3.org/2000/svg"
-                  className="w-5 h-5"
+                  className="h-5 w-5"
                   fill="none"
                   viewBox="0 0 24 24"
                   stroke="currentColor"
@@ -229,7 +229,7 @@ export default function CompanyPage() {
           </div>
         </form>
         {/* Search and Filter */}
-        <div className="flex justify-end mb-2 mt-6">
+        <div className="mt-6 mb-2 flex justify-end">
           {add_p === 1 && (
             <Button
               size="sm"
@@ -261,6 +261,12 @@ export default function CompanyPage() {
               align: "left" as const,
               nowrap: true,
               sortable: true,
+              renderCell: (_: unknown, row: RowData) => (
+                <>
+                  <p>{row.company_name}</p>
+                  <small>{row.company_code}</small>
+                </>
+              ),
             },
             {
               id: "address",
