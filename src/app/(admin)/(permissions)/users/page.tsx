@@ -115,8 +115,7 @@ export default function UserStaffPage() {
   const fetchCompaniesData = async (query: string): Promise<SelectOption[]> => {
     try {
       const res = await callApi<CompanyApiResponseItem[]>(
-        `${API_BASE_URL}/v1/select/${
-          user?.is_admin ? "company" : "companysByLogin"
+        `${API_BASE_URL}/v1/select/${user?.is_admin || user?.hasSuperAdminAccess ? "company" : "companysByLogin"
         }`,
         "POST",
         { length: "-1", search: query }

@@ -34,6 +34,7 @@ type User = {
   company_id: string;
   company_name: string;
   is_admin: number;
+  hasSuperAdminAccess: boolean;
   profile_image?: string;
   is_CompanyByPTG?: string;
   logo?: string;
@@ -82,6 +83,7 @@ interface UserData {
   group_name: string;
   department_id: any;
   is_admin: number;
+  hasSuperAdminAccess: boolean;
   department_name: any;
   company_id: string;
   company_name: string;

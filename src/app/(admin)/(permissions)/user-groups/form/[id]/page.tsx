@@ -45,8 +45,9 @@ export default function UserGroupFormPage() {
     company_id: "",
     group_level: 1,
   });
-
-  // Load data if in edit mode
+  useEffect(() => {
+    console.log("insertData:", insertData);
+  }, [insertData]);
   useEffect(() => {
     if (!user?.company_id) return;
 
@@ -111,10 +112,10 @@ export default function UserGroupFormPage() {
           type === "radio"
             ? parseInt(value)
             : type === "checkbox"
-            ? checked
-              ? 1
-              : 0
-            : value,
+              ? checked
+                ? 1
+                : 0
+              : value,
       }));
     }
   };
@@ -191,7 +192,7 @@ export default function UserGroupFormPage() {
         title: "เกิดข้อผิดพลาด",
         text:
           error.code != "ERR_NETWORK" &&
-          error.response.data.messages.error === "Duplicate"
+            error.response.data.messages.error === "Duplicate"
             ? "มีข้อมูลอยู่แล้วในระบบ"
             : JSON.stringify(error.code),
         icon: "error",
@@ -254,7 +255,7 @@ export default function UserGroupFormPage() {
                 />
               </div>
             </div>
-            {user?.is_admin && (
+            {user?.is_admin || user?.hasSuperAdminAccess && (
               <div className="flex items-start gap-4">
                 <label className="w-2/12 md:w-2/12 text-sm font-medium">
                   บริษัท :<span className="text-red-500"> *</span>
@@ -343,8 +344,8 @@ export default function UserGroupFormPage() {
                 {isLoading
                   ? "กำลังบันทึก..."
                   : isEditMode
-                  ? "บันทึกการแก้ไข"
-                  : "บันทึก"}
+                    ? "บันทึกการแก้ไข"
+                    : "บันทึก"}
               </Button>
               <Button
                 type="button"
