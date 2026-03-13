@@ -1,0 +1,93 @@
+export interface TabNavigationProps {
+  activeTab: string;
+  setActiveTab: (tab: string) => void;
+}
+
+// ===== Day =====
+export interface DayDataApiProps { 
+  total: number;
+  perPage: string;
+  page: string;
+  data: DayDataProps[];
+}
+export interface DayDataProps {
+  id: string;
+  ticket_no_assign: string;
+  serviceReq_date: string;
+  EquipDetail: string;
+  problem_detail: string;
+  suspend_StartDate: string;
+  suspend_EndDate: string;
+  total_time: string;
+  suspend_remark: string;
+  approve_status: string;
+  approve_reason: string;
+  suspend_remark_id: string;
+}
+
+export interface FetchDayParams {
+  page: number;
+  perPage: number;
+  order: string;
+  sort: string;
+  search?: string;
+  status?: string;
+  startDate?: string;
+  endDate?: string;
+  repair_type?: string;
+  equipment_id?: string;
+  suspend_remark_id?: string;
+}
+
+// ===== Monthly =====
+export interface MonthlyDataApiProps {
+  total: number;
+  perPage: string;
+  page: string;
+  data: MonthlyDataProps[];
+}
+export interface MonthlyDataProps {
+  id: string;
+  month: string;
+  year: string;
+  total_tickets: number;
+  total_suspend_hours: string;
+  avg_suspend_hours: string;
+  most_suspended_equip: string;
+  approve_rate: string;
+}
+
+// ===== Yearly =====
+export interface YearlyDataApiProps {
+  total: number;
+  perPage: string;
+  page: string;
+  data: YearlyDataProps[];
+}
+export interface YearlyDataProps {
+  id: string;
+  year: string;
+  total_tickets: number;
+  total_suspend_days: string;
+  avg_suspend_days_per_month: string;
+  most_suspended_equip: string;
+  approve_rate: string;
+  reject_rate: string;
+}
+export interface SearchDayParams {
+    startDate: string;
+    endDate: string;
+    repair_type: string;
+    equipment_id: string;
+    suspend_remark_id: string;
+}
+
+export interface RepairType {
+    id: string;
+    text: string;
+    is_flagtype: number;
+}
+export interface select2Option {
+    id: string;
+    text: string;
+}
