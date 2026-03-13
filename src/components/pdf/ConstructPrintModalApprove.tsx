@@ -516,6 +516,7 @@ interface GrandchildItem {
   laborTotal: number;
   sumAllTotal: number;
   description: string;
+  ref_productDescription?: string | null;
 }
 
 interface ChildItem {
@@ -660,6 +661,7 @@ export default function ConstructPrintModalApprove({
             laborTotal,
             sumAllTotal,
             description: itemDescription,
+            ref_productDescription: pick(item, ['ref_productDescription', 'refProductDescription']) != null ? String(pick(item, ['ref_productDescription', 'refProductDescription'])) : null,
           };
         });
 
@@ -928,7 +930,8 @@ export default function ConstructPrintModalApprove({
             // เก็บข้อมูลเอกสารชุดบริหารงานก่อสร้าง
             PJ_serviceReq_doc: response.PJ_serviceReq_doc || [],
             // เก็บข้อมูลส่วนที่ 3
-            engineer_name: response.foreman_name || "-",
+            engineer_name: response.engineer_name || "-",
+            foreman_name: response.foreman_name || "-",
             subcontractor: subcontractor,
             // ผู้อนุมัติ (MD) + วันที่อนุมัติ (step6)
             approve_by_name_step6: response.approve_by_name_step6 || "",
@@ -1409,7 +1412,7 @@ export default function ConstructPrintModalApprove({
                   <div style={{ display: "flex", gap: 8, alignItems: "baseline" }}>
                     <span style={{ width: 18 }}>1)</span>
                     <div style={{ flex: 1 }}>
-                      <UnderlineField label="ผู้ควบคุมงาน :" value={section1?.engineer_name || ""} />
+                      <UnderlineField label="ผู้ควบคุมงาน :" value={section1?.foreman_name || ""} />
                     </div>
                   </div>
                   <div style={{ display: "flex", gap: 8, alignItems: "baseline" }}>
@@ -1741,7 +1744,7 @@ export default function ConstructPrintModalApprove({
                                               String(grandchild.partNo || '').trim() !== '' &&
                                               String(grandchild.partNo || '').trim() !== '0' ? (
                                               <div style={{ marginTop: 2, marginBottom: 2, color: "#ea580c", fontSize: "10px", lineHeight: "12px" }}>
-                                                ({[grandchild?.purchaseCompanyCode, grandchild.partNo, grandchild.name].filter(Boolean).join(' | ')})
+                                                ({[grandchild?.purchaseCompanyCode, grandchild.partNo, grandchild.ref_productDescription].filter(Boolean).join(' | ')})
                                               </div>
                                             ) : null}
                                           </td>
@@ -1857,19 +1860,19 @@ export default function ConstructPrintModalApprove({
                                         </div>
                                       ) : (grandchild.partNo || grandchild.purchaseCompanyCode) &&
                                         String(grandchild.partNo || '').trim() !== '' &&
-                                        String(grandchild.partNo || '').trim() !== '0' ? (
-                                        <div
-                                          style={{
-                                            marginTop: 2,
-                                            marginBottom: 2,
-                                            color: "#ea580c",
-                                            fontSize: "10px",
-                                            lineHeight: "12px",
-                                          }}
-                                        >
-                                          ({[grandchild?.purchaseCompanyCode, grandchild.partNo, grandchild.name].filter(Boolean).join(' | ')})
-                                        </div>
-                                      ) : null}
+                                          String(grandchild.partNo || '').trim() !== '0' ? (
+                                          <div
+                                            style={{
+                                              marginTop: 2,
+                                              marginBottom: 2,
+                                              color: "#ea580c",
+                                              fontSize: "10px",
+                                              lineHeight: "12px",
+                                            }}
+                                          >
+                                            ({[grandchild?.purchaseCompanyCode, grandchild.partNo, grandchild.ref_productDescription].filter(Boolean).join(' | ')})
+                                          </div>
+                                        ) : null}
                                     </td>
                                     <td style={{ border: "1px solid #333", borderLeft: "1px solid #333", borderRight: "1px solid #333", padding: "6px 8px", textAlign: "right", whiteSpace: "nowrap" }}>
                                       {grandchild.quantity > 0 ? grandchild.quantity.toFixed(2) : ""}
