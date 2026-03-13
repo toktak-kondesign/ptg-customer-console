@@ -190,6 +190,7 @@ interface SelectOption {
 interface CompanyApiResponseItem {
     id: string;
     text: string;
+    code?: string;
 }
 
 // Interface สำหรับ Grandchild Item (รายการย่อยระดับที่ 3 - ไม่มี children)
@@ -455,6 +456,7 @@ export default function BuildingNConstructionFormPage() {
     const [isSubmitLoading, setIsSubmitLoading] = useState(false);
     const [isCancelLoading, setIsCancelLoading] = useState(false);
     const [employeeInfo, setEmployeeInfo] = useState<EmployeeInfo>({} as EmployeeInfo);
+    const companiesMapRef = useRef<Map<string, string>>(new Map());
 
 
     const [repairItems, setRepairItems] = useState<Option[]>([]);
@@ -807,13 +809,40 @@ export default function BuildingNConstructionFormPage() {
         }
     }, [user]);
 
+    // เพิ่ม useEffect เพื่อเก็บ company map ตอนโหลดหน้า
     useEffect(() => {
-        const companyToUse = user?.company_code || employeeInfo?.company || 'PTG';
+        const fetchCompanyMap = async () => {
+            try {
+                const res = await callApi<CompanyApiResponseItem[]>(
+                    `${API_BASE_URL}/v1/select/${user?.is_admin ? 'company' : 'companysByLogin'}`,
+                    'POST',
+                    { length: '-1', search: '' }
+                );
+                if (Array.isArray(res)) {
+                    res.forEach((item) => {
+                        // เก็บ mapping โดยแปลง id เป็น string เสมอ 
+                        // และ priority: item.code (เช่น PTG24) -> item.text -> 'PTG'
+                        companiesMapRef.current.set(String(item.id), item.code || item.text || 'PTG');
+                    });
+                }
+            } catch (error) {
+                console.error('Failed to fetch company map:', error);
+            }
+        };
+
+        if (user) {
+            fetchCompanyMap();
+        }
+    }, [user]);
+
+    useEffect(() => {
+        // ใช้ company จาก dropdown (บริษัท:) เท่านั้น
+        const companyToUse = employeeInfo?.company;
         if (companyToUse) {
             fetchReasonCodeData(companyToUse);
             fetchPartClassData(companyToUse);
         }
-    }, [user?.company_code, employeeInfo?.company, fetchReasonCodeData, fetchPartClassData]);
+    }, [employeeInfo?.company, fetchReasonCodeData, fetchPartClassData]);
 
 
     const fetchRepairRequestData = async (serviceReqId: string) => {
@@ -1601,6 +1630,11 @@ export default function BuildingNConstructionFormPage() {
                 console.warn('Unexpected API response format.');
                 return [];
             }
+
+            // เก็บ mapping company_id -> company_code เพื่อใช้ resolve ตอนเปลี่ยน dropdown
+            res.forEach((item) => {
+                companiesMapRef.current.set(item.id, item.code || item.text || 'PTG');
+            });
 
             return res.map((item) => ({
                 value: item.id,
@@ -2967,12 +3001,22 @@ export default function BuildingNConstructionFormPage() {
                                                 {/* <span className="ml-2 text-sm text-gray-900">{repairRequestData?.bill_company_name || '-'}</span> */}
                                                 <Select2
                                                     value={employeeInfo?.company_id ?? ''}
-                                                    // disabled={true}
                                                     onChange={(value) => {
+                                                        const prevCompanyId = employeeInfo?.company_id;
+                                                        // Resolve company code from companiesMapRef
+                                                        const companyCode = companiesMapRef.current.get(String(value)) || 'PTG';
                                                         setEmployeeInfo((prevData) => ({
                                                             ...prevData,
                                                             company_id: value,
+                                                            company: companyCode,
                                                         }));
+                                                        // ถ้าเปลี่ยนบริษัท ให้เคลียร์ Reason Code / PartClass แล้ว fetch ใหม่
+                                                        if (prevCompanyId && String(prevCompanyId) !== String(value)) {
+                                                            setSelectedReasonCode(null);
+                                                            setSelectedPartClass(null);
+                                                            fetchReasonCodeData(companyCode);
+                                                            fetchPartClassData(companyCode);
+                                                        }
                                                     }}
                                                     className="w-full"
                                                     fetchOptions={fetchCompaniesData}
@@ -3012,18 +3056,18 @@ export default function BuildingNConstructionFormPage() {
                                                 <div className="text-sm text-gray-500">ไม่มีรายการ</div>
                                             )}
                                         </div>
+                                        <h3 className="text-sm font-bold text-gray-700 mt-4 mb-1">ชื่อโครงการ:</h3>
                                         <textarea
-                                            className="mt-1 w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-base font-semibold text-blue-800 dark:bg-gray-700/50 dark:border-gray-600 dark:text-cyan-300 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-                                            rows={4}
+                                            className="mt-1 w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-xs font-medium text-blue-800 dark:bg-gray-700/50 dark:border-gray-600 dark:text-cyan-300 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                                            rows={2}
                                             value={problemDetail}
                                             onChange={(e) => setProblemDetail(e.target.value)}
                                             placeholder="-"
-
                                         />
 
                                         <h3 className="text-sm font-bold text-gray-700 mt-4 mb-1">รายละเอียดเพิ่มเติม:</h3>
                                         <textarea
-                                            className="mt-1 w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-base font-semibold text-blue-800 dark:bg-gray-700/50 dark:border-gray-600 dark:text-cyan-300 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                                            className="mt-1 w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-xs font-medium text-blue-800 dark:bg-gray-700/50 dark:border-gray-600 dark:text-cyan-300 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
                                             rows={4}
                                             value={projectNote}
                                             onChange={(e) => setProjectNote(e.target.value)}
@@ -3046,8 +3090,10 @@ export default function BuildingNConstructionFormPage() {
                                                             isClearable
                                                             className="text-sm"
                                                             onMenuOpen={() => {
-                                                                const company = user?.company_code || employeeInfo?.company || 'PTG';
-                                                                fetchReasonCodeData(company);
+                                                                const company = employeeInfo?.company;
+                                                                if (company) {
+                                                                    fetchReasonCodeData(company);
+                                                                }
                                                             }}
                                                         />
                                                     </div>
@@ -3063,8 +3109,10 @@ export default function BuildingNConstructionFormPage() {
                                                             isClearable
                                                             className="text-sm"
                                                             onMenuOpen={() => {
-                                                                const company = user?.company_code || employeeInfo?.company || 'PTG';
-                                                                fetchPartClassData(company);
+                                                                const company = employeeInfo?.company;
+                                                                if (company) {
+                                                                    fetchPartClassData(company);
+                                                                }
                                                             }}
                                                         />
                                                     </div>

@@ -2776,9 +2776,10 @@ export default function BuildingNConstructionFormPage() {
                                                 <div className="text-sm text-gray-500">ไม่มีรายการ</div>
                                             )}
                                         </div>
+                                        <h3 className="text-sm font-bold text-gray-700 mt-4 mb-1">ชื่อโครงการ:</h3>
                                         <textarea
-                                            className="mt-1 w-full rounded-md border border-gray-200 bg-gray-50 px-3 py-2 text-base font-semibold text-blue-800 dark:bg-gray-700/50 dark:border-gray-600 dark:text-cyan-300"
-                                            rows={4}
+                                            className="mt-1 w-full rounded-md border border-gray-200 bg-gray-50 px-3 py-2 text-xs font-medium text-blue-800 dark:bg-gray-700/50 dark:border-gray-600 dark:text-cyan-300"
+                                            rows={2}
                                             value={repairRequestData?.serviceReqList?.[0]?.problem_detail || ''}
                                             readOnly
                                             placeholder="-"
@@ -2786,7 +2787,7 @@ export default function BuildingNConstructionFormPage() {
 
                                         <h3 className="text-sm font-bold text-gray-700 mt-4 mb-1">รายละเอียดเพิ่มเติม:</h3>
                                         <textarea
-                                            className="mt-1 w-full rounded-md border border-gray-200 bg-gray-50 px-3 py-2 text-base font-semibold text-blue-800 dark:bg-gray-700/50 dark:border-gray-600 dark:text-cyan-300"
+                                            className="mt-1 w-full rounded-md border border-gray-200 bg-gray-50 px-3 py-2 text-xs font-medium text-blue-800 dark:bg-gray-700/50 dark:border-gray-600 dark:text-cyan-300"
                                             rows={4}
                                             value={projectNote}
                                             readOnly

@@ -358,6 +358,11 @@ interface RepairRequestDetailResponse {
             linkFile?: string | null;
         }>;
     }>;
+    project_note?: string | null;
+    reason_code?: string;
+    reason_code_description?: string;
+    class_id?: string;
+    class_description?: string;
 }
 
 
@@ -598,6 +603,9 @@ export default function BuildingNConstructionFormPage() {
     const [loading, setLoading] = useState<boolean>(false);
     const [error, setError] = useState<string | null>(null);
     const [repairRequestData, setRepairRequestData] = useState<RepairRequestDetailResponse | null>(null);
+    const [projectNote, setProjectNote] = useState<string>('');
+    const [selectedReasonCode, setSelectedReasonCode] = useState<{ value: string; label: string } | null>(null);
+    const [selectedPartClass, setSelectedPartClass] = useState<{ value: string; label: string } | null>(null);
     const [ticketDetails, setTicketDetails] = useState<TicketDetails | null>(null);
 
 
@@ -714,6 +722,26 @@ export default function BuildingNConstructionFormPage() {
                     setActualWorkDays(response.actual_days.toString());
                 } else {
                     setActualWorkDays('');
+                }
+
+                if (response.project_note) {
+                    setProjectNote(response.project_note);
+                }
+
+                // Set Reason Code from API
+                if (response.reason_code) {
+                    setSelectedReasonCode({
+                        value: response.reason_code,
+                        label: response.reason_code_description ? `${response.reason_code} - ${response.reason_code_description}` : response.reason_code
+                    });
+                }
+
+                // Set Part Class from API
+                if (response.class_id) {
+                    setSelectedPartClass({
+                        value: response.class_id,
+                        label: response.class_description ? `${response.class_id} - ${response.class_description}` : response.class_id
+                    });
                 }
 
                 handleSelectResult(response.ticket_no);
@@ -2529,13 +2557,48 @@ export default function BuildingNConstructionFormPage() {
                                                 <div className="text-sm text-gray-500">ไม่มีรายการ</div>
                                             )}
                                         </div>
+                                        <h3 className="text-sm font-bold text-gray-700 mt-4 mb-1">ชื่อโครงการ:</h3>
                                         <textarea
-                                            className="mt-1 w-full rounded-md border border-gray-200 bg-gray-50 px-3 py-2 text-base font-semibold text-blue-800 dark:bg-gray-700/50 dark:border-gray-600 dark:text-cyan-300"
-                                            rows={4}
+                                            className="mt-1 w-full rounded-md border border-gray-200 bg-gray-50 px-3 py-2 text-xs font-medium text-blue-800 dark:bg-gray-700/50 dark:border-gray-600 dark:text-cyan-300"
+                                            rows={2}
                                             value={repairRequestData?.serviceReqList?.[0]?.problem_detail || ''}
                                             readOnly
                                             placeholder="-"
                                         />
+
+                                        <h3 className="text-sm font-bold text-gray-700 mt-4 mb-1">รายละเอียดเพิ่มเติม:</h3>
+                                        <textarea
+                                            className="mt-1 w-full rounded-md border border-gray-200 bg-gray-50 px-3 py-2 text-xs font-medium text-blue-800 dark:bg-gray-700/50 dark:border-gray-600 dark:text-cyan-300"
+                                            rows={4}
+                                            value={projectNote}
+                                            readOnly
+                                            placeholder="-"
+                                        />
+
+                                        {/* ประเภทการเบิก (ERP) - วางใต้ TextArea */}
+                                        <div className="mt-4 border border-gray-300 rounded-lg p-4 bg-gray-50">
+                                            <h3 className="mb-3 text-sm font-bold text-gray-800">ประเภทการเบิก</h3>
+                                            <div className="grid grid-cols-1 gap-4">
+                                                <div>
+                                                    <label className="block text-sm font-medium text-gray-700 mb-1">Reason Code</label>
+                                                    <input
+                                                        type="text"
+                                                        value={selectedReasonCode?.label || '-'}
+                                                        readOnly
+                                                        className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm bg-white"
+                                                    />
+                                                </div>
+                                                <div>
+                                                    <label className="block text-sm font-medium text-gray-700 mb-1">PartClass</label>
+                                                    <input
+                                                        type="text"
+                                                        value={selectedPartClass?.label || '-'}
+                                                        readOnly
+                                                        className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm bg-white"
+                                                    />
+                                                </div>
+                                            </div>
+                                        </div>
                                     </div>
                                 </div>
 

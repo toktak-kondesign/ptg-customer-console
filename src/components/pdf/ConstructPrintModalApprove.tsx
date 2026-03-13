@@ -577,6 +577,7 @@ export default function ConstructPrintModalApprove({
   const [isLoadingApi, setIsLoadingApi] = useState<boolean>(false);
   const [apiError, setApiError] = useState<string | null>(null);
   const [projectItems, setProjectItems] = useState<ParentItem[]>([]);
+  const [supplierNamesFromBoq, setSupplierNamesFromBoq] = useState<string>('');
 
   const { section1: dataSection1 } = data;
   const serviceReqId = dataSection1?.id;
@@ -812,6 +813,17 @@ export default function ConstructPrintModalApprove({
           setProjectItems(mappedItems);
         } else {
           setProjectItems([]);
+        }
+
+        // ดึง supplierName จาก data_flat.l2
+        const dataFlat = res?.data_flat;
+        if (dataFlat) {
+          const l2Items = Array.isArray(dataFlat.l2) ? dataFlat.l2 : (Array.isArray(dataFlat) ? dataFlat : []);
+          const names = l2Items
+            .map((item: any) => item?.supplierName || item?.supplier_name || '')
+            .filter((name: string) => name && name.trim() !== '');
+          const uniqueNames = [...new Set(names)] as string[];
+          setSupplierNamesFromBoq(uniqueNames.join(', '));
         }
       } catch (err) {
         console.error('Error fetching BOQ data:', err);
@@ -1419,8 +1431,7 @@ export default function ConstructPrintModalApprove({
                     <span style={{ width: 18 }}>2)</span>
                     <div style={{ flex: 1 }}>
                       <UnderlineField label="ผู้รับเหมาช่วง :"
-                        // value={section1?.subcontractor || ""} 
-                        value={""}
+                        value={supplierNamesFromBoq || ""}
                       />
                     </div>
                   </div>
@@ -1726,7 +1737,7 @@ export default function ConstructPrintModalApprove({
                                         <td style={{ border: "1px solid #333", borderLeft: "1px solid #333", borderRight: "1px solid #333", padding: "4px 8px", textAlign: "right", whiteSpace: "nowrap" }}>
                                           {child.sumAllTotal > 0 ? child.sumAllTotal.toLocaleString("th-TH", { minimumFractionDigits: 2 }) : ""}
                                         </td>
-                                        <td style={{ border: "1px solid #333", borderLeft: "1px solid #333", borderRight: "1px solid #333", padding: "4px 8px", textAlign: "center" }}>
+                                        <td style={{ border: "1px solid #333", borderLeft: "1px solid #333", borderRight: "1px solid #333", padding: "4px 4px", textAlign: "center", wordBreak: "break-word", maxWidth: 80, fontSize: 11 }}>
                                           {child.description}
                                         </td>
                                       </tr>
@@ -1769,7 +1780,7 @@ export default function ConstructPrintModalApprove({
                                           <td style={{ border: "1px solid #333", borderLeft: "1px solid #333", borderRight: "1px solid #333", padding: "6px 8px", textAlign: "right", whiteSpace: "nowrap" }}>
                                             {grandchild.sumAllTotal > 0 ? grandchild.sumAllTotal.toLocaleString("th-TH", { minimumFractionDigits: 2 }) : ""}
                                           </td>
-                                          <td style={{ border: "1px solid #333", borderLeft: "1px solid #333", borderRight: "1px solid #333", padding: "6px 8px", textAlign: "center" }}>
+                                          <td style={{ border: "1px solid #333", borderLeft: "1px solid #333", borderRight: "1px solid #333", padding: "6px 4px", textAlign: "center", wordBreak: "break-word", maxWidth: 80, fontSize: 11 }}>
                                             {grandchild.description}
                                           </td>
                                         </tr>
@@ -1835,7 +1846,7 @@ export default function ConstructPrintModalApprove({
                                   <td style={{ border: "1px solid #333", borderLeft: "1px solid #333", borderRight: "1px solid #333", padding: "4px 8px", textAlign: "right", whiteSpace: "nowrap" }}>
                                     {child.sumAllTotal > 0 ? child.sumAllTotal.toLocaleString("th-TH", { minimumFractionDigits: 2 }) : ""}
                                   </td>
-                                  <td style={{ border: "1px solid #333", borderLeft: "1px solid #333", borderRight: "1px solid #333", padding: "4px 8px", textAlign: "center" }}>
+                                  <td style={{ border: "1px solid #333", borderLeft: "1px solid #333", borderRight: "1px solid #333", padding: "4px 4px", textAlign: "center", wordBreak: "break-word", maxWidth: 80, fontSize: 11 }}>
                                     {child.description}
                                   </td>
                                 </tr>
@@ -1895,7 +1906,7 @@ export default function ConstructPrintModalApprove({
                                     <td style={{ border: "1px solid #333", borderLeft: "1px solid #333", borderRight: "1px solid #333", padding: "6px 8px", textAlign: "right", whiteSpace: "nowrap" }}>
                                       {grandchild.sumAllTotal > 0 ? grandchild.sumAllTotal.toLocaleString("th-TH", { minimumFractionDigits: 2 }) : ""}
                                     </td>
-                                    <td style={{ border: "1px solid #333", borderLeft: "1px solid #333", borderRight: "1px solid #333", padding: "6px 8px", textAlign: "center" }}>
+                                    <td style={{ border: "1px solid #333", borderLeft: "1px solid #333", borderRight: "1px solid #333", padding: "6px 4px", textAlign: "center", wordBreak: "break-word", maxWidth: 80, fontSize: 11 }}>
                                       {grandchild.description}
                                     </td>
                                   </tr>

@@ -352,6 +352,8 @@ interface ChildItem {
   laborTotal: number;
   sumAllTotal: number;
   description: string;
+  supplierId?: string;
+  supplierName?: string;
   children: GrandchildItem[];
 }
 
@@ -1401,15 +1403,79 @@ export default function BuildingNConstructionFormPage() {
 
           <div class="form-group text-sm" style="margin-top: 12px;">
             <label class="form-label" style="margin-bottom: 8px; display: block;">ประเภทผู้รับผิดชอบ</label>
-            <div style="display: flex; flex-direction: column; gap: 8px;">
+            <div style="display: flex; flex-direction: column; gap: 12px;">
               <label style="display: flex; align-items: center; gap: 8px; cursor: pointer;">
                 <input type="checkbox" id="add-child-worker-ptg" style="width: 16px; height: 16px; cursor: pointer;" />
                 <span class="text-sm">ใช้คนงานของ PTG</span>
               </label>
-              <label style="display: flex; align-items: center; gap: 8px; cursor: pointer;">
-                <input type="checkbox" id="add-child-worker-contractor" style="width: 16px; height: 16px; cursor: pointer;" />
-                <span class="text-sm">บริษัทผู้รับเหมา</span>
-              </label>
+              <div style="display: flex; align-items: center; gap: 12px;">
+                <label style="display: flex; align-items: center; gap: 8px; cursor: pointer; flex-shrink: 0;">
+                  <input type="checkbox" id="add-child-worker-contractor" style="width: 16px; height: 16px; cursor: pointer;" />
+                  <span class="text-sm">บริษัทผู้รับเหมา</span>
+                </label>
+                <!-- Supplier Dropdown Wrapper -->
+                <div id="child-supplier-select-wrapper" style="flex: 1; min-width: 0;">
+                  <div id="child-supplier-select" style="position: relative; min-width: 0; max-width: 100%; pointer-events: none; opacity: 0.5;">
+                    <input type="hidden" id="child-supplier-id" value="" />
+                    <div
+                      id="child-supplier-selected"
+                      style="
+                        width: 100%;
+                        max-width: 100%;
+                        padding: 3px 12px;
+                        border: 2px solid #d1d5db;
+                        border-radius: 0.75rem;
+                        background: #f3f4f6;
+                        min-height: 38px;
+                        display: flex;
+                        align-items: center;
+                        justify-content: space-between;
+                        color: #9ca3af;
+                        cursor: not-allowed;
+                        box-sizing: border-box;
+                        font-size: 13px;
+                        line-height: 1.25;
+                      "
+                    >
+                      <span id="child-supplier-selected-label">เลือก Supplier</span>
+                      <span id="child-supplier-arrow">▾</span>
+                    </div>
+                    <div
+                      id="child-supplier-dropdown"
+                      style="
+                        position: absolute;
+                        top: calc(100% + 6px);
+                        left: 0;
+                        right: 0;
+                        background: #ffffff;
+                        border: 1px solid #e5e7eb;
+                        border-radius: 0.75rem;
+                        box-shadow: 0 12px 28px rgba(0,0,0,0.12);
+                        z-index: 99999;
+                        display: none;
+                        overflow: hidden;
+                      "
+                    >
+                      <div style="padding: 10px;">
+                        <input
+                          id="child-supplier-search"
+                          placeholder="ค้นหา..."
+                          style="
+                            width: 100%;
+                            padding: 10px 12px;
+                            border: 2px solid #3b82f6;
+                            border-radius: 0.75rem;
+                            outline: none;
+                            box-sizing: border-box;
+                            font-size: 13px;
+                          "
+                        />
+                      </div>
+                      <div id="child-supplier-list" style="max-height: 200px; overflow-y: auto; padding: 6px 0;"></div>
+                    </div>
+                  </div>
+                </div>
+              </div>
             </div>
           </div>
         </div>
@@ -1464,7 +1530,7 @@ export default function BuildingNConstructionFormPage() {
           }
         };
 
-        const renderOptions = (options: Array<{ value: string; label: string }>) => {
+        const renderUnitOptions = (options: Array<{ value: string; label: string }>) => {
           unitList.innerHTML = '';
           if (options.length === 0) {
             const div = document.createElement('div');
@@ -1512,7 +1578,7 @@ export default function BuildingNConstructionFormPage() {
             unitList.innerHTML = '<div style="padding:10px; text-align:center; color:#9ca3af;">กำลังโหลด...</div>';
             const uomList = await fetchUOM('');
             unitOptions = [{ value: '', label: 'ไม่ระบุ' }, ...uomList];
-            renderOptions(unitOptions);
+            renderUnitOptions(unitOptions);
           }
           unitSearch.focus();
         };
@@ -1526,19 +1592,160 @@ export default function BuildingNConstructionFormPage() {
         unitSearch.oninput = async (e) => {
           const val = (e.target as HTMLInputElement).value;
           const filtered = await fetchUOM(val);
-          renderOptions([{ value: '', label: 'ไม่ระบุ' }, ...filtered]);
+          renderUnitOptions([{ value: '', label: 'ไม่ระบุ' }, ...filtered]);
         };
 
         unitSearch.onclick = (e) => e.stopPropagation();
 
+        // --- เพิ่มตรรกะ Dropdown Supplier ---
+        const supplierSelected = popup.querySelector('#child-supplier-selected') as HTMLElement;
+        const supplierSelectedLabel = popup.querySelector('#child-supplier-selected-label') as HTMLElement;
+        const supplierDropdown = popup.querySelector('#child-supplier-dropdown') as HTMLElement;
+        const supplierSearch = popup.querySelector('#child-supplier-search') as HTMLInputElement;
+        const supplierList = popup.querySelector('#child-supplier-list') as HTMLElement;
+        const supplierHidden = popup.querySelector('#child-supplier-id') as HTMLInputElement;
+
+        let supplierOptions: Array<{ value: string; label: string }> = [];
+
+        const fetchSuppliers = async (searchText: string = ''): Promise<Array<{ value: string; label: string }>> => {
+          try {
+            const username = user?.username || user?.user_name || '';
+            if (!username) return [];
+            const tokenVal = encrypt(username);
+            const authResponse = await fetch(`${API_APPROVE_APIX_URL}/v1/auth/employee/encuserlogin/${tokenVal}`, { method: 'POST', headers: { accept: '*/*' } });
+            if (!authResponse.ok) throw new Error(`Auth failed: ${authResponse.status}`);
+            const authData = await authResponse.json();
+            const actualToken = authData?.results?.token;
+            if (!actualToken) throw new Error('Token not found');
+
+            const currentCompanyCode = companyCodeRef.current || 'PTG24';
+            const response = await fetch(`${APPROVAL_API_BASE_URL}/v1/supplier/supplierActive/${currentCompanyCode}`, {
+              method: 'POST',
+              headers: { accept: '*/*', 'Content-Type': 'application/json', Authorization: `Bearer ${actualToken}` },
+              body: JSON.stringify({ page: 1, pageSize: 100, searchText })
+            });
+
+            if (!response.ok) throw new Error(`Load Suppliers failed: ${response.status}`);
+            const apiResponse = await response.json();
+            const suppliers = apiResponse?.results || [];
+            return Array.isArray(suppliers) ? suppliers.map((item: any) => ({
+              value: item.vendorID || '',
+              label: `${item.vendorID} | ${item.name}`
+            })) : [];
+          } catch (error) {
+            console.error('Error loading Suppliers:', error);
+            return [];
+          }
+        };
+
+        const renderSupplierOptions = (options: Array<{ value: string; label: string }>) => {
+          supplierList.innerHTML = '';
+          if (options.length === 0) {
+            const div = document.createElement('div');
+            div.style.padding = '10px 12px';
+            div.style.color = '#9ca3af';
+            div.style.textAlign = 'center';
+            div.textContent = 'ไม่พบข้อมูล';
+            supplierList.appendChild(div);
+            return;
+          }
+          options.forEach(opt => {
+            const div = document.createElement('div');
+            div.className = 'dropdown-option';
+            div.style.padding = '10px 12px';
+            div.style.cursor = 'pointer';
+            div.style.fontSize = '13px';
+            div.textContent = opt.label;
+            div.onmouseover = () => { div.style.background = '#f3f4f6'; };
+            div.onmouseout = () => { div.style.background = 'transparent'; };
+            div.onclick = () => {
+              const cleanName = opt.label.includes('|') ? opt.label.split('|')[1].trim() : opt.label;
+              supplierHidden.value = opt.value;
+              supplierHidden.setAttribute('data-supplier-name', cleanName);
+              supplierSelectedLabel.textContent = opt.label;
+              supplierSelected.style.color = '#111827';
+              closeSupplierDropdown();
+            };
+            supplierList.appendChild(div);
+          });
+        };
+
+        const closeSupplierDropdown = () => {
+          supplierDropdown.style.display = 'none';
+          document.body.appendChild(supplierDropdown);
+        };
+
+        const openSupplierDropdown = async () => {
+          const rect = supplierSelected.getBoundingClientRect();
+          supplierDropdown.style.width = `${rect.width}px`;
+          supplierDropdown.style.position = 'fixed';
+          supplierDropdown.style.top = `${rect.bottom + 6}px`;
+          supplierDropdown.style.left = `${rect.left}px`;
+          supplierDropdown.style.display = 'block';
+          document.body.appendChild(supplierDropdown);
+
+          if (supplierOptions.length === 0) {
+            supplierList.innerHTML = '<div style="padding:10px; text-align:center; color:#9ca3af;">กำลังโหลด...</div>';
+            supplierOptions = await fetchSuppliers('');
+            renderSupplierOptions(supplierOptions);
+          }
+          supplierSearch.focus();
+        };
+
+        supplierSelected.onclick = (e) => {
+          e.stopPropagation();
+          if (supplierDropdown.style.display === 'block') closeSupplierDropdown();
+          else openSupplierDropdown();
+        };
+
+        supplierSearch.oninput = async (e) => {
+          const val = (e.target as HTMLInputElement).value;
+          const filtered = await fetchSuppliers(val);
+          renderSupplierOptions(filtered);
+        };
+
+        supplierSearch.onclick = (e) => e.stopPropagation();
+
+        // --- เพิ่มตรรกะ Toggle Enable/Disable Supplier Dropdown ---
+        const contractorCheckbox = popup.querySelector('#add-child-worker-contractor') as HTMLInputElement;
+        const supplierSelectWrapper = popup.querySelector('#child-supplier-select') as HTMLElement;
+
+        contractorCheckbox.onchange = (e) => {
+          const isChecked = (e.target as HTMLInputElement).checked;
+          if (isChecked) {
+            supplierSelectWrapper.style.pointerEvents = 'auto';
+            supplierSelectWrapper.style.opacity = '1';
+            supplierSelected.style.background = '#ffffff';
+            supplierSelected.style.color = supplierHidden.value ? '#111827' : '#6b7280';
+            supplierSelected.style.cursor = 'pointer';
+          } else {
+            supplierSelectWrapper.style.pointerEvents = 'none';
+            supplierSelectWrapper.style.opacity = '0.5';
+            supplierSelected.style.background = '#f3f4f6';
+            supplierSelected.style.color = '#9ca3af';
+            supplierSelected.style.cursor = 'not-allowed';
+            
+            // ล้างข้อมูล Supplier เมื่อเอาติ๊กออก
+            supplierHidden.value = '';
+            supplierHidden.setAttribute('data-supplier-name', '');
+            supplierSelectedLabel.textContent = 'เลือก Supplier';
+            supplierSelected.style.color = '#6b7280';
+            
+            closeSupplierDropdown();
+          }
+        };
+
         const handleGlobalClick = (e: MouseEvent) => {
-          if (!unitDropdown.contains(e.target as Node) && !unitSelected.contains(e.target as Node)) closeUnitDropdown();
+          const target = e.target as Node;
+          if (!unitDropdown.contains(target) && !unitSelected.contains(target)) closeUnitDropdown();
+          if (!supplierDropdown.contains(target) && !supplierSelected.contains(target)) closeSupplierDropdown();
         };
         window.addEventListener('click', handleGlobalClick);
 
-        (popup as any)._cleanupUnitDropdownL2 = () => {
+        (popup as any)._cleanupDropdownsL2 = () => {
           window.removeEventListener('click', handleGlobalClick);
           if (unitDropdown.parentNode) unitDropdown.parentNode.removeChild(unitDropdown);
+          if (supplierDropdown.parentNode) supplierDropdown.parentNode.removeChild(supplierDropdown);
         };
       },
       willClose: (popup) => {
@@ -1553,18 +1760,32 @@ export default function BuildingNConstructionFormPage() {
         const quantity = Math.round(quantityRaw * 100) / 100;
         const workerPtg = (document.getElementById('add-child-worker-ptg') as HTMLInputElement)?.checked;
         const workerContractor = (document.getElementById('add-child-worker-contractor') as HTMLInputElement)?.checked;
+        const supplierId = (document.getElementById('child-supplier-id') as HTMLInputElement)?.value?.trim() ?? '';
+        const supplierName = (document.getElementById('child-supplier-id') as HTMLInputElement)?.getAttribute('data-supplier-name') ?? '';
+
         if (!no || !name) {
           Swal.showValidationMessage('กรุณาระบุ No. และชื่อรายการ');
           return false;
         }
-        return { no, name, quantity, unit, workerPtg, workerContractor };
+
+        if (workerContractor && !supplierId) {
+          Swal.showValidationMessage('กรุณาเลือก Supplier เมื่อระบุเป็นบริษัทผู้รับเหมา');
+          return false;
+        }
+
+        return { no, name, quantity, unit, workerPtg, workerContractor, supplierId, supplierName };
       },
     });
 
     if (!formValues) return;
     const descParts: string[] = [];
     if (formValues.workerPtg) descParts.push('ใช้พนักงานของ PTG');
-    if (formValues.workerContractor) descParts.push('บริษัทผู้รับเหมา');
+    if (formValues.workerContractor) {
+      descParts.push('บริษัทผู้รับเหมา');
+      if (formValues.supplierName && formValues.supplierName !== 'เลือก Supplier') {
+        descParts.push(`(${formValues.supplierName})`);
+      }
+    }
     const newChild: ChildItem = {
       id: `child-${Date.now()}`,
       itemNo: formValues.no,
@@ -1577,6 +1798,8 @@ export default function BuildingNConstructionFormPage() {
       laborTotal: 0,
       sumAllTotal: 0,
       description: descParts.join(' '),
+      supplierId: formValues.workerContractor ? formValues.supplierId : '',
+      supplierName: formValues.workerContractor ? formValues.supplierName : '',
       children: [],
     };
 
@@ -1592,6 +1815,8 @@ export default function BuildingNConstructionFormPage() {
       unitL2: formValues.unit ?? '',
       is_responsible_ptg: formValues.workerPtg ? 1 : 0,
       is_responsible_supplier: formValues.workerContractor ? 1 : 0,
+      supplier_id: formValues.workerContractor ? formValues.supplierId : '',
+      supplierName: (formValues.workerContractor && formValues.supplierName !== 'เลือก Supplier') ? formValues.supplierName : '',
     }).then(res => {
 
       setProjectItems(prev =>
@@ -3769,7 +3994,7 @@ export default function BuildingNConstructionFormPage() {
           quantity: formValues.quantity,
           units: formValues.units || formValues.unit || '',
           ium: formValues.unit || formValues.ium || '',
-          supplierId: formValues.supplierId,
+          supplier_id: formValues.supplierId,
           supplierName: formValues.supplierName,
           companyId: formValues.isOther ? null : (formValues.companyId || null),
           companyName: formValues.isOther ? null : (formValues.companyName || null),
@@ -5919,7 +6144,7 @@ export default function BuildingNConstructionFormPage() {
         quantity: formValues.quantity,
         units: formValues.units || formValues.unit || '',
         ium: formValues.unit || formValues.ium || '',
-        supplierId: formValues.supplierId,
+        supplier_id: formValues.supplierId,
         supplierName: formValues.supplierName,
         companyId: formValues.isOther ? null : (formValues.companyId || null),
         companyName: formValues.isOther ? null : (formValues.companyName || null),
@@ -6192,6 +6417,8 @@ export default function BuildingNConstructionFormPage() {
     const desc = String(child.description ?? '');
     const isPtg = desc.includes('PTG') || desc.includes('ใช้พนักงาน');
     const isSupplier = desc.includes('ผู้รับเหมา');
+    const currentSupplierId = child.supplierId || '';
+    const currentSupplierName = child.supplierName || '';
 
     const { value: formValues } = await Swal.fire({
       title: `แก้ไขรายการย่อย`,
@@ -6286,10 +6513,73 @@ export default function BuildingNConstructionFormPage() {
                                 <input type="checkbox" id="edit-worker-ptg" ${isPtg ? 'checked' : ''} style="width: 16px; height: 16px; cursor: pointer;" />
                                 <span class="text-sm">ใช้คนงานของ PTG</span>
                             </label>
-                            <label style="display: flex; align-items: center; gap: 8px; cursor: pointer;">
-                                <input type="checkbox" id="edit-worker-contractor" ${isSupplier ? 'checked' : ''} style="width: 16px; height: 16px; cursor: pointer;" />
-                                <span class="text-sm">บริษัทผู้รับเหมา</span>
-                            </label>
+                            <div style="display: flex; align-items: center; gap: 12px;">
+                                <label style="display: flex; align-items: center; gap: 8px; cursor: pointer; flex-shrink: 0;">
+                                    <input type="checkbox" id="edit-worker-contractor" ${isSupplier ? 'checked' : ''} style="width: 16px; height: 16px; cursor: pointer;" />
+                                    <span class="text-sm">บริษัทผู้รับเหมา</span>
+                                </label>
+                                <!-- Supplier Dropdown Wrapper -->
+                                <div id="edit-child-supplier-select-wrapper" style="flex: 1; min-width: 0;">
+                                    <div id="edit-child-supplier-select" style="position: relative; min-width: 0; max-width: 100%; ${isSupplier ? '' : 'pointer-events: none; opacity: 0.5;'}">
+                                        <input type="hidden" id="edit-child-supplier-id" value="${currentSupplierId}" data-supplier-name="${currentSupplierName}" />
+                                        <div
+                                            id="edit-child-supplier-selected"
+                                            style="
+                                                width: 100%;
+                                                max-width: 100%;
+                                                padding: 3px 12px;
+                                                border: 2px solid #d1d5db;
+                                                border-radius: 0.75rem;
+                                                background: ${isSupplier ? '#ffffff' : '#f3f4f6'};
+                                                min-height: 38px;
+                                                display: flex;
+                                                align-items: center;
+                                                justify-content: space-between;
+                                                color: ${currentSupplierId ? '#111827' : '#9ca3af'};
+                                                cursor: ${isSupplier ? 'pointer' : 'not-allowed'};
+                                                box-sizing: border-box;
+                                                font-size: 13px;
+                                                line-height: 1.25;
+                                            "
+                                        >
+                                            <span id="edit-child-supplier-selected-label">${currentSupplierId ? `${currentSupplierId} | ${currentSupplierName}` : 'เลือก Supplier'}</span>
+                                            <span id="edit-child-supplier-arrow">▾</span>
+                                        </div>
+                                    <div
+                                        id="edit-child-supplier-dropdown"
+                                        style="
+                                            position: absolute;
+                                            top: calc(100% + 6px);
+                                            left: 0;
+                                            right: 0;
+                                            background: #ffffff;
+                                            border: 1px solid #e5e7eb;
+                                            border-radius: 0.75rem;
+                                            box-shadow: 0 12px 28px rgba(0,0,0,0.12);
+                                            z-index: 99999;
+                                            display: none;
+                                            overflow: hidden;
+                                        "
+                                    >
+                                        <div style="padding: 10px;">
+                                            <input
+                                                id="edit-child-supplier-search"
+                                                placeholder="ค้นหา..."
+                                                style="
+                                                    width: 100%;
+                                                    padding: 10px 12px;
+                                                    border: 2px solid #3b82f6;
+                                                    border-radius: 0.75rem;
+                                                    outline: none;
+                                                    box-sizing: border-box;
+                                                    font-size: 13px;
+                                                "
+                                            />
+                                        </div>
+                                        <div id="edit-child-supplier-list" style="max-height: 200px; overflow-y: auto; padding: 6px 0;"></div>
+                                    </div>
+                                </div>
+                            </div>
                         </div>
                     </div>
                 </div>
@@ -6422,9 +6712,183 @@ export default function BuildingNConstructionFormPage() {
           window.removeEventListener('click', handleGlobalClick);
           if (unitDropdown.parentNode) unitDropdown.parentNode.removeChild(unitDropdown);
         };
+
+        // --- เพิ่มตรรกะ Dropdown Supplier ---
+        const supplierSelected = popup.querySelector('#edit-child-supplier-selected') as HTMLElement;
+        const supplierSelectedLabel = popup.querySelector('#edit-child-supplier-selected-label') as HTMLElement;
+        const supplierDropdown = popup.querySelector('#edit-child-supplier-dropdown') as HTMLElement;
+        const supplierSearch = popup.querySelector('#edit-child-supplier-search') as HTMLInputElement;
+        const supplierList = popup.querySelector('#edit-child-supplier-list') as HTMLElement;
+        const supplierHidden = popup.querySelector('#edit-child-supplier-id') as HTMLInputElement;
+
+        if (child.supplierName) {
+          const cleanName = child.supplierName.includes('|') ? child.supplierName.split('|')[1].trim() : child.supplierName;
+          supplierHidden.setAttribute('data-supplier-name', cleanName);
+        }
+
+        let supplierOptions: Array<{ value: string; label: string }> = [];
+
+        const fetchSuppliers = async (searchText: string = ''): Promise<Array<{ value: string; label: string }>> => {
+          try {
+            const username = user?.username || user?.user_name || '';
+            if (!username) return [];
+            const tokenVal = encrypt(username);
+            const authResponse = await fetch(`${API_APPROVE_APIX_URL}/v1/auth/employee/encuserlogin/${tokenVal}`, { method: 'POST', headers: { accept: '*/*' } });
+            if (!authResponse.ok) throw new Error(`Auth failed: ${authResponse.status}`);
+            const authData = await authResponse.json();
+            const actualToken = authData?.results?.token;
+            if (!actualToken) throw new Error('Token not found');
+
+            const currentCompanyCode = companyCodeRef.current || 'PTG24';
+            const response = await fetch(`${APPROVAL_API_BASE_URL}/v1/supplier/supplierActive/${currentCompanyCode}`, {
+              method: 'POST',
+              headers: { accept: '*/*', 'Content-Type': 'application/json', Authorization: `Bearer ${actualToken}` },
+              body: JSON.stringify({ page: 1, pageSize: 100, searchText })
+            });
+
+            if (!response.ok) throw new Error(`Load Suppliers failed: ${response.status}`);
+            const apiResponse = await response.json();
+            const suppliers = apiResponse?.results || [];
+            return Array.isArray(suppliers) ? suppliers.map((item: any) => ({
+              value: item.vendorID || '',
+              label: `${item.vendorID} | ${item.name}`
+            })) : [];
+          } catch (error) {
+            console.error('Error loading Suppliers:', error);
+            return [];
+          }
+        };
+
+        const renderSupplierOptions = (options: Array<{ value: string; label: string }>) => {
+          supplierList.innerHTML = '';
+          if (options.length === 0) {
+            const div = document.createElement('div');
+            div.style.padding = '10px 12px';
+            div.style.color = '#9ca3af';
+            div.style.textAlign = 'center';
+            div.textContent = 'ไม่พบข้อมูล';
+            supplierList.appendChild(div);
+            return;
+          }
+          options.forEach(opt => {
+            const div = document.createElement('div');
+            div.className = 'dropdown-option';
+            div.style.padding = '10px 12px';
+            div.style.cursor = 'pointer';
+            div.style.fontSize = '13px';
+            div.textContent = opt.label;
+            div.onmouseover = () => { div.style.background = '#f3f4f6'; };
+            div.onmouseout = () => { div.style.background = 'transparent'; };
+            div.onclick = () => {
+              const cleanName = opt.label.includes('|') ? opt.label.split('|')[1].trim() : opt.label;
+              supplierHidden.value = opt.value;
+              supplierHidden.setAttribute('data-supplier-name', cleanName);
+              supplierSelectedLabel.textContent = opt.label;
+              supplierSelected.style.color = '#111827';
+              closeSupplierDropdown();
+            };
+            supplierList.appendChild(div);
+          });
+        };
+
+        const closeSupplierDropdown = () => {
+          supplierDropdown.style.display = 'none';
+          document.body.appendChild(supplierDropdown);
+        };
+
+        const openSupplierDropdown = async () => {
+          const rect = supplierSelected.getBoundingClientRect();
+          supplierDropdown.style.width = `${rect.width}px`;
+          supplierDropdown.style.position = 'fixed';
+          supplierDropdown.style.top = `${rect.bottom + 6}px`;
+          supplierDropdown.style.left = `${rect.left}px`;
+          supplierDropdown.style.display = 'block';
+          document.body.appendChild(supplierDropdown);
+
+          if (supplierOptions.length === 0) {
+            supplierList.innerHTML = '<div style="padding:10px; text-align:center; color:#9ca3af;">กำลังโหลด...</div>';
+            supplierOptions = await fetchSuppliers('');
+            renderSupplierOptions(supplierOptions);
+          }
+          supplierSearch.focus();
+        };
+
+        supplierSelected.onclick = (e) => {
+          e.stopPropagation();
+          if (supplierDropdown.style.display === 'block') closeSupplierDropdown();
+          else openSupplierDropdown();
+        };
+
+        supplierSearch.oninput = async (e) => {
+          const val = (e.target as HTMLInputElement).value;
+          const filtered = await fetchSuppliers(val);
+          renderSupplierOptions(filtered);
+        };
+
+        supplierSearch.onclick = (e) => e.stopPropagation();
+
+        // --- เพิ่มตรรกะ Toggle Enable/Disable Supplier Dropdown ---
+        const contractorCheckbox = popup.querySelector('#edit-worker-contractor') as HTMLInputElement;
+        const supplierSelectWrapper = popup.querySelector('#edit-child-supplier-select') as HTMLElement;
+
+        contractorCheckbox.onchange = (e) => {
+          const isChecked = (e.target as HTMLInputElement).checked;
+          if (isChecked) {
+            supplierSelectWrapper.style.pointerEvents = 'auto';
+            supplierSelectWrapper.style.opacity = '1';
+            supplierSelected.style.background = '#ffffff';
+            supplierSelected.style.color = supplierHidden.value ? '#111827' : '#6b7280';
+            supplierSelected.style.cursor = 'pointer';
+          } else {
+            supplierSelectWrapper.style.pointerEvents = 'none';
+            supplierSelectWrapper.style.opacity = '0.5';
+            supplierSelected.style.background = '#f3f4f6';
+            supplierSelected.style.color = '#9ca3af';
+            supplierSelected.style.cursor = 'not-allowed';
+
+            // ล้างข้อมูล Supplier เมื่อเอาติ๊กออก
+            supplierHidden.value = '';
+            supplierHidden.setAttribute('data-supplier-name', '');
+            supplierSelectedLabel.textContent = 'เลือก Supplier';
+            supplierSelected.style.color = '#6b7280';
+
+            closeSupplierDropdown();
+          }
+        };
+
+        const handleGlobalClickEdit = (e: MouseEvent) => {
+          const target = e.target as Node;
+          if (!unitDropdown.contains(target) && !unitSelected.contains(target)) closeUnitDropdown();
+          if (!supplierDropdown.contains(target) && !supplierSelected.contains(target)) closeSupplierDropdown();
+        };
+        window.addEventListener('click', handleGlobalClickEdit);
+        
+        // --- ดึงข้อมูล Supplier ทันทีเพื่อความถูกต้องของชื่อและเตรียม Dropdown ---
+        fetchSuppliers('').then(options => {
+          supplierOptions = options;
+          renderSupplierOptions(options);
+          
+          if (currentSupplierId) {
+            const found = options.find(opt => opt.value === currentSupplierId);
+            if (found) {
+              const cleanName = found.label.includes('|') ? found.label.split('|')[1].trim() : found.label;
+              supplierHidden.setAttribute('data-supplier-name', cleanName);
+              supplierSelectedLabel.textContent = found.label;
+              if (contractorCheckbox.checked) {
+                supplierSelected.style.color = '#111827';
+              }
+            }
+          }
+        });
+
+        (popup as any)._cleanupChildEditDropdowns = () => {
+          window.removeEventListener('click', handleGlobalClickEdit);
+          if (unitDropdown.parentNode) unitDropdown.parentNode.removeChild(unitDropdown);
+          if (supplierDropdown.parentNode) supplierDropdown.parentNode.removeChild(supplierDropdown);
+        };
       },
       willClose: (popup) => {
-        if ((popup as any)._cleanupChildEditUnit) (popup as any)._cleanupChildEditUnit();
+        if ((popup as any)._cleanupChildEditDropdowns) (popup as any)._cleanupChildEditDropdowns();
       },
 
       preConfirm: () => {
@@ -6436,11 +6900,20 @@ export default function BuildingNConstructionFormPage() {
         const quantity = Math.round(quantityRaw * 100) / 100;
         const workerPtg = (document.getElementById('edit-worker-ptg') as HTMLInputElement)?.checked;
         const workerContractor = (document.getElementById('edit-worker-contractor') as HTMLInputElement)?.checked;
+        const supplierId = (document.getElementById('edit-child-supplier-id') as HTMLInputElement)?.value?.trim() ?? '';
+        const supplierName = (document.getElementById('edit-child-supplier-id') as HTMLInputElement)?.getAttribute('data-supplier-name') ?? '';
+
         if (!no || !name) {
           Swal.showValidationMessage('กรุณาระบุ No. และชื่อรายการ');
           return false;
         }
-        return { no, name, quantityL2: quantity, unitL2: unit, workerPtg, workerContractor };
+
+        if (workerContractor && !supplierId) {
+          Swal.showValidationMessage('กรุณาเลือก Supplier เมื่อระบุเป็นบริษัทผู้รับเหมา');
+          return false;
+        }
+
+        return { no, name, quantityL2: quantity, unitL2: unit, workerPtg, workerContractor, supplierId, supplierName };
       },
     });
 
@@ -6468,6 +6941,8 @@ export default function BuildingNConstructionFormPage() {
         unitL2: formValues.unitL2 ?? '',
         is_responsible_ptg: formValues.workerPtg ? 1 : 0,
         is_responsible_supplier: formValues.workerContractor ? 1 : 0,
+        supplier_id: formValues.workerContractor ? formValues.supplierId : '',
+        supplierName: (formValues.workerContractor && formValues.supplierName !== 'เลือก Supplier') ? formValues.supplierName : '',
       });
       await refreshBoqByServiceReqId(serviceReqId);
       Swal.fire({ title: 'บันทึกสำเร็จ!', icon: 'success', timer: 1200, showConfirmButton: false });
@@ -6650,6 +7125,10 @@ export default function BuildingNConstructionFormPage() {
           else if (isPtg) description = 'ใช้พนักงาน PTG';
           else if (isSupplier) description = 'บริษัทผู้รับเหมา';
 
+          if (isSupplier && cate?.supplier_name) {
+            description += ` (${cate.supplier_name})`;
+          }
+
           childItems.push({
             id: `child-${cate?.cate_id ?? `${main?.mainCate_id}-${cate?.cate_name}`}`,
             itemNo: String(cate?.mainCate_no ?? ''),
@@ -6663,6 +7142,8 @@ export default function BuildingNConstructionFormPage() {
             laborTotal,
             sumAllTotal,
             description,
+            supplierId: cate?.supplier_id ? String(cate.supplier_id) : undefined,
+            supplierName: cate?.supplier_name ? String(cate.supplier_name) : undefined,
             children: grandChildren,
           });
         }
@@ -8946,7 +9427,7 @@ export default function BuildingNConstructionFormPage() {
                                         {child.laborTotal > 0 ? child.laborTotal.toLocaleString('th-TH', { minimumFractionDigits: 2 }) : ''}
                                       </td>
                                       <td className="border border-gray-300 px-2 py-1 text-right">{child.sumAllTotal > 0 ? child.sumAllTotal.toLocaleString('th-TH', { minimumFractionDigits: 2 }) : ''}</td>
-                                      <td className="border border-gray-300 px-2 py-2 text-center whitespace-nowrap">{child.description}</td>
+                                      <td className="border border-gray-300 px-2 py-2 text-left text-xs">{child.description}</td>
                                       {!isViewMode && (
                                         <td className="w-[16px] px-1 py-1 text-right">
                                           <div className="flex items-center justify-end gap-2">

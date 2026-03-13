@@ -436,7 +436,7 @@ export function EstimatedExpenseTable({
                               <td className="border border-gray-300 px-2 py-1 text-right">{child.laborTotal > 0 ? Number(child.laborTotal).toLocaleString('th-TH', { minimumFractionDigits: 2 }) : ''}</td>
                               <td className="border border-gray-300 px-2 py-1 text-right">{child.sumAllTotal > 0 ? Number(child.sumAllTotal).toLocaleString('th-TH', { minimumFractionDigits: 2 }) : ''}</td>
                               {showActions ? <td className="w-[16px] px-1 py-1 text-right"></td> : null}
-                              <td className="border border-gray-300 px-2 py-2 text-center">{child.description ?? ''}</td>
+                              <td className="border border-gray-300 px-2 py-2 text-left text-xs">{child.description ?? ''}</td>
                             </tr>
 
                             {/* Grandchild Rows */}
@@ -467,7 +467,7 @@ export function EstimatedExpenseTable({
                                 <td className="border border-gray-300 px-2 py-1 text-right">{grandchild.laborTotal > 0 ? Number(grandchild.laborTotal).toLocaleString('th-TH', { minimumFractionDigits: 2 }) : ''}</td>
                                 <td className="border border-gray-300 px-2 py-1 text-right">{grandchild.sumAllTotal > 0 ? Number(grandchild.sumAllTotal).toLocaleString('th-TH', { minimumFractionDigits: 2 }) : ''}</td>
                                 {showActions ? <td className="w-[16px] px-1 py-1 text-right"></td> : null}
-                                <td className="border border-gray-300 px-2 py-2 text-center">{grandchild.description ?? ''}</td>
+                                <td className="border border-gray-300 px-2 py-2 text-left text-xs">{grandchild.description ?? ''}</td>
                               </tr>
                             ))}
 
