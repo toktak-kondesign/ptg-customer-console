@@ -1087,7 +1087,8 @@ export default function ListCheckPage() {
                     name?: string;
                     [key: string]: any;
                 }>;
-            }>(`/v1/select/userCompanyLoginByPartId?part_id=${partId}`, 'GET');
+            }>(`/v1/users/user-in-company-and-parent?company_id=${user?.company_id}`, 'GET');
+            // }>(`/v1/select/userCompanyLoginByPartId?part_id=${partId}`, 'GET');
 
             // Handle both array response and object with data property
             let dataArray: Array<any> = [];
@@ -1099,8 +1100,8 @@ export default function ListCheckPage() {
 
             if (dataArray.length > 0) {
                 const transformedAssignees = dataArray.map((item) => ({
-                    id: item.id || item.user_id || '',
-                    name: item.text || item.user_name || item.name || '',
+                    id: item.running_no || item.running_no || '',
+                    name: `${item.firstName_th} ${item.lastName_th}`,
                     running_no: item.running_no || 0
                 })).filter(item => item.id && item.name.trim() !== '' && item.running_no > 0); // Filter out items without id, empty name, or invalid running_no
 

@@ -261,7 +261,8 @@ export default function PMPCheckupHistory() {
       if (!partId) return;
 
       setIsLoadingAssignees(true);
-      const response = await callApi<any>(`/v1/select/userCompanyLoginByPartId?part_id=${partId}`, 'GET');
+      // const response = await callApi<any>(`/v1/select/userCompanyLoginByPartId?part_id=${partId}`, 'GET');
+      const response = await callApi<any>(`/v1/users/user-in-company-and-parent?company_id=${user?.company_id}`, 'GET');
       let dataArray: Array<any> = [];
       if (Array.isArray(response)) {
         dataArray = response;
@@ -271,8 +272,8 @@ export default function PMPCheckupHistory() {
       if (dataArray.length > 0) {
         const transformed = dataArray
           .map((item: any) => ({
-            id: item.id || item.user_id || '',
-            name: item.text || item.user_name || item.name || '',
+            id: item.running_no || item.running_no || '',
+            name: `${item.firstName_th} ${item.lastName_th}`,
             running_no: item.running_no || 0,
           }))
           .filter((item: any) => item.id && item.name.trim() !== '' && item.running_no > 0);
