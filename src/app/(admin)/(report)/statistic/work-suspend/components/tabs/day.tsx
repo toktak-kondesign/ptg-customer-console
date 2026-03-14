@@ -1,5 +1,5 @@
 'use client';
-import { useState, useCallback, useRef } from 'react'
+import { useState, useCallback, useRef, useEffect } from 'react'
 import { DayDataApiProps, SearchDayParams } from '../../types/workSuspend'
 import SearchDay from "../search/searchDay";
 import DayDatatable from '../datatable/day';
@@ -17,7 +17,6 @@ const suspendRemarkMap: Record<string, string> = {
 export default function DayTab() {
     const [loading, setLoading] = useState(false);
     const [exporting, setExporting] = useState(false);
-    const hasSearched = useRef(false);
     const [tableKey, setTableKey] = useState(0);
     const [dayData, setDayData] = useState<DayDataApiProps>({
         total: 0,
@@ -32,6 +31,14 @@ export default function DayTab() {
         equipment_id: '',
         suspend_remark_id: '',
     });
+    const committedSearchParams = useRef<SearchDayParams>({
+        startDate: dayjs().startOf('month').format('YYYY-MM-DD'),
+        endDate: dayjs().endOf('month').format('YYYY-MM-DD'),
+        repair_type: '',
+        equipment_id: '',
+        suspend_remark_id: '',
+    });
+    const isInitialLoad = useRef(true);
 
     const fetchData = useCallback(async (params: {
         page: number;
@@ -39,7 +46,6 @@ export default function DayTab() {
         sortColumn: string | null;
         sortDirection: "asc" | "desc";
     }) => {
-        if (!hasSearched.current) return;
         try {
             setLoading(true);
             const res = await WorkSuspendService.fetchDayData({
@@ -47,7 +53,7 @@ export default function DayTab() {
                 perPage: params.pageSize,
                 order: params.sortColumn || 'ticket_no_assign',
                 sort: params.sortDirection,
-                ...searchParams
+                ...committedSearchParams.current
             });
             setDayData(res);
         } catch (error) {
@@ -55,10 +61,17 @@ export default function DayTab() {
         } finally {
             setLoading(false);
         }
-    }, [searchParams]);
+    }, []);
+
+    useEffect(() => {
+        if (isInitialLoad.current) {
+            isInitialLoad.current = false;
+            setTableKey(prev => prev + 1);
+        }
+    }, []);
 
     const handleSearch = () => {
-        hasSearched.current = true;
+        committedSearchParams.current = { ...searchParams };
         setTableKey(prev => prev + 1);
     };
 
@@ -71,14 +84,14 @@ export default function DayTab() {
             suspend_remark_id: '',
         };
         setSearchParams(reset);
-        hasSearched.current = true;
+        committedSearchParams.current = reset;
         setTableKey(prev => prev + 1);
     };
 
     const handleExportExcel = async () => {
         try {
             setExporting(true);
-            const allData = await WorkSuspendService.fetchAllDayData(searchParams);
+            const allData = await WorkSuspendService.fetchAllDayData(committedSearchParams.current);
             const exportData = allData.map((row) => ({
                 ...row,
                 suspend_remark_id: suspendRemarkMap[row.suspend_remark_id] || row.suspend_remark_id || '-',

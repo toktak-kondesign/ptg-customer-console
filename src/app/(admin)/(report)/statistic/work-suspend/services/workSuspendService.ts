@@ -26,38 +26,60 @@ export class WorkSuspendService {
         }
     }
 
+    static formatDayHourMin(totalMinutes: number): string {
+        const days = Math.floor(totalMinutes / (24 * 60));
+        const hours = Math.floor((totalMinutes % (24 * 60)) / 60);
+        const minutes = Math.floor(totalMinutes % 60);
+        const parts: string[] = [];
+        if (days > 0) parts.push(`${days} วัน`);
+        if (hours > 0) parts.push(`${hours} ชม.`);
+        if (minutes > 0) parts.push(`${minutes} น.`);
+        return parts.length > 0 ? parts.join(' ') : '0 น.';
+    }
+
     static getMonthlyMockData(): MonthlyDataApiProps {
         const thaiMonths = ["มกราคม", "กุมภาพันธ์", "มีนาคม", "เมษายน", "พฤษภาคม", "มิถุนายน",
             "กรกฎาคม", "สิงหาคม", "กันยายน", "ตุลาคม", "พฤศจิกายน", "ธันวาคม"];
         const equipList = ["เครื่องปรับอากาศ", "ลิฟต์", "ปั๊มน้ำ", "ระบบไฟฟ้า", "ระบบประปา", "หม้อแปลงไฟฟ้า"];
-        const data = thaiMonths.map((m, i) => ({
-            id: String(i + 1),
-            rowNum: i + 1,
-            month: m,
-            year: "2569",
-            total_tickets: Math.floor(Math.random() * 30) + 5,
-            total_suspend_hours: (Math.random() * 200 + 20).toFixed(1),
-            avg_suspend_hours: (Math.random() * 8 + 1).toFixed(1),
-            most_suspended_equip: equipList[Math.floor(Math.random() * equipList.length)],
-            approve_rate: (Math.random() * 30 + 70).toFixed(1) + "%",
-        }));
+        const data = thaiMonths.map((m, i) => {
+            const totalMinutes = Math.floor(Math.random() * 200 * 60 + 20 * 60);
+            const avgMinutes = Math.floor(Math.random() * 8 * 60 + 60);
+            const stillSuspending = Math.floor(Math.random() * 5);
+            return {
+                id: String(i + 1),
+                rowNum: i + 1,
+                month: m,
+                year: "2569",
+                total_tickets: Math.floor(Math.random() * 30) + 5,
+                total_suspend_hours: this.formatDayHourMin(totalMinutes),
+                avg_suspend_hours: this.formatDayHourMin(avgMinutes),
+                most_suspended_equip: equipList[Math.floor(Math.random() * equipList.length)],
+                approve_rate: (Math.random() * 30 + 70).toFixed(1) + "%",
+                still_suspending: stillSuspending,
+            };
+        });
         return { total: data.length, perPage: "20", page: "1", data };
     }
 
     static getYearlyMockData(): YearlyDataApiProps {
         const years = ["2567", "2568", "2569"];
         const equipList = ["เครื่องปรับอากาศ", "ลิฟต์", "ปั๊มน้ำ", "ระบบไฟฟ้า"];
-        const data = years.map((y, i) => ({
-            id: String(i + 1),
-            rowNum: i + 1,
-            year: y,
-            total_tickets: Math.floor(Math.random() * 300) + 50,
-            total_suspend_days: (Math.random() * 100 + 30).toFixed(1),
-            avg_suspend_days_per_month: (Math.random() * 10 + 2).toFixed(1),
-            most_suspended_equip: equipList[Math.floor(Math.random() * equipList.length)],
-            approve_rate: (Math.random() * 20 + 75).toFixed(1) + "%",
-            reject_rate: (Math.random() * 10 + 2).toFixed(1) + "%",
-        }));
+        const data = years.map((y, i) => {
+            const totalMinutes = Math.floor(Math.random() * 100 * 24 * 60 + 30 * 24 * 60);
+            const avgMinutes = Math.floor(Math.random() * 10 * 24 * 60 + 2 * 24 * 60);
+            const stillSuspending = Math.floor(Math.random() * 10);
+            return {
+                id: String(i + 1),
+                rowNum: i + 1,
+                year: y,
+                total_tickets: Math.floor(Math.random() * 300) + 50,
+                total_suspend_days: this.formatDayHourMin(totalMinutes),
+                avg_suspend_days_per_month: this.formatDayHourMin(avgMinutes),
+                most_suspended_equip: equipList[Math.floor(Math.random() * equipList.length)],
+                approve_rate: (Math.random() * 20 + 75).toFixed(1) + "%",
+                still_suspending: stillSuspending,
+            };
+        });
         return { total: data.length, perPage: "20", page: "1", data };
     }
     static async fetchAllDayData(searchParams: SearchDayParams): Promise<DayDataProps[]> {

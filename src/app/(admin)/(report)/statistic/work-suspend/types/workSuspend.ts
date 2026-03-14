@@ -55,6 +55,7 @@ export interface MonthlyDataProps {
   avg_suspend_hours: string;
   most_suspended_equip: string;
   approve_rate: string;
+  still_suspending: number;
 }
 
 // ===== Yearly =====
@@ -72,7 +73,7 @@ export interface YearlyDataProps {
   avg_suspend_days_per_month: string;
   most_suspended_equip: string;
   approve_rate: string;
-  reject_rate: string;
+  still_suspending: number;
 }
 export interface SearchDayParams {
     startDate: string;
