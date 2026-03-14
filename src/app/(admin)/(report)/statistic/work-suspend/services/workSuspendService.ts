@@ -37,7 +37,7 @@ export class WorkSuspendService {
         return parts.length > 0 ? parts.join(' ') : '0 น.';
     }
 
-    static getMonthlyMockData(): MonthlyDataApiProps {
+    static getMonthlyMockData(year: string = "2569"): MonthlyDataApiProps {
         const thaiMonths = ["มกราคม", "กุมภาพันธ์", "มีนาคม", "เมษายน", "พฤษภาคม", "มิถุนายน",
             "กรกฎาคม", "สิงหาคม", "กันยายน", "ตุลาคม", "พฤศจิกายน", "ธันวาคม"];
         const equipList = ["เครื่องปรับอากาศ", "ลิฟต์", "ปั๊มน้ำ", "ระบบไฟฟ้า", "ระบบประปา", "หม้อแปลงไฟฟ้า"];
@@ -49,7 +49,7 @@ export class WorkSuspendService {
                 id: String(i + 1),
                 rowNum: i + 1,
                 month: m,
-                year: "2569",
+                year,
                 total_tickets: Math.floor(Math.random() * 30) + 5,
                 total_suspend_hours: this.formatDayHourMin(totalMinutes),
                 avg_suspend_hours: this.formatDayHourMin(avgMinutes),
@@ -58,12 +58,17 @@ export class WorkSuspendService {
                 still_suspending: stillSuspending,
             };
         });
-        return { total: data.length, perPage: "20", page: "1", data };
+        return { total: data.length, perPage: "999", page: "1", data };
     }
 
-    static getYearlyMockData(): YearlyDataApiProps {
-        const years = ["2567", "2568", "2569"];
+    static getYearlyMockData(startYear: string = "2565", endYear: string = "2569"): YearlyDataApiProps {
+        const start = parseInt(startYear);
+        const end = parseInt(endYear);
         const equipList = ["เครื่องปรับอากาศ", "ลิฟต์", "ปั๊มน้ำ", "ระบบไฟฟ้า"];
+        const years: string[] = [];
+        for (let y = start; y <= end; y++) {
+            years.push(String(y));
+        }
         const data = years.map((y, i) => {
             const totalMinutes = Math.floor(Math.random() * 100 * 24 * 60 + 30 * 24 * 60);
             const avgMinutes = Math.floor(Math.random() * 10 * 24 * 60 + 2 * 24 * 60);
@@ -80,7 +85,7 @@ export class WorkSuspendService {
                 still_suspending: stillSuspending,
             };
         });
-        return { total: data.length, perPage: "20", page: "1", data };
+        return { total: data.length, perPage: "999", page: "1", data };
     }
     static async fetchAllDayData(searchParams: SearchDayParams): Promise<DayDataProps[]> {
         try {

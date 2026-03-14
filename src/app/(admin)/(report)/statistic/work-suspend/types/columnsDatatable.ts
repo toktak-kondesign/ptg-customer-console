@@ -68,7 +68,7 @@ export const columnsMonthlyData: Column[] = [
       const num = Number(value) || 0;
       return React.createElement("span", {
         className: num > 0 ? "font-semibold text-orange-600" : "text-gray-400"
-      }, num > 0 ? `${num} ใบงาน` : "-");
+      }, num > 0 ? `${num}` : "-");
     }
   },
   { id: "total_suspend_hours", label: "รวมเวลาพัก", align: "center", sortable: true },
@@ -88,20 +88,21 @@ export const columnsYearlyData: Column[] = [
     id: "total_tickets", label: "จำนวนใบงานที่พัก", align: "center", sortable: true,
     renderCell: (value) => React.createElement("span", { className: "font-semibold text-blue-600" }, String(value))
   },
-  { id: "total_suspend_days", label: "รวมเวลาพัก", align: "center", sortable: true },
-  { id: "avg_suspend_days_per_month", label: "เฉลี่ยต่อเดือน", align: "center", sortable: true },
-  // { id: "most_suspended_equip", label: "อุปกรณ์ที่พักบ่อยสุด", align: "left", sortable: false },
-  {
-    id: "approve_rate", label: "อัตราการพักใบงาน", align: "center", sortable: true,
-    renderCell: (value) => React.createElement("span", { className: "font-medium text-green-600" }, String(value))
-  },
   {
     id: "still_suspending", label: "ยังอยู่ระหว่างพักใบงาน", align: "center", sortable: true,
     renderCell: (value) => {
       const num = Number(value) || 0;
       return React.createElement("span", {
         className: num > 0 ? "font-semibold text-orange-600" : "text-gray-400"
-      }, num > 0 ? `${num} ใบงาน` : "-");
+      }, num > 0 ? `${num}` : "-");
     }
   },
+  { id: "total_suspend_days", label: "รวมเวลาพัก", align: "center", sortable: true },
+  { id: "avg_suspend_days_per_month", label: "เฉลี่ยต่อใบงาน", align: "center", sortable: true },
+  // { id: "most_suspended_equip", label: "อุปกรณ์ที่พักบ่อยสุด", align: "left", sortable: false },
+  {
+    id: "approve_rate", label: "อัตราการพักใบงาน", align: "center", sortable: true,
+    renderCell: (value) => React.createElement("span", { className: "font-medium text-green-600" }, String(value))
+  },
+  
 ];
