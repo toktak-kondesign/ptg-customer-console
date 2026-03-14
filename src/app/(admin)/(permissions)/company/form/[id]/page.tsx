@@ -61,6 +61,14 @@ interface InsertItem {
   pos_token: string | null;
 }
 
+interface ApiErrorResponse {
+  status?: number;
+  error?: number;
+  messages?: {
+    error?: string;
+  };
+}
+
 export default function CompanyFormPage() {
   const params = useParams();
   const router = useRouter();
@@ -103,6 +111,16 @@ export default function CompanyFormPage() {
   const [isDeleteOldImg, setIsDeleteOldImg] = useState<boolean>(false);
   const [imageFile, setImageFile] = useState<File | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
+
+  const [errors, setErrors] = useState({
+    company_code: "",
+    company_name: "",
+    tax_id: "",
+    pos_code: "",
+    pos_token: "",
+  });
+  const [isChecking, setIsChecking] = useState(false);
+
   // Load data if in edit mode
   useEffect(() => {
     fetchParentCompaniesData();
@@ -113,7 +131,7 @@ export default function CompanyFormPage() {
         try {
           const responseEditData = await callApi<InsertItem>(
             `${API_BASE_URL}/v1/companys/view/${id}`,
-            "GET"
+            "GET",
           );
 
           console.log("EDIT :: ", responseEditData);
@@ -139,27 +157,6 @@ export default function CompanyFormPage() {
     fetchCompanyData();
   }, [id, isEditMode, router]);
 
-  // const handleInputChange = (e: ChangeEvent<HTMLInputElement>) => {
-  //   const { name, value, type, checked, files } = e.target;
-  //   if (type === "file" && files && files.length > 0) {
-  //     setInsertData((prevData) => ({
-  //       ...prevData,
-  //       [name]: files[0],
-  //     }));
-  //   } else {
-  //     setInsertData((prevData) => ({
-  //       ...prevData,
-  //       [name]:
-  //         type === "radio"
-  //           ? parseInt(value)
-  //           : type === "checkbox"
-  //           ? checked
-  //             ? 1
-  //             : 0
-  //           : value,
-  //     }));
-  //   }
-  // };
   const handleTextareaChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
     const { name, value } = e.target;
     setInsertData((prev) => ({
@@ -194,10 +191,10 @@ export default function CompanyFormPage() {
         type === "radio"
           ? parseInt(value)
           : type === "checkbox"
-          ? checked
-            ? 1
-            : 0
-          : value,
+            ? checked
+              ? 1
+              : 0
+            : value,
     }));
   };
 
@@ -205,14 +202,14 @@ export default function CompanyFormPage() {
     const responseParentCompanies = await callApi<Option>(
       `${API_BASE_URL}/v1/select/company`,
       "POST",
-      { length: "-1" }
+      { length: "-1" },
     );
     if (Array.isArray(responseParentCompanies)) {
       setParentCompanies(
         responseParentCompanies.map((element) => ({
           label: element.text,
           value: element.id,
-        }))
+        })),
       );
     }
   };
@@ -244,7 +241,7 @@ export default function CompanyFormPage() {
       "POST",
       {
         length: "-1",
-      }
+      },
     );
     if (Array.isArray(responseProvinces)) {
       setProvinces(responseProvinces); // ✅ if already Option[]
@@ -258,7 +255,7 @@ export default function CompanyFormPage() {
       {
         ProvinceCode: provinceCode,
         length: "-1",
-      }
+      },
     );
 
     if (Array.isArray(responseDistrict)) {
@@ -273,7 +270,7 @@ export default function CompanyFormPage() {
       {
         DistrictCode: districtCode,
         length: "-1",
-      }
+      },
     );
 
     if (Array.isArray(responseSubDistric)) {
@@ -387,6 +384,77 @@ export default function CompanyFormPage() {
     }
   };
 
+  const validateDuplicate = async (
+    fieldName: string,
+    value: string | null,
+    displayLabel: string,
+  ) => {
+    if (!value) {
+      setErrors((prev) => ({ ...prev, [fieldName]: "" }));
+      return;
+    }
+
+    setIsChecking(true);
+    try {
+      const url = `${API_BASE_URL}v1/companys/checkDuplicate`;
+      const formData = new FormData();
+      formData.append("name", fieldName);
+      formData.append("value", value || ""); // แก้ปัญหา Error TS เรื่อง null
+      if (isEditMode) formData.append("uuid", id);
+
+      await callApi(url, "POST", formData);
+
+      // ถ้าผ่าน (Success 200) ให้ล้าง Error ของฟิลด์นั้น
+      setErrors((prev) => ({ ...prev, [fieldName]: "" }));
+    } catch (error: any) {
+      const errorMsg =
+        error?.messages?.error || error?.response?.data?.messages?.error;
+      if (errorMsg === "Duplicate") {
+        setErrors((prev) => ({
+          ...prev,
+          [fieldName]: `${displayLabel}นี้มีอยู่ในระบบแล้ว`,
+        }));
+      }
+    } finally {
+      setIsChecking(false);
+    }
+  };
+
+  // กลุ่มข้อมูลหลัก
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      validateDuplicate(
+        "company_code",
+        insertData.company_code,
+        "รหัสหน่วยงาน",
+      );
+      validateDuplicate(
+        "company_name",
+        insertData.company_name,
+        "ชื่อหน่วยงาน",
+      );
+      validateDuplicate("tax_id", insertData.tax_id, "เลขประจำตัวผู้เสียภาษี");
+    }, 500);
+    return () => clearTimeout(timer);
+  }, [insertData.company_code, insertData.company_name, insertData.tax_id]);
+
+  // กลุ่ม POS (เช็กเฉพาะเมื่อเปิดระบบ)
+  useEffect(() => {
+    if (insertData.is_posSystem !== 1) {
+      setErrors((prev) => ({ ...prev, pos_code: "", pos_token: "" }));
+      return;
+    }
+
+    const timer = setTimeout(() => {
+      validateDuplicate("pos_code", insertData.pos_code, "รหัสสาขา");
+      validateDuplicate("pos_token", insertData.pos_token, "Token");
+    }, 500);
+    return () => clearTimeout(timer);
+  }, [insertData.pos_code, insertData.pos_token, insertData.is_posSystem]);
+
+  const isFormInvalid =
+    Object.values(errors).some((errorMsg) => errorMsg !== "") || isChecking;
+
   return (
     <div className="w-full p-4">
       <PageBreadCrumb
@@ -399,20 +467,20 @@ export default function CompanyFormPage() {
         paths={["", "/company", "#"]}
       />
 
-      <div className="rounded-2xl border border-gray-200 bg-white p-5 dark:border-gray-800 dark:bg-white/[0.03] lg:p-6">
+      <div className="rounded-2xl border border-gray-200 bg-white p-5 lg:p-6 dark:border-gray-800 dark:bg-white/[0.03]">
         <form className="space-y-4" onSubmit={handleSubmit}>
           <div className="flex items-start space-x-4">
-            <label className="w-1/4 text-gray-700 pt-2">รูปภาพ :</label>
+            <label className="w-1/4 pt-2 text-gray-700">รูปภาพ :</label>
             <div className="flex flex-col items-center space-y-3">
-              <div className="relative w-32 h-32 border-2 border-dashed border-gray-300 rounded-md flex items-center justify-center overflow-hidden bg-gray-50">
+              <div className="relative flex h-32 w-32 items-center justify-center overflow-hidden rounded-md border-2 border-dashed border-gray-300 bg-gray-50">
                 {imagePreview ? (
                   <img
                     src={imagePreview}
                     alt="Preview"
-                    className="w-full h-full object-contain"
+                    className="h-full w-full object-contain"
                   />
                 ) : (
-                  <div className="text-gray-400 flex flex-col items-center justify-center text-sm">
+                  <div className="flex flex-col items-center justify-center text-sm text-gray-400">
                     <svg
                       xmlns="http://www.w3.org/2000/svg"
                       className="h-10 w-10"
@@ -441,7 +509,7 @@ export default function CompanyFormPage() {
               <button
                 type="button"
                 onClick={() => fileInputRef.current?.click()}
-                className="px-3 py-1 bg-blue-50 text-blue-600 rounded-md text-sm hover:bg-blue-100 transition-colors"
+                className="rounded-md bg-blue-50 px-3 py-1 text-sm text-blue-600 transition-colors hover:bg-blue-100"
               >
                 เลือกรูปภาพ
               </button>
@@ -453,19 +521,19 @@ export default function CompanyFormPage() {
                     setImageFile(null);
                     setIsDeleteOldImg(true);
                   }}
-                  className="px-3 py-1 bg-red-50 text-red-600 rounded-md text-sm hover:bg-red-100 transition-colors"
+                  className="rounded-md bg-red-50 px-3 py-1 text-sm text-red-600 transition-colors hover:bg-red-100"
                 >
                   ลบรูปภาพ
                 </button>
               )}
             </div>
           </div>
-          <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-4">
             {/* Company Code */}
             <div className="mb-3">
               <label
                 htmlFor="company_code"
-                className="block text-sm font-medium text-gray-700 mb-1"
+                className="mb-1 block text-sm font-medium text-gray-700"
               >
                 รหัสหน่วยงาน <span className="text-red-500">*</span>
               </label>
@@ -476,14 +544,26 @@ export default function CompanyFormPage() {
                 value={insertData.company_code}
                 onChange={handleInputChange}
                 placeholder="กรุณากรอกรหัสหน่วยงาน"
+                className={
+                  errors.company_code ? "border-red-500 focus:ring-red-500" : ""
+                }
               />
+              {/* ส่วนแสดง Alert Text */}
+              {errors.company_code && (
+                <p className="mt-1 text-xs text-red-500">
+                  {errors.company_code}
+                </p>
+              )}
+              {isChecking && (
+                <p className="mt-1 text-xs text-gray-400">กำลังตรวจสอบ...</p>
+              )}
             </div>
 
             {/* Company Name */}
             <div className="mb-3">
               <label
                 htmlFor="company_name"
-                className="block text-sm font-medium text-gray-700 mb-1"
+                className="mb-1 block text-sm font-medium text-gray-700"
               >
                 ชื่อหน่วยงาน <span className="text-red-500">*</span>
               </label>
@@ -491,17 +571,29 @@ export default function CompanyFormPage() {
                 required
                 id="company_name"
                 name="company_name"
-                defaultValue={insertData.company_name}
+                value={insertData.company_name}
                 onChange={handleInputChange}
                 placeholder="กรุณากรอกชื่อหน่วยงาน"
+                className={
+                  errors.company_name ? "border-red-500 focus:ring-red-500" : ""
+                }
               />
+              {/* ส่วนแสดง Alert Text สำหรับชื่อ */}
+              {errors.company_name && (
+                <p className="mt-1 text-xs text-red-500">
+                  {errors.company_name}
+                </p>
+              )}
+              {isChecking && (
+                <p className="mt-1 text-xs text-gray-400">กำลังตรวจสอบ...</p>
+              )}
             </div>
 
             {/* Tax ID */}
             <div className="mb-3">
               <label
                 htmlFor="tax_id"
-                className="block text-sm font-medium text-gray-700 mb-1"
+                className="mb-1 block text-sm font-medium text-gray-700"
               >
                 เลขประจำตัวผู้เสียภาษี<span className="text-red-500">*</span>
               </label>
@@ -513,14 +605,25 @@ export default function CompanyFormPage() {
                 onChange={handleInputChange}
                 onKeyDown={handleTaxIdKeyDown}
                 placeholder="กรุณากรอกเลขประจำตัวผู้เสียภาษี"
+                className={
+                  errors.tax_id ? "border-red-500 focus:ring-red-500" : ""
+                }
               />
+              {/* แสดงข้อความแจ้งเตือน */}
+              {errors.tax_id && (
+                <p className="mt-1 text-xs text-red-500">{errors.tax_id}</p>
+              )}
+
+              {isChecking && (
+                <p className="mt-1 text-xs text-gray-400">กำลังตรวจสอบ...</p>
+              )}
             </div>
 
             {/* Parent Company */}
             <div className="mb-3">
               <label
                 htmlFor="parent_company_id"
-                className="block text-sm font-medium text-gray-700 mb-1"
+                className="mb-1 block text-sm font-medium text-gray-700"
               >
                 สังกัดภายใต้บริษัท
               </label>
@@ -537,12 +640,12 @@ export default function CompanyFormPage() {
               />
             </div>
           </div>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
             {/* contact_name */}
             <div className="mb-3">
               <label
                 htmlFor="contact_name"
-                className="block text-sm font-medium text-gray-700 mb-1"
+                className="mb-1 block text-sm font-medium text-gray-700"
               >
                 ชื่อผู้ติดต่อ
               </label>
@@ -558,7 +661,7 @@ export default function CompanyFormPage() {
             <div className="mb-3">
               <label
                 htmlFor="email"
-                className="block text-sm font-medium text-gray-700 mb-1"
+                className="mb-1 block text-sm font-medium text-gray-700"
               >
                 อีเมล
               </label>
@@ -574,7 +677,7 @@ export default function CompanyFormPage() {
             <div className="mb-3">
               <label
                 htmlFor="telephone"
-                className="block text-sm font-medium text-gray-700 mb-1"
+                className="mb-1 block text-sm font-medium text-gray-700"
               >
                 หมายเลขโทรศัพท์
               </label>
@@ -589,7 +692,7 @@ export default function CompanyFormPage() {
             <div className="mb-3">
               <label
                 htmlFor="fax"
-                className="block text-sm font-medium text-gray-700 mb-1"
+                className="mb-1 block text-sm font-medium text-gray-700"
               >
                 หมายเลขโทรสาร
               </label>
@@ -604,10 +707,10 @@ export default function CompanyFormPage() {
           </div>
 
           {/* Address (full width) */}
-          <div className="mb-3 mt-2">
+          <div className="mt-2 mb-3">
             <label
               htmlFor="address"
-              className="block text-sm font-medium text-gray-700 mb-1"
+              className="mb-1 block text-sm font-medium text-gray-700"
             >
               ที่อยู่
             </label>
@@ -620,12 +723,12 @@ export default function CompanyFormPage() {
             />
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
+          <div className="grid grid-cols-1 gap-6 md:grid-cols-4">
             {/* จังหวัด */}
             <div className="mb-3">
               <label
                 htmlFor="province_id"
-                className="block text-sm font-medium text-gray-700 mb-1"
+                className="mb-1 block text-sm font-medium text-gray-700"
               >
                 จังหวัด
               </label>
@@ -634,7 +737,7 @@ export default function CompanyFormPage() {
                 name="province_id"
                 value={insertData.province_id}
                 onChange={handleSelectInputChange}
-                className="w-full rounded-lg border border-stroke bg-transparent py-3 px-4 outline-none focus:border-primary focus-visible:shadow-none dark:border-form-strokedark dark:bg-form-input dark:focus:border-primary"
+                className="border-stroke focus:border-primary dark:border-form-strokedark dark:bg-form-input dark:focus:border-primary w-full rounded-lg border bg-transparent px-4 py-3 outline-none focus-visible:shadow-none"
               >
                 <option value="">-- เลือกจังหวัด --</option>
                 {provinces.map((province) => (
@@ -649,7 +752,7 @@ export default function CompanyFormPage() {
             <div className="mb-3">
               <label
                 htmlFor="amphure_id"
-                className="block text-sm font-medium text-gray-700 mb-1"
+                className="mb-1 block text-sm font-medium text-gray-700"
               >
                 อำเภอ
               </label>
@@ -658,7 +761,7 @@ export default function CompanyFormPage() {
                 name="district_id"
                 value={insertData.district_id}
                 onChange={handleSelectInputChange}
-                className="w-full rounded-lg border border-stroke bg-transparent py-3 px-4 outline-none focus:border-primary focus-visible:shadow-none dark:border-form-strokedark dark:bg-form-input dark:focus:border-primary"
+                className="border-stroke focus:border-primary dark:border-form-strokedark dark:bg-form-input dark:focus:border-primary w-full rounded-lg border bg-transparent px-4 py-3 outline-none focus-visible:shadow-none"
                 disabled={!insertData.province_id}
               >
                 <option value="">-- เลือกอำเภอ --</option>
@@ -674,7 +777,7 @@ export default function CompanyFormPage() {
             <div className="mb-3">
               <label
                 htmlFor="tambon_id"
-                className="block text-sm font-medium text-gray-700 mb-1"
+                className="mb-1 block text-sm font-medium text-gray-700"
               >
                 ตำบล
               </label>
@@ -683,7 +786,7 @@ export default function CompanyFormPage() {
                 name="subdistrict_id"
                 value={insertData.subdistrict_id}
                 onChange={handleSelectInputChange}
-                className="w-full rounded-lg border border-stroke bg-transparent py-3 px-4 outline-none focus:border-primary focus-visible:shadow-none dark:border-form-strokedark dark:bg-form-input dark:focus:border-primary"
+                className="border-stroke focus:border-primary dark:border-form-strokedark dark:bg-form-input dark:focus:border-primary w-full rounded-lg border bg-transparent px-4 py-3 outline-none focus-visible:shadow-none"
                 disabled={!insertData.district_id}
               >
                 <option value="">-- เลือกตำบล --</option>
@@ -701,7 +804,7 @@ export default function CompanyFormPage() {
             <div className="mb-3">
               <label
                 htmlFor="zip_code"
-                className="block text-sm font-medium text-gray-700 mb-1"
+                className="mb-1 block text-sm font-medium text-gray-700"
               >
                 รหัสไปรษณีย์
               </label>
@@ -709,7 +812,7 @@ export default function CompanyFormPage() {
                 id="zipcode"
                 name="zipcode"
                 type="number"
-                className="w-full rounded-lg border border-stroke bg-transparent py-2 px-4 outline-none focus:border-primary focus-visible:shadow-none dark:border-form-strokedark dark:bg-form-input dark:focus:border-primary"
+                className="border-stroke focus:border-primary dark:border-form-strokedark dark:bg-form-input dark:focus:border-primary w-full rounded-lg border bg-transparent px-4 py-2 outline-none focus-visible:shadow-none"
                 defaultValue={insertData.zipcode ?? ""}
                 onChange={handleInputChange}
                 placeholder="กรุณากรอกรหัสไปรษณีย์"
@@ -725,7 +828,7 @@ export default function CompanyFormPage() {
               <div className="flex items-center">
                 <input
                   type="checkbox"
-                  className="h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-300 rounded"
+                  className="h-4 w-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500"
                   name="is_sms"
                   id="is_sms"
                   checked={insertData.is_sms === 1 ? true : false}
@@ -739,7 +842,7 @@ export default function CompanyFormPage() {
               <div className="flex items-center">
                 <input
                   type="checkbox"
-                  className="h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-300 rounded"
+                  className="h-4 w-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500"
                   name="is_posSystem"
                   id="is_posSystem"
                   checked={insertData.is_posSystem == 1 ? true : false}
@@ -753,11 +856,11 @@ export default function CompanyFormPage() {
                 </label>
               </div>
               {insertData.is_posSystem === 1 && (
-                <div className="grid grid-cols-12  gap-4 p-3">
+                <div className="grid grid-cols-12 gap-4 p-3">
                   <div className="col-span-3">
                     <label
                       htmlFor="pos_code"
-                      className="block text-sm font-medium text-gray-700 mb-1"
+                      className="mb-1 block text-sm font-medium text-gray-700"
                     >
                       รหัสสาขา <span className="text-red-500">*</span>
                     </label>
@@ -768,12 +871,27 @@ export default function CompanyFormPage() {
                       onChange={handleInputChange}
                       placeholder="กรุณากรอกรหัสสาขา"
                       required={insertData.is_posSystem === 1}
+                      className={
+                        errors.pos_code
+                          ? "border-red-500 focus:ring-red-500"
+                          : ""
+                      }
                     />
+                    {errors.pos_code && (
+                      <p className="mt-1 text-xs text-red-500">
+                        {errors.pos_code}
+                      </p>
+                    )}
+                    {isChecking && (
+                      <p className="mt-1 text-xs text-gray-400">
+                        กำลังตรวจสอบ...
+                      </p>
+                    )}
                   </div>
                   <div className="col-span-12">
                     <label
                       htmlFor="branch_code"
-                      className="block text-sm font-medium text-gray-700 mb-1"
+                      className="mb-1 block text-sm font-medium text-gray-700"
                     >
                       Token <span className="text-red-500">*</span>
                     </label>
@@ -785,15 +903,27 @@ export default function CompanyFormPage() {
                       value={insertData.pos_token || ""}
                       onChange={handleTextareaChange}
                       required={insertData.is_posSystem == 1 ? true : false}
-                      className="mt-2 w-full rounded-md border border-gray-300 px-3 py-2"
+                      className={`mt-2 w-full rounded-md border px-3 py-2 text-sm transition-colors ${
+                        errors.pos_token
+                          ? "border-red-500 focus:border-red-500 focus:ring-red-500"
+                          : "border-gray-300 focus:border-blue-500 focus:ring-blue-500"
+                      }`}
                     ></textarea>
+                    {errors.pos_token && (
+                      <p className="text-xs text-red-500">{errors.pos_token}</p>
+                    )}
+                    {isChecking && (
+                      <p className="mt-1 text-xs text-gray-400">
+                        กำลังตรวจสอบ...
+                      </p>
+                    )}
                   </div>
                 </div>
               )}
               <div className="flex items-center">
                 <input
                   type="checkbox"
-                  className="h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-300 rounded"
+                  className="h-4 w-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500"
                   name="is_serviceCenter"
                   id="is_serviceCenter"
                   checked={insertData.is_serviceCenter == 1 ? true : false}
@@ -810,7 +940,7 @@ export default function CompanyFormPage() {
           </div>
           {/* Status */}
           <div className="flex items-center gap-4">
-            <label className="w-1/12 md:w-1/12 text-sm font-medium">
+            <label className="w-1/12 text-sm font-medium md:w-1/12">
               สถานะ :<span className="text-red-500"> *</span>
             </label>
             <input
@@ -837,22 +967,22 @@ export default function CompanyFormPage() {
             <label className="text-gray-700">ปิด</label>
           </div>
           {/* Button group */}
-          <div className="flex justify-end space-x-4 mt-6">
+          <div className="mt-6 flex justify-end space-x-4">
             <Button
               variant="secondary"
               className="primary-root text-white"
-              disabled={isLoading}
+              disabled={isLoading || isFormInvalid}
               type="submit"
             >
               {isLoading
                 ? "กำลังบันทึก..."
                 : isEditMode
-                ? "บันทึกการแก้ไข"
-                : "บันทึกข้อมูล"}
+                  ? "บันทึกการแก้ไข"
+                  : "บันทึกข้อมูล"}
             </Button>
             <Button
               type="button"
-              className="bg-red-800 hover:bg-red-600 transition-colors text-white"
+              className="bg-red-800 text-white transition-colors hover:bg-red-600"
               onClick={() => router.push("/company")}
               disabled={isLoading}
             >
