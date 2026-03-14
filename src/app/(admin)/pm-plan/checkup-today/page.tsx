@@ -238,6 +238,8 @@ export function PMPlanCheckupPage({
       if (searchParam.trim()) queryParams.append('search', searchParam.trim());
       if (assigneeParam.trim()) queryParams.append('assignee', assigneeParam.trim());
 
+      queryParams.append('page_display','checkup-today')
+
       const response = await callApi<{
         total?: number;
         perPage?: number | null;
