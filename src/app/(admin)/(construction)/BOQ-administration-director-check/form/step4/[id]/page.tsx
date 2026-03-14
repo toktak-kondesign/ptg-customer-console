@@ -836,12 +836,12 @@ export default function BuildingNConstructionFormPage() {
     }, [user]);
 
     useEffect(() => {
-        // ใช้ company จาก dropdown (บริษัท:) เท่านั้น
-        const companyToUse = employeeInfo?.company;
-        if (companyToUse) {
-            fetchReasonCodeData(companyToUse);
-            fetchPartClassData(companyToUse);
-        }
+        // ใช้ company จาก dropdown (บริษัท:) เท่านั้น — ส่ง code ให้ API ไม่ใช่ id (UUID)
+        const companyRaw = employeeInfo?.company;
+        if (!companyRaw) return;
+        const companyCode = companiesMapRef.current.get(String(companyRaw)) ?? companyRaw;
+        fetchReasonCodeData(companyCode);
+        fetchPartClassData(companyCode);
     }, [employeeInfo?.company, fetchReasonCodeData, fetchPartClassData]);
 
 
@@ -862,11 +862,13 @@ export default function BuildingNConstructionFormPage() {
 
                 // Update employee info with API data
                 // Set company_id from bill_company_id for the บริษัท dropdown
+                const companyId = response.bill_company_id ?? response.company_id ?? '';
+                const companyCodeFromMap = companyId ? companiesMapRef.current.get(String(companyId)) : undefined;
                 setEmployeeInfo({
                     ...(response as unknown as EmployeeInfo),
-                    company_id: response.bill_company_id ?? response.company_id ?? '',
-                    // เก็บ code (เช่น PTG) ไว้ใน field company เพื่อใช้ดึงข้อมูล ReasonCode/PartClass
-                    company: response.bill_company_code || response.company_code || response.bill_company_id || response.company_id || 'PTG'
+                    company_id: companyId,
+                    // เก็บ code (เช่น PTG) ไว้ใน field company — ใช้ code ไม่ใช่ id ตอนเรียก get-reason-code
+                    company: response.bill_company_code || response.company_code || companyCodeFromMap || 'PTG'
                 });
 
                 // Update formatted dates
