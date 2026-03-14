@@ -9,6 +9,11 @@ export interface DayDataApiProps {
   perPage: string;
   page: string;
   data: DayDataProps[];
+  summary: {
+    SuspendedOrders: number;
+    TotalDowntime: string;
+    TotalOrders: number;
+  }
 }
 export interface DayDataProps {
   id: string;
@@ -23,6 +28,8 @@ export interface DayDataProps {
   approve_status: string;
   approve_reason: string;
   suspend_remark_id: string;
+  staff_name: string;
+  create_by_name: string;
 }
 
 export interface FetchDayParams {
@@ -37,6 +44,8 @@ export interface FetchDayParams {
   repair_type?: string;
   equipment_id?: string;
   suspend_remark_id?: string;
+  staff_id?: string;
+  is_suspend_EndDate?: boolean;
 }
 
 // ===== Monthly =====
@@ -80,7 +89,9 @@ export interface SearchDayParams {
     endDate: string;
     repair_type: string;
     equipment_id: string;
-    suspend_remark_id: string;
+  suspend_remark_id: string;
+  staff_id: string;
+  is_suspend_EndDate: boolean;
 }
 
 export interface RepairType {
@@ -90,5 +101,9 @@ export interface RepairType {
 }
 export interface select2Option {
     id: string;
-    text: string;
+  text: string;
+  option?: {
+    Description?: string;
+    xVehicleID_c?: string;
+  };
 }

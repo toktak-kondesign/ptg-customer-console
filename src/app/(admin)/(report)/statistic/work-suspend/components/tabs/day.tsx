@@ -8,6 +8,7 @@ import { exportExcel } from '../../services/downloadReport';
 import { columnsDayData } from '../../types/columnsDatatable';
 import ExportButtons from '../ExportButtons';
 import dayjs from 'dayjs';
+import DayBoxCards from '../search/dayBoxCards';
 
 const suspendRemarkMap: Record<string, string> = {
     '1': 'รออะไหล่',
@@ -22,7 +23,12 @@ export default function DayTab() {
         total: 0,
         perPage: "10",
         page: "1",
-        data: []
+        data: [],
+        summary: {
+            SuspendedOrders: 0,
+            TotalDowntime: "0",
+            TotalOrders: 0
+        }
     });
     const [searchParams, setSearchParams] = useState<SearchDayParams>({
         startDate: dayjs().startOf('month').format('YYYY-MM-DD'),
@@ -30,6 +36,8 @@ export default function DayTab() {
         repair_type: '',
         equipment_id: '',
         suspend_remark_id: '',
+        staff_id: '',
+        is_suspend_EndDate: false,
     });
     const committedSearchParams = useRef<SearchDayParams>({
         startDate: dayjs().startOf('month').format('YYYY-MM-DD'),
@@ -37,6 +45,8 @@ export default function DayTab() {
         repair_type: '',
         equipment_id: '',
         suspend_remark_id: '',
+        staff_id: '',
+        is_suspend_EndDate: false,
     });
     const isInitialLoad = useRef(true);
 
@@ -82,6 +92,8 @@ export default function DayTab() {
             repair_type: '',
             equipment_id: '',
             suspend_remark_id: '',
+            staff_id: '',
+            is_suspend_EndDate: false,
         };
         setSearchParams(reset);
         committedSearchParams.current = reset;
@@ -108,7 +120,6 @@ export default function DayTab() {
             setExporting(false);
         }
     };
-
     return (
         <div>
             <SearchDay
@@ -116,8 +127,10 @@ export default function DayTab() {
                 setSearchParams={setSearchParams}
                 onSearch={handleSearch}
                 onReset={handleReset}
+
             />
-            <div className="flex justify-end mt-4">
+            <div className="flex flex-col lg:flex-row lg:items-end lg:justify-between gap-6 mt-4">
+                <DayBoxCards summaryTotal={dayData.summary} />
                 <ExportButtons
                     onExportExcel={handleExportExcel}
                     loading={loading}

@@ -9,12 +9,33 @@ const suspendRemarkMap: Record<string, string> = {
 
 export const columnsDayData: Column[] = [
   { id: "id", label: "ลำดับ", align: "center", sortable: false, width: "60px" },
-  { id: "ticket_no_assign", label: "เลขที่แจ้งซ่อม", align: "center", sortable: true, nowrap: true },
+  {
+    id: "ticket_no_assign", label: "เลขที่แจ้งซ่อม", align: "center", sortable: true, nowrap: true,
+    renderCell: (value) =>
+  React.createElement(
+    "a",
+    {
+      href: `/repair-service-waiting-send/?status=6`,
+      className: "font-medium text-blue-600 underline hover:text-blue-800",
+      target: "_blank",
+      rel: "noopener noreferrer"
+    },
+    String(value)
+  )
+   },
   { id: "serviceReq_date", label: "วันที่แจ้งซ่อม", align: "left", sortable: true, sortField: "serviceReq_date", nowrap: true },
+  { id: "create_by_name", label: "ผู้แจ้งซ่อม", align: "left", sortable: true, sortField: "create_by", nowrap: true },
   { id: "EquipDetail", label: "อุปกรณ์", align: "left", sortable: true, nowrap: true },
   {
     id: "problem_detail", label: "รายละเอียดของปัญหาที่แจ้งซ่อม", align: "left", sortable: false, nowrap: true,
     renderCell: (value) => React.createElement(ProblemDetailCell, { value: value as string, title: "รายละเอียดของปัญหาที่แจ้งซ่อม" })
+  },
+  {
+    id: "staff_name", label: "ผู้รับผิดชอบ", align: "left", sortable: true, nowrap: true,
+    renderCell: (value) => {
+      if (!value) return "-";
+      return String(value);
+    }
   },
   {
     id: "suspend_StartDate", label: "วันที่เริ่มพักใบงาน", align: "left", sortable: true, nowrap: true,

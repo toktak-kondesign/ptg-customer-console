@@ -1,6 +1,5 @@
 import callApi, { API_BASE_URL } from '@/services/api';
 import { DayDataApiProps, DayDataProps, FetchDayParams, MonthlyDataApiProps, SearchDayParams, YearlyDataApiProps } from '../types/workSuspend';
-
 export class WorkSuspendService {
     static async fetchDayData(params: FetchDayParams): Promise<DayDataApiProps> {
         try {
@@ -16,6 +15,8 @@ export class WorkSuspendService {
                 repair_type: params.repair_type || "",
                 equipment_id: params.equipment_id || "",
                 suspend_remark_id: params.suspend_remark_id || "",
+                staff_id: params.staff_id || "",
+                is_suspend_EndDate: params.is_suspend_EndDate ? "1" : "",
             });
             const url = `${API_BASE_URL}/v1/report/work-suspend/day-datatable?${query.toString()}`;
             const response = await callApi<DayDataApiProps>(url, 'GET');
@@ -101,6 +102,8 @@ export class WorkSuspendService {
                 repair_type: searchParams.repair_type || '',
                 equipment_id: searchParams.equipment_id || '',
                 suspend_remark_id: searchParams.suspend_remark_id || '',
+                staff_id: searchParams.staff_id || '',
+                is_suspend_EndDate: searchParams.is_suspend_EndDate ? '1' : '',
             });
             const url = `${API_BASE_URL}/v1/report/work-suspend/day-datatable?${query.toString()}`;
             const response = await callApi<DayDataApiProps>(url, 'GET');
@@ -129,7 +132,7 @@ export class WorkSuspendService {
             throw error;
         }
     }
-    static async getEquipments(search: string): Promise<{ id: string; text: string}[]> {
+    static async getEquipments(search: string): Promise<{ id: string; text: string }[]> {
         try {
             const url = `${API_BASE_URL}/v1/select/EquipmentsByRepair_list`;
 
@@ -146,5 +149,19 @@ export class WorkSuspendService {
             console.error('Error fetching repair types:', error);
             throw error;
         }
+    }
+    static async getStaffs(search: string): Promise<{ id: string; text: string }[]> {
+        try {
+            const url = `${API_BASE_URL}/v1/select/staff`;
+            const response = await callApi<{ id: string; text: string }[]>(url, 'POST',{
+                search: search,
+                 length: 20
+                });
+            return response;
+        } catch (error) {
+            console.error('Error fetching staffs:', error);
+            throw error;
+        }
+
     }
 }

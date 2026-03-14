@@ -1,12 +1,11 @@
 'use client';
+import { useCallback } from 'react';
 import { RepairType, SearchDayParams, select2Option } from '../../types/workSuspend';
 import DatepickerSearch from '@/components/form/DatepickerSearch';
 import BtnSearch from '@/components/button/btnSearch';
 import Label from '@/components/form/Label';
 import Select2 from '@/components/ui/select/Select2Api';
-import dayjs from 'dayjs';
 import { WorkSuspendService } from '../../services/workSuspendService';
-
 interface SearchDayProps {
     searchParams: SearchDayParams;
     setSearchParams: React.Dispatch<React.SetStateAction<SearchDayParams>>;
@@ -15,7 +14,7 @@ interface SearchDayProps {
 }
 
 export default function SearchDay({ searchParams, setSearchParams, onSearch, onReset }: SearchDayProps) {
-    const fetchOption = async (inputValue: string) => {
+    const fetchOption = useCallback(async (inputValue: string) => {
         try {
             const data: RepairType[] = await WorkSuspendService.getrepair_type(inputValue);
             return data
@@ -30,23 +29,26 @@ export default function SearchDay({ searchParams, setSearchParams, onSearch, onR
         } catch {
             return [];
         }
-    };
-    const fetchOptionEquipments = async (inputValue: string) => {
+    }, []);
+    const fetchOptionEquipments = useCallback(async (inputValue: string) => {
         try {
             const data: select2Option[] = await WorkSuspendService.getEquipments(inputValue);
+            const keyword = inputValue.toLowerCase();
             return data
                 .filter((item) =>
-                    item.text.toLowerCase().includes(inputValue.toLowerCase())
+                    `${item.text} ${item.option?.xVehicleID_c} ${item.option?.Description}`
+                        .toLowerCase()
+                        .includes(keyword)
                 )
                 .map((item) => ({
                     value: item.id,
-                    label: item.text,
+                    label: item.option?.xVehicleID_c + ' || ' + item.option?.Description
                 }));
         } catch {
             return [];
         }
-    };
-    const fetchOptionsuspend_remark = async (inputValue: string) => {
+    }, []);
+    const fetchOptionsuspend_remark = useCallback(async (inputValue: string) => {
         return new Promise<{ value: string; label: string }[]>((resolve) => {
             setTimeout(() => {
                 const options = [
@@ -58,7 +60,22 @@ export default function SearchDay({ searchParams, setSearchParams, onSearch, onR
                 resolve(options);
             }, 300);
         });
-    };
+    }, []);
+    const fetchOptionStaffs = useCallback(async (inputValue: string) => {
+        try {
+            const data: select2Option[] = await WorkSuspendService.getStaffs(inputValue);
+            return data
+                .filter((item) =>
+                    item.text.toLowerCase().includes(inputValue.toLowerCase())
+                )
+                .map((item) => ({
+                    value: item.id,
+                    label: item.text,
+                }));
+        } catch {
+            return [];
+        }
+    }, []);
 
     const handleSearch = () => {
         onSearch();
@@ -73,24 +90,24 @@ export default function SearchDay({ searchParams, setSearchParams, onSearch, onR
             <div className="bg-gray-50 border border-gray-100 rounded-md p-8 shadow-sm dark:bg-gray-700 dark:border-gray-600">
                 <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-4">
                     <DatepickerSearch
-                        label="วันที่พักใบงานเริ่มต้น"
+                        label="วันที่แจ้งซ่อมเริ่มต้น"
                         defaultDate={searchParams.startDate}
+                        formatCallback={(date) => date.format('YYYY-MM-DD')}
                         onDateChange={(date) => {
-                            const d = dayjs(date);
                             setSearchParams(prev => ({
                                 ...prev,
-                                startDate: d.isValid() ? d.format('YYYY-MM-DD') : ''
+                                startDate: date || ''
                             }));
                         }}
                     />
                     <DatepickerSearch
-                        label="วันที่พักใบงานสิ้นสุด"
+                        label="วันที่แจ้งซ่อมสิ้นสุด"
                         defaultDate={searchParams.endDate}
+                        formatCallback={(date) => date.format('YYYY-MM-DD')}
                         onDateChange={(date) => {
-                            const d = dayjs(date);
                             setSearchParams(prev => ({
                                 ...prev,
-                                endDate: d.isValid() ? d.format('YYYY-MM-DD') : ''
+                                endDate: date || ''
                             }));
                         }}
                     />
@@ -116,6 +133,7 @@ export default function SearchDay({ searchParams, setSearchParams, onSearch, onR
                             required={false}
                         />
                     </div>
+
                     <div>
                         <Label>สาเหตุที่พักใบงาน</Label>
                         <Select2
@@ -126,6 +144,30 @@ export default function SearchDay({ searchParams, setSearchParams, onSearch, onR
                             placeholder="ทั้งหมด"
                             required={false}
                         />
+                    </div>
+                    <div>
+                        <Label>ผู้รับผิดชอบ</Label>
+                        <Select2
+                            value={searchParams.staff_id}
+                            onChange={(value) => setSearchParams(prev => ({ ...prev, staff_id: value }))}
+                            fetchOptions={fetchOptionStaffs}
+                            isSearchable={true}
+                            placeholder="ทั้งหมด"
+                            required={false}
+                        />
+                    </div>
+                    <div className="self-center">
+                        <label className="flex items-center gap-3 cursor-pointer">
+                            <input
+                                type="checkbox"
+                                checked={searchParams.is_suspend_EndDate}
+                                onChange={(e) => setSearchParams(prev => ({ ...prev, is_suspend_EndDate: e.target.checked }))}
+                                className="w-4 h-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500"
+                            />
+                            <span className="text-sm font-medium text-gray-700 dark:text-gray-300">
+                                ยังอยู่ระหว่างพักใบงาน
+                            </span>
+                        </label>
                     </div>
                 </div>
                 <BtnSearch onSearch={handleSearch} onReset={handleReset} />
