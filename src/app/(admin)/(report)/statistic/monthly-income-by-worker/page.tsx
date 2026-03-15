@@ -41,6 +41,7 @@ interface Employee {
 
 interface Ticket {
   ticket_no: string;
+  service_req_id: string;
   labor_costs: number;
   days: { [key: number]: number };
   total_days: number;
@@ -622,7 +623,14 @@ export default function monthlyIncomeByWorker() {
 
                         {/* Ticket-specific data */}
                         <td className="border px-2 text-center font-medium text-blue-600">
-                          {ticket.ticket_no}
+                          <a
+                            href={`/BOQ-administration-director-check/view/step4/${ticket.service_req_id}/?mode=view`}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="hover:underline"
+                          >
+                            {ticket.ticket_no}
+                          </a>
                         </td>
                         <td className="border text-center">
                           {ticket.labor_costs.toLocaleString()}
