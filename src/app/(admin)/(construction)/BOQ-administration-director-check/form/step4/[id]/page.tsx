@@ -822,7 +822,7 @@ export default function BuildingNConstructionFormPage() {
                     res.forEach((item) => {
                         // เก็บ mapping โดยแปลง id เป็น string เสมอ 
                         // และ priority: item.code (เช่น PTG24) -> item.text -> 'PTG'
-                        companiesMapRef.current.set(String(item.id), item.code || item.text || 'PTG');
+                        companiesMapRef.current.set(String(item.id), item.code ?? 'PTG');
                     });
                 }
             } catch (error) {
@@ -1635,7 +1635,7 @@ export default function BuildingNConstructionFormPage() {
 
             // เก็บ mapping company_id -> company_code เพื่อใช้ resolve ตอนเปลี่ยน dropdown
             res.forEach((item) => {
-                companiesMapRef.current.set(item.id, item.code || item.text || 'PTG');
+                companiesMapRef.current.set(item.id, item.code ?? 'PTG');
             });
 
             return res.map((item) => ({
