@@ -717,13 +717,11 @@ export default function BuildingNConstructionFormPage() {
 
     const fetchReasonCodeData = useCallback(async (companyCode: string) => {
         try {
-            const baseUrl = process.env.NEXT_PUBLIC_API_DEPWN || 'https://www.ptg.co.th/siteservice/api';
-            const apiKey = process.env.NEXT_PUBLIC_API_KEY_DEPWN || '';
-            const response = await fetch(`${baseUrl}/MaterialRequisition/GetReasonCode`, {
+            // ใช้ proxy เพื่อหลีก CORS (depwn ไม่ allow origin ของ frontend)
+            const response = await fetch('/b-api/depwn2021/get-reason-code', {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
-                    ...(apiKey && { ApiKey: apiKey }),
                 },
                 body: JSON.stringify({
                     company: companyCode || "PTG",
