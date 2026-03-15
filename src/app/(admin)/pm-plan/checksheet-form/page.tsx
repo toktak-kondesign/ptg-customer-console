@@ -317,6 +317,13 @@ export default function PMPCheckSheetPage() {
   const [tableData, setTableData] = useState<RowData[]>([]);
   const [refetchTrigger, setRefetchTrigger] = useState<number>(0);
   const [tableKey, setTableKey] = useState<number>(0); // Key for resetting DataTable state
+  const [userData, setUserData] = useState<any>(null);
+  useEffect(() => {
+    const userStr = localStorage.getItem('user');
+    if (userStr) {
+      setUserData(JSON.parse(userStr));
+    }
+  }, []);
 
   // Helper function to get image URL from API path
   const getImageUrl = (imagePath: string | null | undefined): string | null => {
@@ -3797,6 +3804,7 @@ export default function PMPCheckSheetPage() {
               </div>
 
               {/* Row 4: Spare Parts */}
+              {userData?.is_CompanyByPTG == "PTG" && (
               <div className="border border-gray-200 dark:border-gray-700 rounded-lg p-4">
                 <div className="flex justify-between items-center mb-4">
                   <label className="block text-base font-semibold text-gray-900 dark:text-white">
@@ -3906,7 +3914,7 @@ export default function PMPCheckSheetPage() {
                   ))}
                 </div>
               </div>
-
+              )}
               {/* Row 5: Estimated Time */}
               {/* <div>
                                 <label className="block text-sm font-medium mb-2 text-gray-700 dark:text-gray-300">
