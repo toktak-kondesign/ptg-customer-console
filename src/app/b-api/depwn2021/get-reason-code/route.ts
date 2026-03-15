@@ -28,6 +28,8 @@ export async function POST(request: NextRequest) {
           {
             error: 'External API returned 401 Unauthorized',
             message: 'depwn API ปฏิเสธการยิงจาก server นี้ (ตรวจสอบ NEXT_PUBLIC_API_KEY_DEPWN และ NEXT_PUBLIC_API_DEPWN บน environment นั้น หรือให้ depwn เปิดอนุญาต IP ของ stg)',
+            API_KEY: API_KEY,
+            DEPWN2021_BASE_URL: DEPWN2021_BASE_URL,
             detail: errorText,
             timestamp: new Date().toISOString()
           },
