@@ -20,11 +20,20 @@ export async function POST(request: NextRequest) {
       body: JSON.stringify(body)
     })
 
-    // console.log('External API Response Status:', response.status)
-
     if (!response.ok) {
       const errorText = await response.text()
-      // console.error('External API Error Response:', errorText)
+      // 401 = Unauthorized → มักเป็น ApiKey ผิด/ไม่มี หรือ depwn ไม่อนุญาต IP ของ server (เช่น stg)
+      if (response.status === 401) {
+        return NextResponse.json(
+          {
+            error: 'External API returned 401 Unauthorized',
+            message: 'depwn API ปฏิเสธการยิงจาก server นี้ (ตรวจสอบ NEXT_PUBLIC_API_KEY_DEPWN และ NEXT_PUBLIC_API_DEPWN บน environment นั้น หรือให้ depwn เปิดอนุญาต IP ของ stg)',
+            detail: errorText,
+            timestamp: new Date().toISOString()
+          },
+          { status: 502 }
+        )
+      }
       throw new Error(`External API error: ${response.status} - ${errorText}`)
     }
 
