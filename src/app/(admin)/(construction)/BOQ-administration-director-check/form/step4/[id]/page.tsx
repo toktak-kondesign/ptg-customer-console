@@ -19,6 +19,7 @@ import dayjs from 'dayjs';
 import buddhistEra from 'dayjs/plugin/buddhistEra';
 import 'dayjs/locale/th';
 import callApi, { API_BASE_URL } from '@/services/api';
+import { depwn2021Service } from '@/services/depwn2021Service';
 import { useAuth } from '@/context/auth/AuthContext';
 import Checkbox from '@/components/form/input/Checkbox';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
@@ -717,26 +718,15 @@ export default function BuildingNConstructionFormPage() {
 
     const fetchReasonCodeData = useCallback(async (companyCode: string) => {
         try {
-            // ใช้ proxy เพื่อหลีก CORS (depwn ไม่ allow origin ของ frontend)
-            const response = await fetch('/b-api/depwn2021/get-reason-code', {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                },
-                body: JSON.stringify({
-                    company: companyCode || "PTG",
-                    filter: "",
-                    userID: user?.username || user?.user_name || "sereephapd"
-                }),
-            });
-
-            if (!response.ok) {
-                throw new Error(`Failed to load reason codes: ${response.status}`);
-            }
-
-            const data = await response.json();
-            if (data && Array.isArray(data.data)) {
-                const options = data.data.map((item: any) => ({
+            const formData = {
+                company: companyCode || 'PTG',
+                filter: '',
+                userID: user?.username || user?.user_name || 'sereephapd'
+            };
+            const result = await depwn2021Service.getReasonCodeByQuery(formData);
+            const data = (result as { data?: any[] })?.data;
+            if (Array.isArray(data)) {
+                const options = data.map((item: any) => ({
                     value: item.ReasonCode || item.reasonCode || item.id || '',
                     label: item.Description ? `${item.ReasonCode || item.reasonCode} - ${item.Description}` : (item.ReasonCode || item.reasonCode || 'Unknown'),
                     description: item.Description || ''
