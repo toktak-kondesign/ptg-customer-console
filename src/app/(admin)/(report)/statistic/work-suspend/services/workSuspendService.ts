@@ -38,28 +38,18 @@ export class WorkSuspendService {
         return parts.length > 0 ? parts.join(' ') : '0 น.';
     }
 
-    static getMonthlyMockData(year: string = "2569"): MonthlyDataApiProps {
-        const thaiMonths = ["มกราคม", "กุมภาพันธ์", "มีนาคม", "เมษายน", "พฤษภาคม", "มิถุนายน",
-            "กรกฎาคม", "สิงหาคม", "กันยายน", "ตุลาคม", "พฤศจิกายน", "ธันวาคม"];
-        const equipList = ["เครื่องปรับอากาศ", "ลิฟต์", "ปั๊มน้ำ", "ระบบไฟฟ้า", "ระบบประปา", "หม้อแปลงไฟฟ้า"];
-        const data = thaiMonths.map((m, i) => {
-            const totalMinutes = Math.floor(Math.random() * 200 * 60 + 20 * 60);
-            const avgMinutes = Math.floor(Math.random() * 8 * 60 + 60);
-            const stillSuspending = Math.floor(Math.random() * 5);
-            return {
-                id: String(i + 1),
-                rowNum: i + 1,
-                month: m,
-                year,
-                total_tickets: Math.floor(Math.random() * 30) + 5,
-                total_suspend_hours: this.formatDayHourMin(totalMinutes),
-                avg_suspend_hours: this.formatDayHourMin(avgMinutes),
-                most_suspended_equip: equipList[Math.floor(Math.random() * equipList.length)],
-                approve_rate: (Math.random() * 30 + 70).toFixed(1) + "%",
-                still_suspending: stillSuspending,
-            };
-        });
-        return { total: data.length, perPage: "999", page: "1", data };
+    static async getMonthly(): Promise<MonthlyDataApiProps> {
+        try {
+            const query = new URLSearchParams({
+                type: 'month',
+            });
+            const url = `${API_BASE_URL}/v1/report/work-suspend/summaryAll?${query.toString()}`;
+            const response = await callApi<MonthlyDataApiProps>(url, 'GET');
+            return response;
+        } catch (error) {
+            console.error('Error fetching monthly data:', error);
+            throw error;
+        }
     }
 
     static getYearlyMockData(startYear: string = "2565", endYear: string = "2569"): YearlyDataApiProps {

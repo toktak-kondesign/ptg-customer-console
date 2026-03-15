@@ -30,6 +30,8 @@ export interface DayDataProps {
   suspend_remark_id: string;
   staff_name: string;
   create_by_name: string;
+  serviceStatus_id: string;
+  serviceStatus_name: string;
 }
 
 export interface FetchDayParams {
@@ -57,14 +59,17 @@ export interface MonthlyDataApiProps {
 }
 export interface MonthlyDataProps {
   id: string;
-  month: string;
-  year: string;
-  total_tickets: number;
-  total_suspend_hours: string;
-  avg_suspend_hours: string;
-  most_suspended_equip: string;
-  approve_rate: string;
-  still_suspending: number;
+  rowNum: number;
+  year: number;
+  month: number;
+  month_name: string;
+  total_jobs: number;
+  pending_jobs: number;
+  total_minutes: number;
+  avg_minutes: number;
+  total_time: string;
+  avg_time: string;
+  [key: string]: string | number | boolean | null | undefined;
 }
 
 // ===== Yearly =====

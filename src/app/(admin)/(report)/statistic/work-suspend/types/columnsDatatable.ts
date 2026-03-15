@@ -73,18 +73,19 @@ export const columnsDayData: Column[] = [
     id: "suspend_remark", label: "เหตุผลที่พักใบงาน", align: "left", sortable: false, nowrap: true,
     renderCell: (value) => React.createElement(ProblemDetailCell, { value: value as string, title: "เหตุผลที่พักใบงาน" })
   },
+  { id: "serviceStatus_name", label: "สถานะ", align: "center", sortable: true, sortField: "serviceStatus_id", nowrap: true },
 ];
 
 export const columnsMonthlyData: Column[] = [
   { id: "rowNum", label: "ลำดับ", align: "center", sortable: false, width: "60px" },
-  { id: "month", label: "เดือน", align: "center", sortable: true },
+  { id: "month_name", label: "เดือน", align: "center", sortable: true },
   { id: "year", label: "ปี", align: "center", sortable: true },
   {
-    id: "total_tickets", label: "จำนวนใบงานที่พัก", align: "center", sortable: true,
+    id: "total_jobs", label: "จำนวนใบงานที่พัก", align: "center", sortable: true,
     renderCell: (value) => React.createElement("span", { className: "font-semibold text-blue-600" }, String(value))
   },
   {
-    id: "still_suspending", label: "ยังอยู่ระหว่างพักใบงาน", align: "center", sortable: true,
+    id: "pending_jobs", label: "ยังอยู่ระหว่างพักใบงาน", align: "center", sortable: true,
     renderCell: (value) => {
       const num = Number(value) || 0;
       return React.createElement("span", {
@@ -92,14 +93,8 @@ export const columnsMonthlyData: Column[] = [
       }, num > 0 ? `${num}` : "-");
     }
   },
-  { id: "total_suspend_hours", label: "รวมเวลาพัก", align: "center", sortable: true },
-  { id: "avg_suspend_hours", label: "เฉลี่ยต่อใบงาน", align: "center", sortable: true },
-  // { id: "most_suspended_equip", label: "อุปกรณ์ที่พักบ่อยสุด", align: "left", sortable: false },
-  {
-    id: "approve_rate", label: "อัตราการพักใบงาน", align: "center", sortable: true,
-    renderCell: (value) => React.createElement("span", { className: "font-medium text-green-600" }, String(value))
-  },
-  
+  { id: "total_time", label: "รวมเวลาพัก", align: "center", sortable: true },
+  { id: "avg_time", label: "เฉลี่ยต่อใบงาน", align: "center", sortable: true },
 ];
 
 export const columnsYearlyData: Column[] = [

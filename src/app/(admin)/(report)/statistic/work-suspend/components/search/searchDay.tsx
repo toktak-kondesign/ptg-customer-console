@@ -4,7 +4,7 @@ import { RepairType, SearchDayParams, select2Option } from '../../types/workSusp
 import DatepickerSearch from '@/components/form/DatepickerSearch';
 import BtnSearch from '@/components/button/btnSearch';
 import Label from '@/components/form/Label';
-import Select2 from '@/components/ui/select/Select2Api';
+import Select2Persistent from './Select2Persistent';
 import { WorkSuspendService } from '../../services/workSuspendService';
 interface SearchDayProps {
     searchParams: SearchDayParams;
@@ -113,7 +113,7 @@ export default function SearchDay({ searchParams, setSearchParams, onSearch, onR
                     />
                     <div>
                         <Label>ประเภทงานซ่อม</Label>
-                        <Select2
+                        <Select2Persistent
                             value={searchParams.repair_type}
                             onChange={(value) => setSearchParams(prev => ({ ...prev, repair_type: value }))}
                             fetchOptions={fetchOption}
@@ -124,7 +124,7 @@ export default function SearchDay({ searchParams, setSearchParams, onSearch, onR
                     </div>
                     <div>
                         <Label>อุปกรณ์</Label>
-                        <Select2
+                        <Select2Persistent
                             value={searchParams.equipment_id}
                             onChange={(value) => setSearchParams(prev => ({ ...prev, equipment_id: value }))}
                             fetchOptions={fetchOptionEquipments}
@@ -136,7 +136,7 @@ export default function SearchDay({ searchParams, setSearchParams, onSearch, onR
 
                     <div>
                         <Label>สาเหตุที่พักใบงาน</Label>
-                        <Select2
+                        <Select2Persistent
                             value={searchParams.suspend_remark_id}
                             onChange={(value) => setSearchParams(prev => ({ ...prev, suspend_remark_id: value }))}
                             fetchOptions={fetchOptionsuspend_remark}
@@ -147,7 +147,7 @@ export default function SearchDay({ searchParams, setSearchParams, onSearch, onR
                     </div>
                     <div>
                         <Label>ผู้รับผิดชอบ</Label>
-                        <Select2
+                        <Select2Persistent
                             value={searchParams.staff_id}
                             onChange={(value) => setSearchParams(prev => ({ ...prev, staff_id: value }))}
                             fetchOptions={fetchOptionStaffs}
