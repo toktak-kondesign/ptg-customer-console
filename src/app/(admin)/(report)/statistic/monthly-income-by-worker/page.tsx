@@ -52,34 +52,18 @@ interface Days {
   [key: string]: any; // Keeps existing string support if needed
 }
 
-interface Project {
-  serviceReq_id: string;
-  ticket_no: string;
-  problem_detail: string;
-  project_name: string;
-  project_code: string;
-  project_id: string;
-  engineerName: string;
-  foremanName: string;
-  fullAddress: string;
-}
-
-interface ServiceReq {
-  serviceReq_id: string;
-  ticket_no: string;
-  problem_detail: string;
-  engineerName: string;
-  foremanName: string;
-}
-
 interface ReactSelectOption {
   value: string;
   label: string;
-  serviceReq?: ServiceReq[];
-}
-
-interface ServiceReq {
-  ticket_no: string;
+  serviceReq_id?: string;
+  ticket_no?: string;
+  problem_detail?: string;
+  project_name?: string;
+  project_code?: string;
+  project_id?: string;
+  engineerName?: string;
+  foremanName?: string;
+  fullAddress?: string;
 }
 
 const MONTHS = [
@@ -104,9 +88,6 @@ export default function monthlyIncomeByWorker() {
   const [projectId, setProjectId] = useState<string>("");
   const [employeeName, setEmployeeName] = useState<string>("");
   const [printData, setPrintData] = useState<any>(null);
-
-  const [projects, setProjects] = useState<Project[]>();
-
   // กำหนดค่าเริ่มต้นเป็นเดือน/ปี ปัจจุบัน
   const [month, setMonth] = useState<string | undefined>(
     String(new Date().getMonth() + 1).padStart(2, "0"),
@@ -131,10 +112,10 @@ export default function monthlyIncomeByWorker() {
       year: year ? (parseInt(year) + 543).toString() : "",
       days_in_month: data.days_in_month,
       employees: data.employees,
-      company_name: selectedProject?.project_name || "-",
-      project_code: selectedProject?.project_code || "-",
-      details: selectedProject?.problem_detail || "-",
-      address: selectedProject?.fullAddress || "-",
+      company_name: selectedOptionProject?.project_name || "-",
+      project_code: selectedOptionProject?.project_code || "-",
+      details: selectedOptionProject?.problem_detail || "-",
+      address: selectedOptionProject?.fullAddress || "-",
     };
 
     setPrintData(formattedData);
@@ -198,15 +179,6 @@ export default function monthlyIncomeByWorker() {
     };
   });
 
-  const loadProject = () => {
-    callApi<any>(`${API_BASE_URL}/v1/select/serviceReq-daily-work`, "POST", {
-      search: "",
-      length: "-1",
-    }).then((res) => {
-      setProjects(res);
-    });
-  };
-
   const loadProjectOptions = (
     inputValue: string,
     callback: (options: ReactSelectOption[]) => void,
@@ -215,19 +187,15 @@ export default function monthlyIncomeByWorker() {
       search: inputValue,
       length: "-1",
     }).then((res) => {
+      console.log("LOAD PROJECT OPTIONS :: ", res);
       const options = res.map((item: any) => ({
+        ...item,
         value: item.serviceReq_id,
         label: `${item.ticket_no} | ${item.problem_detail}`,
-        foremanName: item.foremanName,
-        engineerName: item.engineerName,
       }));
       callback(options);
     });
   };
-
-  useEffect(() => {
-    loadProject();
-  }, []);
 
   const exportToExcel = async () => {
     if (!data || data.employees.length === 0) {
@@ -281,12 +249,12 @@ export default function monthlyIncomeByWorker() {
 
       worksheet.mergeCells(2, 1, 2, columnDefinitions.length);
       const projectCell = worksheet.getCell(2, 1);
-      projectCell.value = `โครงการ: ${selectedProject?.project_code} - ${selectedProject?.project_name}`;
+      projectCell.value = `โครงการ: ${selectedOptionProject?.project_code} - ${selectedOptionProject?.project_name}`;
       projectCell.font = { bold: true };
 
       worksheet.mergeCells(3, 1, 3, columnDefinitions.length);
       const detailCell = worksheet.getCell(3, 1);
-      detailCell.value = `รายละเอียด: ${selectedProject?.problem_detail}`;
+      detailCell.value = `รายละเอียด: ${selectedOptionProject?.problem_detail}`;
       detailCell.font = { bold: true };
 
       worksheet.mergeCells(4, 1, 4, columnDefinitions.length);
@@ -419,7 +387,7 @@ export default function monthlyIncomeByWorker() {
       const url = window.URL.createObjectURL(blob);
       const anchor = document.createElement("a");
       anchor.href = url;
-      anchor.download = `ค่าแรงประจำเดือน_มิติคนงานเเต่ละคน${selectedProject?.project_name || "รายงาน"}_${monthLabel}.xlsx`;
+      anchor.download = `ค่าแรงประจำเดือน_มิติคนงานเเต่ละคน${selectedOptionProject?.project_name || "รายงาน"}_${monthLabel}.xlsx`;
       anchor.click();
       window.URL.revokeObjectURL(url);
     } catch (error) {
@@ -429,10 +397,6 @@ export default function monthlyIncomeByWorker() {
       setLoading(false);
     }
   };
-
-  const selectedProject = projects?.find(
-    (project) => (project.serviceReq_id = projectId),
-  );
 
   return (
     <div className="p-4">
@@ -590,10 +554,13 @@ export default function monthlyIncomeByWorker() {
 
           <div className="my-2 overflow-x-auto rounded-lg border px-2 py-2 shadow-sm">
             <h2 className="text-xl font-bold">รายละเอียด</h2>
-            <p>รหัสโครงการ : {selectedProject?.project_code ?? "-"}</p>
-            <p>ชื่อโครงการ : {selectedProject?.project_name ?? "-"}</p>
-            <p>รายละเอียด : {selectedProject?.problem_detail ?? "-"}</p>
-            <p>สถานที่ : {selectedProject?.fullAddress ?? "-"}</p>
+            <p>
+              โครงการหลัก : {selectedOptionProject?.project_code ?? "-"}{" "}
+              {selectedOptionProject?.project_name ?? "-"}
+            </p>
+            <p>โครงการ : {selectedOptionProject?.problem_detail ?? "-"}</p>
+            <p>รายละเอียด : {selectedOptionProject?.problem_detail ?? "-"}</p>
+            <p>สถานที่ : {selectedOptionProject?.fullAddress ?? "-"}</p>
             ประจำเดือน {MONTHS.find((m) => m.value === month)?.label || ""}{" "}
             {year ? parseInt(year) + 543 : ""}
           </div>
