@@ -64,6 +64,8 @@ interface ReactSelectOption {
   engineerName?: string;
   foremanName?: string;
   fullAddress?: string;
+  project_note?: string;
+  equip_location?: string;
 }
 
 const MONTHS = [
@@ -112,10 +114,9 @@ export default function monthlyIncomeByWorker() {
       year: year ? (parseInt(year) + 543).toString() : "",
       days_in_month: data.days_in_month,
       employees: data.employees,
-      company_name: selectedOptionProject?.project_name || "-",
       project_code: selectedOptionProject?.project_code || "-",
       details: selectedOptionProject?.problem_detail || "-",
-      address: selectedOptionProject?.fullAddress || "-",
+      address: selectedOptionProject?.equip_location || "-",
     };
 
     setPrintData(formattedData);
@@ -249,12 +250,12 @@ export default function monthlyIncomeByWorker() {
 
       worksheet.mergeCells(2, 1, 2, columnDefinitions.length);
       const projectCell = worksheet.getCell(2, 1);
-      projectCell.value = `โครงการ: ${selectedOptionProject?.project_code} - ${selectedOptionProject?.project_name}`;
+      projectCell.value = `โครงการ: ${selectedOptionProject?.problem_detail || ""}`;
       projectCell.font = { bold: true };
 
       worksheet.mergeCells(3, 1, 3, columnDefinitions.length);
       const detailCell = worksheet.getCell(3, 1);
-      detailCell.value = `รายละเอียด: ${selectedOptionProject?.problem_detail}`;
+      detailCell.value = `สถานที่: ${selectedOptionProject?.equip_location || ""}`;
       detailCell.font = { bold: true };
 
       worksheet.mergeCells(4, 1, 4, columnDefinitions.length);
@@ -262,7 +263,6 @@ export default function monthlyIncomeByWorker() {
       dateCell.value = `ประจำเดือน: ${monthLabel} ${yearBE}`;
       dateCell.font = { bold: true };
 
-      // 4. เขียน Header Row (Row 5)
       const headerRow = worksheet.getRow(6);
       headerRow.values = columnDefinitions.map((col) => col.headerName);
       headerRow.height = 25;
@@ -283,7 +283,7 @@ export default function monthlyIncomeByWorker() {
       });
 
       // 5. ใส่ข้อมูลพนักงาน
-      let currentRowIndex = 6;
+      let currentRowIndex = 7;
       data.employees.forEach((emp, empIdx) => {
         const startRow = currentRowIndex;
 
@@ -387,7 +387,7 @@ export default function monthlyIncomeByWorker() {
       const url = window.URL.createObjectURL(blob);
       const anchor = document.createElement("a");
       anchor.href = url;
-      anchor.download = `ค่าแรงประจำเดือน_มิติคนงานเเต่ละคน${selectedOptionProject?.project_name || "รายงาน"}_${monthLabel}.xlsx`;
+      anchor.download = `ค่าแรงประจำเดือน_มิติคนงานเเต่ละคน_${selectedOptionProject?.project_code || ""}_${monthLabel}.xlsx`;
       anchor.click();
       window.URL.revokeObjectURL(url);
     } catch (error) {
@@ -559,8 +559,8 @@ export default function monthlyIncomeByWorker() {
               {selectedOptionProject?.project_name ?? "-"}
             </p>
             <p>โครงการ : {selectedOptionProject?.problem_detail ?? "-"}</p>
-            <p>รายละเอียด : {selectedOptionProject?.problem_detail ?? "-"}</p>
-            <p>สถานที่ : {selectedOptionProject?.fullAddress ?? "-"}</p>
+            <p>รายละเอียด : {selectedOptionProject?.project_note ?? "-"}</p>
+            <p>สถานที่ : {selectedOptionProject?.equip_location ?? "-"}</p>
             ประจำเดือน {MONTHS.find((m) => m.value === month)?.label || ""}{" "}
             {year ? parseInt(year) + 543 : ""}
           </div>
