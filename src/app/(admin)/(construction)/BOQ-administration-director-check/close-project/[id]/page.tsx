@@ -4182,7 +4182,7 @@ export default function BuildingNConstructionFormPage() {
                 <div>
                   <div className="py-1">
                     <div className="px-2 py-2 bg-gray-50 border border-gray-200 flex items-center gap-2">
-                      <span className="text-sm font-bold text-gray-700">โครงการ:</span>
+                      <span className="text-sm font-bold text-gray-700">โครงการ:<span className="text-red-500">*</span></span>
                       <div className="flex-1 min-w-[250px]">
                         <Select2
                           value={selectedProject}
