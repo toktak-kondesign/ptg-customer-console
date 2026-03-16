@@ -1,5 +1,5 @@
 import callApi, { API_BASE_URL } from '@/services/api';
-import { DayDataApiProps, DayDataProps, FetchDayParams, MonthlyDataApiProps, SearchDayParams, YearlyDataApiProps } from '../types/workSuspend';
+import { DayDataApiProps, DayDataProps, FetchDayParams, MonthlyDataApiProps, SearchDayParams, SearchMonthParams, YearDataApiProps, SearchYearParams } from '../types/workSuspend';
 export class WorkSuspendService {
     static async fetchDayData(params: FetchDayParams): Promise<DayDataApiProps> {
         try {
@@ -38,10 +38,12 @@ export class WorkSuspendService {
         return parts.length > 0 ? parts.join(' ') : '0 น.';
     }
 
-    static async getMonthly(): Promise<MonthlyDataApiProps> {
+    static async getMonthly(params?: SearchMonthParams): Promise<MonthlyDataApiProps> {
         try {
             const query = new URLSearchParams({
-                type: 'month',
+                year: params?.year ? String(params.year) : '',
+                repair_type: params?.repair_type || '',
+                equipment_id: params?.equipment_id || '',
             });
             const url = `${API_BASE_URL}/v1/report/work-suspend/summaryAll?${query.toString()}`;
             const response = await callApi<MonthlyDataApiProps>(url, 'GET');
@@ -51,32 +53,22 @@ export class WorkSuspendService {
             throw error;
         }
     }
-
-    static getYearlyMockData(startYear: string = "2565", endYear: string = "2569"): YearlyDataApiProps {
-        const start = parseInt(startYear);
-        const end = parseInt(endYear);
-        const equipList = ["เครื่องปรับอากาศ", "ลิฟต์", "ปั๊มน้ำ", "ระบบไฟฟ้า"];
-        const years: string[] = [];
-        for (let y = start; y <= end; y++) {
-            years.push(String(y));
+    static async getYear(params?: SearchYearParams): Promise<YearDataApiProps> {
+        try {
+            const query = new URLSearchParams({
+                isYear: '1',
+                startYear: params?.startYear ? String(params.startYear) : '',
+                endYear: params?.endYear ? String(params.endYear) : '',
+                repair_type: params?.repair_type || '',
+                equipment_id: params?.equipment_id || '',
+            });
+            const url = `${API_BASE_URL}/v1/report/work-suspend/summaryAll?${query.toString()}`;
+            const response = await callApi<YearDataApiProps>(url, 'GET');
+            return response;
+        } catch (error) {
+            console.error('Error fetching monthly data:', error);
+            throw error;
         }
-        const data = years.map((y, i) => {
-            const totalMinutes = Math.floor(Math.random() * 100 * 24 * 60 + 30 * 24 * 60);
-            const avgMinutes = Math.floor(Math.random() * 10 * 24 * 60 + 2 * 24 * 60);
-            const stillSuspending = Math.floor(Math.random() * 10);
-            return {
-                id: String(i + 1),
-                rowNum: i + 1,
-                year: y,
-                total_tickets: Math.floor(Math.random() * 300) + 50,
-                total_suspend_days: this.formatDayHourMin(totalMinutes),
-                avg_suspend_days_per_month: this.formatDayHourMin(avgMinutes),
-                most_suspended_equip: equipList[Math.floor(Math.random() * equipList.length)],
-                approve_rate: (Math.random() * 20 + 75).toFixed(1) + "%",
-                still_suspending: stillSuspending,
-            };
-        });
-        return { total: data.length, perPage: "999", page: "1", data };
     }
     static async fetchAllDayData(searchParams: SearchDayParams): Promise<DayDataProps[]> {
         try {

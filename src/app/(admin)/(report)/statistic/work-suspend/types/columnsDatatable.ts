@@ -77,48 +77,40 @@ export const columnsDayData: Column[] = [
 ];
 
 export const columnsMonthlyData: Column[] = [
-  { id: "rowNum", label: "ลำดับ", align: "center", sortable: false, width: "60px" },
+  { id: "id", label: "ลำดับ", align: "center", sortable: false, width: "60px" },
   { id: "month_name", label: "เดือน", align: "center", sortable: true },
-  { id: "year", label: "ปี", align: "center", sortable: true },
+  { id: "yearTh", label: "ปี", align: "center", sortable: true },
   {
-    id: "total_jobs", label: "จำนวนใบงานที่พัก", align: "center", sortable: true,
+    id: "total_jobs", label: "จำนวนใบแจ้งซ่อมทั้งหมด", align: "center", sortable: true,
     renderCell: (value) => React.createElement("span", { className: "font-semibold text-blue-600" }, String(value))
   },
+  { id: "AllTypes1", label: "จำนวนใบงานที่พัก (รออะไหล่)", align: "center", sortable: true },
+  { id: "AllTypes2", label: "จำนวนใบงานที่พัก (อื่นๆ)", align: "center", sortable: true },
+  { id: "WittingTypes1", label: "อยู่ระหว่างพักใบงาน (รออะไหล่)", align: "center", sortable: true },
+  { id: "WittingTypes2", label: "อยู่ระหว่างพักใบงาน (อื่นๆ)", align: "center", sortable: true },
+  { id: "TotalDowntime", label: "รวมเวลาพัก", align: "center", sortable: true },
+  { id: "AvgDowntime", label: "เฉลี่ยต่อใบงาน", align: "center", sortable: true },
   {
-    id: "pending_jobs", label: "ยังอยู่ระหว่างพักใบงาน", align: "center", sortable: true,
-    renderCell: (value) => {
-      const num = Number(value) || 0;
-      return React.createElement("span", {
-        className: num > 0 ? "font-semibold text-orange-600" : "text-gray-400"
-      }, num > 0 ? `${num}` : "-");
-    }
+    id: "workOrderSuspendRate", label: "อัตราการพักใบงาน", align: "center", sortable: true,
+    renderCell: (value) => React.createElement("span", { className: "font-medium text-green-600" }, String(value))
   },
-  { id: "total_time", label: "รวมเวลาพัก", align: "center", sortable: true },
-  { id: "avg_time", label: "เฉลี่ยต่อใบงาน", align: "center", sortable: true },
 ];
 
 export const columnsYearlyData: Column[] = [
-  { id: "rowNum", label: "ลำดับ", align: "center", sortable: false, width: "60px" },
-  { id: "year", label: "ปี", align: "center", sortable: true },
+  { id: "id", label: "ลำดับ", align: "center", sortable: false, width: "60px" },
+  { id: "yearTh", label: "ปี", align: "center", sortable: true },
   {
-    id: "total_tickets", label: "จำนวนใบงานที่พัก", align: "center", sortable: true,
+    id: "total_jobs", label: "จำนวนใบแจ้งซ่อมทั้งหมด", align: "center", sortable: true,
     renderCell: (value) => React.createElement("span", { className: "font-semibold text-blue-600" }, String(value))
   },
+  { id: "AllTypes1", label: "จำนวนใบงานที่พัก (รออะไหล่)", align: "center", sortable: true },
+  { id: "AllTypes2", label: "จำนวนใบงานที่พัก (อื่นๆ)", align: "center", sortable: true },
+  { id: "WittingTypes1", label: "อยู่ระหว่างพักใบงาน (รออะไหล่)", align: "center", sortable: true },
+  { id: "WittingTypes2", label: "อยู่ระหว่างพักใบงาน (อื่นๆ)", align: "center", sortable: true },
+  { id: "TotalDowntime", label: "รวมเวลาพัก", align: "center", sortable: true },
+  { id: "AvgDowntime", label: "เฉลี่ยต่อใบงาน", align: "center", sortable: true },
   {
-    id: "still_suspending", label: "ยังอยู่ระหว่างพักใบงาน", align: "center", sortable: true,
-    renderCell: (value) => {
-      const num = Number(value) || 0;
-      return React.createElement("span", {
-        className: num > 0 ? "font-semibold text-orange-600" : "text-gray-400"
-      }, num > 0 ? `${num}` : "-");
-    }
-  },
-  { id: "total_suspend_days", label: "รวมเวลาพัก", align: "center", sortable: true },
-  { id: "avg_suspend_days_per_month", label: "เฉลี่ยต่อใบงาน", align: "center", sortable: true },
-  // { id: "most_suspended_equip", label: "อุปกรณ์ที่พักบ่อยสุด", align: "left", sortable: false },
-  {
-    id: "approve_rate", label: "อัตราการพักใบงาน", align: "center", sortable: true,
+    id: "workOrderSuspendRate", label: "อัตราการพักใบงาน", align: "center", sortable: true,
     renderCell: (value) => React.createElement("span", { className: "font-medium text-green-600" }, String(value))
   },
-  
 ];
