@@ -2389,7 +2389,7 @@ export default function BuildingNConstructionFormPage() {
       },
       didOpen: (popup) => {
         applyQuantityInputBehavior(popup.querySelector('#child-quantity') as HTMLInputElement | null);
-        // หา confirm button เพื่อ disable/enable
+        // ให้ปุ่มบันทึกกดได้เสมอ แล้วใช้ validation message ใน preConfirm แทน
         const confirmButton = popup.querySelector('.swal2-confirm') as HTMLButtonElement | null;
 
         // Function เพื่อตรวจสอบว่าฟิลด์ required ครบหรือไม่
@@ -2416,21 +2416,20 @@ export default function BuildingNConstructionFormPage() {
           }
         };
 
-        // Function เพื่อ update state ของปุ่มบันทึก
+        // คง helper นี้ไว้เพื่อไม่กระทบ event เดิม แต่ไม่ disable ปุ่มแล้ว
         const updateConfirmButton = () => {
           if (confirmButton) {
-            const isValid = checkRequiredFields();
-            confirmButton.disabled = !isValid;
-            confirmButton.style.opacity = isValid ? '1' : '0.5';
-            confirmButton.style.cursor = isValid ? 'pointer' : 'not-allowed';
+            confirmButton.disabled = false;
+            confirmButton.style.opacity = '1';
+            confirmButton.style.cursor = 'pointer';
           }
         };
 
-        // Disable ปุ่มบันทึกตอนเริ่มต้น
+        // ปุ่มบันทึกไม่ถูก disable แล้ว ให้ตรวจสอบตอนกดบันทึกใน preConfirm
         if (confirmButton) {
-          confirmButton.disabled = true;
-          confirmButton.style.opacity = '0.5';
-          confirmButton.style.cursor = 'not-allowed';
+          confirmButton.disabled = false;
+          confirmButton.style.opacity = '1';
+          confirmButton.style.cursor = 'pointer';
         }
 
         const searchInput = popup.querySelector('#child-code-search') as HTMLInputElement | null;
@@ -4571,7 +4570,7 @@ export default function BuildingNConstructionFormPage() {
       },
       didOpen: (popup) => {
         applyQuantityInputBehavior(popup.querySelector('#child-quantity') as HTMLInputElement | null);
-        // หา confirm button เพื่อ disable/enable
+        // ให้ปุ่มบันทึกกดได้เสมอ แล้วใช้ validation message ใน preConfirm แทน
         const confirmButton = popup.querySelector('.swal2-confirm') as HTMLButtonElement | null;
 
         // Function เพื่อตรวจสอบว่าฟิลด์ required ครบหรือไม่
@@ -4603,21 +4602,20 @@ export default function BuildingNConstructionFormPage() {
           }
         };
 
-        // Function เพื่อ update state ของปุ่มบันทึก
+        // คง helper นี้ไว้เพื่อไม่กระทบ event เดิม แต่ไม่ disable ปุ่มแล้ว
         const updateConfirmButton = () => {
           if (confirmButton) {
-            const isValid = checkRequiredFields();
-            confirmButton.disabled = !isValid;
-            confirmButton.style.opacity = isValid ? '1' : '0.5';
-            confirmButton.style.cursor = isValid ? 'pointer' : 'not-allowed';
+            confirmButton.disabled = false;
+            confirmButton.style.opacity = '1';
+            confirmButton.style.cursor = 'pointer';
           }
         };
 
-        // Disable ปุ่มบันทึกตอนเริ่มต้น
+        // ปุ่มบันทึกไม่ถูก disable แล้ว ให้ตรวจสอบตอนกดบันทึกใน preConfirm
         if (confirmButton) {
-          confirmButton.disabled = true;
-          confirmButton.style.opacity = '0.5';
-          confirmButton.style.cursor = 'not-allowed';
+          confirmButton.disabled = false;
+          confirmButton.style.opacity = '1';
+          confirmButton.style.cursor = 'pointer';
         }
 
         // reuse logic โดยการ copy ส่วนสำคัญจาก add (dropdown + validations)
