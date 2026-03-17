@@ -1,68 +1,90 @@
 'use client';
-import { useState, useMemo } from 'react';
-import DataTable from '@/components/ui/table/DataTableApi';
+import { useState, useEffect, useCallback } from 'react';
 import { columnsMonthlyData } from '../../types/columnsDatatable';
 import { WorkSuspendService } from '../../services/workSuspendService';
+import { MonthlyDataApiProps, SearchMonthParams } from '../../types/workSuspend';
 import { exportExcel } from '../../services/downloadReport';
+import MonthTable from '../datatable/month';
 import ExportButtons from '../ExportButtons';
+import SearchMonth from '../search/searchMonth';
 
-const currentBuddhistYear = new Date().getFullYear() + 543;
-const yearOptions = Array.from({ length: 10 }, (_, i) => String(currentBuddhistYear - i));
+const defaultSearchParams: SearchMonthParams = {
+    year: new Date().getFullYear(),
+    repair_type: '',
+    equipment_id: '',
+};
 
 export default function MonthlyTab() {
-    const [selectedYear, setSelectedYear] = useState(String(currentBuddhistYear));
-    const mockData = useMemo(() => WorkSuspendService.getMonthlyMockData(selectedYear), [selectedYear]);
-    const [loading] = useState(false);
+    const [loading, setLoading] = useState(false);
+    const [exporting, setExporting] = useState(false);
+    const [monthlyData, setMonthlyData] = useState<MonthlyDataApiProps>({
+        total: 0,
+        perPage: '999',
+        page: '1',
+        data: [],
+    });
+    const [searchParams, setSearchParams] = useState<SearchMonthParams>(defaultSearchParams);
 
-    const handleExportExcel = () => {
-        exportExcel({
-            title: `สรุปการพักใบงานรายเดือน ปี ${selectedYear}`,
-            columns: columnsMonthlyData,
-            data: mockData.data,
-            fileName: `work-suspend-monthly-${selectedYear}`,
-        });
+    const fetchData = useCallback(async (params: SearchMonthParams) => {
+        try {
+            setLoading(true);
+            const res = await WorkSuspendService.getMonthly(params);
+            setMonthlyData(res);
+        } catch (error) {
+            console.error('Error fetching monthly data:', error);
+        } finally {
+            setLoading(false);
+        }
+    }, []);
+
+    useEffect(() => {
+        fetchData(searchParams);
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, []);
+
+    const handleSearch = () => {
+        fetchData(searchParams);
+    };
+
+    const handleReset = () => {
+        setSearchParams(defaultSearchParams);
+        fetchData(defaultSearchParams);
+    };
+
+    const handleExportExcel = async () => {
+        try {
+            setExporting(true);
+            const yearTh = searchParams.year + 543;
+            await exportExcel({
+                title: `สรุปการพักใบงานรายเดือน ประจำปี พ.ศ. ${yearTh}`,
+                columns: columnsMonthlyData,
+                data: monthlyData.data as unknown as Record<string, string | number | boolean | null | undefined>[],
+                fileName: `work-suspend-monthly-${yearTh}`,
+            });
+        } finally {
+            setExporting(false);
+        }
     };
 
     return (
         <div>
             <div className="mt-3 bg-white p-8 rounded-md shadow-md text-sm dark:bg-gray-800 dark:text-white/90">
-                <div className="flex items-center gap-4 flex-wrap">
-                    <div>
-                        <h3 className="text-lg font-semibold text-gray-700 dark:text-white">สรุปการพักใบงานรายเดือน</h3>
-                        <p className="text-gray-500 dark:text-gray-400 mt-1">แสดงสถิติการพักใบงานแยกตามรายเดือน ปี {selectedYear}</p>
-                    </div>
-                    <div className="flex items-center gap-2 ml-auto">
-                        <label className="text-sm font-medium text-gray-700 dark:text-gray-300">เลือกปี</label>
-                        <select
-                            value={selectedYear}
-                            onChange={(e) => setSelectedYear(e.target.value)}
-                            className="border border-gray-300 rounded-md px-3 py-2 text-sm bg-white dark:bg-gray-700 dark:border-gray-600 dark:text-white focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-                        >
-                            {yearOptions.map((y) => (
-                                <option key={y} value={y}>{y}</option>
-                            ))}
-                        </select>
-                    </div>
-                </div>
+                <SearchMonth
+                    searchParams={searchParams}
+                    setSearchParams={setSearchParams}
+                    onSearch={handleSearch}
+                    onReset={handleReset}
+                />
             </div>
             <div className="flex justify-end mt-4">
                 <ExportButtons
                     onExportExcel={handleExportExcel}
                     loading={loading}
+                    exporting={exporting}
                 />
             </div>
             <div className="mt-6">
-                <DataTable
-                    className="text-sm"
-                    id="work-suspend-monthly-table"
-                    columns={columnsMonthlyData}
-                    data={mockData.data}
-                    hasPagination={false}
-                    totalCount={mockData.total}
-                    isLoading={loading}
-                    defaultSortColumn="month"
-                    defaultSortDirection="asc"
-                />
+                <MonthTable monthlyData={monthlyData} />
             </div>
         </div>
     )

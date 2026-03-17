@@ -30,6 +30,8 @@ export interface DayDataProps {
   suspend_remark_id: string;
   staff_name: string;
   create_by_name: string;
+  serviceStatus_id: string;
+  serviceStatus_name: string;
 }
 
 export interface FetchDayParams {
@@ -57,33 +59,46 @@ export interface MonthlyDataApiProps {
 }
 export interface MonthlyDataProps {
   id: string;
-  month: string;
-  year: string;
-  total_tickets: number;
-  total_suspend_hours: string;
-  avg_suspend_hours: string;
-  most_suspended_equip: string;
-  approve_rate: string;
-  still_suspending: number;
+  year: number;
+  yearTh: number;
+  month: number;
+  monthTh: string;
+  month_name: string;
+  total_jobs: number;
+  AllTypes1: number;
+  AllTypes2: number;
+  Witting: number;
+  WittingTypes1: number;
+  WittingTypes2: number;
+  TotalDowntime: string;
+  AvgDowntime: string;
+  workOrderSuspendRate: string;
+  SuspendedOrders: number;
+  [key: string]: string | number | boolean | null | undefined;
 }
-
-// ===== Yearly =====
-export interface YearlyDataApiProps {
+export interface YearDataApiProps {
   total: number;
   perPage: string;
   page: string;
-  data: YearlyDataProps[];
+  data: YearDataProps[];
 }
-export interface YearlyDataProps {
+export interface YearDataProps {
   id: string;
-  year: string;
-  total_tickets: number;
-  total_suspend_days: string;
-  avg_suspend_days_per_month: string;
-  most_suspended_equip: string;
-  approve_rate: string;
-  still_suspending: number;
+  year: number;
+  yearTh: number;
+  total_jobs: number;
+  AllTypes1: number;
+  AllTypes2: number;
+  Witting: number;
+  WittingTypes1: number;
+  WittingTypes2: number;
+  TotalDowntime: string;
+  AvgDowntime: string;
+  workOrderSuspendRate: string;
+  SuspendedOrders: number;
+  [key: string]: string | number | boolean | null | undefined;
 }
+
 export interface SearchDayParams {
     startDate: string;
     endDate: string;
@@ -92,6 +107,19 @@ export interface SearchDayParams {
   suspend_remark_id: string;
   staff_id: string;
   is_suspend_EndDate: boolean;
+}
+
+// ===== Search Monthly =====
+export interface SearchMonthParams {
+    year: number;
+    repair_type: string;
+    equipment_id: string;
+}
+export interface SearchYearParams {
+    startYear: number;
+    endYear: number;
+    repair_type: string;
+    equipment_id: string;
 }
 
 export interface RepairType {

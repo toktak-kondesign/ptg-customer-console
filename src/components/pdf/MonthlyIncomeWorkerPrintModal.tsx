@@ -11,9 +11,9 @@ interface IncomeData {
   year: string;
   days_in_month: number;
   employees: any[];
-  company_name: string;
   project_code: string;
   address: string;
+  details: string;
 }
 
 interface PrintModalProps {
@@ -41,10 +41,7 @@ const MonthlyIncomeDetailView = ({
         </h2>
         <div className="mt-2 text-sm leading-relaxed">
           <p>
-            โครงการ:{" "}
-            <span className="font-semibold">
-              {data.project_code} - {data.company_name}
-            </span>
+            โครงการ: <span className="font-semibold">{data.details}</span>
           </p>
           <p>สถานที่: {data.address}</p>
           <p>
@@ -186,7 +183,9 @@ export default function MonthlyIncomePrintModal({
       const imgHeight = (canvas.height * imgWidth) / canvas.width;
 
       pdf.addImage(imgData, "JPEG", 10, 10, imgWidth, imgHeight);
-      pdf.save(`Report_Income_${data.project_code}_${data.month}.pdf`);
+      pdf.save(
+        `ค่าแรงประจำเดือน_มิติคนงานเเต่ละคน_${data.project_code || ""}_${data.month}.pdf`,
+      );
     } catch (error) {
       console.error("PDF Error:", error);
     } finally {
