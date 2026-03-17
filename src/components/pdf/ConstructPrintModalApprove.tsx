@@ -955,6 +955,8 @@ export default function ConstructPrintModalApprove({
             approve_date_step5: response.approve_date_step5
               ? formatThaiDateBE(response.approve_date_step5)
               : "",
+            // เก็บสถานะเพื่อใช้ในการเช็คแสดงวันที่อนุมัติ
+            serviceStatus_id: response.serviceStatus_id,
             // ชื่อในวงเล็บของ "ผจก.ฝ่ายอำนวยการ"
             approve_by_name_step2: response.approve_by_name_step2 || "",
           };
@@ -2077,7 +2079,7 @@ export default function ConstructPrintModalApprove({
                             textAlign: "center",
                           }}
                         >
-                          {section1?.approve_date_step6 || " "}
+                          {section1?.serviceStatus_id === 9 ? section1?.approve_date_step6 : " "}
                         </span>
                       </div>
                     </div>
