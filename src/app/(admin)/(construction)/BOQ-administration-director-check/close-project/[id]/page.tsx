@@ -502,7 +502,9 @@ export default function BuildingNConstructionFormPage() {
     useState<SingleValue<Equipment>>(null);
   const [formattedCurrentDate, setFormattedCurrentDate] = useState<string>('');
   const [formattedRequestDate, setFormattedRequestDate] = useState<string>('');
-
+const [totalAll, setTotalAll] = useState<number>(0);
+  /** ผลรวมทั้งสิ้นจากตาราง B (ค่าใช้จ่ายจริง) - ActualMaterialAndLaborCostReport ส่งมาผ่าน setTotalAll */
+  const [actualTotalFromTable, setActualTotalFromTable] = useState<number>(0);
   // Daily work state
   const [dailyWorkData, setDailyWorkData] = useState<Array<{
     id: number;
@@ -3907,15 +3909,15 @@ export default function BuildingNConstructionFormPage() {
         ? actualEndDateObj.format('YYYY-MM-DD HH:mm:ss')
         : '';
 
-      // คำนวณผลรวมทั้งสิ้น (ใช้ค่าจากแถวรวมเดิม)
-      const projectTotal = calculateGrandTotal(); // จากแถวรวมในแท็บ "ประมาณการ"
-      const syncPoTotal = calculateSyncPoTotal(); // จากแถวรวมในแท็บ "ค่าใช้จ่ายจริง"
-      const totalAll = projectTotal + syncPoTotal; // ผลรวมทั้งสิ้น
+      // คำนวณผลรวมทั้งสิ้น (totalAll = แท็บประมาณการ, syncPoTotal = แท็บค่าใช้จ่ายจริง)
+      const projectTotal = totalAll; // จากแถวรวมในแท็บ "ประมาณการ" (setTotalAll จาก EstimatedExpenseTable)
+      const syncPoTotal = actualTotalFromTable !== 0 ? actualTotalFromTable : calculateSyncPoTotal(); // จากตาราง B หรือ fallback
+      const totalAllValue = projectTotal + syncPoTotal; // ผลรวมทั้งสิ้น (ประมาณการ + จริง)
 
       console.log('ผลรวมทั้งสิ้น:', {
         projectTotal: projectTotal.toLocaleString('th-TH', { minimumFractionDigits: 2, maximumFractionDigits: 2 }),
         syncPoTotal: syncPoTotal.toLocaleString('th-TH', { minimumFractionDigits: 2, maximumFractionDigits: 2 }),
-        totalAll: totalAll.toLocaleString('th-TH', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+        totalAll: totalAllValue.toLocaleString('th-TH', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
       });
 
       let reqCloseServiceReq: any = {
@@ -3928,7 +3930,7 @@ export default function BuildingNConstructionFormPage() {
         actual_days: Number(actualWorkDays) || 0,
         actual_cost: syncPoTotal, // เพิ่มผลรวมทั้งสิ้นใน request
       };
-
+    
       await callApi('/v1/brc/close-servicereq', 'POST', reqCloseServiceReq);
 
       Swal.fire({
@@ -5167,13 +5169,13 @@ export default function BuildingNConstructionFormPage() {
 
               {/* Tab Content - Estimated (A) */}
               {activeExpenseTab === 'estimated' && (
-                <EstimatedExpenseTable serviceReqId={id} isViewMode={isViewMode} />
+                <EstimatedExpenseTable serviceReqId={id} isViewMode={isViewMode}  />
               )}
 
               {/* Tab Content - Actual (B) */}
               {activeExpenseTab === 'actual' && (
                 <div className="mt-4 overflow-x-auto">
-                  <ActualMaterialAndLaborCostReport id={id} action={true} />
+                  <ActualMaterialAndLaborCostReport id={id} action={true} setTotalAll={setActualTotalFromTable} />
                   <div className="mt-4">
                     <label className="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">หมายเหตุ</label>
                     <textarea
@@ -5430,6 +5432,7 @@ export default function BuildingNConstructionFormPage() {
                   <button
                     type="submit"
                     disabled={
+                     
                       !employeeInfo?.company_id ||
                       (buildingType === 3 && (!actualStartDate || !actualEndDate))
                     }

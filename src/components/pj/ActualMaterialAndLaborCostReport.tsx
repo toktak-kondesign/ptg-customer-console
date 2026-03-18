@@ -776,7 +776,14 @@ export interface Level3SumItem {
   sumTotal: number;
 }
 
-const ActualMaterialAndLaborCostReport = ({ id, action }: { id: string, action?: boolean }) => {
+export type ActualMaterialAndLaborCostReportProps = {
+  id: string;
+  action?: boolean;
+  /** ส่งผลรวมทั้งสิ้น (แถว "รวม") ไปให้ parent ใช้เป็น syncPoTotal/actual total */
+  setTotalAll?: (total: number) => void;
+};
+
+const ActualMaterialAndLaborCostReport = ({ id, action, setTotalAll }: ActualMaterialAndLaborCostReportProps) => {
 
   const [isLoading, setIsLoading] = useState(false);
   const [syncPoData, setSyncPoData] = useState<SyncPoCategory[]>([]);
@@ -864,6 +871,11 @@ const ActualMaterialAndLaborCostReport = ({ id, action }: { id: string, action?:
       sumTotal: sumMaterialVat + sumLaborVat,
     };
   }, [syncPoData]);
+
+  /** ส่งผลรวมทั้งสิ้น (แถว "รวม") ไปให้ parent */
+  React.useEffect(() => {
+    setTotalAll?.(footerSum.sumTotal);
+  }, [footerSum.sumTotal, setTotalAll]);
 
   /** ผลรวมต่อ mainCate (level 1) */
   const mainCateSumMap = React.useMemo(() => {
