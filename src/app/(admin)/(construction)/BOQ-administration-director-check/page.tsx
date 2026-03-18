@@ -744,13 +744,14 @@ export default function BOQAdministrationDirectorCheckPage() {
                 sortable: false,
                 renderCell: (_, row) => {
                   const isApproved = (row as any).status === 'อนุมัติ';
+                  const isProjectDone = Number((row as any).projectStatus_id) === 3;
                   return (
                     <div className="flex items-center justify-center gap-2">
                       <TableActions
                         id={String(row.serviceReq_id)}
                         viewHref="/BOQ-administration-director-check/view/step4/"
                         onCheck={row.serviceStatus_id === 6 ? (id) => router.push(`/BOQ-administration-director-check/form/step4/${id}`) : undefined}
-                        onCloseProject={row.serviceStatus_id === 9 && (row as any).projectStatus_id !== 3 ? (id) => router.push(`/BOQ-administration-director-check/close-project/${id}`) : undefined}
+                        onCloseProject={row.serviceStatus_id === 9 ? (id) => router.push(`/BOQ-administration-director-check/close-project/${id}${isProjectDone ? '?mode=view' : ''}`) : undefined}
                         onPrint={(id) => handlePrint(id)}
                       />
 
