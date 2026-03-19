@@ -2022,16 +2022,36 @@ export default function ConstructPrintModalApprove({
 
                   <div style={{ flex: 1, display: "flex", flexDirection: "column", justifyContent: "center" }}>
                     <div style={{ display: "flex", justifyContent: "center" }}>
-                      <div style={{ width: 280 }}>
+                      <div style={{ width: 280, position: "relative" }}>
+                        {section1?.serviceStatus_id === 9 && (
+                          <div
+                            style={{
+                              position: "absolute",
+                              left: "50%",
+                              top: -20,
+                              transform: "translateX(-50%)",
+                              width: "100%",
+                              display: "flex",
+                              flexDirection: "column",
+                              alignItems: "center",
+                              textAlign: "center",
+                              gap: 2,
+                              pointerEvents: "none",
+                            }}
+                          >
+                            <span>Digitally Signed by</span>
+                            <span>{section1?.approve_by_name_step6 || " "}</span>
+                          </div>
+                        )}
                         <UnderlineField
                           label=""
-                          value="" // ช่องเซ็น (ไม่ใส่ชื่อบนเส้น)
+                          value=""
                           align="center"
                         />
                       </div>
                     </div>
                     {/* วงเล็บต้องมีเส้นจุดตลอด (ทำเป็นเส้น dotted ใต้ข้อความแบบ UnderlineField) */}
-                    <div
+                    {/* <div
                       style={{
                         display: "flex",
                         justifyContent: "center",
@@ -2058,12 +2078,11 @@ export default function ConstructPrintModalApprove({
                         {section1?.approve_by_name_step6 || " "}
                       </span>
                       <span>)</span>
-                    </div>
+                    </div> */}
                   </div>
 
                   <div style={{ display: "flex", justifyContent: "center" }}>
                     <div style={{ width: 280 }}>
-                      {/* วันที่อนุมัติ: จัดกลางในเส้นประ */}
                       <div style={{ display: "flex", alignItems: "baseline", gap: 8 }}>
                         <span style={{ whiteSpace: "nowrap" }}>วันที่อนุมัติ</span>
                         <span
@@ -2076,7 +2095,7 @@ export default function ConstructPrintModalApprove({
                             whiteSpace: "pre-wrap",
                             overflowWrap: "break-word",
                             display: "inline-block",
-                            textAlign: "center",
+                            textAlign: "left",
                           }}
                         >
                           {section1?.serviceStatus_id === 9 ? section1?.approve_date_step6 : " "}
@@ -2087,10 +2106,67 @@ export default function ConstructPrintModalApprove({
                 </div>
 
                 {/* ขวา: ลงชื่อ 2 ช่อง */}
-                <div style={{ width: "50%", display: "flex", flexDirection: "column", overflow: "hidden", minHeight: 0 }}>
-                  <div style={{ flex: 1, minHeight: 0, padding: 12, paddingBottom: 24, display: "flex", flexDirection: "column", gap: 8, overflow: "hidden" }}>
-                    <UnderlineField label="ลงชื่อ" value="" afterLabel="พนักงานบริหารโครงการ" />
+                <div style={{ width: "50%", display: "flex", flexDirection: "column", minHeight: 0, gap: 24, justifyContent: "center", paddingTop: 36, paddingBottom: 16 }}>
+                  <div
+                    style={{
+                      flex: "none",
+                      paddingLeft: 12,
+                      paddingRight: 12,
+                      paddingBottom: 0,
+                      paddingTop: 0,
+                      display: "flex",
+                      flexDirection: "column",
+                      gap: 8,
+                    }}
+                  >
+                    {/* เส้นประของ "ลงชื่อ" ต้องอยู่ตำแหน่งเดิม (เหมือน UnderlineField) */}
+                    {/* Digitally Signed by + ชื่อให้ลอยทับด้านบน โดยไม่ดันเส้นประลง */}
                     <div
+                      style={{
+                        display: "flex",
+                        alignItems: "baseline",
+                        gap: 8,
+                      }}
+                    >
+                      <span style={{ whiteSpace: "nowrap" }}>ลงชื่อ</span>
+                      <div style={{ position: "relative", flex: 1, minWidth: 0 }}>
+                        <div
+                          style={{
+                            position: "absolute",
+                            left: "50%",
+                            top: -20,
+                            transform: "translateX(-50%)",
+                            width: "100%",
+                            display: "flex",
+                            flexDirection: "column",
+                            alignItems: "center",
+                            textAlign: "center",
+                            gap: 2,
+                            pointerEvents: "none",
+                          }}
+                        >
+                          <span>Digitally Signed by</span>
+                          <span>{section1?.engineer_name || " "}</span>
+                        </div>
+                        <span
+                          style={{
+                            width: "100%",
+                            minHeight: 30,
+                            lineHeight: "24px",
+                            padding: "0 4px 4px",
+                            borderBottom: "2px dotted #333",
+                            whiteSpace: "pre-wrap",
+                            overflowWrap: "break-word",
+                            display: "inline-block",
+                            textAlign: "center",
+                          }}
+                        >
+                          {"\u00A0"}
+                        </span>
+                      </div>
+                      <span style={{ whiteSpace: "nowrap" }}>พนักงานบริหารโครงการ</span>
+                    </div>
+                    {/* <div
                       style={{
                         display: "flex",
                         justifyContent: "center",
@@ -2118,11 +2194,59 @@ export default function ConstructPrintModalApprove({
                         {section1?.engineer_name || " "}
                       </span>
                       <span>)</span>
-                    </div>
+                    </div> */}
                   </div>
-                  <div style={{ flex: 1, minHeight: 0, padding: 12, display: "flex", flexDirection: "column", gap: 8, overflow: "hidden" }}>
-                    <UnderlineField label="ลงชื่อ" value="" afterLabel="ผจก.ฝ่ายอำนวยการ" />
+                  <div style={{ flex: "none", padding: 12, display: "flex", flexDirection: "column", gap: 8 }}>
+                    {/* เส้นประของ "ลงชื่อ" ต้องอยู่ตำแหน่งเดิม (เหมือน UnderlineField) */}
+                    {/* Digitally Signed by + ชื่อให้ลอยทับด้านบน โดยไม่ดันเส้นประลง */}
                     <div
+                      style={{
+                        display: "flex",
+                        alignItems: "baseline",
+                        gap: 8,
+                      }}
+                    >
+                      <span style={{ whiteSpace: "nowrap" }}>ลงชื่อ</span>
+                      <div style={{ position: "relative", flex: 1, minWidth: 0 }}>
+                        {section1?.serviceStatus_id === 9 && (
+                          <div
+                            style={{
+                              position: "absolute",
+                              left: "50%",
+                              top: -20,
+                              transform: "translateX(-50%)",
+                              width: "100%",
+                              display: "flex",
+                              flexDirection: "column",
+                              alignItems: "center",
+                              textAlign: "center",
+                              gap: 2,
+                              pointerEvents: "none",
+                            }}
+                          >
+                            <span>Digitally Signed by</span>
+                            <span>{section1?.approve_by_name_step2 || " "}</span>
+                          </div>
+                        )}
+                        <span
+                          style={{
+                            width: "100%",
+                            minHeight: 30,
+                            lineHeight: "24px",
+                            padding: "0 4px 4px",
+                            borderBottom: "2px dotted #333",
+                            whiteSpace: "pre-wrap",
+                            overflowWrap: "break-word",
+                            display: "inline-block",
+                            textAlign: "center",
+                          }}
+                        >
+                          {"\u00A0"}
+                        </span>
+                      </div>
+                      <span style={{ whiteSpace: "nowrap", display: "inline-block", minWidth: 160, textAlign: "left" }}>ผู้จัดการฝ่าย</span>
+                    </div>
+                    {/* <div
                       style={{
                         display: "flex",
                         justifyContent: "center",
@@ -2150,6 +2274,24 @@ export default function ConstructPrintModalApprove({
                         {section1?.approve_by_name_step2 || " "}
                       </span>
                       <span>)</span>
+                    </div> */}
+
+                    {/* วันที่อนุมัติ (step5) */}
+                    <div style={{ display: "flex", alignItems: "baseline", gap: 8 ,paddingTop: 6}}>
+                      <span style={{ whiteSpace: "nowrap" }}>วันที่อนุมัติ</span>
+                      <span
+                        style={{
+                          width: 140,
+                          minHeight: 30,
+                          lineHeight: "24px",
+                          padding: "0 4px 4px",
+                          borderBottom: "2px dotted #333",
+                          display: "inline-block",
+                          textAlign: "left",
+                        }}
+                      >
+                        {section1?.serviceStatus_id === 9 ? (section1?.approve_date_step5 || "\u00A0") : "\u00A0"}
+                      </span>
                     </div>
                   </div>
                 </div>
