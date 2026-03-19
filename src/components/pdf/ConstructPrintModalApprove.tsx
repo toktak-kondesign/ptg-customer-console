@@ -2028,7 +2028,7 @@ export default function ConstructPrintModalApprove({
                             style={{
                               position: "absolute",
                               left: "50%",
-                              top: -20,
+                              top: isCapturingPdf ? -28 : -20,
                               transform: "translateX(-50%)",
                               width: "100%",
                               display: "flex",
@@ -2037,10 +2037,11 @@ export default function ConstructPrintModalApprove({
                               textAlign: "center",
                               gap: 2,
                               pointerEvents: "none",
+                              zIndex: isCapturingPdf ? 1 : "auto",
                             }}
                           >
-                            <span>Digitally Signed by</span>
-                            <span>{section1?.approve_by_name_step6 || " "}</span>
+                            <span style={{ backgroundColor: isCapturingPdf ? "#fff" : "transparent", padding: isCapturingPdf ? "0 6px" : 0 }}>Digitally Signed by</span>
+                            <span style={{ backgroundColor: isCapturingPdf ? "#fff" : "transparent", padding: isCapturingPdf ? "0 6px" : 0 }}>{section1?.approve_by_name_step6 || " "}</span>
                           </div>
                         )}
                         <UnderlineField
@@ -2089,8 +2090,8 @@ export default function ConstructPrintModalApprove({
                           style={{
                             flex: 1,
                             minHeight: 30,
-                            lineHeight: "24px",
-                            padding: "0 4px 4px",
+                            lineHeight: isCapturingPdf ? "30px" : "24px",
+                            padding: isCapturingPdf ? "0 4px 10px" : "0 4px 4px",
                             borderBottom: "2px dotted #333",
                             whiteSpace: "pre-wrap",
                             overflowWrap: "break-word",
@@ -2134,7 +2135,7 @@ export default function ConstructPrintModalApprove({
                           style={{
                             position: "absolute",
                             left: "50%",
-                            top: -20,
+                            top: isCapturingPdf ? -28 : -20,
                             transform: "translateX(-50%)",
                             width: "100%",
                             display: "flex",
@@ -2143,10 +2144,11 @@ export default function ConstructPrintModalApprove({
                             textAlign: "center",
                             gap: 2,
                             pointerEvents: "none",
+                            zIndex: isCapturingPdf ? 1 : "auto",
                           }}
                         >
-                          <span>Digitally Signed by</span>
-                          <span>{section1?.engineer_name || " "}</span>
+                          <span style={{ backgroundColor: isCapturingPdf ? "#fff" : "transparent", padding: isCapturingPdf ? "0 6px" : 0 }}>Digitally Signed by</span>
+                          <span style={{ backgroundColor: isCapturingPdf ? "#fff" : "transparent", padding: isCapturingPdf ? "0 6px" : 0 }}>{section1?.engineer_name || " "}</span>
                         </div>
                         <span
                           style={{
@@ -2213,7 +2215,7 @@ export default function ConstructPrintModalApprove({
                             style={{
                               position: "absolute",
                               left: "50%",
-                              top: -20,
+                              top: isCapturingPdf ? -28 : -20,
                               transform: "translateX(-50%)",
                               width: "100%",
                               display: "flex",
@@ -2222,10 +2224,11 @@ export default function ConstructPrintModalApprove({
                               textAlign: "center",
                               gap: 2,
                               pointerEvents: "none",
+                              zIndex: isCapturingPdf ? 1 : "auto",
                             }}
                           >
-                            <span>Digitally Signed by</span>
-                            <span>{section1?.approve_by_name_step2 || " "}</span>
+                            <span style={{ backgroundColor: isCapturingPdf ? "#fff" : "transparent", padding: isCapturingPdf ? "0 6px" : 0 }}>Digitally Signed by</span>
+                            <span style={{ backgroundColor: isCapturingPdf ? "#fff" : "transparent", padding: isCapturingPdf ? "0 6px" : 0 }}>{section1?.approve_by_name_step2 || " "}</span>
                           </div>
                         )}
                         <span
@@ -2277,14 +2280,14 @@ export default function ConstructPrintModalApprove({
                     </div> */}
 
                     {/* วันที่อนุมัติ (step5) */}
-                    <div style={{ display: "flex", alignItems: "baseline", gap: 8 ,paddingTop: 6}}>
+                    <div style={{ display: "flex", alignItems: "baseline", gap: 16, paddingTop: 6 }}>
                       <span style={{ whiteSpace: "nowrap" }}>วันที่อนุมัติ</span>
                       <span
                         style={{
-                          width: 140,
+                          flex: 0.6,
                           minHeight: 30,
-                          lineHeight: "24px",
-                          padding: "0 4px 4px",
+                          lineHeight: isCapturingPdf ? "30px" : "24px",
+                          padding: isCapturingPdf ? "0 4px 10px 34px" : "0 4px 4px 34px",
                           borderBottom: "2px dotted #333",
                           display: "inline-block",
                           textAlign: "left",
