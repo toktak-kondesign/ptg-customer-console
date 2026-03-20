@@ -679,8 +679,8 @@ export default function RepairBuildingConstructPage() {
             >
               <svg
                 className={`h-8 w-8 transition-colors ${(hover || rating) >= star
-                    ? "text-yellow-400"
-                    : "text-gray-300"
+                  ? "text-yellow-400"
+                  : "text-gray-300"
                   }`}
                 fill="currentColor"
                 viewBox="0 0 20 20"
@@ -761,8 +761,8 @@ export default function RepairBuildingConstructPage() {
       </Modal>
 
       <PageBreadCrumb
-        pageTitle="แจ้งซ่อมอาคารและก่อสร้าง"
-        pageName={["งานซ่อมอาคารและก่อสร้าง", "แจ้งซ่อมอาคารและก่อสร้าง"]}
+        pageTitle="เปิดงานซ่อม / Project"
+        pageName={["งานซ่อมอาคารและก่อสร้าง", "เปิดงานซ่อม / Project"]}
         paths={["", ""]}
       />
       <div className="rounded-lg bg-white p-6 shadow dark:bg-gray-800">

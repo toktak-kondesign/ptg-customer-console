@@ -482,7 +482,7 @@ export default function BuildingNConstructionFormPage() {
           is_flagtype: found.is_flagtype ?? null,
         } as ReactSelectOption;
       }
-    } catch {}
+    } catch { }
     // fallback
     return { value: id, label: id } as ReactSelectOption;
   };
@@ -532,7 +532,7 @@ export default function BuildingNConstructionFormPage() {
           x.value === equipId
       );
       if (found) return found;
-    } catch {}
+    } catch { }
     // fallback สร้าง object พอให้ AsyncSelect แสดงผลได้
     return {
       id: equipId,
@@ -706,10 +706,10 @@ export default function BuildingNConstructionFormPage() {
   return (
     <div className="p-4">
       <PageBreadCrumb
-        pageTitle="แจ้งซ่อมอาคารและก่อสร้าง"
+        pageTitle="เปิดงานซ่อม / Project"
         pageName={[
           "งานซ่อมอาคารและก่อสร้าง",
-          "แจ้งซ่อมอาคารและก่อสร้าง",
+          "เปิดงานซ่อม / Project",
           "เพิ่มรายการแจ้งซ่อม",
         ]}
         paths={["", "/repair-building-construct", ""]}

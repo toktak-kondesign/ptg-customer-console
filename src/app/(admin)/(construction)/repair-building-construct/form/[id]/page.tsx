@@ -15,6 +15,8 @@ import DynamicStepper, {
   StepData,
 } from "@/components/ui/stepper/DynamicStepper";
 import AttachedFileGrid from "@/components/files/AttachedFileGrid";
+import { options } from "@fullcalendar/core/preact.js";
+import { Option } from "antd/es/mentions";
 
 /** =====================
  * Types
@@ -198,7 +200,9 @@ export default function BuildingNConstructionFormPage() {
     useState<SingleValue<ReactSelectOption>>(null);
   const [equipmentDetail, setEquipmentDetail] =
     useState<SingleValue<Equipment>>(null);
-
+  const [selectedOptionParts, setSelectedOptionParts] =
+    useState<SingleValue<ReactSelectOption>>(null);
+  const [EquipLocation, setEquipLocation] = useState<string>("");
   const [description, setDescription] = useState<string>("");
   const [deletedFileIds, setDeletedFileIds] = React.useState<number[]>([]);
 
@@ -329,8 +333,18 @@ export default function BuildingNConstructionFormPage() {
         );
         setRepairItems(selectedRepairItems);
 
+        const parts = res.owner_part_code;
+        if (parts) {
+          setSelectedOptionParts({
+            value: parts,
+            label: res.owner_part_name || parts,
+          });
+        }
+
         // 4.5 รายละเอียดเพิ่มเติม
         setDescription(first.problem_detail || "");
+
+        setEquipLocation(res.serviceReqList?.[0]?.EquipLocation || "");
 
         // 4.6 ไฟล์เดิมจาก API → normalize เป็น {name,url}
         const existingFiles: ExistingFile[] = (first.FileData || [])
@@ -370,6 +384,22 @@ export default function BuildingNConstructionFormPage() {
       })
       .catch(() => callback([]));
   };
+  const loadPartsOptions = (
+    inputValue: string,
+    callback: (options: ReactSelectOption[]) => void
+  ) => {
+    callApi<any[]>(`${API_BASE_URL}/v1/select/partsBycompanyLogin`, "POST", {
+      search: inputValue,
+    })
+      .then((data) => {
+        const options: ReactSelectOption[] = data.map((item: any) => ({
+          value: item.id,
+          label: item.text,
+        }));
+        callback(options);
+      })
+      .catch(() => callback([]));
+  };
 
   const loadEquipmentOptions = async (
     inputValue: string,
@@ -401,55 +431,55 @@ export default function BuildingNConstructionFormPage() {
     setRepairOptions(mapped);
   };
 
- const handleFileUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
-  const fileList = event.target.files;
-  if (!fileList || fileList.length === 0) return;
+  const handleFileUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const fileList = event.target.files;
+    if (!fileList || fileList.length === 0) return;
 
-  const allowedTypes = [
-    "application/pdf",
-    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-    "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-    "image/png",
-    "image/jpeg",
-  ];
-  const maxSizeMB = 25;
-  const maxSizeBytes = maxSizeMB * 1024 * 1024;
+    const allowedTypes = [
+      "application/pdf",
+      "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+      "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+      "image/png",
+      "image/jpeg",
+    ];
+    const maxSizeMB = 25;
+    const maxSizeBytes = maxSizeMB * 1024 * 1024;
 
-  const incoming = Array.from(fileList);
-  const invalids: string[] = [];
-  const validFiles: File[] = [];
+    const incoming = Array.from(fileList);
+    const invalids: string[] = [];
+    const validFiles: File[] = [];
 
-  incoming.forEach((file) => {
-    // Check type
-    if (!allowedTypes.includes(file.type)) {
-      invalids.push(`${file.name}: ประเภทไฟล์ไม่รองรับ`);
-      return;
+    incoming.forEach((file) => {
+      // Check type
+      if (!allowedTypes.includes(file.type)) {
+        invalids.push(`${file.name}: ประเภทไฟล์ไม่รองรับ`);
+        return;
+      }
+      // Check size
+      if (file.size > maxSizeBytes) {
+        invalids.push(`${file.name}: ขนาดใหญ่เกิน ${maxSizeMB}MB`);
+        return;
+      }
+      validFiles.push(file);
+    });
+
+    // Handle Errors: Show all error messages joined by a newline
+    if (invalids.length > 0) {
+      setFileError(invalids.join("\n"));
+    } else {
+      setFileError("");
     }
-    // Check size
-    if (file.size > maxSizeBytes) {
-      invalids.push(`${file.name}: ขนาดใหญ่เกิน ${maxSizeMB}MB`);
-      return;
+
+    // Handle Success: Append only valid files to the state
+    if (validFiles.length > 0) {
+      setAttachedFiles((prev) => [...prev, ...validFiles]);
     }
-    validFiles.push(file);
-  });
 
-  // Handle Errors: Show all error messages joined by a newline
-  if (invalids.length > 0) {
-    setFileError(invalids.join("\n"));
-  } else {
-    setFileError("");
-  }
-
-  // Handle Success: Append only valid files to the state
-  if (validFiles.length > 0) {
-    setAttachedFiles((prev) => [...prev, ...validFiles]);
-  }
-
-  // Clear input value so the same file(s) can be selected again if needed
-  if (fileInputRef.current) {
-    fileInputRef.current.value = "";
-  }
-};
+    // Clear input value so the same file(s) can be selected again if needed
+    if (fileInputRef.current) {
+      fileInputRef.current.value = "";
+    }
+  };
 
   const removeFile = (index: number) => {
     setAttachedFiles((prev) => {
@@ -482,6 +512,7 @@ export default function BuildingNConstructionFormPage() {
       Swal.fire({ icon: "warning", title: "กรุณาเลือกอาคาร/อุปกรณ์" });
       return;
     }
+
     if (
       repairItems.length === 0 &&
       (!description || description.trim() === "")
@@ -523,6 +554,8 @@ export default function BuildingNConstructionFormPage() {
     formData.append("list[0][repair_type_id]", selectedOptionRepairType.value);
     formData.append("list[0][EquipID]", String(equipmentDetail.option.EquipID));
     formData.append("list[0][problem_detail]", (description || "").trim());
+    formData.append("list[0][EquipLocation]", EquipLocation || "");
+    formData.append("list[0][owner_part_code]", selectedOptionParts?.value || "");
 
     // list[0][repair_list_id][i] จาก checkbox ที่เลือกไว้
     repairItems.forEach((opt, idx) => {
@@ -641,7 +674,7 @@ export default function BuildingNConstructionFormPage() {
           is_flagtype: found.is_flagtype ?? null,
         } as ReactSelectOption;
       }
-    } catch {}
+    } catch { }
     // fallback
     return { value: id, label: id } as ReactSelectOption;
   };
@@ -661,7 +694,7 @@ export default function BuildingNConstructionFormPage() {
           x.value === equipId
       );
       if (found) return found;
-    } catch {}
+    } catch { }
     // fallback สร้าง object พอให้ AsyncSelect แสดงผลได้
     return {
       id: equipId,
@@ -719,10 +752,10 @@ export default function BuildingNConstructionFormPage() {
   return (
     <div className="p-4">
       <PageBreadCrumb
-        pageTitle="แจ้งซ่อมอาคารและก่อสร้าง"
+        pageTitle="เปิดงานซ่อม / Project"
         pageName={[
           "งานซ่อมอาคารและก่อสร้าง",
-          "แจ้งซ่อมอาคารและก่อสร้าง",
+          "เปิดงานซ่อม / Project",
           "เพิ่มรายการแจ้งซ่อม",
         ]}
         paths={["", "/repair-building-construct", ""]}
@@ -862,7 +895,34 @@ export default function BuildingNConstructionFormPage() {
                   />
                 </div>
               </div>
-
+              <div className="grid grid-cols-1 gap-2 md:grid-cols-3">
+                <div className="mb-2">
+                  <label className="mb-1 block text-sm font-medium">
+                    ฝ่ายที่รับผิดชอบ:
+                  </label>
+                  <AsyncSelect<ReactSelectOption, false>
+                    instanceId="repair-type-select"
+                    cacheOptions
+                    defaultOptions
+                    loadOptions={loadPartsOptions}
+                    onChange={setSelectedOptionParts}
+                    value={selectedOptionParts}
+                    placeholder="กรุณาพิมพ์คำค้น"
+                  />
+                </div>
+                <div className="mb-2">
+                  <label className="mb-1 block text-sm font-medium">
+                    อาการที่แจ้งซ่อม{""}
+                  </label>
+                  <input
+                    type="text"
+                    className="w-full px-3 py-2 border border-gray-300 rounded-md"
+                    placeholder="อาการที่แจ้งซ่อม"
+                    value={EquipLocation}
+                    onChange={(e) => setEquipLocation(e.target.value)}
+                  />
+                </div>
+              </div>
               <div className="mt-4">
                 <h2 className="mb-1 text-sm font-medium">
                   รายละเอียดของปัญหาที่แจ้งซ่อม{" "}
@@ -931,9 +991,9 @@ export default function BuildingNConstructionFormPage() {
                   files={attachedFiles}
                   onDelete={(idx) => removeFile(idx)}
                   onItemClick={handlePreview}
-                  // ปรับแต่งเพิ่มได้
-                  // nameMax={18}
-                  // className="w-full"
+                // ปรับแต่งเพิ่มได้
+                // nameMax={18}
+                // className="w-full"
                 />
               </div>
             </div>
@@ -950,8 +1010,8 @@ export default function BuildingNConstructionFormPage() {
                   ? "กำลังบันทึก..."
                   : "บันทึกการเปลี่ยนแปลง"
                 : isLoading
-                ? "กำลังบันทึก..."
-                : "บันทึก"}
+                  ? "กำลังบันทึก..."
+                  : "บันทึก"}
             </button>
             <button
               type="button"
