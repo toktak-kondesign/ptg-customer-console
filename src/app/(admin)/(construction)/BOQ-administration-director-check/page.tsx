@@ -6,7 +6,9 @@ import PageBreadCrumb from '@/components/common/PageBreadCrumb';
 // import Button from '@/components/ui/button/Button';
 import DataTable, { RowData } from '@/components/ui/table/DataTableApi';
 import TableActions from '@/components/ui/table/TableActions';
-// import { Modal } from '@/components/ui/modal';
+import { Modal } from '@/components/ui/modal';
+import Swal from 'sweetalert2';
+import TextArea from 'antd/es/input/TextArea';
 import StatusServiceBadge from '@/components/ui/badges/StatusServiceBadge';
 import { encryptId, decryptId } from '@/utils/idEncryption';
 import { formatThaiDateWithAbbreviation, formatThaiDateWithFullMonth, formatDateTimeThai } from '@/utils/dateTimeFormatUtils';
@@ -57,6 +59,19 @@ export default function BOQAdministrationDirectorCheckPage() {
   const [error, setError] = useState<string | null>(null);
   const [totalCount, setTotalCount] = useState<number>(0);
   const [refetchTrigger, setRefetchTrigger] = useState<number>(0);
+  const [isOpenCancel, setIsOpenCancel] = useState(false);
+  const [isCancelSubmitLoading, setIsCancelSubmitLoading] = useState(false);
+  const [cancelComment, setCancelComment] = useState('');
+  const [selectedCancelRecord, setSelectedCancelRecord] = useState<{
+    serviceReq_id: string | number;
+    ticket_no: string;
+    create_date: string;
+    create_by_name: string;
+    positions: string;
+    department_name: string;
+    user_phone: string;
+  } | null>(null);
+
   const [searchParams, setSearchParams] = useState<any>({
     includes_list: 1,
     perPage: 10,
@@ -332,6 +347,52 @@ export default function BOQAdministrationDirectorCheckPage() {
 
     setSelectedApprovePrintRecord(found || null);
     setIsApprovePrintModalOpen(true);
+  };
+
+  const handleCancel = (id: string | number) => {
+    const record = boqData.find((item: any) => item.serviceReq_id === id);
+    if (record) {
+      setSelectedCancelRecord({
+        serviceReq_id: (record as any).serviceReq_id,
+        ticket_no: (record as any).ticket_no ?? '',
+        create_date: (record as any).create_date ?? '',
+        create_by_name: (record as any).create_by_name ?? '',
+        positions: (record as any).positions ?? '',
+        department_name: (record as any).department_name ?? '',
+        user_phone: (record as any).user_phone ?? '',
+      });
+    }
+    setIsOpenCancel(true);
+  };
+
+  const handleCloseCancelModal = () => {
+    setIsOpenCancel(false);
+    setCancelComment('');
+    setSelectedCancelRecord(null);
+  };
+
+  const handleCancelSubmit = async () => {
+    if (!selectedCancelRecord || !cancelComment.trim()) {
+      alert('กรุณาระบุเหตุผลที่ต้องการยกเลิก');
+      return;
+    }
+    setIsCancelSubmitLoading(true);
+    try {
+      const cancelData = {
+        serviceReq_id: selectedCancelRecord.serviceReq_id,
+        ticket_no: selectedCancelRecord.ticket_no,
+        cancel_reason: cancelComment.trim(),
+      };
+      await callApi('/v1/brc/management-cancel', 'POST', cancelData);
+      Swal.fire('สำเร็จ', 'ยกเลิกใบแจ้งซ่อมเรียบร้อยแล้ว', 'success');
+      handleCloseCancelModal();
+      setRefetchTrigger((prev) => prev + 1);
+    } catch (err: any) {
+      console.error('Error canceling:', err);
+      Swal.fire('เกิดข้อผิดพลาด', 'ไม่สามารถยกเลิกได้', 'error');
+    } finally {
+      setIsCancelSubmitLoading(false);
+    }
   };
 
   return (
@@ -655,38 +716,78 @@ export default function BOQAdministrationDirectorCheckPage() {
                 label: 'สถานะ',
                 align: 'center',
                 sortable: true,
-                renderCell: (value, row: RowData) => (
-                  <>
-                    <StatusServiceBadge status={value as string} />
-                    <br />
-                    <div className="relative group max-w-[200px] mx-auto text-center flex flex-col items-center">
-                      <div
-                        className="truncate text-center text-xs text-red-600 w-full"
-                        dangerouslySetInnerHTML={{
-                          __html:
-                            row.serviceStatus_id === 11
-                              ? (row.cancel_reason ?? '')
-                              : row.serviceStatus_id === 9
-                                ? (row.approve_remark ?? '')
-                                : '',
-                        }}
-                      />
+                renderCell: (value, row: RowData) => {
+                  const statusApproveRaw =
+                    (row as any).status_approve ??
+                    (row as any).approve_status ??
+                    (row as any).statusApprove ??
+                    (row as any).approveStatus ??
+                    null;
+                  const statusApprove = Number(statusApproveRaw ?? 0);
 
-                      {(row.serviceStatus_id === 11 && row.cancel_reason) ||
-                        (row.serviceStatus_id === 9 && row.approve_remark) ? (
+                  const approveByName =
+                    statusApprove === 1
+                      ? (row as any).approve_by_name_step5
+                      : statusApprove === 2
+                        ? (row as any).approve_by_name_step6
+                        : '';
+
+                  const approveDateRaw =
+                    statusApprove === 1
+                      ? (row as any).approve_date_step5
+                      : statusApprove === 2
+                        ? (row as any).approve_date_step6
+                        : '';
+
+                  const approveDateTime = approveDateRaw ? formatDateTimeThai(String(approveDateRaw)) : '';
+                  // ต้องการ "วันที่" อย่างเดียว (ไม่เอาเวลา) และไม่ให้ขึ้นบรรทัดใหม่
+                  const approveDate = approveDateTime ? approveDateTime.split(' ')[0] : '';
+
+                  return (
+                    <>
+                      <StatusServiceBadge status={value as string} />
+                      <br />
+
+                      <div className="relative group max-w-[280px] mx-auto text-center flex flex-col items-center">
                         <div
-                          className="absolute z-[9999] hidden w-max max-w-xs whitespace-normal rounded bg-black px-3 py-2 text-xs text-white shadow-lg text-center group-hover:block bottom-full mb-1 left-1/2 -translate-x-1/2"
+                          className="truncate text-center text-xs text-red-600 w-full"
                           dangerouslySetInnerHTML={{
                             __html:
                               row.serviceStatus_id === 11
                                 ? (row.cancel_reason ?? '')
-                                : (row.approve_remark ?? ''),
+                                : row.serviceStatus_id === 9
+                                  ? (row.approve_remark ?? '')
+                                  : '',
                           }}
                         />
-                      ) : null}
-                    </div>
-                  </>
-                ),
+
+                        {(row.serviceStatus_id === 11 && row.cancel_reason) ||
+                          (row.serviceStatus_id === 9 && row.approve_remark) ? (
+                          <div
+                            className="absolute z-[9999] hidden w-max max-w-xs whitespace-normal rounded bg-black px-3 py-2 text-xs text-white shadow-lg text-center group-hover:block bottom-full mb-1 left-1/2 -translate-x-1/2"
+                            dangerouslySetInnerHTML={{
+                              __html:
+                                row.serviceStatus_id === 11
+                                  ? (row.cancel_reason ?? '')
+                                  : (row.approve_remark ?? ''),
+                            }}
+                          />
+                        ) : null}
+                      </div>
+
+                      {row.serviceStatus_id === 9 && (
+                        <div className="mt-1 text-[11px] leading-tight text-gray-700">
+                          <div className="whitespace-nowrap">
+                            by {approveByName || '-'}
+                          </div>
+                          <div className="whitespace-nowrap">
+                            วันที่อนุมัติ {approveDate || '-'}
+                          </div>
+                        </div>
+                      )}
+                    </>
+                  );
+                },
               },
               {
                 id: 'projectStatus',
@@ -751,6 +852,7 @@ export default function BOQAdministrationDirectorCheckPage() {
                         id={String(row.serviceReq_id)}
                         viewHref="/BOQ-administration-director-check/view/step4/"
                         onCheck={row.serviceStatus_id === 6 ? (id) => router.push(`/BOQ-administration-director-check/form/step4/${id}`) : undefined}
+                        onCancel={[1, 3, 5, 6].includes(Number(row.serviceStatus_id)) ? (id) => handleCancel(id) : undefined}
                         onCloseProject={row.serviceStatus_id === 9 ? (id) => router.push(`/BOQ-administration-director-check/close-project/${id}${isProjectDone ? '?mode=view' : ''}`) : undefined}
                         onPrint={(id) => handlePrint(id)}
                       />
@@ -814,6 +916,56 @@ export default function BOQAdministrationDirectorCheckPage() {
           />
         </div>
       </div>
+
+      <Modal
+        isOpen={isOpenCancel}
+        onClose={handleCloseCancelModal}
+        className="max-w-[584px] p-5 lg:p-8"
+      >
+        <h4 className="mb-6 text-lg font-medium text-gray-800 dark:text-white/90">
+          ยกเลิก
+        </h4>
+        <p>เลขที่แจ้งซ่อม : {selectedCancelRecord?.ticket_no ?? '-'}</p>
+        <p>วันที่แจ้ง : {selectedCancelRecord?.create_date ?? '-'}</p>
+        <p>ผู้ขอรับบริการ : {selectedCancelRecord?.create_by_name ?? '-'}</p>
+        <p>ตำแหน่ง : {selectedCancelRecord?.positions ?? '-'}</p>
+        <p>แผนก : {selectedCancelRecord?.department_name ?? '-'}</p>
+        <p>โทร : {selectedCancelRecord?.user_phone ?? '-'}</p>
+        <br />
+        <TextArea
+          rows={4}
+          placeholder="ระบุเหตุผลที่ต้องการยกเลิก..."
+          value={cancelComment}
+          onChange={(e) => setCancelComment(e.target.value)}
+        />
+        <div className="flex justify-end gap-2 mt-2">
+          <button
+            type="button"
+            onClick={handleCancelSubmit}
+            disabled={isCancelSubmitLoading || !cancelComment.trim()}
+            className={`flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium transition disabled:opacity-70 disabled:cursor-not-allowed
+              ${!cancelComment.trim() || isCancelSubmitLoading
+                ? 'bg-gray-400 cursor-not-allowed text-white'
+                : 'bg-blue-600 hover:bg-blue-700 focus:ring-4 focus:ring-blue-300 text-white'}`}
+          >
+            {isCancelSubmitLoading && (
+              <svg className="animate-spin h-4 w-4 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" aria-hidden="true">
+                <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
+                <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
+              </svg>
+            )}
+            บันทึก
+          </button>
+          <button
+            type="button"
+            onClick={handleCloseCancelModal}
+            disabled={isCancelSubmitLoading}
+            className="flex items-center rounded-lg border border-gray-300 bg-red-800 px-3 py-2 text-sm font-medium text-white transition hover:bg-red-700 disabled:opacity-70 disabled:cursor-not-allowed"
+          >
+            ยกเลิก
+          </button>
+        </div>
+      </Modal>
     </div>
   );
 }

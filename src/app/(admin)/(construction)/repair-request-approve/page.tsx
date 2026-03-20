@@ -17,6 +17,7 @@ import { Tooltip } from '@/components/ui/tooltip/Tooltip';
 import callApi, { API_BASE_URL } from '@/services/api';
 import Swal from 'sweetalert2';
 import { getServiceStatusByRunningNo } from '@/components/pj/constant';
+import { formatDateTimeThai } from '@/utils/dateTimeFormatUtils';
 import ConstructPrintModal from '@/components/pdf/ConstructPrintModal';
 
 
@@ -595,38 +596,72 @@ export default function RepairRequestApprovePage() {
                 label: 'สถานะ',
                 align: 'center',
                 sortable: true,
-                renderCell: (value, row: RowData) => (
-                  <>
-                    <StatusServiceBadge status={value as string} />
-                    <br />
-                    <div className="relative group max-w-[200px] mx-auto text-center flex flex-col items-center">
-                      <div
-                        className="truncate text-center text-xs text-red-600 w-full"
-                        dangerouslySetInnerHTML={{
-                          __html:
-                            row.serviceStatus_id === 11
-                              ? (row.cancel_reason ?? '')
-                              : row.serviceStatus_id === 9
-                                ? (row.approve_remark ?? '')
-                                : '',
-                        }}
-                      />
+                renderCell: (value, row: RowData) => {
+                  const statusApproveRaw =
+                    (row as any).status_approve ??
+                    (row as any).approve_status ??
+                    (row as any).statusApprove ??
+                    (row as any).approveStatus ??
+                    null;
+                  const statusApprove = Number(statusApproveRaw ?? 0);
 
-                      {(row.serviceStatus_id === 11 && row.cancel_reason) ||
-                        (row.serviceStatus_id === 9 && row.approve_remark) ? (
+                  const approveByName =
+                    statusApprove === 1
+                      ? (row as any).approve_by_name_step5
+                      : statusApprove === 2
+                        ? (row as any).approve_by_name_step6
+                        : (row as any).approve_by_name_step5 || (row as any).approve_by_name_step6 || '';
+
+                  const approveDateRaw =
+                    statusApprove === 1
+                      ? (row as any).approve_date_step5
+                      : statusApprove === 2
+                        ? (row as any).approve_date_step6
+                        : (row as any).approve_date_step5 || (row as any).approve_date_step6 || '';
+
+                  const approveDateTime = approveDateRaw ? formatDateTimeThai(String(approveDateRaw)) : '';
+                  const approveDate = approveDateTime ? approveDateTime.split(' ')[0] : '';
+
+                  return (
+                    <>
+                      <StatusServiceBadge status={value as string} />
+                      <br />
+                      <div className="relative group max-w-[280px] mx-auto text-center flex flex-col items-center">
                         <div
-                          className="absolute z-[9999] hidden w-max max-w-xs whitespace-normal rounded bg-black px-3 py-2 text-xs text-white shadow-lg text-center group-hover:block bottom-full mb-1 left-1/2 -translate-x-1/2"
+                          className="truncate text-center text-xs text-red-600 w-full"
                           dangerouslySetInnerHTML={{
                             __html:
                               row.serviceStatus_id === 11
                                 ? (row.cancel_reason ?? '')
-                                : (row.approve_remark ?? ''),
+                                : row.serviceStatus_id === 9
+                                  ? (row.approve_remark ?? '')
+                                  : '',
                           }}
                         />
-                      ) : null}
-                    </div>
-                  </>
-                ),
+
+                        {(row.serviceStatus_id === 11 && row.cancel_reason) ||
+                          (row.serviceStatus_id === 9 && row.approve_remark) ? (
+                          <div
+                            className="absolute z-[9999] hidden w-max max-w-xs whitespace-normal rounded bg-black px-3 py-2 text-xs text-white shadow-lg text-center group-hover:block bottom-full mb-1 left-1/2 -translate-x-1/2"
+                            dangerouslySetInnerHTML={{
+                              __html:
+                                row.serviceStatus_id === 11
+                                  ? (row.cancel_reason ?? '')
+                                  : (row.approve_remark ?? ''),
+                            }}
+                          />
+                        ) : null}
+
+                        {row.serviceStatus_id === 9 && (
+                          <div className="mt-1 text-[11px] leading-tight text-gray-700">
+                            <div className="whitespace-nowrap">by {approveByName || '-'}</div>
+                            <div className="whitespace-nowrap">วันที่อนุมัติ {approveDate || '-'}</div>
+                          </div>
+                        )}
+                      </div>
+                    </>
+                  );
+                },
               },
               {
                 id: 'actions',

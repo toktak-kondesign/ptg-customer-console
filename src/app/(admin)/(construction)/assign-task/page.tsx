@@ -14,6 +14,7 @@ import { getServiceStatusByRunningNo } from '@/components/pj/constant';
 import { FaPaperclip } from 'react-icons/fa';
 import { Tooltip } from '@/components/ui/tooltip/Tooltip';
 import callApi, { API_BASE_URL } from '@/services/api';
+import { formatDateTimeThai } from '@/utils/dateTimeFormatUtils';
 import ConstructPrintModal from '@/components/pdf/ConstructPrintModal';
 import ConstructPrintModalApprove from '@/components/pdf/ConstructPrintModalApprove';
 import { AnyMxRecord } from 'node:dns';
@@ -597,15 +598,50 @@ export default function AssignTaskPage() {
                 label: 'สถานะ',
                 align: 'center',
                 sortable: true,
-                renderCell: (value, row: RowData) => <div className="flex items-center justify-center flex-col">
+                renderCell: (value, row: RowData) => {
+                  const statusApproveRaw =
+                    (row as any).status_approve ??
+                    (row as any).approve_status ??
+                    (row as any).statusApprove ??
+                    (row as any).approveStatus ??
+                    null;
+                  const statusApprove = Number(statusApproveRaw ?? 0);
 
-                  <StatusServiceBadge status={value as string} />
-                  {row?.status === 'รอวิศวกรบันทึก BOQ' && (row?.approve_remark_step5?.trim() || row?.reCheck_remark) && (
-                    <span className="text-xs text-red-500">
-                      {row.approve_remark_step5?.trim() || row.reCheck_remark}
-                    </span>
-                  )}
-                </div>,
+                  const approveByName =
+                    statusApprove === 1
+                      ? (row as any).approve_by_name_step5
+                      : statusApprove === 2
+                        ? (row as any).approve_by_name_step6
+                        : (row as any).approve_by_name_step5 || (row as any).approve_by_name_step6 || '';
+
+                  const approveDateRaw =
+                    statusApprove === 1
+                      ? (row as any).approve_date_step5
+                      : statusApprove === 2
+                        ? (row as any).approve_date_step6
+                        : (row as any).approve_date_step5 || (row as any).approve_date_step6 || '';
+
+                  const approveDateTime = approveDateRaw ? formatDateTimeThai(String(approveDateRaw)) : '';
+                  const approveDate = approveDateTime ? approveDateTime.split(' ')[0] : '';
+
+                  return (
+                    <div className="flex items-center justify-center flex-col max-w-[280px] mx-auto text-center">
+                      <StatusServiceBadge status={value as string} />
+                      {row?.status === 'รอวิศวกรบันทึก BOQ' && (row?.approve_remark_step5?.trim() || row?.reCheck_remark) && (
+                        <span className="text-xs text-red-500 whitespace-nowrap">
+                          {row.approve_remark_step5?.trim() || row.reCheck_remark}
+                        </span>
+                      )}
+
+                      {row?.serviceStatus_id === 9 && (
+                        <div className="mt-1 text-[11px] leading-tight text-gray-700">
+                          <div className="whitespace-nowrap">by {approveByName || '-'}</div>
+                          <div className="whitespace-nowrap">วันที่อนุมัติ {approveDate || '-'}</div>
+                        </div>
+                      )}
+                    </div>
+                  );
+                },
               },
               {
                 id: 'engineer_name',

@@ -957,6 +957,15 @@ export default function ConstructPrintModalApprove({
               : "",
             // เก็บสถานะเพื่อใช้ในการเช็คแสดงวันที่อนุมัติ
             serviceStatus_id: response.serviceStatus_id,
+            // สถานะการอนุมัติฝั่ง MD/ผู้อนุมัติ (1 = step5, 2 = step6)
+            status_approve:
+              response.status_approve ??
+              response.approve_status ??
+              response.statusApprove ??
+              response.approveStatus ??
+              null,
+            // project status เพื่อใช้เงื่อนไขการแสดงผลหน้าอนุมัติ
+            projectStatus_id: response.projectStatus_id,
             // ชื่อในวงเล็บของ "ผจก.ฝ่ายอำนวยการ"
             approve_by_name_step2: response.approve_by_name_step2 || "",
           };
@@ -2023,7 +2032,7 @@ export default function ConstructPrintModalApprove({
                   <div style={{ flex: 1, display: "flex", flexDirection: "column", justifyContent: "center" }}>
                     <div style={{ display: "flex", justifyContent: "center" }}>
                       <div style={{ width: 280, position: "relative" }}>
-                        {section1?.serviceStatus_id === 9 && (
+                        {Number(section1?.serviceStatus_id) === 9 && (
                           <div
                             style={{
                               position: "absolute",
@@ -2041,7 +2050,13 @@ export default function ConstructPrintModalApprove({
                             }}
                           >
                             <span style={{ backgroundColor: isCapturingPdf ? "#fff" : "transparent", padding: isCapturingPdf ? "0 6px" : 0 }}>Digitally Signed by</span>
-                            <span style={{ backgroundColor: isCapturingPdf ? "#fff" : "transparent", padding: isCapturingPdf ? "0 6px" : 0 }}>{section1?.approve_by_name_step6 || " "}</span>
+                            <span style={{ backgroundColor: isCapturingPdf ? "#fff" : "transparent", padding: isCapturingPdf ? "0 6px" : 0 }}>
+                              {Number(section1?.status_approve) === 1
+                                ? section1?.approve_by_name_step5 || " "
+                                : Number(section1?.status_approve) === 2
+                                  ? section1?.approve_by_name_step6 || " "
+                                  : " "}
+                            </span>
                           </div>
                         )}
                         <UnderlineField
@@ -2099,7 +2114,13 @@ export default function ConstructPrintModalApprove({
                             textAlign: "left",
                           }}
                         >
-                          {section1?.serviceStatus_id === 9 ? section1?.approve_date_step6 : " "}
+                          {Number(section1?.serviceStatus_id) === 9
+                            ? Number(section1?.status_approve) === 1
+                              ? section1?.approve_date_step5 || " "
+                              : Number(section1?.status_approve) === 2
+                                ? section1?.approve_date_step6 || " "
+                                : " "
+                            : " "}
                         </span>
                       </div>
                     </div>
@@ -2210,7 +2231,7 @@ export default function ConstructPrintModalApprove({
                     >
                       <span style={{ whiteSpace: "nowrap" }}>ลงชื่อ</span>
                       <div style={{ position: "relative", flex: 1, minWidth: 0 }}>
-                        {section1?.serviceStatus_id === 9 && (
+                        {(Number(section1?.serviceStatus_id) === 8 || Number(section1?.serviceStatus_id) === 9) && (
                           <div
                             style={{
                               position: "absolute",
@@ -2228,7 +2249,7 @@ export default function ConstructPrintModalApprove({
                             }}
                           >
                             <span style={{ backgroundColor: isCapturingPdf ? "#fff" : "transparent", padding: isCapturingPdf ? "0 6px" : 0 }}>Digitally Signed by</span>
-                            <span style={{ backgroundColor: isCapturingPdf ? "#fff" : "transparent", padding: isCapturingPdf ? "0 6px" : 0 }}>{section1?.approve_by_name_step2 || " "}</span>
+                            <span style={{ backgroundColor: isCapturingPdf ? "#fff" : "transparent", padding: isCapturingPdf ? "0 6px" : 0 }}>{section1?.approve_by_name_step5 || " "}</span>
                           </div>
                         )}
                         <span
@@ -2274,7 +2295,7 @@ export default function ConstructPrintModalApprove({
                           textOverflow: "ellipsis",
                         }}
                       >
-                        {section1?.approve_by_name_step2 || " "}
+                        {section1?.approve_by_name_step5 || " "}
                       </span>
                       <span>)</span>
                     </div> */}
@@ -2293,7 +2314,9 @@ export default function ConstructPrintModalApprove({
                           textAlign: "left",
                         }}
                       >
-                        {section1?.serviceStatus_id === 9 ? (section1?.approve_date_step5 || "\u00A0") : "\u00A0"}
+                        {(Number(section1?.serviceStatus_id) === 8 || Number(section1?.serviceStatus_id) === 9)
+                          ? (section1?.approve_date_step5 || "\u00A0")
+                          : "\u00A0"}
                       </span>
                     </div>
                   </div>
