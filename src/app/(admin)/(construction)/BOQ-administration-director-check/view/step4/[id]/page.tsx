@@ -2549,44 +2549,32 @@ export default function BuildingNConstructionFormPage() {
                 'GET',
             );
 
-            // เคลียร์ของเดิมก่อน
-            setDailyWorkDataOptions([]);
-            setEngineerDataOptions([]);
+            const workerOpts: Array<{ value: string; label: string; dateObj: dayjs.Dayjs; workId: string }> = [];
+            const engineerOpts: Array<{ value: string; label: string; dateObj: dayjs.Dayjs; workId: string }> = [];
 
             Object.keys(response).forEach((key) => {
                 const workList = response[key];
                 if (!Array.isArray(workList)) return;
 
-                if (key === '1') {
-                    // work_type 1 : การปฏิบัติงานของช่าง
-                    workList.forEach((item: any) => {
-                        const dateObj = dayjs(item.work_date);
-                        setDailyWorkDataOptions((prev) => [
-                            ...prev,
-                            {
-                                value: dateObj.format('YYYY-MM-DD'),
-                                label: formatToBuddhistDate(dateObj),
-                                dateObj,
-                                workId: item.work_id,
-                            },
-                        ]);
+                const target = key === '1' ? workerOpts : key === '2' ? engineerOpts : null;
+                if (!target) return;
+
+                workList.forEach((item: any) => {
+                    const dateObj = dayjs(item.work_date);
+                    target.push({
+                        value: dateObj.format('YYYY-MM-DD'),
+                        label: formatToBuddhistDate(dateObj),
+                        dateObj,
+                        workId: item.work_id,
                     });
-                } else if (key === '2') {
-                    // work_type 2 : วิศวกรตรวจงานผู้รับเหมา
-                    workList.forEach((item: any) => {
-                        const dateObj = dayjs(item.work_date);
-                        setEngineerDataOptions((prev) => [
-                            ...prev,
-                            {
-                                value: dateObj.format('YYYY-MM-DD'),
-                                label: formatToBuddhistDate(dateObj),
-                                dateObj,
-                                workId: item.work_id,
-                            },
-                        ]);
-                    });
-                }
+                });
             });
+
+            workerOpts.sort((a, b) => a.dateObj.valueOf() - b.dateObj.valueOf());
+            engineerOpts.sort((a, b) => a.dateObj.valueOf() - b.dateObj.valueOf());
+
+            setDailyWorkDataOptions(workerOpts);
+            setEngineerDataOptions(engineerOpts);
         } catch (error) {
             console.error('Error fetching work IDs by serviceReq_id:', error);
         }

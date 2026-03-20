@@ -1532,31 +1532,30 @@ export default function BuildingNConstructionFormPage() {
         //         }
         //     ]
         // }
+        const workerOpts: Array<{ value: string; label: string; dateObj: dayjs.Dayjs; workId: string }> = [];
+        const engineerOpts: Array<{ value: string; label: string; dateObj: dayjs.Dayjs; workId: string }> = [];
+
         Object.keys(response).forEach((key) => {
             const workId = response[key];
-            if (key === '1') {
-                workId.forEach((item: any) => {
-                    const dateObj = dayjs(item.work_date);
-                    setDailyWorkDataOptions(prev => [...prev, {
-                        value: dateObj.format('YYYY-MM-DD'),
-                        label: formatToBuddhistDate(dateObj),
-                        dateObj: dateObj,
-                        workId: item.work_id
-                    }]);
-                });
-            } else if (key === '2') {
-                workId.forEach((item: any) => {
-                    const dateObj = dayjs(item.work_date);
-                    setEngineerDataOptions(prev => [...prev, {
-                        value: dateObj.format('YYYY-MM-DD'),
-                        label: formatToBuddhistDate(dateObj),
-                        dateObj: dateObj,
-                        workId: item.work_id
-                    }]);
-                });
-            }
+            const target = key === '1' ? workerOpts : key === '2' ? engineerOpts : null;
+            if (!target) return;
 
+            workId.forEach((item: any) => {
+                const dateObj = dayjs(item.work_date);
+                target.push({
+                    value: dateObj.format('YYYY-MM-DD'),
+                    label: formatToBuddhistDate(dateObj),
+                    dateObj,
+                    workId: item.work_id,
+                });
+            });
         });
+
+        workerOpts.sort((a, b) => a.dateObj.valueOf() - b.dateObj.valueOf());
+        engineerOpts.sort((a, b) => a.dateObj.valueOf() - b.dateObj.valueOf());
+
+        setDailyWorkDataOptions(workerOpts);
+        setEngineerDataOptions(engineerOpts);
         console.log('Work ID by Service Request ID:', response);
     };
 

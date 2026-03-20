@@ -40,6 +40,7 @@ import AsyncSelect from 'react-select/async';
 import { SingleValue } from 'react-select';
 import { v4 as uuidv4 } from 'uuid';
 import ActualMaterialAndLaborCostReport from '@/components/pj/ActualMaterialAndLaborCostReport';
+import DailyWorkSection from '@/components/pj/DailyWorkSection';
 
 // Configure dayjs
 dayjs.extend(buddhistEra);
@@ -518,6 +519,10 @@ const [totalAll, setTotalAll] = useState<number>(0);
     totalWage: number;
     wagePerActivity: number;
   }>>([]);
+  /** มี response จาก daily-work-record/view แล้ว (ใช้เงื่อนไขแสดงเหมือน DailyWorkSection ใน view/step4) */
+  const [dailyWorkRecord, setDailyWorkRecord] = useState<any>(null);
+  /** กันเรียกโหลด daily work ซ้ำตอนเข้า view ครั้งแรก */
+  const [didAutoLoadDailyWork, setDidAutoLoadDailyWork] = useState(false);
   //   const [attachedFiles, setAttachedFiles] = useState<File[]>([]);
 
   const [selectedProject, setSelectedProject] = useState<string>('');
@@ -1607,20 +1612,6 @@ const [totalAll, setTotalAll] = useState<number>(0);
     setFormattedCurrentDate(formatDateThai(now));
     setFormattedRequestDate(formatDateThai(now));
 
-    // Set default date for daily work to today
-    setSelectedWorkDateObj(dayjs());
-
-    // Load initial daily work data
-    const mockData = [
-      { id: 1, name: 'นายวรินทร์ เมืองลาย', activities: 1, wageRate: 600, normalStart: '8.00', normalEnd: '17.00', otStart: '', otEnd: '', totalWage: 1.00, wagePerActivity: 600 },
-      { id: 2, name: 'นายธวัชชัย ทองสุข', activities: 1, wageRate: 550, normalStart: '8.00', normalEnd: '17.00', otStart: '', otEnd: '', totalWage: 1.00, wagePerActivity: 550 },
-      { id: 3, name: 'นายสำเริง ฉางวัง', activities: 1, wageRate: 550, normalStart: '8.00', normalEnd: '17.00', otStart: '', otEnd: '', totalWage: 1.00, wagePerActivity: 550 },
-      { id: 4, name: 'นายสุดใจ บัวเดช', activities: 1, wageRate: 440, normalStart: '8.00', normalEnd: '17.00', otStart: '', otEnd: '', totalWage: 1.00, wagePerActivity: 440 },
-      { id: 5, name: 'นายสมรักษ์ แก้วอุดม', activities: 1, wageRate: 490, normalStart: '8.00', normalEnd: '17.00', otStart: '', otEnd: '', totalWage: 1.00, wagePerActivity: 490 },
-      { id: 6, name: 'นายบรรจบ รอดสีแสน', activities: 1, wageRate: 400, normalStart: '8.00', normalEnd: '17.00', otStart: '', otEnd: '', totalWage: 1.00, wagePerActivity: 400 }
-    ];
-    setDailyWorkData(mockData);
-
     setEmployeeInfo({} as EmployeeInfo);
 
     // Mark component as mounted to prevent hydration errors
@@ -2132,29 +2123,104 @@ const [totalAll, setTotalAll] = useState<number>(0);
     }
   }, [repairOptions, repairRequestData]);
 
-  // Format date as Buddhist Era (BE)
-  // Format date as Buddhist Era (BE)
-  // State for date options dropdown
-  const [dateOptions, setDateOptions] = useState<Array<{ value: string; label: string; dateObj: dayjs.Dayjs }>>([]);
+  // Daily work date options (from API /daily-work-record/work-id-by-service-req-id) — เหมือน view/step4
+  const [dailyWorkDataOptions, setDailyWorkDataOptions] = useState<
+    Array<{ value: string; label: string; dateObj: dayjs.Dayjs; workId: string }>
+  >([]);
+  const [engineerDataOptions, setEngineerDataOptions] = useState<
+    Array<{ value: string; label: string; dateObj: dayjs.Dayjs; workId: string }>
+  >([]);
+  const [activeDailyWorkTab, setActiveDailyWorkTab] = useState<'worker' | 'engineer' | 'safety'>('worker');
+
+  // Work categories and weather — เหมือน view/step4
+  const [workCategories, setWorkCategories] = useState<Array<{ id: string; text: string }>>([]);
+  const weatherOptions = [
+    { value: "1", label: "แจ่มใส", bgColor: "bg-yellow-300", textColor: "text-gray-900" },
+    { value: "2", label: "มีเมฆเล็กน้อย", bgColor: "bg-gray-400", textColor: "text-white" },
+    { value: "3", label: "ฝนตกน้อย", bgColor: "bg-blue-400", textColor: "text-white" },
+    { value: "4", label: "ฝนตกหนัก", bgColor: "bg-red-500", textColor: "text-white" },
+  ];
+  const [weather, setWeather] = useState<{ value: string; label: string; bgColor: string; textColor: string } | null>(null);
+
+  // Static units list for DailyWorkSection
+  const units = [
+    { id: '1', name: 'ตารางเมตร (ตร.ม.)', abbr: 'ตร.ม.', type: 'area' },
+    { id: '2', name: 'เมตร (ม.)', abbr: 'ม.', type: 'length' },
+    { id: '3', name: 'ลูกบาศก์เมตร (ลบ.ม.)', abbr: 'ลบ.ม.', type: 'volume' },
+    { id: '4', name: 'จุด', abbr: 'จุด', type: 'count' },
+    { id: '5', name: 'ชุด', abbr: 'ชุด', type: 'set' },
+    { id: '6', name: 'อัน', abbr: 'อัน', type: 'piece' },
+    { id: '7', name: 'แผ่น', abbr: 'แผ่น', type: 'piece' },
+    { id: '8', name: 'ต้น', abbr: 'ต้น', type: 'count' },
+    { id: '9', name: 'กิโลกรัม (กก.)', abbr: 'กก.', type: 'weight' },
+    { id: '10', name: 'ตัน', abbr: 'ตัน', type: 'weight' },
+    { id: '11', name: 'ลิตร (ล.)', abbr: 'ล.', type: 'volume' },
+    { id: '12', name: 'ถุง', abbr: 'ถุง', type: 'package' },
+    { id: '13', name: 'กระสอบ', abbr: 'กระสอบ', type: 'package' },
+    { id: '14', name: 'เส้น', abbr: 'เส้น', type: 'count' },
+    { id: '15', name: 'งาน', abbr: 'งาน', type: 'task' },
+  ];
   const formatToBuddhistDate = (date: dayjs.Dayjs | null): string => {
     if (!date) return '';
     return date.format('DD MMMM BBBB'); // BBBB is Buddhist year in Thai
   };
 
-  // Generate date options after formatToBuddhistDate is available
+  // ดึงรายการวันที่จาก work-id-by-service-req-id — เงื่อนไขเดียวกับ view/step4 (ไม่บังคับ ?mode=view)
+  // step4: if (!isEditMode || !id) return; และใน fetch กัน id === 'new' | 'view'
   useEffect(() => {
-    const options = [];
-    for (let i = 0; i < 5; i++) {
-      const date = dayjs().subtract(i, 'day');
-      options.push({
-        value: date.format('YYYY-MM-DD'),
-        label: formatToBuddhistDate(date),
-        dateObj: date
-      });
-    }
-    setDateOptions(options);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+    if (!isEditMode || !id || id === 'new' || id === 'view') return;
+
+    const fetchWorkIdByServiceReqId = async (serviceReqId: string) => {
+      if (!serviceReqId || serviceReqId === 'new' || serviceReqId === 'view') return;
+
+      setDailyWorkRecord(null);
+      setDailyWorkData([]);
+      setDailyWorkImages([]);
+      setDailyWorkImagesAfter([]);
+      setWorkDetail('');
+      setDidAutoLoadDailyWork(false);
+
+      try {
+        const response = await callApi<any>(
+          `/v1/daily-work-record/work-id-by-service-req-id/${serviceReqId}`,
+          'GET'
+        );
+
+        const workerOpts: Array<{ value: string; label: string; dateObj: dayjs.Dayjs; workId: string }> = [];
+        const engineerOpts: Array<{ value: string; label: string; dateObj: dayjs.Dayjs; workId: string }> = [];
+
+        Object.keys(response).forEach((key) => {
+          const workList = response[key];
+          if (!Array.isArray(workList)) return;
+
+          const target = key === '1' ? workerOpts : key === '2' ? engineerOpts : null;
+          if (!target) return;
+
+          workList.forEach((item: any) => {
+            const dateObj = dayjs(item.work_date);
+            target.push({
+              value: dateObj.format('YYYY-MM-DD'),
+              label: formatToBuddhistDate(dateObj),
+              dateObj,
+              workId: item.work_id,
+            });
+          });
+        });
+
+        workerOpts.sort((a, b) => a.dateObj.valueOf() - b.dateObj.valueOf());
+        engineerOpts.sort((a, b) => a.dateObj.valueOf() - b.dateObj.valueOf());
+
+        setDailyWorkDataOptions(workerOpts);
+        setEngineerDataOptions(engineerOpts);
+      } catch (error) {
+        console.error('Error fetching work IDs by serviceReq_id:', error);
+        setDailyWorkDataOptions([]);
+        setEngineerDataOptions([]);
+      }
+    };
+
+    fetchWorkIdByServiceReqId(id);
+  }, [isEditMode, id]);
 
 
   // Handle date selection
@@ -2175,6 +2241,12 @@ const [totalAll, setTotalAll] = useState<number>(0);
       setActualEndDateObj(date);
     } else if (activeCalendar === 'work') {
       setSelectedWorkDateObj(date);
+      setDailyWorkRecord(null);
+      setDailyWorkData([]);
+      setDailyWorkImages([]);
+      setDailyWorkImagesAfter([]);
+      setWorkDetail('');
+      setDidAutoLoadDailyWork(false);
     }
 
     setCalendarOpen(false);
@@ -2282,16 +2354,122 @@ const [totalAll, setTotalAll] = useState<number>(0);
   // Lightbox state for daily work images
   const [isLightboxOpen, setIsLightboxOpen] = useState(false);
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
+  const [allDailyWorkImages, setAllDailyWorkImages] = useState<string[]>([]);
 
-  // Mock daily work images
-  const dailyWorkImages = [
-    '/images/dailyWorks/test/pic01.jpg',
-    '/images/dailyWorks/test/pic02.jpg',
-    '/images/dailyWorks/test/pic03.jpg',
-    '/images/dailyWorks/test/pic04.jpg',
-    '/images/dailyWorks/test/pic05.jpg',
-    '/images/dailyWorks/test/pic01.jpg',
-  ];
+  const [dailyWorkImages, setDailyWorkImages] = useState<string[]>([]);
+  const [dailyWorkImagesAfter, setDailyWorkImagesAfter] = useState<string[]>([]);
+  const [workDetail, setWorkDetail] = useState<string>('');
+
+  const loadDailyWorkData = useCallback(async () => {
+    if (!selectedWorkDateObj) {
+      Swal.fire({
+        icon: 'warning',
+        title: 'กรุณาเลือกวันที่',
+        text: 'กรุณาเลือกวันที่ก่อนดึงข้อมูล',
+      });
+      return;
+    }
+
+    const options =
+      activeDailyWorkTab === 'worker' ? dailyWorkDataOptions : engineerDataOptions;
+
+    const selectedOption = options.find(
+      (opt) => opt.dateObj.format('YYYY-MM-DD') === selectedWorkDateObj.format('YYYY-MM-DD')
+    );
+
+    if (!selectedOption || !selectedOption.workId) {
+      Swal.fire({
+        icon: 'error',
+        title: 'ไม่พบข้อมูล',
+        text: 'ไม่พบ workId สำหรับวันที่ที่เลือก',
+      });
+      return;
+    }
+
+    try {
+      const workId = selectedOption.workId;
+      const apiUrl = `v1/daily-work-record/view/${workId}`;
+      const response = await callApi<any>(apiUrl, 'GET');
+
+      setDailyWorkRecord(response);
+
+      if (response.serviceReq_id) {
+        try {
+          const categories = await callApi<Array<{ id: string; text: string }>>(
+            `v1/select/PJserviceReqBOQL2`,
+            'POST',
+            { search: '', serviceReq_id: response.serviceReq_id }
+          );
+          setWorkCategories(categories);
+        } catch (error) {
+          console.error('Error loading work categories:', error);
+        }
+      }
+
+      const selectedWeather = weatherOptions.find(
+        (option) => option.value === String(response.weather)
+      );
+      setWeather(selectedWeather || null);
+
+      const mappedData = (response.technicians || []).map((tech: any, index: number) => {
+        const formatTime = (timeStr: string) => {
+          if (!timeStr) return '';
+          const parts = timeStr.split(':');
+          if (parts.length >= 2) {
+            const hour = parseInt(parts[0], 10);
+            const minute = parseInt(parts[1], 10);
+            return `${hour}.${minute.toString().padStart(2, '0')}`;
+          }
+          return timeStr;
+        };
+
+        const activities = 1;
+        const wagePerActivity =
+          activities > 0 ? tech.labor_costs_day / activities : tech.labor_costs_day;
+
+        return {
+          id: tech.running_no || index + 1,
+          name: tech.staff_name || '',
+          wageRate: tech.labor_costs || 0,
+          activities,
+          normalStart: formatTime(tech.start_time || ''),
+          normalEnd: formatTime(tech.end_time || ''),
+          otStart: formatTime(tech.start_ot_time || ''),
+          otEnd: formatTime(tech.end_ot_time || ''),
+          totalWage: tech.working_hours || 0,
+          wagePerActivity,
+        };
+      });
+
+      setDailyWorkData(mappedData);
+
+      const preImages = response.preOperation_image_array ?? [];
+      setDailyWorkImages(preImages);
+
+      const afterImages = response.workRecordsList
+        ? response.workRecordsList.flatMap((record: any) => record.afterWork_image_array ?? [])
+        : [];
+      setDailyWorkImagesAfter(afterImages);
+
+      setAllDailyWorkImages([...preImages, ...afterImages]);
+
+      if (response.workRecordsList && response.workRecordsList.length > 0) {
+        const firstRecord = response.workRecordsList[0];
+        if (firstRecord.description) {
+          setWorkDetail(firstRecord.description);
+        }
+      } else {
+        setWorkDetail('');
+      }
+    } catch (error: any) {
+      console.error('Error loading daily work data:', error);
+      Swal.fire({
+        icon: 'error',
+        title: 'เกิดข้อผิดพลาด',
+        text: error?.response?.data?.message || error?.message || 'ไม่สามารถดึงข้อมูลได้',
+      });
+    }
+  }, [selectedWorkDateObj, dailyWorkDataOptions, engineerDataOptions, activeDailyWorkTab]);
 
   const openLightbox = useCallback((index: number) => {
     setCurrentImageIndex(index);
@@ -2303,14 +2481,12 @@ const [totalAll, setTotalAll] = useState<number>(0);
   }, []);
 
   const nextImage = useCallback(() => {
-    setCurrentImageIndex((prev) => (prev + 1) % dailyWorkImages.length);
-  }, [dailyWorkImages.length]);
+    setCurrentImageIndex((prev) => (prev + 1) % allDailyWorkImages.length);
+  }, [allDailyWorkImages.length]);
 
   const prevImage = useCallback(() => {
-    setCurrentImageIndex((prev) => (prev - 1 + dailyWorkImages.length) % dailyWorkImages.length);
-  }, [dailyWorkImages.length]);
-
-  const mockWorkDetail = `วันนี้ทีมงานได้เริ่มดำเนินการเทพื้นปูนในพื้นที่โครงการตามแผนงานที่วางไว้ โดยได้เริ่มทำการเตรียมพื้นที่ตั้งแต่เวลา 08:00 น. \n\nขั้นตอนการทำงาน:\n1. ทำความสะอาดพื้นที่และปรับระดับพื้น\n2. วางเหล็กเส้นและติดตั้งตาข่ายเหล็ก\n3. ตรวจสอบระดับความสูงก่อนเทปูน\n4. ผสมปูนตามสูตรที่กำหนด (อัตราส่วน 1:2:4)\n5. เทปูนและปาดให้เรียบ\n\nพื้นที่ที่ดำเนินการเสร็จในวันนี้ประมาณ 150 ตารางเมตร ใช้ปูนซีเมนต์ไป 45 ถุง ทราย 3 คิว และหินเล็ก 3 คิว ทีมงานทำงานด้วยความเรียบร้อย ปลอดภัย และได้มาตรฐาน คาดว่าจะทำการบ่มปูนเป็นเวลา 7 วัน ก่อนดำเนินการในขั้นตอนถัดไป`;
+    setCurrentImageIndex((prev) => (prev - 1 + allDailyWorkImages.length) % allDailyWorkImages.length);
+  }, [allDailyWorkImages.length]);
 
   // Keyboard navigation for lightbox (daily work images)
   useEffect(() => {
@@ -5191,199 +5367,29 @@ const [totalAll, setTotalAll] = useState<number>(0);
               )}
             </div>
 
-            {isViewMode && (
-              <div className="rounded-md border p-4">
-                <h2 className="mb-4 text-lg font-semibold -m-4 p-2 bg-gray-200 flex justify-between">
-                  <span>ส่วนที่ 5 : การปฏิบัติงานประจำวัน</span>
-                </h2>
-
-                <div className="mt-4 mb-4">
-                  <div className="flex items-center gap-4">
-                    <label className="text-sm font-medium">เลือกวันที่:</label>
-                    <select
-                      value={selectedWorkDateObj ? selectedWorkDateObj.format('YYYY-MM-DD') : ''}
-                      onChange={(e) => {
-                        const selected = dateOptions.find(opt => opt.value === e.target.value);
-                        if (selected) {
-                          setSelectedWorkDateObj(selected.dateObj);
-                        }
-                      }}
-                      className="border border-gray-300 rounded px-3 py-2 text-sm hover:border-blue-500 bg-white cursor-pointer"
-                    >
-                      <option value="">-- เลือกวันที่ --</option>
-                      {dateOptions.map((option) => (
-                        <option key={option.value} value={option.value}>
-                          {option.label}
-                        </option>
-                      ))}
-                    </select>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        // TODO: Fetch data for selected date
-                        const mockData = [
-                          { id: 1, name: 'นายวรินทร์ เมืองลาย', activities: 1, wageRate: 600, normalStart: '8.00', normalEnd: '17.00', otStart: '', otEnd: '', totalWage: 1.00, wagePerActivity: 600 },
-                          { id: 2, name: 'นายธวัชชัย ทองสุข', activities: 1, wageRate: 550, normalStart: '8.00', normalEnd: '17.00', otStart: '', otEnd: '', totalWage: 1.00, wagePerActivity: 550 },
-                          { id: 3, name: 'นายสำเริง ฉางวัง', activities: 1, wageRate: 550, normalStart: '8.00', normalEnd: '17.00', otStart: '', otEnd: '', totalWage: 1.00, wagePerActivity: 550 },
-                          { id: 4, name: 'นายสุดใจ บัวเดช', activities: 1, wageRate: 440, normalStart: '8.00', normalEnd: '17.00', otStart: '', otEnd: '', totalWage: 1.00, wagePerActivity: 440 },
-                          { id: 5, name: 'นายสมรักษ์ แก้วอุดม', activities: 1, wageRate: 490, normalStart: '8.00', normalEnd: '17.00', otStart: '', otEnd: '', totalWage: 1.00, wagePerActivity: 490 },
-                          { id: 6, name: 'นายบรรจบ รอดสีแสน', activities: 1, wageRate: 400, normalStart: '8.00', normalEnd: '17.00', otStart: '', otEnd: '', totalWage: 1.00, wagePerActivity: 400 }
-                        ];
-                        setDailyWorkData(mockData);
-                      }}
-                      className="bg-blue-500 text-white px-4 py-2 rounded hover:bg-blue-600 text-sm">
-                      ดึงข้อมูล
-                    </button>
-
-                  </div>
-                </div>
-
-
-                {/* Daily Work Table */}
-                {dailyWorkData.length > 0 && (
-                  <div className="overflow-x-auto mt-4">
-                    <table className="w-full border-collapse border border-gray-400 text-xs">
-                      <thead className="bg-gray-100">
-                        <tr>
-                          <th rowSpan={2} className="border border-gray-400 px-2 py-2">no.</th>
-                          <th rowSpan={2} className="border border-gray-400 px-2 py-2">รายชื่อ</th>
-                          <th rowSpan={2} className="border border-gray-400 px-2 py-2">ค่าแรง</th>
-                          <th colSpan={2} className="border border-gray-400 px-2 py-2">เวลาทำงานปกติ</th>
-                          <th colSpan={2} className="border border-gray-400 px-2 py-2">ต่อ OT</th>
-                          <th rowSpan={2} className="border border-gray-400 px-2 py-2">จำนวน ชม.</th>
-                          <th rowSpan={2} className="border border-gray-400 px-2 py-2">ค่าแรง / กิจกรรม</th>
-                        </tr>
-                        <tr>
-                          <th className="border border-gray-400 px-2 py-1">เวลาเริ่ม</th>
-                          <th className="border border-gray-400 px-2 py-1">เวลาสิ้นสุด</th>
-                          <th className="border border-gray-400 px-2 py-1">เวลาเริ่ม</th>
-                          <th className="border border-gray-400 px-2 py-1">เวลาสิ้นสุด</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {dailyWorkData.map((row, index) => (
-                          <tr key={row.id} className={index % 2 === 0 ? 'bg-white' : 'bg-gray-50'}>
-                            <td className="border border-gray-400 px-2 py-2 text-center">{row.id}</td>
-                            <td className="border border-gray-400 px-2 py-2">{row.name}</td>
-                            <td className="border border-gray-400 px-2 py-2 text-center">{row.wageRate}</td>
-                            <td className="border border-gray-400 px-2 py-2 text-center">
-                              {!isViewMode ? (
-                                <input
-                                  type="text"
-                                  value={row.normalStart}
-                                  onChange={(e) => {
-                                    const newData = [...dailyWorkData];
-                                    newData[index].normalStart = e.target.value;
-                                    setDailyWorkData(newData);
-                                  }}
-                                  className="w-full text-center border border-gray-300 rounded px-1 py-1"
-                                  placeholder="8.00"
-                                />
-                              ) : (
-                                row.normalStart
-                              )}
-                            </td>
-                            <td className="border border-gray-400 px-2 py-2 text-center">
-                              {!isViewMode ? (
-                                <input
-                                  type="text"
-                                  value={row.normalEnd}
-                                  onChange={(e) => {
-                                    const newData = [...dailyWorkData];
-                                    newData[index].normalEnd = e.target.value;
-                                    setDailyWorkData(newData);
-                                  }}
-                                  className="w-full text-center border border-gray-300 rounded px-1 py-1"
-                                  placeholder="17.00"
-                                />
-                              ) : (
-                                row.normalEnd
-                              )}
-                            </td>
-                            <td className="border border-gray-400 px-2 py-2 text-center">
-                              {!isViewMode ? (
-                                <input
-                                  type="text"
-                                  value={row.otStart}
-                                  onChange={(e) => {
-                                    const newData = [...dailyWorkData];
-                                    newData[index].otStart = e.target.value;
-                                    setDailyWorkData(newData);
-                                  }}
-                                  className="w-full text-center border border-gray-300 rounded px-1 py-1"
-                                />
-                              ) : (
-                                row.otStart
-                              )}
-                            </td>
-                            <td className="border border-gray-400 px-2 py-2 text-center">
-                              {!isViewMode ? (
-                                <input
-                                  type="text"
-                                  value={row.otEnd}
-                                  onChange={(e) => {
-                                    const newData = [...dailyWorkData];
-                                    newData[index].otEnd = e.target.value;
-                                    setDailyWorkData(newData);
-                                  }}
-                                  className="w-full text-center border border-gray-300 rounded px-1 py-1"
-                                />
-                              ) : (
-                                row.otEnd
-                              )}
-                            </td>
-                            <td className="border border-gray-400 px-2 py-2 text-center">
-                              {row.totalWage.toFixed(2)}
-                            </td>
-                            <td className="border border-gray-400 px-2 py-2 text-right">
-                              {row.wagePerActivity.toLocaleString('th-TH')}
-                            </td>
-                          </tr>
-                        ))}
-                        <tr className="bg-gray-200 font-semibold">
-                          <td colSpan={8} className="border border-gray-400 px-2 py-2 text-center">รวม</td>
-                          <td className="border border-gray-400 px-2 py-2 text-right">
-                            {dailyWorkData.reduce((sum, row) => sum + row.wagePerActivity, 0).toLocaleString('th-TH', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                          </td>
-                        </tr>
-                      </tbody>
-                    </table>
-                  </div>
-                )}
-
-                <div>
-                  <h4 className="mt-4 mb-4 text-lg font-semibold">รายละเอียดการปฏิบัติงาน</h4>
-                  <div className="bg-gray-50 p-4 rounded-lg">
-                    <p className="text-sm text-gray-700 whitespace-pre-line leading-relaxed">
-                      {mockWorkDetail}
-                    </p>
-                  </div>
-
-                  {/* Image Gallery */}
-                  <div className="mt-6">
-                    <h5 className="text-md font-semibold mb-3">รูปภาพการทำงาน</h5>
-                    <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3">
-                      {dailyWorkImages.map((image, index) => (
-                        <div
-                          key={index}
-                          className="relative aspect-square overflow-hidden rounded-lg border-2 border-gray-200 hover:border-blue-500 cursor-pointer transition-all hover:shadow-lg"
-                          onClick={() => openLightbox(index)}
-                        >
-                          <img
-                            src={image}
-                            alt={`งานประจำวัน ${index + 1}`}
-                            className="w-full h-full object-cover hover:scale-110 transition-transform duration-300"
-                          />
-                          <div className="absolute inset-0 transition-all flex items-center justify-center">
-                            <span className="text-white opacity-0 hover:opacity-100 text-2xl">🔍</span>
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                </div>
-              </div>
-            )}
+            <DailyWorkSection
+              activeDailyWorkTab={activeDailyWorkTab}
+              onTabChange={setActiveDailyWorkTab}
+              selectedWorkDateObj={selectedWorkDateObj}
+              setSelectedWorkDateObj={setSelectedWorkDateObj}
+              dailyWorkDataOptions={dailyWorkDataOptions}
+              engineerDataOptions={engineerDataOptions}
+              loadDailyWorkData={loadDailyWorkData}
+              dailyWorkRecord={dailyWorkRecord}
+              dailyWorkData={dailyWorkData}
+              setDailyWorkData={setDailyWorkData}
+              isViewMode={true}
+              dailyWorkImages={dailyWorkImages}
+              dailyWorkImagesAfter={dailyWorkImagesAfter}
+              openLightbox={openLightbox}
+              workDetail={workDetail}
+              workRecordsList={dailyWorkRecord?.workRecordsList || []}
+              workCategories={workCategories}
+              units={units}
+              weather={weather}
+              preOperationImageArray={dailyWorkRecord?.preOperation_image_array}
+              supplierName={dailyWorkRecord?.supplier_name || repairRequestData?.bill_company_name || undefined}
+            />
 
             {/* {!isViewMode && (
                             <div className="rounded-md border p-4">
@@ -5598,12 +5604,12 @@ const [totalAll, setTotalAll] = useState<number>(0);
             {/* Image */}
             <div className="relative max-w-7xl max-h-screen p-4">
               <img
-                src={dailyWorkImages[currentImageIndex]}
+                src={allDailyWorkImages[currentImageIndex]}
                 alt={`รูปภาพงานประจำวัน ${currentImageIndex + 1}`}
                 className="max-w-full max-h-[90vh] object-contain"
               />
               <div className="absolute bottom-8 left-1/2 transform -translate-x-1/2 text-white text-lg bg-black bg-opacity-50 px-4 py-2 rounded">
-                {currentImageIndex + 1} / {dailyWorkImages.length}
+                {currentImageIndex + 1} / {allDailyWorkImages.length}
               </div>
             </div>
 

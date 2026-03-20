@@ -191,6 +191,24 @@ const DailyWorkSection: React.FC<DailyWorkSectionProps> = ({
     preOperationImageArray,
     supplierName,
 }) => {
+    const [workerDropdownOpen, setWorkerDropdownOpen] = useState(false);
+    const [engineerDropdownOpen, setEngineerDropdownOpen] = useState(false);
+    const workerDropdownRef = useRef<HTMLDivElement>(null);
+    const engineerDropdownRef = useRef<HTMLDivElement>(null);
+
+    useEffect(() => {
+        const handleClickOutside = (e: MouseEvent) => {
+            if (workerDropdownRef.current && !workerDropdownRef.current.contains(e.target as Node)) {
+                setWorkerDropdownOpen(false);
+            }
+            if (engineerDropdownRef.current && !engineerDropdownRef.current.contains(e.target as Node)) {
+                setEngineerDropdownOpen(false);
+            }
+        };
+        document.addEventListener('mousedown', handleClickOutside);
+        return () => document.removeEventListener('mousedown', handleClickOutside);
+    }, []);
+
     // Internal state for tab if not controlled
     const [internalTab, setInternalTab] = useState<'worker' | 'engineer' | 'safety'>('worker');
 
@@ -291,7 +309,7 @@ const DailyWorkSection: React.FC<DailyWorkSectionProps> = ({
                     >
                         วิศวกรตรวจงานผู้รับเหมา
                     </button>
-                    <button
+                    {/* <button
                         type="button"
                         onClick={() => setCurrentTab('safety')}
                         className={`px-4 py-2 text-sm font-medium border-b-2 transition-colors ${currentTab === 'safety'
@@ -300,7 +318,7 @@ const DailyWorkSection: React.FC<DailyWorkSectionProps> = ({
                             }`}
                     >
                         จป. บันทึกตรวจงาน
-                    </button>
+                    </button> */}
                 </nav>
             </div>
 
@@ -309,23 +327,45 @@ const DailyWorkSection: React.FC<DailyWorkSectionProps> = ({
                 <div className="mt-4 mb-4">
                     <div className="flex items-center gap-4">
                         <label className="text-sm font-medium">เลือกวันที่:</label>
-                        <select
-                            value={selectedWorkDateObj ? selectedWorkDateObj.format('YYYY-MM-DD') : ''}
-                            onChange={(e) => {
-                                const selected = dailyWorkDataOptions.find(opt => opt.value === e.target.value);
-                                if (selected) {
-                                    setSelectedWorkDateObj(selected.dateObj);
-                                }
-                            }}
-                            className="border border-gray-300 rounded px-3 py-2 text-sm hover:border-blue-500 bg-white cursor-pointer"
-                        >
-                            <option value="">-- เลือกวันที่ --</option>
-                            {dailyWorkDataOptions.map((option) => (
-                                <option key={option.value} value={option.value}>
-                                    {option.label}
-                                </option>
-                            ))}
-                        </select>
+                        <div className="relative" ref={workerDropdownRef}>
+                            <button
+                                type="button"
+                                onClick={() => setWorkerDropdownOpen(!workerDropdownOpen)}
+                                className="flex items-center justify-between border border-gray-300 rounded-lg pl-3 pr-2 py-2 text-sm bg-white cursor-pointer shadow-sm hover:border-blue-400 focus:border-blue-500 focus:ring-2 focus:ring-blue-200 focus:outline-none transition-all min-w-[200px]"
+                            >
+                                <span className={selectedWorkDateObj ? 'text-gray-900' : 'text-gray-400'}>
+                                    {selectedWorkDateObj
+                                        ? dailyWorkDataOptions.find(opt => opt.dateObj.format('YYYY-MM-DD') === selectedWorkDateObj.format('YYYY-MM-DD'))?.label || '-- เลือกวันที่ --'
+                                        : '-- เลือกวันที่ --'}
+                                </span>
+                                <svg className={`h-4 w-4 text-gray-500 ml-2 transition-transform ${workerDropdownOpen ? 'rotate-180' : ''}`} xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor">
+                                    <path fillRule="evenodd" d="M5.23 7.21a.75.75 0 011.06.02L10 11.168l3.71-3.938a.75.75 0 111.08 1.04l-4.25 4.5a.75.75 0 01-1.08 0l-4.25-4.5a.75.75 0 01.02-1.06z" clipRule="evenodd" />
+                                </svg>
+                            </button>
+                            {workerDropdownOpen && (
+                                <ul className="absolute z-50 mt-1 w-full bg-white border border-gray-200 rounded-lg shadow-lg max-h-60 overflow-auto">
+                                    {dailyWorkDataOptions.length === 0 ? (
+                                        <li className="px-3 py-2 text-sm text-gray-400">ไม่มีข้อมูล</li>
+                                    ) : (
+                                        dailyWorkDataOptions.map((option) => {
+                                            const isSelected = selectedWorkDateObj?.format('YYYY-MM-DD') === option.value;
+                                            return (
+                                                <li
+                                                    key={option.value}
+                                                    onClick={() => {
+                                                        setSelectedWorkDateObj(option.dateObj);
+                                                        setWorkerDropdownOpen(false);
+                                                    }}
+                                                    className={`px-3 py-2 text-sm cursor-pointer transition-colors ${isSelected ? 'bg-blue-50 text-blue-700 font-medium' : 'text-gray-700 hover:bg-gray-100'}`}
+                                                >
+                                                    {option.label}
+                                                </li>
+                                            );
+                                        })
+                                    )}
+                                </ul>
+                            )}
+                        </div>
                         <button
                             type="button"
                             onClick={loadDailyWorkData}
@@ -359,23 +399,45 @@ const DailyWorkSection: React.FC<DailyWorkSectionProps> = ({
                 <div className="mt-4 mb-4">
                     <div className="flex items-center gap-4">
                         <label className="text-sm font-medium">เลือกวันที่:</label>
-                        <select
-                            value={selectedWorkDateObj ? selectedWorkDateObj.format('YYYY-MM-DD') : ''}
-                            onChange={(e) => {
-                                const selected = engineerDataOptions.find(opt => opt.value === e.target.value);
-                                if (selected) {
-                                    setSelectedWorkDateObj(selected.dateObj);
-                                }
-                            }}
-                            className="border border-gray-300 rounded px-3 py-2 text-sm hover:border-blue-500 bg-white cursor-pointer"
-                        >
-                            <option value="">-- เลือกวันที่ --</option>
-                            {engineerDataOptions.map((option) => (
-                                <option key={option.value} value={option.value}>
-                                    {option.label}
-                                </option>
-                            ))}
-                        </select>
+                        <div className="relative" ref={engineerDropdownRef}>
+                            <button
+                                type="button"
+                                onClick={() => setEngineerDropdownOpen(!engineerDropdownOpen)}
+                                className="flex items-center justify-between border border-gray-300 rounded-lg pl-3 pr-2 py-2 text-sm bg-white cursor-pointer shadow-sm hover:border-blue-400 focus:border-blue-500 focus:ring-2 focus:ring-blue-200 focus:outline-none transition-all min-w-[200px]"
+                            >
+                                <span className={selectedWorkDateObj ? 'text-gray-900' : 'text-gray-400'}>
+                                    {selectedWorkDateObj
+                                        ? engineerDataOptions.find(opt => opt.dateObj.format('YYYY-MM-DD') === selectedWorkDateObj.format('YYYY-MM-DD'))?.label || '-- เลือกวันที่ --'
+                                        : '-- เลือกวันที่ --'}
+                                </span>
+                                <svg className={`h-4 w-4 text-gray-500 ml-2 transition-transform ${engineerDropdownOpen ? 'rotate-180' : ''}`} xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor">
+                                    <path fillRule="evenodd" d="M5.23 7.21a.75.75 0 011.06.02L10 11.168l3.71-3.938a.75.75 0 111.08 1.04l-4.25 4.5a.75.75 0 01-1.08 0l-4.25-4.5a.75.75 0 01.02-1.06z" clipRule="evenodd" />
+                                </svg>
+                            </button>
+                            {engineerDropdownOpen && (
+                                <ul className="absolute z-50 mt-1 w-full bg-white border border-gray-200 rounded-lg shadow-lg max-h-60 overflow-auto">
+                                    {engineerDataOptions.length === 0 ? (
+                                        <li className="px-3 py-2 text-sm text-gray-400">ไม่มีข้อมูล</li>
+                                    ) : (
+                                        engineerDataOptions.map((option) => {
+                                            const isSelected = selectedWorkDateObj?.format('YYYY-MM-DD') === option.value;
+                                            return (
+                                                <li
+                                                    key={option.value}
+                                                    onClick={() => {
+                                                        setSelectedWorkDateObj(option.dateObj);
+                                                        setEngineerDropdownOpen(false);
+                                                    }}
+                                                    className={`px-3 py-2 text-sm cursor-pointer transition-colors ${isSelected ? 'bg-blue-50 text-blue-700 font-medium' : 'text-gray-700 hover:bg-gray-100'}`}
+                                                >
+                                                    {option.label}
+                                                </li>
+                                            );
+                                        })
+                                    )}
+                                </ul>
+                            )}
+                        </div>
                         <button
                             type="button"
                             onClick={loadDailyWorkData}
@@ -404,14 +466,14 @@ const DailyWorkSection: React.FC<DailyWorkSectionProps> = ({
                 </div>
             )}
 
-            {/* Tab Content: Safety */}
-            {currentTab === 'safety' && (
+            {/* Tab Content: Safety — ซ่อนไว้ก่อน */}
+            {/* {currentTab === 'safety' && (
                 <div className="mt-4 mb-4">
                     <div className="bg-gray-50 p-8 rounded-lg text-center">
                         <p className="text-gray-500">เนื้อหาส่วน &ldquo;จป. บันทึกตรวจงาน&rdquo; จะแสดงที่นี่</p>
                     </div>
                 </div>
-            )}
+            )} */}
         </div>
     );
 };
