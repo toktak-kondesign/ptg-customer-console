@@ -192,6 +192,8 @@ export const SidebarMenuItems: React.FC<SidebarMenuItemsProps> = ({
                       <Tooltip content={subItem.name} side="top">
                         <Link
                           href={subItem.path}
+                          target={subItem.path?.startsWith("https://") ? "_blank" : "_self"}
+                          rel={subItem.path?.startsWith("https://") ? "noopener noreferrer" : undefined}
                           className={`menu-dropdown-item flex gap-0 items-center w-full ${isActive(subItem.path)
                             ? "menu-dropdown-item-active"
                             : "menu-dropdown-item-inactive"
