@@ -16,7 +16,11 @@ import { VehicleReceiptApi } from '@/services/vehicle-receipt-api';
 import type { CustomerOption } from '@/types/vehicle-receipt';
 import DatepickerSearch from '@/components/form/DatepickerSearch';
 import dayjs from 'dayjs';
+
 import Swal from 'sweetalert2';
+
+import * as XLSX from 'xlsx';
+import { saveAs } from 'file-saver';
 
 interface SelectOption {
   value: string;
@@ -432,19 +436,19 @@ export default function CS_historysPage() {
     },
     [currentPage, pageSize, sortColumn, sortDirection, fetchServiceHistory],
   );
- // eslint-disable-next-line @typescript-eslint/no-explicit-any
- const parseQuotationItems = useCallback((quotation: string): string[] => {
-  if (!quotation) return [];
-  try {
-    const decoded = quotation.replace(/&quot;/g, '"');
-    const json = JSON.parse(decoded);
-    return json.order_list
-      ?.filter((item: any) => item.checked)
-      .map((item: any) => item.label) || [];
-  } catch {
-    return [];
-  }
-}, []);
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const parseQuotationItems = useCallback((quotation: string): string[] => {
+    if (!quotation) return [];
+    try {
+      const decoded = quotation.replace(/&quot;/g, '"');
+      const json = JSON.parse(decoded);
+      return json.order_list
+        ?.filter((item: any) => item.checked)
+        .map((item: any) => item.label) || [];
+    } catch {
+      return [];
+    }
+  }, []);
 
   const handleOpenQuotationModal = useCallback((items: string[]) => {
     setQuotationModalItems(items);
@@ -595,7 +599,7 @@ export default function CS_historysPage() {
           return (
             <>
               {/* ticket_no */}
-                {row.ticket_no != null && row.ticket_no !== '' && (
+              {row.ticket_no != null && row.ticket_no !== '' && (
                 <div className="flex items-center gap-1 mt-1 mb-1">
                   <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-indigo-50 text-indigo-700 text-xs font-medium border border-indigo-200">
                     <svg xmlns="http://www.w3.org/2000/svg" className="w-3 h-3" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor">
@@ -631,7 +635,7 @@ export default function CS_historysPage() {
                     <span className="text-xs">อนุมัติส่งซ่อม</span>
                   </>
                 )}
-                
+
               </div>
             </>
           );
@@ -685,6 +689,74 @@ export default function CS_historysPage() {
     ],
   );
 
+  const exportToExcel = () => {
+    const exportData = tableData.map((item, index) => ({
+      ลำดับ: index + 1,
+      เลขที่ใบรับรถ:
+        item.csTicket_no +
+        (item.quotation_id ? ` (QT: ${item.quotation_id})` : ''),
+      วันที่เข้ารับบริการ: item.csServiceReq_date_th,
+      กำหนดครั้งถัดไป: item.nextservicedate_th,
+      ข้อมูลลูกค้า: item.posCustomer_name,
+      ข้อมูลรถ:
+        `ทะเบียน: ${item.xVehicleID_c || '-'}
+          อุปกรณ์: ${item.EquipDescription || '-'}
+          ยี่ห้อ: ${item.Brand || '-'}
+          รุ่น: ${item.xBrand_c || '-'}
+          `,
+      ข้อมูลการสั่งซ่อม: parseQuotationItems(item.quotation).join(', '),
+      จำนวนเงินรวม: item.total_amount,
+      ผู้ออกใบรับรถ: item.action_name,
+      สถานะ:
+        statusDisplayMap[item.csServiceReqStatus_id as ServiceStatus]?.label || '-',
+    }));
+
+    const worksheet = XLSX.utils.json_to_sheet(exportData, { origin: "A3" });
+    // ✅ ใส่ Title
+    worksheet["A1"] = {
+      v: "รายงานข้อมูลการสั่งซ่อม (Repair Report)",
+      t: "s",
+      s: {
+        font: { bold: true, sz: 16 },
+        alignment: { horizontal: "center" },
+      },
+    };
+
+    // merge title
+    worksheet["!merges"] = [
+      {
+        s: { r: 0, c: 0 },
+        e: { r: 0, c: 9 },
+      },
+    ];
+
+    worksheet["!cols"] = [
+      { wch: 6 },
+      { wch: 15 },
+      { wch: 18 },
+      { wch: 18 },
+      { wch: 25 },
+      { wch: 40 },
+      { wch: 40 },
+      { wch: 15 },
+      { wch: 15 },
+      { wch: 15 },
+    ];
+
+    const workbook = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(workbook, worksheet, "Repair Report");
+
+    const excelBuffer = XLSX.write(workbook, {
+      bookType: "xlsx",
+      type: "array",
+    });
+
+    const file = new Blob([excelBuffer], {
+      type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    });
+
+    saveAs(file, "repair_report.xlsx");
+  };
   return (
     <>
       <div>
@@ -818,7 +890,18 @@ export default function CS_historysPage() {
         </div>
       </div>
       <div className="flex justify-end mt-4">
-        <div className="w-3/12 gap-6 md:grid-cols-2 flex justify-end -mb-4">
+        <div className="w-6/12 gap-6 md:grid-cols-2 flex justify-end -mb-4">
+          <button
+            onClick={exportToExcel}
+            disabled={false}
+            className={`rounded px-4 py-2 text-sm font-medium text-white transition w-full
+              ${isLoading
+                ? 'bg-gray-400 cursor-not-allowed'
+                : 'bg-green-600 hover:bg-green-700'
+              }`}
+          >
+            Download Excel
+          </button>
           <button
             onClick={() => router.push('/CustomerService/vehicle-receipt/form/create')}
             className="inline-flex items-center justify-between w-full px-5 py-2 text-gray-500 bg-gray-200 border border-gray-200 rounded-lg cursor-pointer hover:text-gray-600 hover:bg-gray-100 hover:border-blue-600 dark:text-gray-400 dark:bg-gray-800 dark:border-gray-700 dark:hover:text-gray-300 dark:hover:bg-gray-700 dark:hover:border-blue-600"
