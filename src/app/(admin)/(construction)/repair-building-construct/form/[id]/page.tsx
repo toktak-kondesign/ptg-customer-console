@@ -512,6 +512,10 @@ export default function BuildingNConstructionFormPage() {
       Swal.fire({ icon: "warning", title: "กรุณาเลือกอาคาร/อุปกรณ์" });
       return;
     }
+    if (!selectedOptionParts?.value) {
+      Swal.fire({ icon: "warning", title: "กรุณาเลือกฝ่ายที่รับผิดชอบ" });
+      return;
+    }
 
     if (
       repairItems.length === 0 &&
@@ -898,7 +902,7 @@ export default function BuildingNConstructionFormPage() {
               <div className="grid grid-cols-1 gap-2 md:grid-cols-3">
                 <div className="mb-2">
                   <label className="mb-1 block text-sm font-medium">
-                    ฝ่ายที่รับผิดชอบ:
+                    ฝ่ายที่รับผิดชอบ: <span className="text-red-500">*</span>
                   </label>
                   <AsyncSelect<ReactSelectOption, false>
                     instanceId="repair-type-select"
@@ -912,12 +916,12 @@ export default function BuildingNConstructionFormPage() {
                 </div>
                 <div className="mb-2">
                   <label className="mb-1 block text-sm font-medium">
-                    อาการที่แจ้งซ่อม{""}
+                    สถานที่{""}
                   </label>
                   <input
                     type="text"
                     className="w-full px-3 py-2 border border-gray-300 rounded-md"
-                    placeholder="อาการที่แจ้งซ่อม"
+                    placeholder="ระบุสถานที่"
                     value={EquipLocation}
                     onChange={(e) => setEquipLocation(e.target.value)}
                   />
