@@ -245,6 +245,7 @@ interface RepairRequestDetailResponse {
   engineer: string | null;
   engineer_name: string | null;
   foreman?: number | null;
+  head_technician?: number | null;
   serviceReqLog?: TicketLogItem[];
   PJ_serviceReq_doc?: Array<{
     id: number;
@@ -420,6 +421,7 @@ export default function BuildingNConstructionFormPage() {
   const [useContractor, setUseContractor] = useState<boolean>(false);
   const [options, setOptions] = useState<UnderTakerOption[]>([]);
   const [selectedOptions, setSelectedOptions] = useState<UnderTakerOption[]>([]);
+  const [selectedHeadTechnicianOptions, setSelectedHeadTechnicianOptions] = useState<UnderTakerOption[]>([]);
   const [selectedSuppliers, setSelectedSuppliers] = useState<SupplierOption[]>([]);
   const [acceptTerms, setAcceptTerms] = useState(false);
   const [employeeInfo, setEmployeeInfo] = useState<EmployeeInfo>({} as EmployeeInfo);
@@ -5632,6 +5634,16 @@ export default function BuildingNConstructionFormPage() {
     }
   }, [repairRequestData?.foreman, options]);
 
+  // Set default head technician from response.head_technician
+  useEffect(() => {
+    if (repairRequestData?.head_technician && options.length > 0) {
+      const headTechOption = options.find(opt => opt.running_no === repairRequestData.head_technician);
+      if (headTechOption) {
+        setSelectedHeadTechnicianOptions([headTechOption]);
+      }
+    }
+  }, [repairRequestData?.head_technician, options]);
+
   // Set mock data for View Mode
   useEffect(() => {
     if (isViewMode) {
@@ -5640,6 +5652,9 @@ export default function BuildingNConstructionFormPage() {
       setUseContractor(false);
       setSelectedOptions([
         { value: '1', label: 'นายสมชาย ใจดี - ช่างก่อสร้าง', running_no: 1 }
+      ]);
+      setSelectedHeadTechnicianOptions([
+        { value: '2', label: 'นายวิชัย มือดี - หัวหน้าช่าง', running_no: 2 }
       ]);
 
       // Mock data for documents (ส่วนที่ 2)
@@ -6606,6 +6621,10 @@ export default function BuildingNConstructionFormPage() {
     setSelectedOptions([...newValue]);
   };
 
+  const handleHeadTechnicianChange = (newValue: SingleValue<UnderTakerOption>) => {
+    setSelectedHeadTechnicianOptions(newValue ? [newValue] : []);
+  };
+
   // Handle multi-select change for suppliers
   const handleSupplierChange = (newValue: MultiValue<SupplierOption>) => {
     setSelectedSuppliers([...newValue]);
@@ -6685,6 +6704,15 @@ export default function BuildingNConstructionFormPage() {
           });
           return;
         }
+        if (usePTGWorkers && (!selectedHeadTechnicianOptions || selectedHeadTechnicianOptions.length === 0)) {
+          Swal.fire({
+            title: 'เกิดข้อผิดพลาด!',
+            text: 'กรุณาเลือก หัวหน้าช่าง',
+            icon: 'warning',
+            confirmButtonText: 'ตกลง',
+          });
+          return;
+        }
 
         const missingPartItems: Array<{ itemNo?: string; name?: string }> = [];
 
@@ -6730,6 +6758,7 @@ export default function BuildingNConstructionFormPage() {
       const estimateStartDate = startDateObj && startDateObj.format('YYYY-MM-DD');
       const estimateEndDate = endDateObj && endDateObj.format('YYYY-MM-DD');
       const foreman = selectedOptions[0]?.running_no;
+      const headTechnician = selectedHeadTechnicianOptions[0]?.running_no;
 
       // Create FormData for file upload
       const formData = new FormData();
@@ -6741,6 +6770,7 @@ export default function BuildingNConstructionFormPage() {
       formData.append('repair_list_id', '');
       formData.append('problem_detail', '');
       formData.append('foreman', foreman?.toString() || '');
+      formData.append('head_technician', headTechnician?.toString() || '');
       formData.append('status', acceptTerms ? '6' : '5');
       formData.append('estimated_cost', grandTotal.toString() || '0');
 
@@ -7792,35 +7822,64 @@ export default function BuildingNConstructionFormPage() {
                             </div> */}
 
               <div className="py-4 mb-2 flex items-center space-x-4">
-                <div className="flex mb-2 relative z-100 grid-cols-2 gap-2 w-full justify-items-start">
+                <div className="flex flex-col gap-4 mb-2 relative z-100 w-full justify-items-start">
                   {usePTGWorkers && (
                     <>
-                      <label className="mb-1 block text-sm font-medium mr-2 whitespace-nowrap text-align-center">
-                        ผู้ควบคุมงาน : <span className="text-red-500">*</span>
-                      </label>
-                      {
-                        isViewMode ? (
-                          <div className="flex-1">
-                            <div className="p-2 bg-gray-50 rounded border border-gray-300">
-                              {selectedOptions.map((option, idx) => (
-                                <span key={idx} className="inline-block bg-blue-100 text-blue-800 text-xs px-2 py-1 rounded mr-2 mb-1">
-                                  {option.label}
-                                </span>
-                              ))}
+                      <div className="flex flex-wrap items-start gap-2 w-full">
+                        <label className="mb-1 block text-sm font-medium mr-2 whitespace-nowrap text-align-center">
+                          ผู้ควบคุมงาน : <span className="text-red-500">*</span>
+                        </label>
+                        {
+                          isViewMode ? (
+                            <div className="flex-1 min-w-[200px]">
+                              <div className="p-2 bg-gray-50 rounded border border-gray-300">
+                                {selectedOptions.map((option, idx) => (
+                                  <span key={idx} className="inline-block bg-blue-100 text-blue-800 text-xs px-2 py-1 rounded mr-2 mb-1">
+                                    {option.label}
+                                  </span>
+                                ))}
+                              </div>
                             </div>
-                          </div>
-                        ) : (
-                          <Select
-                            isMulti
-                            options={options}
-                            value={selectedOptions}
-                            onChange={(newValue) => handleMultiAssignChange(newValue as MultiValue<UnderTakerOption>)}
-                            classNamePrefix="select"
-                            placeholder="เลือกผู้รับผิดชอบ..."
-                            noOptionsMessage={() => 'ไม่พบข้อมูลผู้รับผิดชอบ'}
-                            className="basic-multi-select w-full"
-                          />
-                        )}
+                          ) : (
+                            <Select
+                              isMulti
+                              options={options}
+                              value={selectedOptions}
+                              onChange={(newValue) => handleMultiAssignChange(newValue as MultiValue<UnderTakerOption>)}
+                              classNamePrefix="select"
+                              placeholder="เลือกผู้รับผิดชอบ..."
+                              noOptionsMessage={() => 'ไม่พบข้อมูลผู้รับผิดชอบ'}
+                              className="basic-multi-select flex-1 min-w-[200px] w-full"
+                            />
+                          )}
+                      </div>
+                      <div className="flex flex-wrap items-start gap-2 w-full">
+                        <label className="mb-1 block text-sm font-medium mr-2 whitespace-nowrap text-align-center">
+                          หัวหน้าช่าง : <span className="text-red-500">*</span>
+                        </label>
+                        {
+                          isViewMode ? (
+                            <div className="flex-1 min-w-[200px]">
+                              <div className="p-2 bg-gray-50 rounded border border-gray-300">
+                                {selectedHeadTechnicianOptions.map((option, idx) => (
+                                  <span key={idx} className="inline-block bg-blue-100 text-blue-800 text-xs px-2 py-1 rounded mr-2 mb-1">
+                                    {option.label}
+                                  </span>
+                                ))}
+                              </div>
+                            </div>
+                          ) : (
+                            <Select
+                              options={options}
+                              value={selectedHeadTechnicianOptions[0] || null}
+                              onChange={(newValue) => handleHeadTechnicianChange(newValue as SingleValue<UnderTakerOption>)}
+                              classNamePrefix="select"
+                              placeholder="เลือกหัวหน้าช่าง..."
+                              noOptionsMessage={() => 'ไม่พบข้อมูลหัวหน้าช่าง'}
+                              className="basic-multi-select flex-1 min-w-[200px]"
+                            />
+                          )}
+                      </div>
                     </>
                   )}
                 </div>
@@ -8469,8 +8528,8 @@ export default function BuildingNConstructionFormPage() {
                 />
                 <button
                   type="submit"
-                  disabled={acceptTerms && ((!startDate || !endDate) || (usePTGWorkers && (!selectedOptions || selectedOptions.length === 0)))}
-                  className={`primary-root ml-4 flex items-center rounded-lg px-6 py-2 text-sm font-medium text-white transition focus:ring-4 focus:ring-blue-300 focus:outline-none ${acceptTerms && ((!startDate || !endDate) || (usePTGWorkers && (!selectedOptions || selectedOptions.length === 0)))
+                  disabled={acceptTerms && ((!startDate || !endDate) || (usePTGWorkers && ((!selectedOptions || selectedOptions.length === 0) || (!selectedHeadTechnicianOptions || selectedHeadTechnicianOptions.length === 0))))}
+                  className={`primary-root ml-4 flex items-center rounded-lg px-6 py-2 text-sm font-medium text-white transition focus:ring-4 focus:ring-blue-300 focus:outline-none ${acceptTerms && ((!startDate || !endDate) || (usePTGWorkers && ((!selectedOptions || selectedOptions.length === 0) || (!selectedHeadTechnicianOptions || selectedHeadTechnicianOptions.length === 0))))
                     ? 'opacity-50 cursor-not-allowed bg-gray-400 hover:bg-gray-400'
                     : 'hover:bg-blue-700'
                     }`}

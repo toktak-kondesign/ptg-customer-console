@@ -386,6 +386,7 @@ interface RepairRequestDetailResponse {
     part_name_engineer: string | null;
     engineer_name: string | null;
     foreman?: number | null;
+    head_technician?: number | null;
     serviceReqLog?: TicketLogItem[];
     PJ_serviceReq_doc?: Array<{
         id: number;
@@ -449,6 +450,7 @@ export default function BuildingNConstructionFormPage() {
     const [checked, setChecked] = useState<number>(0);
     const [options, setOptions] = useState<UnderTakerOption[]>([]);
     const [selectedOptions, setSelectedOptions] = useState<UnderTakerOption[]>([]);
+    const [selectedHeadTechnicianOptions, setSelectedHeadTechnicianOptions] = useState<UnderTakerOption[]>([]);
     const [selectedSuppliers, setSelectedSuppliers] = useState<SupplierOption[]>([]);
     const [acceptTerms, setAcceptTerms] = useState(false);
     const [acceptTermsEdit, setAcceptTermsEdit] = useState(false);
@@ -744,7 +746,7 @@ export default function BuildingNConstructionFormPage() {
     const fetchPartClassData = useCallback(async (companyCode: string) => {
         try {
             const approvalApiUrl = process.env.NEXT_PUBLIC_API_APPROVE_APIX_URL || 'https://www.ptg.co.th/approvalapiex';
-            
+
             // ส่วนที่ 1: ขอ Token พิเศษ (encuserlogin)
             const username = user?.username || user?.user_name || "sereephapd";
             const tokenVal = encrypt(username);
@@ -776,16 +778,16 @@ export default function BuildingNConstructionFormPage() {
             });
 
             if (!response.ok) throw new Error(`Fetch failed: ${response.status}`);
-            
+
             const data = await response.json();
             // รองรับทั้ง status: "success", true, หรือ 200 และลองหา data/results ทั้งตัวเล็กตัวใหญ่
             const results = data?.results || data?.data || (Array.isArray(data) ? data : []);
-            
+
             if (Array.isArray(results) && results.length > 0) {
                 const options = results.map((item: any) => ({
                     value: item.classID || item.class_id || item.id || '',
-                    label: (item.description || item.Description) 
-                        ? `${item.classID || item.class_id} - ${item.description || item.Description}` 
+                    label: (item.description || item.Description)
+                        ? `${item.classID || item.class_id} - ${item.description || item.Description}`
                         : (item.classID || item.class_id || item.id || 'Unknown'),
                     description: item.description || item.Description || ''
                 }));
@@ -1734,6 +1736,18 @@ export default function BuildingNConstructionFormPage() {
         }
     }, [repairRequestData?.foreman, options]);
 
+    // Set default head technician from response.head_technician
+    useEffect(() => {
+        if (repairRequestData?.head_technician && options.length > 0) {
+            const headTechOption = options.find(
+                (opt) => opt.running_no === repairRequestData.head_technician,
+            );
+            if (headTechOption) {
+                setSelectedHeadTechnicianOptions([headTechOption]);
+            }
+        }
+    }, [repairRequestData?.head_technician, options]);
+
     // Auto-toggle constructionDocs checkboxes based on PJ_serviceReq_doc from API
     useEffect(() => {
         if (!repairRequestData?.PJ_serviceReq_doc) return;
@@ -2522,6 +2536,10 @@ export default function BuildingNConstructionFormPage() {
         setSelectedOptions(newValue ? [newValue] : []);
     };
 
+    const handleHeadTechnicianChange = (newValue: SingleValue<UnderTakerOption>) => {
+        setSelectedHeadTechnicianOptions(newValue ? [newValue] : []);
+    };
+
     // Handle multi-select change for suppliers
     const handleSupplierChange = (newValue: MultiValue<SupplierOption>) => {
         setSelectedSuppliers([...newValue]);
@@ -2603,6 +2621,29 @@ export default function BuildingNConstructionFormPage() {
         const serviceReqId = repairRequestData.serviceReq_id;
         const ticketNo = repairRequestData.ticket_no;
 
+        if (usePTGWorkers && (acceptTerms || acceptTermsEdit)) {
+            if (!selectedOptions?.length) {
+                setIsSubmitLoading(false);
+                Swal.fire({
+                    title: 'เกิดข้อผิดพลาด!',
+                    text: 'กรุณาเลือก ผู้ควบคุมงาน',
+                    icon: 'warning',
+                    confirmButtonText: 'ตกลง',
+                });
+                return;
+            }
+            if (!selectedHeadTechnicianOptions?.length) {
+                setIsSubmitLoading(false);
+                Swal.fire({
+                    title: 'เกิดข้อผิดพลาด!',
+                    text: 'กรุณาเลือก หัวหน้าช่าง',
+                    icon: 'warning',
+                    confirmButtonText: 'ตกลง',
+                });
+                return;
+            }
+        }
+
         try {
             // Case 1: Normal save (no checkboxes checked)
             // if (!acceptTerms && !acceptTermsEdit) {
@@ -2638,6 +2679,7 @@ export default function BuildingNConstructionFormPage() {
                     approve_remark: editReason.trim(),
                     reCheck_by: userRunningNo,
                     foreman: selectedOptions[0]?.running_no || null,
+                    head_technician: selectedHeadTechnicianOptions[0]?.running_no || null,
                     project_note: projectNote.trim(),
                 };
 
@@ -2687,6 +2729,7 @@ export default function BuildingNConstructionFormPage() {
                 class_id: selectedPartClass?.value || '',
                 class_description: selectedPartClass?.description || selectedPartClass?.label || '',
                 foreman: selectedOptions[0]?.running_no || null,
+                head_technician: selectedHeadTechnicianOptions[0]?.running_no || null,
                 project_note: projectNote.trim(),
             };
 
@@ -3870,21 +3913,37 @@ export default function BuildingNConstructionFormPage() {
 
                             </div> */}
                             <div className="py-4 mb-2 flex items-center space-x-4">
-                                <div className="flex mb-2 relative z-100 grid-cols-2 gap-2 w-full justify-items-start">
+                                <div className="flex flex-col gap-4 mb-2 relative z-100 w-full justify-items-start">
                                     {usePTGWorkers && (
                                         <>
-                                            <label className="mb-1 block text-sm font-medium mr-2 whitespace-nowrap text-align-center">
-                                                ผู้ควบคุมงาน :
-                                            </label>
-                                             <Select
-                                                 options={options}
-                                                 value={selectedOptions[0] || null}
-                                                 onChange={handleAssignChange}
-                                                 classNamePrefix="select"
-                                                 placeholder="เลือกผู้รับผิดชอบ..."
-                                                 noOptionsMessage={() => 'ไม่พบข้อมูลผู้รับผิดชอบ'}
-                                                 className="basic-multi-select w-full"
-                                             />
+                                            <div className="flex flex-wrap items-start gap-2 w-full">
+                                                <label className="mb-1 block text-sm font-medium mr-2 whitespace-nowrap text-align-center">
+                                                    ผู้ควบคุมงาน : <span className="text-red-500">*</span>
+                                                </label>
+                                                <Select
+                                                    options={options}
+                                                    value={selectedOptions[0] || null}
+                                                    onChange={handleAssignChange}
+                                                    classNamePrefix="select"
+                                                    placeholder="เลือกผู้รับผิดชอบ..."
+                                                    noOptionsMessage={() => 'ไม่พบข้อมูลผู้รับผิดชอบ'}
+                                                    className="basic-multi-select flex-1 min-w-[200px] w-full"
+                                                />
+                                            </div>
+                                            <div className="flex flex-wrap items-start gap-2 w-full">
+                                                <label className="mb-1 block text-sm font-medium mr-2 whitespace-nowrap text-align-center">
+                                                    หัวหน้าช่าง : <span className="text-red-500">*</span>
+                                                </label>
+                                                <Select
+                                                    options={options}
+                                                    value={selectedHeadTechnicianOptions[0] || null}
+                                                    onChange={handleHeadTechnicianChange}
+                                                    classNamePrefix="select"
+                                                    placeholder="เลือกหัวหน้าช่าง..."
+                                                    noOptionsMessage={() => 'ไม่พบข้อมูลหัวหน้าช่าง'}
+                                                    className="basic-multi-select flex-1 min-w-[200px]"
+                                                />
+                                            </div>
                                         </>
                                     )}
                                 </div>
@@ -4738,7 +4797,10 @@ export default function BuildingNConstructionFormPage() {
                                             isSubmitLoading ||
                                             isCancelLoading ||
                                             (acceptTermsEdit && editReason.trim() === '') ||
-                                            (!acceptTerms && !acceptTermsEdit && !employeeInfo?.company_id)
+                                            (!acceptTerms && !acceptTermsEdit && !employeeInfo?.company_id) ||
+                                            (usePTGWorkers &&
+                                                (acceptTerms || acceptTermsEdit) &&
+                                                (!selectedOptions?.length || !selectedHeadTechnicianOptions?.length))
                                         }
                                         className="primary-root ml-4 flex items-center gap-2 rounded-lg px-6 py-2 text-sm font-medium text-white transition hover:bg-blue-700 focus:ring-4 focus:ring-blue-300 focus:outline-none disabled:cursor-not-allowed disabled:opacity-50"
                                     >

@@ -416,6 +416,7 @@ interface RepairRequestDetailResponse {
     part_name_engineer: string | null;
     engineer_name: string | null;
     foreman?: number | null;
+    head_technician?: number | null;
     projectStatus_id?: number | null;
     close_remark?: string | null;
     project_note?: string | null;
@@ -497,6 +498,7 @@ export default function BuildingNConstructionFormPage() {
     const [useContractor, setUseContractor] = useState<boolean>(false);
     const [options, setOptions] = useState<UnderTakerOption[]>([]);
     const [selectedOptions, setSelectedOptions] = useState<UnderTakerOption[]>([]);
+    const [selectedHeadTechnicianOptions, setSelectedHeadTechnicianOptions] = useState<UnderTakerOption[]>([]);
     const [selectedSuppliers, setSelectedSuppliers] = useState<SupplierOption[]>([]);
     const [acceptTerms, setAcceptTerms] = useState(false);
     const [employeeInfo, setEmployeeInfo] = useState<EmployeeInfo>({} as EmployeeInfo);
@@ -1427,6 +1429,18 @@ export default function BuildingNConstructionFormPage() {
             }
         }
     }, [repairRequestData?.foreman, options]);
+
+    // Set default head technician from response.head_technician
+    useEffect(() => {
+        if (repairRequestData?.head_technician && options.length > 0) {
+            const headTechOption = options.find(
+                (opt) => opt.running_no === repairRequestData.head_technician,
+            );
+            if (headTechOption) {
+                setSelectedHeadTechnicianOptions([headTechOption]);
+            }
+        }
+    }, [repairRequestData?.head_technician, options]);
     // ดึงข้อมูล project name เมื่อมี project_id จาก repairRequestData
     useEffect(() => {
         if (repairRequestData?.project_id) {
@@ -3380,18 +3394,55 @@ export default function BuildingNConstructionFormPage() {
                             </div> */}
 
                             <div className="py-4 mb-2 flex items-center space-x-4">
-                                <div className="flex mb-2 relative z-100 grid-cols-2 gap-2 w-full justify-items-start">
+                                <div className="flex flex-col gap-4 mb-2 relative z-100 w-full justify-items-start">
                                     {usePTGWorkers && (
                                         <>
-                                            <label className="mb-1 block text-sm font-medium mr-2 whitespace-nowrap text-align-center">
-                                                ผู้ควบคุมงาน :
-                                            </label>
-                                            {
-                                                isViewMode ? (
-                                                    <div className="flex-1">
+                                            <div className="flex flex-wrap items-start gap-2 w-full">
+                                                <label className="mb-1 block text-sm font-medium mr-2 whitespace-nowrap text-align-center">
+                                                    ผู้ควบคุมงาน : <span className="text-red-500">*</span>
+                                                </label>
+                                                {
+                                                    isViewMode ? (
+                                                        <div className="flex-1 min-w-[200px]">
+                                                            <div className="p-2 bg-gray-50 rounded border border-gray-300 min-h-[38px] flex flex-wrap items-center gap-1">
+                                                                {selectedOptions.length > 0 ? (
+                                                                    selectedOptions.map((option, idx) => (
+                                                                        <span
+                                                                            key={idx}
+                                                                            className="inline-block bg-blue-100 text-blue-800 text-xs px-2 py-1 rounded mr-2 mb-1"
+                                                                        >
+                                                                            {option.label}
+                                                                        </span>
+                                                                    ))
+                                                                ) : (
+                                                                    <span className="text-xs text-gray-400">
+                                                                        เลือกผู้รับผิดชอบ...
+                                                                    </span>
+                                                                )}
+                                                            </div>
+                                                        </div>
+                                                    ) : (
+                                                        <Select
+                                                            isMulti
+                                                            options={options}
+                                                            value={selectedOptions}
+                                                            onChange={handleMultiAssignChange}
+                                                            classNamePrefix="select"
+                                                            placeholder="เลือกผู้รับผิดชอบ..."
+                                                            noOptionsMessage={() => 'ไม่พบข้อมูลผู้รับผิดชอบ'}
+                                                            className="basic-multi-select w-full"
+                                                        />
+                                                    )}
+                                            </div>
+                                            <div className="flex flex-wrap items-start gap-2 w-full">
+                                                <label className="mb-1 block text-sm font-medium mr-2 whitespace-nowrap text-align-center">
+                                                    หัวหน้าช่าง : <span className="text-red-500">*</span>
+                                                </label>
+                                                {isViewMode ? (
+                                                    <div className="flex-1 min-w-[200px]">
                                                         <div className="p-2 bg-gray-50 rounded border border-gray-300 min-h-[38px] flex flex-wrap items-center gap-1">
-                                                            {selectedOptions.length > 0 ? (
-                                                                selectedOptions.map((option, idx) => (
+                                                            {selectedHeadTechnicianOptions.length > 0 ? (
+                                                                selectedHeadTechnicianOptions.map((option, idx) => (
                                                                     <span
                                                                         key={idx}
                                                                         className="inline-block bg-blue-100 text-blue-800 text-xs px-2 py-1 rounded mr-2 mb-1"
@@ -3401,23 +3452,27 @@ export default function BuildingNConstructionFormPage() {
                                                                 ))
                                                             ) : (
                                                                 <span className="text-xs text-gray-400">
-                                                                    เลือกผู้รับผิดชอบ...
+                                                                    เลือกหัวหน้าช่าง...
                                                                 </span>
                                                             )}
                                                         </div>
                                                     </div>
                                                 ) : (
                                                     <Select
-                                                        isMulti
                                                         options={options}
-                                                        value={selectedOptions}
-                                                        onChange={handleMultiAssignChange}
+                                                        value={selectedHeadTechnicianOptions[0] || null}
+                                                        onChange={(newValue) =>
+                                                            setSelectedHeadTechnicianOptions(
+                                                                newValue ? [newValue as UnderTakerOption] : [],
+                                                            )
+                                                        }
                                                         classNamePrefix="select"
-                                                        placeholder="เลือกผู้รับผิดชอบ..."
-                                                        noOptionsMessage={() => 'ไม่พบข้อมูลผู้รับผิดชอบ'}
-                                                        className="basic-multi-select w-full"
+                                                        placeholder="เลือกหัวหน้าช่าง..."
+                                                        noOptionsMessage={() => 'ไม่พบข้อมูลหัวหน้าช่าง'}
+                                                        className="basic-multi-select flex-1 min-w-[200px]"
                                                     />
                                                 )}
+                                            </div>
                                         </>
                                     )}
                                 </div>

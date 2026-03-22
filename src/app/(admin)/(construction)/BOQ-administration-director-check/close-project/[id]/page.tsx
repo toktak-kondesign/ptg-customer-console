@@ -434,6 +434,7 @@ interface RepairRequestDetailResponse {
   part_name_engineer: string | null;
   engineer_name: string | null;
   foreman?: number | null;
+  head_technician?: number | null;
   project_note?: string | null;
   reason_code?: string;
   reason_code_description?: string;
@@ -497,6 +498,7 @@ export default function BuildingNConstructionFormPage() {
   const [checked, setChecked] = useState<number>(0);
   const [options, setOptions] = useState<UnderTakerOption[]>([]);
   const [selectedOptions, setSelectedOptions] = useState<UnderTakerOption[]>([]);
+  const [selectedHeadTechnicianOptions, setSelectedHeadTechnicianOptions] = useState<UnderTakerOption[]>([]);
   const [selectedSuppliers, setSelectedSuppliers] = useState<SupplierOption[]>([]);
   const [acceptTerms, setAcceptTerms] = useState(false);
   const [acceptTermsEdit, setAcceptTermsEdit] = useState(false);
@@ -1714,6 +1716,18 @@ const [totalAll, setTotalAll] = useState<number>(0);
     }
   }, [repairRequestData?.foreman, options]);
 
+  // Set default head technician from response.head_technician
+  useEffect(() => {
+    if (repairRequestData?.head_technician && options.length > 0) {
+      const headTechOption = options.find(
+        (opt) => opt.running_no === repairRequestData.head_technician,
+      );
+      if (headTechOption) {
+        setSelectedHeadTechnicianOptions([headTechOption]);
+      }
+    }
+  }, [repairRequestData?.head_technician, options]);
+
   // Auto-toggle constructionDocs checkboxes based on PJ_serviceReq_doc from API
   useEffect(() => {
     if (!repairRequestData?.PJ_serviceReq_doc) return;
@@ -2770,6 +2784,10 @@ const [totalAll, setTotalAll] = useState<number>(0);
   // Handle multi-select change for undertakers
   const handleMultiAssignChange = (newValue: MultiValue<UnderTakerOption>) => {
     setSelectedOptions([...newValue]);
+  };
+
+  const handleHeadTechnicianChange = (newValue: SingleValue<UnderTakerOption>) => {
+    setSelectedHeadTechnicianOptions(newValue ? [newValue] : []);
   };
 
   // Handle multi-select change for suppliers
@@ -4126,6 +4144,7 @@ const [totalAll, setTotalAll] = useState<number>(0);
           class_id: selectedPartClass?.value || '',
           class_description: selectedPartClass?.label || '',
           foreman: selectedOptions[0]?.running_no ?? null,
+          head_technician: selectedHeadTechnicianOptions[0]?.running_no ?? null,
           project_note: projectNote.trim(),
           serviceStatus_id: repairRequestData.serviceStatus_id,
         };
@@ -5390,37 +5409,72 @@ const [totalAll, setTotalAll] = useState<number>(0);
 
                             </div> */}
               <div className="py-4 mb-2 flex items-center space-x-4">
-                <div className="flex mb-2 relative z-100 grid-cols-2 gap-2 w-full justify-items-start">
+                <div className="flex flex-col gap-4 mb-2 relative z-100 w-full justify-items-start">
                   {usePTGWorkers && (
                     <>
-                      <label className="mb-1 block text-sm font-medium mr-2 whitespace-nowrap text-align-center">
-                        ผู้ควบคุมงาน :
-                      </label>
-                      {
-                        isViewMode ? (
-                          <div className="flex-1">
-                            <div className="p-2 bg-gray-50 rounded border border-gray-300">
-                              {selectedOptions.map((option, idx) => (
-                                <span key={idx} className="inline-block bg-blue-100 text-blue-800 text-xs px-2 py-1 rounded mr-2 mb-1">
-                                  {option.label}
-                                </span>
-                              ))}
+                      <div className="flex flex-wrap items-start gap-2 w-full">
+                        <label className="mb-1 block text-sm font-medium mr-2 whitespace-nowrap text-align-center">
+                          ผู้ควบคุมงาน : <span className="text-red-500">*</span>
+                        </label>
+                        {
+                          isViewMode ? (
+                            <div className="flex-1 min-w-[200px]">
+                              <div className="p-2 bg-gray-50 rounded border border-gray-300 min-h-[38px] flex flex-wrap items-center gap-1">
+                                {selectedOptions.map((option, idx) => (
+                                  <span key={idx} className="inline-block bg-blue-100 text-blue-800 text-xs px-2 py-1 rounded mr-2 mb-1">
+                                    {option.label}
+                                  </span>
+                                ))}
+                              </div>
                             </div>
-                          </div>
-                        ) : (
-                          <Select
-                            instanceId="undertaker-select-view"
-                            isDisabled
-                            isMulti
-                            options={options}
-                            value={selectedOptions}
-                            onChange={(newValue) => handleMultiAssignChange(newValue as MultiValue<UnderTakerOption>)}
-                            classNamePrefix="select"
-                            placeholder="เลือกผู้รับผิดชอบ..."
-                            noOptionsMessage={() => 'ไม่พบข้อมูลผู้รับผิดชอบ'}
-                            className="basic-multi-select w-full"
-                          />
-                        )}
+                          ) : (
+                            <Select
+                              instanceId="undertaker-select-view"
+                              isDisabled
+                              isMulti
+                              options={options}
+                              value={selectedOptions}
+                              onChange={(newValue) => handleMultiAssignChange(newValue as MultiValue<UnderTakerOption>)}
+                              classNamePrefix="select"
+                              placeholder="เลือกผู้รับผิดชอบ..."
+                              noOptionsMessage={() => 'ไม่พบข้อมูลผู้รับผิดชอบ'}
+                              className="basic-multi-select flex-1 min-w-[200px] w-full"
+                            />
+                          )}
+                      </div>
+                      <div className="flex flex-wrap items-start gap-2 w-full">
+                        <label className="mb-1 block text-sm font-medium mr-2 whitespace-nowrap text-align-center">
+                          หัวหน้าช่าง : <span className="text-red-500">*</span>
+                        </label>
+                        {
+                          isViewMode ? (
+                            <div className="flex-1 min-w-[200px]">
+                              <div className="p-2 bg-gray-50 rounded border border-gray-300 min-h-[38px] flex flex-wrap items-center gap-1">
+                                {selectedHeadTechnicianOptions.length > 0 ? (
+                                  selectedHeadTechnicianOptions.map((option, idx) => (
+                                    <span key={idx} className="inline-block bg-blue-100 text-blue-800 text-xs px-2 py-1 rounded mr-2 mb-1">
+                                      {option.label}
+                                    </span>
+                                  ))
+                                ) : (
+                                  <span className="text-xs text-gray-400">เลือกหัวหน้าช่าง...</span>
+                                )}
+                              </div>
+                            </div>
+                          ) : (
+                            <Select
+                              instanceId="head-technician-select-close"
+                              isDisabled
+                              options={options}
+                              value={selectedHeadTechnicianOptions[0] || null}
+                              onChange={(newValue) => handleHeadTechnicianChange(newValue as SingleValue<UnderTakerOption>)}
+                              classNamePrefix="select"
+                              placeholder="เลือกหัวหน้าช่าง..."
+                              noOptionsMessage={() => 'ไม่พบข้อมูลหัวหน้าช่าง'}
+                              className="basic-multi-select flex-1 min-w-[200px]"
+                            />
+                          )}
+                      </div>
                     </>
                   )}
                 </div>
