@@ -1,6 +1,6 @@
 'use client';
 import * as React from 'react';
-import { useState, useEffect, useRef, useCallback } from 'react';
+import { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import { createPortal } from 'react-dom';
 import { useRouter, useParams, useSearchParams } from 'next/navigation';
 import dynamic from 'next/dynamic';
@@ -196,6 +196,16 @@ interface SelectOption {
   value: string;
   label: string;
 }
+
+/** running_no 9 = อนุมัติ (SERVICE_STATUS_PJ) */
+const SERVICE_STATUS_APPROVED_RUNNING_NO = 9;
+
+type ApprovedMetaBaseline = {
+  projectId: string;
+  note: string;
+  reason: SelectOption | null;
+  partClass: SelectOption | null;
+};
 
 interface CompanyApiResponseItem {
   id: string;
@@ -741,6 +751,8 @@ const [totalAll, setTotalAll] = useState<number>(0);
 
 
   const [loading, setLoading] = useState<boolean>(false);
+  const [isSubmitLoading, setIsSubmitLoading] = useState(false);
+  const [isCancelLoading, setIsCancelLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [repairRequestData, setRepairRequestData] = useState<RepairRequestDetailResponse | null>(null);
   const [ticketDetails, setTicketDetails] = useState<TicketDetails | null>(null);
@@ -752,6 +764,35 @@ const [totalAll, setTotalAll] = useState<number>(0);
   const [partClassOptions, setPartClassOptions] = useState<SelectOption[]>([]);
   const [selectedPartClass, setSelectedPartClass] = useState<SelectOption | null>(null);
   const [projectNote, setProjectNote] = useState<string>('');
+  const [approvedMetaBaseline, setApprovedMetaBaseline] = useState<ApprovedMetaBaseline | null>(null);
+
+  const isApprovedServiceStatus =
+    repairRequestData?.serviceStatus_id === SERVICE_STATUS_APPROVED_RUNNING_NO;
+  const canEditApprovedMeta = isApprovedServiceStatus && !isViewMode;
+
+  const hasApprovedMetaChanges = useMemo(() => {
+    if (repairRequestData?.serviceStatus_id !== SERVICE_STATUS_APPROVED_RUNNING_NO || !approvedMetaBaseline) {
+      return false;
+    }
+    const b = approvedMetaBaseline;
+    const reasonVal = selectedReasonCode?.value || '';
+    const partVal = selectedPartClass?.value || '';
+    const bReason = b.reason?.value || '';
+    const bPart = b.partClass?.value || '';
+    return (
+      selectedProject !== b.projectId ||
+      projectNote !== b.note ||
+      reasonVal !== bReason ||
+      partVal !== bPart
+    );
+  }, [
+    repairRequestData?.serviceStatus_id,
+    approvedMetaBaseline,
+    selectedProject,
+    projectNote,
+    selectedReasonCode,
+    selectedPartClass,
+  ]);
 
   const fetchReasonCodeData = useCallback(async (companyCode: string) => {
     try {
@@ -938,23 +979,40 @@ const [totalAll, setTotalAll] = useState<number>(0);
         // Set project note from API
         if (response.project_note) {
           setProjectNote(response.project_note);
+        } else {
+          setProjectNote('');
         }
 
-        // Set Reason Code from API
-        if (response.reason_code) {
-          setSelectedReasonCode({
-            value: response.reason_code,
-            label: response.reason_code_description ? `${response.reason_code} - ${response.reason_code_description}` : response.reason_code
-          });
-        }
+        const reasonOpt: SelectOption | null = response.reason_code
+          ? {
+              value: response.reason_code,
+              label: response.reason_code_description
+                ? `${response.reason_code} - ${response.reason_code_description}`
+                : response.reason_code,
+            }
+          : null;
+        const partOpt: SelectOption | null = response.class_id
+          ? {
+              value: response.class_id,
+              label: response.class_description
+                ? `${response.class_id} - ${response.class_description}`
+                : response.class_id,
+            }
+          : null;
 
-        // Set Part Class from API
-        if (response.class_id) {
-          setSelectedPartClass({
-            value: response.class_id,
-            label: response.class_description ? `${response.class_id} - ${response.class_description}` : response.class_id
-          });
-        }
+        setSelectedReasonCode(reasonOpt);
+        setSelectedPartClass(partOpt);
+
+        setApprovedMetaBaseline(
+          response.serviceStatus_id === SERVICE_STATUS_APPROVED_RUNNING_NO
+            ? {
+                projectId: response.project_id ?? '',
+                note: response.project_note ?? '',
+                reason: reasonOpt,
+                partClass: partOpt,
+              }
+            : null
+        );
 
         handleSelectResult(response.ticket_no);
       }
@@ -1583,7 +1641,7 @@ const [totalAll, setTotalAll] = useState<number>(0);
     }
   };
 
-  // Fetch projects data for Select2 component
+  // Fetch projects data for Select2 component (รายการแรก: ไม่ระบุโครงการหลัก) — เหมือน form/step4
   const fetchProjectsData = async (query: string): Promise<SelectOption[]> => {
     try {
       const res = await callApi<any[]>(
@@ -1594,16 +1652,17 @@ const [totalAll, setTotalAll] = useState<number>(0);
 
       if (!Array.isArray(res)) {
         console.warn('Unexpected API response format.');
-        return [];
+        return [{ value: '', label: 'ไม่ระบุโครงการหลัก' }];
       }
 
-      return res.map((item) => ({
+      const list = res.map((item) => ({
         value: item.id,
         label: item.text,
       }));
+      return [{ value: '', label: 'ไม่ระบุโครงการหลัก' }, ...list];
     } catch (error) {
       console.error('Failed to fetch projects:', error);
-      return [];
+      return [{ value: '', label: 'ไม่ระบุโครงการหลัก' }];
     }
   };
 
@@ -4030,10 +4089,6 @@ const [totalAll, setTotalAll] = useState<number>(0);
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
-    // Get user running_no from localStorage
-    const userData = typeof window !== 'undefined' ? localStorage.getItem('user') : null;
-    const userRunningNo = userData ? JSON.parse(userData).running_no : null;
-
     if (!repairRequestData) {
       Swal.fire({
         title: 'เกิดข้อผิดพลาด!',
@@ -4047,21 +4102,53 @@ const [totalAll, setTotalAll] = useState<number>(0);
     const serviceReqId = repairRequestData.serviceReq_id;
     const ticketNo = repairRequestData.ticket_no;
 
+    setIsSubmitLoading(true);
     try {
-      // Case 1: Normal save (no checkboxes checked)
-      // if (!acceptTerms && !acceptTermsEdit) {
-      //     // Handle normal save - keep existing behavior or implement normal save logic
-      //     Swal.fire({
-      //         title: 'บันทึกสำเร็จ!',
-      //         text: `${isEditMode ? 'แก้ไข' : 'เพิ่ม'}ประเภทงานซ่อมเรียบร้อยแล้ว`,
-      //         icon: 'success',
-      //         confirmButtonText: 'ตกลง',
-      //     }).then(() => {
-      //         // Navigate back to the list page
-      //         router.push('/BOQ-administration-director-check');
-      //     });
-      //     return;
-      // }
+      if (
+        repairRequestData.serviceStatus_id === SERVICE_STATUS_APPROVED_RUNNING_NO &&
+        hasApprovedMetaChanges
+      ) {
+        const actualStartDateShort = actualStartDateObj ? actualStartDateObj.format('YYYY-MM-DD') : '';
+        const actualEndDateShort = actualEndDateObj ? actualEndDateObj.format('YYYY-MM-DD') : '';
+        const currentRepairListId = repairItems.map((item) => item.id).join(',');
+
+        const reqBoyApprove: Record<string, unknown> = {
+          serviceReq_id: serviceReqId,
+          ticket_no: ticketNo,
+          project_id: selectedProject || '',
+          bill_company_id: employeeInfo?.company_id || '',
+          projectStatus_id: buildingType || 1,
+          actual_start_date: actualStartDateShort,
+          actual_end_date: actualEndDateShort,
+          actual_days: Number(actualWorkDays) || 0,
+          reason_code: selectedReasonCode?.value || '',
+          reason_code_description: selectedReasonCode?.label || '',
+          class_id: selectedPartClass?.value || '',
+          class_description: selectedPartClass?.label || '',
+          foreman: selectedOptions[0]?.running_no ?? null,
+          project_note: projectNote.trim(),
+          serviceStatus_id: repairRequestData.serviceStatus_id,
+        };
+
+        if (repairRequestData?.serviceReqList?.[0]?.serviceReqList_id) {
+          reqBoyApprove.serviceReqList = [
+            {
+              serviceReqList_id: repairRequestData.serviceReqList[0].serviceReqList_id,
+              problem_detail: repairRequestData.serviceReqList[0].problem_detail || '',
+              repair_list_id: currentRepairListId,
+            },
+          ];
+        }
+
+        await callApi('/v1/brc/assign-task-request-approve', 'POST', reqBoyApprove);
+
+        setApprovedMetaBaseline({
+          projectId: selectedProject || '',
+          note: projectNote,
+          reason: selectedReasonCode ? { ...selectedReasonCode } : null,
+          partClass: selectedPartClass ? { ...selectedPartClass } : null,
+        });
+      }
 
       // Validate required fields when buildingType === 3 (ดำเนินการแล้วเสร็จ)
       if (buildingType === 3) {
@@ -4125,11 +4212,26 @@ const [totalAll, setTotalAll] = useState<number>(0);
         icon: 'error',
         confirmButtonText: 'ตกลง',
       });
+    } finally {
+      setIsSubmitLoading(false);
     }
   };
 
   // Handle cancel
   const handleCancel = () => {
+    if (
+      repairRequestData?.serviceStatus_id === SERVICE_STATUS_APPROVED_RUNNING_NO &&
+      approvedMetaBaseline &&
+      hasApprovedMetaChanges
+    ) {
+      const b = approvedMetaBaseline;
+      setSelectedProject(b.projectId);
+      setProjectNote(b.note);
+      setSelectedReasonCode(b.reason ? { ...b.reason } : null);
+      setSelectedPartClass(b.partClass ? { ...b.partClass } : null);
+      return;
+    }
+    setIsCancelLoading(true);
     router.push('/BOQ-administration-director-check');
   };
 
@@ -4360,7 +4462,7 @@ const [totalAll, setTotalAll] = useState<number>(0);
                 <div>
                   <div className="py-1">
                     <div className="px-2 py-2 bg-gray-50 border border-gray-200 flex items-center gap-2">
-                      <span className="text-sm font-bold text-gray-700">โครงการ:<span className="text-red-500">*</span></span>
+                      <span className="text-sm font-bold text-gray-700">โครงการ:</span>
                       <div className="flex-1 min-w-[250px]">
                         <Select2
                           value={selectedProject}
@@ -4370,7 +4472,7 @@ const [totalAll, setTotalAll] = useState<number>(0);
                           isSearchable={true}
                           placeholder="ไม่ระบุโครงการหลัก"
                           required={false}
-                          disabled={true}
+                          disabled={!canEditApprovedMeta}
                         />
                       </div>
                     </div>
@@ -4438,10 +4540,13 @@ const [totalAll, setTotalAll] = useState<number>(0);
 
                     <h3 className="text-sm font-bold text-gray-700 mt-4 mb-1">รายละเอียดเพิ่มเติม:</h3>
                     <textarea
-                      className="mt-1 w-full rounded-md border border-gray-200 bg-gray-50 px-3 py-2 text-xs font-medium text-blue-800 dark:bg-gray-700/50 dark:border-gray-600 dark:text-cyan-300"
+                      className={`mt-1 w-full rounded-md border border-gray-200 px-3 py-2 text-xs font-medium text-blue-800 dark:border-gray-600 dark:text-cyan-300 ${
+                        canEditApprovedMeta ? 'bg-white dark:bg-gray-800/50' : 'bg-gray-50 dark:bg-gray-700/50'
+                      }`}
                       rows={4}
                       value={projectNote}
-                      readOnly
+                      readOnly={!canEditApprovedMeta}
+                      onChange={(e) => canEditApprovedMeta && setProjectNote(e.target.value)}
                       placeholder="-"
                     />
 
@@ -4452,21 +4557,51 @@ const [totalAll, setTotalAll] = useState<number>(0);
                       <div className="grid grid-cols-1 gap-4">
                         <div>
                           <label className="block text-sm font-medium text-gray-700 mb-1">Reason Code</label>
-                          <input
-                            type="text"
-                            value={selectedReasonCode?.label || '-'}
-                            readOnly
-                            className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm bg-white"
-                          />
+                          {canEditApprovedMeta ? (
+                            <Select2
+                              value={selectedReasonCode?.value || ''}
+                              onChange={(value) => {
+                                const opt = reasonCodeOptions.find((o) => o.value === value);
+                                setSelectedReasonCode(opt ? { value: opt.value, label: opt.label } : null);
+                              }}
+                              options={reasonCodeOptions}
+                              className="w-full"
+                              isSearchable={true}
+                              placeholder="เลือก Reason Code"
+                              disabled={false}
+                            />
+                          ) : (
+                            <input
+                              type="text"
+                              value={selectedReasonCode?.label || '-'}
+                              readOnly
+                              className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm bg-white"
+                            />
+                          )}
                         </div>
                         <div>
                           <label className="block text-sm font-medium text-gray-700 mb-1">PartClass</label>
-                          <input
-                            type="text"
-                            value={selectedPartClass?.label || '-'}
-                            readOnly
-                            className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm bg-white"
-                          />
+                          {canEditApprovedMeta ? (
+                            <Select2
+                              value={selectedPartClass?.value || ''}
+                              onChange={(value) => {
+                                const opt = partClassOptions.find((o) => o.value === value);
+                                setSelectedPartClass(opt ? { value: opt.value, label: opt.label } : null);
+                              }}
+                              options={partClassOptions}
+                              className="w-full"
+                              isSearchable={true}
+                              placeholder="เลือก PartClass"
+                              disabled={false}
+                            />
+                          ) : (
+                            <input
+                              type="text"
+                              value={selectedPartClass?.label || '-'}
+                              readOnly
+                              className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm bg-white"
+                            />
+                          )}
                         </div>
                       </div>
                     </div>
@@ -5438,21 +5573,34 @@ const [totalAll, setTotalAll] = useState<number>(0);
                   <button
                     type="submit"
                     disabled={
-                     
+                      isSubmitLoading ||
+                      isCancelLoading ||
                       !employeeInfo?.company_id ||
                       (buildingType === 3 && (!actualStartDate || !actualEndDate))
                     }
-                    className="primary-root ml-4 flex items-center rounded-lg px-6 py-2 text-sm font-medium text-white transition hover:bg-blue-700 focus:ring-4 focus:ring-blue-300 focus:outline-none disabled:cursor-not-allowed disabled:opacity-50"
+                    className="primary-root ml-4 flex items-center gap-2 rounded-lg px-6 py-2 text-sm font-medium text-white transition hover:bg-blue-700 focus:ring-4 focus:ring-blue-300 focus:outline-none disabled:cursor-not-allowed disabled:opacity-50"
                   >
+                    {isSubmitLoading && (
+                      <svg className="h-4 w-4 animate-spin text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" aria-hidden="true">
+                        <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
+                        <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
+                      </svg>
+                    )}
                     บันทึก
-                    {/* {isEditMode ? 'บันทึก' : 'บันทึก'} */}
                   </button>
 
                   <button
                     type="button"
                     onClick={handleCancel}
-                    className="flex items-center rounded-lg border border-gray-300 bg-red-800 px-3 py-2 text-sm font-medium text-white transition hover:bg-red-700"
+                    disabled={isSubmitLoading || isCancelLoading}
+                    className="flex items-center gap-2 rounded-lg border border-gray-300 bg-red-800 px-3 py-2 text-sm font-medium text-white transition hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-70"
                   >
+                    {isCancelLoading && (
+                      <svg className="h-4 w-4 animate-spin text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" aria-hidden="true">
+                        <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
+                        <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
+                      </svg>
+                    )}
                     ยกเลิก
                   </button>
                 </div>
