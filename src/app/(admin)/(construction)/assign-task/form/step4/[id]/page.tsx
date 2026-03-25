@@ -1133,6 +1133,8 @@ export default function BuildingNConstructionFormPage() {
 
       if (response) {
         setRepairRequestData(response);
+        // รายละเอียดเพิ่มเติม (backend: project_note)
+        setProjectNote((response as any)?.project_note ?? '');
 
         // Update employee info with API data
         // Set company_id from bill_company_id for the บริษัท dropdown
@@ -7054,6 +7056,8 @@ export default function BuildingNConstructionFormPage() {
     additionalDetails: '',
     // type: 'boq',
   });
+  // รายละเอียดเพิ่มเติม (อิง response.project_note)
+  const [projectNote, setProjectNote] = useState<string>('');
 
   // ใช้ควบคุมว่าดึงข้อมูลจากไฟล์ BOQ แล้วหรือยัง (ไม่ให้กดซ้ำจนกว่าอัปโหลดไฟล์ใหม่)
   const [hasBoqImported, setHasBoqImported] = useState(false);
@@ -8499,6 +8503,15 @@ export default function BuildingNConstructionFormPage() {
                     <span className="text-sm font-bold text-green-600">เลขที่แจ้งซ่อม:</span>
                     <span className="ml-2 text-sm text-gray-900">{repairRequestData?.ticket_no || '-'}</span>
                   </div>
+                  <div className="mt-1">
+                    <span className="text-sm font-bold text-gray-700">อุปกรณ์:</span>
+                    <span className="ml-2 text-sm text-gray-900">
+                      {repairRequestData?.serviceReqList?.[0]?.EquipID &&
+                      repairRequestData?.serviceReqList?.[0]?.EquipDescription
+                        ? `${repairRequestData.serviceReqList[0].EquipID} | ${repairRequestData.serviceReqList[0].EquipDescription}`
+                        : '-'}
+                    </span>
+                  </div>
                 </div>
 
                 <div className="py-1">
@@ -8748,18 +8761,24 @@ export default function BuildingNConstructionFormPage() {
                                     </p>
                                 </div> */}
                 <div className="mt-1">
-                  <h2 className="mb-1 text-sm font-medium">
-                    รายละเอียดของปัญหาที่แจ้งซ่อม <span className="text-red-500">*</span>
-                  </h2>
+                  <h3 className="text-sm font-bold text-gray-700 mt-4 mb-1">ชื่อโครงการ:</h3>
                   <textarea
-                    placeholder="รายละเอียดที่ต้องการแจ้งซ่อม"
-                    value={repairRequestData?.serviceReqList?.[0]?.problem_detail || newProblem.additionalDetails || '-'}
-                    rows={4}
+                    placeholder="-"
+                    value={repairRequestData?.serviceReqList?.[0]?.problem_detail || ''}
+                    rows={2}
+                    readOnly
                     disabled
-                    onChange={(e) =>
-                      setNewProblem({ ...newProblem, additionalDetails: e.target.value })
-                    }
-                    className="mt-2 w-full rounded-md border border-gray-300 px-3 py-2 text-base font-semibold text-blue-800 dark:bg-gray-700/50 dark:border-gray-600 dark:text-cyan-300"
+                    className="mt-1 w-full rounded-md border border-gray-300 px-3 py-2 text-xs font-medium text-blue-800 dark:bg-gray-700/50 dark:border-gray-600 dark:text-cyan-300"
+                  ></textarea>
+
+                  <h3 className="text-sm font-bold text-gray-700 mt-4 mb-1">รายละเอียดเพิ่มเติม:</h3>
+                  <textarea
+                    placeholder="-"
+                    value={projectNote || ''}
+                    rows={4}
+                    readOnly
+                    disabled
+                    className="mt-1 w-full rounded-md border border-gray-300 px-3 py-2 text-xs font-medium text-blue-800 dark:bg-gray-700/50 dark:border-gray-600 dark:text-cyan-300"
                   ></textarea>
                 </div>
               </div>

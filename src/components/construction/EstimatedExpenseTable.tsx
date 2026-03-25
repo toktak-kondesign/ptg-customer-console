@@ -460,7 +460,8 @@ export function EstimatedExpenseTable({
                                   </div>
                                 </td>
                                 <td className="border border-gray-300 px-2 py-1 text-right">{grandchild.quantity > 0 ? Number(grandchild.quantity).toFixed(2) : ''}</td>
-                                <td className="border border-gray-300 px-2 py-1 text-center">{grandchild.laborUnit ? grandchild.laborUnit : grandchild.unit} </td>
+                                {/* ตารางค่าใช้จ่ายต้องแสดงหน่วยเดียวกับใน assign-task: ใช้ unit ของรายการ (ไม่สลับไป laborUnit) */}
+                                <td className="border border-gray-300 px-2 py-1 text-center">{grandchild.unit}</td>
                                 <td className="border border-gray-300 px-2 py-1 text-right">{grandchild.pricePerUnit > 0 ? Number(grandchild.pricePerUnit).toLocaleString('th-TH', { minimumFractionDigits: 2 }) : ''}</td>
                                 <td className="border border-gray-300 px-2 py-1 text-right">{grandchild.total > 0 ? Number(grandchild.total).toLocaleString('th-TH', { minimumFractionDigits: 2 }) : ''}</td>
                                 <td className="border border-gray-300 px-2 py-1 text-right">{grandchild.laborPricePerUnit > 0 ? Number(grandchild.laborPricePerUnit).toLocaleString('th-TH', { minimumFractionDigits: 2 }) : ''}</td>

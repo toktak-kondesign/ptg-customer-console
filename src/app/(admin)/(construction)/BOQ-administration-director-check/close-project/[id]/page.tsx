@@ -4458,6 +4458,15 @@ const [totalAll, setTotalAll] = useState<number>(0);
                     <span className="text-sm font-bold text-green-600">เลขที่แจ้งซ่อม:</span>
                     <span className="ml-2 text-sm text-gray-900">{repairRequestData?.ticket_no || '-'}</span>
                   </div>
+                  <div className="mt-1">
+                    <span className="text-sm font-bold text-gray-700">อุปกรณ์:</span>
+                    <span className="ml-2 text-sm text-gray-900">
+                      {repairRequestData?.serviceReqList?.[0]?.EquipID &&
+                      repairRequestData?.serviceReqList?.[0]?.EquipDescription
+                        ? `${repairRequestData.serviceReqList[0].EquipID} | ${repairRequestData.serviceReqList[0].EquipDescription}`
+                        : '-'}
+                    </span>
+                  </div>
 
 
                 </div>
