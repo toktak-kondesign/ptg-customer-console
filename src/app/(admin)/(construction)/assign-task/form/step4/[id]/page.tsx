@@ -8420,51 +8420,54 @@ export default function BuildingNConstructionFormPage() {
                             const prevCompanyId = employeeInfo?.company_id;
 
                             // ถ้าเปลี่ยนบริษัท ให้แสดง modal แจ้งเตือน
-                            // if (prevCompanyId && prevCompanyId !== value) {
-                            //   const result = await Swal.fire({
-                            //     title: 'ยืนยันการเปลี่ยนบริษัท',
-                            //     html: `
-                            //                                         <div style="text-align: left; padding: 10px;">
-                            //                                             <p style="color: #dc2626; font-weight: 600; margin-bottom: 12px;">
-                            //                                                 กรณีที่มีการเปลี่ยนบริษัทข้อมูลสินค้าที่ผูกไว้จะถูกลบทิ้ง และจะต้องเลือกรายการเพื่อผูกสินค้าใหม่
-                            //                                             </p>
-                            //                                         </div>
-                            //                                     `,
-                            //     icon: 'warning',
-                            //     showCancelButton: true,
-                            //     confirmButtonText: 'ยืนยันเปลี่ยน',
-                            //     cancelButtonText: 'ยกเลิก',
-                            //     confirmButtonColor: '#3085d6',
-                            //     cancelButtonColor: '#d33',
-                            //     reverseButtons: true,
-                            //     allowOutsideClick: false,
-                            //     allowEscapeKey: true,
-                            //   });
+                            if (prevCompanyId && prevCompanyId !== value) {
+                              const result = await Swal.fire({
+                                title: 'ยืนยันการเปลี่ยนบริษัท',
+                                html: `
+                                  <div style="text-align: left; padding: 10px;">
+                                    <p style="color: #dc2626; font-weight: 600; margin-bottom: 12px;">
+                                      กรณีที่มีการเปลี่ยนบริษัทข้อมูลสินค้าที่ผูกไว้จะถูกลบทิ้ง และจะต้องเลือกรายการเพื่อผูกสินค้าใหม่
+                                    </p>
+                                  </div>
+                                `,
+                                icon: 'warning',
+                                showCancelButton: true,
+                                confirmButtonText: 'ยืนยันเปลี่ยน',
+                                cancelButtonText: 'ยกเลิก',
+                                confirmButtonColor: '#3085d6',
+                                cancelButtonColor: '#d33',
+                                reverseButtons: true,
+                                allowOutsideClick: false,
+                                allowEscapeKey: true,
+                              });
 
-                            //   // ถ้ายกเลิก ให้ไม่เปลี่ยนอะไร
-                            //   if (!result.isConfirmed) {
-                            //     return;
-                            //   }
+                              // ถ้ายกเลิก ให้ไม่เปลี่ยนอะไร
+                              if (!result.isConfirmed) {
+                                return;
+                              }
 
-                            //   // ยิง API เพื่อเคลียร์ partnumber เมื่อเปลี่ยนบริษัท
-                            //   try {
-                            //     const serviceReqId = repairRequestData?.serviceReq_id || id;
-                            //     if (serviceReqId) {
-                            //       await callApi('/v1/brc/engineer-clear-partnumber', 'POST', {
-                            //         serviceReq_id: serviceReqId
-                            //       });
-                            //     }
-                            //   } catch (error: any) {
-                            //     console.error('Error clearing partnumber:', error);
-                            //     Swal.fire({
-                            //       title: 'เกิดข้อผิดพลาด!',
-                            //       text: error.response?.data?.message || error.message || 'ไม่สามารถเคลียร์ข้อมูลสินค้าได้',
-                            //       icon: 'error',
-                            //       confirmButtonText: 'ตกลง',
-                            //     });
-                            //     return; // หยุดการทำงานถ้า API error
-                            //   }
-                            // }
+                              // ยิง API เพื่อเคลียร์ partnumber เมื่อเปลี่ยนบริษัท
+                              try {
+                                const serviceReqId = repairRequestData?.serviceReq_id || id;
+                                if (serviceReqId) {
+                                  await callApi('/v1/brc/engineer-clear-partnumber', 'POST', {
+                                    serviceReq_id: serviceReqId,
+                                  });
+                                }
+                              } catch (error: any) {
+                                console.error('Error clearing partnumber:', error);
+                                Swal.fire({
+                                  title: 'เกิดข้อผิดพลาด!',
+                                  text:
+                                    error.response?.data?.message ||
+                                    error.message ||
+                                    'ไม่สามารถเคลียร์ข้อมูลสินค้าได้',
+                                  icon: 'error',
+                                  confirmButtonText: 'ตกลง',
+                                });
+                                return; // หยุดการทำงานถ้า API error
+                              }
+                            }
 
                             setEmployeeInfo((prevData) => ({
                               ...prevData,
@@ -8477,25 +8480,30 @@ export default function BuildingNConstructionFormPage() {
                             setCompanyCode(code);
 
                             // ถ้าเปลี่ยนบริษัท ให้เคลียร์ฟิลด์ที่เกี่ยวข้องใน projectItems
-                            // if (prevCompanyId && prevCompanyId !== value) {
-                            //   setProjectItems((prevItems) =>
-                            //     prevItems.map((parent) => ({
-                            //       ...parent,
-                            //       children: parent.children.map((child) => ({
-                            //         ...child,
-                            //         children: child.children.map((grandchild) => ({
-                            //           ...grandchild,
-                            //           partNo: '', // ref_productCode
-                            //           name: grandchild.name.includes(' - ') ? grandchild.name.split(' - ')[0] : grandchild.name, // ref_productDescription - เก็บเฉพาะส่วนแรก
-                            //           unit: '', // units
-                            //           supplierId: undefined,
-                            //           supplierName: undefined,
-                            //           tier: undefined,
-                            //         })),
-                            //       })),
-                            //     }))
-                            //   );
-                            // }
+                            if (prevCompanyId && prevCompanyId !== value) {
+                              setProjectItems((prevItems) =>
+                                prevItems.map((parent) => ({
+                                  ...parent,
+                                  children: parent.children.map((section) => ({
+                                    ...section,
+                                    children: section.children.map((child) => ({
+                                      ...child,
+                                      children: child.children.map((grandchild) => ({
+                                        ...grandchild,
+                                        partNo: '', // ref_productCode
+                                        name: grandchild.name.includes(' - ')
+                                          ? grandchild.name.split(' - ')[0]
+                                          : grandchild.name, // ref_productDescription - เก็บเฉพาะส่วนแรก
+                                        unit: '', // units
+                                        supplierId: undefined,
+                                        supplierName: undefined,
+                                        tier: undefined,
+                                      })),
+                                    })),
+                                  })),
+                                }))
+                              );
+                            }
                           }}
                           className="w-full"
                           fetchOptions={fetchCompaniesData}
