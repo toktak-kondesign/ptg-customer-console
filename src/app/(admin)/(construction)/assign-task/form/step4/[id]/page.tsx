@@ -460,177 +460,7 @@ export default function BuildingNConstructionFormPage() {
   const [grandTotal, setGrandTotal] = useState<number>(0);
 
   // State สำหรับจัดการ Parent-Child Items
-  const [projectItems, setProjectItems] = useState<ParentItem[]>([
-    {
-      id: 'parent-1',
-      itemNo: '01',
-      name: 'งานวิศวกรรมโครงสร้าง',
-      quantity: 0,
-      unit: '',
-      pricePerUnit: 0,
-      total: 0,
-      laborPricePerUnit: 0,
-      laborTotal: 0,
-      sumAllTotal: 0,
-      description: '',
-      children: [
-        {
-          id: 'section-1-1',
-          itemNo: '01',
-          name: 'รายการงาน',
-          children: [
-            {
-              id: 'child-1-1',
-              itemNo: '01.02',
-              name: 'งานเสาเข็ม',
-              quantity: 0,
-              unit: '',
-              pricePerUnit: 0,
-              total: 0,
-              laborPricePerUnit: 0,
-              laborTotal: 0,
-              sumAllTotal: 0,
-              description: 'ใช้พนักงาน PTG',
-              children: [
-                {
-                  id: 'child-1-1-1',
-                  name: 'Pile 0.15x0.15',
-                  partNo: 'xx-00001',
-                  quantity: 604.80,
-                  unit: 'm',
-                  pricePerUnit: 200.00,
-                  total: 120960.00,
-                  laborPricePerUnit: 300.00,
-                  laborTotal: 181440.00,
-                  sumAllTotal: 302400.00,
-                  description: '',
-                }
-              ]
-            },
-            {
-              id: 'child-1-2',
-              itemNo: '01.04',
-              name: 'งานคอนกรีตโครงสร้าง',
-              quantity: 0,
-              unit: '',
-              pricePerUnit: 0,
-              total: 0,
-              laborPricePerUnit: 0,
-              laborTotal: 0,
-              sumAllTotal: 0,
-              description: 'บริษัทผู้รับเหมา',
-              children: [
-                {
-                  id: 'child-1-2-1',
-                  name: 'Concrete ST.280 ksc.',
-                  partNo: 'xx-00002',
-                  quantity: 56.38,
-                  unit: 'm3',
-                  pricePerUnit: 1950.00,
-                  total: 109946.85,
-                  laborPricePerUnit: 550.00,
-                  laborTotal: 31010.65,
-                  sumAllTotal: 140957.50,
-                  description: '',
-                },
-                {
-                  id: 'child-1-2-2',
-                  name: 'Lean Concrete',
-                  partNo: 'xx-00003',
-                  quantity: 9.02,
-                  unit: 'm3',
-                  pricePerUnit: 1760.00,
-                  total: 15866.40,
-                  laborPricePerUnit: 550.00,
-                  laborTotal: 4958.25,
-                  sumAllTotal: 20824.65,
-                  description: '',
-                }
-              ]
-            },
-            {
-              id: 'child-1-3',
-              itemNo: '01.05',
-              name: 'งานเหล็กเสริมคอนกรีต',
-              quantity: 0,
-              unit: '',
-              pricePerUnit: 0,
-              total: 0,
-              laborPricePerUnit: 0,
-              laborTotal: 0,
-              sumAllTotal: 0,
-              description: 'ใช้พนักงาน PTG',
-              children: [
-                {
-                  id: 'child-1-3-1',
-                  name: 'DB 12mm(0.888 kg/m)',
-                  partNo: 'xx-20001',
-                  quantity: 0.50,
-                  unit: 'm3',
-                  pricePerUnit: 0,
-                  total: 0,
-                  laborPricePerUnit: 0,
-                  laborTotal: 0,
-                  sumAllTotal: 0,
-                  description: '',
-                },
-              ]
-            },
-          ],
-        },
-      ],
-    },
-    {
-      id: 'parent-2',
-      itemNo: '09',
-      name: 'ค่าใช้จ่ายอื่นๆ',
-      quantity: 0,
-      unit: '',
-      pricePerUnit: 0,
-      total: 0,
-      laborPricePerUnit: 0,
-      laborTotal: 0,
-      sumAllTotal: 0,
-      description: '',
-      children: [
-        {
-          id: 'section-2-1',
-          itemNo: '09',
-          name: 'รายการงาน',
-          children: [
-            {
-              id: 'child-2-1',
-              itemNo: '09.01',
-              name: 'ค่าดำเนินการ',
-              quantity: 0,
-              unit: '',
-              pricePerUnit: 0,
-              total: 0,
-              laborPricePerUnit: 0,
-              laborTotal: 0,
-              sumAllTotal: 0,
-              description: 'ใช้พนักงาน PTG',
-              children: [
-                {
-                  id: 'child-2-1-1',
-                  name: 'PVC. WATER STOP 6"',
-                  partNo: 'xx-00541',
-                  quantity: 45.67,
-                  unit: 'm',
-                  pricePerUnit: 200.00,
-                  total: 9133.00,
-                  laborPricePerUnit: 50.00,
-                  laborTotal: 2283.25,
-                  sumAllTotal: 11416.25,
-                  description: '',
-                }
-              ]
-            },
-          ],
-        },
-      ],
-    },
-  ]);
+  const [projectItems, setProjectItems] = useState<ParentItem[]>([]);
 
   // เก็บรายการอะไหล่จาก ERP สำหรับ dropdown รหัสสินค้า (โหลดตอนเข้าหน้า)
   const [partItems, setPartItems] = useState<PartItem[]>([]);
@@ -3632,11 +3462,25 @@ export default function BuildingNConstructionFormPage() {
             const positionLaborUnitDropdown = () => {
               if (!laborUnitDropdown || !laborUnitSelectedDisplay) return;
               const rect = laborUnitSelectedDisplay.getBoundingClientRect();
+              const estimatedDropdownHeight = Math.min(
+                340,
+                Math.max(220, laborUnitDropdown.scrollHeight || 0)
+              );
+              const spaceBelow = window.innerHeight - rect.bottom;
+              const spaceAbove = rect.top;
+              const shouldOpenUpward =
+                spaceBelow < estimatedDropdownHeight + 8 && spaceAbove > spaceBelow;
+
               laborUnitDropdown.style.position = 'fixed';
-              laborUnitDropdown.style.top = `${rect.bottom + 6}px`;
+              laborUnitDropdown.style.top = shouldOpenUpward
+                ? `${Math.max(8, rect.top - estimatedDropdownHeight - 6)}px`
+                : `${rect.bottom + 6}px`;
               laborUnitDropdown.style.left = `${rect.left}px`;
               laborUnitDropdown.style.width = `${rect.width}px`;
               laborUnitDropdown.style.zIndex = '20000';
+              laborUnitDropdown.style.maxHeight = shouldOpenUpward
+                ? `${Math.max(180, rect.top - 16)}px`
+                : `${Math.max(180, window.innerHeight - rect.bottom - 16)}px`;
             };
 
             const attachLaborUnitDropdownToBody = () => {
@@ -3661,6 +3505,7 @@ export default function BuildingNConstructionFormPage() {
                 laborUnitDropdown.style.right = '0';
                 laborUnitDropdown.style.width = '';
                 laborUnitDropdown.style.zIndex = '1000';
+                laborUnitDropdown.style.maxHeight = '';
               }
             };
 
@@ -5857,11 +5702,25 @@ export default function BuildingNConstructionFormPage() {
           const positionLaborUnitDropdown = () => {
             if (!laborUnitDropdown || !laborUnitSelectedDisplay) return;
             const rect = laborUnitSelectedDisplay.getBoundingClientRect();
+            const estimatedDropdownHeight = Math.min(
+              340,
+              Math.max(220, laborUnitDropdown.scrollHeight || 0)
+            );
+            const spaceBelow = window.innerHeight - rect.bottom;
+            const spaceAbove = rect.top;
+            const shouldOpenUpward =
+              spaceBelow < estimatedDropdownHeight + 8 && spaceAbove > spaceBelow;
+
             laborUnitDropdown.style.position = 'fixed';
-            laborUnitDropdown.style.top = `${rect.bottom + 6}px`;
+            laborUnitDropdown.style.top = shouldOpenUpward
+              ? `${Math.max(8, rect.top - estimatedDropdownHeight - 6)}px`
+              : `${rect.bottom + 6}px`;
             laborUnitDropdown.style.left = `${rect.left}px`;
             laborUnitDropdown.style.width = `${rect.width}px`;
             laborUnitDropdown.style.zIndex = '20000';
+            laborUnitDropdown.style.maxHeight = shouldOpenUpward
+              ? `${Math.max(180, rect.top - 16)}px`
+              : `${Math.max(180, window.innerHeight - rect.bottom - 16)}px`;
           };
 
           const attachLaborUnitDropdownToBody = () => {
@@ -5886,6 +5745,7 @@ export default function BuildingNConstructionFormPage() {
               laborUnitDropdown.style.right = '0';
               laborUnitDropdown.style.width = '';
               laborUnitDropdown.style.zIndex = '1000';
+              laborUnitDropdown.style.maxHeight = '';
             }
           };
 
@@ -7347,6 +7207,7 @@ export default function BuildingNConstructionFormPage() {
       }
     } catch (err) {
       console.error('Error fetching BOQ sum-all on initial load:', err);
+      setProjectItems([]);
     }
   };
   // เรียก API sum-all ตาม serviceReq_id เมื่อเข้าหน้านี้ (ในโหมดแก้ไข)
@@ -9537,7 +9398,15 @@ export default function BuildingNConstructionFormPage() {
                                           <td className="border border-gray-300 px-2 py-1 text-right">
                                             {grandchild.quantity > 0 ? grandchild.quantity.toFixed(2) : ''}
                                           </td>
-                                          <td className="border border-gray-300 px-2 py-1 text-center">{grandchild.unit}</td>
+                                          <td className="border border-gray-300 px-2 py-1 text-center">
+                                            {(() => {
+                                              const laborUnit = String(grandchild.laborUnit ?? '').trim();
+                                              const qtyUnit = String(grandchild.unit ?? '').trim();
+                                              const fromLabor = laborUnit !== '' && laborUnit !== 'ไม่ระบุ' ? laborUnit : '';
+                                              const fromQty = qtyUnit !== '' && qtyUnit !== 'ไม่ระบุ' ? qtyUnit : '';
+                                              return fromLabor || fromQty || '';
+                                            })()}
+                                          </td>
                                           <td className="border border-gray-300 px-2 py-1 text-right">
                                             {grandchild.pricePerUnit > 0 ? grandchild.pricePerUnit.toLocaleString('th-TH', { minimumFractionDigits: 2 }) : ''}
                                           </td>

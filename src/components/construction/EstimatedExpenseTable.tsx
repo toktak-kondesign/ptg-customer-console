@@ -133,6 +133,7 @@ export type EstimatedExpenseTableProps = {
   // เผื่อบางหน้าอยากส่ง data เข้ามาเอง (ถ้าส่งมา จะไม่ fetch)
   projectItems?: EstimatedParentItem[];
   isViewMode: boolean;
+  hideErrorMessage?: boolean;
   onAddChildItem?: (parentId: string) => void;
   onDeleteParentItem?: (parentId: string) => void;
 };
@@ -142,6 +143,7 @@ export function EstimatedExpenseTable({
   apiPath = '/v1/boq-upload-excel/sum-all',
   projectItems: projectItemsProp,
   isViewMode,
+  hideErrorMessage = false,
   onAddChildItem,
   onDeleteParentItem,
 }: EstimatedExpenseTableProps) {
@@ -315,7 +317,7 @@ export function EstimatedExpenseTable({
       {isLoading && (
         <div className="mb-2 text-sm text-gray-500">กำลังดึงข้อมูล...</div>
       )}
-      {loadError && (
+      {loadError && !hideErrorMessage && (
         <div className="mb-2 text-sm text-red-600">{loadError}</div>
       )}
       <table className="min-w-full border-collapse border border-gray-300 text-sm">
@@ -460,8 +462,15 @@ export function EstimatedExpenseTable({
                                   </div>
                                 </td>
                                 <td className="border border-gray-300 px-2 py-1 text-right">{grandchild.quantity > 0 ? Number(grandchild.quantity).toFixed(2) : ''}</td>
-                                {/* ตารางค่าใช้จ่ายต้องแสดงหน่วยเดียวกับใน assign-task: ใช้ unit ของรายการ (ไม่สลับไป laborUnit) */}
-                                <td className="border border-gray-300 px-2 py-1 text-center">{grandchild.unit}</td>
+                                <td className="border border-gray-300 px-2 py-1 text-center">
+                                  {(() => {
+                                    const laborUnit = String(grandchild.laborUnit ?? '').trim();
+                                    const qtyUnit = String(grandchild.unit ?? '').trim();
+                                    const fromLabor = laborUnit !== '' && laborUnit !== 'ไม่ระบุ' ? laborUnit : '';
+                                    const fromQty = qtyUnit !== '' && qtyUnit !== 'ไม่ระบุ' ? qtyUnit : '';
+                                    return fromLabor || fromQty || '';
+                                  })()}
+                                </td>
                                 <td className="border border-gray-300 px-2 py-1 text-right">{grandchild.pricePerUnit > 0 ? Number(grandchild.pricePerUnit).toLocaleString('th-TH', { minimumFractionDigits: 2 }) : ''}</td>
                                 <td className="border border-gray-300 px-2 py-1 text-right">{grandchild.total > 0 ? Number(grandchild.total).toLocaleString('th-TH', { minimumFractionDigits: 2 }) : ''}</td>
                                 <td className="border border-gray-300 px-2 py-1 text-right">{grandchild.laborPricePerUnit > 0 ? Number(grandchild.laborPricePerUnit).toLocaleString('th-TH', { minimumFractionDigits: 2 }) : ''}</td>

@@ -3547,6 +3547,7 @@ export default function BuildingNConstructionFormPage() {
                                 <EstimatedExpenseTable
                                     serviceReqId={id}
                                     isViewMode={isViewMode}
+                                    hideErrorMessage
                                     onAddChildItem={!isViewMode ? handleAddChildItem : undefined}
                                     onDeleteParentItem={!isViewMode ? handleDeleteParentItem : undefined}
                                 />
