@@ -540,7 +540,8 @@ export async function downloadEvaluationScoreReport(
     // เพิ่มข้อความ FM-MT-17,Rev.00 หลังจากแถวสุดท้าย 1 แถว
     const footerRow = currentRow + 2; // หลังจากแถวสุดท้าย 1 แถว
     const currentDate = dayjs().format('DD/MM/BBBB');
-    ws.getCell(`A${footerRow}`).value = `FM-MT-17,Rev.00, ${currentDate}`;
+    // ws.getCell(`A${footerRow}`).value = `FM-MT-17,Rev.00, ${currentDate}`;
+    ws.getCell(`A${footerRow}`).value = `FM-MT-17,Rev.00, 23/06/61`;
     ws.getCell(`A${footerRow}`).font = { size: 10 };
     ws.getCell(`A${footerRow}`).alignment = { horizontal: 'left', vertical: 'middle' };
 

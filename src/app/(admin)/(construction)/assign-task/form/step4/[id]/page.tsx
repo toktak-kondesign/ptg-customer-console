@@ -28,6 +28,7 @@ import callApi, { API_BASE_URL, API_APPROVE_APIX_URL } from '@/services/api';
 import { formatThaiDateWithAbbreviation, formatThaiDateWithFullMonth } from '@/utils/dateTimeFormatUtils';
 import { getServiceStatusByRunningNo, REPAIR_TYPE_PJ, getRepairTypeById } from '@/components/pj/constant';
 import { encrypt } from '@/lib/encryption';
+import AttachedFileGrid from '@/components/files/AttachedFileGrid';
 
 // Dynamic import react-select with SSR disabled to fix hydration mismatch
 const Select = dynamic(() => import('react-select'), {
@@ -411,6 +412,8 @@ interface SearchResultItem {
   equipInfo: string | null;
 }
 
+type ExistingFile = { id?: number; name: string; url: string };
+
 export default function BuildingNConstructionFormPage() {
   const router = useRouter();
   const params = useParams();
@@ -452,7 +455,13 @@ export default function BuildingNConstructionFormPage() {
     totalWage: number;
     wagePerActivity: number;
   }>>([]);
-  //   const [attachedFiles, setAttachedFiles] = useState<File[]>([]);
+  const [attachmentFiles, setAttachmentFiles] = useState<(File | ExistingFile)[]>(
+    [],
+  );
+  const [deletedFileIds, setDeletedFileIds] = React.useState<number[]>([]);
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const [fileError, setFileError] = useState<string | null>(null);
+  const [isUploadingFiles, setIsUploadingFiles] = useState<boolean>(false);
   const [isProjectModalOpen, setIsProjectModalOpen] = useState<boolean>(false);
   const [selectedProject, setSelectedProject] = useState<string>('');
 
@@ -468,6 +477,157 @@ export default function BuildingNConstructionFormPage() {
   const [companyCode, setCompanyCode] = useState<string>('PTG24'); // Default เป็น PTG24
   const companyCodeRef = useRef<string>('PTG24'); // Ref สำหรับเก็บ companyCode เพื่อให้ closure อ่านค่าใหม่ได้
   const companiesMapRef = useRef<Map<string, string>>(new Map()); // Map company_id -> code (ใช้ ref เพื่อไม่ให้ trigger re-render)
+
+  const fileObjectURLs = React.useMemo(() => {
+    return attachmentFiles.map((f) =>
+      f instanceof File ? URL.createObjectURL(f) : (f as ExistingFile).url ?? undefined,
+    );
+  }, [attachmentFiles]);
+
+  useEffect(() => {
+    return () => {
+      fileObjectURLs.forEach((u, i) => {
+        if (u && attachmentFiles[i] instanceof File) {
+          URL.revokeObjectURL(u);
+        }
+      });
+    };
+  }, [fileObjectURLs, attachmentFiles]);
+
+  useEffect(() => {
+    if (!fileError) return;
+    const timer = setTimeout(() => {
+      setFileError(null);
+    }, 5000);
+    return () => clearTimeout(timer);
+  }, [fileError]);
+
+  const handlePreview = (
+    idx: number,
+    f: File | { name: string; url?: string },
+  ) => {
+    const externalUrl = (f as any)?.url as string | undefined;
+    const blobUrl = fileObjectURLs?.[idx];
+    let urlToOpen = externalUrl ?? blobUrl;
+
+    if (!urlToOpen && f instanceof File) {
+      urlToOpen = URL.createObjectURL(f);
+      setTimeout(() => URL.revokeObjectURL(urlToOpen!), 30_000);
+    }
+
+    if (urlToOpen) {
+      window.open(urlToOpen, '_blank', 'noopener,noreferrer');
+    }
+  };
+
+  const handleFileUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    const files = event.target.files ? Array.from(event.target.files) : [];
+    if (files.length === 0) return;
+
+    const maxSizeBytes = 10 * 1024 * 1024; // 10MB
+    const allowedTypes = [
+      'application/pdf',
+      'image/jpeg',
+      'image/png',
+      'image/gif',
+      'image/webp',
+      'application/msword',
+      'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+      'application/vnd.ms-excel',
+      'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+      'text/plain',
+    ];
+
+    const next: File[] = [];
+    for (const f of files) {
+      if (f.size > maxSizeBytes) {
+        setFileError(`ไฟล์ "${f.name}" มีขนาดเกิน 10MB`);
+        continue;
+      }
+      if (allowedTypes.length > 0 && f.type && !allowedTypes.includes(f.type)) {
+        setFileError(`ไฟล์ "${f.name}" ไม่รองรับประเภทไฟล์นี้`);
+        continue;
+      }
+      next.push(f);
+    }
+
+    if (next.length === 0) {
+      if (event.target) event.target.value = '';
+      return;
+    }
+
+    if (!id || id === 'new' || id === 'view') {
+      setFileError('ไม่พบ serviceReq_id สำหรับอัปโหลดไฟล์');
+      if (event.target) event.target.value = '';
+      return;
+    }
+
+    const serviceReqListId =
+      repairRequestData?.serviceReqList?.[0]?.serviceReqList_id ||
+      repairRequestData?.serviceReq_id ||
+      id;
+
+    try {
+      setIsUploadingFiles(true);
+      setFileError(null);
+
+      const formData = new FormData();
+      next.forEach((f) => formData.append('files[]', f));
+      formData.append('serviceReq_id', id);
+      formData.append('serviceReqList_id', serviceReqListId);
+
+      await callApi('/v1/brc/upload-file', 'POST', formData);
+      await fetchRepairRequestData(id);
+    } catch (err: any) {
+      setFileError(err?.message || 'อัปโหลดไฟล์ไม่สำเร็จ');
+    } finally {
+      setIsUploadingFiles(false);
+      if (event.target) event.target.value = '';
+    }
+  };
+
+  const removeFile = async (index: number) => {
+    const target = attachmentFiles[index];
+    if (!target) return;
+
+    const confirm = await Swal.fire({
+      title: 'ยืนยันการลบไฟล์?',
+      text: 'เมื่อลบแล้วจะไม่สามารถกู้คืนได้',
+      icon: 'warning',
+      showCancelButton: true,
+      confirmButtonText: 'ลบไฟล์',
+      cancelButtonText: 'ยกเลิก',
+      confirmButtonColor: '#dc2626',
+    });
+
+    if (!confirm.isConfirmed) return;
+
+    // ไฟล์ใหม่ที่ยังไม่ถูกอัปโหลด: ลบออกจาก state อย่างเดียว
+    if (target instanceof File) {
+      setAttachmentFiles((prev) => prev.filter((_, i) => i !== index));
+      return;
+    }
+
+    // ไฟล์เดิมจากระบบ: ยิง API ลบไฟล์
+    const existing = target as ExistingFile;
+    if (!existing.id || !id || id === 'new' || id === 'view') {
+      setFileError('ไม่สามารถลบไฟล์ได้: ไม่พบข้อมูลอ้างอิง');
+      return;
+    }
+
+    try {
+      setIsUploadingFiles(true);
+      await callApi(`/v1/brc/delete-file/${existing.id}/${id}`, 'DELETE');
+      setDeletedFileIds((ids) =>
+        ids.includes(existing.id as number) ? ids : [...ids, existing.id as number],
+      );
+      await fetchRepairRequestData(id);
+    } catch (err: any) {
+      setFileError(err?.message || 'ลบไฟล์ไม่สำเร็จ');
+    } finally {
+      setIsUploadingFiles(false);
+    }
+  };
 
   // ไม่โหลดรายการอะไหล่ทันทีเมื่อเข้าหน้าแล้ว - ต้องพิมพ์อย่างน้อย 3 ตัวอักษรก่อนถึงจะยิง API
   // useEffect(() => {
@@ -965,6 +1125,31 @@ export default function BuildingNConstructionFormPage() {
         setRepairRequestData(response);
         // รายละเอียดเพิ่มเติม (backend: project_note)
         setProjectNote((response as any)?.project_note ?? '');
+
+        // เอกสารแนบ (เดิมจาก backend) + รวมกับไฟล์ใหม่ที่อาจเลือกค้างไว้
+        const apiFiles: ExistingFile[] = (
+          (response as any)?.serviceReqList?.[0]?.fileData ?? []
+        )
+          .map((f: any) => {
+            const name =
+              (typeof f?.file_name === 'string' && f.file_name) ||
+              (typeof f?.name === 'string' && f.name) ||
+              (typeof f?.linkFile === 'string' ? String(f.linkFile).split('/').pop() : '') ||
+              '';
+            const url = typeof f?.linkFile === 'string' ? f.linkFile : '';
+            const idVal =
+              typeof f?.file_id === 'number'
+                ? f.file_id
+                : typeof f?.id === 'number'
+                  ? f.id
+                  : undefined;
+            if (!name || !url) return null;
+            return { id: idVal, name, url } as ExistingFile;
+          })
+          .filter(Boolean) as ExistingFile[];
+
+        setDeletedFileIds([]);
+        setAttachmentFiles(apiFiles);
 
         // Update employee info with API data
         // Set company_id from bill_company_id for the บริษัท dropdown
@@ -7059,13 +7244,6 @@ export default function BuildingNConstructionFormPage() {
     });
   };
 
-  const attachedFiles = [
-    { name: 'แบบแปลนก่อสร้าง_1.pdf', path: "" },
-    { name: 'แบบแปลนก่อสร้าง_2.pdf', path: "" },
-    { name: 'แบบแปลนก่อสร้าง_3.pdf', path: "" },
-    { name: 'บริเวณหน้าอาคาร.jpg', path: "" },
-  ];
-
   // State for construction documents
   const [constructionDocs, setConstructionDocs] = useState({
     boq: { checked: false, file: null as File | null, existingFile: null as { name: string, url: string } | null },
@@ -8654,142 +8832,53 @@ export default function BuildingNConstructionFormPage() {
 
 
               <h2 className="mb-4 text-lg font-semibold mt-4">เอกสารแนบ</h2>
-              {(repairRequestData?.serviceReqList?.[0]?.fileData ?? []).length > 0 && (
-                <div className="mt-4">
-                  <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4 mt-3">
-                    {(repairRequestData?.serviceReqList?.[0]?.fileData ?? []).map((file: any, index: number) => {
-                      const fileName =
-                        'file_name' in file
-                          ? file.file_name
-                          : file.name ||
-                          (file.linkFile
-                            ? String(file.linkFile).split('/').pop()
-                            : '');
-                      const fileUrl: string | undefined =
-                        (file.linkFile as string | undefined) || undefined;
-
-                      const extension = fileName
-                        .split('.')
-                        .pop()
-                        ?.toLowerCase();
-                      const isImage =
-                        ['jpg', 'jpeg', 'png', 'gif', 'bmp', 'webp'].includes(
-                          extension || '',
-                        ) && !!fileUrl;
-
-                      // Determine file type and icon (for non-image files)
-                      const getFileIcon = () => {
-                        if (extension === 'pdf') {
-                          return (
-                            <svg
-                              className="h-8 w-8 text-red-500"
-                              fill="currentColor"
-                              viewBox="0 0 20 20"
-                              xmlns="http://www.w3.org/2000/svg"
-                            >
-                              <path
-                                fillRule="evenodd"
-                                d="M4 4a2 2 0 012-2h4.586A2 2 0 0112 2.586L15.414 6A2 2 0 0116 7.414V16a2 2 0 01-2 2H6a2 2 0 01-2-2V4zm2 6a1 1 0 011-1h6a1 1 0 110 2H7a1 1 0 01-1-1zm1 3a1 1 0 100 2h6a1 1 0 100-2H7z"
-                                clipRule="evenodd"
-                              />
-                            </svg>
-                          );
-                        } else if (
-                          ['doc', 'docx', 'txt', 'rtf'].includes(
-                            extension || '',
-                          )
-                        ) {
-                          return (
-                            <svg
-                              className="h-8 w-8 text-blue-700"
-                              fill="currentColor"
-                              viewBox="0 0 20 20"
-                              xmlns="http://www.w3.org/2000/svg"
-                            >
-                              <path
-                                fillRule="evenodd"
-                                d="M4 4a2 2 0 012-2h4.586A2 2 0 0112 2.586L15.414 6A2 2 0 0116 7.414V16a2 2 0 01-2 2H6a2 2 0 01-2-2V4zm2 6a1 1 0 011-1h6a1 1 0 110 2H7a1 1 0 01-1-1zm1 3a1 1 0 100 2h6a1 1 0 100-2H7z"
-                                clipRule="evenodd"
-                              />
-                            </svg>
-                          );
-                        } else if (
-                          ['xls', 'xlsx', 'csv'].includes(extension || '')
-                        ) {
-                          return (
-                            <svg
-                              className="h-8 w-8 text-green-600"
-                              fill="currentColor"
-                              viewBox="0 0 20 20"
-                              xmlns="http://www.w3.org/2000/svg"
-                            >
-                              <path
-                                fillRule="evenodd"
-                                d="M5 4a3 3 0 00-3 3v6a3 3 0 003 3h10a3 3 0 003-3V7a3 3 0 00-3-3H5zm0 2h10a1 1 0 011 1v6a1 1 0 01-1 1H5a1 1 0 01-1-1V7a1 1 0 011-1z"
-                                clipRule="evenodd"
-                              />
-                            </svg>
-                          );
-                        } else {
-                          return (
-                            <svg
-                              className="h-8 w-8 text-gray-500"
-                              fill="currentColor"
-                              viewBox="0 0 20 20"
-                              xmlns="http://www.w3.org/2000/svg"
-                            >
-                              <path
-                                fillRule="evenodd"
-                                d="M4 4a2 2 0 012-2h4.586A2 2 0 0112 2.586L15.414 6A2 2 0 0116 7.414V16a2 2 0 01-2 2H6a2 2 0 01-2-2V4z"
-                                clipRule="evenodd"
-                              />
-                            </svg>
-                          );
-                        }
-                      };
-
-                      // If image file with URL -> show thumbnail + lightbox (no new tab)
-                      if (isImage && fileUrl) {
-                        const imageIndex = attachmentImageFiles.findIndex(
-                          (img: any) => img.file_id === file.file_id,
-                        );
-
-                        return (
-                          <Tooltip key={index} content={fileName}>
-                            <button
-                              type="button"
-                              onClick={() => openAttachmentLightbox(imageIndex)}
-                              className="block w-full"
-                            >
-                              <div className="bg-white border rounded-lg p-1 shadow-sm flex items-center justify-center h-24 cursor-pointer hover:bg-gray-50 hover:border-blue-300 transition duration-150">
-                                <img
-                                  src={fileUrl}
-                                  alt={fileName}
-                                  className="max-h-full max-w-full object-contain"
-                                />
-                              </div>
-                            </button>
-                          </Tooltip>
-                        );
-                      }
-
-                      // Non-image files -> use icon + name
-                      return (
-                        <Tooltip key={index} content={fileName}>
-                          <div className="bg-white border rounded-lg p-4 shadow-sm flex flex-col items-center justify-center h-24 cursor-default">
-                            {getFileIcon()}
-                            <span className="mt-2 text-xs text-gray-500 truncate w-full text-center">
-                              {fileName.length > 15
-                                ? `${fileName.substring(0, 12)}...`
-                                : fileName}
-                            </span>
-                          </div>
-                        </Tooltip>
-                      );
-                    })}
+              {!isViewMode && (
+                <div className="mt-2">
+                  <div className="flex flex-col gap-1">
+                    <input
+                      type="file"
+                      ref={fileInputRef}
+                      accept=".pdf,.xlsx,.docx,.png,.jpg,.jpeg"
+                      onChange={handleFileUpload}
+                      className="w-full rounded-md border p-2"
+                      disabled={isUploadingFiles}
+                      multiple
+                    />
+                    <p className="text-xs text-gray-500">
+                      ** เอกสารแนบต้องเป็นไฟล์ .PDF .XLSX .DOCX .PNG .JPG/.JPEG
+                      ขนาดไม่เกิน 10MB
+                    </p>
+                    {isUploadingFiles && (
+                      <p className="text-xs text-blue-600 font-medium">กำลังอัปโหลดไฟล์...</p>
+                    )}
+                    {fileError && (
+                      <p className="text-xs text-red-600 font-medium">{fileError}</p>
+                    )}
                   </div>
                 </div>
               )}
+
+              <div className="mt-4">
+                {attachmentFiles.length > 0 ? (
+                  <AttachedFileGrid
+                    files={attachmentFiles.map((f, idx) =>
+                      f instanceof File
+                        ? f
+                        : ({
+                            id: (f as ExistingFile).id,
+                            name: (f as ExistingFile).name,
+                            url: fileObjectURLs[idx],
+                          } as any),
+                    )}
+                    onItemClick={(idx, f) => handlePreview(idx, f as any)}
+                    onDelete={
+                      isViewMode ? undefined : (idx) => { void removeFile(idx); }
+                    }
+                  />
+                ) : (
+                  <div className="text-sm text-gray-500">ไม่มีเอกสารแนบ</div>
+                )}
+              </div>
             </div>
 
             <div className="rounded-md border p-4">
