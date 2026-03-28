@@ -580,6 +580,13 @@ export default function BOQAdministrationDirectorCheckPage() {
                 renderCell: (value) => <div className="text-blue-800">{value}</div>,
               },
               {
+                id: 'company_name',
+                label: 'บริษัท',
+                align: 'left',
+                nowrap: true,
+                sortable: true,
+              },
+              {
                 id: 'estimated_cost',
                 label: 'ราคาประมาณการ',
                 align: 'right',
@@ -707,6 +714,13 @@ export default function BOQAdministrationDirectorCheckPage() {
               {
                 id: 'engineer_name',
                 label: 'วิศวกร',
+                align: 'center',
+                nowrap: true,
+                sortable: true,
+              },
+              {
+                id: 'foreman_name',
+                label: 'ผู้ควบคุมงาน',
                 align: 'center',
                 nowrap: true,
                 sortable: true,
