@@ -2121,6 +2121,8 @@ const [totalAll, setTotalAll] = useState<number>(0);
       if (Number.isNaN(day) || Number.isNaN(month) || Number.isNaN(yearBE)) return null;
 
       const yearAD = yearBE - 543;
+      // Treat placeholder dates as "empty" (e.g. 01/01/2443 == 1900-01-01)
+      if (yearAD === 1900 && month === 1 && day === 1) return null;
       const d = dayjs(`${yearAD}-${month}-${day}`);
       return d.isValid() ? d : null;
     };
@@ -2371,6 +2373,8 @@ const [totalAll, setTotalAll] = useState<number>(0);
   useEffect(() => {
     if (!isEditMode || !id || isViewMode) return;
     if (buildingType !== 3) return; // Only for "ดำเนินการแล้วเสร็จ"
+    // UX: keep actual duration blank until user selects from calendar
+    return;
     if (actualStartDateObj && actualEndDateObj) return; // Skip if dates are already set
 
     const fetchDailyWorkDates = async () => {
@@ -4664,15 +4668,13 @@ const [totalAll, setTotalAll] = useState<number>(0);
                           type="text"
                           ref={startDateRef}
                           value={startDate}
-                          onClick={() => !isViewMode && openCalendar('start')}
                           placeholder={'วัน/เดือน/ปี'}
                           readOnly
                           disabled={true}
-                          className={`w-full rounded-md border border-gray-300 px-3 py-2 text-sm ${isViewMode ? 'bg-gray-100 cursor-not-allowed' : 'cursor-pointer'}`}
+                          className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm bg-gray-100 cursor-not-allowed"
                         />
                         <div
-                          className="calendar-icon absolute right-2 top-1/2 transform -translate-y-1/2 text-gray-400 cursor-pointer w-6 h-6 flex items-center justify-center"
-                          onClick={() => openCalendar('start')}
+                          className="calendar-icon absolute right-2 top-1/2 transform -translate-y-1/2 text-gray-300 cursor-not-allowed w-6 h-6 flex items-center justify-center"
                         >
                           <svg
                             xmlns="http://www.w3.org/2000/svg"
@@ -4693,15 +4695,13 @@ const [totalAll, setTotalAll] = useState<number>(0);
                           type="text"
                           ref={endDateRef}
                           value={endDate}
-                          onClick={() => !isViewMode && openCalendar('end')}
                           placeholder={'วัน/เดือน/ปี'}
                           readOnly
                           disabled={true}
-                          className={`w-full rounded-md border border-gray-300 px-3 py-2 text-sm ${isViewMode ? 'bg-gray-100 cursor-not-allowed' : 'cursor-pointer'}`}
+                          className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm bg-gray-100 cursor-not-allowed"
                         />
                         <div
-                          className="calendar-icon absolute right-2 top-1/2 transform -translate-y-1/2 text-gray-400 cursor-pointer w-6 h-6 flex items-center justify-center"
-                          onClick={() => openCalendar('end')}
+                          className="calendar-icon absolute right-2 top-1/2 transform -translate-y-1/2 text-gray-300 cursor-not-allowed w-6 h-6 flex items-center justify-center"
                         >
                           <svg
                             xmlns="http://www.w3.org/2000/svg"
@@ -5778,6 +5778,14 @@ const [totalAll, setTotalAll] = useState<number>(0);
             >
               <DatePickerCalendar
                 onSelect={handleDateSelect}
+                value={
+                  activeCalendar === 'start' ? startDateObj :
+                    activeCalendar === 'end' ? endDateObj :
+                      activeCalendar === 'actual-start' ? actualStartDateObj :
+                        activeCalendar === 'actual-end' ? actualEndDateObj :
+                          activeCalendar === 'work' ? selectedWorkDateObj :
+                            null
+                }
                 minDate={
                   activeCalendar === 'end' && startDateObj ? startDateObj :
                     activeCalendar === 'actual-end' && actualStartDateObj ? actualStartDateObj :
@@ -5905,12 +5913,35 @@ const [totalAll, setTotalAll] = useState<number>(0);
 }
 
 // Date Picker Calendar Component
-function DatePickerCalendar({ onSelect, minDate }: { onSelect: (date: dayjs.Dayjs) => void; minDate?: dayjs.Dayjs }) {
-  const [currentMonth, setCurrentMonth] = React.useState<dayjs.Dayjs>(dayjs());
-  const [selectedDate, setSelectedDate] = React.useState<dayjs.Dayjs | null>(null);
+function DatePickerCalendar({
+  onSelect,
+  minDate,
+  value,
+}: {
+  onSelect: (date: dayjs.Dayjs) => void;
+  minDate?: dayjs.Dayjs;
+  value?: dayjs.Dayjs | null;
+}) {
+  const [currentMonth, setCurrentMonth] = React.useState<dayjs.Dayjs>(value ?? dayjs());
+  const [selectedDate, setSelectedDate] = React.useState<dayjs.Dayjs | null>(value ?? null);
 
   // Ensure Thai locale is applied
   dayjs.locale('th');
+
+  // Sync selected/highlighted date with input value
+  useEffect(() => {
+    if (!value) {
+      setSelectedDate(null);
+      setCurrentMonth(dayjs());
+      return;
+    }
+
+    const next =
+      minDate && value.isBefore(minDate, 'day') ? minDate : value;
+    setSelectedDate(next);
+    setCurrentMonth(next);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [value, minDate?.format('YYYY-MM-DD')]);
 
   // Generate calendar days
   const generateCalendarDays = () => {

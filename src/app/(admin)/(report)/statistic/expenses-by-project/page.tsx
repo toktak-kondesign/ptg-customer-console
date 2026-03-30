@@ -50,10 +50,15 @@ interface TicketSelectOption {
   problem_detail?: string;
   project_name?: string;
   project_code?: string;
+  /** อ้างอิงตามข้อมูลที่หน้ารายงานต้องการแสดงผล */
+  EquipID?: string;
+  EquipDescription?: string;
+  EquipLocation?: string;
   equip_location?: string;
   fullAddress?: string;
   engineerName?: string;
   foremanName?: string;
+  head_technician?: string;
   /** ชื่อผู้รับเหมา / ผู้ติดต่อ (ถ้า API ส่งมา) */
   contractor_name?: string;
   contractorName?: string;
@@ -715,8 +720,8 @@ export default function monthlyIncomeByWorker() {
   return (
     <div className="p-4">
       <PageBreadCrumb
-        pageTitle="รายงานค่าวัสดุและค่าแรงตามค่าใช้จ่ายจริง ( แยกตามโครงการ)"
-        pageName={["รายงานงานซ่อมอาคารและก่อสร้าง", "รายงานค่าวัสดุและค่าแรงตามค่าใช้จ่ายจริง ( แยกตามโครงการ)"]}
+        pageTitle="รายงานค่าวัสดุและค่าแรงตามค่าใช้จ่ายจริง (แยกตามโครงการ)"
+        pageName={["รายงานงานซ่อมอาคารและก่อสร้าง", "รายงานค่าวัสดุและค่าแรงตามค่าใช้จ่ายจริง (แยกตามโครงการ)"]}
         paths={["", ""]}
       />
 
@@ -804,7 +809,7 @@ export default function monthlyIncomeByWorker() {
         <div className="pt-8">
           <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
             <h2 className="text-xl font-semibold">
-              รายงานค่าวัสดุและค่าแรงตามค่าใช้จ่ายจริง (แยกตามโครงการ)ประจำเดือน
+              รายงานค่าวัสดุและค่าแรงตามค่าใช้จ่ายจริง (แยกตามโครงการ) ประจำเดือน
             </h2>
             <button
               type="button"
@@ -820,33 +825,39 @@ export default function monthlyIncomeByWorker() {
             <div className="my-2 overflow-x-auto rounded-lg border px-2 py-2 shadow-sm">
               <h2 className="text-xl font-bold">รายละเอียด</h2>
               <p>
-                โครงการ :{" "}
-                {detailsTicket.project_name?.trim() ||
-                  detailsTicket.problem_detail?.trim() ||
-                  "-"}
+                <span className="font-semibold">โครงการ :</span>{" "}
+                {detailsTicket.ticket_no?.trim() || "-"} |{" "}
+                {detailsTicket.problem_detail?.trim() || "-"}
               </p>
               <p>
-                สถานที่ :{" "}
-                {detailsTicket.equip_location?.trim() ||
+                <span className="font-semibold">อุปกรณ์ :</span>{" "}
+                {detailsTicket.EquipID?.trim() || "-"} |{" "}
+                {detailsTicket.EquipDescription?.trim() || "-"}
+              </p>
+              <p>
+                <span className="font-semibold">สถานที่ :</span>{" "}
+                {detailsTicket.EquipLocation?.trim() ||
+                  detailsTicket.equip_location?.trim() ||
                   detailsTicket.fullAddress?.trim() ||
                   "-"}
               </p>
-              <p>รหัสโครงการ : {detailsTicket.project_code?.trim() || "-"}</p>
-              <p>เลขที่ใบแจ้งซ่อม : {detailsTicket.ticket_no?.trim() || "-"}</p>
               <p>
-                ผู้คุมงาน :{" "}
-                {detailsTicket.foremanName?.trim() ||
-                  detailsTicket.engineerName?.trim() ||
-                  "-"}
+                <span className="font-semibold">พนักงานบริหารโครงการ :</span>{" "}
+                {detailsTicket.engineerName?.trim() || "-"}
               </p>
               <p>
-                ผู้รับเหมา :{" "}
-                {detailsTicket.contractor_name?.trim() ||
-                  detailsTicket.contractorName?.trim() ||
-                  "-"}
+                <span className="font-semibold">ผู้ควบคุมงาน :</span>{" "}
+                {detailsTicket.foremanName?.trim() || "-"}
               </p>
               <p>
-                บริษัท :{" "}
+                <span className="font-semibold">หัวหน้าช่าง :</span>{" "}
+                {detailsTicket.head_technician?.trim() || "-"}
+              </p>
+              <p>
+                <span className="font-semibold">ผู้รับเหมา :</span> -
+              </p>
+              <p>
+                <span className="font-semibold">บริษัท :</span>{" "}
                 {detailsTicket.supplier_name?.trim() ||
                   detailsTicket.supplierName?.trim() ||
                   detailsTicket.company_name?.trim() ||

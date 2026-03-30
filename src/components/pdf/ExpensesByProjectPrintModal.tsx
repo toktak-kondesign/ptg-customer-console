@@ -154,7 +154,7 @@ function ExpensesByProjectPrintView({
         />
         <div className="flex-1 text-center">
           <h1 className="text-base font-bold leading-snug">
-            รายงานค่าวัสดุและค่าแรงตามค่าใช้จ่ายจริง (แยกตามโครงการ)ประจำเดือน
+            รายงานค่าวัสดุและค่าแรงตามค่าใช้จ่ายจริง (แยกตามโครงการ) ประจำเดือน
           </h1>
         </div>
         <div className="w-[88px] shrink-0" aria-hidden />
