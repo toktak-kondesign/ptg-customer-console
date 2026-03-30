@@ -70,7 +70,7 @@ const MonthlyIncomeDetailView = ({
                   {i + 1}
                 </th>
               ))}
-              <th className={`${borderClass} w-12 px-2 py-2`}>รวมแรง</th>
+              <th className={`${borderClass} w-12 px-2 py-2`}>รวม ชม.</th>
               <th className={`${borderClass} w-16 px-2 py-2`}>รวมเงิน</th>
             </tr>
           </thead>

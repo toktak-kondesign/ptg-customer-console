@@ -233,7 +233,7 @@ export default function monthlyIncomeByWorker() {
       }
 
       columnDefinitions.push(
-        { headerName: "รวมแรง", key: "total_days", width: 10 },
+        { headerName: "รวม ชม.", key: "total_days", width: 10 },
         { headerName: "รวมเงิน", key: "total_cost", width: 15 },
       );
 
@@ -591,7 +591,7 @@ export default function monthlyIncomeByWorker() {
                     </th>
                   ))}
 
-                  <th className="border px-2 py-2 text-center">รวมแรง</th>
+                  <th className="border px-2 py-2 text-center">รวม ชม.</th>
                   <th className="border px-2 py-2 text-center">รวมเงิน</th>
                 </tr>
               </thead>
