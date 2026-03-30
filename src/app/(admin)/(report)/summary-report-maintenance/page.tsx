@@ -27,6 +27,7 @@ interface FilterData {
   part_id?: string;
   department_id?: string;
   subdepartment_id?: string;
+  equipID?: string;
 }
 
 const SearchParamsHandler = ({
@@ -124,6 +125,7 @@ export default function ServiceTypePage() {
           ...(merged.department_id && { department_id: merged.department_id }),
           ...(merged.subdepartment_id && { subdepartment_id: merged.subdepartment_id }),
           ...(merged.statusFilter && { serviceStatus_id: merged.statusFilter }),
+          ...(merged.equipID && { equipID: merged.equipID }),
         });
 
         // Build API URL with dynamic status filter
@@ -316,8 +318,8 @@ export default function ServiceTypePage() {
             serviceReq_date: selectedRecord?.serviceReq_date || '-',
             staff_list: Array.isArray(selectedRecord?.staff_list)
               ? selectedRecord.staff_list.map(
-                  (staff: any) => `${staff?.firstName_th} ${staff?.lastName_th}`,
-                )
+                (staff: any) => `${staff?.firstName_th} ${staff?.lastName_th}`,
+              )
               : [],
             type: selectedRecord?.serviceStatus_id != 4 ? 1 : 0,
             logoUrl: user?.logo,
@@ -346,7 +348,7 @@ export default function ServiceTypePage() {
                 align: 'left',
                 nowrap: true,
                 sortable: true,
-                renderCell: (value,row) => (
+                renderCell: (value, row) => (
                   <a
                     href={`/summary-report-maintenance/form/${row.serviceReq_id}`}
                     target="_blank"
@@ -382,11 +384,11 @@ export default function ServiceTypePage() {
                 renderCell: (_: unknown, row: RowData) => {
                   const list = (
                     Array.isArray((row as Record<string, unknown>).serviceReq_assignList) &&
-                    ((row as Record<string, unknown>).serviceReq_assignList as unknown[]).length > 0
+                      ((row as Record<string, unknown>).serviceReq_assignList as unknown[]).length > 0
                       ? (row as Record<string, unknown>).serviceReq_assignList
                       : Array.isArray((row as Record<string, unknown>).serviceReqList)
-                      ? (row as Record<string, unknown>).serviceReqList
-                      : []
+                        ? (row as Record<string, unknown>).serviceReqList
+                        : []
                   ) as Record<string, unknown>[];
 
                   if (!Array.isArray(list) || list.length === 0) {
@@ -405,7 +407,7 @@ export default function ServiceTypePage() {
                         const repairs = Array.isArray(item.repair_list) ? item.repair_list : [];
 
                         return (
-                          
+
                           <div
                             key={
                               (item.serviceReqList_id ??

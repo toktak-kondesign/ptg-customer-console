@@ -57,6 +57,7 @@ interface FilterData {
   part_id?: string;
   department_id?: string;
   subdepartment_id?: string;
+  equipID?: string;
 }
 
 export default function SearchForm({ onSearch, initialFilters = {} }: SearchFormProps) {
@@ -74,6 +75,7 @@ export default function SearchForm({ onSearch, initialFilters = {} }: SearchForm
   const [departmentOptions, setDepartmentOptions] = useState<Option[]>([]);
   const [subdepartmentOptions, setSubdepartmentOptions] = useState<Option[]>([]);
   const [repairTypeOptions, setRepairTypeOptions] = useState<ReactSelectOption[]>([]);
+  const [equipID, setEquipID] = useState<string>('');
 
   const [insertData, setInsertData] = useState<InsertItem>({
     company_id: '',
@@ -113,6 +115,9 @@ export default function SearchForm({ onSearch, initialFilters = {} }: SearchForm
         ...prev,
         subdepartment_id: initialFilters.subdepartment_id || '',
       }));
+    }
+    if (initialFilters.equipID) {
+      setEquipID(initialFilters.equipID);
     }
   }, [initialFilters]);
   //const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL;
@@ -341,6 +346,31 @@ export default function SearchForm({ onSearch, initialFilters = {} }: SearchForm
       console.error('Failed to fetch repair types', error);
     }
   };
+  const fetchEquipmentsByselect2 = useCallback(
+    async (query: string): Promise<SelectOption[]> => {
+      try {
+        const res = await callApi<CompanyApiResponseItem[]>(
+          `${API_BASE_URL}/v1/select/EquipmentsByselect2`,
+          'POST',
+          { length: '-1', search: query },
+        );
+
+        if (!Array.isArray(res)) {
+          console.warn('Unexpected API response format.');
+          return [];
+        }
+
+        return res.map((item) => ({
+          value: item.id,
+          label: item.text,
+        }));
+      } catch (error: any) {
+        console.error('Failed to fetch companies:', error);
+        return [];
+      }
+    },
+    [API_BASE_URL],
+  );
 
   const handleResetForm = useCallback(() => {
     const allOption = repairTypeOptions.find((opt) => opt.label === 'ทั้งหมด');
@@ -367,6 +397,7 @@ export default function SearchForm({ onSearch, initialFilters = {} }: SearchForm
     setDepartmentOptions([]);
     setSubdepartmentOptions([]);
     onSearch({});
+    setEquipID('');
   }, [repairTypeOptions, onSearch]);
 
   const handleSubmit = () => {
@@ -376,6 +407,7 @@ export default function SearchForm({ onSearch, initialFilters = {} }: SearchForm
       statusFilter,
       startDate,
       endDate,
+      equipID,
       ...insertData,
     });
   };
@@ -614,10 +646,24 @@ export default function SearchForm({ onSearch, initialFilters = {} }: SearchForm
             </div>
           )}
         </div>
+
         <div className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-4 lg:grid-cols-4">
-          <div className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-4 lg:grid-cols-4"></div>
-          <div className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-4 lg:grid-cols-4"></div>
-          <div className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-4 lg:grid-cols-4"></div>
+          <div>
+            <Label>อุปกรณ์</Label>
+            <Select2
+              value={equipID}
+              onChange={(value) => {
+                setEquipID(value);
+              }}
+              placeholder="เลือกอุปกรณ์"
+              className="w-8/8 p-0"
+              fetchOptions={fetchEquipmentsByselect2}
+              isSearchable={true}
+            />
+          </div>
+
+        </div>
+        <div className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-4 lg:grid-cols-4">
           <div style={{ gridColumnEnd: 'end' }} className="flex gap-2">
             <button
               type="button"
