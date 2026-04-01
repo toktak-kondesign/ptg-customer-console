@@ -51,7 +51,7 @@ export const SERVICE_STATUS_PJ: ServiceStatusPJ[] = [
     {
         running_no: 7,
         serviceStatus_id: '5522B7CF-4269-4273-8951-41A381157BB6',
-        serviceStatus_name: 'รอผู้จัดการฝ่ายอำนวยการอนุมัติ BOQ',
+        serviceStatus_name: 'รอผู้จัดการฝ่ายอนุมัติ BOQ',
         serviceStatus_status: 0
     },
     {
