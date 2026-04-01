@@ -4219,13 +4219,11 @@ const [totalAll, setTotalAll] = useState<number>(0);
     
       await callApi('/v1/brc/close-servicereq', 'POST', reqCloseServiceReq);
 
-      Swal.fire({
+      await Swal.fire({
         title: 'บันทึกสำเร็จ!',
         text: 'บันทึกข้อมูลปิดโครงการเรียบร้อยแล้ว',
         icon: 'success',
         confirmButtonText: 'ตกลง',
-      }).then(() => {
-        router.push('/BOQ-administration-director-check');
       });
     } catch (error: any) {
       console.error('Error saving data:', error);
