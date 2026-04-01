@@ -46,6 +46,13 @@ interface UnderTakerOption {
   running_no: number;
 }
 
+interface SelectOption {
+  value: string;
+  label: string;
+}
+
+type CompanyApiResponseItem = { id: string | number; text: string; code?: string };
+
 // Interface for search parameters
 interface SearchParams {
   includes_list?: number;
@@ -90,6 +97,8 @@ export default function ProjectAssignPage() {
   const [undertakerOptions, setUndertakerOptions] = useState<UnderTakerOption[]>([]);
   const [selectedUndertaker, setSelectedUndertaker] = useState<SingleValue<UnderTakerOption>>(null);
   const [pendingSelectRunningNo, setPendingSelectRunningNo] = useState<number | null>(null);
+  const [companyOptions, setCompanyOptions] = useState<SelectOption[]>([]);
+  const [selectedCompany, setSelectedCompany] = useState<SingleValue<SelectOption>>(null);
   const serviceStatusTextByIdRef = useRef<Record<number, string>>({});
   const serviceStatusLoadPromiseRef = useRef<Promise<void> | null>(null);
 
@@ -158,13 +167,37 @@ export default function ProjectAssignPage() {
     return serviceStatusLoadPromiseRef.current;
   };
 
-  const fetchUnderTakerList = async () => {
+  const fetchCompaniesByLogin = async (search: string = '') => {
     try {
-      const userData = JSON.parse(localStorage.getItem('user') || '{}');
-      const companyId = userData?.company_id;
-      if (!companyId) return;
+      const res = await callApi<CompanyApiResponseItem[]>(
+        `${API_BASE_URL}/v1/select/companysByLogin`,
+        'POST',
+        { length: '-1', search },
+      );
+
+      const list = Array.isArray(res) ? res : [];
+      const mapped: SelectOption[] = list.map((item) => ({
+        value: String(item.id),
+        label: String(item.text ?? ''),
+      }));
+      setCompanyOptions(mapped);
+      return mapped;
+    } catch (error) {
+      console.error('โหลดบริษัทล้มเหลว:', error);
+      setCompanyOptions([]);
+      return [];
+    }
+  };
+
+  const fetchUnderTakerList = async (companyId?: string) => {
+    try {
+      const effectiveCompanyId = companyId || JSON.parse(localStorage.getItem('user') || '{}')?.company_id;
+      if (!effectiveCompanyId) {
+        setUndertakerOptions([]);
+        return;
+      }
       const response = await callApi<any[]>(
-        `${API_BASE_URL}/v1/users/user-in-company-and-parent?company_id=${companyId}`,
+        `${API_BASE_URL}/v1/users/user-in-company-and-parent?company_id=${effectiveCompanyId}`,
         'GET',
       );
       const formattedOptions: UnderTakerOption[] = (response || []).map((u: any) => ({
@@ -443,6 +476,10 @@ export default function ProjectAssignPage() {
       setModalMode('assign');
       setSelectedUndertaker(null);
       setPendingSelectRunningNo(null);
+      const userData = JSON.parse(localStorage.getItem('user') || '{}');
+      const defaultCompanyId = String((task as any)?.bill_company_id ?? userData?.company_id ?? '');
+      if (defaultCompanyId) setSelectedCompany({ value: defaultCompanyId, label: defaultCompanyId });
+      else setSelectedCompany(null);
       setIsModalOpen(true);
     }
   };
@@ -453,16 +490,46 @@ export default function ProjectAssignPage() {
     setModalMode('edit');
     setSelectedUndertaker(null);
     setPendingSelectRunningNo(typeof (row as any).engineer_id === 'number' ? (row as any).engineer_id : null);
+    const userData = JSON.parse(localStorage.getItem('user') || '{}');
+    const defaultCompanyId = String((row as any)?.bill_company_id ?? userData?.company_id ?? '');
+    if (defaultCompanyId) setSelectedCompany({ value: defaultCompanyId, label: defaultCompanyId });
+    else setSelectedCompany(null);
     setIsModalOpen(true);
   };
 
   useEffect(() => {
     if (!isModalOpen) return;
-    if (undertakerOptions.length === 0) {
-      fetchUnderTakerList();
-    }
+    if (companyOptions.length === 0) fetchCompaniesByLogin();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isModalOpen]);
+
+  useEffect(() => {
+    if (!isModalOpen) return;
+    // หากมี default company เป็น id เปล่า ๆ จากด้านบน ให้พยายาม map เป็น label จาก options
+    (async () => {
+      const list = companyOptions.length > 0 ? companyOptions : await fetchCompaniesByLogin();
+      if (!selectedCompany?.value) return;
+      const found = list.find((c) => String(c.value) === String(selectedCompany.value));
+      if (found && found.label !== selectedCompany.label) {
+        setSelectedCompany(found);
+      }
+    })();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isModalOpen, companyOptions.length]);
+
+  useEffect(() => {
+    if (!isModalOpen) return;
+    // เปลี่ยนบริษัท -> โหลดรายชื่อผู้รับผิดชอบใหม่ และเคลียร์ผู้รับผิดชอบที่เลือกอยู่
+    if (!selectedCompany?.value) {
+      setUndertakerOptions([]);
+      setSelectedUndertaker(null);
+      return;
+    }
+    setSelectedUndertaker(null);
+    setPendingSelectRunningNo(null);
+    fetchUnderTakerList(selectedCompany.value);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isModalOpen, selectedCompany?.value]);
 
   useEffect(() => {
     if (!isModalOpen) return;
@@ -481,6 +548,12 @@ export default function ProjectAssignPage() {
         // Call API to assign engineer to this task
         const userData = JSON.parse(localStorage.getItem('user') || '{}');
         const picked = selectedUndertaker;
+        const companyPicked = selectedCompany;
+        if (!companyPicked?.value) {
+          setIsAcceptingTask(false);
+          alert('กรุณาเลือกบริษัท');
+          return;
+        }
         if (!picked?.running_no) {
           setIsAcceptingTask(false);
           alert('กรุณาเลือกผู้รับผิดชอบ');
@@ -490,7 +563,8 @@ export default function ProjectAssignPage() {
           engineer: picked.running_no, // รหัสคนมอบหมายงานจาก dropdown
           part_id: userData.part_id || '', // สังกัดฝ่ายจาก localStorage
           serviceReq_id: selectedTask.serviceReq_id,
-          ticket_no: selectedTask.ticket_no
+          ticket_no: selectedTask.ticket_no,
+          bill_company_id: companyPicked.value,
         };
 
         const response = await callApi('/v1/brc/assign-task-engineer', 'POST', requestData);
@@ -502,6 +576,7 @@ export default function ProjectAssignPage() {
           setSelectedTask(null);
           setSelectedUndertaker(null);
           setPendingSelectRunningNo(null);
+          setSelectedCompany(null);
           setModalMode('assign');
           // บันทึกเสร็จอยู่หน้าเดิม แล้วรีเฟรชตาราง
           setRefetchTrigger((prev) => prev + 1);
@@ -523,6 +598,7 @@ export default function ProjectAssignPage() {
     setModalMode('assign');
     setSelectedUndertaker(null);
     setPendingSelectRunningNo(null);
+    setSelectedCompany(null);
   };
 
   const handleCancel = (id: string | number) => {
@@ -1014,20 +1090,41 @@ export default function ProjectAssignPage() {
                   </span>
                 </div>
                 <div className="pt-2 border-t border-gray-200 dark:border-gray-700">
-                  <div className="font-semibold text-gray-700 dark:text-gray-300 mb-2">
-                    มอบหมาย :
-                  </div>
-                  <div className="pl-1">
-                    <div className="relative z-[100000]">
-                      <SelectReact
-                        options={undertakerOptions}
-                        value={selectedUndertaker}
-                        onChange={(newValue) => setSelectedUndertaker(newValue as SingleValue<UnderTakerOption>)}
-                        classNamePrefix="select"
-                        placeholder="เลือกผู้รับผิดชอบ..."
-                        noOptionsMessage={() => 'ไม่พบข้อมูลผู้รับผิดชอบ'}
-                        className="basic-multi-select w-full"
-                      />
+                  <div className="space-y-3 text-sm">
+                    <div className="grid grid-cols-[92px,1fr] items-center gap-2">
+                      <div className="font-semibold text-gray-700 dark:text-gray-300">
+                        บริษัท<span className="text-red-500">*</span> :
+                      </div>
+                      <div className="relative z-[100001]">
+                        <SelectReact
+                          options={companyOptions}
+                          value={selectedCompany}
+                          onChange={(newValue) =>
+                            setSelectedCompany(newValue as SingleValue<SelectOption>)
+                          }
+                          classNamePrefix="select"
+                          placeholder="เลือกบริษัท..."
+                          noOptionsMessage={() => 'ไม่พบบริษัท'}
+                          className="basic-multi-select w-full"
+                        />
+                      </div>
+                    </div>
+                    <div className="grid grid-cols-[92px,1fr] items-center gap-2">
+                      <div className="font-semibold text-gray-700 dark:text-gray-300">
+                        มอบหมาย<span className="text-red-500">*</span> :
+                      </div>
+                      <div className="relative z-[100000]">
+                        <SelectReact
+                          options={undertakerOptions}
+                          value={selectedUndertaker}
+                          onChange={(newValue) => setSelectedUndertaker(newValue as SingleValue<UnderTakerOption>)}
+                          classNamePrefix="select"
+                          placeholder="เลือกผู้รับผิดชอบ..."
+                          noOptionsMessage={() => 'ไม่พบข้อมูลผู้รับผิดชอบ'}
+                          className="basic-multi-select w-full"
+                          isDisabled={!selectedCompany}
+                        />
+                      </div>
                     </div>
                   </div>
                 </div>
@@ -1038,7 +1135,7 @@ export default function ProjectAssignPage() {
             <div className="p-6 border-t border-gray-200 dark:border-gray-700 flex justify-center gap-4">
               <button
                 onClick={handleConfirmAccept}
-                disabled={isAcceptingTask || !selectedUndertaker}
+                disabled={isAcceptingTask || !selectedCompany || !selectedUndertaker}
                 className={`px-6 py-2 text-white rounded-md transition-colors duration-200 font-medium min-w-[100px] flex items-center justify-center gap-2 ${(isAcceptingTask || !selectedUndertaker)
                   ? 'bg-gray-400 cursor-not-allowed'
                   : 'bg-blue-500 hover:bg-blue-600'
