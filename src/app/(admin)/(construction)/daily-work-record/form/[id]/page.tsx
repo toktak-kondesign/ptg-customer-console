@@ -308,10 +308,10 @@ export default function DailyWorkRecordFormPage() {
       quantity?: string;
     } = {};
     let isValid = true;
-    if (parseFloat(currentQuantity) > maxQuantity) {
-      newErrors.quantity = `ห้ามกรอกเกิน ${maxQuantity}`;
-      isValid = false;
-    }
+    // if (parseFloat(currentQuantity) > maxQuantity) {
+    //   newErrors.quantity = `ห้ามกรอกเกิน ${maxQuantity}`;
+    //   isValid = false;
+    // }
 
     if (!currentDetail) {
       newErrors.currentDetail = "กรุณากรอกรายละเอียดการปฏิบัติงาน";
@@ -971,25 +971,25 @@ export default function DailyWorkRecordFormPage() {
     e: React.ChangeEvent<HTMLInputElement>,
   ): void => {
     const value = e.target.value;
-    const numValue = parseFloat(value);
+    // const numValue = parseFloat(value);
 
     // 1. ถ้าค่าที่กรอกมามากกว่า maxQuantity ให้บังคับเป็น maxQuantity ทันที (หรือจะปล่อยให้พิมพ์แล้วขึ้น Error ก็ได้)
-    if (numValue > maxQuantity) {
-      setCurrentQuantity(maxQuantity.toString());
+    // if (numValue > maxQuantity) {
+    // setCurrentQuantity(maxQuantity.toString());
 
-      // ตั้ง Error แจ้งเตือน (ถ้ามี state เก็บ error)
-      setWorkItemErrors((prev) => ({
-        ...prev,
-        quantity: `ห้ามกรอกเกิน ${maxQuantity}`,
-      }));
-    } else {
-      setCurrentQuantity(value);
+    // ตั้ง Error แจ้งเตือน (ถ้ามี state เก็บ error)
+    // setWorkItemErrors((prev) => ({
+    //   ...prev,
+    //   quantity: `ห้ามกรอกเกิน ${maxQuantity}`,
+    // }));
+    // } else {
+    setCurrentQuantity(value);
 
-      // เคลียร์ Error เมื่อค่าถูกต้อง
-      if (workItemErrors.quantity) {
-        setWorkItemErrors((prev) => ({ ...prev, quantity: undefined }));
-      }
-    }
+    //   // เคลียร์ Error เมื่อค่าถูกต้อง
+    //   if (workItemErrors.quantity) {
+    //     setWorkItemErrors((prev) => ({ ...prev, quantity: undefined }));
+    //   }
+    // }
   };
 
   if (isLoading) {
@@ -1382,12 +1382,12 @@ export default function DailyWorkRecordFormPage() {
                       );
                       setCurrentCategory(selectedId);
                       // 2. อัปเดต Max Quantity และ Unit (ใช้ค่า Default ถ้าหาไม่เจอ)
-                      setCurrentQuantity(
-                        parseFloat(currentQuantity) > maxQuantity
-                          ? maxQuantity.toString()
-                          : currentQuantity.toString(),
-                      );
-                      setMaxQuantity(selectedCat?.option?.quantity ?? 99999);
+                      // setCurrentQuantity(
+                      //   parseFloat(currentQuantity) > maxQuantity
+                      //     ? maxQuantity.toString()
+                      //     : currentQuantity.toString(),
+                      // );
+                      // setMaxQuantity(selectedCat?.option?.quantity ?? 99999);
                       setCurrentUnit(selectedCat?.option?.unit ?? "");
                       // 3. ล้าง Error ถ้ามี
                       if (workItemErrors.currentCategory) {
@@ -1427,7 +1427,7 @@ export default function DailyWorkRecordFormPage() {
                     className="w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm"
                     placeholder="กรอกปริมาณงานที่ทำได้จริง"
                     min={0}
-                    max={maxQuantity}
+                    // max={maxQuantity}
                   />
                   {workItemErrors.quantity && (
                     <span className="text-xs text-red-500">
