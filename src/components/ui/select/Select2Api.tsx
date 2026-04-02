@@ -40,13 +40,15 @@ const Select2: React.FC<Select2Props> = ({
   const [searchValue, setSearchValue] = useState("");
   const [touched, setTouched] = useState(false);
   const [dynamicOptions, setDynamicOptions] = useState<Option[]>([]);
+  const [selectedOptionCache, setSelectedOptionCache] = useState<Option | null>(null);
 
   const selectRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
   const selectedOption =
     options.find((opt) => opt.value === value) ||
-    dynamicOptions.find((opt) => opt.value === value);
+    dynamicOptions.find((opt) => opt.value === value) ||
+    (selectedOptionCache && selectedOptionCache.value === value ? selectedOptionCache : undefined);
 
   const displayValue = selectedOption ? selectedOption.label : "";
 
@@ -103,6 +105,8 @@ const Select2: React.FC<Select2Props> = ({
   }, [fetchOptions, value]);
 
   const handleOptionClick = (optionValue: string) => {
+    const opt = filteredOptions.find((o) => o.value === optionValue);
+    if (opt) setSelectedOptionCache(opt);
     onChange(optionValue);
     setIsOpen(false);
     setTouched(true);
@@ -122,6 +126,7 @@ const Select2: React.FC<Select2Props> = ({
     onChange("");
     setSearchValue("");
     setTouched(true);
+    setSelectedOptionCache(null);
   };
 
   const filteredOptions = fetchOptions
@@ -144,7 +149,7 @@ const Select2: React.FC<Select2Props> = ({
           }`}
         onClick={toggleDropdown}
       >
-        <div 
+        <div
           className="flex-grow truncate"
           title={selectedOption ? displayValue : ''}
         >
