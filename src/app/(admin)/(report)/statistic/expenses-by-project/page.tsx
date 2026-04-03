@@ -1,5 +1,5 @@
 "use client";
-import { useState, type CSSProperties } from "react";
+import { useState, useEffect, type CSSProperties } from "react";
 import PageBreadCrumb from "@/components/common/PageBreadCrumb";
 import callApi, { API_BASE_URL } from "@/services/api";
 import AsyncSelect from "react-select/async";
@@ -283,6 +283,7 @@ const cellBorder = "border border-gray-400 px-1.5 py-1";
 const bgTopSectionTitle = "bg-gray-200";
 /** rose-100 — ใช้กับ forceLastThBg เพราะ globals.css บังคับ th:last-child เป็นสีเทา */
 const ROSE_100 = "#ffe4e6";
+const roseHeaderTh = "expenses-rose-header";
 
 function EstimatedVsActualTableMock({
   hasData,
@@ -293,7 +294,7 @@ function EstimatedVsActualTableMock({
 }) {
   return (
     <div className="overflow-x-auto rounded-lg border border-gray-300 bg-white shadow-sm">
-      <table className="w-full min-w-[1100px] border-collapse text-[11px] text-black">
+      <table className="expenses-by-project-pdf-table w-full min-w-[1100px] border-collapse text-[11px] text-black">
         <thead>
           <tr>
             <th
@@ -309,8 +310,9 @@ function EstimatedVsActualTableMock({
               บัญชีแสดงรายการค่าวัสดุและแรงงานประมาณการ
             </th>
             <th
-              className={`${cellBorder} ${bgTopSectionTitle} px-2 py-2 text-center text-xs font-semibold`}
+              className={`${cellBorder} ${bgTopSectionTitle} forceLastThBg px-2 py-2 text-center text-xs font-semibold`}
               colSpan={11}
+              style={{ "--force-bg": "#e4e7ec" } as CSSProperties}
             >
               บัญชีแสดงรายการค่าวัสดุและแรงงานตามค่าใช้จ่ายจริง
             </th>
@@ -347,55 +349,55 @@ function EstimatedVsActualTableMock({
               ราคาค่าแรง
             </th>
             <th
-              className={`${cellBorder} bg-rose-100 text-center font-semibold`}
+              className={`${cellBorder} ${roseHeaderTh} bg-rose-100 text-center font-semibold`}
               rowSpan={2}
             >
               รายการ
             </th>
             <th
-              className={`${cellBorder} bg-rose-100 text-center font-semibold`}
+              className={`${cellBorder} ${roseHeaderTh} bg-rose-100 text-center font-semibold`}
               rowSpan={2}
             >
               ปริมาณ
             </th>
             <th
-              className={`${cellBorder} bg-rose-100 text-center font-semibold`}
+              className={`${cellBorder} ${roseHeaderTh} bg-rose-100 text-center font-semibold`}
               rowSpan={2}
             >
               หน่วย
             </th>
             <th
-              className={`${cellBorder} bg-rose-100 text-center font-semibold`}
+              className={`${cellBorder} ${roseHeaderTh} bg-rose-100 text-center font-semibold`}
               colSpan={2}
             >
               ค่าวัสดุ
             </th>
             <th
-              className={`${cellBorder} bg-rose-100 text-center font-semibold`}
+              className={`${cellBorder} ${roseHeaderTh} bg-rose-100 text-center font-semibold`}
               colSpan={2}
             >
               ราคาค่าแรง
             </th>
             <th
-              className={`${cellBorder} bg-rose-100 text-center font-semibold`}
+              className={`${cellBorder} ${roseHeaderTh} bg-rose-100 text-center font-semibold`}
               rowSpan={2}
             >
               เลขที่ PR
             </th>
             <th
-              className={`${cellBorder} bg-rose-100 text-center font-semibold`}
+              className={`${cellBorder} ${roseHeaderTh} bg-rose-100 text-center font-semibold`}
               rowSpan={2}
             >
               เลขที่ใบเบิก
             </th>
             <th
-              className={`${cellBorder} bg-rose-100 text-center font-semibold`}
+              className={`${cellBorder} ${roseHeaderTh} bg-rose-100 text-center font-semibold`}
               rowSpan={2}
             >
               เลขที่ PO
             </th>
             <th
-              className={`${cellBorder} forceLastThBg min-w-[120px] bg-rose-100 text-center font-semibold`}
+              className={`${cellBorder} ${roseHeaderTh} forceLastThBg min-w-[120px] bg-rose-100 text-center font-semibold`}
               rowSpan={2}
               style={{ "--force-bg": ROSE_100 } as CSSProperties}
             >
@@ -407,11 +409,11 @@ function EstimatedVsActualTableMock({
             <th className={`${cellBorder} bg-sky-100 text-center`}>รวม</th>
             <th className={`${cellBorder} bg-sky-100 text-center`}>หน่วยละ</th>
             <th className={`${cellBorder} bg-sky-100 text-center`}>รวม</th>
-            <th className={`${cellBorder} bg-rose-100 text-center`}>หน่วยละ</th>
-            <th className={`${cellBorder} bg-rose-100 text-center`}>รวม</th>
-            <th className={`${cellBorder} bg-rose-100 text-center`}>หน่วยละ</th>
+            <th className={`${cellBorder} ${roseHeaderTh} bg-rose-100 text-center`}>หน่วยละ</th>
+            <th className={`${cellBorder} ${roseHeaderTh} bg-rose-100 text-center`}>รวม</th>
+            <th className={`${cellBorder} ${roseHeaderTh} bg-rose-100 text-center`}>หน่วยละ</th>
             <th
-              className={`${cellBorder} forceLastThBg bg-rose-100 text-center`}
+              className={`${cellBorder} ${roseHeaderTh} forceLastThBg bg-rose-100 text-center`}
               style={{ "--force-bg": ROSE_100 } as CSSProperties}
             >
               รวม
@@ -518,7 +520,7 @@ function EstimatedVsActualTableMock({
                 colSpan={4}
                 style={
                   {
-                    "--force-bg": "var(--color-gray-100)",
+                    "--force-bg": "#f3f4f7",
                   } as CSSProperties
                 }
               />
@@ -653,6 +655,11 @@ export default function monthlyIncomeByWorker() {
   const [detailsTicket, setDetailsTicket] =
     useState<TicketSelectOption | null>(null);
   const [isExpensePdfOpen, setIsExpensePdfOpen] = useState(false);
+  /** react-select เรนเดอร์ aria-activedescendant ไม่ตรง SSR/client — โหลดหลัง mount */
+  const [asyncSelectMounted, setAsyncSelectMounted] = useState(false);
+  useEffect(() => {
+    setAsyncSelectMounted(true);
+  }, []);
 
   const handleOpenPrintModal = () => {
     if (!detailsTicket || !data) {
@@ -737,24 +744,29 @@ export default function monthlyIncomeByWorker() {
             <div className="grid grid-cols-1 gap-4 md:max-w-2xl">
               <div>
                 <Label>เลขที่แจ้งซ่อม</Label>
-                <AsyncSelect<TicketSelectOption, false>
-                  cacheOptions
-                  defaultOptions
-                  loadOptions={loadTicketOptions}
-                  onChange={(option) => {
-                    setServiceReqId(option?.value ?? "");
-                    setSelectedTicket(option);
-                    setDetailsTicket(null);
-                    setData(null);
-                  }}
-                  value={selectedTicket}
-                  placeholder="เลือกหรือค้นหาเลขที่แจ้งซ่อม"
-                  isClearable
-                  styles={customStyles}
-                  menuPortalTarget={
-                    typeof window !== "undefined" ? document.body : null
-                  }
-                />
+                {asyncSelectMounted ? (
+                  <AsyncSelect<TicketSelectOption, false>
+                    cacheOptions
+                    defaultOptions
+                    loadOptions={loadTicketOptions}
+                    onChange={(option) => {
+                      setServiceReqId(option?.value ?? "");
+                      setSelectedTicket(option);
+                      setDetailsTicket(null);
+                      setData(null);
+                    }}
+                    value={selectedTicket}
+                    placeholder="เลือกหรือค้นหาเลขที่แจ้งซ่อม"
+                    isClearable
+                    styles={customStyles}
+                    menuPortalTarget={document.body}
+                  />
+                ) : (
+                  <div
+                    className="h-[44px] w-full rounded-md border border-gray-300 bg-white dark:border-gray-600 dark:bg-gray-900"
+                    aria-hidden
+                  />
+                )}
               </div>
             </div>
 

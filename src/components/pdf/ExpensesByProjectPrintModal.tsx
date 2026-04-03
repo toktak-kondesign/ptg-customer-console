@@ -6,6 +6,10 @@ import { Modal } from "@/components/ui/modal";
 import jsPDF from "jspdf";
 import html2canvas from "html2canvas";
 import Swal from "sweetalert2";
+import {
+  mirrorComputedStylesForHtml2Canvas,
+  computeContainedImageDimensions,
+} from "@/components/pdf/html2canvasPdfUtils";
 
 /** แถวเปรียบเทียบประมาณการ / จริง — โครงสร้างเดียวกับหน้า expenses-by-project */
 export interface ExpensesByProjectComparisonRow {
@@ -81,10 +85,16 @@ type ExpensesByProjectPrintViewProps = Omit<
 > & { isPrintMode?: boolean };
 
 /** ให้ตรงกับหน้า expenses-by-project (EstimatedVsActualTableMock) */
-const cellBorder = "border border-gray-400 px-1 py-0.5";
-const bgTopSectionTitle = "bg-gray-200";
+const cellBorder = "border border-gray-400 px-1 py-1.5";
+/** hex ตรง Tailwind sky-100 / gray — inline ให้ html2canvas ไม่พึ่ง oklch จาก class */
+const PDF_BG_SKY_100 = "#e0f2fe";
+const PDF_BG_GRAY_200 = "#e5e7eb";
+const PDF_BG_GRAY_100 = "#f3f4f6";
 const ROSE_100 = "#ffe4e6";
-const pdfTableClass = "w-full min-w-[1100px] border-collapse text-[9px] text-black";
+/** ใช้กับ globals — ชนะ th:last-child sticky สีเทา */
+const roseHeaderTh = "expenses-rose-header";
+const pdfTableClass =
+  "expenses-by-project-pdf-table w-full min-w-[1100px] border-collapse text-[9px] text-black";
 const summaryGridRow =
   "grid grid-cols-[minmax(0,1fr)_9rem_3rem] items-center gap-x-2 gap-y-1";
 const summaryInputClassPdf =
@@ -105,10 +115,31 @@ function PdfMetaField({
   children: React.ReactNode;
 }) {
   return (
-    <div className="flex min-w-0 items-end gap-1.5">
-      <span className="shrink-0 font-semibold whitespace-nowrap">{label}</span>
-      <span className="min-h-[1.25em] min-w-0 flex-1 border-b border-dotted border-gray-600 px-0.5 text-left leading-tight">
-        {children}
+    <div
+      style={{
+        display: "flex",
+        alignItems: "baseline",
+        gap: 6,
+        width: "100%",
+      }}
+    >
+      <span style={{ whiteSpace: "nowrap", fontWeight: 600, flexShrink: 0 }}>
+        {label}
+      </span>
+      <span
+        style={{
+          flex: 1,
+          minHeight: 20,
+          lineHeight: "18px",
+          padding: "0 2px 5px",
+          borderBottom: "1px dotted #4b5563",
+          whiteSpace: "pre-wrap",
+          overflowWrap: "break-word",
+          display: "inline-block",
+          textAlign: "left",
+        }}
+      >
+        {children || "\u00A0"}
       </span>
     </div>
   );
@@ -176,24 +207,27 @@ function ExpensesByProjectPrintView({
       </div>
 
       {/* ตารางเดียวเหมือนหน้าเว็บ — ประมาณการ (ฟ้า) + จริง (ชมพู) */}
-      <div className="overflow-x-auto rounded-lg border border-gray-300 bg-white shadow-sm">
+      <div className="mt-6 overflow-x-auto rounded-lg border border-gray-300 bg-white shadow-sm">
         <table className={pdfTableClass}>
           <thead>
             <tr>
               <th
-                className={`${cellBorder} w-8 ${bgTopSectionTitle} text-center align-middle text-[8px] font-semibold`}
+                className={`${cellBorder} w-8 text-center align-middle text-[8px] font-semibold`}
+                style={{ backgroundColor: PDF_BG_GRAY_200 }}
                 rowSpan={3}
               >
                 No.
               </th>
               <th
-                className={`${cellBorder} ${bgTopSectionTitle} px-1 py-1.5 text-center text-[8px] font-semibold`}
+                className={`${cellBorder} px-1 py-1.5 text-center text-[8px] font-semibold`}
+                style={{ backgroundColor: PDF_BG_GRAY_200 }}
                 colSpan={7}
               >
                 บัญชีแสดงรายการค่าวัสดุและแรงงานประมาณการ
               </th>
               <th
-                className={`${cellBorder} ${bgTopSectionTitle} px-1 py-1.5 text-center text-[8px] font-semibold`}
+                className={`${cellBorder} forceLastThBg px-1 py-1.5 text-center text-[8px] font-semibold`}
+                style={{ backgroundColor: PDF_BG_GRAY_200, "--force-bg": PDF_BG_GRAY_200 } as CSSProperties}
                 colSpan={11}
               >
                 บัญชีแสดงรายการค่าวัสดุและแรงงานตามค่าใช้จ่ายจริง
@@ -201,116 +235,163 @@ function ExpensesByProjectPrintView({
             </tr>
             <tr>
               <th
-                className={`${cellBorder} bg-sky-100 text-center text-[8px] font-semibold`}
+                className={`${cellBorder} text-center text-[8px] font-semibold`}
+                style={{ backgroundColor: PDF_BG_SKY_100 }}
                 rowSpan={2}
               >
                 รายการ
               </th>
               <th
-                className={`${cellBorder} bg-sky-100 text-center text-[8px] font-semibold`}
+                className={`${cellBorder} text-center text-[8px] font-semibold`}
+                style={{ backgroundColor: PDF_BG_SKY_100 }}
                 rowSpan={2}
               >
                 ปริมาณ
               </th>
               <th
-                className={`${cellBorder} bg-sky-100 text-center text-[8px] font-semibold`}
+                className={`${cellBorder} text-center text-[8px] font-semibold`}
+                style={{ backgroundColor: PDF_BG_SKY_100 }}
                 rowSpan={2}
               >
                 หน่วย
               </th>
               <th
-                className={`${cellBorder} bg-sky-100 text-center text-[8px] font-semibold`}
+                className={`${cellBorder} text-center text-[8px] font-semibold`}
+                style={{ backgroundColor: PDF_BG_SKY_100 }}
                 colSpan={2}
               >
                 ค่าวัสดุ
               </th>
               <th
-                className={`${cellBorder} bg-sky-100 text-center text-[8px] font-semibold`}
+                className={`${cellBorder} text-center text-[8px] font-semibold`}
+                style={{ backgroundColor: PDF_BG_SKY_100 }}
                 colSpan={2}
               >
                 ราคาค่าแรง
               </th>
               <th
-                className={`${cellBorder} bg-rose-100 text-center text-[8px] font-semibold`}
+                className={`${cellBorder} ${roseHeaderTh} text-center text-[8px] font-semibold`}
+                style={{ backgroundColor: ROSE_100 }}
+                data-pdf-bg={ROSE_100}
                 rowSpan={2}
               >
                 รายการ
               </th>
               <th
-                className={`${cellBorder} bg-rose-100 text-center text-[8px] font-semibold`}
+                className={`${cellBorder} ${roseHeaderTh} text-center text-[8px] font-semibold`}
+                style={{ backgroundColor: ROSE_100 }}
+                data-pdf-bg={ROSE_100}
                 rowSpan={2}
               >
                 ปริมาณ
               </th>
               <th
-                className={`${cellBorder} bg-rose-100 text-center text-[8px] font-semibold`}
+                className={`${cellBorder} ${roseHeaderTh} text-center text-[8px] font-semibold`}
+                style={{ backgroundColor: ROSE_100 }}
+                data-pdf-bg={ROSE_100}
                 rowSpan={2}
               >
                 หน่วย
               </th>
               <th
-                className={`${cellBorder} bg-rose-100 text-center text-[8px] font-semibold`}
+                className={`${cellBorder} ${roseHeaderTh} text-center text-[8px] font-semibold`}
+                style={{ backgroundColor: ROSE_100 }}
+                data-pdf-bg={ROSE_100}
                 colSpan={2}
               >
                 ค่าวัสดุ
               </th>
               <th
-                className={`${cellBorder} bg-rose-100 text-center text-[8px] font-semibold`}
+                className={`${cellBorder} ${roseHeaderTh} text-center text-[8px] font-semibold`}
+                style={{ backgroundColor: ROSE_100 }}
+                data-pdf-bg={ROSE_100}
                 colSpan={2}
               >
                 ราคาค่าแรง
               </th>
               <th
-                className={`${cellBorder} bg-rose-100 text-center text-[8px] font-semibold`}
+                className={`${cellBorder} ${roseHeaderTh} text-center text-[8px] font-semibold`}
+                style={{ backgroundColor: ROSE_100 }}
+                data-pdf-bg={ROSE_100}
                 rowSpan={2}
               >
                 เลขที่ PR
               </th>
               <th
-                className={`${cellBorder} bg-rose-100 text-center text-[8px] font-semibold`}
+                className={`${cellBorder} ${roseHeaderTh} text-center text-[8px] font-semibold`}
+                style={{ backgroundColor: ROSE_100 }}
+                data-pdf-bg={ROSE_100}
                 rowSpan={2}
               >
                 เลขที่ใบเบิก
               </th>
               <th
-                className={`${cellBorder} bg-rose-100 text-center text-[8px] font-semibold`}
+                className={`${cellBorder} ${roseHeaderTh} text-center text-[8px] font-semibold`}
+                style={{ backgroundColor: ROSE_100 }}
+                data-pdf-bg={ROSE_100}
                 rowSpan={2}
               >
                 เลขที่ PO
               </th>
               <th
-                className={`${cellBorder} forceLastThBg min-w-[100px] bg-rose-100 text-center text-[8px] font-semibold`}
+                className={`${cellBorder} ${roseHeaderTh} forceLastThBg min-w-[120px] text-center font-semibold`}
                 rowSpan={2}
-                style={{ "--force-bg": ROSE_100 } as CSSProperties}
+                style={{ backgroundColor: ROSE_100, "--force-bg": ROSE_100 } as CSSProperties}
+                data-pdf-bg={ROSE_100}
               >
                 ซัพพลายเออร์
               </th>
             </tr>
             <tr>
-              <th className={`${cellBorder} bg-sky-100 text-center text-[8px]`}>
-                หน่วยละ
-              </th>
-              <th className={`${cellBorder} bg-sky-100 text-center text-[8px]`}>
-                รวม
-              </th>
-              <th className={`${cellBorder} bg-sky-100 text-center text-[8px]`}>
-                หน่วยละ
-              </th>
-              <th className={`${cellBorder} bg-sky-100 text-center text-[8px]`}>
-                รวม
-              </th>
-              <th className={`${cellBorder} bg-rose-100 text-center text-[8px]`}>
-                หน่วยละ
-              </th>
-              <th className={`${cellBorder} bg-rose-100 text-center text-[8px]`}>
-                รวม
-              </th>
-              <th className={`${cellBorder} bg-rose-100 text-center text-[8px]`}>
+              <th
+                className={`${cellBorder} text-center text-[8px]`}
+                style={{ backgroundColor: PDF_BG_SKY_100 }}
+              >
                 หน่วยละ
               </th>
               <th
-                className={`${cellBorder} forceLastThBg bg-rose-100 text-center text-[8px]`}
-                style={{ "--force-bg": ROSE_100 } as CSSProperties}
+                className={`${cellBorder} text-center text-[8px]`}
+                style={{ backgroundColor: PDF_BG_SKY_100 }}
+              >
+                รวม
+              </th>
+              <th
+                className={`${cellBorder} text-center text-[8px]`}
+                style={{ backgroundColor: PDF_BG_SKY_100 }}
+              >
+                หน่วยละ
+              </th>
+              <th
+                className={`${cellBorder} text-center text-[8px]`}
+                style={{ backgroundColor: PDF_BG_SKY_100 }}
+              >
+                รวม
+              </th>
+              <th
+                className={`${cellBorder} ${roseHeaderTh} text-center text-[8px]`}
+                style={{ backgroundColor: ROSE_100 }}
+                data-pdf-bg={ROSE_100}
+              >
+                หน่วยละ
+              </th>
+              <th
+                className={`${cellBorder} ${roseHeaderTh} text-center text-[8px]`}
+                style={{ backgroundColor: ROSE_100 }}
+                data-pdf-bg={ROSE_100}
+              >
+                รวม
+              </th>
+              <th
+                className={`${cellBorder} ${roseHeaderTh} text-center text-[8px]`}
+                style={{ backgroundColor: ROSE_100 }}
+                data-pdf-bg={ROSE_100}
+              >
+                หน่วยละ
+              </th>
+              <th
+                className={`${cellBorder} ${roseHeaderTh} forceLastThBg text-center text-[8px]`}
+                style={{ backgroundColor: ROSE_100, "--force-bg": ROSE_100 } as CSSProperties}
+                data-pdf-bg={ROSE_100}
               >
                 รวม
               </th>
@@ -367,34 +448,53 @@ function ExpensesByProjectPrintView({
           </tbody>
           <tfoot>
             <tr className="font-bold text-black">
-              <td className={`${cellBorder} !bg-gray-100`} />
               <td
-                className={`${cellBorder} !bg-gray-100 text-right`}
+                className={cellBorder}
+                style={{ backgroundColor: PDF_BG_GRAY_100 }}
+              />
+              <td
+                className={`${cellBorder} text-right`}
+                style={{ backgroundColor: PDF_BG_GRAY_100 }}
                 colSpan={3}
               >
                 รวมค่าใช้จ่าย
               </td>
-              <td className={`${cellBorder} !bg-gray-100`} colSpan={2} />
               <td
-                className={`${cellBorder} !bg-gray-100 text-right tabular-nums`}
+                className={cellBorder}
+                style={{ backgroundColor: PDF_BG_GRAY_100 }}
+                colSpan={2}
+              />
+              <td
+                className={`${cellBorder} text-right tabular-nums`}
+                style={{ backgroundColor: PDF_BG_GRAY_100 }}
                 colSpan={2}
               >
                 {totals.estimatedLaborSum}
               </td>
-              <td className={`${cellBorder} !bg-gray-100 text-right`} colSpan={3}>
+              <td
+                className={`${cellBorder} text-right`}
+                style={{ backgroundColor: PDF_BG_GRAY_100 }}
+                colSpan={3}
+              >
                 รวมค่าใช้จ่าย
               </td>
-              <td className={`${cellBorder} !bg-gray-100`} colSpan={2} />
               <td
-                className={`${cellBorder} !bg-gray-100 text-right tabular-nums`}
+                className={cellBorder}
+                style={{ backgroundColor: PDF_BG_GRAY_100 }}
+                colSpan={2}
+              />
+              <td
+                className={`${cellBorder} text-right tabular-nums`}
+                style={{ backgroundColor: PDF_BG_GRAY_100 }}
                 colSpan={2}
               >
                 {totals.actualLaborSum}
               </td>
               <td
-                className={`${cellBorder} !bg-gray-100`}
+                className={`${cellBorder} forceLastThBg`}
                 colSpan={4}
-                style={{ backgroundColor: "#f3f4f6" } as CSSProperties}
+                style={{ backgroundColor: PDF_BG_GRAY_100, "--force-bg": PDF_BG_GRAY_100 } as CSSProperties}
+                data-pdf-bg={PDF_BG_GRAY_100}
               />
             </tr>
           </tfoot>
@@ -508,7 +608,7 @@ export default function ExpensesByProjectPrintModal({
   const printContentRef = useRef<HTMLDivElement>(null);
   const [isLoadingPdf, setIsLoadingPdf] = useState(false);
 
-  const handleDownloadPdf = async () => {
+  const handleGeneratePdf = async () => {
     if (!printContentRef.current || !ticket) {
       await Swal.fire(
         "ไม่สามารถสร้าง PDF",
@@ -518,7 +618,7 @@ export default function ExpensesByProjectPrintModal({
       return;
     }
     setIsLoadingPdf(true);
-    await new Promise((r) => setTimeout(r, 500));
+    await new Promise((r) => setTimeout(r, 200));
 
     try {
       const element = printContentRef.current;
@@ -528,33 +628,66 @@ export default function ExpensesByProjectPrintModal({
         allowTaint: false,
         logging: false,
         backgroundColor: "#ffffff",
-        windowWidth: 1550,
+        windowWidth: element.scrollWidth,
+        windowHeight: element.scrollHeight,
+        onclone: (_doc, clonedElement) => {
+          mirrorComputedStylesForHtml2Canvas(element, clonedElement);
+
+          /* ─── บังคับสีพื้นหลังใน clone ─── */
+          /* mirrorComputedStylesForHtml2Canvas ลบ class ทิ้งหมด
+             จึงต้องใช้ data-pdf-bg attribute แทน class selector */
+          clonedElement
+            .querySelectorAll("[data-pdf-bg]")
+            .forEach((node) => {
+              const el = node as HTMLElement;
+              const bg = el.getAttribute("data-pdf-bg");
+              if (bg) {
+                el.style.setProperty("background-color", bg, "important");
+                el.style.setProperty("background", bg, "important");
+              }
+            });
+
+          // ปิด sticky ทุก th/td:last-child
+          const table = clonedElement.querySelector("table");
+          if (table) {
+            table.querySelectorAll("tr").forEach((tr) => {
+              const last = tr.querySelector("th:last-child, td:last-child");
+              if (last instanceof HTMLElement) {
+                last.style.setProperty("position", "static", "important");
+                last.style.setProperty("right", "auto", "important");
+                last.style.setProperty("box-shadow", "none", "important");
+              }
+            });
+          }
+        },
       });
 
-      const imgData = canvas.toDataURL("image/jpeg", 0.92);
+      const imgData = canvas.toDataURL("image/png");
       const pdf = new jsPDF({
         unit: "mm",
         format: "a4",
         orientation: "landscape",
       });
 
-      /** แนวนอน A4 = 297×210 mm — ย่อภาพให้พอดีหน้า (สูงเกินทำให้ addImage error) */
       const marginMm = 12;
-      const pageW = 297;
-      const pageH = 210;
+      const pageW = pdf.internal.pageSize.getWidth();
+      const pageH = pdf.internal.pageSize.getHeight();
       const maxW = pageW - 2 * marginMm;
       const maxH = pageH - 2 * marginMm;
-      let imgW = maxW;
-      let imgH = (canvas.height * imgW) / canvas.width;
-      if (imgH > maxH) {
-        imgH = maxH;
-        imgW = (canvas.width * imgH) / canvas.height;
-      }
 
-      pdf.addImage(imgData, "JPEG", marginMm, marginMm, imgW, imgH);
+      const { w: imgW, h: imgH } = computeContainedImageDimensions(
+        canvas.width,
+        canvas.height,
+        maxW,
+        maxH,
+      );
+      const x = (pageW - imgW) / 2;
+      const y = marginMm;
 
-      const safeCode = ticket.project_code?.trim() || "report";
-      pdf.save(`Report_MaterialLabor_${safeCode}_${yearBe}.pdf`);
+      pdf.addImage(imgData, "PNG", x, y, imgW, imgH);
+
+      /** เหมือน ConstructPrintModal (พิมพ์ใบบันทึกการรับงาน assign-task): blob แล้วเปิดแท็บใหม่ */
+      window.open(URL.createObjectURL(pdf.output("blob")), "_blank");
     } catch (error) {
       console.error("PDF Error:", error);
       await Swal.fire(
@@ -583,11 +716,11 @@ export default function ExpensesByProjectPrintModal({
           <div className="flex shrink-0 justify-center gap-4 border-b p-4">
             <button
               type="button"
-              className="rounded bg-blue-600 px-6 py-2 text-white shadow"
-              onClick={handleDownloadPdf}
+              className="rounded bg-blue-600 px-6 py-2 text-white shadow hover:bg-blue-700 disabled:cursor-not-allowed disabled:bg-gray-400"
+              onClick={handleGeneratePdf}
               disabled={isLoadingPdf || !ticket}
             >
-              {isLoadingPdf ? "กำลังสร้าง PDF..." : "Download PDF"}
+              {isLoadingPdf ? "Generating PDF..." : "Print"}
             </button>
             <button
               type="button"

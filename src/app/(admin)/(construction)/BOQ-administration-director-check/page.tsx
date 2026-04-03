@@ -1,6 +1,6 @@
 'use client';
 import * as React from 'react';
-import { useState, useCallback } from 'react';
+import { useState, useCallback, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import PageBreadCrumb from '@/components/common/PageBreadCrumb';
 // import Button from '@/components/ui/button/Button';
@@ -19,6 +19,7 @@ import ConstructPrintModal from '@/components/pdf/ConstructPrintModal';
 import ConstructPrintModalApprove from '@/components/pdf/ConstructPrintModalApprove';
 import { Tooltip } from '@/components/ui/tooltip/Tooltip';
 import { FaPaperclip } from 'react-icons/fa';
+import BOQListExportPdfModal from '@/components/pdf/BOQListExportPdfModal';
 
 // Interface for API response
 interface BOQResponse {
@@ -78,6 +79,10 @@ export default function BOQAdministrationDirectorCheckPage() {
     page: 1,
     status: 6
   });
+
+  const tableExportRef = useRef<HTMLDivElement>(null);
+  const [exportPdfLoading, setExportPdfLoading] = useState(false);
+  const [isExportPdfModalOpen, setIsExportPdfModalOpen] = useState(false);
 
   // Function to fetch BOQ data from API (for DataTableApi)
   const fetchData = useCallback(
@@ -297,6 +302,15 @@ export default function BOQAdministrationDirectorCheckPage() {
     setRefetchTrigger((prev) => prev + 1);
   };
 
+  const handleExportPdf = () => {
+    if (!tableExportRef.current) return;
+    if (!rawData.length) {
+      Swal.fire('แจ้งเตือน', 'ไม่มีข้อมูลสำหรับส่งออก', 'info');
+      return;
+    }
+    setIsExportPdfModalOpen(true);
+  };
+
   // Handler for print
   const handlePrint = (id: string | number) => {
     // หา record จาก raw data ก่อน (ข้อมูลจาก API โดยตรง)
@@ -483,6 +497,13 @@ export default function BOQAdministrationDirectorCheckPage() {
         }}
       />
 
+      <BOQListExportPdfModal
+        isOpen={isExportPdfModalOpen}
+        onClose={() => setIsExportPdfModalOpen(false)}
+        sourceRef={tableExportRef}
+        onGenerationChange={setExportPdfLoading}
+      />
+
       <ConstructPrintModalApprove
         key={
           (selectedApprovePrintRecord as any)?.ticket_no_assign ||
@@ -525,9 +546,13 @@ export default function BOQAdministrationDirectorCheckPage() {
       />
       <div className="rounded-lg bg-white p-6 shadow dark:bg-gray-800">
         {/* Search and Filter */}
-        <SearchForm onSearch={handleSearch} />
+        <SearchForm
+          onSearch={handleSearch}
+          onExportPdf={handleExportPdf}
+          isExportPdfLoading={exportPdfLoading}
+        />
         {/* Search and Filter */}
-        <div className="mt-3">
+        <div ref={tableExportRef} className="mt-3 overflow-x-auto">
           <DataTable
             key={`datatable-${refetchTrigger}`}
             className="w-full text-sm"
