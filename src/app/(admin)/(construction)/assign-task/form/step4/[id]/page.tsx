@@ -338,6 +338,8 @@ interface GrandchildItem {
   purchaseCompanyId?: string;
   list_name?: string;
   ref_productDescription?: string | null;
+  /** ผู้รับผิดชอบค่าแรง: 0=ไม่ระบุ, 1=คนงาน PTG, 2=ผู้รับเหมา */
+  isResponsible?: number;
 }
 
 // Interface สำหรับ Child Item (รายการย่อยระดับที่ 3 - cate)
@@ -2285,7 +2287,17 @@ export default function BuildingNConstructionFormPage() {
                     </div>
 
                     <div class="section-divider">
-                        <div class="section-title text-base">ราคาค่าแรง</div>
+                        <div style="display: flex; align-items: center; flex-wrap: wrap; gap: 12px 16px; margin-bottom: 8px;">
+                            <div class="section-title text-base" style="margin: 0;">ราคาค่าแรง</div>
+                            <label style="display: flex; align-items: center; gap: 6px; margin: 0; cursor: pointer; white-space: nowrap;">
+                                <input type="checkbox" id="child-labor-responsible-ptg" style="width: 16px; height: 16px; cursor: pointer;" />
+                                <span style="font-size: 14px;">คนงาน PTG</span>
+                            </label>
+                            <label style="display: flex; align-items: center; gap: 6px; margin: 0; cursor: pointer; white-space: nowrap;">
+                                <input type="checkbox" id="child-labor-responsible-contractor" style="width: 16px; height: 16px; cursor: pointer;" />
+                                <span style="font-size: 14px;">ผู้รับเหมา</span>
+                            </label>
+                        </div>
                         <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
                             <div class="form-group">
                                 <label class="form-label">ราคาต่อหน่วย (บาท)</label>
@@ -2496,6 +2508,17 @@ export default function BuildingNConstructionFormPage() {
         preventNegative(qtyInput);
         preventNegative(priceInput);
         preventNegative(laborInput);
+
+        const laborPtgCb = popup.querySelector('#child-labor-responsible-ptg') as HTMLInputElement | null;
+        const laborContractorCb = popup.querySelector('#child-labor-responsible-contractor') as HTMLInputElement | null;
+        if (laborPtgCb && laborContractorCb) {
+          laborPtgCb.addEventListener('change', () => {
+            if (laborPtgCb.checked) laborContractorCb.checked = false;
+          });
+          laborContractorCb.addEventListener('change', () => {
+            if (laborContractorCb.checked) laborPtgCb.checked = false;
+          });
+        }
 
         let selectedValue = '';
         let selectedLabel = 'เลือก รหัสสินค้า';
@@ -3876,6 +3899,11 @@ export default function BuildingNConstructionFormPage() {
         const pricePerUnit = parseFloat((document.getElementById('child-price') as HTMLInputElement)?.value || '0');
         const laborPricePerUnit = parseFloat((document.getElementById('child-labor') as HTMLInputElement)?.value || '0');
         const laborUnit = (document.getElementById('labor_unit') as HTMLInputElement)?.value || '';
+        const laborPtgChecked = (document.getElementById('child-labor-responsible-ptg') as HTMLInputElement)?.checked;
+        const laborContractorChecked = (document.getElementById('child-labor-responsible-contractor') as HTMLInputElement)?.checked;
+        let isResponsible = 0;
+        if (laborPtgChecked) isResponsible = 1;
+        else if (laborContractorChecked) isResponsible = 2;
 
         if (!isOther && (!name || !partNo)) {
           Swal.showValidationMessage('กรุณาระบุชื่อรายการและรหัสสินค้า');
@@ -3925,6 +3953,7 @@ export default function BuildingNConstructionFormPage() {
           pricePerUnit,
           laborPricePerUnit,
           laborUnit,
+          isResponsible,
           purchaseCompanyId,
           purchaseCompanyCode,
           partDescription,
@@ -3963,6 +3992,7 @@ export default function BuildingNConstructionFormPage() {
           laborUnit: formValues.laborUnit || undefined,
           sumAllTotal: sumAllTotal,
           description: '',
+          isResponsible: typeof formValues.isResponsible === 'number' ? formValues.isResponsible : 0,
         };
 
         setProjectItems(prevItems =>
@@ -4035,6 +4065,7 @@ export default function BuildingNConstructionFormPage() {
           material_price_per_unit: formValues.pricePerUnit,
           labor_price_per_unit: formValues.laborPricePerUnit,
           labor_unit: (formValues.laborUnit && formValues.laborUnit.trim() !== '') ? formValues.laborUnit : null,
+          is_responsible: typeof formValues.isResponsible === 'number' ? formValues.isResponsible : 0,
           purchaseCompanyId: formValues.isOther ? null : (formValues.purchaseCompanyId || null),
           purchaseCompanyCode: formValues.isOther ? null : (formValues.purchaseCompanyCode || null),
         };
@@ -4150,6 +4181,8 @@ export default function BuildingNConstructionFormPage() {
     const initialSupplierName = grandchild.supplierName || '';
     const initialCompanyId = grandchild.purchaseCompanyId || grandchild.companyId || '';
     const initialCompanyName = grandchild.companyName || '';
+    const initialLaborResponsible =
+      grandchild.isResponsible === 1 ? 1 : grandchild.isResponsible === 2 ? 2 : 0;
 
     const { value: formValues } = await Swal.fire({
       title: `แก้ไขรายการ - ${child.name}`,
@@ -4506,7 +4539,17 @@ export default function BuildingNConstructionFormPage() {
                     </div>
 
                     <div class="section-divider">
-                        <div class="section-title text-base">ราคาค่าแรง</div>
+                        <div style="display: flex; align-items: center; flex-wrap: wrap; gap: 12px 16px; margin-bottom: 8px;">
+                            <div class="section-title text-base" style="margin: 0;">ราคาค่าแรง</div>
+                            <label style="display: flex; align-items: center; gap: 6px; margin: 0; cursor: pointer; white-space: nowrap;">
+                                <input type="checkbox" id="child-labor-responsible-ptg" style="width: 16px; height: 16px; cursor: pointer;" ${initialLaborResponsible === 1 ? 'checked' : ''} />
+                                <span style="font-size: 14px;">คนงาน PTG</span>
+                            </label>
+                            <label style="display: flex; align-items: center; gap: 6px; margin: 0; cursor: pointer; white-space: nowrap;">
+                                <input type="checkbox" id="child-labor-responsible-contractor" style="width: 16px; height: 16px; cursor: pointer;" ${initialLaborResponsible === 2 ? 'checked' : ''} />
+                                <span style="font-size: 14px;">ผู้รับเหมา</span>
+                            </label>
+                        </div>
                         <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
                             <div class="form-group">
                                 <label class="form-label">ราคาต่อหน่วย (บาท)</label>
@@ -4691,6 +4734,17 @@ export default function BuildingNConstructionFormPage() {
         preventNegative(priceInput);
         preventNegative(laborInput);
         preventNegative(marginInput);
+
+        const laborPtgCbEdit = popup.querySelector('#child-labor-responsible-ptg') as HTMLInputElement | null;
+        const laborContractorCbEdit = popup.querySelector('#child-labor-responsible-contractor') as HTMLInputElement | null;
+        if (laborPtgCbEdit && laborContractorCbEdit) {
+          laborPtgCbEdit.addEventListener('change', () => {
+            if (laborPtgCbEdit.checked) laborContractorCbEdit.checked = false;
+          });
+          laborContractorCbEdit.addEventListener('change', () => {
+            if (laborContractorCbEdit.checked) laborPtgCbEdit.checked = false;
+          });
+        }
 
         let selectedValue = '';
         let selectedLabel = 'เลือก รหัสสินค้า';
@@ -6104,6 +6158,11 @@ export default function BuildingNConstructionFormPage() {
         const pricePerUnit = parseFloat((document.getElementById('child-price') as HTMLInputElement)?.value || '0');
         const laborPricePerUnit = parseFloat((document.getElementById('child-labor') as HTMLInputElement)?.value || '0');
         const laborUnit = (document.getElementById('labor_unit') as HTMLInputElement)?.value || '';
+        const laborPtgCheckedEdit = (document.getElementById('child-labor-responsible-ptg') as HTMLInputElement)?.checked;
+        const laborContractorCheckedEdit = (document.getElementById('child-labor-responsible-contractor') as HTMLInputElement)?.checked;
+        let isResponsibleEdit = 0;
+        if (laborPtgCheckedEdit) isResponsibleEdit = 1;
+        else if (laborContractorCheckedEdit) isResponsibleEdit = 2;
 
         if (!isOther && (!name || !partNo)) {
           Swal.showValidationMessage('กรุณาระบุชื่อรายการและรหัสสินค้า');
@@ -6154,6 +6213,7 @@ export default function BuildingNConstructionFormPage() {
           pricePerUnit,
           laborPricePerUnit,
           laborUnit,
+          isResponsible: isResponsibleEdit,
           purchaseCompanyId,
           purchaseCompanyCode,
           partDescription,
@@ -6199,6 +6259,7 @@ export default function BuildingNConstructionFormPage() {
         material_price_per_unit: formValues.pricePerUnit,
         labor_price_per_unit: formValues.laborPricePerUnit,
         labor_unit: (formValues.laborUnit && formValues.laborUnit.trim() !== '') ? formValues.laborUnit : null,
+        is_responsible: typeof formValues.isResponsible === 'number' ? formValues.isResponsible : 0,
         purchaseCompanyId: formValues.isOther ? null : (formValues.purchaseCompanyId || null),
         purchaseCompanyCode: formValues.isOther ? null : (formValues.purchaseCompanyCode || null),
       };
@@ -7139,6 +7200,10 @@ export default function BuildingNConstructionFormPage() {
               Number(item?.labor_price_total ?? 0) || quantity * laborPricePerUnit;
             const sumAllTotal = Number(item?.total_all ?? 0) || materialTotal + laborTotal;
 
+            const rawIsResp = item?.is_responsible;
+            const isResponsible =
+              rawIsResp === 1 || rawIsResp === '1' ? 1 : rawIsResp === 2 || rawIsResp === '2' ? 2 : 0;
+
             let itemDescription = item?.description ? String(item.description) : '';
             if (item?.supplierName) {
               // supplierName: "S6900083 | CHANGSHA XIANGJIA"
@@ -7168,6 +7233,7 @@ export default function BuildingNConstructionFormPage() {
               purchaseCompanyId: item?.purchaseCompanyId ? String(item.purchaseCompanyId) : undefined,
               list_name: item?.list_name ? String(item.list_name) : undefined,
               ref_productDescription: (item?.ref_productDescription || item?.refProductDescription) ? String(item?.ref_productDescription || item?.refProductDescription) : null,
+              isResponsible,
             };
           });
 
