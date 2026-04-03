@@ -169,7 +169,7 @@ export default function RepairRequestApprovePage() {
         if (searchParams.start_date) queryParams.append('start_date', searchParams.start_date);
         if (searchParams.end_date) queryParams.append('end_date', searchParams.end_date);
         if (searchParams.project_id) queryParams.append('project_id', searchParams.project_id);
-
+        queryParams.append('page_name', 'repair-request-approve');
         const url = `/v1/brc/management-list?${queryParams.toString()}`;
         const response = await callApi<RepairRequestResponse>(url, 'GET');
 

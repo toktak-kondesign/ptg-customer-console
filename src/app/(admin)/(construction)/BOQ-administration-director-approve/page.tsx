@@ -112,6 +112,7 @@ export default function BOQAdministrationDirectorApprovePage() {
         if (searchParams.actual_cost) queryParams.append('actual_cost', searchParams.actual_cost);
         // repair_type_id
         if (searchParams.repair_type_id) queryParams.append('repair_type_id', searchParams.repair_type_id);
+        queryParams.append('page_name', 'BOQ-administration-director-approve');
         const url = `/v1/brc/management-list?${queryParams.toString()}`;
         const response = await callApi<BOQResponse>(url, 'GET');
 
