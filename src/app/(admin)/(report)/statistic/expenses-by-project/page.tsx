@@ -758,7 +758,7 @@ export default function monthlyIncomeByWorker() {
                     value={selectedTicket}
                     placeholder="เลือกหรือค้นหาเลขที่แจ้งซ่อม"
                     isClearable
-                    styles={customStyles}
+                  styles={customStyles}
                     menuPortalTarget={document.body}
                   />
                 ) : (
@@ -823,14 +823,14 @@ export default function monthlyIncomeByWorker() {
             <h2 className="text-xl font-semibold">
               รายงานค่าวัสดุและค่าแรงตามค่าใช้จ่ายจริง (แยกตามโครงการ) ประจำเดือน
             </h2>
-            <button
+              <button
               type="button"
-              onClick={handleOpenPrintModal}
+                onClick={handleOpenPrintModal}
               disabled={loading || !detailsTicket || !data}
               className="rounded bg-red-600 px-4 py-2 text-sm text-white hover:bg-red-700 disabled:cursor-not-allowed disabled:bg-gray-400"
-            >
-              Download PDF
-            </button>
+              >
+                Download PDF
+              </button>
           </div>
 
           {detailsTicket && (

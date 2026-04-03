@@ -340,6 +340,11 @@ interface GrandchildItem {
   ref_productDescription?: string | null;
   /** ผู้รับผิดชอบค่าแรง: 0=ไม่ระบุ, 1=คนงาน PTG, 2=ผู้รับเหมา */
   isResponsible?: number;
+  /** ค่าจาก API (บาง response ส่ง snake_case) */
+  is_responsible?: number | string;
+  /** สอดคล้อง API: qty_order_completed (สั่งซื้อไปแล้ว), qty_balance (คงเหลือ) */
+  orderedQty?: number;
+  remainingQty?: number;
 }
 
 // Interface สำหรับ Child Item (รายการย่อยระดับที่ 3 - cate)
@@ -1317,6 +1322,34 @@ export default function BuildingNConstructionFormPage() {
     });
   };
 
+  const roundQty2 = (n: number) => Math.round(n * 100) / 100;
+
+  /** แสดงตัวเลขปริมาณใน input LV3 (สูงสุด 2 ทศนิยม) */
+  const formatLv3QtyInput = (n: number): string => {
+    const x = roundQty2(Number.isFinite(n) ? n : 0);
+    if (x === 0) return '0';
+    return x % 1 === 0 ? String(x) : x.toFixed(2);
+  };
+
+  /**
+   * คงเหลือ = ปริมาณ - สั่งซื้อไปแล้ว (อัปเดตอัตโนมัติ)
+   * สั่งซื้อไปแล้ว จะถูกจำกัดไม่ให้เกินปริมาณ
+   */
+  const syncLv3QtyBalanceFields = (popup: HTMLElement) => {
+    const qEl = popup.querySelector('#child-quantity') as HTMLInputElement | null;
+    const oEl = popup.querySelector('#child-qty-ordered') as HTMLInputElement | null;
+    const rEl = popup.querySelector('#child-qty-remaining') as HTMLInputElement | null;
+    if (!qEl || !oEl || !rEl) return;
+    const q = roundQty2(parseFloat(qEl.value || '0') || 0);
+    let o = roundQty2(parseFloat(oEl.value || '0') || 0);
+    if (o > q) {
+      o = q;
+      oEl.value = formatLv3QtyInput(o);
+    }
+    const bal = roundQty2(Math.max(0, q - o));
+    rEl.value = formatLv3QtyInput(bal);
+  };
+
   const refreshBoqByServiceReqId = async (serviceReqId: string) => {
     try {
       const res = await callApi<any>(
@@ -1745,13 +1778,13 @@ export default function BuildingNConstructionFormPage() {
             supplierSelected.style.background = '#f3f4f6';
             supplierSelected.style.color = '#9ca3af';
             supplierSelected.style.cursor = 'not-allowed';
-            
+
             // ล้างข้อมูล Supplier เมื่อเอาติ๊กออก
             supplierHidden.value = '';
             supplierHidden.setAttribute('data-supplier-name', '');
             supplierSelectedLabel.textContent = 'เลือก Supplier';
             supplierSelected.style.color = '#6b7280';
-            
+
             closeSupplierDropdown();
           }
         };
@@ -2118,11 +2151,19 @@ export default function BuildingNConstructionFormPage() {
                        </div>
                     </div>
 
-                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+                    <div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px;">
                        
                         <div class="form-group">
                             <label class="form-label">ปริมาณ</label>
                             <input id="child-quantity" type="text" inputmode="decimal" class="compact-input" placeholder="0" value="0" />
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">สั่งซื้อไปแล้ว</label>
+                            <input id="child-qty-ordered" type="text" inputmode="decimal" class="compact-input" placeholder="0" value="0" />
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">คงเหลือ</label>
+                            <input id="child-qty-remaining" type="text" readonly tabindex="-1" class="compact-input" placeholder="0" value="0" style="background:#e5e7eb; cursor:not-allowed;" title="คำนวณจาก ปริมาณ − สั่งซื้อไปแล้ว" />
                         </div>
                         <div class="form-group">
                             <label class="form-label" id="child-unit-label">หน่วย</label>
@@ -2290,7 +2331,7 @@ export default function BuildingNConstructionFormPage() {
                         <div style="display: flex; align-items: center; flex-wrap: wrap; gap: 12px 16px; margin-bottom: 8px;">
                             <div class="section-title text-base" style="margin: 0;">ราคาค่าแรง</div>
                             <label style="display: flex; align-items: center; gap: 6px; margin: 0; cursor: pointer; white-space: nowrap;">
-                                <input type="checkbox" id="child-labor-responsible-ptg" style="width: 16px; height: 16px; cursor: pointer;" />
+                                <input type="checkbox" id="child-labor-responsible-ptg" checked style="width: 16px; height: 16px; cursor: pointer;" />
                                 <span style="font-size: 14px;">คนงาน PTG</span>
                             </label>
                             <label style="display: flex; align-items: center; gap: 6px; margin: 0; cursor: pointer; white-space: nowrap;">
@@ -2420,6 +2461,7 @@ export default function BuildingNConstructionFormPage() {
       },
       didOpen: (popup) => {
         applyQuantityInputBehavior(popup.querySelector('#child-quantity') as HTMLInputElement | null);
+        applyQuantityInputBehavior(popup.querySelector('#child-qty-ordered') as HTMLInputElement | null);
         // ให้ปุ่มบันทึกกดได้เสมอ แล้วใช้ validation message ใน preConfirm แทน
         const confirmButton = popup.querySelector('.swal2-confirm') as HTMLButtonElement | null;
 
@@ -2506,8 +2548,14 @@ export default function BuildingNConstructionFormPage() {
           });
         };
         preventNegative(qtyInput);
+        preventNegative(popup.querySelector('#child-qty-ordered') as HTMLInputElement | null);
         preventNegative(priceInput);
         preventNegative(laborInput);
+
+        const onQtyOrOrderedInput = () => syncLv3QtyBalanceFields(popup);
+        qtyInput?.addEventListener('input', onQtyOrOrderedInput);
+        popup.querySelector('#child-qty-ordered')?.addEventListener('input', onQtyOrOrderedInput);
+        syncLv3QtyBalanceFields(popup);
 
         const laborPtgCb = popup.querySelector('#child-labor-responsible-ptg') as HTMLInputElement | null;
         const laborContractorCb = popup.querySelector('#child-labor-responsible-contractor') as HTMLInputElement | null;
@@ -3889,6 +3937,13 @@ export default function BuildingNConstructionFormPage() {
         const isOther = (document.getElementById('child-is-other') as HTMLInputElement)?.checked || false;
         const quantityRaw = parseFloat((document.getElementById('child-quantity') as HTMLInputElement)?.value || '0');
         const quantity = Math.round(quantityRaw * 100) / 100;
+        const orderedQtyRaw = parseFloat((document.getElementById('child-qty-ordered') as HTMLInputElement)?.value || '0');
+        let orderedQty = Math.round(orderedQtyRaw * 100) / 100;
+        if (orderedQty > quantity) {
+          Swal.showValidationMessage('สั่งซื้อไปแล้วต้องไม่เกินปริมาณ');
+          return false;
+        }
+        const remainingQty = Math.max(0, Math.round((quantity - orderedQty) * 100) / 100);
 
         // อ่านค่าหน่วย: ถ้า Other ติ๊กอ่านจาก dropdown, ถ้าไม่ติ๊กอ่านจาก input
         const unitInput = document.getElementById('child-unit') as HTMLInputElement;
@@ -3935,8 +3990,8 @@ export default function BuildingNConstructionFormPage() {
         const purchaseCompanyCode = isOther ? null : (purchaseCompanyId
           ? (companiesMapRef.current.get(String(purchaseCompanyId)) || companyCodeRef.current || 'PTG24')
           : (companyCodeRef.current || 'PTG24'));
-          let partDescription = partNoEl?.getAttribute('data-part-name') || '';
-          
+        let partDescription = partNoEl?.getAttribute('data-part-name') || '';
+
 
         return {
           name: name || '',
@@ -3947,6 +4002,8 @@ export default function BuildingNConstructionFormPage() {
           companyName: isOther ? null : (companyName || null),
           isOther,
           quantity,
+          orderedQty,
+          remainingQty,
           unit,
           units: isOther ? unitDesc : (unit || ''), // ถ้า Other ส่ง unitDesc (uomDesc)
           ium: isOther ? unitDesc : (iumCode || ''), // ถ้าไม่ Other ใช้รหัสหน่วยจาก ERP (เช่น CAN)
@@ -3984,6 +4041,8 @@ export default function BuildingNConstructionFormPage() {
           companyName: formValues.companyName || undefined,
           isOther: formValues.isOther || false,
           quantity: formValues.quantity,
+          orderedQty: typeof formValues.orderedQty === 'number' ? formValues.orderedQty : 0,
+          remainingQty: typeof formValues.remainingQty === 'number' ? formValues.remainingQty : 0,
           unit: formValues.unit || '',
           pricePerUnit: formValues.pricePerUnit,
           total: materialTotal,
@@ -4055,6 +4114,8 @@ export default function BuildingNConstructionFormPage() {
           // partDescription: ชื่อสินค้าจาก ERP (ถ้ามี) หรือใช้ชื่อรายการในฟอร์มเป็นค่า fallback
           partDescription: formValues.partDescription,
           quantity: formValues.quantity,
+          qty_order_completed: typeof formValues.orderedQty === 'number' ? formValues.orderedQty : 0,
+          qty_balance: typeof formValues.remainingQty === 'number' ? formValues.remainingQty : 0,
           units: formValues.units || formValues.unit || '',
           ium: formValues.unit || formValues.ium || '',
           supplierId: formValues.supplierId,
@@ -4181,8 +4242,18 @@ export default function BuildingNConstructionFormPage() {
     const initialSupplierName = grandchild.supplierName || '';
     const initialCompanyId = grandchild.purchaseCompanyId || grandchild.companyId || '';
     const initialCompanyName = grandchild.companyName || '';
-    const initialLaborResponsible =
-      grandchild.isResponsible === 1 ? 1 : grandchild.isResponsible === 2 ? 2 : 0;
+    const initialLaborResponsible = ((): 0 | 1 | 2 => {
+      const raw = grandchild.is_responsible ?? grandchild.isResponsible;
+      if (raw === 1 || raw === '1') return 1;
+      if (raw === 2 || raw === '2') return 2;
+      return 0;
+    })();
+    const initialQtyBalance = Math.max(
+      0,
+      Math.round(
+        ((Number(grandchild.quantity ?? 0) || 0) - (Number(grandchild.orderedQty ?? 0) || 0)) * 100,
+      ) / 100,
+    );
 
     const { value: formValues } = await Swal.fire({
       title: `แก้ไขรายการ - ${child.name}`,
@@ -4370,11 +4441,19 @@ export default function BuildingNConstructionFormPage() {
                                 </div>
                             </div>
                        </div>
-                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+                    <div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px;">
                        
                         <div class="form-group">
                             <label class="form-label">ปริมาณ</label>
                             <input id="child-quantity" type="text" inputmode="decimal" class="compact-input" placeholder="0" value="${Number(grandchild.quantity ?? 0) > 0 ? Number(grandchild.quantity ?? 0).toFixed(2) : '0'}" />
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">สั่งซื้อไปแล้ว</label>
+                            <input id="child-qty-ordered" type="text" inputmode="decimal" class="compact-input" placeholder="0" value="${Number(grandchild.orderedQty ?? 0) > 0 ? Number(grandchild.orderedQty ?? 0).toFixed(2) : '0'}" />
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">คงเหลือ</label>
+                            <input id="child-qty-remaining" type="text" readonly tabindex="-1" class="compact-input" placeholder="0" value="${initialQtyBalance === 0 ? '0' : (initialQtyBalance % 1 === 0 ? String(initialQtyBalance) : initialQtyBalance.toFixed(2))}" style="background:#e5e7eb; cursor:not-allowed;" title="คำนวณจาก ปริมาณ − สั่งซื้อไปแล้ว" />
                         </div>
                         <div class="form-group">
                             <label class="form-label" id="child-unit-label">หน่วย</label>
@@ -4647,6 +4726,7 @@ export default function BuildingNConstructionFormPage() {
       },
       didOpen: (popup) => {
         applyQuantityInputBehavior(popup.querySelector('#child-quantity') as HTMLInputElement | null);
+        applyQuantityInputBehavior(popup.querySelector('#child-qty-ordered') as HTMLInputElement | null);
         // ให้ปุ่มบันทึกกดได้เสมอ แล้วใช้ validation message ใน preConfirm แทน
         const confirmButton = popup.querySelector('.swal2-confirm') as HTMLButtonElement | null;
 
@@ -4731,9 +4811,15 @@ export default function BuildingNConstructionFormPage() {
           });
         };
         preventNegative(qtyInput);
+        preventNegative(popup.querySelector('#child-qty-ordered') as HTMLInputElement | null);
         preventNegative(priceInput);
         preventNegative(laborInput);
         preventNegative(marginInput);
+
+        const onQtyOrOrderedInputEdit = () => syncLv3QtyBalanceFields(popup);
+        qtyInput?.addEventListener('input', onQtyOrOrderedInputEdit);
+        popup.querySelector('#child-qty-ordered')?.addEventListener('input', onQtyOrOrderedInputEdit);
+        syncLv3QtyBalanceFields(popup);
 
         const laborPtgCbEdit = popup.querySelector('#child-labor-responsible-ptg') as HTMLInputElement | null;
         const laborContractorCbEdit = popup.querySelector('#child-labor-responsible-contractor') as HTMLInputElement | null;
@@ -6148,6 +6234,13 @@ export default function BuildingNConstructionFormPage() {
         const isOther = (document.getElementById('child-is-other') as HTMLInputElement)?.checked || false;
         const quantityRaw = parseFloat((document.getElementById('child-quantity') as HTMLInputElement)?.value || '0');
         const quantity = Math.round(quantityRaw * 100) / 100;
+        const orderedQtyRawEdit = parseFloat((document.getElementById('child-qty-ordered') as HTMLInputElement)?.value || '0');
+        let orderedQty = Math.round(orderedQtyRawEdit * 100) / 100;
+        if (orderedQty > quantity) {
+          Swal.showValidationMessage('สั่งซื้อไปแล้วต้องไม่เกินปริมาณ');
+          return false;
+        }
+        const remainingQty = Math.max(0, Math.round((quantity - orderedQty) * 100) / 100);
 
         // อ่านค่าหน่วย: ถ้า Other ติ๊กอ่านจาก dropdown, ถ้าไม่ติ๊กอ่านจาก input
         const unitInput = document.getElementById('child-unit') as HTMLInputElement;
@@ -6193,11 +6286,11 @@ export default function BuildingNConstructionFormPage() {
         const purchaseCompanyCode = isOther ? null : (purchaseCompanyId
           ? (companiesMapRef.current.get(String(purchaseCompanyId)) || companyCodeRef.current || 'PTG24')
           : (companyCodeRef.current || 'PTG24'));
-          let partDescription = partNoEl?.getAttribute('data-part-name') || '';
-          if (partNo) {
-            // const part =  loadPartsWithSearch(partNo, purchaseCompanyCode || '');
-            // partDescription = part[0].partDescription;
-          }
+        let partDescription = partNoEl?.getAttribute('data-part-name') || '';
+        if (partNo) {
+          // const part =  loadPartsWithSearch(partNo, purchaseCompanyCode || '');
+          // partDescription = part[0].partDescription;
+        }
         return {
           name,
           partNo: isOther ? '' : (partNo || ''),
@@ -6207,6 +6300,8 @@ export default function BuildingNConstructionFormPage() {
           companyName,
           isOther,
           quantity,
+          orderedQty,
+          remainingQty,
           unit,
           units: isOther ? unitDesc : (unit || ''), // ถ้า Other ส่ง unitDesc (uomDesc)
           ium: isOther ? unitDesc : (iumCode || ''), // ถ้าไม่ Other ใช้รหัสหน่วยจาก ERP (เช่น CAN)
@@ -6249,6 +6344,8 @@ export default function BuildingNConstructionFormPage() {
         // partDescription: ชื่อสินค้าจาก ERP (ถ้ามี) หรือใช้ชื่อรายการในฟอร์มเป็นค่า fallback
         partDescription: formValues.partDescription,
         quantity: formValues.quantity,
+        qty_order_completed: typeof formValues.orderedQty === 'number' ? formValues.orderedQty : 0,
+        qty_balance: typeof formValues.remainingQty === 'number' ? formValues.remainingQty : 0,
         units: formValues.units || formValues.unit || '',
         ium: formValues.unit || formValues.ium || '',
         supplierId: formValues.supplierId,
@@ -6970,12 +7067,12 @@ export default function BuildingNConstructionFormPage() {
           if (!supplierDropdown.contains(target) && !supplierSelected.contains(target)) closeSupplierDropdown();
         };
         window.addEventListener('click', handleGlobalClickEdit);
-        
+
         // --- ดึงข้อมูล Supplier ทันทีเพื่อความถูกต้องของชื่อและเตรียม Dropdown ---
         fetchSuppliers('').then(options => {
           supplierOptions = options;
           renderSupplierOptions(options);
-          
+
           if (currentSupplierId) {
             const found = options.find(opt => opt.value === currentSupplierId);
             if (found) {
@@ -7192,6 +7289,18 @@ export default function BuildingNConstructionFormPage() {
         for (const cate of cateList) {
           const grandChildren: GrandchildItem[] = (cate?.children ?? []).map((item: any) => {
             const quantity = Number(item?.quantity ?? 0) || 0;
+            const orderedQty =
+              Number(
+                item?.qty_order_completed ??
+                item?.ordered_qty ??
+                item?.qty_ordered ??
+                item?.order_qty ??
+                0,
+              ) || 0;
+            const remainingQty = Math.max(
+              0,
+              Math.round((quantity - orderedQty) * 100) / 100,
+            );
             const materialPricePerUnit = Number(item?.material_price_per_unit ?? 0) || 0;
             const materialTotal =
               Number(item?.material_price_total ?? 0) || quantity * materialPricePerUnit;
@@ -7200,9 +7309,23 @@ export default function BuildingNConstructionFormPage() {
               Number(item?.labor_price_total ?? 0) || quantity * laborPricePerUnit;
             const sumAllTotal = Number(item?.total_all ?? 0) || materialTotal + laborTotal;
 
-            const rawIsResp = item?.is_responsible;
-            const isResponsible =
+            const rawIsResp =
+              item?.is_responsible ?? item?.Is_responsible ?? item?.IS_RESPONSIBLE;
+            let isResponsible =
               rawIsResp === 1 || rawIsResp === '1' ? 1 : rawIsResp === 2 || rawIsResp === '2' ? 2 : 0;
+            if (isResponsible === 0) {
+              const ptg =
+                item?.is_responsible_ptg === 1 ||
+                item?.is_responsible_ptg === true ||
+                item?.is_responsible_ptg === '1';
+              const sup =
+                item?.is_responsible_supplier === 1 ||
+                item?.is_responsible_supplier === true ||
+                item?.is_responsible_supplier === '1';
+              if (ptg && !sup) isResponsible = 1;
+              else if (sup && !ptg) isResponsible = 2;
+              else if (ptg && sup) isResponsible = 1;
+            }
 
             let itemDescription = item?.description ? String(item.description) : '';
             if (item?.supplierName) {
@@ -7220,6 +7343,8 @@ export default function BuildingNConstructionFormPage() {
               companyName: item?.companyName ? String(item.companyName) : undefined,
               isOther: item?.is_other === 1 ? true : false,
               quantity,
+              orderedQty,
+              remainingQty,
               unit: String(item?.units ?? ''),
               pricePerUnit: materialPricePerUnit,
               total: materialTotal,
@@ -7234,6 +7359,7 @@ export default function BuildingNConstructionFormPage() {
               list_name: item?.list_name ? String(item.list_name) : undefined,
               ref_productDescription: (item?.ref_productDescription || item?.refProductDescription) ? String(item?.ref_productDescription || item?.refProductDescription) : null,
               isResponsible,
+              is_responsible: rawIsResp,
             };
           });
 
@@ -8612,7 +8738,7 @@ export default function BuildingNConstructionFormPage() {
                     <span className="text-sm font-bold text-gray-700">อุปกรณ์:</span>
                     <span className="ml-2 text-sm text-gray-900">
                       {repairRequestData?.serviceReqList?.[0]?.EquipID &&
-                      repairRequestData?.serviceReqList?.[0]?.EquipDescription
+                        repairRequestData?.serviceReqList?.[0]?.EquipDescription
                         ? `${repairRequestData.serviceReqList[0].EquipID} | ${repairRequestData.serviceReqList[0].EquipDescription}`
                         : '-'}
                     </span>
@@ -8931,10 +9057,10 @@ export default function BuildingNConstructionFormPage() {
                       f instanceof File
                         ? f
                         : ({
-                            id: (f as ExistingFile).id,
-                            name: (f as ExistingFile).name,
-                            url: fileObjectURLs[idx],
-                          } as any),
+                          id: (f as ExistingFile).id,
+                          name: (f as ExistingFile).name,
+                          url: fileObjectURLs[idx],
+                        } as any),
                     )}
                     onItemClick={(idx, f) => handlePreview(idx, f as any)}
                     onDelete={
