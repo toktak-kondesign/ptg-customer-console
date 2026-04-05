@@ -108,7 +108,7 @@ interface SelectOption {
 
 export default function RepairBuildingConstructPage() {
   console.log("RepairBuildingConstructPage Rendered");
-  const { add_p } = usePermissions();
+  const { add_p, update_p } = usePermissions();
   const router = useRouter();
   const [isOpenAddWork, setIsOpenAddWork] = useState<boolean>(false);
   const [isOpenInspect, setIsOpenInspect] = useState<boolean>(false);
@@ -2361,6 +2361,9 @@ export default function RepairBuildingConstructPage() {
                   row.work_statusName === "ส่งงานแล้ว" ? (
                     <TableActions
                       id={row.work_id} // Encrypt the ID for security in URLs
+                      editHref={
+                        update_p ? `/daily-work-record/edit` : undefined
+                      }
                       viewHref={`/daily-work-record/view`}
                       onPrint={(id) => handlePrint(id)}
                     />
