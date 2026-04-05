@@ -4,6 +4,9 @@ import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faPlus, faTrash } from '@fortawesome/free-solid-svg-icons';
 import callApi from '@/services/api';
 
+/** แยกคอลัมน์ No. กับรายการให้ชัด — ใช้ชุดเดียวกับหน้า expenses-by-project */
+const noColDivider = 'border-r-2 border-gray-500 dark:border-gray-400';
+
 export type EstimatedGrandchildItem = {
   id: string;
   name: string;
@@ -323,7 +326,9 @@ export function EstimatedExpenseTable({
       <table className="min-w-full border-collapse border border-gray-300 text-sm">
         <thead className="bg-gray-100">
           <tr>
-            <th rowSpan={3} className="border border-gray-300 px-2 py-2 text-right w-12">No.</th>
+            <th rowSpan={3} className={`border border-gray-300 px-2 py-2 text-right w-12 ${noColDivider}`}>
+              No.
+            </th>
             <th rowSpan={3} className="border border-gray-300 px-2 py-2 text-center min-w-[200px]">รายการ</th>
             <th rowSpan={3} className="border border-gray-300 px-2 py-2 text-center w-20">ปริมาณ</th>
             <th rowSpan={3} className="border border-gray-300 px-2 py-2 text-center w-16">หน่วย</th>
@@ -360,7 +365,9 @@ export function EstimatedExpenseTable({
                   <React.Fragment key={parent.id}>
                     {/* Parent Row */}
                     <tr className="bg-gray-50 font-bold">
-                      <td className="border border-gray-300 px-2 py-2 text-right bg-cyan-100">{parent.itemNo}</td>
+                      <td className={`border border-gray-300 px-2 py-2 text-right bg-cyan-100 ${noColDivider}`}>
+                        {parent.itemNo}
+                      </td>
                       <td className="border border-gray-300 px-2 py-2 bg-cyan-100">{parent.name}</td>
                       <td className="border border-gray-300 px-2 py-2 text-right bg-cyan-100">
                         {parent.quantity > 0 ? Number(parent.quantity).toFixed(2) : ''}
@@ -382,7 +389,7 @@ export function EstimatedExpenseTable({
                         {parent.sumAllTotal > 0 ? Number(parent.sumAllTotal).toLocaleString('th-TH', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : ''}
                       </td>
                       {showActions ? (
-                        <td className="w-[16px] px-1 py-2 text-right bg-cyan-100">
+                        <td className="w-[16px] border border-gray-300 px-1 py-2 text-right bg-cyan-100">
                           <div className="flex items-center gap-2 justify-end">
                             {onAddChildItem && (
                               <button
@@ -415,7 +422,11 @@ export function EstimatedExpenseTable({
                       <React.Fragment key={`${parent.id}-${sec.key}`}>
                         {sec.key !== '__no_section__' && (
                           <tr className="bg-cyan-50 text-black">
-                            <td className="border border-gray-300 px-2 py-1 text-right text-black font-medium !bg-cyan-50">{sec.itemNo}</td>
+                            <td
+                              className={`border border-gray-300 px-2 py-1 text-right text-black font-medium !bg-cyan-50 ${noColDivider}`}
+                            >
+                              {sec.itemNo}
+                            </td>
                             <td className="border border-gray-300 px-2 py-1 pl-3 text-black font-medium !bg-cyan-50">{sec.name}</td>
                             {/* เติมช่องว่างให้ครบทุกคอลัมน์ (เพื่อให้สี/เส้นแบ่งคอลัมน์แสดงครบ) */}
                             {Array.from({ length: showActions ? 9 : 8 }).map((_, i) => (
@@ -428,7 +439,9 @@ export function EstimatedExpenseTable({
                           <React.Fragment key={child.id}>
                             {/* Child Row */}
                             <tr className="text-[#444]">
-                              <td className="border border-gray-300 px-2 py-1 text-right text-cyan-900">{child.itemNo}</td>
+                              <td className={`border border-gray-300 px-2 py-1 text-right text-cyan-900 ${noColDivider}`}>
+                                {child.itemNo}
+                              </td>
                               <td className="border border-gray-300 px-2 py-1 pl-4 text-cyan-900 font-medium">{child.name}</td>
                               <td className="border border-gray-300 px-2 py-1 text-right">{child.quantity > 0 ? Number(child.quantity).toFixed(2) : ''}</td>
                               <td className="border border-gray-300 px-2 py-1 text-center">{child.unit}</td>
@@ -437,14 +450,16 @@ export function EstimatedExpenseTable({
                               <td className="border border-gray-300 px-2 py-1 text-right">{child.laborPricePerUnit > 0 ? Number(child.laborPricePerUnit).toLocaleString('th-TH', { minimumFractionDigits: 2 }) : ''}</td>
                               <td className="border border-gray-300 px-2 py-1 text-right">{child.laborTotal > 0 ? Number(child.laborTotal).toLocaleString('th-TH', { minimumFractionDigits: 2 }) : ''}</td>
                               <td className="border border-gray-300 px-2 py-1 text-right">{child.sumAllTotal > 0 ? Number(child.sumAllTotal).toLocaleString('th-TH', { minimumFractionDigits: 2 }) : ''}</td>
-                              {showActions ? <td className="w-[16px] px-1 py-1 text-right"></td> : null}
+                              {showActions ? (
+                                <td className="w-[16px] border border-gray-300 px-1 py-1 text-right"></td>
+                              ) : null}
                               <td className="border border-gray-300 px-2 py-2 text-left text-xs">{child.description ?? ''}</td>
                             </tr>
 
                             {/* Grandchild Rows */}
                             {child.children.map((grandchild) => (
                               <tr key={grandchild.id} className="text-[#777]">
-                                <td className="border border-gray-300 px-2 py-1"></td>
+                                <td className={`border border-gray-300 px-2 py-1 ${noColDivider}`} />
                                 <td className="border border-gray-300 px-2 py-1 pl-6 text-gray-500">
                                   <div className="flex flex-col">
                                     <span>- {grandchild.name}</span>
@@ -476,7 +491,9 @@ export function EstimatedExpenseTable({
                                 <td className="border border-gray-300 px-2 py-1 text-right">{grandchild.laborPricePerUnit > 0 ? Number(grandchild.laborPricePerUnit).toLocaleString('th-TH', { minimumFractionDigits: 2 }) : ''}</td>
                                 <td className="border border-gray-300 px-2 py-1 text-right">{grandchild.laborTotal > 0 ? Number(grandchild.laborTotal).toLocaleString('th-TH', { minimumFractionDigits: 2 }) : ''}</td>
                                 <td className="border border-gray-300 px-2 py-1 text-right">{grandchild.sumAllTotal > 0 ? Number(grandchild.sumAllTotal).toLocaleString('th-TH', { minimumFractionDigits: 2 }) : ''}</td>
-                                {showActions ? <td className="w-[16px] px-1 py-1 text-right"></td> : null}
+                                {showActions ? (
+                                  <td className="w-[16px] border border-gray-300 px-1 py-1 text-right"></td>
+                                ) : null}
                                 <td className="border border-gray-300 px-2 py-2 text-left text-xs">{grandchild.description ?? ''}</td>
                               </tr>
                             ))}
@@ -484,7 +501,7 @@ export function EstimatedExpenseTable({
                             {/* subtotal grandchild */}
                             {child.children.length > 0 && (
                               <tr className="bg-gray-200 font-semibold text-gray-700">
-                                <td className="border border-gray-300 px-2 py-1 bg-gray-200"></td>
+                                <td className={`border border-gray-300 px-2 py-1 bg-gray-200 ${noColDivider}`} />
                                 <td className="border border-gray-300 px-2 py-1 pl-6 text-center bg-gray-200">รวมราคา {child.name}</td>
                                 <td className="border border-gray-300 px-2 py-1 bg-gray-200"></td>
                                 <td className="border border-gray-300 px-2 py-1 bg-gray-200"></td>
@@ -499,7 +516,9 @@ export function EstimatedExpenseTable({
                                 <td className="border border-gray-300 px-2 py-1 text-right bg-gray-200">
                                   {child.children.reduce((sum, gc) => sum + (Number(gc.sumAllTotal) || 0), 0).toLocaleString('th-TH', { minimumFractionDigits: 2 })}
                                 </td>
-                                {showActions ? <td className="w-[16px] px-1 py-1 bg-gray-200"></td> : null}
+                                {showActions ? (
+                                  <td className="w-[16px] border border-gray-300 px-1 py-1 bg-gray-200"></td>
+                                ) : null}
                                 <td className="border border-gray-300 px-2 py-1 !bg-gray-200"></td>
                               </tr>
                             )}
@@ -511,7 +530,7 @@ export function EstimatedExpenseTable({
                     {/* Parent total row */}
                     {sections.length > 0 && (
                       <tr className="bg-blue-100 font-bold text-gray-800">
-                        <td className="border border-gray-300 px-2 py-2 bg-yellow-100"></td>
+                        <td className={`border border-gray-300 px-2 py-2 bg-yellow-100 ${noColDivider}`} />
                         <td className="border border-gray-300 px-2 py-2 pl-4 bg-yellow-100">รวม {parent.name}</td>
                         <td className="border border-gray-300 px-2 py-2 bg-yellow-100"></td>
                         <td className="border border-gray-300 px-2 py-2 bg-yellow-100"></td>
@@ -526,7 +545,9 @@ export function EstimatedExpenseTable({
                         <td className="border border-gray-300 px-2 py-2 text-right bg-yellow-100">
                           {sections.reduce((sum, sec) => sum + sec.children.reduce((s, ch) => s + ch.children.reduce((ss, gc) => ss + (Number(gc.sumAllTotal) || 0), 0), 0), 0).toLocaleString('th-TH', { minimumFractionDigits: 2 })}
                         </td>
-                        {showActions ? <td className="w-[16px] px-1 py-2 bg-yellow-100"></td> : null}
+                        {showActions ? (
+                          <td className="w-[16px] border border-gray-300 px-1 py-2 bg-yellow-100"></td>
+                        ) : null}
                         <td className="border border-gray-300 px-2 py-2 !bg-yellow-100"></td>
                       </tr>
                     )}
@@ -536,7 +557,7 @@ export function EstimatedExpenseTable({
 
               {/* Grand Total */}
               <tr className="font-semibold bg-gray-100">
-                <td colSpan={4} className="border border-gray-300 px-2 py-2">
+                <td colSpan={4} className={`border border-gray-300 px-2 py-2 ${noColDivider}`}>
                   <div className="flex justify-between items-center">
                     <span>รวม</span>
                   </div>

@@ -229,8 +229,15 @@ table tr td:last-child.forceLastThBg {
   background-color: inherit !important;
   box-shadow: none !important;
 }
-.notFixedColumn table tr th:last-child{
-background-color: var(--color-gray-200) !important;
+/* หัวคอลัมน์สุดท้ายที่ไม่ใช่ forceLastThBg — อย่าทับสีจากกฎด้านล่าง */
+.notFixedColumn table tr th:last-child:not(.forceLastThBg) {
+  background-color: var(--color-gray-200) !important;
+}
+/* ทับ inherit + กฎเทาด้านบน — ต้องใช้ --force-bg บน element (เช่น expenses-by-project) */
+.notFixedColumn table tr th:last-child.forceLastThBg,
+.notFixedColumn table tr td:last-child.forceLastThBg {
+  background-color: var(--force-bg) !important;
+  background: var(--force-bg) !important;
 }
 
 .pdfPMHeader {
