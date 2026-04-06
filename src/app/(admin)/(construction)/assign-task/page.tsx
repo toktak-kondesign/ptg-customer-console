@@ -60,6 +60,7 @@ interface TaskData {
   serviceReqList?: any[];
   serviceStatus_id: number;
   engineer_name: string;
+  reCheck_remark?: string | null;
 }
 
 export default function AssignTaskPage() {
@@ -637,6 +638,11 @@ export default function AssignTaskPage() {
                         <div className="mt-1 text-[11px] leading-tight text-gray-700">
                           <div className="whitespace-nowrap">by {approveByName || '-'}</div>
                           <div className="whitespace-nowrap">วันที่อนุมัติ {approveDate || '-'}</div>
+                          {(approveDateRaw && row?.reCheck_remark) && (
+                            <div className="text-xs text-red-500 whitespace-nowrap font-semibold mt-1">
+                              {row.reCheck_remark}
+                            </div>
+                          )}
                         </div>
                       )}
                     </div>

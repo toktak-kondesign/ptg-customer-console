@@ -6,6 +6,7 @@ export interface StepData {
   name?: string;
   position?: string;
   dateTime?: string;
+  remark?: string;
   isActive?: boolean;
 }
 
@@ -58,6 +59,9 @@ const DynamicStepper: React.FC<DynamicStepperProps> = ({ steps }) => {
               )}
               {step.dateTime && (
                 <div className="text-[10px] text-blue-500 text-overflow-ellipsis whitespace-nowrap pr-2 max-w-full">{step.dateTime}</div>
+              )}
+              {step.remark && (
+                <div className="text-[10px] text-red-500 text-overflow-ellipsis whitespace-nowrap pr-2 max-w-full font-semibold">{step.remark}</div>
               )}
             </div>
           </div>
