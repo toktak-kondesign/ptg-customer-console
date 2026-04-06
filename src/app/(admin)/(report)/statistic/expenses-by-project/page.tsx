@@ -69,7 +69,7 @@ interface TicketSelectOption {
 }
 
 /** ผลรวมในแถวหัวข้อหมวดหลัก (ยอดรวมจากรายการย่อยในสาขาเดียวกัน) */
-type BranchHeadingColTotals = {
+export type BranchHeadingColTotals = {
   qty: string;
   unit: string;
   matUnit: string;
@@ -78,78 +78,44 @@ type BranchHeadingColTotals = {
   laborTotal: string;
 };
 
-type BranchActHeadingColTotals = BranchHeadingColTotals & {
+export type BranchActHeadingColTotals = BranchHeadingColTotals & {
+  matTotalVat: string;
+  laborTotalVat: string;
   pr: string;
   requisition: string;
   po: string;
+  poStatus: string;
   supplier: string;
 };
 
 /** แถวเปรียบเทียบประมาณการ (BOQ sum-all) / จริง (sync-po-v2) */
-type ComparisonRow =
-  | {
-      rowType: "heading";
-      level: 0 | 1 | 2;
-      id: string;
-      /** เลขข้อ BOQ — แสดงในคอลัมน์ No. ซ้าย (ไม่รวมในรายการ) */
-      estHeadingNo: string;
-      /** ชื่อหมวดฝั่งประมาณการอย่างเดียว */
-      estSectionTitle: string;
-      /** เลขข้อฝั่งจริงถ้ามี (มักว่างถ้า API ส่งแค่ชื่อ) */
-      actHeadingNo: string;
-      /** ชื่อหมวดฝั่งจริง */
-      actSectionTitle: string;
-      /** ระดับ main (level 0): ผลรวมจากรายการย่อยในหมวด — แสดงที่คอลัมน์ รวม ค่าวัสดุ / รวม ค่าแรง */
-      branchEstTotals?: BranchHeadingColTotals;
-      branchActTotals?: BranchActHeadingColTotals;
-    }
-  | {
-      rowType: "data";
-  no: number;
-      /** อ้างอิง main ตัวที่เท่าไร (ใช้รวมยอดขึ้นหมวดหลัก) */
-      mainIndex: number;
-      /** แถวหมวด L2 มีเลขใน No. — แสดงเหมือน child row ในตารางประมาณการหลัก */
-      isL2CategoryLine?: boolean;
-      estNoDisplay?: string;
-      actNoDisplay?: string;
-      /** false = แสดงตัวเลขแต่ไม่รวมในแถวรวม (กรณีมีรายการ L3 ย่อย กันซ้ำกับผลรวมจาก list) */
-      includeInLaborTotal?: boolean;
-      /** แยกฝั่งประมาณการ/จริงเมื่อ zip แถวจาก 2 ต้นทาง — ถ้าไม่ระบุใช้ includeInLaborTotal ร่วมกัน */
-      includeEstInLaborTotal?: boolean;
-      includeActInLaborTotal?: boolean;
-      /** ดัชนีหมวดหลักฝั่ง sync (ค่าใช้จ่ายจริง) — ใช้รวมยอดขึ้นหัวข้อหลักฝั่งขวา */
-      mainIndexAct?: number;
-  est: {
-    desc: string;
-        /** บรรทัดรองใต้ชื่อ (รหัสสินค้า | คำอธิบาย) แบบตารางประมาณการหลัก */
-        descDetailLine?: string;
-        /** คำอธิบาย (description / หลัง | ใน supplierName) — ใต้บรรทัดส้ม สีน้ำเงิน */
-        blueDescLine?: string;
-    qty: string;
-    unit: string;
-    matUnit: string;
-    matTotal: string;
-    laborUnit: string;
-    laborTotal: string;
-  };
-  act: {
-    desc: string;
-        descDetailLine?: string;
-    qty: string;
-    unit: string;
-    matUnit: string;
-    matTotal: string;
-    laborUnit: string;
-    laborTotal: string;
-    pr: string;
-    requisition: string;
-    po: string;
-        /** ผู้จัดหา/รหัสเต็ม (คอลัมน์ท้าย) */
-    supplier: string;
-        /** คำอธิบายใต้บรรทัดส้ม — ตรงตารางตัวอย่าง */
-        blueDescLine?: string;
-      };
-    };
+/** แถวเปรียบเทียบประมาณการ (BOQ sum-all) / จริง (sync-po-v2) */
+export type ComparisonRow = {
+  id?: string;
+  no?: number;
+
+  estType: "heading" | "data" | "empty";
+  estLevel?: 0 | 1 | 2;
+  estHeadingNo?: string;
+  estSectionTitle?: string;
+  branchEstTotals?: BranchHeadingColTotals;
+  estNoDisplay?: string;
+  isEstL2CategoryLine?: boolean;
+  includeEstInLaborTotal?: boolean;
+  estMainIndex?: number;
+  est: EstCells;
+
+  actType: "heading" | "data" | "empty";
+  actLevel?: 0 | 1 | 2;
+  actHeadingNo?: string;
+  actSectionTitle?: string;
+  branchActTotals?: BranchActHeadingColTotals;
+  actNoDisplay?: string;
+  isActL2CategoryLine?: boolean;
+  includeActInLaborTotal?: boolean;
+  actMainIndex?: number;
+  act: ActCells;
+};
 
 interface ExpenseSummaryState {
   estimated: string;
@@ -185,7 +151,7 @@ function formatMoneyCellOrDash(n: number): string {
   return formatMoneyTh(n);
 }
 
-type BoqFlatRow = {
+export type BoqFlatRow = {
   desc: string;
   descDetailLine?: string;
   /** คำอธิบายใต้บรรทัดส้ม — logic เดียวกับ EstimatedExpenseTable (ไม่ใช่คอลัมน์ supplier) */
@@ -196,12 +162,15 @@ type BoqFlatRow = {
   matTotal: number;
   laborUnit: number;
   laborTotal: number;
+  matTotalVat?: number;
+  laborTotalVat?: number;
 };
 
-type SyncPoFlatRow = BoqFlatRow & {
+export type SyncPoFlatRow = BoqFlatRow & {
   pr: string;
   requisition: string;
   po: string;
+  poStatus: string;
   supplier: string;
 };
 
@@ -221,21 +190,28 @@ function pickFirst(obj: any, keys: string[]): any {
 /**
  * คำอธิบายแถวใบไม้ — ให้ตรง EstimatedExpenseTable คอลัมน์คำอธิบาย (แถวสุดท้าย):
  * ใช้ `description` จาก API ก่อน; ถ้า `supplierName` มีรูปแบบ "รหัส | ข้อความ" จะใช้เฉพาะส่วนหลัง ` | ` แทน
- * (ไม่ใช่การตัดท้ายบรรทัดส้ม — บรรทัดส้มมาจาก purchaseCompanyCode | ref_productCode | ref_productDescription แยกต่างหาก)
+ * หากไม่มี pipe ให้ใช้ supplierName ทั้งหมดเป็น fallback หาก description ว่าง
  */
 function estimateTableStyleDescriptionLine(obj: any): string {
   if (obj == null || typeof obj !== "object") return "";
-  let itemDescription = obj?.description ? String(obj.description) : "";
+
+  let itemDescription = obj?.description ? String(obj.description).trim() : "";
   const supplierNameRaw = obj?.supplierName ?? obj?.supplier_name;
-  if (
-    supplierNameRaw != null &&
-    supplierNameRaw !== undefined &&
-    String(supplierNameRaw).includes(" | ")
-  ) {
-    const part = String(supplierNameRaw).split(" | ")[1];
-    if (part) itemDescription = part.trim();
+
+  if (supplierNameRaw != null) {
+    const s = String(supplierNameRaw).trim();
+    if (s.includes(" | ")) {
+      const parts = s.split(" | ");
+      if (parts[1] && parts[1].trim()) {
+        itemDescription = parts[1].trim();
+      }
+    } else if (!itemDescription && s) {
+      // Fallback: ใช้ชื่อซัพพลายเออร์ตรงๆ หากไม่มีคำอธิบายอื่น
+      itemDescription = s;
+    }
   }
-  return itemDescription.trim();
+
+  return itemDescription;
 }
 
 /**
@@ -244,17 +220,27 @@ function estimateTableStyleDescriptionLine(obj: any): string {
  */
 function syncPoV2BlueDescLine(obj: any): string {
   if (obj == null || typeof obj !== "object") return "";
+
   const raw = obj?.supplierName ?? obj?.supplier_name;
-  if (raw != null && raw !== undefined) {
+  if (raw != null) {
     const s = String(raw).trim();
     if (s) return s;
   }
+
+  // Fallback to description logic
   return estimateTableStyleDescriptionLine(obj);
 }
 
 /** บรรทัดวงเล็บใต้ชื่อรายการ — ให้สอดคล้อง EstimatedExpenseTable (PTG | part | คำอธิบาย) */
 function buildPartDetailParenLine(obj: any): string | undefined {
   if (obj == null || typeof obj !== "object") return undefined;
+
+  // 1. Check for "Other" status (matches EstimatedExpenseTable)
+  const isOth = obj.is_other ?? obj.isOther;
+  if (isOth === 1 || isOth === "1" || isOth === true) {
+    return "Other";
+  }
+
   const code = pickStr(obj, [
     "purchaseCompanyCode",
     "purchase_company_code",
@@ -272,15 +258,20 @@ function buildPartDetailParenLine(obj: any): string | undefined {
     "productDescription",
     "product_description",
   ]);
+
+  // 2. Strict requirement: Must have a valid part number (not "0" and not empty)
+  if (!part || part === "0") {
+    return undefined;
+  }
+
   const parts = [code, part, prod].filter((s) => s !== "");
-  if (parts.length === 0) return undefined;
   return `(${parts.join(" | ")})`;
 }
 
 /** แสดงชื่อใบไม้แบบตารางประมาณการหลัก: นำหน้าด้วย "- " */
 function formatLeafListLabel(raw: string): string {
   const t = String(raw ?? "").trim();
-  if (!t || t === "-") return "-";
+  if (!t || t === "-" || t === "0") return "";
   if (/^\s*-\s*\S/.test(t)) return t.trim();
   return `- ${t}`;
 }
@@ -310,7 +301,7 @@ function ComparisonLeafDescCell({
     variant === "l2Category"
       ? t && t !== "-"
         ? t
-        : "-"
+        : ""
       : formatLeafListLabel(desc);
   const pad = variant === "l2Category" ? "pl-4" : "pl-6";
   const tone =
@@ -339,29 +330,40 @@ function ComparisonLeafDescCell({
 
 /** BOQ ระดับหมวด L2 — ตัวเลขอยู่ที่ cate (quantityL2 ฯลฯ) เหมือน child row ใน EstimatedExpenseTable */
 function boqCateL2ToFlat(cate: any): BoqFlatRow {
-  const qty =
-    Number(pickFirst(cate, ["quantityL2", "quantity_l2", "quantity"]) ?? 0) || 0;
+  const qty = Number(pickFirst(cate, ["quantityL2", "quantity_l2", "quantity"]) ?? 0) || 0;
   const matPu =
     Number(
       pickFirst(cate, [
         "material_price_per_unit",
         "materialPricePerUnit",
+        "pricePerUnit",
       ]) ?? 0,
     ) || 0;
+  
+  const isLab = cate?.isLabor === true || cate?.is_labor === true;
+  
   let matTot =
     Number(
-      pickFirst(cate, ["material_price_total", "materialPriceTotal"]) ?? 0,
+      pickFirst(cate, ["material_price_total", "materialPriceTotal", "amount"]) ?? 0,
     ) || 0;
-  if (matTot === 0 && qty > 0 && matPu > 0) matTot = qty * matPu;
+  if (!isLab && matTot === 0 && qty > 0 && matPu > 0) matTot = qty * matPu;
+  
   const labPu =
     Number(
-      pickFirst(cate, ["labor_price_per_unit", "laborPricePerUnit"]) ?? 0,
+      pickFirst(cate, ["labor_price_per_unit", "laborPricePerUnit", "laborPricePerUnit"]) ?? 0,
     ) || 0;
   let labTot =
     Number(
-      pickFirst(cate, ["labor_price_total", "laborPriceTotal"]) ?? 0,
+      pickFirst(cate, ["labor_price_total", "laborPriceTotal", "laborPriceTotal"]) ?? 0,
     ) || 0;
-  if (labTot === 0 && qty > 0 && labPu > 0) labTot = qty * labPu;
+  if (isLab && labTot === 0 && qty > 0 && labPu > 0) labTot = qty * labPu;
+
+  // If isLabor is explicitly true, and we have amount but no laborPriceTotal, use amount as laborPriceTotal
+  if (isLab && labTot === 0 && matTot > 0) {
+    labTot = matTot;
+    matTot = 0;
+  }
+
   const desc = String(
     pickFirst(cate, ["cate_name", "cateName", "name"]) ?? "",
   );
@@ -372,10 +374,10 @@ function boqCateL2ToFlat(cate: any): BoqFlatRow {
     blueDescLine: blueDesc || undefined,
     qty,
     unit: String(pickFirst(cate, ["unitL2", "unit_l2", "units", "unit"]) ?? ""),
-    matUnit: matPu,
-    matTotal: matTot,
-    laborUnit: labPu,
-    laborTotal: labTot,
+    matUnit: isLab ? 0 : matPu,
+    matTotal: isLab ? 0 : matTot,
+    laborUnit: isLab ? (labPu || matPu) : labPu,
+    laborTotal: isLab ? (labTot || matTot) : labTot,
   };
 }
 
@@ -404,34 +406,43 @@ function l2ObjectToSyncFlat(l2: any): SyncPoFlatRow {
       pr: "",
       requisition: "",
       po: "",
+      poStatus: "",
       supplier: "",
     };
   }
-  const qty = Number(l2?.quantity ?? l2?.quantityL2 ?? 0) || 0;
-  const matPu = Number(l2?.material_price_per_unit ?? 0) || 0;
-  let matTot = Number(l2?.material_price_total ?? 0) || 0;
-  if (matTot === 0 && qty > 0 && matPu > 0) matTot = qty * matPu;
-  const labPu = Number(l2?.labor_price_per_unit ?? 0) || 0;
-  let labTot = Number(l2?.labor_price_total ?? 0) || 0;
-  if (labTot === 0 && qty > 0 && labPu > 0) labTot = qty * labPu;
+  const qty = Number(pickFirst(l2, ["quantity", "quantityL2", "quantity_l2", "orderQty"]) ?? 0) || 0;
+  const matPu = Number(pickFirst(l2, ["material_price_per_unit", "pricePerUnit"]) ?? 0) || 0;
+  let matTot = Number(pickFirst(l2, ["material_price_total", "amount"]) ?? 0) || 0;
+  
+  const isLab = l2?.isLabor === true || l2?.is_labor === true;
+
+  if (!isLab && matTot === 0 && qty > 0 && matPu > 0) matTot = qty * matPu;
+  
+  const labPu = Number(pickFirst(l2, ["labor_price_per_unit", "laborPricePerUnit"]) ?? 0) || 0;
+  let labTot = Number(pickFirst(l2, ["labor_price_total", "laborPriceTotal"]) ?? 0) || 0;
+  
+  if (isLab && labTot === 0 && qty > 0 && labPu > 0) labTot = qty * labPu;
+  if (isLab && labTot === 0 && matTot > 0) {
+    labTot = matTot;
+    matTot = 0;
+  }
+
   const detail = buildPartDetailParenLine(l2);
   const blueDesc = syncPoV2BlueDescLine(l2);
   return {
     desc: String(
-      l2?.list_name ??
-        l2?.cate_name ??
-        l2?.ref_productDescription ??
-        l2?.name ??
-        "",
+      pickFirst(l2, ["list_name", "cate_name", "partDescription", "name", "ref_productDescription"]) ?? ""
     ),
     descDetailLine: detail,
     blueDescLine: blueDesc || undefined,
     qty,
-    unit: String(l2?.units ?? l2?.unitL2 ?? l2?.unit ?? ""),
-    matUnit: matPu,
-    matTotal: matTot,
-    laborUnit: labPu,
-    laborTotal: labTot,
+    unit: String(pickFirst(l2, ["units", "unitL2", "unit"]) ?? ""),
+    matUnit: isLab ? 0 : matPu,
+    matTotal: isLab ? 0 : matTot,
+    laborUnit: isLab ? (labPu || matPu) : labPu,
+    laborTotal: isLab ? (labTot || matTot) : labTot,
+    matTotalVat: isLab ? 0 : (matTot * 1.07),
+    laborTotalVat: isLab ? (labTot * 1.07) : (labTot * 1.07),
     pr: pickStr(l2, ["pr_no", "prNo", "pr", "PR"]),
     requisition: pickStr(l2, [
       "mr_no",
@@ -439,8 +450,9 @@ function l2ObjectToSyncFlat(l2: any): SyncPoFlatRow {
       "requisition_no",
       "ใบเบิก",
     ]),
-    po: pickStr(l2, ["po_no", "poNo", "po", "PO"]),
-    supplier: String(l2?.supplierName ?? "").trim(),
+    po: pickStr(l2, ["po_no", "poNo", "po", "PO", "poRef"]),
+    poStatus: pickStr(l2, ["po_status", "poStatus", "status"]),
+    supplier: String(pickFirst(l2, ["supplierName", "supplier_name", "contractorName"]) ?? "").trim(),
   };
 }
 
@@ -477,23 +489,37 @@ function pickStr(obj: any, keys: string[]): string {
 
 /** แปลง node l3 จาก sync-po-v2 */
 function l3ObjectToSyncFlat(l3: any): SyncPoFlatRow {
-  const qty = Number(l3?.quantity ?? 0) || 0;
-  const matPu = Number(l3?.material_price_per_unit ?? 0) || 0;
-  const matTot = Number(l3?.material_price_total ?? 0) || 0;
-  const labPu = Number(l3?.labor_price_per_unit ?? 0) || 0;
-  const labTot = Number(l3?.labor_price_total ?? 0) || 0;
+  const qty = Number(pickFirst(l3, ["quantity", "orderQty"]) ?? 0) || 0;
+  const matPu = Number(pickFirst(l3, ["material_price_per_unit", "pricePerUnit"]) ?? 0) || 0;
+  let matTot = Number(pickFirst(l3, ["material_price_total", "amount"]) ?? 0) || 0;
+  
+  const isLab = l3?.isLabor === true || l3?.is_labor === true;
+
+  if (!isLab && matTot === 0 && qty > 0 && matPu > 0) matTot = qty * matPu;
+
+  const labPu = Number(pickFirst(l3, ["labor_price_per_unit", "laborPricePerUnit"]) ?? 0) || 0;
+  let labTot = Number(pickFirst(l3, ["labor_price_total", "laborPriceTotal"]) ?? 0) || 0;
+  
+  if (isLab && labTot === 0 && qty > 0 && labPu > 0) labTot = qty * labPu;
+  if (isLab && labTot === 0 && matTot > 0) {
+    labTot = matTot;
+    matTot = 0;
+  }
+
   const detail = buildPartDetailParenLine(l3);
   const blueDesc = syncPoV2BlueDescLine(l3);
   return {
-    desc: String(l3?.list_name ?? l3?.ref_productDescription ?? ""),
+    desc: String(pickFirst(l3, ["list_name", "partDescription", "ref_productDescription"]) ?? ""),
     descDetailLine: detail,
     blueDescLine: blueDesc || undefined,
     qty,
-    unit: String(l3?.units ?? ""),
-    matUnit: matPu,
-    matTotal: matTot,
-    laborUnit: labPu,
-    laborTotal: labTot,
+    unit: String(pickFirst(l3, ["units", "unit"]) ?? ""),
+    matUnit: isLab ? 0 : matPu,
+    matTotal: isLab ? 0 : matTot,
+    laborUnit: isLab ? (labPu || matPu) : labPu,
+    laborTotal: isLab ? (labTot || matTot) : labTot,
+    matTotalVat: isLab ? 0 : (matTot * 1.07),
+    laborTotalVat: isLab ? (labTot * 1.07) : (labTot * 1.07),
     pr: pickStr(l3, ["pr_no", "prNo", "pr", "PR"]),
     requisition: pickStr(l3, [
       "mr_no",
@@ -501,13 +527,42 @@ function l3ObjectToSyncFlat(l3: any): SyncPoFlatRow {
       "requisition_no",
       "ใบเบิก",
     ]),
-    po: pickStr(l3, ["po_no", "poNo", "po", "PO"]),
-    supplier: String(l3?.supplierName ?? "").trim(),
+    po: pickStr(l3, ["po_no", "poNo", "po", "PO", "poRef"]),
+    poStatus: pickStr(l3, ["po_status", "poStatus", "status"]),
+    supplier: String(pickFirst(l3, ["supplierName", "supplier_name"]) ?? "").trim(),
   };
 }
 
-type EstCells = Extract<ComparisonRow, { rowType: "data" }>["est"];
-type ActCells = Extract<ComparisonRow, { rowType: "data" }>["act"];
+export type EstCells = {
+  desc: string;
+  descDetailLine?: string;
+  blueDescLine?: string;
+  qty: string;
+  unit: string;
+  matUnit: string;
+  matTotal: string;
+  laborUnit: string;
+  laborTotal: string;
+};
+
+export type ActCells = {
+  desc: string;
+  descDetailLine?: string;
+  blueDescLine?: string;
+  qty: string;
+  unit: string;
+  matUnit: string;
+  matTotal: string;
+  matTotalVat: string;
+  laborUnit: string;
+  laborTotal: string;
+  laborTotalVat: string;
+  pr: string;
+  requisition: string;
+  po: string;
+  poStatus: string;
+  supplier: string;
+};
 
 const EMPTY_EST_CELLS: EstCells = {
   desc: "-",
@@ -525,11 +580,14 @@ const EMPTY_ACT_CELLS: ActCells = {
   unit: "-",
   matUnit: "-",
   matTotal: "-",
+  matTotalVat: "-",
   laborUnit: "-",
   laborTotal: "-",
+  laborTotalVat: "-",
   pr: "-",
   requisition: "-",
   po: "-",
+  poStatus: "-",
   supplier: "-",
 };
 
@@ -557,11 +615,14 @@ function syncRowToActCells(r: SyncPoFlatRow): ActCells {
     unit: r.unit || "-",
     matUnit: formatMoneyCellOrDash(r.matUnit),
     matTotal: formatMoneyTh(r.matTotal),
+    matTotalVat: formatMoneyTh(r.matTotalVat || 0),
     laborUnit: formatMoneyCellOrDash(r.laborUnit),
     laborTotal: formatMoneyTh(r.laborTotal),
+    laborTotalVat: formatMoneyTh(r.laborTotalVat || 0),
     pr: r.pr || "-",
     requisition: r.requisition || "-",
     po: r.po || "-",
+    poStatus: r.poStatus || "-",
     supplier: r.supplier || "-",
     blueDescLine: blue || undefined,
   };
@@ -631,6 +692,26 @@ function listItemDisplayNo(item: any): string {
   return fallbackNoFromTitle(listName);
 }
 
+/**
+ * กรณี L2 ไม่มีรายการย่อย (L3) ให้จำลอง L2 เป็น L3 เพื่อให้ l3ObjectToSyncFlat ทำงานได้
+ */
+function syncPoV2NodeAsL3Shape(l2: any): any {
+  if (l2 == null) return l2;
+  return {
+    ...l2,
+    // ตรวจสอบว่ามี list_name หรือไม่ ถ้าไม่มีให้ใช้จากฟิลด์อื่นของ L2
+    list_name: String(
+      pickFirst(l2, [
+        "list_name",
+        "cate_name",
+        "partDescription",
+        "name",
+        "ref_productDescription",
+      ]) ?? "",
+    ),
+  };
+}
+
 /** ดึง leaf sync โดยไม่อิง BOQ — ถ้าไม่มี list ย่อยให้ใช้ข้อมูลที่หมวด L2 */
 function getSyncLeafIndependent(l2: any, iii: number): any | undefined {
   if (l2 == null) return undefined;
@@ -654,9 +735,12 @@ function branchColsFromSums(mat: number, lab: number): BranchHeadingColTotals {
 function branchActFromSums(mat: number, lab: number): BranchActHeadingColTotals {
   return {
     ...branchColsFromSums(mat, lab),
+    matTotalVat: formatMoneyTh(mat * 1.07),
+    laborTotalVat: formatMoneyTh(lab * 1.07),
     pr: "",
     requisition: "",
     po: "",
+    poStatus: "",
     supplier: "",
   };
 }
@@ -673,14 +757,15 @@ function buildBoqEstOnlyRows(apiData: any[]): ComparisonRow[] {
       pickFirst(main, ["mainCate_name", "mainCateName", "name"]) ?? "",
     );
     const estMain = splitEstHeading(mainNo, mainName);
-    rows.push({
-      rowType: "heading",
-      level: 0,
+    rows.push({      estType: "heading",
+      actType: "empty",
+      estLevel: 0,
       id: `h-main-${mi}`,
       estHeadingNo: estMain.no,
       estSectionTitle: estMain.title,
-      actHeadingNo: "",
-      actSectionTitle: "",
+      estMainIndex: mi, // Add index to heading row
+      est: { ...EMPTY_EST_CELLS } as EstCells,
+      act: { ...EMPTY_ACT_CELLS } as ActCells,
     });
     const cateL1List = main?.children ?? [];
     const is4 = isBoq4Level(main);
@@ -704,15 +789,21 @@ function buildBoqEstOnlyRows(apiData: any[]): ComparisonRow[] {
           ]) ?? "",
         );
         const estL1 = splitEstHeading(l1No, l1Name);
-        rows.push({
-          rowType: "heading",
-          level: 1,
-          id: `h-l1-${mi}-${li}`,
-          estHeadingNo: estL1.no,
-          estSectionTitle: estL1.title,
-          actHeadingNo: "",
-          actSectionTitle: "",
-        });
+        const l1Id = pickFirst(cateL1, ["cateL1_id", "id", "mainCateL1_id"]);
+        const hasL1ValidHeader = l1Id && l1Id !== 9999999999 && estL1.title.trim() !== "" && estL1.title !== "-";
+
+        if (hasL1ValidHeader) {
+          rows.push({
+            estType: "heading",
+            actType: "empty",
+            estLevel: 1,
+            id: `h-l1-${mi}-${li}`,
+            estHeadingNo: estL1.no,
+            estSectionTitle: estL1.title,
+            est: { ...EMPTY_EST_CELLS } as EstCells,
+            act: { ...EMPTY_ACT_CELLS } as ActCells,
+          });
+        }
       }
       cateList.forEach((cate: any, ci: number) => {
         const cNo = String(
@@ -729,46 +820,48 @@ function buildBoqEstOnlyRows(apiData: any[]): ComparisonRow[] {
         if (showL2DataRow) {
           dataNo += 1;
           const estFlat = boqCateL2ToFlat(cate);
-          rows.push({
-            rowType: "data",
+          rows.push({      estType: "data",
+      actType: "empty",
             no: dataNo,
-            mainIndex: mi,
-            mainIndexAct: mi,
-            isL2CategoryLine: true,
+            estMainIndex: mi,
+                        isEstL2CategoryLine: true,
             estNoDisplay: l2LineNoDisplay,
             actNoDisplay: undefined,
-            includeInLaborTotal: !hasL3,
-            includeEstInLaborTotal: !hasL3,
+                        includeEstInLaborTotal: !hasL3,
             includeActInLaborTotal: false,
             est: boqRowToEstCells(estFlat),
-            act: { ...EMPTY_ACT_CELLS },
+            act: { ...EMPTY_ACT_CELLS } as ActCells,
           });
         } else {
-          rows.push({
-            rowType: "heading",
-            level: 2,
-            id: `h-l2-${mi}-${li}-${ci}-${is4 ? "4" : "3"}`,
-            estHeadingNo: l2LineNoDisplay,
-            estSectionTitle: estL2.title,
-            actHeadingNo: "",
-            actSectionTitle: "",
-          });
+          const cId = pickFirst(cate, ["cate_id", "id", "cateId"]);
+          const hasL2ValidHeader = cId && cId !== 9999999999 && estL2.title.trim() !== "" && estL2.title !== "-";
+
+          if (hasL2ValidHeader) {
+            rows.push({
+              estType: "heading",
+              actType: "empty",
+              estLevel: 2,
+              id: `h-l2-${mi}-${li}-${ci}-${is4 ? "4" : "3"}`,
+              estHeadingNo: l2LineNoDisplay,
+              estSectionTitle: estL2.title,
+              est: { ...EMPTY_EST_CELLS } as EstCells,
+              act: { ...EMPTY_ACT_CELLS } as ActCells,
+            });
+          }
         }
         (cate?.children ?? []).forEach((item: any) => {
           dataNo += 1;
           const est = boqListItemToFlat(item);
-          rows.push({
-            rowType: "data",
+          rows.push({      estType: "data",
+      actType: "empty",
             no: dataNo,
-            mainIndex: mi,
-            mainIndexAct: mi,
-            isL2CategoryLine: false,
+            estMainIndex: mi,
+                        isEstL2CategoryLine: false,
             estNoDisplay: listItemDisplayNo(item),
-            includeInLaborTotal: true,
-            includeEstInLaborTotal: true,
+                        includeEstInLaborTotal: true,
             includeActInLaborTotal: false,
             est: boqRowToEstCells(est),
-            act: { ...EMPTY_ACT_CELLS },
+            act: { ...EMPTY_ACT_CELLS } as ActCells,
           });
         });
       });
@@ -789,14 +882,16 @@ function buildSyncActOnlyRows(syncList: any[]): ComparisonRow[] {
       pickFirst(syncMain, ["mainCate_name", "mainCateName", "name"]) ?? "",
     );
     const actMain = splitEstHeading(mainNo, mainName);
-    rows.push({
-      rowType: "heading",
-      level: 0,
+    rows.push({      estType: "empty",
+      actType: "heading",
+      actLevel: 0,
       id: `h-main-act-${smi}`,
-      estHeadingNo: "",
-      estSectionTitle: "",
+      
       actHeadingNo: actMain.no,
       actSectionTitle: actMain.title,
+      actMainIndex: smi, // Add index to heading row
+      est: { ...EMPTY_EST_CELLS } as EstCells,
+      act: { ...EMPTY_ACT_CELLS } as ActCells,
     });
     const cateL1List =
       Array.isArray(syncMain.children) && syncMain.children.length > 0
@@ -829,15 +924,21 @@ function buildSyncActOnlyRows(syncList: any[]): ComparisonRow[] {
           ]) ?? "",
         );
         const estL1 = splitEstHeading(l1No, l1Name);
-        rows.push({
-          rowType: "heading",
-          level: 1,
-          id: `h-l1-act-${smi}-${li}`,
-          estHeadingNo: "",
-          estSectionTitle: "",
-          actHeadingNo: estL1.no,
-          actSectionTitle: estL1.title,
-        });
+        const l1IdAct = pickFirst(cateL1, ["cateL1_id", "id", "mainCateL1_id"]);
+        const hasL1ActValidHeader = l1IdAct && l1IdAct !== 9999999999 && estL1.title.trim() !== "" && estL1.title !== "-";
+
+        if (hasL1ActValidHeader) {
+          rows.push({
+            estType: "empty",
+            actType: "heading",
+            actLevel: 1,
+            id: `h-l1-act-${smi}-${li}`,
+            actHeadingNo: estL1.no,
+            actSectionTitle: estL1.title,
+            est: { ...EMPTY_EST_CELLS } as EstCells,
+            act: { ...EMPTY_ACT_CELLS } as ActCells,
+          });
+        }
       }
       cateList.forEach((syncCate: any, ci: number) => {
         const cNo = String(
@@ -853,46 +954,48 @@ function buildSyncActOnlyRows(syncList: any[]): ComparisonRow[] {
         if (showL2DataRow) {
           dataNo += 1;
           const syncFlat = l2ObjectToSyncFlat(syncCate);
-          rows.push({
-            rowType: "data",
+          rows.push({      estType: "empty",
+      actType: "data",
             no: dataNo,
-            mainIndex: smi,
-            mainIndexAct: smi,
-            isL2CategoryLine: true,
+                        actMainIndex: smi,
+            isActL2CategoryLine: true,
             estNoDisplay: undefined,
             actNoDisplay: l2LineNoDisplayAct,
-            includeInLaborTotal: !hasL3,
-            includeEstInLaborTotal: false,
+                        includeEstInLaborTotal: false,
             includeActInLaborTotal: !hasL3,
-            est: { ...EMPTY_EST_CELLS },
+            est: { ...EMPTY_EST_CELLS } as EstCells,
             act: syncRowToActCells(syncFlat),
           });
         } else {
-          rows.push({
-            rowType: "heading",
-            level: 2,
-            id: `h-l2-act-${smi}-${li}-${ci}-${is4 ? "4" : "3"}`,
-            estHeadingNo: "",
-            estSectionTitle: "",
-            actHeadingNo: l2LineNoDisplayAct,
-            actSectionTitle: estL2.title,
-          });
+          const cIdAct = pickFirst(syncCate, ["cate_id", "id", "cateId"]);
+          const hasL2ActValidHeader = cIdAct && cIdAct !== 9999999999 && estL2.title.trim() !== "" && estL2.title !== "-";
+
+          if (hasL2ActValidHeader) {
+            rows.push({
+              estType: "empty",
+              actType: "heading",
+              actLevel: 2,
+              id: `h-l2-act-${smi}-${li}-${ci}-${is4 ? "4" : "3"}`,
+              actHeadingNo: l2LineNoDisplayAct,
+              actSectionTitle: estL2.title,
+              est: { ...EMPTY_EST_CELLS } as EstCells,
+              act: { ...EMPTY_ACT_CELLS } as ActCells,
+            });
+          }
         }
         const leaves: any[] = getSyncL3ItemsList(syncCate);
         if (leaves.length > 0) {
           leaves.forEach((leaf) => {
             dataNo += 1;
-            rows.push({
-              rowType: "data",
+            rows.push({      estType: "empty",
+      actType: "data",
               no: dataNo,
-              mainIndex: smi,
-              mainIndexAct: smi,
-              isL2CategoryLine: false,
+                            actMainIndex: smi,
+              isActL2CategoryLine: false,
               actNoDisplay: listItemDisplayNo(leaf),
-              includeInLaborTotal: true,
-              includeEstInLaborTotal: false,
+                            includeEstInLaborTotal: false,
               includeActInLaborTotal: true,
-              est: { ...EMPTY_EST_CELLS },
+              est: { ...EMPTY_EST_CELLS } as EstCells,
               act: syncRowToActCells(l3ObjectToSyncFlat(leaf)),
             });
           });
@@ -900,17 +1003,15 @@ function buildSyncActOnlyRows(syncList: any[]): ComparisonRow[] {
           const syn = getSyncLeafIndependent(syncCate, 0);
           if (syn) {
             dataNo += 1;
-            rows.push({
-              rowType: "data",
+            rows.push({      estType: "empty",
+      actType: "data",
               no: dataNo,
-              mainIndex: smi,
-              mainIndexAct: smi,
-              isL2CategoryLine: false,
+                            actMainIndex: smi,
+              isActL2CategoryLine: false,
               actNoDisplay: listItemDisplayNo(syn),
-              includeInLaborTotal: true,
-              includeEstInLaborTotal: false,
+                            includeEstInLaborTotal: false,
               includeActInLaborTotal: true,
-              est: { ...EMPTY_EST_CELLS },
+              est: { ...EMPTY_EST_CELLS } as EstCells,
               act: syncRowToActCells(l3ObjectToSyncFlat(syn)),
             });
           }
@@ -926,53 +1027,71 @@ function zipEstAndActRows(
   estRows: ComparisonRow[],
   actRows: ComparisonRow[],
 ): ComparisonRow[] {
-  const n = Math.max(estRows.length, actRows.length);
-  const out: ComparisonRow[] = [];
-  let dataNo = 0;
-  for (let i = 0; i < n; i++) {
+  const maxLen = Math.max(estRows.length, actRows.length);
+  const rows: ComparisonRow[] = [];
+
+  for (let i = 0; i < maxLen; i++) {
     const e = estRows[i];
     const a = actRows[i];
-    if (e?.rowType === "heading" || a?.rowType === "heading") {
-      const eh = e?.rowType === "heading" ? e : null;
-      const ah = a?.rowType === "heading" ? a : null;
-      const level = (eh?.level ?? ah?.level ?? 0) as 0 | 1 | 2;
-      out.push({
-        rowType: "heading",
-        level,
-        id: `h-z-${i}-${eh?.id ?? "x"}-${ah?.id ?? "x"}`,
-        estHeadingNo: eh?.estHeadingNo ?? "",
-        estSectionTitle: eh?.estSectionTitle ?? "",
-        actHeadingNo: ah?.actHeadingNo ?? "",
-        actSectionTitle: ah?.actSectionTitle ?? "",
-        branchEstTotals: eh?.branchEstTotals,
-        branchActTotals: ah?.branchActTotals,
-      });
-      continue;
-    }
-    if (e?.rowType === "data" || a?.rowType === "data") {
-      const er = e?.rowType === "data" ? e : null;
-      const ar = a?.rowType === "data" ? a : null;
-      dataNo += 1;
-      const incEst = er ? er.includeEstInLaborTotal ?? er.includeInLaborTotal !== false : false;
-      const incAct = ar ? ar.includeActInLaborTotal ?? ar.includeInLaborTotal !== false : false;
-      out.push({
-        rowType: "data",
-        no: dataNo,
-        mainIndex: er?.mainIndex ?? ar?.mainIndex ?? 0,
-        mainIndexAct: ar?.mainIndexAct ?? ar?.mainIndex,
-        isL2CategoryLine: er?.isL2CategoryLine ?? ar?.isL2CategoryLine,
-        estNoDisplay: er?.estNoDisplay,
-        actNoDisplay: ar?.actNoDisplay,
-        includeInLaborTotal: incEst && incAct,
-        includeEstInLaborTotal: incEst,
-        includeActInLaborTotal: incAct,
-        est: er?.est ?? { ...EMPTY_EST_CELLS },
-        act: ar?.act ?? { ...EMPTY_ACT_CELLS },
-      });
-    }
+
+    rows.push({
+      id: `zip-${i}`,
+      // BOQ Side
+      estType: e?.estType ?? "empty",
+      estLevel: e?.estLevel,
+      estHeadingNo: e?.estHeadingNo,
+      estSectionTitle: e?.estSectionTitle,
+      branchEstTotals: e?.branchEstTotals,
+      estNoDisplay: e?.estNoDisplay,
+      isEstL2CategoryLine: e?.isEstL2CategoryLine,
+      includeEstInLaborTotal: e?.includeEstInLaborTotal,
+      estMainIndex: e?.estMainIndex,
+      est: e?.est ?? { ...EMPTY_EST_CELLS },
+
+      // Sync Side
+      actType: a?.actType ?? "empty",
+      actLevel: a?.actLevel,
+      actHeadingNo: a?.actHeadingNo,
+      actSectionTitle: a?.actSectionTitle,
+      branchActTotals: a?.branchActTotals,
+      actNoDisplay: a?.actNoDisplay,
+      isActL2CategoryLine: a?.isActL2CategoryLine,
+      includeActInLaborTotal: a?.includeActInLaborTotal,
+      actMainIndex: a?.actMainIndex,
+      act: a?.act ?? { ...EMPTY_ACT_CELLS },
+      
+      // Preservation
+      no: (e?.no || a?.no) ? (e?.no || a?.no) : undefined,
+    });
   }
-  return out;
+  return rows;
 }
+
+/** หาคู่ของหมวด/รายการที่ตรงกัน */
+function findMatchByName(name: string, list: any[], nameKeys: string[]): any | null {
+  const target = name.trim().toLowerCase();
+  if (!target) return null;
+  return list.find((item) => {
+    const itemName = String(pickFirst(item, nameKeys) ?? "").trim().toLowerCase();
+    return itemName === target;
+  });
+}
+
+function findMatchItem(boqItem: any, syncList: any[]): any | null {
+  const boqDesc = String(boqItem?.list_name ?? "").trim().toLowerCase();
+  const boqCode = String(boqItem?.ref_productCode ?? "").trim().toLowerCase();
+  
+  return syncList.find((s) => {
+    const sDesc = String(pickFirst(s, ["list_name", "partDescription", "part_description", "ref_productDescription"]) ?? "").trim().toLowerCase();
+    const sCode = String(pickFirst(s, ["partNum", "ref_productCode", "product_code"]) ?? "").trim().toLowerCase();
+    
+    if (boqCode && sCode && boqCode === sCode) return true;
+    if (boqDesc && sDesc && boqDesc === sDesc) return true;
+    return false;
+  });
+}
+
+// [buildMergedHierarchicalRows removed - replaced by index-based zipping in zipEstAndActRows]
 
 /** ผลรวมขึ้นหัวข้อหมวดหลัก — ฝั่งประมาณการ (BOQ) */
 function applyBranchEstTotalsToMainHeadings(
@@ -981,27 +1100,24 @@ function applyBranchEstTotalsToMainHeadings(
   type Acc = { estMat: number; estLab: number };
   const byMain = new Map<number, Acc>();
   for (const row of rows) {
-    if (row.rowType !== "data") continue;
+    if (row.estType !== "data") continue;
     const inc =
-      row.includeEstInLaborTotal ?? row.includeInLaborTotal !== false;
+      row.includeEstInLaborTotal === true;
     if (!inc) continue;
-    const mi = row.mainIndex;
+    const mi = row.estMainIndex!;
     let acc = byMain.get(mi);
     if (!acc) {
       acc = { estMat: 0, estLab: 0 };
       byMain.set(mi, acc);
     }
-    acc.estMat += parseMoneyCell(row.est.matTotal);
-    acc.estLab += parseMoneyCell(row.est.laborTotal);
+    acc.estMat += parseMoneyCell(String(row.est.matTotal));
+    acc.estLab += parseMoneyCell(String(row.est.laborTotal));
   }
   return rows.map((row) => {
-    if (row.rowType !== "heading" || row.level !== 0) return row;
-    const m = /^h-main-(\d+)$/.exec(row.id);
-    if (!m) return row;
-    const mi = Number(m[1]);
-    const acc = byMain.get(mi);
+    if (row.estType !== "heading" || row.estLevel !== 0 || row.estMainIndex === undefined) return row;
+    const acc = byMain.get(row.estMainIndex);
     if (!acc) return row;
-  return {
+    return {
       ...row,
       branchEstTotals: branchColsFromSums(acc.estMat, acc.estLab),
     };
@@ -1012,32 +1128,35 @@ function applyBranchEstTotalsToMainHeadings(
 function applyBranchActTotalsToMainHeadings(
   rows: ComparisonRow[],
 ): ComparisonRow[] {
-  type Acc = { actMat: number; actLab: number };
+  type Acc = { actMat: number; actLab: number; actMatVat: number; actLabVat: number };
   const byMain = new Map<number, Acc>();
   for (const row of rows) {
-    if (row.rowType !== "data") continue;
+    if (row.actType !== "data") continue;
     const inc =
-      row.includeActInLaborTotal ?? row.includeInLaborTotal !== false;
+      row.includeActInLaborTotal === true;
     if (!inc) continue;
-    const mai = row.mainIndexAct ?? row.mainIndex;
+    const mai = row.actMainIndex!;
     let acc = byMain.get(mai);
     if (!acc) {
-      acc = { actMat: 0, actLab: 0 };
+      acc = { actMat: 0, actLab: 0, actMatVat: 0, actLabVat: 0 };
       byMain.set(mai, acc);
     }
-    acc.actMat += parseMoneyCell(row.act.matTotal);
-    acc.actLab += parseMoneyCell(row.act.laborTotal);
+    acc.actMat += parseMoneyCell(String(row.act.matTotal));
+    acc.actLab += parseMoneyCell(String(row.act.laborTotal));
+    acc.actMatVat += parseMoneyCell(String(row.act.matTotalVat));
+    acc.actLabVat += parseMoneyCell(String(row.act.laborTotalVat));
   }
   return rows.map((row) => {
-    if (row.rowType !== "heading" || row.level !== 0) return row;
-    const m = /^h-main-act-(\d+)$/.exec(row.id);
-    if (!m) return row;
-    const smi = Number(m[1]);
-    const acc = byMain.get(smi);
+    if (row.actType !== "heading" || row.actLevel !== 0 || row.actMainIndex === undefined) return row;
+    const acc = byMain.get(row.actMainIndex);
     if (!acc) return row;
     return {
       ...row,
-      branchActTotals: branchActFromSums(acc.actMat, acc.actLab),
+      branchActTotals: {
+        ...branchActFromSums(acc.actMat, acc.actLab),
+        matTotalVat: formatMoneyTh(acc.actMatVat),
+        laborTotalVat: formatMoneyTh(acc.actLabVat),
+      },
     };
   });
 }
@@ -1047,13 +1166,18 @@ function buildHierarchicalComparisonRows(
   apiData: unknown,
   syncRawList: unknown,
 ): ComparisonRow[] {
-  const estRows = buildBoqEstOnlyRows(Array.isArray(apiData) ? apiData : []);
-  const actRows = buildSyncActOnlyRows(
-    Array.isArray(syncRawList) ? syncRawList : [],
-  );
-  const estBr = applyBranchEstTotalsToMainHeadings(estRows);
-  const actBr = applyBranchActTotalsToMainHeadings(actRows);
-  return zipEstAndActRows(estBr, actBr);
+  const boqList = Array.isArray(apiData) ? apiData : [];
+  const syncList = Array.isArray(syncRawList) ? syncRawList : [];
+
+  const boqRows = buildBoqEstOnlyRows(boqList);
+  const actRows = buildSyncActOnlyRows(syncList);
+
+  const rows = zipEstAndActRows(boqRows, actRows);
+
+  const rowsWithEstTotals = applyBranchEstTotalsToMainHeadings(rows);
+  const rowsWithAllTotals = applyBranchActTotalsToMainHeadings(rowsWithEstTotals);
+
+  return rowsWithAllTotals;
 }
 
 /**
@@ -1094,78 +1218,58 @@ function getSyncL3ItemsList(l2: any): any[] {
   return [];
 }
 
-/**
- * แปลง node หมวด (L2) จาก sync ให้รูปร่างใกล้ L3 เพื่อ l3ObjectToSyncFlat
- * เมื่อ API ใส่ quantity ที่ quantityL2 / ชื่อที่ cate_name
- */
-function syncPoV2NodeAsL3Shape(node: any): any {
-  if (node == null || typeof node !== "object") return node;
-  const qty =
-    Number(pickFirst(node, ["quantity", "quantityL2", "quantity_l2"]) ?? 0) ||
-    0;
-  const units = String(
-    pickFirst(node, ["units", "unitL2", "unit_l2", "unit"]) ?? "",
-  );
-  const listName = String(
-    pickFirst(node, [
-      "list_name",
-      "listName",
-      "cate_name",
-      "cateName",
-      "name",
-    ]) ?? "",
-  );
-  return {
-    ...node,
-    list_name: node.list_name ?? listName,
-    quantity: qty,
-    units,
-  };
-}
 
 function computeTotalsFromRows(rows: ComparisonRow[]): {
   estimatedMaterialSum: string;
   estimatedLaborSum: string;
   actualMaterialSum: string;
+  actualMaterialVatSum: string;
   actualLaborSum: string;
+  actualLaborVatSum: string;
 } {
-  const incEst = (row: Extract<ComparisonRow, { rowType: "data" }>) =>
-    (row.includeEstInLaborTotal ?? row.includeInLaborTotal) !== false;
-  const incAct = (row: Extract<ComparisonRow, { rowType: "data" }>) =>
-    (row.includeActInLaborTotal ?? row.includeInLaborTotal) !== false;
-  const estMat = rows.reduce((s, row) => {
-    if (row.rowType !== "data" || !incEst(row)) return s;
-    return s + parseMoneyCell(row.est.matTotal);
+      const estMat = rows.reduce((s, row) => {
+    if (row.estType !== "data" || row.includeEstInLaborTotal === false) return s;
+    return s + parseMoneyCell(String(row.est.matTotal));
   }, 0);
   const estLabor = rows.reduce((s, row) => {
-    if (row.rowType !== "data" || !incEst(row)) return s;
-    return s + parseMoneyCell(row.est.laborTotal);
+    if (row.estType !== "data" || row.includeEstInLaborTotal === false) return s;
+    return s + parseMoneyCell(String(row.est.laborTotal));
   }, 0);
   const actMat = rows.reduce((s, row) => {
-    if (row.rowType !== "data" || !incAct(row)) return s;
-    return s + parseMoneyCell(row.act.matTotal);
+    if (row.actType !== "data" || row.includeActInLaborTotal === false) return s;
+    return s + parseMoneyCell(String(row.act.matTotal));
+  }, 0);
+  const actMatVat = rows.reduce((s, row) => {
+    if (row.actType !== "data" || row.includeActInLaborTotal === false) return s;
+    return s + parseMoneyCell(String(row.act.matTotalVat));
   }, 0);
   const actLabor = rows.reduce((s, row) => {
-    if (row.rowType !== "data" || !incAct(row)) return s;
-    return s + parseMoneyCell(row.act.laborTotal);
+    if (row.actType !== "data" || row.includeActInLaborTotal === false) return s;
+    return s + parseMoneyCell(String(row.act.laborTotal));
+  }, 0);
+  const actLaborVat = rows.reduce((s, row) => {
+    if (row.actType !== "data" || row.includeActInLaborTotal === false) return s;
+    return s + parseMoneyCell(String(row.act.laborTotalVat));
   }, 0);
   return {
     estimatedMaterialSum: formatMoneyTh(estMat),
     estimatedLaborSum: formatMoneyTh(estLabor),
     actualMaterialSum: formatMoneyTh(actMat),
+    actualMaterialVatSum: formatMoneyTh(actMatVat),
     actualLaborSum: formatMoneyTh(actLabor),
+    actualLaborVatSum: formatMoneyTh(actLaborVat),
   };
-}
+};
 
 function computeExpenseSummary(
-  estLabor: number,
-  actLabor: number,
+  totalEstBudget: number,
+  totalActExpense: number,
 ): ExpenseSummaryState {
-  const diff = estLabor - actLabor;
-  const pct = estLabor > 0 ? (Math.abs(diff) / estLabor) * 100 : 0;
+  const diff = totalEstBudget - totalActExpense;
+  const pct = totalEstBudget > 0 ? (Math.abs(diff) / totalEstBudget) * 100 : 0;
   return {
-    estimated: formatMoneyTh(estLabor),
-    actual: formatMoneyTh(actLabor),
+    estimated: formatMoneyTh(totalEstBudget),
+    actual: formatMoneyTh(totalActExpense),
     profitLossAmount: formatMoneyTh(Math.abs(diff)),
     isProfit: diff > 0,
     isLoss: diff < 0,
@@ -1173,7 +1277,7 @@ function computeExpenseSummary(
       minimumFractionDigits: 2,
       maximumFractionDigits: 2,
     }),
-    kpiPass: actLabor <= estLabor,
+    kpiPass: totalActExpense <= totalEstBudget,
   };
 }
 
@@ -1198,6 +1302,19 @@ function headingRowClass(level: 0 | 1 | 2): string {
   return "bg-slate-50/90 font-medium text-gray-800";
 }
 
+/** สีพื้นหลังหัวแถวฝั่งค่าใช้จ่ายจริง (ตารางขวา) — เหลืองแทน cyan */
+function headingRowClassAct(level: 0 | 1 | 2): string {
+  if (level === 0) return "font-semibold text-gray-900";
+  if (level === 1) return "font-medium text-gray-900";
+  return "bg-slate-50/90 font-medium text-gray-800";
+}
+
+function headingRowActBgStyle(level: 0 | 1 | 2): CSSProperties {
+  if (level === 0) return { backgroundColor: "#fff085", "--force-bg": "#fff085" } as CSSProperties;
+  if (level === 1) return { backgroundColor: "#fef2c6", "--force-bg": "#fef2c6" } as CSSProperties;
+  return {};
+}
+
 function headingPadClass(level: 0 | 1 | 2): string {
   if (level === 0) return "pl-2";
   if (level === 1) return "pl-3";
@@ -1217,13 +1334,15 @@ function EstimatedVsActualTable({
     estimatedMaterialSum: string;
     estimatedLaborSum: string;
     actualMaterialSum: string;
+    actualMaterialVatSum: string;
     actualLaborSum: string;
+    actualLaborVatSum: string;
   };
 }) {
-  const hasDataRows = rows.some((r) => r.rowType === "data");
+  const hasDataRows = rows.some((r) => r.estType === "data" || r.actType === "data");
   return (
     <div className={tableScrollWrapClass}>
-      <table className="expenses-by-project-pdf-table w-full min-w-[1140px] border-collapse text-[11px] text-black">
+      <table className="expenses-by-project-pdf-table w-full min-w-[1300px] border-collapse text-[11px] text-black">
         <thead>
           <tr>
             <th
@@ -1246,7 +1365,7 @@ function EstimatedVsActualTable({
             </th>
             <th
               className={`${cellBorder} ${bgTopSectionTitle} forceLastThBg px-2 py-2 text-center text-xs font-semibold`}
-              colSpan={11}
+              colSpan={13}
               style={{ "--force-bg": "#e4e7ec" } as CSSProperties}
             >
               บัญชีแสดงรายการค่าวัสดุและแรงงานตามค่าใช้จ่ายจริง
@@ -1254,7 +1373,7 @@ function EstimatedVsActualTable({
           </tr>
           <tr>
             <th
-              className={`${cellBorder} bg-sky-100 text-center font-semibold`}
+              className={`${cellBorder} min-w-[220px] bg-sky-100 text-center font-semibold`}
               rowSpan={2}
             >
               รายการ
@@ -1284,7 +1403,7 @@ function EstimatedVsActualTable({
               ราคาค่าแรง
             </th>
             <th
-              className={`${cellBorder} ${roseHeaderTh} bg-rose-100 text-center font-semibold`}
+              className={`${cellBorder} ${roseHeaderTh} min-w-[220px] bg-rose-100 text-center font-semibold`}
               rowSpan={2}
             >
               รายการ
@@ -1303,13 +1422,13 @@ function EstimatedVsActualTable({
             </th>
             <th
               className={`${cellBorder} ${roseHeaderTh} bg-rose-100 text-center font-semibold`}
-              colSpan={2}
+              colSpan={3}
             >
               ค่าวัสดุ
             </th>
             <th
               className={`${cellBorder} ${roseHeaderTh} bg-rose-100 text-center font-semibold`}
-              colSpan={2}
+              colSpan={3}
             >
               ราคาค่าแรง
             </th>
@@ -1351,13 +1470,19 @@ function EstimatedVsActualTable({
               รวม
             </th>
             <th className={`${cellBorder} ${roseHeaderTh} bg-rose-100 text-center`}>
+              รวม+vat
+            </th>
+            <th className={`${cellBorder} ${roseHeaderTh} bg-rose-100 text-center`}>
               หน่วยละ
+            </th>
+            <th className={`${cellBorder} ${roseHeaderTh} bg-rose-100 text-center`}>
+              รวม
             </th>
             <th
               className={`${cellBorder} ${roseHeaderTh} forceLastThBg bg-rose-100 text-center`}
               style={{ "--force-bg": ROSE_100 } as CSSProperties}
             >
-              รวม
+              รวม+vat
             </th>
           </tr>
         </thead>
@@ -1372,248 +1497,158 @@ function EstimatedVsActualTable({
               </td>
             </tr>
           )}
-          {!loading && !hasData && (
-            <tr>
-              <td
-                className={`${cellBorder} py-12 text-center text-sm text-gray-500`}
-                colSpan={20}
-              >
-                เลือกเลขที่แจ้งซ่อมแล้วกดค้นหาเพื่อโหลดข้อมูล
-              </td>
-            </tr>
-          )}
-          {!loading &&
-            hasData &&
-            rows.length === 0 && (
-              <tr>
-                <td
-                  className={`${cellBorder} py-8 text-center text-sm text-gray-500`}
-                  colSpan={20}
-                >
-                  ไม่พบรายการ (ประมาณการจาก BOQ หรือค่าใช้จ่ายจริงจากระบบ PO)
-                </td>
-              </tr>
-            )}
           {!loading &&
             hasData &&
             rows.length > 0 &&
-            rows.map((row) =>
-              row.rowType === "heading" ? (
-                <tr key={row.id} className={headingRowClass(row.level)}>
-                  <td
-                    className={`${cellBorder} ${noColDivider} text-center text-xs tabular-nums ${headingRowClass(row.level)}`}
-                  >
-                    {row.estHeadingNo || ""}
-                  </td>
-                  <td
-                    className={`${cellBorder} text-left ${headingPadClass(row.level)} ${headingRowClass(row.level)}`}
-                  >
-                    {row.estSectionTitle}
-                  </td>
-                  {row.branchEstTotals && row.level === 0 ? (
-                    <>
-                      <td
-                        className={`${cellBorder} text-right tabular-nums ${headingRowClass(row.level)}`}
-                      >
-                        {row.branchEstTotals.qty || ""}
-                      </td>
-                      <td
-                        className={`${cellBorder} text-center ${headingRowClass(row.level)}`}
-                      >
-                        {row.branchEstTotals.unit || ""}
-                      </td>
-                      <td
-                        className={`${cellBorder} text-right tabular-nums ${headingRowClass(row.level)}`}
-                      >
-                        {row.branchEstTotals.matUnit || "-"}
-                      </td>
-                      <td
-                        className={`${cellBorder} text-right tabular-nums font-medium ${headingRowClass(row.level)}`}
-                      >
-                        {row.branchEstTotals.matTotal}
-                      </td>
-                      <td
-                        className={`${cellBorder} text-right tabular-nums ${headingRowClass(row.level)}`}
-                      >
-                        {row.branchEstTotals.laborUnit || "-"}
-                      </td>
-                      <td
-                        className={`${cellBorder} text-right tabular-nums font-medium ${headingRowClass(row.level)}`}
-                      >
-                        {row.branchEstTotals.laborTotal}
-                      </td>
-                    </>
-                  ) : (
-                    Array.from({ length: 6 }).map((_, i) => (
-                      <td
-                        key={`${row.id}-est-f-${i}`}
-                        className={`${cellBorder} ${headingRowClass(row.level)}`}
-                        aria-hidden
-                      />
-                    ))
-                  )}
-                  <td
-                    className={`${cellBorder} ${noColDivider} text-center text-xs tabular-nums ${headingRowClass(row.level)}`}
-                  >
-                    {row.actHeadingNo || ""}
-                  </td>
-                  <td
-                    className={`${cellBorder} text-left ${headingPadClass(row.level)} ${headingRowClass(row.level)}`}
-                  >
-                    {row.actSectionTitle}
-                  </td>
-                  {row.branchActTotals && row.level === 0 ? (
-                    <>
-                      <td
-                        className={`${cellBorder} text-right tabular-nums ${headingRowClass(row.level)}`}
-                      >
-                        {row.branchActTotals.qty || ""}
-                      </td>
-                      <td
-                        className={`${cellBorder} text-center ${headingRowClass(row.level)}`}
-                      >
-                        {row.branchActTotals.unit || ""}
-                      </td>
-                      <td
-                        className={`${cellBorder} text-right tabular-nums ${headingRowClass(row.level)}`}
-                      >
-                        {row.branchActTotals.matUnit || "-"}
-                      </td>
-                      <td
-                        className={`${cellBorder} text-right tabular-nums font-medium ${headingRowClass(row.level)}`}
-                      >
-                        {row.branchActTotals.matTotal}
-                      </td>
-                      <td
-                        className={`${cellBorder} text-right tabular-nums ${headingRowClass(row.level)}`}
-                      >
-                        {row.branchActTotals.laborUnit || "-"}
-                      </td>
-                      <td
-                        className={`${cellBorder} text-right tabular-nums font-medium ${headingRowClass(row.level)}`}
-                      >
-                        {row.branchActTotals.laborTotal}
-                      </td>
-                      <td
-                        className={`${cellBorder} text-center text-[10px] ${headingRowClass(row.level)}`}
-                      >
-                        {row.branchActTotals.pr || ""}
-                      </td>
-                      <td
-                        className={`${cellBorder} text-center text-[10px] ${headingRowClass(row.level)}`}
-                      >
-                        {row.branchActTotals.requisition || ""}
-                      </td>
-                      <td
-                        className={`${cellBorder} text-center text-[10px] ${headingRowClass(row.level)}`}
-                      >
-                        {row.branchActTotals.po || ""}
-                      </td>
-                      <td
-                        className={`${cellBorder} text-left text-[10px] ${headingRowClass(row.level)}`}
-                      >
-                        {row.branchActTotals.supplier || ""}
-                      </td>
-                    </>
-                  ) : (
-                    Array.from({ length: 10 }).map((_, i) => (
-                      <td
-                        key={`${row.id}-act-f-${i}`}
-                        className={`${cellBorder} ${headingRowClass(row.level)}`}
-                        aria-hidden
-                      />
-                    ))
-                  )}
-                </tr>
-              ) : (
-                <tr
-                  key={`d-${row.no}`}
-                  className={
-                    row.isL2CategoryLine
-                      ? "text-[#444] hover:bg-gray-50/80"
-                      : "text-[#777] hover:bg-gray-50/80"
-                  }
-                >
-                  <td
-                    className={`${cellBorder} ${noColDivider} ${
-                      row.isL2CategoryLine
-                        ? "text-center text-xs tabular-nums text-cyan-900"
-                        : "bg-white text-center text-xs tabular-nums text-[#555]"
-                    }`}
-                  >
-                    {row.estNoDisplay ?? ""}
-                  </td>
-                  <ComparisonLeafDescCell
-                    borderClass={cellBorder}
-                    desc={row.est.desc}
-                    detailLine={row.est.descDetailLine}
-                    supplierLine={row.est.blueDescLine}
-                    variant={
-                      row.isL2CategoryLine ? "l2Category" : "leaf"
-                    }
-                  />
-                <td className={`${cellBorder} text-right tabular-nums`}>
-                  {row.est.qty}
-                </td>
-                <td className={`${cellBorder} text-center`}>{row.est.unit}</td>
-                <td className={`${cellBorder} text-right tabular-nums`}>
-                  {row.est.matUnit || "-"}
-                </td>
-                <td className={`${cellBorder} text-right tabular-nums`}>
-                  {row.est.matTotal || "-"}
-                </td>
-                <td className={`${cellBorder} text-right tabular-nums`}>
-                  {row.est.laborUnit || "-"}
-                </td>
-                <td className={`${cellBorder} text-right tabular-nums`}>
-                  {row.est.laborTotal}
-                </td>
-                  <td
-                    className={`${cellBorder} ${noColDivider} ${
-                      row.isL2CategoryLine
-                        ? "text-center text-xs tabular-nums"
-                        : "bg-white text-center text-xs tabular-nums text-[#555]"
-                    }`}
-                  >
-                    {row.actNoDisplay ?? ""}
-                  </td>
-                  <ComparisonLeafDescCell
-                    borderClass={cellBorder}
-                    desc={row.act.desc}
-                    detailLine={row.act.descDetailLine}
-                    supplierLine={row.act.blueDescLine}
-                    blueLineClassName="text-[#001feb]"
-                    variant={
-                      row.isL2CategoryLine ? "l2Category" : "leaf"
-                    }
-                  />
-                <td className={`${cellBorder} text-right tabular-nums`}>
-                  {row.act.qty}
-                </td>
-                <td className={`${cellBorder} text-center`}>{row.act.unit}</td>
-                <td className={`${cellBorder} text-right tabular-nums`}>
-                  {row.act.matUnit || "-"}
-                </td>
-                <td className={`${cellBorder} text-right tabular-nums`}>
-                  {row.act.matTotal || "-"}
-                </td>
-                <td className={`${cellBorder} text-right tabular-nums`}>
-                  {row.act.laborUnit || "-"}
-                </td>
-                <td className={`${cellBorder} text-right tabular-nums`}>
-                  {row.act.laborTotal}
-                </td>
-                <td className={`${cellBorder} text-center`}>{row.act.pr}</td>
-                <td className={`${cellBorder} text-center`}>
-                  {row.act.requisition}
-                </td>
-                <td className={`${cellBorder} text-center`}>{row.act.po}</td>
-                <td className={`${cellBorder} text-left text-[10px]`}>
-                  {row.act.supplier}
-                </td>
+            rows.map((row) => (
+              <tr key={row.id}>
+                {row.estType === "heading" ? (
+                  <>
+                    <td className={`${cellBorder} ${noColDivider} text-center text-xs tabular-nums ${headingRowClass(row.estLevel!)}`}>
+                      {row.estHeadingNo || ""}
+                    </td>
+                    <td className={`${cellBorder} text-left ${headingPadClass(row.estLevel!)} ${headingRowClass(row.estLevel!)}`}>
+                      {row.estSectionTitle}
+                    </td>
+                    {row.branchEstTotals && row.estLevel === 0 ? (
+                      <>
+                        <td className={`${cellBorder} text-right tabular-nums ${headingRowClass(row.estLevel!)}`}>
+                          {row.branchEstTotals.qty || ""}
+                        </td>
+                        <td className={`${cellBorder} text-center ${headingRowClass(row.estLevel!)}`}>
+                          {row.branchEstTotals.unit || ""}
+                        </td>
+                        <td className={`${cellBorder} text-right tabular-nums ${headingRowClass(row.estLevel!)}`}>
+                          {row.branchEstTotals.matUnit || "-"}
+                        </td>
+                        <td className={`${cellBorder} text-right tabular-nums font-medium ${headingRowClass(row.estLevel!)}`}>
+                          {row.branchEstTotals.matTotal}
+                        </td>
+                        <td className={`${cellBorder} text-right tabular-nums ${headingRowClass(row.estLevel!)}`}>
+                          {row.branchEstTotals.laborUnit || "-"}
+                        </td>
+                        <td className={`${cellBorder} text-right tabular-nums font-medium ${headingRowClass(row.estLevel!)}`}>
+                          {row.branchEstTotals.laborTotal}
+                        </td>
+                      </>
+                    ) : (
+                      Array.from({ length: 6 }).map((_, i) => <td key={`${row.id}-est-hf-${i}`} className={`${cellBorder} ${headingRowClass(row.estLevel!)}`} aria-hidden />)
+                    )}
+                  </>
+                ) : row.estType === "data" ? (
+                  <>
+                    <td className={`${cellBorder} ${noColDivider} ${row.isEstL2CategoryLine ? "text-center text-xs tabular-nums text-cyan-900" : "bg-white text-center text-xs tabular-nums text-[#555]"}`}>
+                      {row.estNoDisplay ?? ""}
+                    </td>
+                    <ComparisonLeafDescCell
+                      borderClass={cellBorder}
+                      desc={row.est.desc}
+                      detailLine={row.est.descDetailLine}
+                      supplierLine={row.est.blueDescLine}
+                      variant={row.isEstL2CategoryLine ? "l2Category" : "leaf"}
+                    />
+                    <td className={`${cellBorder} text-right tabular-nums ${row.isEstL2CategoryLine ? 'text-[#444]' : 'text-[#777]'}`}>{row.est.qty}</td>
+                    <td className={`${cellBorder} text-center ${row.isEstL2CategoryLine ? 'text-[#444]' : 'text-[#777]'}`}>{row.est.unit}</td>
+                    <td className={`${cellBorder} text-right tabular-nums ${row.isEstL2CategoryLine ? 'text-[#444]' : 'text-[#777]'}`}>{row.est.matUnit}</td>
+                    <td className={`${cellBorder} text-right tabular-nums ${row.isEstL2CategoryLine ? 'text-[#444]' : 'text-[#777]'}`}>{row.est.matTotal}</td>
+                    <td className={`${cellBorder} text-right tabular-nums ${row.isEstL2CategoryLine ? 'text-[#444]' : 'text-[#777]'}`}>{row.est.laborUnit}</td>
+                    <td className={`${cellBorder} text-right tabular-nums ${row.isEstL2CategoryLine ? 'text-[#444]' : 'text-[#777]'}`}>{row.est.laborTotal}</td>
+                  </>
+                ) : (
+                  Array.from({ length: 8 }).map((_, i) => <td key={`${row.id}-est-e-${i}`} className={`${cellBorder} ${i === 0 ? noColDivider : ''}`} aria-hidden />)
+                )}
+
+                {row.actType === "heading" ? (
+                  <>
+                    <td className={`${cellBorder} ${noColDivider} text-center text-xs tabular-nums ${headingRowClassAct(row.actLevel!)}`} style={headingRowActBgStyle(row.actLevel!)}>
+                      {row.actHeadingNo || ""}
+                    </td>
+                    <td className={`${cellBorder} text-left ${headingPadClass(row.actLevel!)} ${headingRowClassAct(row.actLevel!)}`} style={headingRowActBgStyle(row.actLevel!)}>
+                      {row.actSectionTitle}
+                    </td>
+                    {row.branchActTotals && row.actLevel === 0 ? (
+                      <>
+                        <td className={`${cellBorder} text-right tabular-nums ${headingRowClassAct(row.actLevel!)}`} style={headingRowActBgStyle(row.actLevel!)}>
+                          {row.branchActTotals.qty || ""}
+                        </td>
+                        <td className={`${cellBorder} text-center ${headingRowClassAct(row.actLevel!)}`} style={headingRowActBgStyle(row.actLevel!)}>
+                          {row.branchActTotals.unit || ""}
+                        </td>
+                        <td className={`${cellBorder} text-right tabular-nums ${headingRowClassAct(row.actLevel!)}`} style={headingRowActBgStyle(row.actLevel!)}>
+                          {row.branchActTotals.matUnit || "-"}
+                        </td>
+                        <td className={`${cellBorder} text-right tabular-nums font-medium ${headingRowClassAct(row.actLevel!)}`} style={headingRowActBgStyle(row.actLevel!)}>
+                          {row.branchActTotals.matTotal}
+                        </td>
+                        <td className={`${cellBorder} text-right tabular-nums font-medium ${headingRowClassAct(row.actLevel!)}`} style={headingRowActBgStyle(row.actLevel!)}>
+                          {row.branchActTotals.matTotalVat}
+                        </td>
+                        <td className={`${cellBorder} text-right tabular-nums ${headingRowClassAct(row.actLevel!)}`} style={headingRowActBgStyle(row.actLevel!)}>
+                          {row.branchActTotals.laborUnit || "-"}
+                        </td>
+                        <td className={`${cellBorder} text-right tabular-nums font-medium ${headingRowClassAct(row.actLevel!)}`} style={headingRowActBgStyle(row.actLevel!)}>
+                          {row.branchActTotals.laborTotal}
+                        </td>
+                        <td className={`${cellBorder} text-right tabular-nums font-medium ${headingRowClassAct(row.actLevel!)}`} style={headingRowActBgStyle(row.actLevel!)}>
+                          {row.branchActTotals.laborTotalVat}
+                        </td>
+                        <td className={`${cellBorder} text-left text-[10px] ${headingRowClassAct(row.actLevel!)}`} style={headingRowActBgStyle(row.actLevel!)}>
+                          {row.branchActTotals.pr || ""}
+                        </td>
+                        <td className={`${cellBorder} text-left text-[10px] ${headingRowClassAct(row.actLevel!)}`} style={headingRowActBgStyle(row.actLevel!)}>
+                          {row.branchActTotals.requisition || ""}
+                        </td>
+                        <td className={`${cellBorder} text-left text-[10px] ${headingRowClassAct(row.actLevel!)}`} style={headingRowActBgStyle(row.actLevel!)}>
+                          {row.branchActTotals.po || ""}
+                        </td>
+                        <td className={`${cellBorder} forceLastThBg text-left text-[10px] ${headingRowClassAct(row.actLevel!)}`} style={headingRowActBgStyle(row.actLevel!)}>
+                          {row.branchActTotals.supplier || ""}
+                        </td>
+                      </>
+                    ) : (
+                      Array.from({ length: 12 }).map((_, i) => <td key={`${row.id}-act-hf-${i}`} className={`${cellBorder} ${i === 11 ? "forceLastThBg" : ""} ${headingRowClassAct(row.actLevel!)}`} style={headingRowActBgStyle(row.actLevel!)} aria-hidden />)
+                    )}
+                  </>
+                ) : row.actType === "data" ? (
+                  <>
+                    <td className={`${cellBorder} ${noColDivider} ${row.isActL2CategoryLine ? "text-center text-xs tabular-nums text-cyan-900" : "bg-white text-center text-xs tabular-nums text-[#555]"}`}>
+                      {row.actNoDisplay ?? ""}
+                    </td>
+                    <ComparisonLeafDescCell
+                      borderClass={cellBorder}
+                      desc={row.act.desc}
+                      detailLine={row.act.descDetailLine}
+                      supplierLine={row.act.blueDescLine}
+                      blueLineClassName="text-[#001feb]"
+                      variant={row.isActL2CategoryLine ? "l2Category" : "leaf"}
+                    />
+                    <td className={`${cellBorder} text-right tabular-nums ${row.isActL2CategoryLine ? 'text-[#444]' : 'text-[#777]'}`}>{row.act.qty}</td>
+                    <td className={`${cellBorder} text-center ${row.isActL2CategoryLine ? 'text-[#444]' : 'text-[#777]'}`}>{row.act.unit}</td>
+                    <td className={`${cellBorder} text-right tabular-nums ${row.isActL2CategoryLine ? 'text-[#444]' : 'text-[#777]'}`}>{row.act.matUnit}</td>
+                    <td className={`${cellBorder} text-right tabular-nums ${row.isActL2CategoryLine ? 'text-[#444]' : 'text-[#777]'}`}>{row.act.matTotal}</td>
+                    <td className={`${cellBorder} text-right tabular-nums ${row.isActL2CategoryLine ? 'text-[#444]' : 'text-[#777]'}`}>{row.act.matTotalVat}</td>
+                    <td className={`${cellBorder} text-right tabular-nums ${row.isActL2CategoryLine ? 'text-[#444]' : 'text-[#777]'}`}>{row.act.laborUnit}</td>
+                    <td className={`${cellBorder} text-right tabular-nums ${row.isActL2CategoryLine ? 'text-[#444]' : 'text-[#777]'}`}>{row.act.laborTotal}</td>
+                    <td className={`${cellBorder} text-right tabular-nums ${row.isActL2CategoryLine ? 'text-[#444]' : 'text-[#777]'}`}>{row.act.laborTotalVat}</td>
+                    <td className={`${cellBorder} text-center ${row.isActL2CategoryLine ? 'text-[#444]' : 'text-[#777]'}`}>{row.act.pr}</td>
+                    <td className={`${cellBorder} text-center ${row.isActL2CategoryLine ? 'text-[#444]' : 'text-[#777]'}`}>{row.act.requisition}</td>
+                    <td className={`${cellBorder} text-center ${row.isActL2CategoryLine ? 'text-[#444]' : 'text-[#777]'}`}>
+                      <div className="flex flex-col gap-0.5">
+                        <span>{row.act.po}</span>
+                        {row.act.poStatus && row.act.poStatus !== "-" && (
+                          <span className="text-orange-500 text-[10px] leading-tight font-medium">
+                            {row.act.poStatus}
+                          </span>
+                        )}
+                      </div>
+                    </td>
+                    <td className={`${cellBorder} text-left text-[10px] forceLastThBg ${row.isActL2CategoryLine ? 'text-[#444]' : 'text-[#777]'}`}>{row.act.supplier}</td>
+                  </>
+                ) : (
+                  Array.from({ length: 14 }).map((_, i) => <td key={`${row.id}-act-e-${i}`} className={`${cellBorder} ${i === 0 ? noColDivider : ''} ${i === 13 ? 'forceLastThBg' : ''}`} aria-hidden />)
+                )}
               </tr>
-              ),
-            )}
+            ))}
           {!loading &&
             hasData &&
             rows.length > 0 &&
@@ -1621,7 +1656,7 @@ function EstimatedVsActualTable({
               <tr>
                 <td
                   className={`${cellBorder} py-6 text-center text-sm text-amber-800 bg-amber-50`}
-                  colSpan={20}
+                  colSpan={22}
                 >
                   มีโครงหมวดแต่ไม่มีรายการย่อย (list) ในข้อมูลที่ดึงได้
                 </td>
@@ -1655,9 +1690,15 @@ function EstimatedVsActualTable({
               <td className={`${cellBorder} !bg-gray-100 text-right tabular-nums`}>
                 {totals.actualMaterialSum}
               </td>
+              <td className={`${cellBorder} !bg-gray-100 text-right tabular-nums`}>
+                {totals.actualMaterialVatSum}
+              </td>
               <td className={`${cellBorder} !bg-gray-100`} />
               <td className={`${cellBorder} !bg-gray-100 text-right tabular-nums`}>
                 {totals.actualLaborSum}
+              </td>
+              <td className={`${cellBorder} !bg-gray-100 text-right tabular-nums`}>
+                {totals.actualLaborVatSum}
               </td>
               <td
                 className={`${cellBorder} forceLastThBg !bg-gray-100`}
@@ -1820,7 +1861,9 @@ const EMPTY_TOTALS = {
   estimatedMaterialSum: formatMoneyTh(0),
   estimatedLaborSum: formatMoneyTh(0),
   actualMaterialSum: formatMoneyTh(0),
+  actualMaterialVatSum: formatMoneyTh(0),
   actualLaborSum: formatMoneyTh(0),
+  actualLaborVatSum: formatMoneyTh(0),
 };
 
 export default function monthlyIncomeByWorker() {
@@ -1866,10 +1909,16 @@ export default function monthlyIncomeByWorker() {
     try {
       setLoading(true);
       const [incomeSettled, boqSettled, syncSettled] = await Promise.allSettled([
-        callApi<any>(
-          `${API_BASE_URL}/v1/statistic/yealy-income-by-worker?project=${encodeURIComponent(sid)}`,
-        "GET",
-        ),
+        // callApi<any>(
+        //   `${API_BASE_URL}/v1/statistic/yealy-income-by-worker?project=${encodeURIComponent(sid)}`,
+        // "GET",
+        // ),
+        Promise.resolve({
+          year: new Date().getFullYear().toString(),
+          months: [],
+          employees: [],
+          summary: { monthly_days: {}, monthly_cost: {}, total_days: 0, total_cost: 0 },
+        } as Data),
         callApi<any>(
           `${API_BASE_URL}/v1/boq-upload-excel/sum-all?serviceReq_id=${encodeURIComponent(sid)}`,
           "GET",
@@ -1905,19 +1954,20 @@ export default function monthlyIncomeByWorker() {
       setComparisonRows(rows);
       const totals = computeTotalsFromRows(rows);
       setComparisonTotals(totals);
-      const estLaborSum = rows.reduce((s, row) => {
-        if (row.rowType !== "data") return s;
-        if ((row.includeEstInLaborTotal ?? row.includeInLaborTotal) === false)
-          return s;
-        return s + parseMoneyCell(row.est.laborTotal);
-      }, 0);
-      const actLaborSum = rows.reduce((s, row) => {
-        if (row.rowType !== "data") return s;
-        if ((row.includeActInLaborTotal ?? row.includeInLaborTotal) === false)
-          return s;
-        return s + parseMoneyCell(row.act.laborTotal);
-      }, 0);
-      setExpenseSummaryState(computeExpenseSummary(estLaborSum, actLaborSum));
+
+      // งบประมาณการ = รวม(ค่าวัสดุ) + รวม(ราคาค่าแรง)
+      const totalEstBudget =
+        parseMoneyCell(totals.estimatedMaterialSum) +
+        parseMoneyCell(totals.estimatedLaborSum);
+
+      // ค่าใช้จ่ายจริง = รวม+vat(ค่าวัสดุ) + รวม+vat(ราคาค่าแรง)
+      const totalActExpense =
+        parseMoneyCell(totals.actualMaterialVatSum) +
+        parseMoneyCell(totals.actualLaborVatSum);
+
+      setExpenseSummaryState(
+        computeExpenseSummary(totalEstBudget, totalActExpense),
+      );
     } catch (error) {
       console.error("Error loading data:", error);
     } finally {

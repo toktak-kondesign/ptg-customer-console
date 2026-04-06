@@ -35,6 +35,8 @@ interface RawL3Item {
   mainCate_id?: number | null;
   cateL1_id?: number | null;
   supplierName?: string | null;
+  po_no?: string | null;
+  po_status?: string | null;
 }
 
 interface RawL2Item {
@@ -99,10 +101,10 @@ function transformSyncPoResponse(rawList: RawSyncPoMainCate[]): SyncPoCategory[]
             amount: isLabor ? 0 : (l3.material_price_total ?? l3.total_all ?? 0),
             vat: null,
             remark: null,
-            poRef: null,
+            poRef: l3.po_no ?? null,
             supplierName: l3.supplierName ?? null,
             poId: null,
-            poStatus: null,
+            poStatus: l3.po_status ?? null,
             mainCate_id: savedMain,
             cateL1_id: savedL1 === 9999999999 ? null : savedL1,
             cate_id: savedCate,
@@ -1422,7 +1424,7 @@ const ActualMaterialAndLaborCostReport = ({ id, action, setTotalAll }: ActualMat
                       );
                     }
                     if (row.level === 2) {
-                      if (row.l1.cateL1_id === 9999999999) return null;
+                      if (!row.l1.cateL1_id || row.l1.cateL1_id === 0 || row.l1.cateL1_id === 9999999999) return null;
                       const l1Sum = l1SumMap.get(`${row.mainIdx}-${row.l1Idx}`) ?? { sumMaterial: 0, sumMaterialVat: 0, sumLabor: 0, sumLaborVat: 0, sumTotal: 0 };
                       return (
                         <tr key={`L2-${row.mainIdx}-${row.l1Idx}`} className="bg-gray-100 font-medium">
@@ -1442,7 +1444,7 @@ const ActualMaterialAndLaborCostReport = ({ id, action, setTotalAll }: ActualMat
                       );
                     }
                     if (row.level === 3) {
-                      if (row.cate.cate_id === 0 || row.cate.cate_id === 9999999999) return null;
+                      if (!row.cate.cate_id || row.cate.cate_id === 0 || row.cate.cate_id === 9999999999) return null;
                       const cateSum = cateSumMap.get(`${row.mainIdx}-${row.l1Idx}-${row.cateIdx}`) ?? { sumMaterial: 0, sumMaterialVat: 0, sumLabor: 0, sumLaborVat: 0, sumTotal: 0 };
                       return (
                         <tr key={`L3-${row.mainIdx}-${row.l1Idx}-${row.cateIdx}`} className="bg-gray-50">
@@ -1493,8 +1495,8 @@ const ActualMaterialAndLaborCostReport = ({ id, action, setTotalAll }: ActualMat
                           <div className="flex items-center gap-2">
                             <div>
                               {item.poRef && <div className="text-[#777] leading-tight">{item.poRef}</div>}
+                              {item.poStatus && <div className="text-orange-500 text-[9px] leading-tight mt-0.5">{item.poStatus}</div>}
                               {item.supplierName && <div className="text-[#001feb] leading-tight">{item.supplierName}</div>}
-                              {item.poStatus && <span className="text-orange-500 text-[9px] leading-tight">{item.poStatus}</span>}
                             </div>
                             {action && (
                               <>
