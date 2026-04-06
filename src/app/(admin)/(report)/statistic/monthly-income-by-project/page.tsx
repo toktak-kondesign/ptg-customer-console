@@ -94,16 +94,16 @@ export default function RepairRequestApprovePage() {
   };
 
   const fetchData = async () => {
-    if (!company) {
-      Swal.fire({
-        title: "แจ้งเตือน",
-        text: "กรุณาเลือกบริษัท",
-        icon: "warning",
-        confirmButtonText: "ตกลง",
-        confirmButtonColor: "#3085d6", // Optional: Custom button color
-      });
-      return false;
-    }
+    // if (!company) {
+    //   Swal.fire({
+    //     title: "แจ้งเตือน",
+    //     text: "กรุณาเลือกบริษัท",
+    //     icon: "warning",
+    //     confirmButtonText: "ตกลง",
+    //     confirmButtonColor: "#3085d6", // Optional: Custom button color
+    //   });
+    //   return false;
+    // }
     try {
       setLoading(true);
       const res = await callApi<any>(
