@@ -722,12 +722,28 @@ export default function PrintModal({ isOpen, onClose, data = {} }: PrintModalPro
       if ((document as any).fonts?.ready) {
         await (document as any).fonts.ready;
       }
+      
+      // Wait for all images in the element to load completely
+      const images = el.querySelectorAll('img');
+      await Promise.all(
+        Array.from(images).map((img) => {
+          if (img.complete) return Promise.resolve();
+          return new Promise((resolve) => {
+            img.onload = resolve;
+            img.onerror = resolve; // Continue even if an image fails
+          });
+        })
+      );
+
+      // Wait a tiny bit more for React to settle (as seen in ConstructPrintModalApprove)
+      await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
+
 
       const canvas = await html2canvas(el, {
         backgroundColor: '#ffffff',
-        scale: 2, // Increased scale for better quality
+        scale: 3, // Increased scale for better quality
         useCORS: true,
-        allowTaint: true,
+        logging: false,
       });
 
       dataUrl = canvas.toDataURL('image/png');
@@ -1065,6 +1081,7 @@ export default function PrintModal({ isOpen, onClose, data = {} }: PrintModalPro
             <img
               src={section1?.logoUrl || '/images/logo/logo.png'}
               alt="logo"
+              crossOrigin="anonymous"
               style={{
                 height: 48,
                 width: 'auto',
@@ -1718,6 +1735,7 @@ export default function PrintModal({ isOpen, onClose, data = {} }: PrintModalPro
             <img
               src={section1?.logoUrl || '/images/logo/logo.png'}
               alt="logo"
+              crossOrigin="anonymous"
               style={{
                 height: 48,
                 width: 'auto',
