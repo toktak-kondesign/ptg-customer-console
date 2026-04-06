@@ -26,11 +26,11 @@ dayjs.locale('th');
 
 interface SearchFormProps {
   onSearch?: (params: any) => void;
-  onExportPdf?: () => void;
-  isExportPdfLoading?: boolean;
+  onExportExcel?: () => void;
+  isExportExcelLoading?: boolean;
 }
 
-export default function SearchForm({ onSearch, onExportPdf, isExportPdfLoading }: SearchFormProps) {
+export default function SearchForm({ onSearch, onExportExcel, isExportExcelLoading }: SearchFormProps) {
   const { user } = useAuth();
   // States for date values
   const [startDate, setStartDate] = useState<string>('');
@@ -781,12 +781,12 @@ const [selectedOptionEstimatedCost, setSelectedOptionEstimatedCost] = useState<S
               </svg>
               <span className="text-sm whitespace-nowrap">ล้างค่า</span>
             </button>
-            {/* {onExportPdf && (
+            {onExportExcel && (
               <button
                 type="button"
-                onClick={onExportPdf}
-                disabled={isExportPdfLoading}
-                className="flex items-center justify-center gap-2 w-fit bg-red-600 text-white px-4 py-2 rounded-md hover:bg-red-700 transition disabled:opacity-60 disabled:cursor-not-allowed"
+                onClick={onExportExcel}
+                disabled={isExportExcelLoading}
+                className="flex items-center justify-center gap-2 w-fit bg-green-600 text-white px-4 py-2 rounded-md hover:bg-green-700 transition disabled:opacity-60 disabled:cursor-not-allowed"
               >
                 <svg
                   xmlns="http://www.w3.org/2000/svg"
@@ -804,7 +804,7 @@ const [selectedOptionEstimatedCost, setSelectedOptionEstimatedCost] = useState<S
                 </svg>
                 <span className="text-sm whitespace-nowrap">Export PDF</span>
               </button>
-            )} */}
+            )}
           </div>
 
           {/* Calendar Popup */}

@@ -1,5 +1,6 @@
 'use client';
 import * as React from 'react';
+import dayjs from 'dayjs';
 import { useState, useCallback, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import PageBreadCrumb from '@/components/common/PageBreadCrumb';
@@ -19,7 +20,8 @@ import ConstructPrintModal from '@/components/pdf/ConstructPrintModal';
 import ConstructPrintModalApprove from '@/components/pdf/ConstructPrintModalApprove';
 import { Tooltip } from '@/components/ui/tooltip/Tooltip';
 import { FaPaperclip } from 'react-icons/fa';
-import BOQListExportPdfModal from '@/components/pdf/BOQListExportPdfModal';
+import ExcelJS from 'exceljs';
+import { saveAs } from 'file-saver';
 
 // Interface for API response
 interface BOQResponse {
@@ -81,8 +83,7 @@ export default function BOQAdministrationDirectorCheckPage() {
   });
 
   const tableExportRef = useRef<HTMLDivElement>(null);
-  const [exportPdfLoading, setExportPdfLoading] = useState(false);
-  const [isExportPdfModalOpen, setIsExportPdfModalOpen] = useState(false);
+  const [isExportExcelLoading, setIsExportExcelLoading] = useState(false);
 
   // Function to fetch BOQ data from API (for DataTableApi)
   const fetchData = useCallback(
@@ -111,6 +112,7 @@ export default function BOQAdministrationDirectorCheckPage() {
           order: orderField,
           sort: sortDir,
           includes_list: '1',
+          includes_boq: '1',
         });
 
         // Add search params
@@ -302,13 +304,254 @@ export default function BOQAdministrationDirectorCheckPage() {
     setRefetchTrigger((prev) => prev + 1);
   };
 
-  const handleExportPdf = () => {
-    if (!tableExportRef.current) return;
-    if (!rawData.length) {
-      Swal.fire('แจ้งเตือน', 'ไม่มีข้อมูลสำหรับส่งออก', 'info');
-      return;
+  const handleExportExcel = async () => {
+    setIsExportExcelLoading(true);
+    try {
+      const queryParams = new URLSearchParams({
+        page: '1',
+        perPage: '9999', // Fetch all for export
+        includes_list: '1',
+        includes_boq: '1',
+        order: 'running_no',
+        sort: 'desc',
+      });
+
+      if (searchParams.ticket_no) queryParams.append('search', searchParams.ticket_no);
+      if (searchParams.status) queryParams.append('status', String(searchParams.status));
+      if (searchParams.start_date) queryParams.append('start_date', searchParams.start_date);
+      if (searchParams.end_date) queryParams.append('end_date', searchParams.end_date);
+      if (searchParams.project_id) queryParams.append('project_id', searchParams.project_id);
+      if (searchParams.supervisor_id) queryParams.append('supervisor_id', searchParams.supervisor_id);
+      if (searchParams.price_start) queryParams.append('price_start', searchParams.price_start);
+      if (searchParams.price_end) queryParams.append('price_end', searchParams.price_end);
+      if (searchParams.project_status_id) queryParams.append('projectStatus_id', searchParams.project_status_id);
+      if (searchParams.equip_id) queryParams.append('EquipID', searchParams.equip_id);
+      if (searchParams.company_id) queryParams.append('bill_company_id', searchParams.company_id);
+      if (searchParams.engineer_id) queryParams.append('engineer_id', searchParams.engineer_id);
+      if (searchParams.foreman_id) queryParams.append('foreman', searchParams.foreman_id);
+      if (searchParams.estimated_cost) queryParams.append('estimated_cost', searchParams.estimated_cost);
+      if (searchParams.actual_cost) queryParams.append('actual_cost', searchParams.actual_cost);
+      if (searchParams.repair_type_id) queryParams.append('repair_type_id', searchParams.repair_type_id);
+      if (searchParams.status_approve) queryParams.append('status_approve', String(searchParams.status_approve));
+
+      const response = await callApi<BOQResponse>(`/v1/brc/management-list?${queryParams.toString()}`, 'GET');
+      const exportData = response.data || [];
+
+      if (exportData.length === 0) {
+        Swal.fire('แจ้งเตือน', 'ไม่มีข้อมูลสำหรับส่งออก', 'info');
+        return;
+      }
+
+      const workbook = new ExcelJS.Workbook();
+      const worksheet = workbook.addWorksheet('BOQ List');
+
+      // Set Column Widths
+      worksheet.getColumn(1).width = 2; // A (narrow)
+      worksheet.getColumn(2).width = 8; // B ลำดับ
+      worksheet.getColumn(3).width = 22; // C เลขที่ใบแจ้งซ่อม
+      worksheet.getColumn(4).width = 18; // D วันที่แจ้ง
+      worksheet.getColumn(5).width = 25; // E ผู้แจ้ง
+      worksheet.getColumn(6).width = 45; // F ชื่องานแจ้งซ่อม
+      worksheet.getColumn(7).width = 25; // G บริษัท
+      worksheet.getColumn(8).width = 25; // H สถานที่
+      worksheet.getColumn(9).width = 22; // I พนง. บริหารโครงการ
+      worksheet.getColumn(10).width = 22; // J พนง. ควบคุมงาน
+      worksheet.getColumn(11).width = 22; // K หัวหน้าช่าง
+      worksheet.getColumn(12).width = 20; // L ค่าใช้จ่ายประมาณการ
+      worksheet.getColumn(13).width = 20; // M ค่าใช้จ่ายจริง
+      worksheet.getColumn(14).width = 20; // N คงเหลือ
+      worksheet.getColumn(15).width = 10; // O %
+      worksheet.getColumn(16).width = 25; // P ผู้ปฏิบัติงาน
+      worksheet.getColumn(17).width = 35; // Q ชื่อผู้รับเหมาภายนอก / ชื่อชุดช่าง A,B,C,D
+      worksheet.getColumn(18).width = 15; // R วันที่เริ่มต้น (Plan)
+      worksheet.getColumn(19).width = 15; // S วันที่สิ้นสุด (Plan)
+      worksheet.getColumn(20).width = 12; // T จำนวนวัน (Plan)
+      worksheet.getColumn(21).width = 15; // U วันที่เริ่มต้น (Real)
+      worksheet.getColumn(22).width = 15; // V วันที่สิ้นสุด (Real)
+      worksheet.getColumn(23).width = 12; // W จำนวนวัน (Real)
+      worksheet.getColumn(24).width = 22; // X สถานะการอนุมัติ
+      worksheet.getColumn(25).width = 22; // Y สถานะโครงการ
+
+      // Header Colors and Fonts
+      const headerFill: ExcelJS.Fill = {
+        type: 'pattern',
+        pattern: 'solid',
+        fgColor: { argb: 'FF0070C0' }, // Standard Blue
+      };
+      const headerFont: Partial<ExcelJS.Font> = {
+        color: { argb: 'FFFFFFFF' },
+        bold: true,
+      };
+      const headerAlignment: Partial<ExcelJS.Alignment> = {
+        vertical: 'middle',
+        horizontal: 'center',
+        wrapText: true,
+      };
+      const thinBorder: Partial<ExcelJS.Borders> = {
+        top: { style: 'thin' },
+        left: { style: 'thin' },
+        bottom: { style: 'thin' },
+        right: { style: 'thin' },
+      };
+
+      // Header Row 2 & 3 Merging
+      const mergeRanges = [
+        'B2:B3', 'C2:C3', 'D2:D3', 'E2:E3', 'F2:F3', 'G2:G3', 'H2:H3',
+        'I2:I3', 'J2:J3', 'K2:K3', 'L2:L3', 'M2:M3', 'N2:N3', 'O2:O3',
+        'P2:P3', 'Q2:Q3', 'R2:T2', 'U2:W2', 'X2:X3', 'Y2:Y3'
+      ];
+      mergeRanges.forEach(range => worksheet.mergeCells(range));
+
+      // Row 2 Labels
+      const row2 = worksheet.getRow(2);
+      row2.getCell(2).value = 'ลำดับ';
+      row2.getCell(3).value = 'เลขที่ใบแจ้งซ่อม';
+      row2.getCell(4).value = 'วันที่แจ้ง';
+      row2.getCell(5).value = 'ผู้แจ้ง';
+      row2.getCell(6).value = 'ชื่องานแจ้งซ่อม';
+      row2.getCell(7).value = 'บริษัท';
+      row2.getCell(8).value = 'สถานที่';
+      row2.getCell(9).value = 'พนง. บริหารโครงการ';
+      row2.getCell(10).value = 'พนง. ควบคุมงาน';
+      row2.getCell(11).value = 'หัวหน้าช่าง';
+      row2.getCell(12).value = 'ค่าใช้จ่ายประมาณการ';
+      row2.getCell(13).value = 'ค่าใช้จ่ายจริง';
+      row2.getCell(14).value = 'คงเหลือ';
+      row2.getCell(15).value = '%';
+      row2.getCell(16).value = 'ผู้ปฏิบัติงาน';
+      row2.getCell(17).value = 'ชื่อผู้รับเหมาภายนอก / ชื่อชุดช่าง A,B,C,D';
+      row2.getCell(18).value = 'ระยะเวลาตามแผนโครงการ';
+      row2.getCell(21).value = 'ระยะเวลาตามจริง';
+      row2.getCell(24).value = 'สถานะการอนุมัติ';
+      row2.getCell(25).value = 'สถานะโครงการ';
+
+      // Row 3 Labels (Sub-headers)
+      const row3 = worksheet.getRow(3);
+      ['R', 'U'].forEach(col => row3.getCell(col).value = 'วันที่เริ่มต้น');
+      ['S', 'V'].forEach(col => row3.getCell(col).value = 'วันที่สิ้นสุด');
+      ['T', 'W'].forEach(col => row3.getCell(col).value = 'จำนวนวัน');
+
+      // Apply Styling to Headers (Row 2 & 3)
+      [2, 3].forEach(rowNum => {
+        const row = worksheet.getRow(rowNum);
+        row.eachCell({ includeEmpty: false }, (cell, colNumber) => {
+          if (colNumber >= 2 && colNumber <= 25) {
+            cell.fill = headerFill;
+            cell.font = headerFont;
+            cell.alignment = headerAlignment;
+            cell.border = thinBorder;
+          }
+        });
+      });
+      row2.height = 35;
+      row3.height = 25;
+
+      // Helper to format regular date (R-W)
+      const formatDate = (dateStr: any) => {
+        if (!dateStr) return '-';
+        const d = dayjs(dateStr);
+        return d.isValid() ? d.format('DD/MM/YYYY') : '-';
+      };
+
+      // Helper to format Thai date (D)
+      const formatThaiDateTime = (dateStr: any) => {
+        if (!dateStr) return '-';
+        if (dateStr.includes('/25') || dateStr.includes('-25')) {
+          return dateStr + ' น.';
+        }
+        const d = dayjs(dateStr);
+        if (!d.isValid()) return dateStr;
+        return d.add(543, 'year').format('DD/MM/YYYY HH:mm น.');
+      };
+
+      // Add data rows starting from Row 4
+      exportData.forEach((item, idx) => {
+        const rowNum = 4 + idx;
+        const row = worksheet.getRow(rowNum);
+
+        const est_cost = parseFloat(item.estimated_cost) || 0;
+        const act_cost = parseFloat(item.actual_cost) || 0;
+        const balance = est_cost - act_cost;
+        const diff_percent = est_cost !== 0 ? (((est_cost - act_cost) / est_cost) * 100) : 0;
+
+        const serviceStatusIdFromApi = item.serviceStatus_id as number;
+        const statusData = getServiceStatusByRunningNo(serviceStatusIdFromApi);
+        const statusName = statusData?.serviceStatus_name ?? '';
+
+        const createByName = item.create_by_name || '';
+        const positionsStr = item.positions ? `ตำแหน่ง: ${item.positions}` : 'ตำแหน่ง: -';
+        const departmentStr = item.department_name ? `แผนก: ${item.department_name}` : 'แผนก: -';
+
+        const operatorText = item.is_responsible == 1 ? '- ช่าง PTG' : (item.is_responsible == 2 ? '- ผู้รับเหมา' : '-');
+        
+        let supplierText = '-';
+        if (Array.isArray(item.supplierName) && item.supplierName.length > 0) {
+          supplierText = item.supplierName.map((s: any) => s.supplierName || '').filter(Boolean).join(', \n');
+        } else if (typeof item.supplierName === 'string') {
+          supplierText = item.supplierName;
+        } else {
+          supplierText = item.contractor_name || '-';
+        }
+
+        // Mapping Data Columns B - Y (2 - 25)
+        row.getCell(2).value = idx + 1; // B ลำดับ
+        row.getCell(3).value = item.ticket_no || ''; // C เลขที่ใบแจ้งซ่อม
+        row.getCell(4).value = formatThaiDateTime(item.create_date); // D วันที่แจ้ง
+        row.getCell(5).value = `${createByName}\n${positionsStr}\n${departmentStr}`; // E ผู้แจ้ง (3 lines)
+        row.getCell(6).value = item.problem_detail || item.serviceReqList?.[0]?.problem_detail || ''; // F ชื่องานแจ้งซ่อม
+        row.getCell(7).value = item.company_name || ''; // G บริษัท
+        row.getCell(8).value = item.serviceReqList?.[0]?.EquipLocation || item.EquipLocation || ''; // H สถานที่
+        row.getCell(9).value = item.engineer_name || ''; // I พนง. บริหารโครงการ
+        row.getCell(10).value = item.foreman_name || ''; // J พนง. ควบคุมงาน
+        row.getCell(11).value = item.action_name || ''; // K หัวหน้าช่าง
+        row.getCell(12).value = est_cost; // L ค่าใช้จ่ายประมาณการ
+        row.getCell(13).value = act_cost; // M ค่าใช้จ่ายจริง
+        row.getCell(14).value = balance; // N คงเหลือ
+        row.getCell(15).value = diff_percent; // O %
+        row.getCell(16).value = operatorText; // P ผู้ปฏิบัติงาน (is_responsible)
+        row.getCell(17).value = supplierText; // Q ชื่อผู้รับเหมา...
+
+        // ระยะเวลาตามแผนโครงการ (R-T)
+        row.getCell(18).value = formatDate(item.estimate_start_date);
+        row.getCell(19).value = formatDate(item.estimate_end_date);
+        row.getCell(20).value = item.estimate_days || 0;
+
+        // ระยะเวลาตามจริง (U-W)
+        row.getCell(21).value = formatDate(item.actual_start_date);
+        row.getCell(22).value = formatDate(item.actual_end_date);
+        row.getCell(23).value = item.actual_days || 0;
+
+        row.getCell(24).value = statusName; // X สถานะการอนุมัติ
+        row.getCell(25).value = item.projectStatus_name || item.projectStatus_id || '-'; // Y สถานะโครงการ
+
+        // Styling for data row
+        row.eachCell({ includeEmpty: true }, (cell, colNumber) => {
+          if (colNumber >= 2 && colNumber <= 25) {
+            cell.border = thinBorder;
+            cell.alignment = { vertical: 'top', horizontal: 'left', wrapText: true };
+          }
+        });
+
+        // Numeric alignments and formats
+        [12, 13, 14, 15].forEach(col => {
+          const cell = row.getCell(col);
+          cell.alignment = { horizontal: 'right', vertical: 'top' };
+          cell.numFmt = '#,##0.00';
+        });
+
+        row.getCell(2).alignment = { horizontal: 'center', vertical: 'top' };
+      });
+
+      // Write to buffer and save
+      const buffer = await workbook.xlsx.writeBuffer();
+      saveAs(new Blob([buffer]), `ตรวจสอบ_BOQ_${dayjs().format('YYYYMMDD_HHmmss')}.xlsx`);
+
+    } catch (error) {
+      console.error('Export Excel failed:', error);
+      Swal.fire('เกิดข้อผิดพลาด', 'ไม่สามารถส่งออก Excel ได้', 'error');
+    } finally {
+      setIsExportExcelLoading(false);
     }
-    setIsExportPdfModalOpen(true);
   };
 
   // Handler for print
@@ -497,12 +740,6 @@ export default function BOQAdministrationDirectorCheckPage() {
         }}
       />
 
-      <BOQListExportPdfModal
-        isOpen={isExportPdfModalOpen}
-        onClose={() => setIsExportPdfModalOpen(false)}
-        sourceRef={tableExportRef}
-        onGenerationChange={setExportPdfLoading}
-      />
 
       <ConstructPrintModalApprove
         key={
@@ -548,8 +785,8 @@ export default function BOQAdministrationDirectorCheckPage() {
         {/* Search and Filter */}
         <SearchForm
           onSearch={handleSearch}
-          onExportPdf={handleExportPdf}
-          isExportPdfLoading={exportPdfLoading}
+          onExportExcel={handleExportExcel}
+          isExportExcelLoading={isExportExcelLoading}
         />
         {/* Search and Filter */}
         <div ref={tableExportRef} className="mt-3 overflow-x-auto">
