@@ -503,7 +503,7 @@ export default function BOQAdministrationDirectorCheckPage() {
         row.getCell(8).value = item.serviceReqList?.[0]?.EquipLocation || item.EquipLocation || ''; // H สถานที่
         row.getCell(9).value = item.engineer_name || ''; // I พนง. บริหารโครงการ
         row.getCell(10).value = item.foreman_name || ''; // J พนง. ควบคุมงาน
-        row.getCell(11).value = item.action_name || ''; // K หัวหน้าช่าง
+        row.getCell(11).value = item.head_technician_name || ''; // K หัวหน้าช่าง
         row.getCell(12).value = est_cost; // L ค่าใช้จ่ายประมาณการ
         row.getCell(13).value = act_cost; // M ค่าใช้จ่ายจริง
         row.getCell(14).value = balance; // N คงเหลือ
@@ -522,7 +522,16 @@ export default function BOQAdministrationDirectorCheckPage() {
         row.getCell(23).value = item.actual_days || 0;
 
         row.getCell(24).value = statusName; // X สถานะการอนุมัติ
-        row.getCell(25).value = item.projectStatus_name || item.projectStatus_id || '-'; // Y สถานะโครงการ
+        
+        // Y สถานะโครงการ - Map ID to Name
+        const projectStatusMap: { [key: string]: string } = {
+          '1': 'รออนุมัติโครงการ',
+          '2': 'อยู่ระหว่างดำเนินงาน',
+          '3': 'ดำเนินการแล้วเสร็จ',
+          '4': 'ยกเลิก',
+        };
+        const pStatusId = String(item.projectStatus_id || '');
+        row.getCell(25).value = projectStatusMap[pStatusId] || item.projectStatus_name || item.projectStatus_id || '-';
 
         // Styling for data row
         row.eachCell({ includeEmpty: true }, (cell, colNumber) => {
