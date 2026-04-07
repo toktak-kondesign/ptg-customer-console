@@ -17,7 +17,9 @@ export interface ExpensesByProjectTotals {
   estimatedMaterialSum: string;
   estimatedLaborSum: string;
   actualMaterialSum: string;
+  actualMaterialVatSum: string;
   actualLaborSum: string;
+  actualLaborVatSum: string;
 }
 
 export interface ExpensesByProjectExpenseSummary {
@@ -252,7 +254,7 @@ function ExpensesByProjectPrintView({
               <th
                 className={`${cellBorder} forceLastThBg px-1 py-1.5 text-center text-[8px] font-semibold`}
                 style={{ backgroundColor: PDF_BG_GRAY_200, "--force-bg": PDF_BG_GRAY_200 } as CSSProperties}
-                colSpan={11}
+                colSpan={13}
               >
                 บัญชีแสดงรายการค่าวัสดุและแรงงานตามค่าใช้จ่ายจริง
               </th>
@@ -321,7 +323,7 @@ function ExpensesByProjectPrintView({
                 className={`${cellBorder} ${roseHeaderTh} text-center text-[8px] font-semibold`}
                 style={{ backgroundColor: ROSE_100 }}
                 data-pdf-bg={ROSE_100}
-                colSpan={2}
+                colSpan={3}
               >
                 ค่าวัสดุ
               </th>
@@ -329,7 +331,7 @@ function ExpensesByProjectPrintView({
                 className={`${cellBorder} ${roseHeaderTh} text-center text-[8px] font-semibold`}
                 style={{ backgroundColor: ROSE_100 }}
                 data-pdf-bg={ROSE_100}
-                colSpan={2}
+                colSpan={3}
               >
                 ราคาค่าแรง
               </th>
@@ -410,14 +412,28 @@ function ExpensesByProjectPrintView({
                 style={{ backgroundColor: ROSE_100 }}
                 data-pdf-bg={ROSE_100}
               >
+                รวม+vat
+              </th>
+              <th
+                className={`${cellBorder} ${roseHeaderTh} text-center text-[8px]`}
+                style={{ backgroundColor: ROSE_100 }}
+                data-pdf-bg={ROSE_100}
+              >
                 หน่วยละ
+              </th>
+              <th
+                className={`${cellBorder} ${roseHeaderTh} text-center text-[8px]`}
+                style={{ backgroundColor: ROSE_100 }}
+                data-pdf-bg={ROSE_100}
+              >
+                รวม
               </th>
               <th
                 className={`${cellBorder} ${roseHeaderTh} forceLastThBg text-center text-[8px]`}
                 style={{ backgroundColor: ROSE_100, "--force-bg": ROSE_100 } as CSSProperties}
                 data-pdf-bg={ROSE_100}
               >
-                รวม
+                รวม+vat
               </th>
             </tr>
           </thead>
@@ -484,8 +500,10 @@ function ExpensesByProjectPrintView({
                         <td className={`${cellBorder} text-center text-[8px]`} style={{ backgroundColor: PDF_BG_ACT_L0, "--force-bg": PDF_BG_ACT_L0 } as CSSProperties} data-pdf-bg={PDF_BG_ACT_L0}>{row.branchActTotals.unit || ""}</td>
                         <td className={`${cellBorder} text-right tabular-nums text-[8px]`} style={{ backgroundColor: PDF_BG_ACT_L0, "--force-bg": PDF_BG_ACT_L0 } as CSSProperties} data-pdf-bg={PDF_BG_ACT_L0}>{fmt(row.branchActTotals.matUnit)}</td>
                         <td className={`${cellBorder} text-right tabular-nums text-[8px] font-semibold`} style={{ backgroundColor: PDF_BG_ACT_L0, "--force-bg": PDF_BG_ACT_L0 } as CSSProperties} data-pdf-bg={PDF_BG_ACT_L0}>{row.branchActTotals.matTotal}</td>
+                        <td className={`${cellBorder} text-right tabular-nums text-[8px] font-semibold`} style={{ backgroundColor: PDF_BG_ACT_L0, "--force-bg": PDF_BG_ACT_L0 } as CSSProperties} data-pdf-bg={PDF_BG_ACT_L0}>{row.branchActTotals.matTotalVat}</td>
                         <td className={`${cellBorder} text-right tabular-nums text-[8px]`} style={{ backgroundColor: PDF_BG_ACT_L0, "--force-bg": PDF_BG_ACT_L0 } as CSSProperties} data-pdf-bg={PDF_BG_ACT_L0}>{fmt(row.branchActTotals.laborUnit)}</td>
                         <td className={`${cellBorder} text-right tabular-nums text-[8px] font-semibold`} style={{ backgroundColor: PDF_BG_ACT_L0, "--force-bg": PDF_BG_ACT_L0 } as CSSProperties} data-pdf-bg={PDF_BG_ACT_L0}>{row.branchActTotals.laborTotal}</td>
+                        <td className={`${cellBorder} text-right tabular-nums text-[8px] font-semibold`} style={{ backgroundColor: PDF_BG_ACT_L0, "--force-bg": PDF_BG_ACT_L0 } as CSSProperties} data-pdf-bg={PDF_BG_ACT_L0}>{row.branchActTotals.laborTotalVat}</td>
                         <td className={`${cellBorder} text-center text-[8px]`} style={{ backgroundColor: PDF_BG_ACT_L0, "--force-bg": PDF_BG_ACT_L0 } as CSSProperties} data-pdf-bg={PDF_BG_ACT_L0}>{row.branchActTotals.pr || ""}</td>
                         <td className={`${cellBorder} text-center text-[8px]`} style={{ backgroundColor: PDF_BG_ACT_L0, "--force-bg": PDF_BG_ACT_L0 } as CSSProperties} data-pdf-bg={PDF_BG_ACT_L0}>{row.branchActTotals.requisition || ""}</td>
                         <td className={`${cellBorder} text-center text-[8px]`} style={{ backgroundColor: PDF_BG_ACT_L0, "--force-bg": PDF_BG_ACT_L0 } as CSSProperties} data-pdf-bg={PDF_BG_ACT_L0}>
@@ -501,10 +519,10 @@ function ExpensesByProjectPrintView({
                         <td className={`${cellBorder} forceLastThBg text-left text-[8px]`} style={{ backgroundColor: PDF_BG_ACT_L0, "--force-bg": PDF_BG_ACT_L0 } as CSSProperties} data-pdf-bg={PDF_BG_ACT_L0}>{row.branchActTotals.supplier || ""}</td>
                       </>
                     ) : (
-                      Array.from({ length: 10 }).map((_, i) => {
+                      Array.from({ length: 12 }).map((_, i) => {
                         const bgStyle = row.actLevel === 0 ? { backgroundColor: PDF_BG_ACT_L0, "--force-bg": PDF_BG_ACT_L0 } as CSSProperties : row.actLevel === 1 ? { backgroundColor: PDF_BG_ACT_L1, "--force-bg": PDF_BG_ACT_L1 } as CSSProperties: { backgroundColor: "#f8fafc", "--force-bg": "#f8fafc" } as CSSProperties;
                         const ptDataPdfBg = row.actLevel === 0 ? PDF_BG_ACT_L0 : row.actLevel === 1 ? PDF_BG_ACT_L1 : "#f8fafc";
-                        return <td key={`${row.id}-pa-${i}`} className={`${cellBorder} ${i === 9 ? "forceLastThBg" : ""}`} style={bgStyle} data-pdf-bg={ptDataPdfBg} />
+                        return <td key={`${row.id}-pa-${i}`} className={`${cellBorder} ${i === 11 ? "forceLastThBg" : ""}`} style={bgStyle} data-pdf-bg={ptDataPdfBg} />
                       })
                     )}
                   </>
@@ -522,8 +540,10 @@ function ExpensesByProjectPrintView({
                     <td className={`${cellBorder} text-center ${row.isActL2CategoryLine ? 'text-[#444]' : 'text-[#777]'}`}>{row.act.unit}</td>
                     <td className={`${cellBorder} text-right tabular-nums ${row.isActL2CategoryLine ? 'text-[#444]' : 'text-[#777]'}`}>{fmt(row.act.matUnit)}</td>
                     <td className={`${cellBorder} text-right tabular-nums ${row.isActL2CategoryLine ? 'text-[#444]' : 'text-[#777]'}`}>{fmt(row.act.matTotal)}</td>
+                    <td className={`${cellBorder} text-right tabular-nums ${row.isActL2CategoryLine ? 'text-[#444]' : 'text-[#777]'}`}>{fmt(row.act.matTotalVat)}</td>
                     <td className={`${cellBorder} text-right tabular-nums ${row.isActL2CategoryLine ? 'text-[#444]' : 'text-[#777]'}`}>{fmt(row.act.laborUnit)}</td>
-                    <td className={`${cellBorder} text-right tabular-nums ${row.isActL2CategoryLine ? 'text-[#444]' : 'text-[#777]'}`}>{row.act.laborTotal}</td>
+                    <td className={`${cellBorder} text-right tabular-nums ${row.isActL2CategoryLine ? 'text-[#444]' : 'text-[#777]'}`}>{fmt(row.act.laborTotal)}</td>
+                    <td className={`${cellBorder} text-right tabular-nums ${row.isActL2CategoryLine ? 'text-[#444]' : 'text-[#777]'}`}>{fmt(row.act.laborTotalVat)}</td>
                     <td className={`${cellBorder} text-center ${row.isActL2CategoryLine ? 'text-[#444]' : 'text-[#777]'}`}>{row.act.pr}</td>
                     <td className={`${cellBorder} text-center ${row.isActL2CategoryLine ? 'text-[#444]' : 'text-[#777]'}`}>{row.act.requisition}</td>
                     <td className={`${cellBorder} text-center ${row.isActL2CategoryLine ? 'text-[#444]' : 'text-[#777]'}`}>
@@ -539,7 +559,7 @@ function ExpensesByProjectPrintView({
                     <td className={`${cellBorder} text-left text-[8px] ${row.isActL2CategoryLine ? 'text-[#444]' : 'text-[#777]'}`}>{row.act.supplier}</td>
                   </>
                 ) : (
-                  Array.from({ length: 12 }).map((_, i) => <td key={`${row.id}-act-e-${i}`} className={`${cellBorder} ${i === 0 ? noColDividerPdf : ''}`} />)
+                  Array.from({ length: 14 }).map((_, i) => <td key={`${row.id}-act-e-${i}`} className={`${cellBorder} ${i === 0 ? noColDividerPdf : ''}`} />)
                 )}
               </tr>
             ))}
@@ -592,6 +612,12 @@ function ExpensesByProjectPrintView({
               >
                 {totals.actualMaterialSum}
               </td>
+              <td
+                className={`${cellBorder} text-right tabular-nums`}
+                style={{ backgroundColor: PDF_BG_GRAY_100 }}
+              >
+                {totals.actualMaterialVatSum}
+              </td>
               <td className={cellBorder} style={{ backgroundColor: PDF_BG_GRAY_100 }} />
               <td
                 className={`${cellBorder} text-right tabular-nums`}
@@ -599,6 +625,22 @@ function ExpensesByProjectPrintView({
               >
                 {totals.actualLaborSum}
               </td>
+              <td
+                className={`${cellBorder} text-right tabular-nums`}
+                style={{ backgroundColor: PDF_BG_GRAY_100 }}
+              >
+                {totals.actualLaborVatSum}
+              </td>
+              <td
+                className={`${cellBorder} forceLastThBg`}
+                style={{ backgroundColor: PDF_BG_GRAY_100, "--force-bg": PDF_BG_GRAY_100 } as CSSProperties}
+                data-pdf-bg={PDF_BG_GRAY_100}
+              />
+              <td
+                className={`${cellBorder} forceLastThBg`}
+                style={{ backgroundColor: PDF_BG_GRAY_100, "--force-bg": PDF_BG_GRAY_100 } as CSSProperties}
+                data-pdf-bg={PDF_BG_GRAY_100}
+              />
               <td
                 className={`${cellBorder} forceLastThBg`}
                 style={{ backgroundColor: PDF_BG_GRAY_100, "--force-bg": PDF_BG_GRAY_100 } as CSSProperties}

@@ -4365,7 +4365,11 @@ const [totalAll, setTotalAll] = useState<number>(0);
         name: repairRequestData?.approve_by_name_step6 || undefined,
         position: repairRequestData?.part_name_step6 ? `(${repairRequestData.part_name_step6})` : undefined,
         dateTime: formatThaiDateWithAbbreviation(repairRequestData?.approve_date_step6),
-        remark: (repairRequestData?.approve_date_step6 && repairRequestData?.reCheck_remark) ? repairRequestData.reCheck_remark : undefined,
+        remark: getServiceStatusByRunningNo(repairRequestData?.serviceStatus_id as number)?.serviceStatus_name === "อนุมัติ"
+          ? undefined
+          : (repairRequestData?.approve_date_step6 && repairRequestData?.reCheck_remark)
+            ? repairRequestData.reCheck_remark
+            : undefined,
         isActive: stepDone >= 6,
       },
     ];
