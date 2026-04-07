@@ -1745,7 +1745,7 @@ const summaryInputClass =
 
 /** คอลัมน์หน่วยกว้างคงที่ — ถ้าเป็น auto ความกว้าง «บาท» vs «%» ต่างกันทำให้คอลัมน์ input เลื่อนไม่ตรงแถว */
 const summaryGridRow =
-  "grid grid-cols-[minmax(0,1fr)_9rem_3rem] items-center gap-x-2 gap-y-1";
+  "grid grid-cols-[minmax(0,1fr)_11rem_3rem] items-center gap-x-2 gap-y-1";
 
 function ProjectExpenseSummaryBox({
   expenseSummary,
@@ -1753,7 +1753,7 @@ function ProjectExpenseSummaryBox({
   expenseSummary: ExpenseSummaryState;
 }) {
   return (
-    <div className="mt-6 w-[30%] min-w-0 max-w-full rounded-lg border bg-white p-4 text-sm text-black shadow-sm dark:border-gray-700 dark:bg-gray-900 dark:text-gray-100 max-md:w-full">
+    <div className="mt-6 w-[40%] min-w-0 max-w-full rounded-lg border bg-white p-4 text-sm text-black shadow-sm dark:border-gray-700 dark:bg-gray-900 dark:text-gray-100 max-md:w-full">
       <h3 className="mb-4 font-bold underline">สรุปค่าใช้จ่ายโครงการ</h3>
       <div className="flex flex-col gap-3">
         <div className={summaryGridRow}>
@@ -1908,11 +1908,7 @@ export default function monthlyIncomeByWorker() {
     const sid = serviceReqId;
     try {
       setLoading(true);
-      const [incomeSettled, boqSettled, syncSettled] = await Promise.allSettled([
-        // callApi<any>(
-        //   `${API_BASE_URL}/v1/statistic/yealy-income-by-worker?project=${encodeURIComponent(sid)}`,
-        // "GET",
-        // ),
+      const [incomeSettled, boqSettled, syncSettled, detailSettled] = await Promise.allSettled([
         Promise.resolve({
           year: new Date().getFullYear().toString(),
           months: [],
@@ -1927,6 +1923,10 @@ export default function monthlyIncomeByWorker() {
           in_cache: true,
           serviceReq_id: sid,
         }),
+        callApi<any>(
+          `${API_BASE_URL}/v1/brc/management-list-by-servicereq_id/${sid}`,
+          "GET",
+        ),
       ]);
 
       if (incomeSettled.status === "fulfilled" && incomeSettled.value) {
@@ -1934,7 +1934,7 @@ export default function monthlyIncomeByWorker() {
       } else {
         setData(null);
       }
-        setDetailsTicket(ticketSnapshot);
+      setDetailsTicket(ticketSnapshot);
 
       let boqPayload: unknown = [];
       if (boqSettled.status === "fulfilled") {
@@ -1955,15 +1955,23 @@ export default function monthlyIncomeByWorker() {
       const totals = computeTotalsFromRows(rows);
       setComparisonTotals(totals);
 
-      // งบประมาณการ = รวม(ค่าวัสดุ) + รวม(ราคาค่าแรง)
-      const totalEstBudget =
-        parseMoneyCell(totals.estimatedMaterialSum) +
-        parseMoneyCell(totals.estimatedLaborSum);
+      // ดึงยอดรวมจาก API รายละเอียดโครงการมาแสดงแทนการคำนวณหน้าบ้าน
+      let totalEstBudget = 0;
+      let totalActExpense = 0;
 
-      // ค่าใช้จ่ายจริง = รวม+vat(ค่าวัสดุ) + รวม+vat(ราคาค่าแรง)
-      const totalActExpense =
-        parseMoneyCell(totals.actualMaterialVatSum) +
-        parseMoneyCell(totals.actualLaborVatSum);
+      if (detailSettled.status === "fulfilled" && detailSettled.value) {
+        const detail = detailSettled.value;
+        totalEstBudget = Number(detail.estimated_cost || 0);
+        totalActExpense = Number(detail.actual_cost || 0);
+      } else {
+        // Fallback เป็นการคำนวณจากตารางด้านบนหาก API ผิดพลาด
+        totalEstBudget =
+          parseMoneyCell(totals.estimatedMaterialSum) +
+          parseMoneyCell(totals.estimatedLaborSum);
+        totalActExpense =
+          parseMoneyCell(totals.actualMaterialVatSum) +
+          parseMoneyCell(totals.actualLaborVatSum);
+      }
 
       setExpenseSummaryState(
         computeExpenseSummary(totalEstBudget, totalActExpense),
