@@ -295,26 +295,26 @@ export default function ListByClassified() {
       },
     },
     {
-  id: 'actions',
-  label: 'ดำเนินการ',
-  align: 'center',
-  nowrap: true,
-  sortable: false,
-  renderCell: (_, row: RowData) =>
-    row.serviceReqRunning_no > 0 ?
-      null
-    : (
-        <Button
-        size="sm"
-        className="primary-root text-xs font-medium"
-        onClick={() =>
-          router.push(`/repair-service-records/formPM/ST-${row.hash}/`)
-        }
-      >
-        เปิดใบแจ้งซ่อม
-      </Button>
-    ),
-}
+      id: 'actions',
+      label: 'ดำเนินการ',
+      align: 'center',
+      nowrap: true,
+      sortable: false,
+      renderCell: (_, row: RowData) =>
+        row.serviceReqRunning_no > 0 ?
+          null
+          : (
+            <Button
+              size="sm"
+              className="primary-root text-xs font-medium"
+              onClick={() =>
+                router.push(`/repair-service-records/formPM/ST-${row.hash}/`)
+              }
+            >
+              เปิดใบแจ้งซ่อม
+            </Button>
+          ),
+    }
   ];
 
   return (
@@ -337,15 +337,15 @@ export default function ListByClassified() {
                   value={
                     categories.find((cat) => cat.typeCode === repair_type_id)
                       ? {
-                          value: repair_type_id,
-                          label: label,
-                        }
+                        value: repair_type_id,
+                        label: label,
+                      }
                       : null
                   }
                   onChange={handleCategoryChange}
                   options={categories.map((cat) => ({
                     value: cat.typeCode,
-                    label: `${cat.label} (${cat.value})`,
+                    label: `${cat.label}`,
                   }))}
                   isLoading={loadingCategories}
                   placeholder="เลือกหมวดหมู่..."
