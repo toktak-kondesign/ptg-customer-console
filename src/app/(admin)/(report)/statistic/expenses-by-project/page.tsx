@@ -1989,7 +1989,7 @@ export default function monthlyIncomeByWorker() {
     inputValue: string,
     callback: (options: TicketSelectOption[]) => void,
   ) => {
-    callApi<any>(`${API_BASE_URL}/v1/select/serviceReq-daily-work`, "POST", {
+    callApi<any>(`${API_BASE_URL}/v1/select/serviceReq-repair-number`, "POST", {
       search: inputValue,
       length: "-1",
     })
