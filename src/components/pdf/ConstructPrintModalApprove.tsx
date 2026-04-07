@@ -10,7 +10,15 @@ import callApi, { API_BASE_URL } from "@/services/api";
 function formatThaiDateBE(raw: any): string {
   if (!raw) return "";
 
-  const s = String(raw);
+  const s = String(raw).trim();
+  if (!s) return "";
+
+  // Handle DD/MM/YYYY (Buddhist Year) - If already in this format, return it
+  const matchBE = /^(\d{2})\/(\d{2})\/(\d{4})/.exec(s);
+  if (matchBE) {
+    return s.split(" ")[0]; // Return just the date part
+  }
+
   const datePart = s.split("T")[0]?.split(" ")[0] ?? s;
 
   // Handle YYYY-MM-DD

@@ -1,6 +1,8 @@
 'use client';
 import * as React from 'react';
 import dayjs from 'dayjs';
+import customParseFormat from 'dayjs/plugin/customParseFormat';
+dayjs.extend(customParseFormat);
 import { useState, useCallback, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import PageBreadCrumb from '@/components/common/PageBreadCrumb';
@@ -449,6 +451,12 @@ export default function BOQAdministrationDirectorCheckPage() {
       // Helper to format regular date (R-W)
       const formatDate = (dateStr: any) => {
         if (!dateStr) return '-';
+        // Handle Thai BE strings "DD/MM/YYYY" or "DD/MM/YYYY HH:mm"
+        if (typeof dateStr === 'string' && dateStr.includes('/')) {
+          const parts = dateStr.split(' ');
+          const d = dayjs(parts[0], 'DD/MM/YYYY', true);
+          return d.isValid() ? d.format('DD/MM/YYYY') : '-';
+        }
         const d = dayjs(dateStr);
         return d.isValid() ? d.format('DD/MM/YYYY') : '-';
       };
@@ -456,8 +464,8 @@ export default function BOQAdministrationDirectorCheckPage() {
       // Helper to format Thai date (D)
       const formatThaiDateTime = (dateStr: any) => {
         if (!dateStr) return '-';
-        if (dateStr.includes('/25') || dateStr.includes('-25')) {
-          return dateStr + ' น.';
+        if (typeof dateStr === 'string' && (dateStr.includes('/25') || dateStr.includes('-25'))) {
+          return dateStr.includes(' น.') ? dateStr : dateStr + ' น.';
         }
         const d = dayjs(dateStr);
         if (!d.isValid()) return dateStr;

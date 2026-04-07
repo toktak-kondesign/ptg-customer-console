@@ -346,6 +346,8 @@ interface GrandchildItem {
   /** สอดคล้อง API: qty_order_completed (สั่งซื้อไปแล้ว), qty_balance (คงเหลือ) */
   orderedQty?: number;
   remainingQty?: number;
+  /** ราคาค่าวัสดุที่สั่งซื้อไปแล้ว */
+  priceOrderCompleted?: number;
 }
 
 // Interface สำหรับ Child Item (รายการย่อยระดับที่ 3 - cate)
@@ -7164,6 +7166,17 @@ export default function BuildingNConstructionFormPage() {
     return projectItems.reduce((sum, parent) => sum + parent.sumAllTotal, 0);
   };
 
+  const calculateOrderedGrandTotal = (): number => {
+    return projectItems.reduce((sum, parent) => {
+      const parentOrderedTotal = parent.children.reduce((s, sec) => {
+        return s + sec.children.reduce((c, ch) => {
+          return c + ch.children.reduce((g, gc) => g + (gc.priceOrderCompleted ?? 0), 0);
+        }, 0);
+      }, 0);
+      return sum + parentOrderedTotal;
+    }, 0);
+  };
+
   // Update grandTotal state when projectItems changes
   useEffect(() => {
     const total = calculateGrandTotal();
@@ -7298,6 +7311,7 @@ export default function BuildingNConstructionFormPage() {
                 item?.order_qty ??
                 0,
               ) || 0;
+            const priceOrderCompleted = Number(item?.price_order_completed ?? 0) || 0;
             const remainingQty = Math.max(
               0,
               Math.round((quantity - orderedQty) * 100) / 100,
@@ -7345,6 +7359,7 @@ export default function BuildingNConstructionFormPage() {
               isOther: item?.is_other === 1 ? true : false,
               quantity,
               orderedQty,
+              priceOrderCompleted,
               remainingQty,
               unit: String(item?.units ?? ''),
               pricePerUnit: materialPricePerUnit,
@@ -8380,7 +8395,12 @@ export default function BuildingNConstructionFormPage() {
       formData.append('foreman', foreman?.toString() || '');
       formData.append('head_technician', headTechnician?.toString() || '');
       formData.append('status', acceptTerms ? '6' : '5');
+      const totalOrdered = calculateOrderedGrandTotal();
+      const totalPriceApprove = grandTotal - totalOrdered;
+
       formData.append('estimated_cost', grandTotal.toString() || '0');
+      formData.append('total_price_order_completed', totalOrdered.toString());
+      formData.append('total_price_approve', totalPriceApprove.toString());
 
       // Add construction documents to FormData
       let docIndex = 0;
@@ -9745,27 +9765,48 @@ export default function BuildingNConstructionFormPage() {
 
                                     {/* แถวสรุปยอดรวม grandchildren (ถ้ามี) */}
                                     {child.children.length > 0 && (
-                                      <tr className="bg-gray-200 font-semibold text-gray-700">
-                                        <td className="border border-gray-300 px-2 py-1 bg-gray-200"></td>
-                                        <td className="border border-gray-300 px-2 py-1 pl-6 text-center bg-gray-200">รวมราคา {child.name}</td>
-                                        <td className="border border-gray-300 px-2 py-1 bg-gray-200"></td>
-                                        <td className="border border-gray-300 px-2 py-1 bg-gray-200"></td>
-                                        <td className="border border-gray-300 px-2 py-1 bg-gray-200"></td>
-                                        <td className="border border-gray-300 px-2 py-1 text-right bg-gray-200">
-                                          {child.children.reduce((sum, gc) => sum + gc.total, 0).toLocaleString('th-TH', { minimumFractionDigits: 2 })}
-                                        </td>
-                                        <td className="border border-gray-300 px-2 py-1 bg-gray-200"></td>
-                                        <td className="border border-gray-300 px-2 py-1 text-right bg-gray-200">
-                                          {child.children.reduce((sum, gc) => sum + gc.laborTotal, 0).toLocaleString('th-TH', { minimumFractionDigits: 2 })}
-                                        </td>
-                                        <td className="border border-gray-300 px-2 py-1 text-right bg-gray-200">
-                                          {child.children.reduce((sum, gc) => sum + gc.sumAllTotal, 0).toLocaleString('th-TH', { minimumFractionDigits: 2 })}
-                                        </td>
-                                        {!isViewMode && (
-                                          <td className="w-[16px] px-1 py-1 bg-gray-200"></td>
-                                        )}
-                                        <td className="border border-gray-300 px-2 py-1 !bg-gray-200"></td>
-                                      </tr>
+                                      <>
+                                        <tr className="bg-gray-200 font-semibold text-gray-700">
+                                          <td className="border border-gray-300 px-2 py-1 bg-gray-200"></td>
+                                          <td className="border border-gray-300 px-2 py-1 pl-6 text-center bg-gray-200">รวมราคา {child.name}</td>
+                                          <td className="border border-gray-300 px-2 py-1 bg-gray-200"></td>
+                                          <td className="border border-gray-300 px-2 py-1 bg-gray-200"></td>
+                                          <td className="border border-gray-300 px-2 py-1 bg-gray-200"></td>
+                                          <td className="border border-gray-300 px-2 py-1 text-right bg-gray-200">
+                                            {child.children.reduce((sum, gc) => sum + gc.total, 0).toLocaleString('th-TH', { minimumFractionDigits: 2 })}
+                                          </td>
+                                          <td className="border border-gray-300 px-2 py-1 bg-gray-200"></td>
+                                          <td className="border border-gray-300 px-2 py-1 text-right bg-gray-200">
+                                            {child.children.reduce((sum, gc) => sum + gc.laborTotal, 0).toLocaleString('th-TH', { minimumFractionDigits: 2 })}
+                                          </td>
+                                          <td className="border border-gray-300 px-2 py-1 text-right bg-gray-200">
+                                            {child.children.reduce((sum, gc) => sum + gc.sumAllTotal, 0).toLocaleString('th-TH', { minimumFractionDigits: 2 })}
+                                          </td>
+                                          {!isViewMode && (
+                                            <td className="w-[16px] px-1 py-1 bg-gray-200"></td>
+                                          )}
+                                          <td className="border border-gray-300 px-2 py-1 !bg-gray-200"></td>
+                                        </tr>
+                                        <tr className="bg-gray-300 font-semibold text-gray-700">
+                                          <td className="border border-gray-300 px-2 py-1 bg-gray-300"></td>
+                                          <td className="border border-gray-300 px-2 py-1 pl-6 text-center bg-gray-300 text-sm">รวมราคา ค่าวัสดุที่สั่งซื้อไปแล้ว</td>
+                                          <td className="border border-gray-300 px-2 py-1 bg-gray-300"></td>
+                                          <td className="border border-gray-300 px-2 py-1 bg-gray-300"></td>
+                                          <td className="border border-gray-300 px-2 py-1 bg-gray-300"></td>
+                                          <td className="border border-gray-300 px-2 py-1 text-right bg-gray-300">
+                                            {child.children.reduce((sum, gc) => sum + (gc.priceOrderCompleted ?? 0), 0).toLocaleString('th-TH', { minimumFractionDigits: 2 })}
+                                          </td>
+                                          <td className="border border-gray-300 px-2 py-1 bg-gray-300"></td>
+                                          <td className="border border-gray-300 px-2 py-1 text-right bg-gray-300">0.00</td>
+                                          <td className="border border-gray-300 px-2 py-1 text-right bg-gray-300">
+                                            {child.children.reduce((sum, gc) => sum + (gc.priceOrderCompleted ?? 0), 0).toLocaleString('th-TH', { minimumFractionDigits: 2 })}
+                                          </td>
+                                          {!isViewMode && (
+                                            <td className="w-[16px] px-1 py-1 bg-gray-300"></td>
+                                          )}
+                                          <td className="border border-gray-300 px-2 py-1 !bg-gray-300"></td>
+                                        </tr>
+                                      </>
                                     )}
 
                                   </React.Fragment>
@@ -9775,33 +9816,35 @@ export default function BuildingNConstructionFormPage() {
 
                             {/* แถวสรุปยอดรวมของ Parent (ถ้ามี children) */}
                             {parent.children.length > 0 && (
-                              <tr className="bg-blue-100 font-bold text-gray-800">
-                                <td className="border border-gray-300 px-2 py-2 bg-yellow-100"></td>
-                                <td className="border border-gray-300 px-2 py-2 pl-4 bg-yellow-100">รวม {parent.name}</td>
-                                <td className="border border-gray-300 px-2 py-2 bg-yellow-100"></td>
-                                <td className="border border-gray-300 px-2 py-2 bg-yellow-100"></td>
-                                <td className="border border-gray-300 px-2 py-2 bg-yellow-100"></td>
-                                <td className="border border-gray-300 px-2 py-2 text-right bg-yellow-100">
-                                  {parent.children.reduce((sum, sec) =>
-                                    sum + (sec as SectionItem).children.reduce((c, ch) => c + ch.children.reduce((g, gc) => g + gc.total, 0), 0), 0
-                                  ).toLocaleString('th-TH', { minimumFractionDigits: 2 })}
-                                </td>
-                                <td className="border border-gray-300 px-2 py-2 bg-yellow-100"></td>
-                                <td className="border border-gray-300 px-2 py-2 text-right bg-yellow-100">
-                                  {parent.children.reduce((sum, sec) =>
-                                    sum + (sec as SectionItem).children.reduce((c, ch) => c + ch.children.reduce((g, gc) => g + gc.laborTotal, 0), 0), 0
-                                  ).toLocaleString('th-TH', { minimumFractionDigits: 2 })}
-                                </td>
-                                <td className="border border-gray-300 px-2 py-2 text-right bg-yellow-100">
-                                  {parent.children.reduce((sum, sec) =>
-                                    sum + (sec as SectionItem).children.reduce((c, ch) => c + ch.children.reduce((g, gc) => g + gc.sumAllTotal, 0), 0), 0
-                                  ).toLocaleString('th-TH', { minimumFractionDigits: 2 })}
-                                </td>
-                                {!isViewMode && (
-                                  <td className="w-[16px] px-1 py-2 bg-yellow-100"></td>
-                                )}
-                                <td className="border border-gray-300 px-2 py-2 !bg-yellow-100"></td>
-                              </tr>
+                              <>
+                                <tr className="bg-blue-100 font-bold text-gray-800">
+                                  <td className="border border-gray-300 px-2 py-2 bg-yellow-100"></td>
+                                  <td className="border border-gray-300 px-2 py-2 pl-4 bg-yellow-100">รวม {parent.name}</td>
+                                  <td className="border border-gray-300 px-2 py-2 bg-yellow-100"></td>
+                                  <td className="border border-gray-300 px-2 py-2 bg-yellow-100"></td>
+                                  <td className="border border-gray-300 px-2 py-2 bg-yellow-100"></td>
+                                  <td className="border border-gray-300 px-2 py-2 text-right bg-yellow-100">
+                                    {parent.children.reduce((sum, sec) =>
+                                      sum + (sec as SectionItem).children.reduce((c, ch) => c + ch.children.reduce((g, gc) => g + gc.total, 0), 0), 0
+                                    ).toLocaleString('th-TH', { minimumFractionDigits: 2 })}
+                                  </td>
+                                  <td className="border border-gray-300 px-2 py-2 bg-yellow-100"></td>
+                                  <td className="border border-gray-300 px-2 py-2 text-right bg-yellow-100">
+                                    {parent.children.reduce((sum, sec) =>
+                                      sum + (sec as SectionItem).children.reduce((c, ch) => c + ch.children.reduce((g, gc) => g + gc.laborTotal, 0), 0), 0
+                                    ).toLocaleString('th-TH', { minimumFractionDigits: 2 })}
+                                  </td>
+                                  <td className="border border-gray-300 px-2 py-2 text-right bg-yellow-100">
+                                    {parent.children.reduce((sum, sec) =>
+                                      sum + (sec as SectionItem).children.reduce((c, ch) => c + ch.children.reduce((g, gc) => g + gc.sumAllTotal, 0), 0), 0
+                                    ).toLocaleString('th-TH', { minimumFractionDigits: 2 })}
+                                  </td>
+                                  {!isViewMode && (
+                                    <td className="w-[16px] px-1 py-2 bg-yellow-100"></td>
+                                  )}
+                                    <td className="border border-gray-300 px-2 py-2 !bg-yellow-100"></td>
+                                </tr>
+                              </>
                             )}
                           </React.Fragment>
                         ))}

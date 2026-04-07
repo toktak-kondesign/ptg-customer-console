@@ -5,7 +5,7 @@ import { faPlus, faTrash } from '@fortawesome/free-solid-svg-icons';
 import callApi from '@/services/api';
 
 /** แยกคอลัมน์ No. กับรายการให้ชัด — ใช้ชุดเดียวกับหน้า expenses-by-project */
-const noColDivider = 'border-r-2 border-gray-500 dark:border-gray-400';
+const noColDivider = 'border-r border-gray-300';
 
 export type EstimatedGrandchildItem = {
   id: string;
@@ -23,6 +23,7 @@ export type EstimatedGrandchildItem = {
   purchaseCompanyCode?: string;
   laborUnit?: string;
   productDescription?: string | null;
+  priceOrderCompleted?: number;
 };
 
 export type EstimatedChildItem = {
@@ -193,6 +194,8 @@ export function EstimatedExpenseTable({
               if (part) itemDescription = part.trim();
             }
 
+            const priceOrderCompleted = Number(item?.price_order_completed ?? 0) || 0;
+
             return {
               id: `grandchild-${pick(item, ['list_id', 'listId']) ?? `${pick(main, ['mainCate_id', 'mainCateId'])}-${pick(cate, ['cate_id', 'cateId'])}-${pick(item, ['list_name', 'listName'])}`}`,
               name: String(pick(item, ['list_name', 'listName']) ?? ''),
@@ -209,6 +212,7 @@ export function EstimatedExpenseTable({
               purchaseCompanyCode: (item?.purchaseCompanyCode ?? item?.purchase_company_code) ? String(item?.purchaseCompanyCode ?? item?.purchase_company_code) : undefined,
               laborUnit: String(pick(item, ['labor_unit', 'laborUnit']) ?? ''),
               productDescription: pick(item, ['ref_productDescription', 'refProductDescription']) != null ? String(pick(item, ['ref_productDescription', 'refProductDescription'])) : null,
+              priceOrderCompleted,
             };
           });
 
@@ -500,27 +504,48 @@ export function EstimatedExpenseTable({
 
                             {/* subtotal grandchild */}
                             {child.children.length > 0 && (
-                              <tr className="bg-gray-200 font-semibold text-gray-700">
-                                <td className={`border border-gray-300 px-2 py-1 bg-gray-200 ${noColDivider}`} />
-                                <td className="border border-gray-300 px-2 py-1 pl-6 text-center bg-gray-200">รวมราคา {child.name}</td>
-                                <td className="border border-gray-300 px-2 py-1 bg-gray-200"></td>
-                                <td className="border border-gray-300 px-2 py-1 bg-gray-200"></td>
-                                <td className="border border-gray-300 px-2 py-1 bg-gray-200"></td>
-                                <td className="border border-gray-300 px-2 py-1 text-right bg-gray-200">
-                                  {child.children.reduce((sum, gc) => sum + (Number(gc.total) || 0), 0).toLocaleString('th-TH', { minimumFractionDigits: 2 })}
-                                </td>
-                                <td className="border border-gray-300 px-2 py-1 bg-gray-200"></td>
-                                <td className="border border-gray-300 px-2 py-1 text-right bg-gray-200">
-                                  {child.children.reduce((sum, gc) => sum + (Number(gc.laborTotal) || 0), 0).toLocaleString('th-TH', { minimumFractionDigits: 2 })}
-                                </td>
-                                <td className="border border-gray-300 px-2 py-1 text-right bg-gray-200">
-                                  {child.children.reduce((sum, gc) => sum + (Number(gc.sumAllTotal) || 0), 0).toLocaleString('th-TH', { minimumFractionDigits: 2 })}
-                                </td>
-                                {showActions ? (
-                                  <td className="w-[16px] border border-gray-300 px-1 py-1 bg-gray-200"></td>
-                                ) : null}
-                                <td className="border border-gray-300 px-2 py-1 !bg-gray-200"></td>
-                              </tr>
+                              <>
+                                <tr className="bg-gray-200 font-semibold text-gray-700">
+                                  <td className={`border border-gray-300 px-2 py-1 bg-gray-200 ${noColDivider}`} />
+                                  <td className="border border-gray-300 px-2 py-1 pl-6 text-center bg-gray-200">รวมราคา {child.name}</td>
+                                  <td className="border border-gray-300 px-2 py-1 bg-gray-200"></td>
+                                  <td className="border border-gray-300 px-2 py-1 bg-gray-200"></td>
+                                  <td className="border border-gray-300 px-2 py-1 bg-gray-200"></td>
+                                  <td className="border border-gray-300 px-2 py-1 text-right bg-gray-200">
+                                    {child.children.reduce((sum, gc) => sum + (Number(gc.total) || 0), 0).toLocaleString('th-TH', { minimumFractionDigits: 2 })}
+                                  </td>
+                                  <td className="border border-gray-300 px-2 py-1 bg-gray-200"></td>
+                                  <td className="border border-gray-300 px-2 py-1 text-right bg-gray-200">
+                                    {child.children.reduce((sum, gc) => sum + (Number(gc.laborTotal) || 0), 0).toLocaleString('th-TH', { minimumFractionDigits: 2 })}
+                                  </td>
+                                  <td className="border border-gray-300 px-2 py-1 text-right bg-gray-200">
+                                    {child.children.reduce((sum, gc) => sum + (Number(gc.sumAllTotal) || 0), 0).toLocaleString('th-TH', { minimumFractionDigits: 2 })}
+                                  </td>
+                                  {showActions ? (
+                                    <td className="w-[16px] border border-gray-300 px-1 py-1 bg-gray-200"></td>
+                                  ) : null}
+                                  <td className="border border-gray-300 px-2 py-1 !bg-gray-200"></td>
+                                </tr>
+                                <tr className="bg-gray-300 font-semibold text-gray-700">
+                                  <td className={`border border-gray-300 px-2 py-1 bg-gray-300 ${noColDivider}`} />
+                                  <td className="border border-gray-300 px-2 py-1 pl-6 text-center bg-gray-300 text-sm">รวมราคา ค่าวัสดุที่สั่งซื้อไปแล้ว</td>
+                                  <td className="border border-gray-300 px-2 py-1 bg-gray-300"></td>
+                                  <td className="border border-gray-300 px-2 py-1 bg-gray-300"></td>
+                                  <td className="border border-gray-300 px-2 py-1 bg-gray-300"></td>
+                                  <td className="border border-gray-300 px-2 py-1 text-right bg-gray-300">
+                                    {child.children.reduce((sum, gc) => sum + (gc.priceOrderCompleted ?? 0), 0).toLocaleString('th-TH', { minimumFractionDigits: 2 })}
+                                  </td>
+                                  <td className="border border-gray-300 px-2 py-1 bg-gray-300"></td>
+                                  <td className="border border-gray-300 px-2 py-1 text-right bg-gray-300">0.00</td>
+                                  <td className="border border-gray-300 px-2 py-1 text-right bg-gray-300">
+                                    {child.children.reduce((sum, gc) => sum + (gc.priceOrderCompleted ?? 0), 0).toLocaleString('th-TH', { minimumFractionDigits: 2 })}
+                                  </td>
+                                  {showActions ? (
+                                    <td className="w-[16px] border border-gray-300 px-1 py-1 bg-gray-300"></td>
+                                  ) : null}
+                                  <td className="border border-gray-300 px-2 py-1 !bg-gray-300"></td>
+                                </tr>
+                              </>
                             )}
                           </React.Fragment>
                         ))}
@@ -557,7 +582,8 @@ export function EstimatedExpenseTable({
 
               {/* Grand Total */}
               <tr className="font-semibold bg-gray-100">
-                <td colSpan={4} className={`border border-gray-300 px-2 py-2 ${noColDivider}`}>
+                <td className={`border border-gray-300 px-2 py-2 ${noColDivider}`} />
+                <td colSpan={3} className="border border-gray-300 px-2 py-2">
                   <div className="flex justify-between items-center">
                     <span>รวม</span>
                   </div>
