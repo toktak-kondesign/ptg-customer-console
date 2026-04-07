@@ -319,6 +319,24 @@ export function EstimatedExpenseTable({
     return (projectItems ?? []).reduce((sum, p) => sum + (Number(p.sumAllTotal) || 0), 0);
   }, [projectItems]);
 
+  const orderedGrandTotal = React.useMemo(() => {
+    return (projectItems ?? []).reduce((sum, parent) => {
+      const parentOrderedTotal = (parent.children ?? []).reduce((s, sec) => {
+        // sec could be EstimatedSectionItem or EstimatedChildItem
+        if ((sec as any).children?.[0]?.children) {
+          // It's a Section (4 levels)
+          return s + (sec.children as any[]).reduce((c, ch) => {
+            return c + (ch.children ?? []).reduce((g: number, gc: any) => g + (Number(gc.priceOrderCompleted) || 0), 0);
+          }, 0);
+        } else {
+          // It's a Child (3 levels)
+          return s + (sec.children as any[]).reduce((g: number, gc: any) => g + (Number(gc.priceOrderCompleted) || 0), 0);
+        }
+      }, 0);
+      return sum + parentOrderedTotal;
+    }, 0);
+  }, [projectItems]);
+
   return (
     <div className="mt-4 overflow-x-auto">
       {isLoading && (
@@ -505,45 +523,47 @@ export function EstimatedExpenseTable({
                             {/* subtotal grandchild */}
                             {child.children.length > 0 && (
                               <>
-                                <tr className="bg-gray-200 font-semibold text-gray-700">
-                                  <td className={`border border-gray-300 px-2 py-1 bg-gray-200 ${noColDivider}`} />
-                                  <td className="border border-gray-300 px-2 py-1 pl-6 text-center bg-gray-200">รวมราคา {child.name}</td>
-                                  <td className="border border-gray-300 px-2 py-1 bg-gray-200"></td>
-                                  <td className="border border-gray-300 px-2 py-1 bg-gray-200"></td>
-                                  <td className="border border-gray-300 px-2 py-1 bg-gray-200"></td>
-                                  <td className="border border-gray-300 px-2 py-1 text-right bg-gray-200">
+                                <tr className="font-semibold text-gray-700 !bg-gray-200">
+                                  <td className={`border border-gray-300 px-2 py-1 !bg-gray-200 ${noColDivider}`} />
+                                  <td className="border border-gray-300 px-2 py-1 pl-6 text-center !bg-gray-200">รวมราคา {child.name}</td>
+                                  <td className="border border-gray-300 px-2 py-1 !bg-gray-200"></td>
+                                  <td className="border border-gray-300 px-2 py-1 !bg-gray-200"></td>
+                                  <td className="border border-gray-300 px-2 py-1 !bg-gray-200"></td>
+                                  <td className="border border-gray-300 px-2 py-1 text-right !bg-gray-200">
                                     {child.children.reduce((sum, gc) => sum + (Number(gc.total) || 0), 0).toLocaleString('th-TH', { minimumFractionDigits: 2 })}
                                   </td>
-                                  <td className="border border-gray-300 px-2 py-1 bg-gray-200"></td>
-                                  <td className="border border-gray-300 px-2 py-1 text-right bg-gray-200">
+                                  <td className="border border-gray-300 px-2 py-1 !bg-gray-200"></td>
+                                  <td className="border border-gray-300 px-2 py-1 text-right !bg-gray-200">
                                     {child.children.reduce((sum, gc) => sum + (Number(gc.laborTotal) || 0), 0).toLocaleString('th-TH', { minimumFractionDigits: 2 })}
                                   </td>
-                                  <td className="border border-gray-300 px-2 py-1 text-right bg-gray-200">
+                                  <td className="border border-gray-300 px-2 py-1 text-right !bg-gray-200">
                                     {child.children.reduce((sum, gc) => sum + (Number(gc.sumAllTotal) || 0), 0).toLocaleString('th-TH', { minimumFractionDigits: 2 })}
                                   </td>
                                   {showActions ? (
-                                    <td className="w-[16px] border border-gray-300 px-1 py-1 bg-gray-200"></td>
+                                    <td className="w-[16px] border border-gray-300 px-1 py-1 !bg-gray-200"></td>
                                   ) : null}
                                   <td className="border border-gray-300 px-2 py-1 !bg-gray-200"></td>
                                 </tr>
-                                <tr className="bg-gray-300 font-semibold text-gray-700">
-                                  <td className={`border border-gray-300 px-2 py-1 bg-gray-300 ${noColDivider}`} />
-                                  <td className="border border-gray-300 px-2 py-1 pl-6 text-center bg-gray-300 text-sm">รวมราคา ค่าวัสดุที่สั่งซื้อไปแล้ว</td>
-                                  <td className="border border-gray-300 px-2 py-1 bg-gray-300"></td>
-                                  <td className="border border-gray-300 px-2 py-1 bg-gray-300"></td>
-                                  <td className="border border-gray-300 px-2 py-1 bg-gray-300"></td>
-                                  <td className="border border-gray-300 px-2 py-1 text-right bg-gray-300">
-                                    {child.children.reduce((sum, gc) => sum + (gc.priceOrderCompleted ?? 0), 0).toLocaleString('th-TH', { minimumFractionDigits: 2 })}
+                                <tr className="font-semibold text-gray-700 !bg-orange-100">
+                                  <td className={`border border-gray-300 px-2 py-1 !bg-orange-100 ${noColDivider}`} />
+                                  <td className="border border-gray-300 px-2 py-1 pl-6 text-center !bg-orange-100 text-sm">รวมราคา {child.name}ที่สั่งซื้อไปแล้ว</td>
+                                  <td className="border border-gray-300 px-2 py-1 !bg-orange-100"></td>
+                                  <td className="border border-gray-300 px-2 py-1 !bg-orange-100"></td>
+                                  <td className="border border-gray-300 px-2 py-1 !bg-orange-100"></td>
+                                  <td className="border border-gray-300 px-2 py-1 text-right !bg-orange-100">
+                                    {child.children.reduce((sum, gc) => sum + (gc.laborPricePerUnit <= 0 ? (gc.priceOrderCompleted ?? 0) : 0), 0).toLocaleString('th-TH', { minimumFractionDigits: 2 })}
                                   </td>
-                                  <td className="border border-gray-300 px-2 py-1 bg-gray-300"></td>
-                                  <td className="border border-gray-300 px-2 py-1 text-right bg-gray-300">0.00</td>
-                                  <td className="border border-gray-300 px-2 py-1 text-right bg-gray-300">
+                                  <td className="border border-gray-300 px-2 py-1 !bg-orange-100"></td>
+                                  <td className="border border-gray-300 px-2 py-1 text-right !bg-orange-100">
+                                    {child.children.reduce((sum, gc) => sum + (gc.laborPricePerUnit > 0 ? (gc.priceOrderCompleted ?? 0) : 0), 0).toLocaleString('th-TH', { minimumFractionDigits: 2 })}
+                                  </td>
+                                  <td className="border border-gray-300 px-2 py-1 text-right !bg-orange-100">
                                     {child.children.reduce((sum, gc) => sum + (gc.priceOrderCompleted ?? 0), 0).toLocaleString('th-TH', { minimumFractionDigits: 2 })}
                                   </td>
                                   {showActions ? (
-                                    <td className="w-[16px] border border-gray-300 px-1 py-1 bg-gray-300"></td>
+                                    <td className="w-[16px] border border-gray-300 px-1 py-1 !bg-orange-100"></td>
                                   ) : null}
-                                  <td className="border border-gray-300 px-2 py-1 !bg-gray-300"></td>
+                                  <td className="border border-gray-300 px-2 py-1 !bg-orange-100"></td>
                                 </tr>
                               </>
                             )}
@@ -554,24 +574,24 @@ export function EstimatedExpenseTable({
 
                     {/* Parent total row */}
                     {sections.length > 0 && (
-                      <tr className="bg-blue-100 font-bold text-gray-800">
-                        <td className={`border border-gray-300 px-2 py-2 bg-yellow-100 ${noColDivider}`} />
-                        <td className="border border-gray-300 px-2 py-2 pl-4 bg-yellow-100">รวม {parent.name}</td>
-                        <td className="border border-gray-300 px-2 py-2 bg-yellow-100"></td>
-                        <td className="border border-gray-300 px-2 py-2 bg-yellow-100"></td>
-                        <td className="border border-gray-300 px-2 py-2 bg-yellow-100"></td>
-                        <td className="border border-gray-300 px-2 py-2 text-right bg-yellow-100">
+                      <tr className="font-bold text-gray-800 !bg-yellow-100">
+                        <td className={`border border-gray-300 px-2 py-2 !bg-yellow-100 ${noColDivider}`} />
+                        <td className="border border-gray-300 px-2 py-2 pl-4 !bg-yellow-100">รวม {parent.name}</td>
+                        <td className="border border-gray-300 px-2 py-2 !bg-yellow-100"></td>
+                        <td className="border border-gray-300 px-2 py-2 !bg-yellow-100"></td>
+                        <td className="border border-gray-300 px-2 py-2 !bg-yellow-100"></td>
+                        <td className="border border-gray-300 px-2 py-2 text-right !bg-yellow-100">
                           {sections.reduce((sum, sec) => sum + sec.children.reduce((s, ch) => s + ch.children.reduce((ss, gc) => ss + (Number(gc.total) || 0), 0), 0), 0).toLocaleString('th-TH', { minimumFractionDigits: 2 })}
                         </td>
-                        <td className="border border-gray-300 px-2 py-2 bg-yellow-100"></td>
-                        <td className="border border-gray-300 px-2 py-2 text-right bg-yellow-100">
+                        <td className="border border-gray-300 px-2 py-2 !bg-yellow-100"></td>
+                        <td className="border border-gray-300 px-2 py-2 text-right !bg-yellow-100">
                           {sections.reduce((sum, sec) => sum + sec.children.reduce((s, ch) => s + ch.children.reduce((ss, gc) => ss + (Number(gc.laborTotal) || 0), 0), 0), 0).toLocaleString('th-TH', { minimumFractionDigits: 2 })}
                         </td>
-                        <td className="border border-gray-300 px-2 py-2 text-right bg-yellow-100">
+                        <td className="border border-gray-300 px-2 py-2 text-right !bg-yellow-100">
                           {sections.reduce((sum, sec) => sum + sec.children.reduce((s, ch) => s + ch.children.reduce((ss, gc) => ss + (Number(gc.sumAllTotal) || 0), 0), 0), 0).toLocaleString('th-TH', { minimumFractionDigits: 2 })}
                         </td>
                         {showActions ? (
-                          <td className="w-[16px] border border-gray-300 px-1 py-2 bg-yellow-100"></td>
+                          <td className="w-[16px] border border-gray-300 px-1 py-2 !bg-yellow-100"></td>
                         ) : null}
                         <td className="border border-gray-300 px-2 py-2 !bg-yellow-100"></td>
                       </tr>
@@ -597,6 +617,23 @@ export function EstimatedExpenseTable({
                 </td>
                 {showActions ? <td className="border border-gray-300 px-2 py-2 text-right font-semibold !bg-gray-100"></td> : null}
                 <td className="border border-gray-300 px-2 py-2 text-right font-semibold !bg-gray-100"></td>
+              </tr>
+
+              {/* Requested Budget Row */}
+              <tr className="font-semibold !bg-orange-200 text-gray-800">
+                <td className={`border border-gray-300 px-2 py-2 !bg-orange-200 ${noColDivider}`} />
+                <td colSpan={3} className="border border-gray-300 px-2 py-2 !bg-orange-200">
+                    งบประมาณที่ขออนุมัติ
+                </td>
+                <td className="border border-gray-300 px-2 py-2 text-right !bg-orange-200"></td>
+                <td className="border border-gray-300 px-2 py-2 text-center !bg-orange-200"></td>
+                <td className="border border-gray-300 px-2 py-2 text-center !bg-orange-200"></td>
+                <td className="border border-gray-300 px-2 py-2 text-right !bg-orange-200"></td>
+                <td className="border border-gray-300 px-2 py-2 text-right !bg-orange-200 font-bold text-gray-900">
+                  {(grandTotal - orderedGrandTotal).toLocaleString('th-TH', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                </td>
+                {showActions ? <td className="border border-gray-300 px-2 py-2 text-right font-semibold !bg-orange-200"></td> : null}
+                <td className="border border-gray-300 px-2 py-2 text-right font-semibold !bg-orange-200"></td>
               </tr>
             </>
           )}

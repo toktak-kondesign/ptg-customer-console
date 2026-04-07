@@ -9787,24 +9787,26 @@ export default function BuildingNConstructionFormPage() {
                                           )}
                                           <td className="border border-gray-300 px-2 py-1 !bg-gray-200"></td>
                                         </tr>
-                                        <tr className="bg-gray-300 font-semibold text-gray-700">
-                                          <td className="border border-gray-300 px-2 py-1 bg-gray-300"></td>
-                                          <td className="border border-gray-300 px-2 py-1 pl-6 text-center bg-gray-300 text-sm">รวมราคา ค่าวัสดุที่สั่งซื้อไปแล้ว</td>
-                                          <td className="border border-gray-300 px-2 py-1 bg-gray-300"></td>
-                                          <td className="border border-gray-300 px-2 py-1 bg-gray-300"></td>
-                                          <td className="border border-gray-300 px-2 py-1 bg-gray-300"></td>
-                                          <td className="border border-gray-300 px-2 py-1 text-right bg-gray-300">
-                                            {child.children.reduce((sum, gc) => sum + (gc.priceOrderCompleted ?? 0), 0).toLocaleString('th-TH', { minimumFractionDigits: 2 })}
+                                        <tr className="bg-orange-100 font-semibold text-gray-700">
+                                          <td className="border border-gray-300 px-2 py-1 bg-orange-100"></td>
+                                          <td className="border border-gray-300 px-2 py-1 pl-6 text-center bg-orange-100 text-sm">รวมราคา {child.name}ที่สั่งซื้อไปแล้ว</td>
+                                          <td className="border border-gray-300 px-2 py-1 bg-orange-100"></td>
+                                          <td className="border border-gray-300 px-2 py-1 bg-orange-100"></td>
+                                          <td className="border border-gray-300 px-2 py-1 bg-orange-100"></td>
+                                          <td className="border border-gray-300 px-2 py-1 text-right bg-orange-100">
+                                            {child.children.reduce((sum, gc) => sum + (gc.laborPricePerUnit <= 0 ? (gc.priceOrderCompleted ?? 0) : 0), 0).toLocaleString('th-TH', { minimumFractionDigits: 2 })}
                                           </td>
-                                          <td className="border border-gray-300 px-2 py-1 bg-gray-300"></td>
-                                          <td className="border border-gray-300 px-2 py-1 text-right bg-gray-300">0.00</td>
-                                          <td className="border border-gray-300 px-2 py-1 text-right bg-gray-300">
+                                          <td className="border border-gray-300 px-2 py-1 bg-orange-100"></td>
+                                          <td className="border border-gray-300 px-2 py-1 text-right bg-orange-100">
+                                            {child.children.reduce((sum, gc) => sum + (gc.laborPricePerUnit > 0 ? (gc.priceOrderCompleted ?? 0) : 0), 0).toLocaleString('th-TH', { minimumFractionDigits: 2 })}
+                                          </td>
+                                          <td className="border border-gray-300 px-2 py-1 text-right bg-orange-100">
                                             {child.children.reduce((sum, gc) => sum + (gc.priceOrderCompleted ?? 0), 0).toLocaleString('th-TH', { minimumFractionDigits: 2 })}
                                           </td>
                                           {!isViewMode && (
-                                            <td className="w-[16px] px-1 py-1 bg-gray-300"></td>
+                                            <td className="w-[16px] px-1 py-1 bg-orange-100"></td>
                                           )}
-                                          <td className="border border-gray-300 px-2 py-1 !bg-gray-300"></td>
+                                          <td className="border border-gray-300 px-2 py-1 !bg-orange-100"></td>
                                         </tr>
                                       </>
                                     )}
@@ -9817,30 +9819,30 @@ export default function BuildingNConstructionFormPage() {
                             {/* แถวสรุปยอดรวมของ Parent (ถ้ามี children) */}
                             {parent.children.length > 0 && (
                               <>
-                                <tr className="bg-blue-100 font-bold text-gray-800">
-                                  <td className="border border-gray-300 px-2 py-2 bg-yellow-100"></td>
-                                  <td className="border border-gray-300 px-2 py-2 pl-4 bg-yellow-100">รวม {parent.name}</td>
-                                  <td className="border border-gray-300 px-2 py-2 bg-yellow-100"></td>
-                                  <td className="border border-gray-300 px-2 py-2 bg-yellow-100"></td>
-                                  <td className="border border-gray-300 px-2 py-2 bg-yellow-100"></td>
-                                  <td className="border border-gray-300 px-2 py-2 text-right bg-yellow-100">
+                                <tr className="font-bold text-gray-800 !bg-yellow-100">
+                                  <td className="border border-gray-300 px-2 py-2 !bg-yellow-100"></td>
+                                  <td className="border border-gray-300 px-2 py-2 pl-4 !bg-yellow-100">รวม {parent.name}</td>
+                                  <td className="border border-gray-300 px-2 py-2 !bg-yellow-100"></td>
+                                  <td className="border border-gray-300 px-2 py-2 !bg-yellow-100"></td>
+                                  <td className="border border-gray-300 px-2 py-2 !bg-yellow-100"></td>
+                                  <td className="border border-gray-300 px-2 py-2 text-right !bg-yellow-100">
                                     {parent.children.reduce((sum, sec) =>
                                       sum + (sec as SectionItem).children.reduce((c, ch) => c + ch.children.reduce((g, gc) => g + gc.total, 0), 0), 0
                                     ).toLocaleString('th-TH', { minimumFractionDigits: 2 })}
                                   </td>
-                                  <td className="border border-gray-300 px-2 py-2 bg-yellow-100"></td>
-                                  <td className="border border-gray-300 px-2 py-2 text-right bg-yellow-100">
+                                  <td className="border border-gray-300 px-2 py-2 !bg-yellow-100"></td>
+                                  <td className="border border-gray-300 px-2 py-2 text-right !bg-yellow-100">
                                     {parent.children.reduce((sum, sec) =>
                                       sum + (sec as SectionItem).children.reduce((c, ch) => c + ch.children.reduce((g, gc) => g + gc.laborTotal, 0), 0), 0
                                     ).toLocaleString('th-TH', { minimumFractionDigits: 2 })}
                                   </td>
-                                  <td className="border border-gray-300 px-2 py-2 text-right bg-yellow-100">
+                                  <td className="border border-gray-300 px-2 py-2 text-right !bg-yellow-100">
                                     {parent.children.reduce((sum, sec) =>
                                       sum + (sec as SectionItem).children.reduce((c, ch) => c + ch.children.reduce((g, gc) => g + gc.sumAllTotal, 0), 0), 0
                                     ).toLocaleString('th-TH', { minimumFractionDigits: 2 })}
                                   </td>
                                   {!isViewMode && (
-                                    <td className="w-[16px] px-1 py-2 bg-yellow-100"></td>
+                                    <td className="w-[16px] px-1 py-2 !bg-yellow-100"></td>
                                   )}
                                     <td className="border border-gray-300 px-2 py-2 !bg-yellow-100"></td>
                                 </tr>
@@ -9867,6 +9869,22 @@ export default function BuildingNConstructionFormPage() {
                           </td>
                           <td className="border border-gray-300 px-2 py-2 text-right font-semibold !bg-gray-100"></td>
                           <td className="border border-gray-300 px-2 py-2 text-right font-semibold !bg-gray-100"></td>
+                        </tr>
+
+                        {/* Requested Budget Row */}
+                        <tr className="font-semibold !bg-orange-200">
+                          <td colSpan={4} className="border border-gray-300 px-2 py-2 !bg-orange-200 text-gray-800">
+                            งบประมาณที่ขออนุมัติ
+                          </td>
+                          <td className="border border-gray-300 px-2 py-2 text-right !bg-orange-200"></td>
+                          <td className="border border-gray-300 px-2 py-2 text-center !bg-orange-200"></td>
+                          <td className="border border-gray-300 px-2 py-2 text-center !bg-orange-200"></td>
+                          <td className="border border-gray-300 px-2 py-2 text-right !bg-orange-200"></td>
+                          <td className="border border-gray-300 px-2 py-2 text-right !bg-orange-200 font-bold text-gray-900">
+                            {(calculateGrandTotal() - calculateOrderedGrandTotal()).toLocaleString('th-TH', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                          </td>
+                          <td className="border border-gray-300 px-2 py-2 text-right font-semibold !bg-orange-200"></td>
+                          <td className="border border-gray-300 px-2 py-2 text-right font-semibold !bg-orange-200"></td>
                         </tr>
                       </>
                     )}

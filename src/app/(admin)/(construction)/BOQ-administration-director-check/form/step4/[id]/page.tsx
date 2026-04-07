@@ -1577,6 +1577,15 @@ export default function BuildingNConstructionFormPage() {
         return projectItems.reduce((sum, parent) => sum + parent.sumAllTotal, 0);
     };
 
+    const calculateOrderedGrandTotal = (): number => {
+        return projectItems.reduce((sum, parent) => {
+            const parentOrderedTotal = (parent.children ?? []).reduce((s, ch) => {
+                return s + (ch.children ?? []).reduce((g, gc: any) => g + (Number(gc.priceOrderCompleted) || 0), 0);
+            }, 0);
+            return sum + parentOrderedTotal;
+        }, 0);
+    };
+
     const groupChildrenBySection = (children: ChildItem[]) => {
         const groups: Array<{ key: string; itemNo?: string; name?: string; children: ChildItem[] }> = [];
         const map = new Map<string, { key: string; itemNo?: string; name?: string; children: ChildItem[] }>();
@@ -4138,22 +4147,24 @@ export default function BuildingNConstructionFormPage() {
 
                                                                                         <td className="border border-gray-300 px-2 py-1 !bg-gray-200"></td>
                                                                                     </tr>
-                                                                                    <tr className="bg-gray-300 font-semibold text-gray-700">
-                                                                                        <td className="border border-gray-300 px-2 py-1 bg-gray-300"></td>
-                                                                                        <td className="border border-gray-300 px-2 py-1 pl-6 text-center bg-gray-300 text-sm">รวมราคา ค่าวัสดุที่สั่งซื้อไปแล้ว</td>
-                                                                                        <td className="border border-gray-300 px-2 py-1 bg-gray-300"></td>
-                                                                                        <td className="border border-gray-300 px-2 py-1 bg-gray-300"></td>
-                                                                                        <td className="border border-gray-300 px-2 py-1 bg-gray-300"></td>
-                                                                                        <td className="border border-gray-300 px-2 py-1 text-right bg-gray-300">
-                                                                                            {child.children.reduce((sum, gc) => sum + (gc.priceOrderCompleted ?? 0), 0).toLocaleString('th-TH', { minimumFractionDigits: 2 })}
+                                                                                    <tr className="bg-orange-100 font-semibold text-gray-700">
+                                                                                        <td className="border border-gray-300 px-2 py-1 bg-orange-100"></td>
+                                                                                        <td className="border border-gray-300 px-2 py-1 pl-6 text-center bg-orange-100 text-sm">รวมราคา {child.name}ที่สั่งซื้อไปแล้ว</td>
+                                                                                        <td className="border border-gray-300 px-2 py-1 bg-orange-100"></td>
+                                                                                        <td className="border border-gray-300 px-2 py-1 bg-orange-100"></td>
+                                                                                        <td className="border border-gray-300 px-2 py-1 bg-orange-100"></td>
+                                                                                        <td className="border border-gray-300 px-2 py-1 text-right bg-orange-100">
+                                                                                            {child.children.reduce((sum, gc) => sum + (gc.laborPricePerUnit <= 0 ? (gc.priceOrderCompleted ?? 0) : 0), 0).toLocaleString('th-TH', { minimumFractionDigits: 2 })}
                                                                                         </td>
-                                                                                        <td className="border border-gray-300 px-2 py-1 bg-gray-300"></td>
-                                                                                        <td className="border border-gray-300 px-2 py-1 text-right bg-gray-300">0.00</td>
-                                                                                        <td className="border border-gray-300 px-2 py-1 text-right bg-gray-300">
+                                                                                        <td className="border border-gray-300 px-2 py-1 bg-orange-100"></td>
+                                                                                        <td className="border border-gray-300 px-2 py-1 text-right bg-orange-100">
+                                                                                            {child.children.reduce((sum, gc) => sum + (gc.laborPricePerUnit > 0 ? (gc.priceOrderCompleted ?? 0) : 0), 0).toLocaleString('th-TH', { minimumFractionDigits: 2 })}
+                                                                                        </td>
+                                                                                        <td className="border border-gray-300 px-2 py-1 text-right bg-orange-100">
                                                                                             {child.children.reduce((sum, gc) => sum + (gc.priceOrderCompleted ?? 0), 0).toLocaleString('th-TH', { minimumFractionDigits: 2 })}
                                                                                         </td>
 
-                                                                                        <td className="border border-gray-300 px-2 py-1 !bg-gray-300"></td>
+                                                                                        <td className="border border-gray-300 px-2 py-1 !bg-orange-100"></td>
                                                                                     </tr>
                                                                                 </>
                                                                             )}
@@ -4211,7 +4222,20 @@ export default function BuildingNConstructionFormPage() {
                                                             {calculateGrandTotal().toLocaleString('th-TH', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                                                         </td>
                                                         <td className="border border-gray-300 px-2 py-2 text-right font-semibold !bg-gray-100"></td>
+                                                    </tr>
 
+                                                    <tr className="font-semibold !bg-orange-200">
+                                                        <td colSpan={4} className="border border-gray-300 px-2 py-2 !bg-orange-200 text-gray-800">
+                                                            งบประมาณที่ขออนุมัติ
+                                                        </td>
+                                                        <td className="border border-gray-300 px-2 py-2 text-right !bg-orange-200"></td>
+                                                        <td className="border border-gray-300 px-2 py-2 text-center !bg-orange-200"></td>
+                                                        <td className="border border-gray-300 px-2 py-2 text-center !bg-orange-200"></td>
+                                                        <td className="border border-gray-300 px-2 py-2 text-right !bg-orange-200"></td>
+                                                        <td className="border border-gray-300 px-2 py-2 text-right !bg-orange-200 font-bold text-gray-900">
+                                                            {(calculateGrandTotal() - calculateOrderedGrandTotal()).toLocaleString('th-TH', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                                                        </td>
+                                                        <td className="border border-gray-300 px-2 py-2 text-right font-semibold !bg-orange-200"></td>
                                                     </tr>
                                                 </tbody>
                                             </table>
