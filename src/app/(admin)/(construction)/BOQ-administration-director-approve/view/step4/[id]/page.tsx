@@ -3583,7 +3583,7 @@ export default function BuildingNConstructionFormPage() {
 
                                                                     {/* แถวสรุปยอดรวม grandchildren (ถ้ามี) */}
                                                                     {child.children.length > 0 && (
-                                                                        <tr className="bg-gray-200 font-semibold text-gray-700">
+                                                                        <tr className="bg-gray-200 font-semibold text-gray-800">
                                                                             <td className="border border-gray-300 px-2 py-1 bg-gray-200"></td>
                                                                             <td className="border border-gray-300 px-2 py-1 pl-6 text-center bg-gray-200">รวมราคา {child.name}</td>
                                                                             <td className="border border-gray-300 px-2 py-1 bg-gray-200"></td>

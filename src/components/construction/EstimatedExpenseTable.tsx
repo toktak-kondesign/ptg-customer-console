@@ -523,7 +523,7 @@ export function EstimatedExpenseTable({
                             {/* subtotal grandchild */}
                             {child.children.length > 0 && (
                               <>
-                                <tr className="font-semibold text-gray-700 !bg-gray-200">
+                                <tr className="font-semibold text-gray-800 !bg-gray-200">
                                   <td className={`border border-gray-300 px-2 py-1 !bg-gray-200 ${noColDivider}`} />
                                   <td className="border border-gray-300 px-2 py-1 pl-6 text-center !bg-gray-200">รวมราคา {child.name}</td>
                                   <td className="border border-gray-300 px-2 py-1 !bg-gray-200"></td>
@@ -544,26 +544,26 @@ export function EstimatedExpenseTable({
                                   ) : null}
                                   <td className="border border-gray-300 px-2 py-1 !bg-gray-200"></td>
                                 </tr>
-                                <tr className="font-semibold text-gray-700 !bg-orange-100">
-                                  <td className={`border border-gray-300 px-2 py-1 !bg-orange-100 ${noColDivider}`} />
-                                  <td className="border border-gray-300 px-2 py-1 pl-6 text-center !bg-orange-100 text-sm">รวมราคา {child.name}ที่สั่งซื้อไปแล้ว</td>
-                                  <td className="border border-gray-300 px-2 py-1 !bg-orange-100"></td>
-                                  <td className="border border-gray-300 px-2 py-1 !bg-orange-100"></td>
-                                  <td className="border border-gray-300 px-2 py-1 !bg-orange-100"></td>
-                                  <td className="border border-gray-300 px-2 py-1 text-right !bg-orange-100">
+                                <tr className="font-semibold text-gray-800 !bg-gray-300">
+                                  <td className={`border border-gray-300 px-2 py-1 !bg-gray-300 ${noColDivider}`} />
+                                  <td className="border border-gray-300 px-2 py-1 pl-6 text-center !bg-gray-300 text-sm">รวมราคา {child.name}ที่สั่งซื้อไปแล้ว</td>
+                                  <td className="border border-gray-300 px-2 py-1 !bg-gray-300"></td>
+                                  <td className="border border-gray-300 px-2 py-1 !bg-gray-300"></td>
+                                  <td className="border border-gray-300 px-2 py-1 !bg-gray-300"></td>
+                                  <td className="border border-gray-300 px-2 py-1 text-right !bg-gray-300">
                                     {child.children.reduce((sum, gc) => sum + (gc.laborPricePerUnit <= 0 ? (gc.priceOrderCompleted ?? 0) : 0), 0).toLocaleString('th-TH', { minimumFractionDigits: 2 })}
                                   </td>
-                                  <td className="border border-gray-300 px-2 py-1 !bg-orange-100"></td>
-                                  <td className="border border-gray-300 px-2 py-1 text-right !bg-orange-100">
+                                  <td className="border border-gray-300 px-2 py-1 !bg-gray-300"></td>
+                                  <td className="border border-gray-300 px-2 py-1 text-right !bg-gray-300">
                                     {child.children.reduce((sum, gc) => sum + (gc.laborPricePerUnit > 0 ? (gc.priceOrderCompleted ?? 0) : 0), 0).toLocaleString('th-TH', { minimumFractionDigits: 2 })}
                                   </td>
-                                  <td className="border border-gray-300 px-2 py-1 text-right !bg-orange-100">
+                                  <td className="border border-gray-300 px-2 py-1 text-right !bg-gray-300">
                                     {child.children.reduce((sum, gc) => sum + (gc.priceOrderCompleted ?? 0), 0).toLocaleString('th-TH', { minimumFractionDigits: 2 })}
                                   </td>
                                   {showActions ? (
-                                    <td className="w-[16px] border border-gray-300 px-1 py-1 !bg-orange-100"></td>
+                                    <td className="w-[16px] border border-gray-300 px-1 py-1 !bg-gray-300"></td>
                                   ) : null}
-                                  <td className="border border-gray-300 px-2 py-1 !bg-orange-100"></td>
+                                  <td className="border border-gray-300 px-2 py-1 !bg-gray-300"></td>
                                 </tr>
                               </>
                             )}
@@ -601,22 +601,20 @@ export function EstimatedExpenseTable({
               })}
 
               {/* Grand Total */}
-              <tr className="font-semibold bg-gray-100">
-                <td className={`border border-gray-300 px-2 py-2 ${noColDivider}`} />
-                <td colSpan={3} className="border border-gray-300 px-2 py-2">
-                  <div className="flex justify-between items-center">
-                    <span>รวม</span>
-                  </div>
+              <tr className="font-semibold !bg-orange-100 text-gray-800">
+                <td className={`border border-gray-300 px-2 py-2 !bg-orange-100 ${noColDivider}`} />
+                <td colSpan={3} className="border border-gray-300 px-2 py-2 !bg-orange-100">
+                    รวม
                 </td>
-                <td className="border border-gray-300 px-2 py-2 text-right"></td>
-                <td className="border border-gray-300 px-2 py-2 text-center">-</td>
-                <td className="border border-gray-300 px-2 py-2 text-center">-</td>
-                <td className="border border-gray-300 px-2 py-2 text-right"></td>
-                <td className="border border-gray-300 px-2 py-2 text-right bg-yellow-100 font-bold">
+                <td className="border border-gray-300 px-2 py-2 text-right !bg-orange-100"></td>
+                <td className="border border-gray-300 px-2 py-2 text-center !bg-orange-100"></td>
+                <td className="border border-gray-300 px-2 py-2 text-center !bg-orange-100"></td>
+                <td className="border border-gray-300 px-2 py-2 text-right !bg-orange-100"></td>
+                <td className="border border-gray-300 px-2 py-2 text-right !bg-orange-100 font-bold text-gray-900">
                   {grandTotal.toLocaleString('th-TH', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                 </td>
-                {showActions ? <td className="border border-gray-300 px-2 py-2 text-right font-semibold !bg-gray-100"></td> : null}
-                <td className="border border-gray-300 px-2 py-2 text-right font-semibold !bg-gray-100"></td>
+                {showActions ? <td className="border border-gray-300 px-2 py-2 text-right font-semibold !bg-orange-100"></td> : null}
+                <td className="border border-gray-300 px-2 py-2 text-right font-semibold !bg-orange-100"></td>
               </tr>
 
               {/* Requested Budget Row */}
