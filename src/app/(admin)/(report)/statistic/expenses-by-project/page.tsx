@@ -2030,8 +2030,8 @@ export default function monthlyIncomeByWorker() {
               fetchData();
             }}
           >
-            <div className="grid grid-cols-1 gap-4 md:max-w-2xl">
-              <div>
+            <div className="flex flex-col md:flex-row md:items-end gap-3">
+              <div className="flex-1 md:max-w-xl">
                 <Label>เลขที่แจ้งซ่อม</Label>
                 {asyncSelectMounted ? (
                   <AsyncSelect<TicketSelectOption, false>
@@ -2050,7 +2050,7 @@ export default function monthlyIncomeByWorker() {
                     value={selectedTicket}
                     placeholder="เลือกหรือค้นหาเลขที่แจ้งซ่อม"
                     isClearable
-                  styles={customStyles}
+                    styles={customStyles}
                     menuPortalTarget={document.body}
                   />
                 ) : (
@@ -2060,51 +2060,51 @@ export default function monthlyIncomeByWorker() {
                   />
                 )}
               </div>
-            </div>
 
-            <div className="flex items-center justify-end gap-2 pt-4">
-              <button
-                type="submit"
-                disabled={loading || !selectedTicket}
-                className="flex items-center justify-center gap-2 rounded-md bg-blue-600 px-6 py-2 text-white transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:bg-gray-400"
-              >
-                <svg
-                  xmlns="http://www.w3.org/2000/svg"
-                  fill="none"
-                  viewBox="0 0 24 24"
-                  strokeWidth={1.5}
-                  stroke="currentColor"
-                  className="h-4 w-4"
+              <div className="flex items-center gap-2">
+                <button
+                  type="submit"
+                  disabled={loading || !selectedTicket}
+                  className="flex h-[44px] items-center justify-center gap-2 rounded-md bg-blue-600 px-6 py-2 text-white transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:bg-gray-400"
                 >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z"
-                  />
-                </svg>
-                ค้นหา
-              </button>
-              <button
-                type="button"
-                onClick={handleResetForm}
-                className="flex w-fit items-center justify-center gap-2 rounded-md bg-orange-500 px-4 py-2 text-white transition hover:bg-orange-600"
-              >
-                <svg
-                  xmlns="http://www.w3.org/2000/svg"
-                  className="h-5 w-5"
-                  fill="none"
-                  viewBox="0 0 24 24"
-                  stroke="currentColor"
-                >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
+                  <svg
+                    xmlns="http://www.w3.org/2000/svg"
+                    fill="none"
+                    viewBox="0 0 24 24"
                     strokeWidth={1.5}
-                    d="M6 18L18 6M6 6l12 12"
-                  />
-                </svg>
-                <span className="text-sm whitespace-nowrap">ล้างค่า</span>
-              </button>
+                    stroke="currentColor"
+                    className="h-4 w-4"
+                  >
+                    <path
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z"
+                    />
+                  </svg>
+                  ค้นหา
+                </button>
+                <button
+                  type="button"
+                  onClick={handleResetForm}
+                  className="flex h-[44px] w-fit items-center justify-center gap-2 rounded-md bg-orange-500 px-4 py-2 text-white transition hover:bg-orange-600"
+                >
+                  <svg
+                    xmlns="http://www.w3.org/2000/svg"
+                    className="h-5 w-5"
+                    fill="none"
+                    viewBox="0 0 24 24"
+                    stroke="currentColor"
+                  >
+                    <path
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      strokeWidth={1.5}
+                      d="M6 18L18 6M6 6l12 12"
+                    />
+                  </svg>
+                  <span className="text-sm whitespace-nowrap">ล้างค่า</span>
+                </button>
+              </div>
             </div>
           </form>
         </div>

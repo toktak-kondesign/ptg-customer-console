@@ -976,6 +976,8 @@ export default function ConstructPrintModalApprove({
             projectStatus_id: response.projectStatus_id,
             // ชื่อในวงเล็บของ "ผจก.ฝ่ายอำนวยการ"
             approve_by_name_step2: response.approve_by_name_step2 || "",
+            // ผู้ดำเนินการ
+            owner_part_name: response.owner_part_name || "-",
           };
           setApiData({ section1: transformedData });
         }
@@ -1320,7 +1322,7 @@ export default function ConstructPrintModalApprove({
                   <div style={{ width: "40%", marginTop: 6 }}>
                     <UnderlineField
                       label="ผู้ดำเนินการ"
-                      value="หน่วยงานก่อสร้าง/ฝ่ายอำนวยการ"
+                      value={section1.owner_part_name || ""}
                     />
                   </div>
                 </div>

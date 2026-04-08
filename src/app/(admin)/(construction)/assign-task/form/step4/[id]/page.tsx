@@ -315,6 +315,23 @@ interface SelectOption {
   label: string;
 }
 
+interface PaymentInstallment {
+  period: number;
+  percentage: number;
+  amount: number;
+  condition: string;
+}
+
+interface SupplierPaymentTerm {
+  supplierId: string;
+  supplierName: string;
+  totalLabor: number;
+  orderedLabor: number;
+  remainingLabor: number;
+  installmentCount: number;
+  installments: PaymentInstallment[];
+}
+
 // Interface สำหรับ Grandchild Item (รายการย่อยระดับที่ 3 - ไม่มี children)
 interface GrandchildItem {
   id: string;
@@ -477,6 +494,9 @@ export default function BuildingNConstructionFormPage() {
 
   // State สำหรับเก็บยอดรวมทั้งหมด
   const [grandTotal, setGrandTotal] = useState<number>(0);
+
+  // State สำหรับกำหนดงวดชำระ
+  const [paymentTerms, setPaymentTerms] = useState<Record<string, SupplierPaymentTerm>>({});
 
   // State สำหรับจัดการ Parent-Child Items
   const [projectItems, setProjectItems] = useState<ParentItem[]>([]);
@@ -7208,6 +7228,137 @@ export default function BuildingNConstructionFormPage() {
     }
   }, [repairRequestData?.foreman, options]);
 
+  // Effect to calculate and update payment terms for each supplier
+  useEffect(() => {
+    setPaymentTerms(prev => {
+      const newPaymentTerms = { ...prev };
+      const allGrandchildren: GrandchildItem[] = [];
+
+      // Collect all labor items
+      projectItems.forEach(parent => {
+        parent.children.forEach(section => {
+          section.children.forEach(child => {
+            child.children.forEach(gc => {
+              allGrandchildren.push(gc);
+            });
+          });
+        });
+      });
+
+      // Filter for real suppliers with labor where supplier is responsible (is_responsible === 2)
+      const suppliersWithLabor = selectedSuppliers.filter(sup => {
+        const supLabourItems = allGrandchildren.filter(gc => 
+          gc.supplierId === sup.value && (gc.isResponsible === 2 || String(gc.is_responsible) === '2')
+        );
+        const totalLabor = supLabourItems.reduce((sum, gc) => sum + (gc.laborTotal || 0), 0);
+        return totalLabor > 0;
+      });
+
+      // Calculate terms for real suppliers with labor
+      suppliersWithLabor.forEach(sup => {
+        const supLabourItems = allGrandchildren.filter(gc => 
+          gc.supplierId === sup.value && (gc.isResponsible === 2 || String(gc.is_responsible) === '2')
+        );
+        const totalLabor = supLabourItems.reduce((sum, gc) => sum + (gc.laborTotal || 0), 0);
+        // ใช้ priceOrderCompleted โดยตรงสำหรับรายการที่เป็นของผู้รับเหมา (is_responsible: 2)
+        // ตามสูตร: labor_price_total - price_order_completed
+        const orderedLabor = supLabourItems.reduce((sum, gc) => sum + (gc.priceOrderCompleted || 0), 0);
+        const remainingLabor = Math.max(0, totalLabor - orderedLabor);
+
+        if (remainingLabor > 0) {
+          if (!newPaymentTerms[sup.value]) {
+            newPaymentTerms[sup.value] = {
+              supplierId: sup.value,
+              supplierName: sup.label,
+              totalLabor,
+              orderedLabor,
+              remainingLabor,
+              installmentCount: 1,
+              installments: [{ period: 1, percentage: 100, amount: remainingLabor, condition: '' }]
+            };
+          } else {
+            const existing = { ...newPaymentTerms[sup.value] };
+            existing.totalLabor = totalLabor;
+            existing.orderedLabor = orderedLabor;
+            existing.remainingLabor = remainingLabor;
+            existing.installments = existing.installments.map(inst => ({
+              ...inst,
+              amount: (remainingLabor * inst.percentage) / 100
+            }));
+            newPaymentTerms[sup.value] = existing;
+          }
+        } else {
+          delete newPaymentTerms[sup.value];
+        }
+      });
+
+      // Remove suppliers no longer selected
+      Object.keys(newPaymentTerms).forEach(id => {
+        if (!selectedSuppliers.find(sup => sup.value === id)) {
+          delete newPaymentTerms[id];
+        }
+      });
+
+      return newPaymentTerms;
+    });
+  }, [projectItems, selectedSuppliers, useContractor]);
+
+  const handleInstallmentCountChange = (supId: string, count: number) => {
+    setPaymentTerms(prev => {
+      const term = { ...prev[supId] };
+      term.installmentCount = count;
+      const currentLen = term.installments.length;
+      if (count > currentLen) {
+        const nextInstallments = [...term.installments];
+        for (let i = currentLen; i < count; i++) {
+          nextInstallments.push({ period: i + 1, percentage: 0, amount: 0, condition: '' });
+        }
+        term.installments = nextInstallments;
+      } else if (count < currentLen) {
+        term.installments = term.installments.slice(0, count);
+      }
+      return { ...prev, [supId]: term };
+    });
+  };
+
+  const handleInstallmentPercentChange = (supId: string, index: number, percent: number) => {
+    setPaymentTerms(prev => {
+      const term = { ...prev[supId] };
+      if (!term) return prev;
+      
+      const nextInstallments = [...term.installments];
+      
+      // Calculate total of other installments
+      const otherTotal = nextInstallments.reduce((sum, inst, idx) => 
+        idx === index ? sum : sum + (Number(inst.percentage) || 0), 0
+      );
+
+      // Enforce 100% limit
+      let validatedPercent = percent;
+      if (otherTotal + percent > 100) {
+        validatedPercent = 100 - otherTotal;
+        if (validatedPercent < 0) validatedPercent = 0;
+      }
+
+      const inst = { ...nextInstallments[index] };
+      inst.percentage = validatedPercent;
+      inst.amount = (term.remainingLabor * validatedPercent) / 100;
+      nextInstallments[index] = inst;
+      term.installments = nextInstallments;
+      return { ...prev, [supId]: term };
+    });
+  };
+
+  const handleInstallmentConditionChange = (supId: string, index: number, condition: string) => {
+    setPaymentTerms(prev => {
+      const term = { ...prev[supId] };
+      const nextInstallments = [...term.installments];
+      nextInstallments[index] = { ...nextInstallments[index], condition };
+      term.installments = nextInstallments;
+      return { ...prev, [supId]: term };
+    });
+  };
+
   // Set default head technician from response.head_technician
   useEffect(() => {
     if (repairRequestData?.head_technician && options.length > 0) {
@@ -7511,6 +7662,33 @@ export default function BuildingNConstructionFormPage() {
         if (Array.isArray(sumAllView?.data) && sumAllView.data.length > 0) {
           const mappedItems = mapBoqApiToProjectItems(sumAllView.data);
           setProjectItems(mappedItems);
+
+          // ดึงรายชื่อ Supplier ที่เป็นผู้รับเหมา (isResponsible: 2) มาเลือกให้อัตโนมัติในส่วนที่ 3
+          const autoSuppliers: { value: string; label: string; running_no: number }[] = [];
+          mappedItems.forEach(p => {
+            p.children.forEach(sec => {
+              sec.children.forEach(ch => {
+                ch.children.forEach(gc => {
+                  if (gc.isResponsible === 2 && gc.supplierId && gc.supplierName) {
+                    if (!autoSuppliers.find(s => s.value === gc.supplierId)) {
+                      autoSuppliers.push({ value: gc.supplierId, label: gc.supplierName, running_no: 0 });
+                    }
+                  }
+                });
+              });
+            });
+          });
+
+          if (autoSuppliers.length > 0) {
+            setUseContractor(true);
+            setSelectedSuppliers(prev => {
+              const next = [...prev];
+              autoSuppliers.forEach(as => {
+                if (!next.find(n => n.value === as.value)) next.push(as);
+              });
+              return next;
+            });
+          }
         } else {
           // ไม่พบข้อมูลจาก API แสดงหัวตาราง + ข้อความ "ไม่พบรายการค่าใช้จ่าย"
           setProjectItems([]);
@@ -7587,6 +7765,33 @@ export default function BuildingNConstructionFormPage() {
       if (Array.isArray(res?.data) && res.data.length > 0) {
         const mappedItems = mapBoqApiToProjectItems(res.data);
         setProjectItems(mappedItems);
+
+        // ดึงรายชื่อ Supplier ที่เป็นผู้รับเหมา (isResponsible: 2) มาเลือกให้อัตโนมัติในส่วนที่ 3
+        const autoSuppliers: { value: string; label: string; running_no: number }[] = [];
+        mappedItems.forEach(p => {
+          p.children.forEach(sec => {
+            sec.children.forEach(ch => {
+              ch.children.forEach(gc => {
+                if (gc.isResponsible === 2 && gc.supplierId && gc.supplierName) {
+                  if (!autoSuppliers.find(s => s.value === gc.supplierId)) {
+                    autoSuppliers.push({ value: gc.supplierId, label: gc.supplierName, running_no: 0 });
+                  }
+                }
+              });
+            });
+          });
+        });
+
+        if (autoSuppliers.length > 0) {
+          setUseContractor(true);
+          setSelectedSuppliers(prev => {
+            const next = [...prev];
+            autoSuppliers.forEach(as => {
+              if (!next.find(n => n.value === as.value)) next.push(as);
+            });
+            return next;
+          });
+        }
       } else {
         // ไม่พบข้อมูลจาก API แสดงเฉพาะหัวตาราง + ข้อความ "ไม่พบรายการค่าใช้จ่าย"
         setProjectItems([]);
@@ -7601,6 +7806,48 @@ export default function BuildingNConstructionFormPage() {
     if (!isEditMode || !id || id === 'new' || id === 'view') return;
     fetchBoqSumAllOnInit();
   }, [isEditMode, id]);
+
+  // Sync รายชื่อผู้รับเหมาจากตารางรายการค่าใช้จ่าย (ส่วนที่ 4) มายังส่วนควบคุมงาน (ส่วนที่ 3) และงวดชำระอัตโนมัติ
+  useEffect(() => {
+    const autoSuppliers: { value: string; label: string; running_no: number }[] = [];
+    projectItems.forEach(p => {
+      p.children.forEach(sec => {
+        sec.children.forEach(ch => {
+          ch.children.forEach(gc => {
+            if (gc.isResponsible === 2 && gc.supplierId && gc.supplierName) {
+              if (!autoSuppliers.find(s => s.value === gc.supplierId)) {
+                autoSuppliers.push({
+                  value: gc.supplierId,
+                  label: gc.supplierName,
+                  running_no: 0
+                });
+              }
+            }
+          });
+        });
+      });
+    });
+
+    // Sync ทั้งขาเพิ่มและขาลบ: ให้รายชื่อที่เลือก (selectedSuppliers) ตรงกับที่มีในตาราง (projectItems)
+    setSelectedSuppliers(prev => {
+      // ตรวจสอบว่ามีอะไรต้องเปลี่ยนจริงไหมเพื่อป้องกัน Infinite Loop
+      const currentValues = prev.map(p => p.value).sort().join(',');
+      const newValues = autoSuppliers.map(a => a.value).sort().join(',');
+      
+      if (currentValues === newValues) return prev;
+      
+      // อัปเดตให้เป็นไปตามข้อมูลในตารางล่าสุด
+      return autoSuppliers;
+    });
+
+    if (autoSuppliers.length > 0) {
+      if (!useContractor) setUseContractor(true);
+    } else {
+      // ถ้าไม่มีรายการผู้รับเหมาเหลือเลยในตาราง ให้ปิดส่วน Contractor control (ถ้าต้องการ)
+      // หรือจะปล่อยให้ User ปิดเองก็ได้ แต่ในที่นี้จะล้างเพื่อให้ข้อมูลคลีนครับ
+      if (useContractor) setUseContractor(false);
+    }
+  }, [projectItems]);
 
   const loadRepairTypeOptions = (
     inputValue: string,
@@ -8395,12 +8642,34 @@ export default function BuildingNConstructionFormPage() {
       formData.append('foreman', foreman?.toString() || '');
       formData.append('head_technician', headTechnician?.toString() || '');
       formData.append('status', acceptTerms ? '6' : '5');
+      // Validate payment terms total percentage
+      for (const supId in paymentTerms) {
+        const term = paymentTerms[supId];
+        const totalPercent = term.installments.reduce((sum, i) => sum + (Number(i.percentage) || 0), 0);
+        if (totalPercent !== 100) {
+          Swal.fire({
+            title: 'เกิดข้อผิดพลาด!',
+            text: `กรุณาระบุสัดส่วนการจ่ายเงินของ ${term.supplierName} ให้ครบ 100% (ปัจจุบัน ${totalPercent}%)`,
+            icon: 'warning',
+            confirmButtonText: 'ตกลง',
+          });
+          setIsSubmitLoading(false);
+          return;
+        }
+      }
+
       const totalOrdered = calculateOrderedGrandTotal();
       const totalPriceApprove = grandTotal - totalOrdered;
 
       formData.append('estimated_cost', grandTotal.toString() || '0');
       formData.append('total_price_order_completed', totalOrdered.toString());
       formData.append('total_price_approve', totalPriceApprove.toString());
+
+      // Append payment terms
+      const paymentTermsData = Object.values(paymentTerms);
+      if (paymentTermsData.length > 0) {
+        formData.append('payment_terms', JSON.stringify(paymentTermsData));
+      }
 
       // Add construction documents to FormData
       let docIndex = 0;
@@ -9370,25 +9639,22 @@ export default function BuildingNConstructionFormPage() {
                 <span className="text-sm font-bold text-gray-700">พนักงานบริหารโครงการ : </span>
                 <span className="ml-2 text-sm text-gray-900"> {repairRequestData?.engineer_name || '-'}</span>
               </div>
-              {/* <div className="py-4 mb-2 flex items-center space-x-4 px-4 bg-orange-50 rounded-2xl">
-                                <Checkbox
-                                    label="ใช้คนงานของ PTG"
-                                    id="usePTGWorkers"
-                                    name="usePTGWorkers"
-                                    checked={usePTGWorkers}
-                                    onChange={(checked) => !isViewMode && setUsePTGWorkers(checked)}
-                                    disabled={isViewMode}
-                                />
-                                <Checkbox
-                                    label="บริษัทผู้รับเหมา"
-                                    id="useContractor"
-                                    name="useContractor"
-                                    checked={useContractor}
-                                    onChange={(checked) => !isViewMode && setUseContractor(checked)}
-                                    disabled={isViewMode}
-                                />
-
-                            </div> */}
+              <div className="py-4 mb-2 flex items-center space-x-4 px-4 bg-orange-50 rounded-2xl">
+                <Checkbox
+                  label="ใช้คนงานของ PTG"
+                  id="usePTGWorkers"
+                  checked={usePTGWorkers}
+                  onChange={(checked) => !isViewMode && setUsePTGWorkers(checked)}
+                  disabled={isViewMode}
+                />
+                <Checkbox
+                  label="บริษัทผู้รับเหมา"
+                  id="useContractor"
+                  checked={useContractor}
+                  onChange={(checked) => !isViewMode && setUseContractor(checked)}
+                  disabled={isViewMode}
+                />
+              </div>
 
               <div className="py-4 mb-2 flex items-center space-x-4">
                 <div className="flex flex-col gap-4 mb-2 relative z-100 w-full justify-items-start">
@@ -9692,7 +9958,6 @@ export default function BuildingNConstructionFormPage() {
 
                                     {/* Grandchild Rows (Level 4 - list) */}
                                     {child.children.map((grandchild) => {
-                                      console.log(grandchild, " grandchild");
                                       return (
                                         <tr key={grandchild.id} className="text-[#777]">
                                           <td className="border border-gray-300 px-2 py-1"></td>
@@ -9888,6 +10153,100 @@ export default function BuildingNConstructionFormPage() {
                 </table>
               </div>
             </div>
+
+            {/* ส่วนกำหนดงวดชำระ */}
+            {Object.keys(paymentTerms).length > 0 && (
+              <div className="rounded-md border p-4 mt-4">
+                <h2 className="mb-4 text-lg font-semibold -m-4 p-2 bg-gray-200">กำหนดแบ่งงวดชำระ</h2>
+                <div className="space-y-4 mt-6">
+                  {Object.values(paymentTerms).map((term) => (
+                    <div key={term.supplierId} className="rounded-md border p-4 bg-white shadow-sm border-gray-300">
+                      <div className="mb-4 pb-2 border-b">
+                        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 mb-3">
+                          <span className="font-bold text-red-600 text-lg">
+                            {term.supplierName?.includes(' | ') ? term.supplierName.split(' | ')[1] : term.supplierName}
+                          </span>
+                          <span className="text-gray-600 font-medium">
+                            ค่าแรงรวม <span className="text-black font-bold">{term.remainingLabor.toLocaleString('th-TH', { minimumFractionDigits: 2 })}</span> บาท
+                          </span>
+                        </div>
+                        <div className="flex items-center gap-2">
+                          <label className="text-sm font-bold text-gray-700">แบ่งชำระ</label>
+                          <div className="flex items-center gap-2 bg-gray-50 px-3 py-1 rounded border border-gray-200">
+                            <input
+                              type="number"
+                              min="1"
+                              value={term.installmentCount}
+                              onChange={(e) => handleInstallmentCountChange(term.supplierId, parseInt(e.target.value) || 1)}
+                              onKeyDown={(e) => ['e', 'E', '+', '-', '.'].includes(e.key) && e.preventDefault()}
+                              className="w-14 border rounded px-1 py-0.5 text-center border-red-300 focus:border-red-500 focus:ring-1 focus:ring-red-500 font-bold bg-white"
+                              disabled={isViewMode}
+                            />
+                            <span className="text-sm font-bold text-gray-700">งวด</span>
+                          </div>
+                        </div>
+                      </div>
+
+                      <div className="space-y-4">
+                        {term.installments.map((inst, idx) => (
+                          <div key={idx} className="grid grid-cols-1 md:grid-cols-12 gap-4 items-center bg-gray-50/30 p-2 rounded">
+                            <div className="md:col-span-1 text-sm font-bold text-gray-600 text-center md:text-left">งวดที่ {idx + 1}</div>
+                            
+                            <div className="md:col-span-2 flex items-center gap-2">
+                              <input
+                                type="number"
+                                value={inst.percentage || ''}
+                                min="0"
+                                max="100"
+                                onChange={(e) => handleInstallmentPercentChange(term.supplierId, idx, parseFloat(e.target.value) || 0)}
+                                onKeyDown={(e) => ['e', 'E', '+', '-', '.'].includes(e.key) && e.preventDefault()}
+                                className="w-20 border rounded px-3 py-2 text-right border-red-300 focus:border-red-500 focus:ring-1 focus:ring-red-500 font-medium"
+                                placeholder="0"
+                                disabled={isViewMode}
+                              />
+                              <span className="text-gray-500 font-bold">%</span>
+                            </div>
+
+                            <div className="md:col-span-3 flex items-center gap-2">
+                              <input
+                                type="text"
+                                value={inst.amount.toLocaleString('th-TH', { minimumFractionDigits: 2 })}
+                                disabled
+                                className="w-full border rounded px-3 py-2 text-right bg-gray-50 border-red-300 font-bold text-gray-700 cursor-not-allowed"
+                              />
+                              <span className="text-gray-400 font-bold whitespace-nowrap">บาท</span>
+                            </div>
+
+                            <div className="md:col-span-6 flex items-center gap-2 group">
+                              <span className="text-sm font-bold text-gray-600 whitespace-nowrap">จ่ายเมื่อ</span>
+                              <input
+                                type="text"
+                                value={inst.condition}
+                                onChange={(e) => handleInstallmentConditionChange(term.supplierId, idx, e.target.value)}
+                                className="w-full border rounded px-3 py-2 border-red-300 focus:border-red-500 focus:ring-1 focus:ring-red-500"
+                                placeholder="กรอกเงื่อนไขการจ่ายเงิน เช่น ส่งมอบงานงวดที่ 1"
+                                disabled={isViewMode}
+                              />
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+
+                      {/* Total percent status badge */}
+                      <div className="mt-4 pt-3 border-t flex justify-end">
+                        <div className={`px-3 py-1 rounded text-sm font-bold border ${
+                          term.installments.reduce((sum, i) => sum + (Number(i.percentage) || 0), 0) === 100 
+                          ? 'bg-green-50 border-green-200 text-green-600' 
+                          : 'bg-orange-50 border-orange-200 text-orange-600'
+                        }`}>
+                          ยอดรวม: {term.installments.reduce((sum, i) => sum + (Number(i.percentage) || 0), 0)} / 100%
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
 
             {isViewMode && (
               <div className="rounded-md border p-4">
