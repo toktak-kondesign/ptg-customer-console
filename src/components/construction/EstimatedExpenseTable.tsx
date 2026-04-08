@@ -24,6 +24,8 @@ export type EstimatedGrandchildItem = {
   laborUnit?: string;
   productDescription?: string | null;
   priceOrderCompleted?: number;
+  /** ผู้รับผิดชอบค่าแรง: 0=ไม่ระบุ, 1=คนงาน PTG, 2=ผู้รับเหมา */
+  isResponsible?: 0 | 1 | 2;
 };
 
 export type EstimatedChildItem = {
@@ -166,104 +168,137 @@ export function EstimatedExpenseTable({
       return undefined;
     };
 
+    const hasAny = (obj: any, keys: string[]) =>
+      keys.some((k) => obj?.[k] !== null && obj?.[k] !== undefined);
+
+    const cateL1IdKeys = ['cateL1_id', 'cateL1Id', 'cate_l1_id', 'cate_l1Id'];
+    const cateL1NameKeys = ['cateL1_name', 'cateL1Name', 'cate_l1_name', 'cate_l1Name'];
+    const mainCateL1NoKeys = ['mainCateL1_no', 'mainCateL1No', 'mainCate_l1_no', 'mainCate_l1No'];
+
+    const is4Level = (main: any) => {
+      const firstChild = main?.children?.[0];
+      const firstGrand = firstChild?.children?.[0];
+      if (!firstChild) return false;
+      return (
+        hasAny(firstChild, cateL1IdKeys) ||
+        hasAny(firstChild, cateL1NameKeys) ||
+        hasAny(firstChild, mainCateL1NoKeys) ||
+        (firstGrand && (firstGrand?.cate_id != null || firstGrand?.cateId != null))
+      );
+    };
+
     return apiData.map((main: any) => {
-      const sections: EstimatedSectionItem[] = [];
-      const cateL1List = main?.children ?? [];
+      const parentChildren: Array<EstimatedSectionItem | EstimatedChildItem> = [];
+      const rawChildren = main?.children ?? [];
 
-      for (const cateL1 of cateL1List) {
-        const sectionChildren: EstimatedChildItem[] = [];
-        const cateList = cateL1?.children ?? [];
+      const mapCateToChild = (cate: any): EstimatedChildItem => {
+        const grandChildren: EstimatedGrandchildItem[] = (cate?.children ?? []).map((item: any) => {
+          const quantity = Number(item?.quantity ?? 0) || 0;
+          const materialPricePerUnit = Number(item?.material_price_per_unit ?? 0) || 0;
+          const materialTotal = Number(item?.material_price_total ?? 0) || quantity * materialPricePerUnit;
+          const laborPricePerUnit = Number(item?.labor_price_per_unit ?? 0) || 0;
+          const laborTotal = Number(item?.labor_price_total ?? 0) || quantity * laborPricePerUnit;
+          const sumAllTotal = Number(item?.total_all ?? 0) || materialTotal + laborTotal;
 
-        for (const cate of cateList) {
-          const grandChildren: EstimatedGrandchildItem[] = (cate?.children ?? []).map((item: any) => {
-            const quantity = Number(item?.quantity ?? 0) || 0;
-            const materialPricePerUnit = Number(item?.material_price_per_unit ?? 0) || 0;
-            const materialTotal = Number(item?.material_price_total ?? 0) || quantity * materialPricePerUnit;
-            const laborPricePerUnit = Number(item?.labor_price_per_unit ?? 0) || 0;
-            const laborTotal = Number(item?.labor_price_total ?? 0) || quantity * laborPricePerUnit;
-            const sumAllTotal = Number(item?.total_all ?? 0) || materialTotal + laborTotal;
+          const isOtherRaw = pick(item, ['is_other', 'isOther']);
+          const isOther = isOtherRaw === 1 || isOtherRaw === '1' || isOtherRaw === true;
 
-            const isOtherRaw = pick(item, ['is_other', 'isOther']);
-            const isOther = isOtherRaw === 1 || isOtherRaw === '1' || isOtherRaw === true;
+          // คำอธิบาย: ใช้ item.description หรือจาก supplierName (รูปแบบ "รหัส | ชื่อผู้จำหน่าย")
+          let itemDescription = item?.description ? String(item.description) : '';
+          const supplierNameRaw = pick(item, ['supplierName', 'supplier_name']);
+          if (supplierNameRaw && String(supplierNameRaw).includes(' | ')) {
+            const part = String(supplierNameRaw).split(' | ')[1];
+            if (part) itemDescription = part.trim();
+          }
 
-            // คำอธิบาย: ใช้ item.description หรือจาก supplierName (รูปแบบ "รหัส | ชื่อผู้จำหน่าย")
-            let itemDescription = item?.description ? String(item.description) : '';
-            const supplierNameRaw = pick(item, ['supplierName', 'supplier_name']);
-            if (supplierNameRaw && String(supplierNameRaw).includes(' | ')) {
-              const part = String(supplierNameRaw).split(' | ')[1];
-              if (part) itemDescription = part.trim();
-            }
+          const priceOrderCompleted = Number(item?.price_order_completed ?? 0) || 0;
 
-            const priceOrderCompleted = Number(item?.price_order_completed ?? 0) || 0;
+          const rawIsResponsible = pick(item, ['is_responsible', 'isResponsible']);
+          const isResponsible: 0 | 1 | 2 =
+            rawIsResponsible === 1 || rawIsResponsible === '1' ? 1
+              : rawIsResponsible === 2 || rawIsResponsible === '2' ? 2
+                : 0;
 
-            return {
-              id: `grandchild-${pick(item, ['list_id', 'listId']) ?? `${pick(main, ['mainCate_id', 'mainCateId'])}-${pick(cate, ['cate_id', 'cateId'])}-${pick(item, ['list_name', 'listName'])}`}`,
-              name: String(pick(item, ['list_name', 'listName']) ?? ''),
-              partNo: pick(item, ['ref_productCode', 'refProductCode', 'ref_product_code']) != null ? String(pick(item, ['ref_productCode', 'refProductCode', 'ref_product_code'])) : null,
-              quantity,
-              unit: String(pick(item, ['units', 'unit', 'ium']) ?? ''),
-              pricePerUnit: materialPricePerUnit,
-              total: materialTotal,
-              laborPricePerUnit,
-              laborTotal,
-              sumAllTotal,
-              description: itemDescription,
-              isOther,
-              purchaseCompanyCode: (item?.purchaseCompanyCode ?? item?.purchase_company_code) ? String(item?.purchaseCompanyCode ?? item?.purchase_company_code) : undefined,
-              laborUnit: String(pick(item, ['labor_unit', 'laborUnit']) ?? ''),
-              productDescription: pick(item, ['ref_productDescription', 'refProductDescription']) != null ? String(pick(item, ['ref_productDescription', 'refProductDescription'])) : null,
-              priceOrderCompleted,
-            };
-          });
-
-          // รวมค่าจากรายการชั้น list (grandChildren)
-          const aggTotal = grandChildren.reduce((sum, gc) => sum + (Number(gc.total) || 0), 0);
-          const aggLaborTotal = grandChildren.reduce((sum, gc) => sum + (Number(gc.laborTotal) || 0), 0);
-          const aggSumAllTotal = grandChildren.reduce((sum, gc) => sum + (Number(gc.sumAllTotal) || 0), 0);
-
-          // ถ้า API ส่งยอดรวมมาที่ระดับ cate ให้ใช้ค่านั้นก่อน (fallback ไปที่ผลรวมจาก list)
-          const total = Number(pick(cate, ['material_price_total', 'materialPriceTotal', 'material_price_total', 'material_priceTotal']) ?? aggTotal) || aggTotal;
-          const laborTotal = Number(pick(cate, ['labor_price_total', 'laborPriceTotal', 'labor_price_total', 'labor_priceTotal']) ?? aggLaborTotal) || aggLaborTotal;
-          const sumAllTotal =
-            Number(pick(cate, ['total_all', 'totalAll']) ?? aggSumAllTotal) ||
-            aggSumAllTotal ||
-            (total + laborTotal);
-
-          // ราคาต่อหน่วยระดับ cate (ถ้ามีจาก API)
-          const pricePerUnit = Number(pick(cate, ['material_price_per_unit', 'materialPricePerUnit', 'material_price_per_unit', 'material_pricePerUnit']) ?? 0) || 0;
-          const laborPricePerUnit = Number(pick(cate, ['labor_price_per_unit', 'laborPricePerUnit', 'labor_price_per_unit', 'labor_pricePerUnit']) ?? 0) || 0;
-
-          let description = '';
-          const isPtg = Boolean(cate?.is_responsible_ptg);
-          const isSupplier = Boolean(cate?.is_responsible_supplier);
-          if (isPtg && isSupplier) description = 'ผู้รับผิดชอบ: PTG, ผู้รับเหมา';
-          else if (isPtg) description = 'ใช้พนักงาน PTG';
-          else if (isSupplier) description = 'บริษัทผู้รับเหมา';
-
-          sectionChildren.push({
-            id: `child-${pick(cate, ['cate_id', 'cateId']) ?? `${pick(main, ['mainCate_id', 'mainCateId'])}-${pick(cate, ['cate_name', 'cateName', 'name'])}`}`,
-            itemNo: String(pick(cate, ['mainCate_no', 'mainCateNo']) ?? ''),
-            name: String(pick(cate, ['cate_name', 'cateName', 'name']) ?? ''),
-            quantity: Number(pick(cate, ['quantityL2', 'quantity_l2', 'quantity']) ?? 0) || 0,
-            unit: String(pick(cate, ['unitL2', 'unit_l2', 'unit']) ?? ''),
-            pricePerUnit,
-            total,
+          return {
+            id: `grandchild-${pick(item, ['list_id', 'listId']) ?? `${pick(main, ['mainCate_id', 'mainCateId'])}-${pick(cate, ['cate_id', 'cateId'])}-${pick(item, ['list_name', 'listName'])}`}`,
+            name: String(pick(item, ['list_name', 'listName']) ?? ''),
+            partNo: pick(item, ['ref_productCode', 'refProductCode', 'ref_product_code']) != null ? String(pick(item, ['ref_productCode', 'refProductCode', 'ref_product_code'])) : null,
+            quantity,
+            unit: String(pick(item, ['units', 'unit', 'ium']) ?? ''),
+            pricePerUnit: materialPricePerUnit,
+            total: materialTotal,
             laborPricePerUnit,
             laborTotal,
             sumAllTotal,
-            description,
-            children: grandChildren,
+            description: itemDescription,
+            isOther,
+            purchaseCompanyCode: (item?.purchaseCompanyCode ?? item?.purchase_company_code) ? String(item?.purchaseCompanyCode ?? item?.purchase_company_code) : undefined,
+            laborUnit: String(pick(item, ['labor_unit', 'laborUnit']) ?? ''),
+            productDescription: pick(item, ['ref_productDescription', 'refProductDescription']) != null ? String(pick(item, ['ref_productDescription', 'refProductDescription'])) : null,
+            priceOrderCompleted,
+            isResponsible,
+          };
+        });
+
+        const aggTotal = grandChildren.reduce((sum, gc) => sum + (Number(gc.total) || 0), 0);
+        const aggLaborTotal = grandChildren.reduce((sum, gc) => sum + (Number(gc.laborTotal) || 0), 0);
+        const aggSumAllTotal = grandChildren.reduce((sum, gc) => sum + (Number(gc.sumAllTotal) || 0), 0);
+
+        const total = Number(pick(cate, ['material_price_total', 'materialPriceTotal', 'material_price_total', 'material_priceTotal']) ?? aggTotal) || aggTotal;
+        const laborTotal = Number(pick(cate, ['labor_price_total', 'laborPriceTotal', 'labor_price_total', 'labor_priceTotal']) ?? aggLaborTotal) || aggLaborTotal;
+        const sumAllTotal =
+          Number(pick(cate, ['total_all', 'totalAll']) ?? aggSumAllTotal) ||
+          aggSumAllTotal ||
+          (total + laborTotal);
+
+        const pricePerUnit = Number(pick(cate, ['material_price_per_unit', 'materialPricePerUnit', 'material_price_per_unit', 'material_pricePerUnit']) ?? 0) || 0;
+        const laborPricePerUnit = Number(pick(cate, ['labor_price_per_unit', 'laborPricePerUnit', 'labor_price_per_unit', 'labor_pricePerUnit']) ?? 0) || 0;
+
+        let description = '';
+        const isPtg = Boolean(cate?.is_responsible_ptg);
+        const isSupplier = Boolean(cate?.is_responsible_supplier);
+        if (isPtg && isSupplier) description = 'ผู้รับผิดชอบ: PTG, ผู้รับเหมา';
+        else if (isPtg) description = 'ใช้พนักงาน PTG';
+        else if (isSupplier) description = 'บริษัทผู้รับเหมา';
+
+        return {
+          id: `child-${pick(cate, ['cate_id', 'cateId']) ?? `${pick(main, ['mainCate_id', 'mainCateId'])}-${pick(cate, ['cate_name', 'cateName', 'name'])}`}`,
+          itemNo: String(pick(cate, ['mainCate_no', 'mainCateNo']) ?? ''),
+          name: String(pick(cate, ['cate_name', 'cateName', 'name']) ?? ''),
+          quantity: Number(pick(cate, ['quantityL2', 'quantity_l2', 'quantity']) ?? 0) || 0,
+          unit: String(pick(cate, ['unitL2', 'unit_l2', 'unit']) ?? ''),
+          pricePerUnit,
+          total,
+          laborPricePerUnit,
+          laborTotal,
+          sumAllTotal,
+          description,
+          children: grandChildren,
+        };
+      };
+
+      if (is4Level(main)) {
+        for (const cateL1 of rawChildren) {
+          const sectionChildren: EstimatedChildItem[] = [];
+          const cateList = cateL1?.children ?? [];
+          for (const cate of cateList) {
+            sectionChildren.push(mapCateToChild(cate));
+          }
+
+          parentChildren.push({
+            id: `section-${pick(cateL1, [...cateL1IdKeys, 'cate_id']) ?? `${pick(main, ['mainCate_id', 'mainCateId'])}-${pick(cateL1, [...cateL1NameKeys, 'name'])}`}`,
+            itemNo: String(pick(cateL1, [...mainCateL1NoKeys, 'mainCate_no', 'mainCateNo']) ?? ''),
+            name: String(pick(cateL1, [...cateL1NameKeys, 'cate_name', 'cateName', 'name']) ?? ''),
+            children: sectionChildren,
           });
         }
-
-        sections.push({
-          id: `section-${pick(cateL1, ['cateL1_id', 'cateL1Id', 'cate_l1_id']) ?? `${pick(main, ['mainCate_id', 'mainCateId'])}-${pick(cateL1, ['cateL1_name', 'cateL1Name', 'name'])}`}`,
-          itemNo: String(pick(cateL1, ['mainCateL1_no', 'mainCateL1No', 'mainCate_l1_no', 'mainCate_no', 'mainCateNo']) ?? ''),
-          name: String(pick(cateL1, ['cateL1_name', 'cateL1Name', 'cate_l1_name', 'name']) ?? ''),
-          children: sectionChildren,
-        });
+      } else {
+        for (const cate of rawChildren) {
+          parentChildren.push(mapCateToChild(cate));
+        }
       }
 
+      const sections = normalizeToSections(parentChildren);
       const parentTotal = sections.reduce((s, sec) => s + sec.children.reduce((c, ch) => c + (Number(ch.total) || 0), 0), 0);
       const parentLaborTotal = sections.reduce((s, sec) => s + sec.children.reduce((c, ch) => c + (Number(ch.laborTotal) || 0), 0), 0);
       const parentSumAllTotal = sections.reduce((s, sec) => s + sec.children.reduce((c, ch) => c + (Number(ch.sumAllTotal) || 0), 0), 0);
@@ -279,7 +314,7 @@ export function EstimatedExpenseTable({
         laborPricePerUnit: 0,
         laborTotal: parentLaborTotal,
         sumAllTotal: parentSumAllTotal,
-        children: sections,
+        children: parentChildren,
       };
     });
   }, []);
@@ -442,7 +477,11 @@ export function EstimatedExpenseTable({
                     {/* Sections */}
                     {sections.map((sec) => (
                       <React.Fragment key={`${parent.id}-${sec.key}`}>
-                        {sec.key !== '__no_section__' && (
+                        {sec.key !== '__no_section__' && !(
+                          sec.children.length === 1 &&
+                          String(sec.itemNo ?? '').trim() === String(sec.children[0]?.itemNo ?? '').trim() &&
+                          String(sec.name ?? '').trim() === String(sec.children[0]?.name ?? '').trim()
+                        ) && (
                           <tr className="bg-cyan-50 text-black">
                             <td
                               className={`border border-gray-300 px-2 py-1 text-right text-black font-medium !bg-cyan-50 ${noColDivider}`}
@@ -496,6 +535,18 @@ export function EstimatedExpenseTable({
                                         ({[grandchild?.purchaseCompanyCode, grandchild.partNo, grandchild.productDescription].filter((v) => v && String(v).trim() !== '' && String(v).trim() !== '0').join(' | ')})
                                       </div>
                                     ) : null}
+                                    {(() => {
+                                      const hasLabor =
+                                        (Number(grandchild.laborPricePerUnit ?? 0) || 0) > 0 ||
+                                        (Number(grandchild.laborTotal ?? 0) || 0) > 0;
+                                      if (!hasLabor) return null;
+                                      if (grandchild.isResponsible !== 1 && grandchild.isResponsible !== 2) return null;
+                                      return (
+                                        <div className="text-blue-600 text-[10px] leading-tight ml-3">
+                                          {grandchild.isResponsible === 1 ? 'คนงาน PTG' : 'ผู้รับเหมา'}
+                                        </div>
+                                      );
+                                    })()}
                                   </div>
                                 </td>
                                 <td className="border border-gray-300 px-2 py-1 text-right">{grandchild.quantity > 0 ? Number(grandchild.quantity).toFixed(2) : ''}</td>
