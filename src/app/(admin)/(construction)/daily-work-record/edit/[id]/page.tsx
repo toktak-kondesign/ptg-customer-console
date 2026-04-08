@@ -12,6 +12,7 @@ import { showApiErrorAlert } from "@/utils/errorHandler";
 import LoadingScreen from "@/components/common/LoadingScreen";
 interface WorkItem {
   id: string;
+  running_no?: number;
   categoryId: string;
   categoryName: string;
   detail: string;
@@ -19,6 +20,9 @@ interface WorkItem {
   progress: string;
   unit: string;
   qty: string;
+
+  deleteFile?: string[];
+  isEdit?: boolean;
 }
 interface DailyWorkRecord {
   running_no: number;
@@ -54,7 +58,7 @@ interface WorkRecordsList {
   create_date: string; // วันที่สร้าง (Format: "YYYY-MM-DD HH:mm:ss")
   description: string; // รายละเอียด (เช่น "ทดสอบ")
   progress: number; // ความคืบหน้า (เช่น 50)
-  running_no: number; // ลำดับ (เช่น 18)
+  running_no?: number; // ลำดับ (เช่น 18)
   units: string; // หน่วยนับ (เช่น "ตร.ม.")
   update_by: string | null; // ผู้แก้ไขล่าสุด
   update_date: string; // วันที่แก้ไขล่าสุด
@@ -181,11 +185,15 @@ export default function DailyWorkRecordFormPage() {
   const [selectAllWorkers, setSelectAllWorkers] = useState(false);
   const [workItems, setWorkItems] = useState<WorkItem[]>([]);
   const [currentCategory, setCurrentCategory] = useState("");
+  const [currentDeleteFile, setCurrentDeleteFile] = useState<string[]>([]);
+
   const [currentDetail, setCurrentDetail] = useState("");
   const [currentImages, setCurrentImages] = useState<(File | string)[]>([]);
   const [currentProgress, setCurrentProgress] = useState("0");
-
   const [currentQuantity, setCurrentQuantity] = useState("");
+  const [workRecordsListDelete, setWorkRecordsListDelete] = useState<number[]>(
+    [],
+  );
   const [currentUnit, setCurrentUnit] = useState("");
   const [projects, setProjects] = useState<ProjectApiResponse[]>([]);
   const [selectedRepairId, setSelectedRepairId] = useState<string>("");
@@ -312,8 +320,17 @@ export default function DailyWorkRecordFormPage() {
     e.target.value = "";
   };
 
-  const removeImage = (index: number) => {
-    setCurrentImages((prev) => prev.filter((_, i) => i !== index));
+  const removeImage = (imgIndex: number) => {
+    const imageToRemove = currentImages[imgIndex];
+    // เก็บชื่อไฟล์ ถ้าเป็นรูปจาก server
+    if (typeof imageToRemove === "string") {
+      const fileName = imageToRemove.split("/").pop() ?? "";
+      if (fileName) {
+        setCurrentDeleteFile((prev) => [...prev, fileName]);
+      }
+    }
+    // ลบออกจาก preview
+    setCurrentImages((prev) => prev.filter((_, i) => i !== imgIndex));
   };
 
   const validateWorkBeforeAddWorkItem = (): boolean => {
@@ -335,9 +352,11 @@ export default function DailyWorkRecordFormPage() {
   const handleAddWorkItem = () => {
     const validate = validateWorkBeforeAddWorkItem();
     if (!validate) return;
-
+    const oldItem = workItems.find((i) => i.id === editingId);
+    const isEditMode = oldItem?.running_no != null;
     const newItem: WorkItem = {
-      id: editingId ?? Math.random().toString(36).substr(2, 9), // ถ้าแก้ใช้ ID เดิม ถ้าใหม่สร้างใหม่
+      id: editingId ?? Math.random().toString(36).substr(2, 9),
+      running_no: oldItem?.running_no,
       categoryId: currentCategory,
       categoryName:
         workCategories.find((c) => c.id === currentCategory)?.text || "",
@@ -346,20 +365,22 @@ export default function DailyWorkRecordFormPage() {
       unit: currentUnit,
       progress: currentProgress,
       images: currentImages,
+      deleteFile:
+        currentDeleteFile.length > 0
+          ? [...(oldItem?.deleteFile ?? []), ...currentDeleteFile]
+          : oldItem?.deleteFile,
+      isEdit: isEditMode,
     };
-
     if (editingId) {
-      // โหมดแก้ไข: วนลูปหา ID ที่ตรงกันแล้วแทนที่
       setWorkItems((prev) =>
         prev.map((item) => (item.id === editingId ? newItem : item)),
       );
-      setEditingId(null); // ออกจากโหมดแก้ไข
     } else {
       setWorkItems((prev) => [...prev, newItem]);
     }
     clearWorkItemForm();
+    setCurrentDeleteFile([]);
   };
-
   const clearWorkItemForm = () => {
     setCurrentCategory("");
     setCurrentQuantity("");
@@ -367,10 +388,19 @@ export default function DailyWorkRecordFormPage() {
     setCurrentDetail("");
     setCurrentProgress("0");
     setCurrentImages([]);
+    setCurrentDeleteFile([]);
     setEditingId(null);
   };
 
   const handleRemoveWorkItem = (itemId: string) => {
+    const itemToDelete = workItems.find((item) => item.id === itemId);
+
+    const runningNo = itemToDelete?.running_no;
+
+    if (runningNo != null) {
+      setWorkRecordsListDelete((prev) => [...prev, runningNo]);
+    }
+
     setWorkItems((prev) => prev.filter((item) => item.id !== itemId));
   };
 
@@ -429,10 +459,34 @@ export default function DailyWorkRecordFormPage() {
       formData.append(`${prefix}[cate_id]`, item.categoryId);
       formData.append(`${prefix}[progress]`, item.progress);
       formData.append(`${prefix}[description]`, item.detail);
-      formData.append(`${prefix}[units]`, (item as any).unit || "");
-      formData.append(`${prefix}[work_qty]`, (item as any).qty || "");
+      formData.append(`${prefix}[units]`, item.unit ?? "");
+      formData.append(`${prefix}[work_qty]`, item.qty ?? "");
 
-      if (item.images && item.images.length > 0) {
+      // -------------------
+      // กรณีแก้ไขรายการเดิม
+      // -------------------
+
+      if (item.running_no != null) {
+        formData.append(`${prefix}[running_no]`, String(item.running_no));
+      }
+
+      if (item.isEdit === true) {
+        formData.append(`${prefix}[isEdit]`, "1");
+      }
+
+      // -------------------
+      // delete file
+      // -------------------
+
+      if (item.deleteFile && item.deleteFile.length > 0) {
+        formData.append(`${prefix}[deleteFile]`, item.deleteFile.join(","));
+      }
+
+      // -------------------
+      // upload file ใหม่
+      // -------------------
+
+      if (Array.isArray(item.images) && item.images.length > 0) {
         item.images.forEach((image, imgIndex) => {
           if (image instanceof File) {
             formData.append(`file-${index}[${imgIndex}]`, image);
@@ -448,9 +502,17 @@ export default function DailyWorkRecordFormPage() {
     try {
       const formData = new FormData();
       formData.append("weather", selectedWeather);
+      if (workRecordsListDelete.length > 0) {
+        formData.append(
+          "workRecordsListDelete",
+          workRecordsListDelete.join(","),
+        );
+      }
+
       appendTechniciansData(formData);
       appendWorkItemsData(formData);
-      const url = `${API_BASE_URL}/v1/daily-work-record/closingwork/${recordId}`;
+
+      const url = `${API_BASE_URL}/v1/daily-work-record/updatework/${recordId}`;
       const response = await callApi<any>(url, "POST", formData);
       if (response) {
         await Swal.fire({
@@ -517,6 +579,7 @@ export default function DailyWorkRecordFormPage() {
           if (data.workRecordsList && Array.isArray(data.workRecordsList)) {
             const mappedItems: WorkItem[] = data.workRecordsList.map(
               (record: WorkRecordsList) => ({
+                running_no: record.running_no,
                 id: record.workList_id,
                 categoryId: String(record.cate_id),
                 categoryName: "", // This field isn't in WorkRecordsList; set a default or look it up
@@ -690,11 +753,18 @@ export default function DailyWorkRecordFormPage() {
       });
   };
 
-  const formatTimeInput = (value: string) => {
+  const formatTimeInput = (value: string | null | undefined) => {
+    // 1. Properly return on null, undefined, or empty string
+    if (!value) return "";
+
+    // 2. Strip non-digits and limit to 4 characters
     const v = value.replace(/\D/g, "").slice(0, 4);
+
+    // 3. Format as HH:mm if we have enough digits
     if (v.length >= 4) {
       return `${v.slice(0, 2)}:${v.slice(2, 4)}`;
     }
+
     return v;
   };
 
@@ -753,6 +823,8 @@ export default function DailyWorkRecordFormPage() {
 
     // 2. เก็บ ID ไว้เพื่อให้รู้ว่าตอนนี้อยู่ในโหมด "แก้ไข"
     setEditingId(item.id);
+
+    setCurrentDeleteFile(item.deleteFile ?? []);
 
     // 3. (Optional) Scroll กลับขึ้นไปที่ฟอร์มเพื่อให้ผู้ใช้เห็น
     window.scrollTo({ top: 950, behavior: "smooth" });
@@ -893,7 +965,7 @@ export default function DailyWorkRecordFormPage() {
                     maxLength={5} // HH:mm คือ 5 ตัวอักษร
                     placeholder="HH:mm"
                     className="h-full w-full border-none bg-white px-3 text-sm outline-none focus:ring-0 focus-visible:ring-0"
-                    value={workTimes.estimate_start_time}
+                    value={workTimes.estimate_start_time || ""}
                   />
                 </div>
                 <div className="flex basis-1/5 items-center justify-center border-l border-gray-300 bg-gray-50 text-xs font-medium text-gray-500">
@@ -918,7 +990,7 @@ export default function DailyWorkRecordFormPage() {
                     maxLength={5}
                     placeholder="HH:mm"
                     className="h-full w-full border-none bg-white px-3 text-sm outline-none focus:ring-0 focus-visible:ring-0"
-                    value={workTimes.estimate_end_time}
+                    value={workTimes.estimate_end_time || ""}
                     onChange={(e) => {
                       const formatted = formatTimeInput(e.target.value);
                       setWorkTimes((p) => ({
@@ -947,7 +1019,7 @@ export default function DailyWorkRecordFormPage() {
                     type="text"
                     readOnly
                     className="h-full w-full border-none bg-transparent px-3 text-sm font-bold text-blue-700 focus:ring-0"
-                    value={workTimes.estimate_work_time}
+                    value={workTimes.estimate_work_time || ""}
                   />
                 </div>
                 <div className="flex basis-1/5 items-center justify-center border-l border-gray-200 bg-gray-100 text-xs font-bold text-gray-500">
@@ -971,9 +1043,6 @@ export default function DailyWorkRecordFormPage() {
               <table className="min-w-full text-sm">
                 <thead className="bg-gray-100">
                   <tr>
-                    <th className="border-r border-gray-300 px-2 py-2 text-center">
-                      เลือก
-                    </th>
                     <th className="border-r border-gray-300 px-2 py-2 text-center">
                       no.
                     </th>
@@ -1001,14 +1070,6 @@ export default function DailyWorkRecordFormPage() {
                     <th className="px-2 py-2 text-center">ค่าแรง / กิจกรรม</th>
                   </tr>
                   <tr className="bg-gray-50">
-                    <th className="border-t border-r border-gray-300">
-                      <input
-                        type="checkbox"
-                        checked={selectAllWorkers}
-                        onChange={handleSelectAllWorkers}
-                        className="h-4 w-4 cursor-pointer"
-                      />
-                    </th>
                     <th className="border-t border-r border-gray-300"></th>
                     <th className="border-t border-r border-gray-300"></th>
                     <th className="border-t border-r border-gray-300"></th>
@@ -1034,16 +1095,6 @@ export default function DailyWorkRecordFormPage() {
                       key={worker.running_no}
                       className="border-t border-gray-300 hover:bg-gray-50"
                     >
-                      <td className="border-r border-gray-300 px-2 py-2 text-center">
-                        <input
-                          type="checkbox"
-                          checked={selectedWorkers.includes(worker.running_no)}
-                          onChange={() =>
-                            toggleWorkerSelection(worker.running_no)
-                          }
-                          className="h-4 w-4"
-                        />
-                      </td>
                       <td className="border-r border-gray-300 px-2 py-2 text-center">
                         {index + 1}
                       </td>
@@ -1420,7 +1471,12 @@ export default function DailyWorkRecordFormPage() {
                       </div>
 
                       <h4 className="mb-2 font-medium text-gray-900">
-                        {item.categoryName}
+                        {
+                          workCategories.find(
+                            (option) =>
+                              String(option.id) === String(item.categoryId),
+                          )?.text
+                        }
                       </h4>
                       <p className="mb-3 text-sm whitespace-pre-wrap text-gray-700">
                         {item.detail}
@@ -1467,7 +1523,7 @@ export default function DailyWorkRecordFormPage() {
               onClick={handleSubmit}
               className="primary-root px-2 py-2"
             >
-              บันทึกส่งงาน
+              บันทึก
             </Button>
             <Button
               type="button"
