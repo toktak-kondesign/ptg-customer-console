@@ -9649,7 +9649,7 @@ export default function BuildingNConstructionFormPage() {
                 <span className="text-sm font-bold text-gray-700">พนักงานบริหารโครงการ : </span>
                 <span className="ml-2 text-sm text-gray-900"> {repairRequestData?.engineer_name || '-'}</span>
               </div>
-              <div className="py-4 mb-2 flex items-center space-x-4 px-4 bg-orange-50 rounded-2xl">
+              {/* <div className="py-4 mb-2 flex items-center space-x-4 px-4 bg-orange-50 rounded-2xl">
                 <Checkbox
                   label="ใช้คนงานของ PTG"
                   id="usePTGWorkers"
@@ -9664,7 +9664,7 @@ export default function BuildingNConstructionFormPage() {
                   onChange={(checked) => !isViewMode && setUseContractor(checked)}
                   disabled={isViewMode}
                 />
-              </div>
+              </div> */}
 
               <div className="py-4 mb-2 flex items-center space-x-4">
                 <div className="flex flex-col gap-4 mb-2 relative z-100 w-full justify-items-start">
