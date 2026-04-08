@@ -6295,11 +6295,6 @@ export default function BuildingNConstructionFormPage() {
           return false;
         }
 
-        if (isResponsibleEdit !== 0 && laborPricePerUnit <= 0) {
-          Swal.showValidationMessage('กรุณากรอกราคาค่าแรง');
-          return false;
-        }
-
         if (!isOther && (!name || !partNo)) {
           Swal.showValidationMessage('กรุณาระบุชื่อรายการและรหัสสินค้า');
           return false;
@@ -7267,7 +7262,7 @@ export default function BuildingNConstructionFormPage() {
 
       // Filter for real suppliers with labor where supplier is responsible (is_responsible === 2)
       const suppliersWithLabor = selectedSuppliers.filter(sup => {
-        const supLabourItems = allGrandchildren.filter(gc => 
+        const supLabourItems = allGrandchildren.filter(gc =>
           gc.supplierId === sup.value && (gc.isResponsible === 2 || String(gc.is_responsible) === '2')
         );
         const totalLabor = supLabourItems.reduce((sum, gc) => sum + (gc.laborTotal || 0), 0);
@@ -7276,7 +7271,7 @@ export default function BuildingNConstructionFormPage() {
 
       // Calculate terms for real suppliers with labor
       suppliersWithLabor.forEach(sup => {
-        const supLabourItems = allGrandchildren.filter(gc => 
+        const supLabourItems = allGrandchildren.filter(gc =>
           gc.supplierId === sup.value && (gc.isResponsible === 2 || String(gc.is_responsible) === '2')
         );
         const totalLabor = supLabourItems.reduce((sum, gc) => sum + (gc.laborTotal || 0), 0);
@@ -7347,11 +7342,11 @@ export default function BuildingNConstructionFormPage() {
     setPaymentTerms(prev => {
       const term = { ...prev[supId] };
       if (!term) return prev;
-      
+
       const nextInstallments = [...term.installments];
-      
+
       // Calculate total of other installments
-      const otherTotal = nextInstallments.reduce((sum, inst, idx) => 
+      const otherTotal = nextInstallments.reduce((sum, inst, idx) =>
         idx === index ? sum : sum + (Number(inst.percentage) || 0), 0
       );
 
@@ -7886,7 +7881,7 @@ export default function BuildingNConstructionFormPage() {
       const nextKey = norm(autoSuppliers);
 
       if (currentKey === nextKey) return prev;
-      
+
       // อัปเดตให้เป็นไปตามข้อมูลในตารางล่าสุด
       return autoSuppliers;
     });
@@ -10188,7 +10183,7 @@ export default function BuildingNConstructionFormPage() {
                                   {!isViewMode && (
                                     <td className="w-[16px] px-1 py-2 !bg-yellow-100"></td>
                                   )}
-                                    <td className="border border-gray-300 px-2 py-2 !bg-yellow-100"></td>
+                                  <td className="border border-gray-300 px-2 py-2 !bg-yellow-100"></td>
                                 </tr>
                               </>
                             )}
@@ -10198,7 +10193,7 @@ export default function BuildingNConstructionFormPage() {
                         {/* Grand Total Row */}
                         <tr className="font-semibold !bg-orange-100 text-gray-800">
                           <td colSpan={4} className="border border-gray-300 px-2 py-2 !bg-orange-100">
-                              รวม
+                            รวม
                           </td>
                           <td className="border border-gray-300 px-2 py-2 text-right !bg-orange-100"></td>
                           <td className="border border-gray-300 px-2 py-2 text-center !bg-orange-100"></td>
@@ -10233,8 +10228,8 @@ export default function BuildingNConstructionFormPage() {
               </div>
             </div>
 
-            {/* ส่วนกำหนดงวดชำระ */}
-            {Object.keys(paymentTerms).length > 0 && (
+            {/* ส่วนกำหนดงวดชำระ — ซ่อนไว้ชั่วคราว (ห้ามลบ) จะเปิดใช้งานทีหลัง */}
+            {false && Object.keys(paymentTerms).length > 0 && (
               <div className="rounded-md border p-4 mt-4">
                 <h2 className="mb-4 text-lg font-semibold -m-4 p-2 bg-gray-200">กำหนดแบ่งงวดชำระ</h2>
                 <div className="space-y-4 mt-6">
@@ -10270,7 +10265,7 @@ export default function BuildingNConstructionFormPage() {
                         {term.installments.map((inst, idx) => (
                           <div key={idx} className="grid grid-cols-1 md:grid-cols-12 gap-4 items-center bg-gray-50/30 p-2 rounded">
                             <div className="md:col-span-1 text-sm font-bold text-gray-600 text-center md:text-left">งวดที่ {idx + 1}</div>
-                            
+
                             <div className="md:col-span-2 flex items-center gap-2">
                               <input
                                 type="number"
@@ -10313,11 +10308,10 @@ export default function BuildingNConstructionFormPage() {
 
                       {/* Total percent status badge */}
                       <div className="mt-4 pt-3 border-t flex justify-end">
-                        <div className={`px-3 py-1 rounded text-sm font-bold border ${
-                          term.installments.reduce((sum, i) => sum + (Number(i.percentage) || 0), 0) === 100 
-                          ? 'bg-green-50 border-green-200 text-green-600' 
-                          : 'bg-orange-50 border-orange-200 text-orange-600'
-                        }`}>
+                        <div className={`px-3 py-1 rounded text-sm font-bold border ${term.installments.reduce((sum, i) => sum + (Number(i.percentage) || 0), 0) === 100
+                            ? 'bg-green-50 border-green-200 text-green-600'
+                            : 'bg-orange-50 border-orange-200 text-orange-600'
+                          }`}>
                           ยอดรวม: {term.installments.reduce((sum, i) => sum + (Number(i.percentage) || 0), 0)} / 100%
                         </div>
                       </div>
