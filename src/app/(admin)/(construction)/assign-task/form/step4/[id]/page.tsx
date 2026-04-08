@@ -7288,6 +7288,8 @@ export default function BuildingNConstructionFormPage() {
             };
           } else {
             const existing = { ...newPaymentTerms[sup.value] };
+            // sync supplier display name in case it was edited/changed
+            existing.supplierName = sup.label;
             existing.totalLabor = totalLabor;
             existing.orderedLabor = orderedLabor;
             existing.remainingLabor = remainingLabor;
@@ -7446,11 +7448,32 @@ export default function BuildingNConstructionFormPage() {
   const mapBoqApiToProjectItems = (apiData: any[]): ParentItem[] => {
     if (!Array.isArray(apiData)) return [];
 
-    // ตรวจสอบโครงสร้าง: ถ้า main.children[0] มี cateL1_id = โครงสร้าง 4 ระดับ (mainCate->cateL1->cate->list)
-    // ถ้ามี cate_id แต่ไม่มี cateL1_id = โครงสร้าง 3 ระดับ (mainCate->cate->list)
+    const pick = (obj: any, keys: string[]) => {
+      for (const k of keys) {
+        const v = obj?.[k];
+        if (v !== null && v !== undefined) return v;
+      }
+      return undefined;
+    };
+
+    const hasAny = (obj: any, keys: string[]) =>
+      keys.some((k) => obj?.[k] !== null && obj?.[k] !== undefined);
+
+    const cateL1IdKeys = ['cateL1_id', 'cateL1Id', 'cate_l1_id', 'cate_l1Id'];
+    const cateL1NameKeys = ['cateL1_name', 'cateL1Name', 'cate_l1_name', 'cate_l1Name'];
+    const mainCateL1NoKeys = ['mainCateL1_no', 'mainCateL1No', 'mainCate_l1_no', 'mainCate_l1No'];
+
+    // ใช้ heuristic ชุดเดียวกับไฟล์ PDF เพื่อแยก 4-level / 3-level ให้แม่นขึ้น
     const is4Level = (main: any) => {
       const firstChild = main?.children?.[0];
-      return firstChild && firstChild.cateL1_id != null;
+      const firstGrand = firstChild?.children?.[0];
+      if (!firstChild) return false;
+      return (
+        hasAny(firstChild, cateL1IdKeys) ||
+        hasAny(firstChild, cateL1NameKeys) ||
+        hasAny(firstChild, mainCateL1NoKeys) ||
+        (firstGrand && (firstGrand?.cate_id != null || firstGrand?.cateId != null))
+      );
     };
 
     return apiData.map((main: any) => {
@@ -7580,10 +7603,12 @@ export default function BuildingNConstructionFormPage() {
         }
 
         sections.push({
-          id: `section-${cateL1?.cateL1_id ?? cateL1?.cate_id ?? `${main?.mainCate_id}-${cateL1?.cateL1_name ?? cateL1?.cate_name}`}`,
-          itemNo: String(cateL1?.mainCateL1_no ?? cateL1?.mainCate_no ?? ''),
-          cateL1Id: typeof (cateL1?.cateL1_id ?? cateL1?.cate_id) === 'number' ? (cateL1.cateL1_id ?? cateL1.cate_id) : undefined,
-          name: String(cateL1?.cateL1_name ?? cateL1?.cate_name ?? ''),
+          id: `section-${pick(cateL1, [...cateL1IdKeys, 'cate_id']) ?? `${main?.mainCate_id}-${pick(cateL1, [...cateL1NameKeys, 'cate_name', 'cateName'])}`}`,
+          itemNo: String(pick(cateL1, [...mainCateL1NoKeys, 'mainCate_no', 'mainCateNo']) ?? ''),
+          cateL1Id: typeof pick(cateL1, [...cateL1IdKeys, 'cate_id']) === 'number'
+            ? pick(cateL1, [...cateL1IdKeys, 'cate_id'])
+            : undefined,
+          name: String(pick(cateL1, [...cateL1NameKeys, 'cate_name', 'cateName', 'name']) ?? ''),
           children: childItems,
         });
       }
@@ -7841,10 +7866,16 @@ export default function BuildingNConstructionFormPage() {
     // Sync ทั้งขาเพิ่มและขาลบ: ให้รายชื่อที่เลือก (selectedSuppliers) ตรงกับที่มีในตาราง (projectItems)
     setSelectedSuppliers(prev => {
       // ตรวจสอบว่ามีอะไรต้องเปลี่ยนจริงไหมเพื่อป้องกัน Infinite Loop
-      const currentValues = prev.map(p => p.value).sort().join(',');
-      const newValues = autoSuppliers.map(a => a.value).sort().join(',');
-      
-      if (currentValues === newValues) return prev;
+      // ต้องเทียบทั้ง value และ label เพราะ label (supplierName) อาจเปลี่ยนจากการแก้ไขใน modal
+      const norm = (arr: { value: string; label: string }[]) =>
+        arr
+          .map(x => `${x.value}::${x.label ?? ''}`)
+          .sort()
+          .join(',');
+      const currentKey = norm(prev);
+      const nextKey = norm(autoSuppliers);
+
+      if (currentKey === nextKey) return prev;
       
       // อัปเดตให้เป็นไปตามข้อมูลในตารางล่าสุด
       return autoSuppliers;
@@ -9882,6 +9913,16 @@ export default function BuildingNConstructionFormPage() {
                             {/* Section (cateL1) -> Child (cate) -> Grandchild (list) */}
                             {parent.children.map((section: SectionItem) => (
                               <React.Fragment key={section.id}>
+                                {(() => {
+                                  const firstChild = section.children[0];
+                                  const isSyntheticSection =
+                                    section.children.length === 1 &&
+                                    !!firstChild &&
+                                    String(section.itemNo ?? '').trim() === String(firstChild.itemNo ?? '').trim() &&
+                                    String(section.name ?? '').trim() === String(firstChild.name ?? '').trim();
+
+                                  return !isSyntheticSection ? (
+                                <>
                                 {/* Section Row (Level 2 - cateL1) - พื้นหลังเหมือน mainCate แต่จางลง 20%, ตัวอักษรสีดำ */}
                                 <tr className="bg-cyan-50 text-black">
                                   <td className="border border-gray-300 px-2 py-1 text-right text-black font-medium bg-cyan-50">{section.itemNo}</td>
@@ -9912,6 +9953,9 @@ export default function BuildingNConstructionFormPage() {
                                     </td>
                                   )}
                                 </tr>
+                                </>
+                                  ) : null;
+                                })()}
                                 {section.children.map((child) => (
                                   child.name && child.name !== '' && <React.Fragment key={child.id}>
                                     {/* Child Row (Level 3 - cate) */}
@@ -9986,6 +10030,19 @@ export default function BuildingNConstructionFormPage() {
                                               (grandchild.ref_productDescription && String(grandchild.ref_productDescription).trim() !== '') ? (
                                               <div className="text-orange-500 text-xs ml-1.5">({[grandchild?.purchaseCompanyCode, grandchild.partNo, grandchild.ref_productDescription].filter(Boolean).join(' | ')})</div>
                                             ) : null}
+                                            {(() => {
+                                              const raw = (grandchild as any)?.is_responsible ?? (grandchild as any)?.isResponsible;
+                                              const isResponsible = raw === 1 || raw === '1' ? 1 : raw === 2 || raw === '2' ? 2 : 0;
+                                              const hasLabor =
+                                                (Number(grandchild.laborPricePerUnit ?? 0) || 0) > 0 ||
+                                                (Number(grandchild.laborTotal ?? 0) || 0) > 0;
+                                              if (!hasLabor || isResponsible === 0) return null;
+                                              return (
+                                                <div className="text-blue-600 text-xs ml-1.5">
+                                                  {isResponsible === 1 ? 'คนงาน PTG' : 'ผู้รับเหมา'}
+                                                </div>
+                                              );
+                                            })()}
                                           </td>
                                           <td className="border border-gray-300 px-2 py-1 text-right">
                                             {grandchild.quantity > 0 ? grandchild.quantity.toFixed(2) : ''}
