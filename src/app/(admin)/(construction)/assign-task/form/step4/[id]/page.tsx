@@ -3988,6 +3988,11 @@ export default function BuildingNConstructionFormPage() {
           return false;
         }
 
+        if (isResponsible !== 0 && laborPricePerUnit <= 0) {
+          Swal.showValidationMessage('กรุณากรอกราคาค่าแรง');
+          return false;
+        }
+
         if (!isOther && (!name || !partNo)) {
           Swal.showValidationMessage('กรุณาระบุชื่อรายการและรหัสสินค้า');
           return false;
@@ -6287,6 +6292,11 @@ export default function BuildingNConstructionFormPage() {
 
         if (laborPricePerUnit > 0 && isResponsibleEdit === 0) {
           Swal.showValidationMessage('กรุณาเลือกผู้รับผิดชอบราคาค่าแรง (คนงาน PTG หรือ ผู้รับเหมา)');
+          return false;
+        }
+
+        if (isResponsibleEdit !== 0 && laborPricePerUnit <= 0) {
+          Swal.showValidationMessage('กรุณากรอกราคาค่าแรง');
           return false;
         }
 
