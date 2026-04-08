@@ -2354,7 +2354,7 @@ export default function BuildingNConstructionFormPage() {
                         <div style="display: flex; align-items: center; flex-wrap: wrap; gap: 12px 16px; margin-bottom: 8px;">
                             <div class="section-title text-base" style="margin: 0;">ราคาค่าแรง</div>
                             <label style="display: flex; align-items: center; gap: 6px; margin: 0; cursor: pointer; white-space: nowrap;">
-                                <input type="checkbox" id="child-labor-responsible-ptg" checked style="width: 16px; height: 16px; cursor: pointer;" />
+                                <input type="checkbox" id="child-labor-responsible-ptg" style="width: 16px; height: 16px; cursor: pointer;" />
                                 <span style="font-size: 14px;">คนงาน PTG</span>
                             </label>
                             <label style="display: flex; align-items: center; gap: 6px; margin: 0; cursor: pointer; white-space: nowrap;">
@@ -3982,6 +3982,11 @@ export default function BuildingNConstructionFormPage() {
         let isResponsible = 0;
         if (laborPtgChecked) isResponsible = 1;
         else if (laborContractorChecked) isResponsible = 2;
+
+        if (laborPricePerUnit > 0 && isResponsible === 0) {
+          Swal.showValidationMessage('กรุณาเลือกผู้รับผิดชอบราคาค่าแรง (คนงาน PTG หรือ ผู้รับเหมา)');
+          return false;
+        }
 
         if (!isOther && (!name || !partNo)) {
           Swal.showValidationMessage('กรุณาระบุชื่อรายการและรหัสสินค้า');
@@ -6279,6 +6284,11 @@ export default function BuildingNConstructionFormPage() {
         let isResponsibleEdit = 0;
         if (laborPtgCheckedEdit) isResponsibleEdit = 1;
         else if (laborContractorCheckedEdit) isResponsibleEdit = 2;
+
+        if (laborPricePerUnit > 0 && isResponsibleEdit === 0) {
+          Swal.showValidationMessage('กรุณาเลือกผู้รับผิดชอบราคาค่าแรง (คนงาน PTG หรือ ผู้รับเหมา)');
+          return false;
+        }
 
         if (!isOther && (!name || !partNo)) {
           Swal.showValidationMessage('กรุณาระบุชื่อรายการและรหัสสินค้า');
