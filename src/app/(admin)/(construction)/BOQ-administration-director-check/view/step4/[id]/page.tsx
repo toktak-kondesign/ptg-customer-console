@@ -195,6 +195,7 @@ interface GrandchildItem {
     description: string;
     isOther?: boolean;
     purchaseCompanyCode?: string;
+    ref_productDescription?: string | null;
 }
 
 // Interface สำหรับข้อมูลจาก sync-po API
@@ -1341,7 +1342,7 @@ export default function BuildingNConstructionFormPage() {
                     return {
                         id: `grandchild-${item?.list_id ?? `${main?.mainCate_id}-${cate?.cate_id}-${item?.list_name}`}`,
                         name: String(item?.list_name ?? ''),
-                        partNo: String(item?.ref_productCode ?? ''),
+                        partNo: String(item?.ref_productCode ?? item?.ref_product_code ?? ''),
                         quantity,
                         unit: String(item?.units ?? ''),
                         pricePerUnit: materialPricePerUnit,
@@ -1352,6 +1353,7 @@ export default function BuildingNConstructionFormPage() {
                         description: '',
                         isOther: item?.is_other === 1,
                         purchaseCompanyCode,
+                        ref_productDescription: (item?.ref_productDescription || item?.refProductDescription) ? String(item?.ref_productDescription || item?.refProductDescription) : null,
                     };
                 });
 
@@ -3780,11 +3782,15 @@ export default function BuildingNConstructionFormPage() {
                                                                                     <td className="border border-gray-300 px-2 py-1 pl-6 text-gray-500">
                                                                                         <div className="flex flex-col">
                                                                                             <span>- {grandchild.name}</span>
-                                                                                            {grandchild?.isOther !== true && grandchild.partNo &&
-                                                                                                String(grandchild.partNo).trim() !== '' &&
-                                                                                                String(grandchild.partNo).trim() !== '0' ? (
+                                                                                            {grandchild?.isOther === true ? (
                                                                                                 <div className="text-orange-500 text-[10px] leading-tight ml-3">
-                                                                                                    ({grandchild?.purchaseCompanyCode ? `${grandchild.purchaseCompanyCode} | ` : ''}{grandchild.partNo})
+                                                                                                    Other
+                                                                                                </div>
+                                                                                            ) : (grandchild.partNo && String(grandchild.partNo).trim() !== '' && String(grandchild.partNo).trim() !== '0') ||
+                                                                                                (grandchild.purchaseCompanyCode && String(grandchild.purchaseCompanyCode).trim() !== '') ||
+                                                                                                (grandchild.ref_productDescription && String(grandchild.ref_productDescription).trim() !== '') ? (
+                                                                                                <div className="text-orange-500 text-[10px] leading-tight ml-3">
+                                                                                                    ({[grandchild?.purchaseCompanyCode, grandchild.partNo, grandchild.ref_productDescription].filter(Boolean).join(' | ')})
                                                                                                 </div>
                                                                                             ) : null}
                                                                                         </div>

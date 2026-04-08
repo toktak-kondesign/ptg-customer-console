@@ -199,7 +199,7 @@ export function EstimatedExpenseTable({
             return {
               id: `grandchild-${pick(item, ['list_id', 'listId']) ?? `${pick(main, ['mainCate_id', 'mainCateId'])}-${pick(cate, ['cate_id', 'cateId'])}-${pick(item, ['list_name', 'listName'])}`}`,
               name: String(pick(item, ['list_name', 'listName']) ?? ''),
-              partNo: pick(item, ['ref_productCode', 'refProductCode']) != null ? String(pick(item, ['ref_productCode', 'refProductCode'])) : null,
+              partNo: pick(item, ['ref_productCode', 'refProductCode', 'ref_product_code']) != null ? String(pick(item, ['ref_productCode', 'refProductCode', 'ref_product_code'])) : null,
               quantity,
               unit: String(pick(item, ['units', 'unit', 'ium']) ?? ''),
               pricePerUnit: materialPricePerUnit,
@@ -489,11 +489,11 @@ export function EstimatedExpenseTable({
                                       <div className="text-orange-500 text-[10px] leading-tight ml-3">
                                         Other
                                       </div>
-                                    ) : grandchild.partNo &&
-                                      String(grandchild.partNo).trim() !== '' &&
-                                      String(grandchild.partNo).trim() !== '0' ? (
+                                    ) : (grandchild.partNo && String(grandchild.partNo).trim() !== '' && String(grandchild.partNo).trim() !== '0') ||
+                                      (grandchild.purchaseCompanyCode && String(grandchild.purchaseCompanyCode).trim() !== '') ||
+                                      (grandchild.productDescription && String(grandchild.productDescription).trim() !== '') ? (
                                       <div className="text-orange-500 text-[10px] leading-tight ml-3">
-                                        ({[grandchild?.purchaseCompanyCode, grandchild.partNo, grandchild.productDescription].filter(Boolean).join(' | ')})
+                                        ({[grandchild?.purchaseCompanyCode, grandchild.partNo, grandchild.productDescription].filter((v) => v && String(v).trim() !== '' && String(v).trim() !== '0').join(' | ')})
                                       </div>
                                     ) : null}
                                   </div>

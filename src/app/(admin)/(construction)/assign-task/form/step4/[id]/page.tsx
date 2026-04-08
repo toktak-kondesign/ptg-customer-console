@@ -7512,7 +7512,7 @@ export default function BuildingNConstructionFormPage() {
             return {
               id: `grandchild-${item?.list_id ?? `${main?.mainCate_id}-${cate?.cate_id}-${item?.list_name}`}`,
               name: String(item?.list_name ?? ''),
-              partNo: String(item?.ref_productCode ?? ''),
+              partNo: String(item?.ref_productCode ?? item?.ref_product_code ?? ''),
               supplierId: item?.supplierId ? String(item.supplierId) : undefined,
               supplierName: item?.supplierName ? String(item.supplierName) : undefined,
               companyId: (item?.purchaseCompanyId || item?.companyId) ? String(item?.purchaseCompanyId || item?.companyId) : undefined,
@@ -9981,7 +9981,9 @@ export default function BuildingNConstructionFormPage() {
                                             </span>
                                             {grandchild?.isOther === true ? (
                                               <div className="text-orange-500 text-xs ml-1.5">Other</div>
-                                            ) : grandchild.partNo ? (
+                                            ) : (grandchild.partNo && String(grandchild.partNo).trim() !== '' && String(grandchild.partNo).trim() !== '0') ||
+                                              (grandchild.purchaseCompanyCode && String(grandchild.purchaseCompanyCode).trim() !== '') ||
+                                              (grandchild.ref_productDescription && String(grandchild.ref_productDescription).trim() !== '') ? (
                                               <div className="text-orange-500 text-xs ml-1.5">({[grandchild?.purchaseCompanyCode, grandchild.partNo, grandchild.ref_productDescription].filter(Boolean).join(' | ')})</div>
                                             ) : null}
                                           </td>

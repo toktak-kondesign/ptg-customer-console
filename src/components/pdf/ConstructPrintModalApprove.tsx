@@ -1772,9 +1772,9 @@ export default function ConstructPrintModalApprove({
                                               <div style={{ marginTop: 2, marginBottom: 2, color: "#ea580c", fontSize: "10px", lineHeight: "12px" }}>
                                                 Other
                                               </div>
-                                            ) : (grandchild.partNo || grandchild.purchaseCompanyCode) &&
-                                              String(grandchild.partNo || '').trim() !== '' &&
-                                              String(grandchild.partNo || '').trim() !== '0' ? (
+                                            ) : (grandchild.partNo && String(grandchild.partNo).trim() !== '' && String(grandchild.partNo).trim() !== '0') ||
+                                              (grandchild.purchaseCompanyCode && String(grandchild.purchaseCompanyCode).trim() !== '') ||
+                                              (grandchild.ref_productDescription && String(grandchild.ref_productDescription).trim() !== '') ? (
                                               <div style={{ marginTop: 2, marginBottom: 2, color: "#ea580c", fontSize: "10px", lineHeight: "12px" }}>
                                                 ({[grandchild?.purchaseCompanyCode, grandchild.partNo, grandchild.ref_productDescription].filter(Boolean).join(' | ')})
                                               </div>
