@@ -754,6 +754,7 @@ export default function DailyWorkPrintModal({
       {
         search: "",
         length: "-1",
+        close_condition: true,
       },
     ).then((data) => {
       // Look for the item that matches the code
