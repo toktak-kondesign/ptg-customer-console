@@ -35,6 +35,21 @@ export default function VehicleReceiptPage() {
   const [refreshEquipmentsKey, setRefreshEquipmentsKey] = useState(0);
   const id = params?.id as string;
   const [CheckTheCarConditionisLoadsEdit, setCheckTheCarConditionisLoadsEdit] = useState(id === 'create' ? false : true);
+
+  const [isUpdatingCustomer, setIsUpdatingCustomer] = useState(false);
+
+  const handleUpdateCustomer = async () => {
+    try {
+      setIsUpdatingCustomer(true);
+      await VehicleReceiptApi.updateCustomerJobs();
+      // console.log('Update customer jobs response:', data);
+      showSuccess('อัพเดทข้อมูลลูกค้าเรียบร้อย');
+    } catch (e) {
+      showError('อัพเดทข้อมูลไม่สำเร็จ');
+    } finally {
+      setIsUpdatingCustomer(false);
+    }
+  };
   // const isEditMode = id !== 'new';
   // New State
   const now = new Date();
@@ -230,10 +245,6 @@ export default function VehicleReceiptPage() {
       optionCount: 3,
     },
   ];
-
-  // ✅ fallback schema to avoid "Invalid element at key 'toppings'"
-  // (lets the page build/run; you can later restore real schema after fixing it)
-  // const vehicleReceiptSchema = z.object({}).passthrough();
 
   const formCheckCarCondition = useForm({
     mode: 'onChange',
@@ -446,55 +457,6 @@ export default function VehicleReceiptPage() {
   const handleReset = () => {
     setScale(1);
   };
-
-  // const handlePrint = useReactToPrint({
-  //   contentRef: printRef,
-  //   documentTitle: 'ใบรับรถเข้าซ่อม',
-  //   pageStyle: `
-  //           @page {
-  //               size: A4;
-  //               margin: 3mm;
-  //           }
-  //           @media print {
-  //               body {
-  //                   -webkit-print-color-adjust: exact;
-  //                   print-color-adjust: exact;
-  //               }
-  //           }
-  //       `,
-  // });
-
-  // เริ่มสร้างใหม่
-  // const onSave = handleSubmit(
-  //   (formData) => {
-  // console.log('ข้อมูล CheckTheCarCondition:', formData);
-  //   },
-  //   (errors) => {
-  // console.log('Validation errors:', errors);
-
-  //     // รวบรวม error messages ทั้งหมด
-  //     const errorMessages: string[] = [];
-
-  //     // ฟังก์ชันช่วยในการ extract error messages แบบ recursive
-  //     const extractErrors = (obj: any, prefix: string = '') => {
-  //       Object.entries(obj).forEach(([key, value]: [string, any]) => {
-  //         if (value?.message) {
-  //           errorMessages.push(`${value.message}`);
-  //         } else if (typeof value === 'object' && value !== null) {
-  //           extractErrors(value, `${prefix}${key}.`);
-  //         }
-  //       });
-  //     };
-
-  //     extractErrors(errors);
-
-  //     // แสดง error ทั้งหมดในข้อความเดียว
-  //     if (errorMessages.length > 0) {
-  //       const allErrors = errorMessages.join(' • ');
-  //       showError(allErrors);
-  //     }
-  //   },
-  // );
   const handleSubmittion = async (csServiceReqStatus_id: number) => {
     // ตรวจสอบว่าเลือกทะเบียนรถแล้วหรือยัง
     const equipmentsId = getValues('ServiceType.Equipments_id');
@@ -617,6 +579,9 @@ export default function VehicleReceiptPage() {
         onReset={handleReset}
         onSave={() => handleSubmittion(2)}
         onSaveDraft={() => handleSubmittion(1)}
+        updateCustomerInfo={true}
+        onUpdateCustomer={handleUpdateCustomer}
+        isUpdatingCustomer={isUpdatingCustomer}
         isLoading={isLoading}
       />
       {/* A4 Form Container */}

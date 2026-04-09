@@ -6,6 +6,9 @@ export default function ZoomController({
   onReset,
   onSave,
   onSaveDraft,
+  updateCustomerInfo = false,
+  onUpdateCustomer,
+  isUpdatingCustomer,
   isLoading,
 }: ZoomProps) {
   return (
@@ -30,7 +33,19 @@ export default function ZoomController({
           </svg>
           บันทึก
         </button>
-
+        {updateCustomerInfo && (
+          <>
+            <button
+              onClick={onUpdateCustomer}
+              disabled={isUpdatingCustomer}
+              className={`px-3 py-2 mr-[100px] rounded-md text-sm font-medium
+      ${isUpdatingCustomer ? 'bg-gray-400' : 'bg-green-600 hover:bg-green-700 text-white'}
+    `}
+            >
+              {isUpdatingCustomer ? 'กำลังอัพเดท...ข้ออมูลลูกค้า' : 'อัพเดทข้อมูลลูกค้า'}
+            </button>
+          </>
+        )}
         <button
           onClick={onZoomOut}
           className="px-3 py-2 bg-gray-200 hover:bg-gray-300 rounded-md text-sm font-medium"

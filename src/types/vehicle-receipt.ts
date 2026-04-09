@@ -57,6 +57,9 @@ export interface ZoomProps {
   onReset: () => void;
   onSave: () => void;
   onSaveDraft: () => void;
+  updateCustomerInfo?: boolean;
+  onUpdateCustomer?: () => void;
+  isUpdatingCustomer?: boolean;
   isLoading: boolean;
 }
 

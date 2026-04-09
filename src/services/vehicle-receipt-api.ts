@@ -161,4 +161,16 @@ export class VehicleReceiptApi {
       throw error;
     }
   }
+  static async updateCustomerJobs(): Promise<void> {
+    try {
+      const url = `${API_BASE_URL}/job/ptgposUpdateMember`;
+     const response = await callApi<void>(url, 'GET', {
+        'Content-Type': 'application/json',
+     });
+      return response;
+    } catch (error) {
+      console.error('Error updating customer jobs:', error);
+      throw error;
+    }
+  }
 }
