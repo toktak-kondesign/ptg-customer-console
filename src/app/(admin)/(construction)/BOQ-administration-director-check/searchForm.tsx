@@ -35,8 +35,10 @@ export default function SearchForm({ onSearch, onExportExcel, isExportExcelLoadi
   // States for date values
   const [startDate, setStartDate] = useState<string>('');
   const [endDate, setEndDate] = useState<string>('');
+  const [closeStartDate, setCloseStartDate] = useState<string>('');
+  const [closeEndDate, setCloseEndDate] = useState<string>('');
   const [calendarOpen, setCalendarOpen] = useState<boolean>(false);
-  const [activeCalendar, setActiveCalendar] = useState<'start' | 'end' | null>(null);
+  const [activeCalendar, setActiveCalendar] = useState<'start' | 'end' | 'closeStart' | 'closeEnd' | null>(null);
   const [serviceTypeFilter, setServiceTypeFilter] = useState<string | null | undefined>(null);
   const [statusFilter, setStatusFilter] = useState<string | null | undefined>('6');
   const [searchTerm, setSearchTerm] = useState<string | null | undefined>(null);
@@ -64,6 +66,8 @@ const [selectedOptionEstimatedCost, setSelectedOptionEstimatedCost] = useState<S
   // Refs for calendar positioning
   const startDateRef = useRef<HTMLInputElement>(null);
   const endDateRef = useRef<HTMLInputElement>(null);
+  const closeStartDateRef = useRef<HTMLInputElement>(null);
+  const closeEndDateRef = useRef<HTMLInputElement>(null);
   const calendarRef = useRef<HTMLDivElement>(null);
 
   /** react-select เรนเดอร์ aria-activedescendant ไม่ตรงระหว่าง SSR กับ client — โหลดหลัง mount เท่านั้น */
@@ -122,10 +126,47 @@ const [selectedOptionEstimatedCost, setSelectedOptionEstimatedCost] = useState<S
 
   // Handle date selection
   const handleDateSelect = (date: dayjs.Dayjs) => {
+    const selectedDisplay = formatToBuddhistDate(date);
+
+    const toIsoDayjs = (display: string) => {
+      const iso = convertBuddhistToISO(display);
+      return iso ? dayjs(iso) : null;
+    };
+
     if (activeCalendar === 'start') {
-      setStartDate(formatToBuddhistDate(date));
+      // If selecting start date after existing end date, swap
+      const currentEnd = toIsoDayjs(endDate);
+      if (currentEnd && dayjs(convertBuddhistToISO(selectedDisplay) || '').isAfter(currentEnd)) {
+        setStartDate(endDate);
+        setEndDate(selectedDisplay);
+      } else {
+        setStartDate(selectedDisplay);
+      }
     } else if (activeCalendar === 'end') {
-      setEndDate(formatToBuddhistDate(date));
+      // If selecting end date before existing start date, swap
+      const currentStart = toIsoDayjs(startDate);
+      if (currentStart && dayjs(convertBuddhistToISO(selectedDisplay) || '').isBefore(currentStart)) {
+        setEndDate(startDate);
+        setStartDate(selectedDisplay);
+      } else {
+        setEndDate(selectedDisplay);
+      }
+    } else if (activeCalendar === 'closeStart') {
+      const currentEnd = toIsoDayjs(closeEndDate);
+      if (currentEnd && dayjs(convertBuddhistToISO(selectedDisplay) || '').isAfter(currentEnd)) {
+        setCloseStartDate(closeEndDate);
+        setCloseEndDate(selectedDisplay);
+      } else {
+        setCloseStartDate(selectedDisplay);
+      }
+    } else if (activeCalendar === 'closeEnd') {
+      const currentStart = toIsoDayjs(closeStartDate);
+      if (currentStart && dayjs(convertBuddhistToISO(selectedDisplay) || '').isBefore(currentStart)) {
+        setCloseEndDate(closeStartDate);
+        setCloseStartDate(selectedDisplay);
+      } else {
+        setCloseEndDate(selectedDisplay);
+      }
     }
     setCalendarOpen(false);
   };
@@ -178,6 +219,8 @@ const [selectedOptionEstimatedCost, setSelectedOptionEstimatedCost] = useState<S
 
     let isoStartDate: string | null = null;
     let isoEndDate: string | null = null;
+    let isoCloseStartDate: string | null = null;
+    let isoCloseEndDate: string | null = null;
 
     if (startDate) {
       // Convert Buddhist date to ISO format for API
@@ -187,6 +230,14 @@ const [selectedOptionEstimatedCost, setSelectedOptionEstimatedCost] = useState<S
     if (endDate) {
       // Convert Buddhist date to ISO format for API
       isoEndDate = convertBuddhistToISO(endDate);
+    }
+
+    if (closeStartDate) {
+      isoCloseStartDate = convertBuddhistToISO(closeStartDate);
+    }
+
+    if (closeEndDate) {
+      isoCloseEndDate = convertBuddhistToISO(closeEndDate);
     }
 
     // Check if both dates are valid and swap if end date is before start date
@@ -207,9 +258,26 @@ const [selectedOptionEstimatedCost, setSelectedOptionEstimatedCost] = useState<S
       }
     }
 
+    if (isoCloseStartDate && isoCloseEndDate) {
+      const startDateObj = dayjs(isoCloseStartDate);
+      const endDateObj = dayjs(isoCloseEndDate);
+
+      if (endDateObj.isBefore(startDateObj)) {
+        const temp = isoCloseStartDate;
+        isoCloseStartDate = isoCloseEndDate;
+        isoCloseEndDate = temp;
+
+        const tempDisplay = closeStartDate;
+        setCloseStartDate(closeEndDate);
+        setCloseEndDate(tempDisplay);
+      }
+    }
+
     // Always include dates, even if null, so they can be cleared from searchParams
     searchParams.start_date = isoStartDate ?? null;
     searchParams.end_date = isoEndDate ?? null;
+    searchParams.actual_end_start_date = isoCloseStartDate ?? null;
+    searchParams.actual_end_end_date = isoCloseEndDate ?? null;
 
     if (searchParams?.status && searchParams?.status == 12){
       delete searchParams.status;
@@ -232,7 +300,7 @@ const [selectedOptionEstimatedCost, setSelectedOptionEstimatedCost] = useState<S
   };
 
   // Open calendar for specific input
-  const openCalendar = (type: 'start' | 'end') => {
+  const openCalendar = (type: 'start' | 'end' | 'closeStart' | 'closeEnd') => {
     setActiveCalendar(type);
     setCalendarOpen(true);
   };
@@ -264,7 +332,14 @@ const [selectedOptionEstimatedCost, setSelectedOptionEstimatedCost] = useState<S
   useEffect(() => {
     if (!calendarOpen || !activeCalendar) return;
     const positionCalendar = () => {
-      const inputRef = activeCalendar === 'start' ? startDateRef : endDateRef;
+      const inputRef =
+        activeCalendar === 'start'
+          ? startDateRef
+          : activeCalendar === 'end'
+            ? endDateRef
+            : activeCalendar === 'closeStart'
+              ? closeStartDateRef
+              : closeEndDateRef;
       const calendarElement = calendarRef.current;
       const inputElement = inputRef.current;
 
@@ -298,6 +373,8 @@ const [selectedOptionEstimatedCost, setSelectedOptionEstimatedCost] = useState<S
     setPriceEnd('');
     setStartDate('');
     setEndDate('');
+    setCloseStartDate('');
+    setCloseEndDate('');
     setSelectedOptionStatusApprove(null);
 
     // Force form re-render by changing key
@@ -318,6 +395,8 @@ const [selectedOptionEstimatedCost, setSelectedOptionEstimatedCost] = useState<S
         price_end: undefined,
         start_date: undefined,
         end_date: undefined,
+        actual_end_start_date: undefined,
+        actual_end_end_date: undefined,
         status_approve: undefined
       };
       onSearch(resetParams);
@@ -733,8 +812,75 @@ const [selectedOptionEstimatedCost, setSelectedOptionEstimatedCost] = useState<S
               </div>
             </div>
           </div>
-          <div></div>
-          <div className="flex items-end justify-end gap-2">
+          <div>
+            <label
+              className="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400"
+              htmlFor="closeStartDate"
+            >
+              วันที่ปิดงาน
+            </label>
+            <div className="relative">
+              <input
+                type="text"
+                id="closeStartDate"
+                ref={closeStartDateRef}
+                value={closeStartDate}
+                onClick={() => openCalendar('closeStart')}
+                onChange={(e) => setCloseStartDate(e.target.value)}
+                placeholder="วัน/เดือน/ปี"
+                className="w-full p-2 border rounded-md cursor-pointer"
+              />
+              <div
+                className="absolute right-2 top-1/2 transform -translate-y-1/2 text-gray-400 cursor-pointer w-6 h-6 flex items-center justify-center"
+                onClick={() => openCalendar('closeStart')}
+              >
+                <svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  width="16"
+                  height="16"
+                  fill="currentColor"
+                  viewBox="0 0 16 16"
+                >
+                  <path d="M4 .5a.5.5 0 0 0-1 0V1H2a2 2 0 0 0-2 2v1h16V3a2 2 0 0 0-2-2h-1V.5a.5.5 0 0 0-1 0V1H4zM16 14V5H0v9a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2m-3.5-7h1a.5.5 0 0 1 .5.5v1a.5.5 0 0 1-.5.5h-1a.5.5 0 0 1-.5-.5v-1a.5.5 0 0 1 .5-.5m-2.5.5a.5.5 0 0 1 .5-.5h1a.5.5 0 0 1 .5.5v1a.5.5 0 0 1-.5.5h-1a.5.5 0 0 1-.5-.5zM5 9.5a.5.5 0 0 1 .5-.5h1a.5.5 0 0 1 .5.5v1a.5.5 0 0 1-.5.5h-1a.5.5 0 0 1-.5-.5zm3.5-.5a.5.5 0 0 0-.5.5v1a.5.5 0 0 0 .5.5h1a.5.5 0 0 0 .5-.5v-1a.5.5 0 0 0-.5-.5z" />
+                </svg>
+              </div>
+            </div>
+          </div>
+          <div>
+            <label
+              className="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400"
+              htmlFor="closeEndDate"
+            >
+              ถึงวันที่
+            </label>
+            <div className="relative">
+              <input
+                type="text"
+                id="closeEndDate"
+                ref={closeEndDateRef}
+                value={closeEndDate}
+                onClick={() => openCalendar('closeEnd')}
+                onChange={(e) => setCloseEndDate(e.target.value)}
+                placeholder="วัน/เดือน/ปี"
+                className="w-full p-2 border rounded-md cursor-pointer"
+              />
+              <div
+                className="absolute right-2 top-1/2 transform -translate-y-1/2 text-gray-400 cursor-pointer w-6 h-6 flex items-center justify-center"
+                onClick={() => openCalendar('closeEnd')}
+              >
+                <svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  width="16"
+                  height="16"
+                  fill="currentColor"
+                  viewBox="0 0 16 16"
+                >
+                  <path d="M4 .5a.5.5 0 0 0-1 0V1H2a2 2 0 0 0-2 2v1h16V3a2 2 0 0 0-2-2h-1V.5a.5.5 0 0 0-1 0V1H4zM16 14V5H0v9a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2m-3.5-7h1a.5.5 0 0 1 .5.5v1a.5.5 0 0 1-.5.5h-1a.5.5 0 0 1-.5-.5v-1a.5.5 0 0 1 .5-.5m-2.5.5a.5.5 0 0 1 .5-.5h1a.5.5 0 0 1 .5.5v1a.5.5 0 0 1-.5.5h-1a.5.5 0 0 1-.5-.5zM5 9.5a.5.5 0 0 1 .5-.5h1a.5.5 0 0 1 .5.5v1a.5.5 0 0 1-.5.5h-1a.5.5 0 0 1-.5-.5zm3.5-.5a.5.5 0 0 0-.5.5v1a.5.5 0 0 0 .5.5h1a.5.5 0 0 0 .5-.5v-1a.5.5 0 0 0-.5-.5z" />
+                </svg>
+              </div>
+            </div>
+          </div>
+          <div className="col-span-full flex items-end justify-end gap-2">
             <button
               type="button"
               id="search"
@@ -814,7 +960,32 @@ const [selectedOptionEstimatedCost, setSelectedOptionEstimatedCost] = useState<S
               className="absolute z-50 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg shadow-lg p-4"
               style={{ position: 'fixed' }}
             >
-              <DatePickerCalendar onSelect={handleDateSelect} />
+              <DatePickerCalendar
+                key={`${activeCalendar ?? 'none'}-${(
+                  activeCalendar === 'start'
+                    ? startDate
+                    : activeCalendar === 'end'
+                      ? endDate
+                      : activeCalendar === 'closeStart'
+                        ? closeStartDate
+                        : closeEndDate
+                ) || 'empty'}`}
+                value={(() => {
+                  const display =
+                    activeCalendar === 'start'
+                      ? startDate
+                      : activeCalendar === 'end'
+                        ? endDate
+                        : activeCalendar === 'closeStart'
+                          ? closeStartDate
+                          : activeCalendar === 'closeEnd'
+                            ? closeEndDate
+                            : '';
+                  const iso = display ? convertBuddhistToISO(display) : null;
+                  return iso ? dayjs(iso) : null;
+                })()}
+                onSelect={handleDateSelect}
+              />
             </div>
           )}
 
@@ -857,9 +1028,15 @@ const [selectedOptionEstimatedCost, setSelectedOptionEstimatedCost] = useState<S
 }
 
 // Date Picker Calendar Component
-function DatePickerCalendar({ onSelect }: { onSelect: (date: dayjs.Dayjs) => void }) {
-  const [currentMonth, setCurrentMonth] = useState<dayjs.Dayjs>(dayjs());
-  const [selectedDate, setSelectedDate] = useState<dayjs.Dayjs | null>(null);
+function DatePickerCalendar({
+  onSelect,
+  value,
+}: {
+  onSelect: (date: dayjs.Dayjs) => void;
+  value?: dayjs.Dayjs | null;
+}) {
+  const [currentMonth, setCurrentMonth] = useState<dayjs.Dayjs>(value ?? dayjs());
+  const [selectedDate, setSelectedDate] = useState<dayjs.Dayjs | null>(value ?? null);
 
   // Ensure Thai locale is applied
   dayjs.locale('th');
@@ -890,14 +1067,8 @@ function DatePickerCalendar({ onSelect }: { onSelect: (date: dayjs.Dayjs) => voi
           key={`day-${day}`}
           className={`
                         flex items-center justify-center h-8 w-8 rounded-full cursor-pointer
-                        ${isToday
-              ? 'bg-blue-100 dark:bg-blue-900 text-blue-600 dark:text-blue-300'
-              : ''
-            }
-                        ${isSelected
-              ? 'bg-blue-500 text-white'
-              : 'hover:bg-gray-100 dark:hover:bg-gray-700'
-            }
+                        ${isSelected ? 'bg-blue-500 text-white' : 'hover:bg-gray-100 dark:hover:bg-gray-700'}
+                        ${!isSelected && isToday ? 'ring-1 ring-blue-300 text-blue-700 dark:text-blue-300' : ''}
                     `}
           onClick={() => {
             setSelectedDate(date);

@@ -42,6 +42,8 @@ interface SearchParams {
   status?: number;
   start_date?: string;
   end_date?: string;
+  actual_end_start_date?: string;
+  actual_end_end_date?: string;
   project_id?: string;
   supervisor_id?: string;
   price_start?: string;
@@ -122,6 +124,8 @@ export default function BOQAdministrationDirectorCheckPage() {
         if (searchParams.status) queryParams.append('status', String(searchParams.status));
         if (searchParams.start_date) queryParams.append('start_date', searchParams.start_date);
         if (searchParams.end_date) queryParams.append('end_date', searchParams.end_date);
+        if (searchParams.actual_end_start_date) queryParams.append('actual_end_start_date', searchParams.actual_end_start_date);
+        if (searchParams.actual_end_end_date) queryParams.append('actual_end_end_date', searchParams.actual_end_end_date);
         if (searchParams.project_id) queryParams.append('project_id', searchParams.project_id);
         if (searchParams.supervisor_id) queryParams.append('supervisor_id', searchParams.supervisor_id);
         if (searchParams.price_start) queryParams.append('price_start', searchParams.price_start);
@@ -273,7 +277,9 @@ export default function BOQAdministrationDirectorCheckPage() {
       (newParams.price_start === undefined || newParams.price_start === '') &&
       (newParams.price_end === undefined || newParams.price_end === '') &&
       (newParams.start_date === undefined || newParams.start_date === '') &&
-      (newParams.end_date === undefined || newParams.end_date === '');
+      (newParams.end_date === undefined || newParams.end_date === '') &&
+      (newParams.actual_end_start_date === undefined || newParams.actual_end_start_date === '') &&
+      (newParams.actual_end_end_date === undefined || newParams.actual_end_end_date === '');
 
     let updatedParams: any;
     if (isReset) {
@@ -322,6 +328,8 @@ export default function BOQAdministrationDirectorCheckPage() {
       if (searchParams.status) queryParams.append('status', String(searchParams.status));
       if (searchParams.start_date) queryParams.append('start_date', searchParams.start_date);
       if (searchParams.end_date) queryParams.append('end_date', searchParams.end_date);
+      if (searchParams.actual_end_start_date) queryParams.append('actual_end_start_date', searchParams.actual_end_start_date);
+      if (searchParams.actual_end_end_date) queryParams.append('actual_end_end_date', searchParams.actual_end_end_date);
       if (searchParams.project_id) queryParams.append('project_id', searchParams.project_id);
       if (searchParams.supervisor_id) queryParams.append('supervisor_id', searchParams.supervisor_id);
       if (searchParams.price_start) queryParams.append('price_start', searchParams.price_start);
