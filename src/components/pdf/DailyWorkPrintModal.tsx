@@ -108,10 +108,23 @@ interface ProjectApiResponse {
 interface ServiceReq {
   serviceReq_id: string;
   ticket_no: string;
+  project_note: any;
+  problem_detail: string;
+  project_name: any;
+  project_code: any;
+  EquipID: string;
+  EquipDescription: string;
+  EquipLocation: any;
+  equip_location: any;
+  project_id: any;
   engineerName: string;
   foremanName: string;
-  problem_detail: string;
-  fullAddress: string;
+  head_technician: string;
+  company_name: any;
+  close_date: any;
+  close_by: any;
+  close_by_name: any;
+  fullAddress: any;
 }
 
 interface SelectOption {
@@ -246,7 +259,39 @@ const DailyWorkDetailView = ({
                     เลขที่แจ้งซ่อม:
                   </span>
                   <span className="ml-2 text-sm text-[#111827]">
-                    {`${project?.ticket_no} | ${project?.problem_detail}`}
+                    {project?.ticket_no}
+                  </span>
+                </div>
+                <div>
+                  <span className="text-sm font-bold text-[#374151]">
+                    อุปกรณ์:
+                  </span>
+                  <span className="ml-2 text-sm text-[#111827]">
+                    {`${project?.EquipID} | ${project?.EquipDescription}`}
+                  </span>
+                </div>
+                <div>
+                  <span className="text-sm font-bold text-[#374151]">
+                    โครงการหลัก:
+                  </span>
+                  <span className="ml-2 text-sm text-[#111827]">
+                    {project?.project_name}
+                  </span>
+                </div>
+                <div>
+                  <span className="text-sm font-bold text-[#374151]">
+                    ชื่อโครงการ:
+                  </span>
+                  <span className="ml-2 text-sm text-[#111827]">
+                    {project?.problem_detail}
+                  </span>
+                </div>
+                <div>
+                  <span className="text-sm font-bold text-[#374151]">
+                    รายละเอียดเพิ่มเติม:
+                  </span>
+                  <span className="ml-2 text-sm text-[#111827]">
+                    {project?.project_note || "-"}
                   </span>
                 </div>
                 <div>
@@ -254,9 +299,11 @@ const DailyWorkDetailView = ({
                     สถานที่หน่วยงาน:
                   </span>
                   <span className="ml-2 text-sm text-[#111827]">
-                    {project?.fullAddress || "-"}
+                    {project?.EquipLocation || "-"}
                   </span>
                 </div>
+                <br />
+                <span className="font-bold text-[#374151]">ผู้ควบคุมงาน</span>
                 <div>
                   <span className="text-sm font-bold text-[#374151]">
                     วิศวกร:
@@ -271,6 +318,14 @@ const DailyWorkDetailView = ({
                   </span>
                   <span className="ml-2 text-sm text-[#111827]">
                     {project?.foremanName || "-"}
+                  </span>
+                </div>
+                <div>
+                  <span className="text-sm font-bold text-[#374151]">
+                    หัวหน้าช่าง:
+                  </span>
+                  <span className="ml-2 text-sm text-[#111827]">
+                    {project?.head_technician || "-"}
                   </span>
                 </div>
               </div>

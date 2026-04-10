@@ -127,10 +127,23 @@ interface ProjectApiResponse {
 interface ServiceReq {
   serviceReq_id: string;
   ticket_no: string;
+  project_note: any;
+  problem_detail: string;
+  project_name: any;
+  project_code: any;
+  EquipID: string;
+  EquipDescription: string;
+  EquipLocation: any;
+  equip_location: any;
+  project_id: any;
   engineerName: string;
   foremanName: string;
-  problem_detail: string;
-  fullAddress: string;
+  head_technician: string;
+  company_name: any;
+  close_date: any;
+  close_by: any;
+  close_by_name: any;
+  fullAddress: any;
 }
 
 interface SelectOption {
@@ -198,6 +211,7 @@ export default function BuildingNConstructionFormPage() {
       {
         search: "",
         length: "-1",
+        close_condition: true,
       },
     ).then((data) => {
       // Look for the item that matches the code
@@ -394,23 +408,62 @@ export default function BuildingNConstructionFormPage() {
                       เลขที่แจ้งซ่อม:
                     </span>
                     <span className="ml-2 text-sm text-gray-900">
-                      {`${project?.ticket_no} | ${project?.problem_detail}`}
+                      {project?.ticket_no || "-"}
                     </span>
                   </div>
+                  <div>
+                    <span className="text-sm font-bold text-gray-700">
+                      อุปกรณ์:
+                    </span>
+                    <span className="ml-2 text-sm text-gray-900">
+                      {`${project?.EquipID || "-"} | ${project?.EquipDescription || "-"}`}
+                    </span>
+                  </div>
+
+                  <div>
+                    <span className="text-sm font-bold text-gray-700">
+                      โครงการหลัก:
+                    </span>
+                    <span className="ml-2 text-sm text-gray-900">
+                      {project?.project_name || "-"}
+                    </span>
+                  </div>
+
+                  <div>
+                    <span className="text-sm font-bold text-gray-700">
+                      ชื่อโครงการ:
+                    </span>
+                    <span className="ml-2 text-sm text-gray-900">
+                      {project?.problem_detail || "-"}
+                    </span>
+                  </div>
+
+                  <div>
+                    <span className="text-sm font-bold text-gray-700">
+                      รายละเอียดเพิ่มเติม:
+                    </span>
+                    <span className="ml-2 text-sm text-gray-900">
+                      {project?.project_note || "-"}
+                    </span>
+                  </div>
+
                   <div>
                     <span className="text-sm font-bold text-gray-700">
                       สถานที่หน่วยงาน:
                     </span>
                     <span className="ml-2 text-sm text-gray-900">
-                      {project?.fullAddress ?? "-"}
+                      {project?.EquipLocation || "-"}
                     </span>
                   </div>
+
+                  <br />
+                  <span className="font-bold text-gray-700">ผู้ควบคุมงาน</span>
                   <div>
                     <span className="text-sm font-bold text-gray-700">
                       วิศวกร:
                     </span>
                     <span className="ml-2 text-sm text-gray-900">
-                      {project?.engineerName}
+                      {project?.engineerName || "-"}
                     </span>
                   </div>
                   <div>
@@ -418,7 +471,15 @@ export default function BuildingNConstructionFormPage() {
                       หัวหน้างาน:
                     </span>
                     <span className="ml-2 text-sm text-gray-900">
-                      {project?.foremanName}
+                      {project?.foremanName || "-"}
+                    </span>
+                  </div>
+                  <div>
+                    <span className="text-sm font-bold text-gray-700">
+                      หัวหน้าช่าง:
+                    </span>
+                    <span className="ml-2 text-sm text-gray-900">
+                      {project?.head_technician || "-"}
                     </span>
                   </div>
                 </div>
