@@ -2231,7 +2231,8 @@ export default function BuildingNConstructionFormPage() {
                     return;
                 }
 
-                await callApi('/v1/brc/boq-md-cancel', 'POST', {
+                // await callApi('/v1/brc/boq-md-cancel', 'POST', {
+                await callApi('/v1/brc/boq-cancel-operation-approve', 'POST', {
                     serviceReq_id: serviceReqId,
                     status: 10,
                     ticket_no: ticketNo,
