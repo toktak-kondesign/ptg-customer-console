@@ -2261,7 +2261,8 @@ export default function BuildingNConstructionFormPage() {
                     return;
                 }
 
-                await callApi('/v1/brc/boq-md-reject', 'POST', {
+                // await callApi('/v1/brc/boq-md-reject', 'POST', {
+                await callApi('/v1/brc/boq-reject-operation-approve', 'POST', {
                     serviceReq_id: serviceReqId,
                     status: 5,
                     ticket_no: ticketNo,
@@ -2483,7 +2484,7 @@ export default function BuildingNConstructionFormPage() {
                                         <span className="text-sm font-bold text-gray-700">อุปกรณ์:</span>
                                         <span className="ml-2 text-sm text-gray-900">
                                             {repairRequestData?.serviceReqList?.[0]?.EquipID &&
-                                            repairRequestData?.serviceReqList?.[0]?.EquipDescription
+                                                repairRequestData?.serviceReqList?.[0]?.EquipDescription
                                                 ? `${repairRequestData.serviceReqList[0].EquipID} | ${repairRequestData.serviceReqList[0].EquipDescription}`
                                                 : '-'}
                                         </span>
