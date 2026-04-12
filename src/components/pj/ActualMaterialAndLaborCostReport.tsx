@@ -317,10 +317,10 @@ function AddExpenseModal({
         const data = await res.json();
         const list = data?.results ?? data?.data ?? (Array.isArray(data) ? data : []);
         const options = Array.isArray(list)
-          ? list.map((item: { uomDesc?: string; uomCode?: string; uom?: string; uomName?: string; name?: string; [k: string]: unknown }) => ({
-              value: String(item.uomDesc ?? item.uomCode ?? item.uom ?? item.code ?? item.value ?? ''),
-              label: String(item.uomDesc ?? item.uomName ?? item.name ?? item.label ?? ''),
-            }))
+          ? list.map((item: { uomDesc?: string; uomCode?: string; uom?: string; uomName?: string; name?: string;[k: string]: unknown }) => ({
+            value: String(item.uomDesc ?? item.uomCode ?? item.uom ?? item.code ?? item.value ?? ''),
+            label: String(item.uomDesc ?? item.uomName ?? item.name ?? item.label ?? ''),
+          }))
           : [];
         if (!cancelled) setUnitOptions(options);
       } catch (err) {
@@ -598,37 +598,37 @@ function AddExpenseModal({
                                   </div>
                                 )}
                               {unitFilteredOptions.map((opt) => {
-                              const val = opt.value || opt.label;
-                              const label = opt.label || opt.value;
-                              const isSelected = Boolean(unit && (val === unit || label === unit));
-                              return (
-                                <div
-                                  key={val || label}
-                                  role="button"
-                                  tabIndex={0}
-                                  onClick={() => {
-                                    setUnit(val || '');
-                                    setIsUnitDropdownOpen(false);
-                                    setUnitSearchTerm('');
-                                  }}
-                                  onKeyDown={(e) => {
-                                    if (e.key === 'Enter' || e.key === ' ') {
-                                      e.preventDefault();
+                                const val = opt.value || opt.label;
+                                const label = opt.label || opt.value;
+                                const isSelected = Boolean(unit && (val === unit || label === unit));
+                                return (
+                                  <div
+                                    key={val || label}
+                                    role="button"
+                                    tabIndex={0}
+                                    onClick={() => {
                                       setUnit(val || '');
                                       setIsUnitDropdownOpen(false);
                                       setUnitSearchTerm('');
-                                    }
-                                  }}
-                                  className="px-3 py-2.5 cursor-pointer text-sm border-b border-gray-100 last:border-0 hover:bg-blue-50"
-                                  style={{
-                                    backgroundColor: isSelected ? '#3b82f6' : 'white',
-                                    color: isSelected ? 'white' : '#111827',
-                                  }}
-                                >
-                                  {label}
-                                </div>
-                              );
-                            })}
+                                    }}
+                                    onKeyDown={(e) => {
+                                      if (e.key === 'Enter' || e.key === ' ') {
+                                        e.preventDefault();
+                                        setUnit(val || '');
+                                        setIsUnitDropdownOpen(false);
+                                        setUnitSearchTerm('');
+                                      }
+                                    }}
+                                    className="px-3 py-2.5 cursor-pointer text-sm border-b border-gray-100 last:border-0 hover:bg-blue-50"
+                                    style={{
+                                      backgroundColor: isSelected ? '#3b82f6' : 'white',
+                                      color: isSelected ? 'white' : '#111827',
+                                    }}
+                                  >
+                                    {label}
+                                  </div>
+                                );
+                              })}
                             </>
                           )}
                         </div>
@@ -1009,6 +1009,7 @@ const ActualMaterialAndLaborCostReport = ({ id, action, setTotalAll }: ActualMat
         });
       });
     });
+
     setLevel2Sums(items);
   }, [syncPoData, l1SumMap]);
 
@@ -1039,6 +1040,7 @@ const ActualMaterialAndLaborCostReport = ({ id, action, setTotalAll }: ActualMat
         });
       });
     });
+    console.log('setLevel3Sums', items);
     setLevel3Sums(items);
   }, [syncPoData, cateSumMap]);
 
@@ -1452,10 +1454,10 @@ const ActualMaterialAndLaborCostReport = ({ id, action, setTotalAll }: ActualMat
                           <td className="border border-gray-300 px-2 py-2 pl-5">{row.cate.cate_name ?? '-'}</td>
                           <td className="border border-gray-300 px-2 py-2 text-center">{formatNum(row.cate.quantityL2)}</td>
                           <td className="border border-gray-300 px-2 py-2 text-center">{row.cate.unitL2 ?? '-'}</td>
-                          <td className="border border-gray-300 px-2 py-2 text-center">-</td>
+                          <td className="border border-gray-300 px-2 py-2 text-center">{formatNum(row.cate.quantityL2 ? cateSum.sumMaterialVat / row.cate.quantityL2 : 0)}</td>
                           <td className="border border-gray-300 px-2 py-2 text-right">{formatNum(cateSum.sumMaterial)}</td>
                           <td className="border border-gray-300 px-2 py-2 text-right">{formatNum(cateSum.sumMaterialVat)}</td>
-                          <td className="border border-gray-300 px-2 py-2 text-center">-</td>
+                          <td className="border border-gray-300 px-2 py-2 text-center">{formatNum(row.cate.quantityL2 ? cateSum.sumLaborVat / row.cate.quantityL2 : 0)}</td>
                           <td className="border border-gray-300 px-2 py-2 text-right">{formatNum(cateSum.sumLabor)}</td>
                           <td className="border border-gray-300 px-2 py-2 text-right">{formatNum(cateSum.sumLaborVat)}</td>
                           <td className="border border-gray-300 px-2 py-2 text-right font-medium">{formatNum(cateSum.sumTotal)}</td>

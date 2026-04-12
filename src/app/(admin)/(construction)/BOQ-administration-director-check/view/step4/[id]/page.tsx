@@ -2708,7 +2708,7 @@ export default function BuildingNConstructionFormPage() {
                                         <span className="text-sm font-bold text-gray-700">อุปกรณ์:</span>
                                         <span className="ml-2 text-sm text-gray-900">
                                             {repairRequestData?.serviceReqList?.[0]?.EquipID &&
-                                            repairRequestData?.serviceReqList?.[0]?.EquipDescription
+                                                repairRequestData?.serviceReqList?.[0]?.EquipDescription
                                                 ? `${repairRequestData.serviceReqList[0].EquipID} | ${repairRequestData.serviceReqList[0].EquipDescription}`
                                                 : '-'}
                                         </span>
