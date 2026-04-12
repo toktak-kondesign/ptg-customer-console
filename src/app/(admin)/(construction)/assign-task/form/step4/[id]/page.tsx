@@ -286,6 +286,22 @@ interface RepairRequestDetailResponse {
       linkFile?: string | null;
     }>;
   }>;
+  PJ_serviceReq_payments?: Array<{
+    id: number;
+    serviceReq_id: string;
+    supplierId: string;
+    supplierName: string;
+    price_total: number;
+    periodQty: number;
+    periodDetail: Array<{
+      period: number;
+      percentage: number;
+      amount: number;
+      condition: string;
+    }>;
+    create_date?: string;
+    create_by?: number;
+  }>;
 }
 
 interface UnderTakerOption {
@@ -1219,6 +1235,43 @@ export default function BuildingNConstructionFormPage() {
           setFormattedRequestDate(response.create_date);
         }
         handleSelectResult(response.ticket_no);
+        
+        // Initialize payment terms from API node PJ_serviceReq_payments
+        if (Array.isArray(response.PJ_serviceReq_payments) && response.PJ_serviceReq_payments.length > 0) {
+          const initialPaymentTerms: Record<string, SupplierPaymentTerm> = {};
+          const initialSelectedSuppliers: SupplierOption[] = [];
+
+          response.PJ_serviceReq_payments.forEach(pay => {
+            initialPaymentTerms[pay.supplierId] = {
+              supplierId: pay.supplierId,
+              supplierName: pay.supplierName,
+              totalLabor: pay.price_total,
+              orderedLabor: 0,
+              remainingLabor: pay.price_total,
+              installmentCount: pay.periodQty,
+              installments: pay.periodDetail.map(d => ({
+                period: d.period,
+                percentage: Number(d.percentage),
+                amount: Number(d.amount),
+                condition: d.condition || ''
+              }))
+            };
+
+            initialSelectedSuppliers.push({
+              value: pay.supplierId,
+              label: pay.supplierName,
+              running_no: 0 // default for now
+            });
+          });
+
+          setPaymentTerms(initialPaymentTerms);
+          setSelectedSuppliers(prev => {
+            const existingIds = new Set(prev.map(s => s.value));
+            const filteredNew = initialSelectedSuppliers.filter(s => !existingIds.has(s.value));
+            return [...prev, ...filteredNew];
+          });
+          setUseContractor(true);
+        }
       }
     } catch (err: any) {
       console.error('Error fetching repair request data:', err);
@@ -7345,9 +7398,16 @@ export default function BuildingNConstructionFormPage() {
 
       const nextInstallments = term.installments.map(inst => ({ ...inst }));
 
+      // Calculate total of other installments to enforce 100% limit
+      const otherTotal = nextInstallments.reduce((sum, inst, idx) =>
+        idx === index ? sum : sum + (Number(inst.percentage) || 0), 0
+      );
+
       let validatedPercent = percent;
+      if (otherTotal + validatedPercent > 100) {
+        validatedPercent = 100 - otherTotal;
+      }
       if (validatedPercent < 0) validatedPercent = 0;
-      if (validatedPercent > 100) validatedPercent = 100;
 
       nextInstallments[index].percentage = validatedPercent;
       nextInstallments[index].amount = (term.remainingLabor * validatedPercent) / 100;
