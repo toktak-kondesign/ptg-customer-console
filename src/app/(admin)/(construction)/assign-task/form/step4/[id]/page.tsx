@@ -7343,24 +7343,18 @@ export default function BuildingNConstructionFormPage() {
       const term = { ...prev[supId] };
       if (!term) return prev;
 
-      const nextInstallments = [...term.installments];
+      const nextInstallments = term.installments.map(inst => ({ ...inst }));
 
-      // Calculate total of other installments
-      const otherTotal = nextInstallments.reduce((sum, inst, idx) =>
-        idx === index ? sum : sum + (Number(inst.percentage) || 0), 0
-      );
-
-      // Enforce 100% limit
       let validatedPercent = percent;
-      if (otherTotal + percent > 100) {
-        validatedPercent = 100 - otherTotal;
-        if (validatedPercent < 0) validatedPercent = 0;
-      }
+      if (validatedPercent < 0) validatedPercent = 0;
+      if (validatedPercent > 100) validatedPercent = 100;
 
-      const inst = { ...nextInstallments[index] };
-      inst.percentage = validatedPercent;
-      inst.amount = (term.remainingLabor * validatedPercent) / 100;
-      nextInstallments[index] = inst;
+      nextInstallments[index].percentage = validatedPercent;
+      nextInstallments[index].amount = (term.remainingLabor * validatedPercent) / 100;
+
+      // We removed auto-adjust because for 3 or more installments,
+      // it causes a "bouncing" effect where the system guesses the wrong row
+      // to absorb the differences. Letting the user type freely is the best UX.
       term.installments = nextInstallments;
       return { ...prev, [supId]: term };
     });
@@ -8713,6 +8707,7 @@ export default function BuildingNConstructionFormPage() {
 
       // Append payment terms
       const paymentTermsData = Object.values(paymentTerms);
+
       if (paymentTermsData.length > 0) {
         formData.append('payment_terms', JSON.stringify(paymentTermsData));
       }
@@ -8768,6 +8763,7 @@ export default function BuildingNConstructionFormPage() {
       formData.append('bill_company_id', employeeInfo?.company_id || '');
 
       // Call API with FormData
+
       await callApi('/v1/brc/assign-task-inspection', 'POST', formData);
 
       // บันทึกแบบไม่เลือก 'ส่งตรวจสอบ' = อยู่หน้าเดิม | บันทึกแบบเลือก 'ส่งตรวจสอบ' = ไป /assign-task
@@ -9927,38 +9923,38 @@ export default function BuildingNConstructionFormPage() {
                                     String(section.name ?? '').trim() === String(firstChild.name ?? '').trim();
 
                                   return !isSyntheticSection ? (
-                                <>
-                                {/* Section Row (Level 2 - cateL1) - พื้นหลังเหมือน mainCate แต่จางลง 20%, ตัวอักษรสีดำ */}
-                                <tr className="bg-cyan-50 text-black">
-                                  <td className="border border-gray-300 px-2 py-1 text-right text-black font-medium bg-cyan-50">{section.itemNo}</td>
-                                  <td className="border border-gray-300 px-2 py-1 pl-3 text-black font-medium bg-cyan-50">
-                                    <div className="flex items-center justify-between gap-2">
-                                      <span>{section.name}</span>
-                                      {!isViewMode && (
-                                        <button
-                                          type="button"
-                                          className="text-gray-700 hover:text-gray-900 transition-colors text-xs"
-                                          onClick={() => handleAddChildUnderSection(parent, section)}
-                                          title="เพิ่มรายการภายใต้หมวดนี้"
-                                        >
-                                          <FontAwesomeIcon icon={faPlus} className="w-3 h-3" />
-                                          <span>เพิ่มรายการ</span>
-                                        </button>
-                                      )}
-                                    </div>
-                                  </td>
-                                  <td colSpan={7} className="border border-gray-300 px-2 py-1 bg-cyan-50"></td>
-                                  <td className="border border-gray-300 px-2 py-2 text-center bg-cyan-50"></td>
-                                  {!isViewMode && (
-                                    <td className="w-[16px] px-1 py-1 text-right bg-cyan-50">
-                                      <div className="flex items-center justify-end gap-2">
-                                        <button type="button" className="text-blue-600 hover:text-blue-800 transition-colors" onClick={() => handleEditSectionItem(parent, section)} title="แก้ไขหมวด"><FontAwesomeIcon icon={faPenToSquare} className="w-4 h-4" /></button>
-                                        <button type="button" className="text-red-500 hover:text-red-700 transition-colors" onClick={() => handleDeleteSectionItem(parent.id, section.id)} title="ลบหมวด"><FontAwesomeIcon icon={faTrash} className="w-4 h-4" /></button>
-                                      </div>
-                                    </td>
-                                  )}
-                                </tr>
-                                </>
+                                    <>
+                                      {/* Section Row (Level 2 - cateL1) - พื้นหลังเหมือน mainCate แต่จางลง 20%, ตัวอักษรสีดำ */}
+                                      <tr className="bg-cyan-50 text-black">
+                                        <td className="border border-gray-300 px-2 py-1 text-right text-black font-medium bg-cyan-50">{section.itemNo}</td>
+                                        <td className="border border-gray-300 px-2 py-1 pl-3 text-black font-medium bg-cyan-50">
+                                          <div className="flex items-center justify-between gap-2">
+                                            <span>{section.name}</span>
+                                            {!isViewMode && (
+                                              <button
+                                                type="button"
+                                                className="text-gray-700 hover:text-gray-900 transition-colors text-xs"
+                                                onClick={() => handleAddChildUnderSection(parent, section)}
+                                                title="เพิ่มรายการภายใต้หมวดนี้"
+                                              >
+                                                <FontAwesomeIcon icon={faPlus} className="w-3 h-3" />
+                                                <span>เพิ่มรายการ</span>
+                                              </button>
+                                            )}
+                                          </div>
+                                        </td>
+                                        <td colSpan={7} className="border border-gray-300 px-2 py-1 bg-cyan-50"></td>
+                                        <td className="border border-gray-300 px-2 py-2 text-center bg-cyan-50"></td>
+                                        {!isViewMode && (
+                                          <td className="w-[16px] px-1 py-1 text-right bg-cyan-50">
+                                            <div className="flex items-center justify-end gap-2">
+                                              <button type="button" className="text-blue-600 hover:text-blue-800 transition-colors" onClick={() => handleEditSectionItem(parent, section)} title="แก้ไขหมวด"><FontAwesomeIcon icon={faPenToSquare} className="w-4 h-4" /></button>
+                                              <button type="button" className="text-red-500 hover:text-red-700 transition-colors" onClick={() => handleDeleteSectionItem(parent.id, section.id)} title="ลบหมวด"><FontAwesomeIcon icon={faTrash} className="w-4 h-4" /></button>
+                                            </div>
+                                          </td>
+                                        )}
+                                      </tr>
+                                    </>
                                   ) : null;
                                 })()}
                                 {section.children.map((child) => (
@@ -10229,7 +10225,7 @@ export default function BuildingNConstructionFormPage() {
             </div>
 
             {/* ส่วนกำหนดงวดชำระ — ซ่อนไว้ชั่วคราว (ห้ามลบ) จะเปิดใช้งานทีหลัง */}
-            {false && Object.keys(paymentTerms).length > 0 && (
+            {Object.keys(paymentTerms).length > 0 && (
               <div className="rounded-md border p-4 mt-4">
                 <h2 className="mb-4 text-lg font-semibold -m-4 p-2 bg-gray-200">กำหนดแบ่งงวดชำระ</h2>
                 <div className="space-y-4 mt-6">
@@ -10298,7 +10294,7 @@ export default function BuildingNConstructionFormPage() {
                                 value={inst.condition}
                                 onChange={(e) => handleInstallmentConditionChange(term.supplierId, idx, e.target.value)}
                                 className="w-full border rounded px-3 py-2 border-red-300 focus:border-red-500 focus:ring-1 focus:ring-red-500"
-                                placeholder="กรอกเงื่อนไขการจ่ายเงิน เช่น ส่งมอบงานงวดที่ 1"
+                                placeholder={`กรอกเงื่อนไขการจ่ายเงิน เช่น ส่งมอบงานงวดที่ ${idx + 1}`}
                                 disabled={isViewMode}
                               />
                             </div>
@@ -10309,8 +10305,8 @@ export default function BuildingNConstructionFormPage() {
                       {/* Total percent status badge */}
                       <div className="mt-4 pt-3 border-t flex justify-end">
                         <div className={`px-3 py-1 rounded text-sm font-bold border ${term.installments.reduce((sum, i) => sum + (Number(i.percentage) || 0), 0) === 100
-                            ? 'bg-green-50 border-green-200 text-green-600'
-                            : 'bg-orange-50 border-orange-200 text-orange-600'
+                          ? 'bg-green-50 border-green-200 text-green-600'
+                          : 'bg-orange-50 border-orange-200 text-orange-600'
                           }`}>
                           ยอดรวม: {term.installments.reduce((sum, i) => sum + (Number(i.percentage) || 0), 0)} / 100%
                         </div>
