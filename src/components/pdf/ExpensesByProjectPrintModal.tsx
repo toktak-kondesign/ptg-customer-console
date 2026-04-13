@@ -184,7 +184,7 @@ function ExpensesByProjectPrintView({
 
   return (
     <div
-      className={`font-sarabun w-full bg-white text-black ${isPrintMode ? "p-10" : "p-8"}`}
+      className={`font-sarabun w-full bg-white text-black ${isPrintMode ? "px-3 py-2.5" : "p-8"}`}
       style={{ width: isPrintMode ? "1500px" : "100%" }}
     >
       {/* หัวกระดาษ */}
@@ -492,8 +492,8 @@ function ExpensesByProjectPrintView({
 
                 {row.actType === "heading" ? (
                   <>
-                    <td className={`${cellBorder} ${noColDividerPdf} text-center text-[8px] tabular-nums`} style={row.actLevel === 0 ? { backgroundColor: PDF_BG_ACT_L0, "--force-bg": PDF_BG_ACT_L0 } as CSSProperties : row.actLevel === 1 ? { backgroundColor: PDF_BG_ACT_L1, "--force-bg": PDF_BG_ACT_L1 } as CSSProperties: { backgroundColor: "#f8fafc", "--force-bg": "#f8fafc" } as CSSProperties} data-pdf-bg={row.actLevel === 0 ? PDF_BG_ACT_L0 : row.actLevel === 1 ? PDF_BG_ACT_L1 : "#f8fafc"}>{row.actHeadingNo || ""}</td>
-                    <td className={`${cellBorder} text-left text-[8px]`} style={row.actLevel === 0 ? { backgroundColor: PDF_BG_ACT_L0, "--force-bg": PDF_BG_ACT_L0 } as CSSProperties : row.actLevel === 1 ? { backgroundColor: PDF_BG_ACT_L1, "--force-bg": PDF_BG_ACT_L1 } as CSSProperties: { backgroundColor: "#f8fafc", "--force-bg": "#f8fafc" } as CSSProperties} data-pdf-bg={row.actLevel === 0 ? PDF_BG_ACT_L0 : row.actLevel === 1 ? PDF_BG_ACT_L1 : "#f8fafc"}>{row.actSectionTitle}</td>
+                    <td className={`${cellBorder} ${noColDividerPdf} text-center text-[8px] tabular-nums`} style={row.actLevel === 0 ? { backgroundColor: PDF_BG_ACT_L0, "--force-bg": PDF_BG_ACT_L0 } as CSSProperties : row.actLevel === 1 ? { backgroundColor: PDF_BG_ACT_L1, "--force-bg": PDF_BG_ACT_L1 } as CSSProperties : { backgroundColor: "#f8fafc", "--force-bg": "#f8fafc" } as CSSProperties} data-pdf-bg={row.actLevel === 0 ? PDF_BG_ACT_L0 : row.actLevel === 1 ? PDF_BG_ACT_L1 : "#f8fafc"}>{row.actHeadingNo || ""}</td>
+                    <td className={`${cellBorder} text-left text-[8px]`} style={row.actLevel === 0 ? { backgroundColor: PDF_BG_ACT_L0, "--force-bg": PDF_BG_ACT_L0 } as CSSProperties : row.actLevel === 1 ? { backgroundColor: PDF_BG_ACT_L1, "--force-bg": PDF_BG_ACT_L1 } as CSSProperties : { backgroundColor: "#f8fafc", "--force-bg": "#f8fafc" } as CSSProperties} data-pdf-bg={row.actLevel === 0 ? PDF_BG_ACT_L0 : row.actLevel === 1 ? PDF_BG_ACT_L1 : "#f8fafc"}>{row.actSectionTitle}</td>
                     {row.branchActTotals && row.actLevel === 0 ? (
                       <>
                         <td className={`${cellBorder} text-right tabular-nums text-[8px]`} style={{ backgroundColor: PDF_BG_ACT_L0, "--force-bg": PDF_BG_ACT_L0 } as CSSProperties} data-pdf-bg={PDF_BG_ACT_L0}>{row.branchActTotals.qty || ""}</td>
@@ -520,7 +520,7 @@ function ExpensesByProjectPrintView({
                       </>
                     ) : (
                       Array.from({ length: 12 }).map((_, i) => {
-                        const bgStyle = row.actLevel === 0 ? { backgroundColor: PDF_BG_ACT_L0, "--force-bg": PDF_BG_ACT_L0 } as CSSProperties : row.actLevel === 1 ? { backgroundColor: PDF_BG_ACT_L1, "--force-bg": PDF_BG_ACT_L1 } as CSSProperties: { backgroundColor: "#f8fafc", "--force-bg": "#f8fafc" } as CSSProperties;
+                        const bgStyle = row.actLevel === 0 ? { backgroundColor: PDF_BG_ACT_L0, "--force-bg": PDF_BG_ACT_L0 } as CSSProperties : row.actLevel === 1 ? { backgroundColor: PDF_BG_ACT_L1, "--force-bg": PDF_BG_ACT_L1 } as CSSProperties : { backgroundColor: "#f8fafc", "--force-bg": "#f8fafc" } as CSSProperties;
                         const ptDataPdfBg = row.actLevel === 0 ? PDF_BG_ACT_L0 : row.actLevel === 1 ? PDF_BG_ACT_L1 : "#f8fafc";
                         return <td key={`${row.id}-pa-${i}`} className={`${cellBorder} ${i === 11 ? "forceLastThBg" : ""}`} style={bgStyle} data-pdf-bg={ptDataPdfBg} />
                       })
@@ -631,16 +631,6 @@ function ExpensesByProjectPrintView({
               >
                 {totals.actualLaborVatSum}
               </td>
-              <td
-                className={`${cellBorder} forceLastThBg`}
-                style={{ backgroundColor: PDF_BG_GRAY_100, "--force-bg": PDF_BG_GRAY_100 } as CSSProperties}
-                data-pdf-bg={PDF_BG_GRAY_100}
-              />
-              <td
-                className={`${cellBorder} forceLastThBg`}
-                style={{ backgroundColor: PDF_BG_GRAY_100, "--force-bg": PDF_BG_GRAY_100 } as CSSProperties}
-                data-pdf-bg={PDF_BG_GRAY_100}
-              />
               <td
                 className={`${cellBorder} forceLastThBg`}
                 style={{ backgroundColor: PDF_BG_GRAY_100, "--force-bg": PDF_BG_GRAY_100 } as CSSProperties}
@@ -807,16 +797,16 @@ export default function ExpensesByProjectPrintModal({
               const bg = el.getAttribute("data-pdf-bg");
               if (bg) {
                 el.style.setProperty("background-color", bg, "important");
-                  el.style.setProperty("background", bg, "important");
-                }
-              });
-  
-            // ปรับตำแหน่งข้อความในช่องสรุปราคาเฉพาะใน PDF (ขยับขึ้นเล็กน้อย)
-            clonedElement.querySelectorAll("[data-pdf-summary-input]").forEach((node) => {
-              const el = node as HTMLElement;
-              el.style.setProperty("padding-top", "1px", "important");
-              el.style.setProperty("padding-bottom", "3px", "important");
+                el.style.setProperty("background", bg, "important");
+              }
             });
+
+          // ปรับตำแหน่งข้อความในช่องสรุปราคาเฉพาะใน PDF (ขยับขึ้นเล็กน้อย)
+          clonedElement.querySelectorAll("[data-pdf-summary-input]").forEach((node) => {
+            const el = node as HTMLElement;
+            el.style.setProperty("padding-top", "1px", "important");
+            el.style.setProperty("padding-bottom", "3px", "important");
+          });
 
           // ปิด sticky ทุก th/td:last-child
           const table = clonedElement.querySelector("table");
@@ -837,10 +827,10 @@ export default function ExpensesByProjectPrintModal({
       const pdf = new jsPDF({
         unit: "mm",
         format: "a4",
-        orientation: "landscape",
+        orientation: "portrait",
       });
 
-      const marginMm = 12;
+      const marginMm = 8;
       const pageW = pdf.internal.pageSize.getWidth();
       const pageH = pdf.internal.pageSize.getHeight();
       const maxW = pageW - 2 * marginMm;
