@@ -2369,14 +2369,12 @@ const [totalAll, setTotalAll] = useState<number>(0);
   const [actualEndDateObj, setActualEndDateObj] = React.useState<dayjs.Dayjs | null>(null);
   const [selectedWorkDateObj, setSelectedWorkDateObj] = React.useState<dayjs.Dayjs | null>(null);
 
-  // Fetch daily work dates and set actual start/end dates automatically
-  // Only for buildingType === 3 (ดำเนินการแล้วเสร็จ) and if dates are not already set
+  // เมื่อสถานะโครงการ = ดำเนินการแล้วเสร็จ (3): เติมวันเริ่ม/สิ้นสุดจริงจาก daily work (วันงานเร็วสุด–ช้าสุด)
+  // ถ้ามีจาก API (management-list-by-servicereq_id) หรือผู้ใช้เลือกแล้ว จะไม่ทับ (ใช้ functional update)
   useEffect(() => {
     if (!isEditMode || !id || isViewMode) return;
-    if (buildingType !== 3) return; // Only for "ดำเนินการแล้วเสร็จ"
-    // UX: keep actual duration blank until user selects from calendar
-    return;
-    if (actualStartDateObj && actualEndDateObj) return; // Skip if dates are already set
+    if (buildingType !== 3) return;
+    if (actualStartDateObj && actualEndDateObj) return;
 
     const fetchDailyWorkDates = async () => {
       try {
@@ -2387,7 +2385,6 @@ const [totalAll, setTotalAll] = useState<number>(0);
 
         const allDates: dayjs.Dayjs[] = [];
 
-        // Collect all work dates from both work_type 1 and 2
         Object.keys(response).forEach((key) => {
           const workList = response[key];
           if (Array.isArray(workList)) {
@@ -2402,23 +2399,28 @@ const [totalAll, setTotalAll] = useState<number>(0);
           }
         });
 
-        // Find earliest and latest dates
         if (allDates.length > 0) {
           const sortedDates = [...allDates].sort((a, b) => a.valueOf() - b.valueOf());
           const earliestDate = sortedDates[0];
           const latestDate = sortedDates[sortedDates.length - 1];
 
-          // Set actual start date only if not already set
-          if (!actualStartDateObj) {
-            setActualStartDateObj(earliestDate);
-            setActualStartDate(formatToBuddhistDate(earliestDate));
-          }
+          setActualStartDateObj((prev) => {
+            if (prev) return prev;
+            return earliestDate;
+          });
+          setActualStartDate((prev) => {
+            if (prev && prev.trim() !== '') return prev;
+            return formatToBuddhistDate(earliestDate);
+          });
 
-          // Set actual end date only if not already set
-          if (!actualEndDateObj) {
-            setActualEndDateObj(latestDate);
-            setActualEndDate(formatToBuddhistDate(latestDate));
-          }
+          setActualEndDateObj((prev) => {
+            if (prev) return prev;
+            return latestDate;
+          });
+          setActualEndDate((prev) => {
+            if (prev && prev.trim() !== '') return prev;
+            return formatToBuddhistDate(latestDate);
+          });
         }
       } catch (err) {
         console.error('Error fetching daily work dates:', err);
