@@ -210,6 +210,7 @@ type ApprovedMetaBaseline = {
 interface CompanyApiResponseItem {
   id: string;
   text: string;
+  code?: string;
 }
 
 // Interface สำหรับ Grandchild Item (รายการย่อยระดับที่ 3 - ไม่มี children)
@@ -768,6 +769,8 @@ const [totalAll, setTotalAll] = useState<number>(0);
   const [selectedPartClass, setSelectedPartClass] = useState<SelectOption | null>(null);
   const [projectNote, setProjectNote] = useState<string>('');
   const [approvedMetaBaseline, setApprovedMetaBaseline] = useState<ApprovedMetaBaseline | null>(null);
+  /** รหัสบริษัทสั้น (ERP) จาก bill_company_id หลัง lookup จาก /v1/select/company|companysByLogin */
+  const [billCompanyErpCode, setBillCompanyErpCode] = useState<string | null>(null);
 
   const isApprovedServiceStatus =
     repairRequestData?.serviceStatus_id === SERVICE_STATUS_APPROVED_RUNNING_NO;
@@ -891,13 +894,20 @@ const [totalAll, setTotalAll] = useState<number>(0);
   }, []);
 
   useEffect(() => {
-    // ใช้รหัสสั้น (code) แทน ID (UUID) เพื่อให้ API ภายนอกรับค่าได้ถูกต้อง
-    const companyToUse = user?.company_code || employeeInfo?.company || 'PTG';
+    // ลำดับ: รหัสจาก bill_company_id (ใบแจ้งซ่อม) → ผู้ใช้ → ข้อมูลพนักงานในใบ → default
+    const companyToUse =
+      billCompanyErpCode ?? user?.company_code ?? employeeInfo?.company ?? 'PTG';
     if (companyToUse) {
       fetchReasonCodeData(companyToUse);
       fetchPartClassData(companyToUse);
     }
-  }, [user?.company_code, employeeInfo?.company, fetchReasonCodeData, fetchPartClassData]);
+  }, [
+    billCompanyErpCode,
+    user?.company_code,
+    employeeInfo?.company,
+    fetchReasonCodeData,
+    fetchPartClassData,
+  ]);
 
 
   const fetchRepairRequestData = async (serviceReqId: string) => {
@@ -907,6 +917,7 @@ const [totalAll, setTotalAll] = useState<number>(0);
 
     setLoading(true);
     setError(null);
+    setBillCompanyErpCode(null);
 
     try {
       const url = `/v1/brc/management-list-by-servicereq_id/${serviceReqId}`;
@@ -915,12 +926,33 @@ const [totalAll, setTotalAll] = useState<number>(0);
       if (response && response) {
         setRepairRequestData(response);
 
+        const companyIdForBill = response.bill_company_id ?? response.company_id ?? '';
+
         // Update employee info with API data
         // Set company_id from bill_company_id for the บริษัท dropdown
         setEmployeeInfo({
           ...(response as unknown as EmployeeInfo),
-          company_id: response.bill_company_id ?? response.company_id ?? '',
+          company_id: companyIdForBill,
         });
+
+        // แปลง bill_company_id → code สำหรับ ERP (get-reason-code / getPartClass)
+        let resolvedErpCode: string | null = null;
+        try {
+          const companyRes = await callApi<CompanyApiResponseItem[]>(
+            `${API_BASE_URL}/v1/select/${user?.is_admin ? 'company' : 'companysByLogin'}`,
+            'POST',
+            { length: '-1', search: '' }
+          );
+          if (Array.isArray(companyRes) && companyIdForBill) {
+            const match = companyRes.find((item) => String(item.id) === String(companyIdForBill));
+            if (match?.code) {
+              resolvedErpCode = match.code;
+            }
+          }
+        } catch (resolveErr) {
+          console.error('Failed to resolve ERP company code from bill_company_id:', resolveErr);
+        }
+        setBillCompanyErpCode(resolvedErpCode);
 
         // Update formatted dates
         if (response.create_date) {
@@ -1675,6 +1707,7 @@ const [totalAll, setTotalAll] = useState<number>(0);
     setFormattedRequestDate(formatDateThai(now));
 
     setEmployeeInfo({} as EmployeeInfo);
+    setBillCompanyErpCode(null);
 
     // Mark component as mounted to prevent hydration errors
     setIsMounted(true);
