@@ -336,8 +336,7 @@ export default function SearchForm({ onSearch, initialFilters = {} }: SearchForm
           value: item.id,
           label: item.text,
         }));
-        const allValue = formattedOptions.map((opt) => opt.value).join(',');
-        const allOption = { value: allValue, label: 'ทั้งหมด' };
+        const allOption = { value: '', label: 'ทั้งหมด' };
         setRepairTypeOptions([allOption, ...formattedOptions]);
       } else {
         console.warn('Unexpected response format', response);
@@ -373,8 +372,7 @@ export default function SearchForm({ onSearch, initialFilters = {} }: SearchForm
   );
 
   const handleResetForm = useCallback(() => {
-    const allOption = repairTypeOptions.find((opt) => opt.label === 'ทั้งหมด');
-    setServiceTypeFilter(allOption?.value || '');
+    setServiceTypeFilter('');
 
     setSearchTerm('');
     setStatusFilter('');
@@ -398,7 +396,7 @@ export default function SearchForm({ onSearch, initialFilters = {} }: SearchForm
     setSubdepartmentOptions([]);
     onSearch({});
     setEquipID('');
-  }, [repairTypeOptions, onSearch]);
+  }, [onSearch]);
 
   const handleSubmit = () => {
     onSearch({
