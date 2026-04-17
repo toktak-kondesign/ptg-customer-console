@@ -1081,7 +1081,6 @@ export default function PrintModal({ isOpen, onClose, data = {} }: PrintModalPro
             <img
               src={section1?.logoUrl || '/images/logo/logo.png'}
               alt="logo"
-              crossOrigin="anonymous"
               style={{
                 height: 48,
                 width: 'auto',
@@ -1735,7 +1734,6 @@ export default function PrintModal({ isOpen, onClose, data = {} }: PrintModalPro
             <img
               src={section1?.logoUrl || '/images/logo/logo.png'}
               alt="logo"
-              crossOrigin="anonymous"
               style={{
                 height: 48,
                 width: 'auto',
