@@ -115,6 +115,16 @@ export type ComparisonRow = {
   includeActInLaborTotal?: boolean;
   actMainIndex?: number;
   act: ActCells;
+  /** ค่าดิบ (ยังไม่ format) ของแถว data — ใช้คำนวณผลรวม heading ให้ตรง ActualMaterialAndLaborCostReport */
+  estRaw?: { matTotal: number; laborTotal: number };
+  actRaw?: {
+    matTotal: number;
+    matTotalVat: number;
+    laborTotal: number;
+    laborTotalVat: number;
+  };
+  /** จับคู่ BOQ กับ sync ตามลำแถวจริง — ไม่ใช้ zip ตาม index */
+  rowPathKey?: string;
 };
 
 interface ExpenseSummaryState {
@@ -537,6 +547,44 @@ function l3ObjectToSyncFlat(l3: any): SyncPoFlatRow {
   };
 }
 
+/**
+ * รวมตัวเลขจากรายการ L3 ใต้หมวด L2 — ให้ตรง ActualMaterialAndLaborCostReport (cateSumMap)
+ * เมื่อมี children ค่า amount/pricePerUnit อยู่ที่รายการ PO ไม่ได้อยู่ที่ node L2 จึงต้องรวมจาก leaf
+ */
+function aggregateSyncL3LeavesToL2MoneyFields(l2: any): {
+  matUnit: number;
+  matTotal: number;
+  matTotalVat: number;
+  laborUnit: number;
+  laborTotal: number;
+  laborTotalVat: number;
+} | null {
+  const leaves = getSyncL3ItemsList(l2);
+  if (leaves.length === 0) return null;
+  let sumMat = 0;
+  let sumMatVat = 0;
+  let sumLab = 0;
+  let sumLabVat = 0;
+  for (const leaf of leaves) {
+    const f = l3ObjectToSyncFlat(leaf);
+    sumMat += Number(f.matTotal) || 0;
+    sumMatVat += Number(f.matTotalVat) || 0;
+    sumLab += Number(f.laborTotal) || 0;
+    sumLabVat += Number(f.laborTotalVat) || 0;
+  }
+  const qty =
+    Number(pickFirst(l2, ["quantity", "quantityL2", "quantity_l2", "orderQty"]) ?? 0) ||
+    0;
+  return {
+    matTotal: sumMat,
+    matTotalVat: sumMatVat,
+    laborTotal: sumLab,
+    laborTotalVat: sumLabVat,
+    matUnit: qty > 0 ? sumMat / qty : 0,
+    laborUnit: qty > 0 ? sumLab / qty : 0,
+  };
+}
+
 export type EstCells = {
   desc: string;
   descDetailLine?: string;
@@ -725,6 +773,27 @@ function getSyncLeafIndependent(l2: any, iii: number): any | undefined {
   return undefined;
 }
 
+function boqRowToEstRaw(r: BoqFlatRow): { matTotal: number; laborTotal: number } {
+  return {
+    matTotal: Number(r.matTotal) || 0,
+    laborTotal: Number(r.laborTotal) || 0,
+  };
+}
+
+function syncRowToActRaw(r: SyncPoFlatRow): {
+  matTotal: number;
+  matTotalVat: number;
+  laborTotal: number;
+  laborTotalVat: number;
+} {
+  return {
+    matTotal: Number(r.matTotal) || 0,
+    matTotalVat: Number(r.matTotalVat) || 0,
+    laborTotal: Number(r.laborTotal) || 0,
+    laborTotalVat: Number(r.laborTotalVat) || 0,
+  };
+}
+
 function branchColsFromSums(mat: number, lab: number): BranchHeadingColTotals {
   return {
     qty: "",
@@ -749,6 +818,26 @@ function branchActFromSums(mat: number, lab: number): BranchActHeadingColTotals 
   };
 }
 
+function stableMainKey(main: any, mi: number): string {
+  const id = pickFirst(main, ["mainCate_id", "mainCateId"]);
+  if (id !== undefined && id !== null && String(id).trim() !== "")
+    return String(id);
+  return `idx:${mi}`;
+}
+
+function leafRowPathSegment(node: any, leafIdx: number): string {
+  const id = pickFirst(node, [
+    "list_id",
+    "listId",
+    "partNum",
+    "ref_productCode",
+    "po_ref",
+    "poRef",
+  ]);
+  if (id != null && String(id).trim() !== "") return String(id);
+  return `i${leafIdx}`;
+}
+
 /** ตารางฝั่งประมาณการอย่างเดียว (BOQ) — ฝั่งจริงว่าง */
 function buildBoqEstOnlyRows(apiData: any[]): ComparisonRow[] {
   const rows: ComparisonRow[] = [];
@@ -761,6 +850,7 @@ function buildBoqEstOnlyRows(apiData: any[]): ComparisonRow[] {
       pickFirst(main, ["mainCate_name", "mainCateName", "name"]) ?? "",
     );
     const estMain = splitEstHeading(mainNo, mainName);
+    const mid = String(stableMainKey(main, mi));
     rows.push({      estType: "heading",
       actType: "empty",
       estLevel: 0,
@@ -768,12 +858,16 @@ function buildBoqEstOnlyRows(apiData: any[]): ComparisonRow[] {
       estHeadingNo: estMain.no,
       estSectionTitle: estMain.title,
       estMainIndex: mi, // Add index to heading row
+      rowPathKey: `main:${mid}`,
       est: { ...EMPTY_EST_CELLS } as EstCells,
       act: { ...EMPTY_ACT_CELLS } as ActCells,
     });
     const cateL1List = main?.children ?? [];
     const is4 = isBoq4Level(main);
     cateL1List.forEach((cateL1: any, li: number) => {
+      const l1IdForPath = String(
+        pickFirst(cateL1, ["cateL1_id", "id", "mainCateL1_id"]) ?? `li${li}`,
+      );
       const cateList = is4 ? (cateL1?.children ?? []) : [cateL1];
       if (is4) {
         const l1No = String(
@@ -804,6 +898,7 @@ function buildBoqEstOnlyRows(apiData: any[]): ComparisonRow[] {
             id: `h-l1-${mi}-${li}`,
             estHeadingNo: estL1.no,
             estSectionTitle: estL1.title,
+            rowPathKey: `main:${mid}|l1:${l1IdForPath}`,
             est: { ...EMPTY_EST_CELLS } as EstCells,
             act: { ...EMPTY_ACT_CELLS } as ActCells,
           });
@@ -821,6 +916,9 @@ function buildBoqEstOnlyRows(apiData: any[]): ComparisonRow[] {
         const l2LineNoDisplay = estL2.no || listItemDisplayNo(cate);
         const hasL3 = (cate?.children ?? []).length > 0;
         const showL2DataRow = cateL2HasLineData(cate);
+        const c2IdForPath = String(
+          pickFirst(cate, ["cate_id", "id", "cateId"]) ?? `ci${ci}`,
+        );
         if (showL2DataRow) {
           dataNo += 1;
           const estFlat = boqCateL2ToFlat(cate);
@@ -833,7 +931,9 @@ function buildBoqEstOnlyRows(apiData: any[]): ComparisonRow[] {
             actNoDisplay: undefined,
                         includeEstInLaborTotal: !hasL3,
             includeActInLaborTotal: false,
+            rowPathKey: `main:${mid}|l1:${l1IdForPath}|l2:${c2IdForPath}|d`,
             est: boqRowToEstCells(estFlat),
+            estRaw: boqRowToEstRaw(estFlat),
             act: { ...EMPTY_ACT_CELLS } as ActCells,
           });
         } else {
@@ -848,12 +948,13 @@ function buildBoqEstOnlyRows(apiData: any[]): ComparisonRow[] {
               id: `h-l2-${mi}-${li}-${ci}-${is4 ? "4" : "3"}`,
               estHeadingNo: l2LineNoDisplay,
               estSectionTitle: estL2.title,
+              rowPathKey: `main:${mid}|l1:${l1IdForPath}|l2:${c2IdForPath}|h`,
               est: { ...EMPTY_EST_CELLS } as EstCells,
               act: { ...EMPTY_ACT_CELLS } as ActCells,
             });
           }
         }
-        (cate?.children ?? []).forEach((item: any) => {
+        (cate?.children ?? []).forEach((item: any, leafIdx: number) => {
           dataNo += 1;
           const est = boqListItemToFlat(item);
           rows.push({      estType: "data",
@@ -864,7 +965,9 @@ function buildBoqEstOnlyRows(apiData: any[]): ComparisonRow[] {
             estNoDisplay: listItemDisplayNo(item),
                         includeEstInLaborTotal: true,
             includeActInLaborTotal: false,
+            rowPathKey: `main:${mid}|l1:${l1IdForPath}|l2:${c2IdForPath}|leaf:${leafRowPathSegment(item, leafIdx)}`,
             est: boqRowToEstCells(est),
+            estRaw: boqRowToEstRaw(est),
             act: { ...EMPTY_ACT_CELLS } as ActCells,
           });
         });
@@ -877,6 +980,7 @@ function buildBoqEstOnlyRows(apiData: any[]): ComparisonRow[] {
 /** ตารางฝั่งค่าใช้จ่ายจริงอย่างเดียว (sync-po-v2) — ฝั่งประมาณการว่าง */
 function buildSyncActOnlyRows(syncList: any[]): ComparisonRow[] {
   const rows: ComparisonRow[] = [];
+  const { extraByCateL1Id, mergedLeafKeys } = buildOrphanPoMergePlan(syncList);
   let dataNo = 0;
   syncList.forEach((syncMain: any, smi: number) => {
     const mainNo = String(
@@ -886,6 +990,7 @@ function buildSyncActOnlyRows(syncList: any[]): ComparisonRow[] {
       pickFirst(syncMain, ["mainCate_name", "mainCateName", "name"]) ?? "",
     );
     const actMain = splitEstHeading(mainNo, mainName);
+    const mid = String(stableMainKey(syncMain, smi));
     rows.push({      estType: "empty",
       actType: "heading",
       actLevel: 0,
@@ -894,6 +999,7 @@ function buildSyncActOnlyRows(syncList: any[]): ComparisonRow[] {
       actHeadingNo: actMain.no,
       actSectionTitle: actMain.title,
       actMainIndex: smi, // Add index to heading row
+      rowPathKey: `main:${mid}`,
       est: { ...EMPTY_EST_CELLS } as EstCells,
       act: { ...EMPTY_ACT_CELLS } as ActCells,
     });
@@ -905,6 +1011,9 @@ function buildSyncActOnlyRows(syncList: any[]): ComparisonRow[] {
       cateL1List.length > 0 ? { children: cateL1List } : syncMain,
     );
     cateL1List.forEach((cateL1: any, li: number) => {
+      const l1IdForPath = String(
+        pickFirst(cateL1, ["cateL1_id", "id", "mainCateL1_id"]) ?? `li${li}`,
+      );
       const cateList = is4
         ? cateL1?.children?.length
           ? cateL1.children
@@ -939,6 +1048,7 @@ function buildSyncActOnlyRows(syncList: any[]): ComparisonRow[] {
             id: `h-l1-act-${smi}-${li}`,
             actHeadingNo: estL1.no,
             actSectionTitle: estL1.title,
+            rowPathKey: `main:${mid}|l1:${l1IdForPath}`,
             est: { ...EMPTY_EST_CELLS } as EstCells,
             act: { ...EMPTY_ACT_CELLS } as ActCells,
           });
@@ -955,9 +1065,55 @@ function buildSyncActOnlyRows(syncList: any[]): ComparisonRow[] {
         const l2LineNoDisplayAct = estL2.no || listItemDisplayNo(syncCate);
         const hasL3 = getSyncL3ItemsList(syncCate).length > 0;
         const showL2DataRow = cateL2HasLineData(syncCate);
+        const c2IdForPath = String(
+          pickFirst(syncCate, ["cate_id", "id", "cateId"]) ?? `ci${ci}`,
+        );
         if (showL2DataRow) {
           dataNo += 1;
-          const syncFlat = l2ObjectToSyncFlat(syncCate);
+          let syncFlat = l2ObjectToSyncFlat(syncCate);
+          const agg = aggregateSyncL3LeavesToL2MoneyFields(syncCate);
+          if (agg) {
+            syncFlat = {
+              ...syncFlat,
+              matUnit: agg.matUnit,
+              matTotal: agg.matTotal,
+              matTotalVat: agg.matTotalVat,
+              laborUnit: agg.laborUnit,
+              laborTotal: agg.laborTotal,
+              laborTotalVat: agg.laborTotalVat,
+              pr: "",
+              requisition: "",
+              po: "",
+              poStatus: "",
+              supplier: "",
+            };
+          }
+          if (is4) {
+            const l1IdMerge = Number(
+              pickFirst(cateL1, ["cateL1_id", "id", "mainCateL1_id"]),
+            );
+            if (
+              Number.isFinite(l1IdMerge) &&
+              extraByCateL1Id.has(l1IdMerge) &&
+              countL2UnderCateL1IdInRealTree(syncList, l1IdMerge) === 1
+            ) {
+              const extra = extraByCateL1Id.get(l1IdMerge)!;
+              const qtyMerge =
+                Number(
+                  pickFirst(syncCate, [
+                    "quantity",
+                    "quantityL2",
+                    "quantity_l2",
+                    "orderQty",
+                  ]) ?? 0,
+                ) || 0;
+              syncFlat = mergeSyncFlatWithOrphanExtra(
+                syncFlat,
+                extra,
+                qtyMerge,
+              );
+            }
+          }
           rows.push({      estType: "empty",
       actType: "data",
             no: dataNo,
@@ -967,8 +1123,10 @@ function buildSyncActOnlyRows(syncList: any[]): ComparisonRow[] {
             actNoDisplay: l2LineNoDisplayAct,
                         includeEstInLaborTotal: false,
             includeActInLaborTotal: !hasL3,
+            rowPathKey: `main:${mid}|l1:${l1IdForPath}|l2:${c2IdForPath}|d`,
             est: { ...EMPTY_EST_CELLS } as EstCells,
             act: syncRowToActCells(syncFlat),
+            actRaw: syncRowToActRaw(syncFlat),
           });
         } else {
           const cIdAct = pickFirst(syncCate, ["cate_id", "id", "cateId"]);
@@ -982,6 +1140,7 @@ function buildSyncActOnlyRows(syncList: any[]): ComparisonRow[] {
               id: `h-l2-act-${smi}-${li}-${ci}-${is4 ? "4" : "3"}`,
               actHeadingNo: l2LineNoDisplayAct,
               actSectionTitle: estL2.title,
+              rowPathKey: `main:${mid}|l1:${l1IdForPath}|l2:${c2IdForPath}|h`,
               est: { ...EMPTY_EST_CELLS } as EstCells,
               act: { ...EMPTY_ACT_CELLS } as ActCells,
             });
@@ -989,7 +1148,8 @@ function buildSyncActOnlyRows(syncList: any[]): ComparisonRow[] {
         }
         const leaves: any[] = getSyncL3ItemsList(syncCate);
         if (leaves.length > 0) {
-          leaves.forEach((leaf) => {
+          leaves.forEach((leaf, leafIdx) => {
+            if (mergedLeafKeys.has(orphanLeafMergeKey(leaf))) return;
             dataNo += 1;
             rows.push({      estType: "empty",
       actType: "data",
@@ -999,8 +1159,10 @@ function buildSyncActOnlyRows(syncList: any[]): ComparisonRow[] {
               actNoDisplay: listItemDisplayNo(leaf),
                             includeEstInLaborTotal: false,
               includeActInLaborTotal: true,
+              rowPathKey: `main:${mid}|l1:${l1IdForPath}|l2:${c2IdForPath}|leaf:${leafRowPathSegment(leaf, leafIdx)}`,
               est: { ...EMPTY_EST_CELLS } as EstCells,
               act: syncRowToActCells(l3ObjectToSyncFlat(leaf)),
+              actRaw: syncRowToActRaw(l3ObjectToSyncFlat(leaf)),
             });
           });
         } else if (!showL2DataRow) {
@@ -1015,8 +1177,10 @@ function buildSyncActOnlyRows(syncList: any[]): ComparisonRow[] {
               actNoDisplay: listItemDisplayNo(syn),
                             includeEstInLaborTotal: false,
               includeActInLaborTotal: true,
+              rowPathKey: `main:${mid}|l1:${l1IdForPath}|l2:${c2IdForPath}|leaf:${leafRowPathSegment(syn, 0)}`,
               est: { ...EMPTY_EST_CELLS } as EstCells,
               act: syncRowToActCells(l3ObjectToSyncFlat(syn)),
+              actRaw: syncRowToActRaw(l3ObjectToSyncFlat(syn)),
             });
           }
         }
@@ -1026,21 +1190,23 @@ function buildSyncActOnlyRows(syncList: any[]): ComparisonRow[] {
   return rows;
 }
 
-/** รวมแถวจาก 2 ตารางอิสระเป็นตารางเดียว — จับคู่ตามลำดับแถวเท่านั้น (ไม่บังคับโครงสร้างตรงกัน) */
-function zipEstAndActRows(
-  estRows: ComparisonRow[],
+/**
+ * รวมแถว BOQ กับ sync — จับคู่ตาม rowPathKey (main|l1|l2|leaf) ตามลำแถวของ sync
+ * แทนการ zip ตาม index (เพราะฝั่ง sync มีแถว PO/L3 เพิ่มทำให้คอลัมน์ซ้าย–ขวาเพี้ยน)
+ */
+function mergeEstActRowsByPathKey(
+  boqRows: ComparisonRow[],
   actRows: ComparisonRow[],
 ): ComparisonRow[] {
-  const maxLen = Math.max(estRows.length, actRows.length);
-  const rows: ComparisonRow[] = [];
-
-  for (let i = 0; i < maxLen; i++) {
-    const e = estRows[i];
-    const a = actRows[i];
-
-    rows.push({
-      id: `zip-${i}`,
-      // BOQ Side
+  const boqByKey = new Map<string, ComparisonRow>();
+  for (const r of boqRows) {
+    if (r.rowPathKey) boqByKey.set(r.rowPathKey, r);
+  }
+  return actRows.map((a, i) => {
+    const e = a.rowPathKey ? boqByKey.get(a.rowPathKey) : undefined;
+    return {
+      id: `zip-${a.rowPathKey ?? i}`,
+      rowPathKey: a.rowPathKey,
       estType: e?.estType ?? "empty",
       estLevel: e?.estLevel,
       estHeadingNo: e?.estHeadingNo,
@@ -1051,24 +1217,21 @@ function zipEstAndActRows(
       includeEstInLaborTotal: e?.includeEstInLaborTotal,
       estMainIndex: e?.estMainIndex,
       est: e?.est ?? { ...EMPTY_EST_CELLS },
-
-      // Sync Side
-      actType: a?.actType ?? "empty",
-      actLevel: a?.actLevel,
-      actHeadingNo: a?.actHeadingNo,
-      actSectionTitle: a?.actSectionTitle,
-      branchActTotals: a?.branchActTotals,
-      actNoDisplay: a?.actNoDisplay,
-      isActL2CategoryLine: a?.isActL2CategoryLine,
-      includeActInLaborTotal: a?.includeActInLaborTotal,
-      actMainIndex: a?.actMainIndex,
-      act: a?.act ?? { ...EMPTY_ACT_CELLS },
-      
-      // Preservation
-      no: (e?.no || a?.no) ? (e?.no || a?.no) : undefined,
-    });
-  }
-  return rows;
+      estRaw: e?.estRaw,
+      actType: a.actType,
+      actLevel: a.actLevel,
+      actHeadingNo: a.actHeadingNo,
+      actSectionTitle: a.actSectionTitle,
+      branchActTotals: a.branchActTotals,
+      actNoDisplay: a.actNoDisplay,
+      isActL2CategoryLine: a.isActL2CategoryLine,
+      includeActInLaborTotal: a.includeActInLaborTotal,
+      actMainIndex: a.actMainIndex,
+      act: a.act,
+      actRaw: a.actRaw,
+      no: e?.no ?? a?.no,
+    };
+  });
 }
 
 /** หาคู่ของหมวด/รายการที่ตรงกัน */
@@ -1095,7 +1258,7 @@ function findMatchItem(boqItem: any, syncList: any[]): any | null {
   });
 }
 
-// [buildMergedHierarchicalRows removed - replaced by index-based zipping in zipEstAndActRows]
+// [buildMergedHierarchicalRows removed — merge ตาม rowPathKey ใน mergeEstActRowsByPathKey]
 
 /**
  * ผลรวมขึ้นหัวข้อทุกระดับ — ฝั่งประมาณการ (BOQ)
@@ -1109,6 +1272,7 @@ function applyBranchEstTotalsToMainHeadings(
     const myLevel = row.estLevel;
     let sumMat = 0;
     let sumLab = 0;
+    let hasDescendantData = false;
     for (let j = i + 1; j < rows.length; j++) {
       const next = rows[j];
       if (
@@ -1119,11 +1283,17 @@ function applyBranchEstTotalsToMainHeadings(
         break;
       }
       if (next.estType !== "data") continue;
+      hasDescendantData = true;
       if (next.includeEstInLaborTotal !== true) continue;
-      sumMat += parseMoneyCell(String(next.est.matTotal));
-      sumLab += parseMoneyCell(String(next.est.laborTotal));
+      if (next.estRaw) {
+        sumMat += next.estRaw.matTotal;
+        sumLab += next.estRaw.laborTotal;
+      } else {
+        sumMat += parseMoneyCell(String(next.est.matTotal));
+        sumLab += parseMoneyCell(String(next.est.laborTotal));
+      }
     }
-    if (sumMat === 0 && sumLab === 0) return row;
+    if (!hasDescendantData) return row;
     return {
       ...row,
       branchEstTotals: branchColsFromSums(sumMat, sumLab),
@@ -1133,6 +1303,7 @@ function applyBranchEstTotalsToMainHeadings(
 
 /**
  * ผลรวมขึ้นหัวข้อทุกระดับ — ฝั่งจริง (sync)
+ * แสดงเป็น 0.00 เสมอเมื่อมีรายการย่อย (เหมือน ActualMaterialAndLaborCostReport ที่ใช้ cateSumMap/l1SumMap เสมอ)
  */
 function applyBranchActTotalsToMainHeadings(
   rows: ComparisonRow[],
@@ -1144,6 +1315,7 @@ function applyBranchActTotalsToMainHeadings(
     let sumLab = 0;
     let sumMatVat = 0;
     let sumLabVat = 0;
+    let hasDescendantData = false;
     for (let j = i + 1; j < rows.length; j++) {
       const next = rows[j];
       if (
@@ -1154,13 +1326,21 @@ function applyBranchActTotalsToMainHeadings(
         break;
       }
       if (next.actType !== "data") continue;
+      hasDescendantData = true;
       if (next.includeActInLaborTotal !== true) continue;
-      sumMat += parseMoneyCell(String(next.act.matTotal));
-      sumLab += parseMoneyCell(String(next.act.laborTotal));
-      sumMatVat += parseMoneyCell(String(next.act.matTotalVat));
-      sumLabVat += parseMoneyCell(String(next.act.laborTotalVat));
+      if (next.actRaw) {
+        sumMat += next.actRaw.matTotal;
+        sumLab += next.actRaw.laborTotal;
+        sumMatVat += next.actRaw.matTotalVat;
+        sumLabVat += next.actRaw.laborTotalVat;
+      } else {
+        sumMat += parseMoneyCell(String(next.act.matTotal));
+        sumLab += parseMoneyCell(String(next.act.laborTotal));
+        sumMatVat += parseMoneyCell(String(next.act.matTotalVat));
+        sumLabVat += parseMoneyCell(String(next.act.laborTotalVat));
+      }
     }
-    if (sumMat === 0 && sumLab === 0 && sumMatVat === 0 && sumLabVat === 0) return row;
+    if (!hasDescendantData) return row;
     return {
       ...row,
       branchActTotals: {
@@ -1172,7 +1352,7 @@ function applyBranchActTotalsToMainHeadings(
   });
 }
 
-/** BOQ กับ sync สร้างแถวแยกกัน แล้ว zip เป็นตารางใหญ่เดียว */
+/** BOQ กับ sync สร้างแถวแยกกัน แล้ว merge ตาม rowPathKey (ลำดับตาม sync เหมือน ActualMaterialAndLaborCostReport) */
 function buildHierarchicalComparisonRows(
   apiData: unknown,
   syncRawList: unknown,
@@ -1183,7 +1363,7 @@ function buildHierarchicalComparisonRows(
   const boqRows = buildBoqEstOnlyRows(boqList);
   const actRows = buildSyncActOnlyRows(syncList);
 
-  const rows = zipEstAndActRows(boqRows, actRows);
+  const rows = mergeEstActRowsByPathKey(boqRows, actRows);
 
   const rowsWithEstTotals = applyBranchEstTotalsToMainHeadings(rows);
   const rowsWithAllTotals = applyBranchActTotalsToMainHeadings(rowsWithEstTotals);
@@ -1229,6 +1409,139 @@ function getSyncL3ItemsList(l2: any): any[] {
   return [];
 }
 
+/** หมวดสังเคราะห์เมื่อ PO ไม่จับคู่หมวด BOQ ได้ — ข้อมูลจริงอยู่ที่รายการ PO ใต้ถังนี้ */
+function syncMainIsUncategorizedBucket(syncMain: any): boolean {
+  const id = Number(pickFirst(syncMain, ["mainCate_id", "mainCateId"]));
+  if (Number.isFinite(id) && id === 9999999999) return true;
+  const name = String(syncMain?.mainCate_name ?? "");
+  return name.includes("ไม่ได้ระบุหมวด");
+}
+
+/** remark จาก API มักเป็น mainCate|L1|cate — เช่น "7|8|19" หรือ "0|0|20" เมื่อถูกย้ายไปถังไม่ระบุหมวด */
+function parseRemarkTriple(remark: unknown): { a: number; b: number; c: number } | null {
+  if (remark == null) return null;
+  const parts = String(remark)
+    .split("|")
+    .map((x) => parseInt(String(x).trim(), 10));
+  if (parts.length < 3 || parts.some((n) => !Number.isFinite(n))) return null;
+  return { a: parts[0], b: parts[1], c: parts[2] };
+}
+
+function orphanLeafMergeKey(leaf: any): string {
+  const pn = String(pickFirst(leaf, ["partNum", "part_num"]) ?? "");
+  const pref = String(pickFirst(leaf, ["poRef", "po_ref"]) ?? "");
+  const amt = String(pickFirst(leaf, ["amount"]) ?? "");
+  const pid = String(pickFirst(leaf, ["poId", "po_id"]) ?? "");
+  return `${pn}::${pref}::${amt}::${pid}`;
+}
+
+function forEachLeafUnderSyncMain(syncMain: any, fn: (leaf: any) => void): void {
+  const cateL1List =
+    Array.isArray(syncMain?.children) && syncMain.children.length > 0
+      ? syncMain.children
+      : (syncMain?.l1_items ?? []);
+  cateL1List.forEach((l1: any) => {
+    getSyncL2ItemsList(l1).forEach((l2: any) => {
+      getSyncL3ItemsList(l2).forEach((leaf: any) => fn(leaf));
+    });
+  });
+}
+
+/** นับจำนวนหมวด L2 ใต้ cateL1_id ในต้นไม้ BOQ จริง (ไม่รวมถังไม่ระบุหมวด) */
+function countL2UnderCateL1IdInRealTree(syncList: any[], targetL1Id: number): number {
+  let n = 0;
+  for (const main of syncList) {
+    if (syncMainIsUncategorizedBucket(main)) continue;
+    const cateL1List =
+      Array.isArray(main?.children) && main.children.length > 0
+        ? main.children
+        : (main?.l1_items ?? []);
+    for (const l1 of cateL1List) {
+      const id = Number(pickFirst(l1, ["cateL1_id", "id", "mainCateL1_id"]));
+      if (id !== targetL1Id) continue;
+      n += getSyncL2ItemsList(l1).length;
+    }
+  }
+  return n;
+}
+
+type OrphanExtraAgg = {
+  matTotal: number;
+  matTotalVat: number;
+  laborTotal: number;
+  laborTotalVat: number;
+};
+
+/**
+ * รวมยอดจาก PO ในถัง "ไม่ระบุหมวด" ที่ remark เป็น 0|0|<cateL1_id> เข้ากับแถว L2 ใต้ L1 นั้น
+ * เมื่อใน BOQ มี L2 ใต้ L1 นั้นเพียงรายการเดียว (ไม่งั้นไม่กระจาย — ปลอดภัยกว่า)
+ */
+function buildOrphanPoMergePlan(syncList: any[]): {
+  extraByCateL1Id: Map<number, OrphanExtraAgg>;
+  mergedLeafKeys: Set<string>;
+} {
+  const extraByCateL1Id = new Map<number, OrphanExtraAgg>();
+  const mergedLeafKeys = new Set<string>();
+  const byL1 = new Map<number, any[]>();
+
+  for (const main of syncList) {
+    if (!syncMainIsUncategorizedBucket(main)) continue;
+    forEachLeafUnderSyncMain(main, (leaf) => {
+      const triple = parseRemarkTriple(pickFirst(leaf, ["remark", "Remark"]));
+      if (!triple || triple.a !== 0 || triple.b !== 0 || triple.c <= 0) return;
+      const l1Id = triple.c;
+      const arr = byL1.get(l1Id) ?? [];
+      arr.push(leaf);
+      byL1.set(l1Id, arr);
+    });
+  }
+
+  for (const [l1Id, leaves] of byL1) {
+    if (countL2UnderCateL1IdInRealTree(syncList, l1Id) !== 1) continue;
+    let matTotal = 0;
+    let matTotalVat = 0;
+    let laborTotal = 0;
+    let laborTotalVat = 0;
+    for (const leaf of leaves) {
+      const f = l3ObjectToSyncFlat(leaf);
+      matTotal += Number(f.matTotal) || 0;
+      matTotalVat += Number(f.matTotalVat) || 0;
+      laborTotal += Number(f.laborTotal) || 0;
+      laborTotalVat += Number(f.laborTotalVat) || 0;
+      mergedLeafKeys.add(orphanLeafMergeKey(leaf));
+    }
+    extraByCateL1Id.set(l1Id, {
+      matTotal,
+      matTotalVat,
+      laborTotal,
+      laborTotalVat,
+    });
+  }
+
+  return { extraByCateL1Id, mergedLeafKeys };
+}
+
+function mergeSyncFlatWithOrphanExtra(
+  syncFlat: SyncPoFlatRow,
+  extra: OrphanExtraAgg,
+  qty: number,
+): SyncPoFlatRow {
+  const matTotal = Number(syncFlat.matTotal) + extra.matTotal;
+  const matTotalVat = Number(syncFlat.matTotalVat ?? 0) + extra.matTotalVat;
+  const laborTotal = Number(syncFlat.laborTotal) + extra.laborTotal;
+  const laborTotalVat = Number(syncFlat.laborTotalVat ?? 0) + extra.laborTotalVat;
+  const q = qty > 0 ? qty : 0;
+  return {
+    ...syncFlat,
+    matUnit: q > 0 ? matTotal / q : syncFlat.matUnit,
+    matTotal,
+    matTotalVat,
+    laborUnit: q > 0 ? laborTotal / q : syncFlat.laborUnit,
+    laborTotal,
+    laborTotalVat,
+  };
+}
+
 
 function computeTotalsFromRows(rows: ComparisonRow[]): {
   estimatedMaterialSum: string;
@@ -1238,29 +1551,29 @@ function computeTotalsFromRows(rows: ComparisonRow[]): {
   actualLaborSum: string;
   actualLaborVatSum: string;
 } {
-      const estMat = rows.reduce((s, row) => {
+  const estMat = rows.reduce((s, row) => {
     if (row.estType !== "data" || row.includeEstInLaborTotal === false) return s;
-    return s + parseMoneyCell(String(row.est.matTotal));
+    return s + (row.estRaw?.matTotal ?? parseMoneyCell(String(row.est.matTotal)));
   }, 0);
   const estLabor = rows.reduce((s, row) => {
     if (row.estType !== "data" || row.includeEstInLaborTotal === false) return s;
-    return s + parseMoneyCell(String(row.est.laborTotal));
+    return s + (row.estRaw?.laborTotal ?? parseMoneyCell(String(row.est.laborTotal)));
   }, 0);
   const actMat = rows.reduce((s, row) => {
     if (row.actType !== "data" || row.includeActInLaborTotal === false) return s;
-    return s + parseMoneyCell(String(row.act.matTotal));
+    return s + (row.actRaw?.matTotal ?? parseMoneyCell(String(row.act.matTotal)));
   }, 0);
   const actMatVat = rows.reduce((s, row) => {
     if (row.actType !== "data" || row.includeActInLaborTotal === false) return s;
-    return s + parseMoneyCell(String(row.act.matTotalVat));
+    return s + (row.actRaw?.matTotalVat ?? parseMoneyCell(String(row.act.matTotalVat)));
   }, 0);
   const actLabor = rows.reduce((s, row) => {
     if (row.actType !== "data" || row.includeActInLaborTotal === false) return s;
-    return s + parseMoneyCell(String(row.act.laborTotal));
+    return s + (row.actRaw?.laborTotal ?? parseMoneyCell(String(row.act.laborTotal)));
   }, 0);
   const actLaborVat = rows.reduce((s, row) => {
     if (row.actType !== "data" || row.includeActInLaborTotal === false) return s;
-    return s + parseMoneyCell(String(row.act.laborTotalVat));
+    return s + (row.actRaw?.laborTotalVat ?? parseMoneyCell(String(row.act.laborTotalVat)));
   }, 0);
   return {
     estimatedMaterialSum: formatMoneyTh(estMat),
