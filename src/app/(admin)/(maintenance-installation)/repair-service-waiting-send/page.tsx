@@ -17,6 +17,7 @@ import buddhistEra from 'dayjs/plugin/buddhistEra';
 import customParseFormat from 'dayjs/plugin/customParseFormat';
 import 'dayjs/locale/th';
 import { useAuth } from '@/context/auth/AuthContext';
+import { usePermissions } from '@/context/PermissionContext';
 import Star from "@/components/ui/badges/StarDisplay";
 import { calculateElapsedTimeWithOverdue } from '@/utils/timeUtils';
 import { calculateScoreFromAssignList } from '@/utils/scoreUtils';
@@ -35,6 +36,7 @@ export default function ExternalRepairListPage() {
   const [commentReturn, setCommentReturn] = useState('');
   const [isOpenPrint, setIsOpenPrint] = useState<boolean>(false);
   const { user } = useAuth();
+  const { update_p } = usePermissions();
   const [now, setNow] = useState(dayjs());
   const [isOpen, setIsOpen] = useState<boolean>(false);
   const [rating, setRating] = useState(0);
@@ -935,23 +937,27 @@ export default function ExternalRepairListPage() {
                       }}
                       viewNo={raw}
                       onStartWork={
-                        row.status === 'พักใบงาน' || row.status === 'ส่งซ่อมภายนอก' ||
-                          row.status === 'ดำเนินการเสร็จแล้ว' || row.status === 'คืนงาน'
+                        update_p !== 1
                           ? undefined
-                          : (id) => {
-                            setSelectedRecord(row);
-                            handleStartWork(id);
-                          }
+                          : row.status === 'พักใบงาน' || row.status === 'ส่งซ่อมภายนอก' ||
+                            row.status === 'ดำเนินการเสร็จแล้ว' || row.status === 'คืนงาน'
+                            ? undefined
+                            : (id) => {
+                              setSelectedRecord(row);
+                              handleStartWork(id);
+                            }
                       }
                       onStopWork={
-                        row.status === 'ส่งซ่อมภายนอก' || row.status === 'ดำเนินการเสร็จแล้ว' || row.status === 'คืนงาน'
+                        update_p !== 1
                           ? undefined
-                          : row.status === 'พักใบงาน'
-                            ? (id) => {
-                              setSelectedRecord(row);
-                              handleStopWork(id);
-                            }
-                            : undefined
+                          : row.status === 'ส่งซ่อมภายนอก' || row.status === 'ดำเนินการเสร็จแล้ว' || row.status === 'คืนงาน'
+                            ? undefined
+                            : row.status === 'พักใบงาน'
+                              ? (id) => {
+                                setSelectedRecord(row);
+                                handleStopWork(id);
+                              }
+                              : undefined
                       }
                       // onRate={row.status === 'ดำเนินการเสร็จแล้ว' ? (id) => { handleRate(id) } : undefined}
                       onPrint={(id) => handlePrint(id)}
