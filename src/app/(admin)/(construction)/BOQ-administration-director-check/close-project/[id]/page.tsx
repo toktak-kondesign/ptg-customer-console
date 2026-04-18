@@ -20,6 +20,9 @@ import { Tooltip } from '@/components/ui/tooltip/Tooltip';
 import DynamicStepper, { StepData } from '@/components/ui/stepper/DynamicStepper';
 import Select2 from '@/components/ui/select/Select2Api';
 import { EstimatedExpenseTable } from '@/components/construction/EstimatedExpenseTable';
+import PaymentInstallmentSection, {
+  type PaymentTermsMap,
+} from '@/components/construction/PaymentInstallmentSection';
 
 import Radio from '@/components/form/input/Radio';
 import Star from '@/components/ui/badges/StarDisplay';
@@ -760,6 +763,9 @@ const [totalAll, setTotalAll] = useState<number>(0);
   const [error, setError] = useState<string | null>(null);
   const [repairRequestData, setRepairRequestData] = useState<RepairRequestDetailResponse | null>(null);
   const [ticketDetails, setTicketDetails] = useState<TicketDetails | null>(null);
+
+  // งวดชำระของผู้รับเหมา (รองรับทั้งโหมด view/edit)
+  const [paymentTerms, setPaymentTerms] = useState<PaymentTermsMap>({});
   const [syncPoData, setSyncPoData] = useState<SyncPoCategory[]>([]);
 
   // State สำหรับประเภทการเบิก
@@ -1048,6 +1054,33 @@ const [totalAll, setTotalAll] = useState<number>(0);
               }
             : null
         );
+
+        // Initialize payment terms from API node PJ_serviceReq_payments
+        const payments = (response as any)?.PJ_serviceReq_payments;
+        if (Array.isArray(payments) && payments.length > 0) {
+          const initialPaymentTerms: PaymentTermsMap = {};
+          payments.forEach((pay: any) => {
+            initialPaymentTerms[pay.supplierId] = {
+              supplierId: pay.supplierId,
+              supplierName: pay.supplierName,
+              totalLabor: Number(pay.price_total) || 0,
+              orderedLabor: 0,
+              remainingLabor: Number(pay.price_total) || 0,
+              installmentCount: Number(pay.periodQty) || (Array.isArray(pay.periodDetail) ? pay.periodDetail.length : 1),
+              installments: Array.isArray(pay.periodDetail)
+                ? pay.periodDetail.map((d: any) => ({
+                    period: Number(d.period),
+                    percentage: Number(d.percentage) || 0,
+                    amount: Number(d.amount) || 0,
+                    condition: d.condition || '',
+                  }))
+                : [],
+            };
+          });
+          setPaymentTerms(initialPaymentTerms);
+        } else {
+          setPaymentTerms({});
+        }
 
         handleSelectResult(response.ticket_no);
       }
@@ -5603,6 +5636,12 @@ const [totalAll, setTotalAll] = useState<number>(0);
                 </div>
               )}
             </div>
+
+            {/* กำหนดแบ่งงวดชำระ (โหมด view) */}
+            <PaymentInstallmentSection
+              paymentTerms={paymentTerms}
+              mode="view"
+            />
 
             <DailyWorkSection
               activeDailyWorkTab={activeDailyWorkTab}

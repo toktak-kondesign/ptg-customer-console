@@ -29,6 +29,9 @@ import { formatThaiDateWithAbbreviation, formatThaiDateWithFullMonth } from '@/u
 import { getServiceStatusByRunningNo, REPAIR_TYPE_PJ, getRepairTypeById } from '@/components/pj/constant';
 import { encrypt } from '@/lib/encryption';
 import AttachedFileGrid from '@/components/files/AttachedFileGrid';
+import PaymentInstallmentSection, {
+  type PaymentTermsMap,
+} from '@/components/construction/PaymentInstallmentSection';
 
 // Dynamic import react-select with SSR disabled to fix hydration mismatch
 const Select = dynamic(() => import('react-select'), {
@@ -331,23 +334,6 @@ interface SelectOption {
   label: string;
 }
 
-interface PaymentInstallment {
-  period: number;
-  percentage: number;
-  amount: number;
-  condition: string;
-}
-
-interface SupplierPaymentTerm {
-  supplierId: string;
-  supplierName: string;
-  totalLabor: number;
-  orderedLabor: number;
-  remainingLabor: number;
-  installmentCount: number;
-  installments: PaymentInstallment[];
-}
-
 // Interface สำหรับ Grandchild Item (รายการย่อยระดับที่ 3 - ไม่มี children)
 interface GrandchildItem {
   id: string;
@@ -512,7 +498,7 @@ export default function BuildingNConstructionFormPage() {
   const [grandTotal, setGrandTotal] = useState<number>(0);
 
   // State สำหรับกำหนดงวดชำระ
-  const [paymentTerms, setPaymentTerms] = useState<Record<string, SupplierPaymentTerm>>({});
+  const [paymentTerms, setPaymentTerms] = useState<PaymentTermsMap>({});
 
   // State สำหรับจัดการ Parent-Child Items
   const [projectItems, setProjectItems] = useState<ParentItem[]>([]);
@@ -1238,7 +1224,7 @@ export default function BuildingNConstructionFormPage() {
         
         // Initialize payment terms from API node PJ_serviceReq_payments
         if (Array.isArray(response.PJ_serviceReq_payments) && response.PJ_serviceReq_payments.length > 0) {
-          const initialPaymentTerms: Record<string, SupplierPaymentTerm> = {};
+          const initialPaymentTerms: PaymentTermsMap = {};
           const initialSelectedSuppliers: SupplierOption[] = [];
 
           response.PJ_serviceReq_payments.forEach(pay => {
@@ -7373,62 +7359,8 @@ export default function BuildingNConstructionFormPage() {
     });
   }, [projectItems, selectedSuppliers, useContractor]);
 
-  const handleInstallmentCountChange = (supId: string, count: number) => {
-    setPaymentTerms(prev => {
-      const term = { ...prev[supId] };
-      term.installmentCount = count;
-      const currentLen = term.installments.length;
-      if (count > currentLen) {
-        const nextInstallments = [...term.installments];
-        for (let i = currentLen; i < count; i++) {
-          nextInstallments.push({ period: i + 1, percentage: 0, amount: 0, condition: '' });
-        }
-        term.installments = nextInstallments;
-      } else if (count < currentLen) {
-        term.installments = term.installments.slice(0, count);
-      }
-      return { ...prev, [supId]: term };
-    });
-  };
-
-  const handleInstallmentPercentChange = (supId: string, index: number, percent: number) => {
-    setPaymentTerms(prev => {
-      const term = { ...prev[supId] };
-      if (!term) return prev;
-
-      const nextInstallments = term.installments.map(inst => ({ ...inst }));
-
-      // Calculate total of other installments to enforce 100% limit
-      const otherTotal = nextInstallments.reduce((sum, inst, idx) =>
-        idx === index ? sum : sum + (Number(inst.percentage) || 0), 0
-      );
-
-      let validatedPercent = percent;
-      if (otherTotal + validatedPercent > 100) {
-        validatedPercent = 100 - otherTotal;
-      }
-      if (validatedPercent < 0) validatedPercent = 0;
-
-      nextInstallments[index].percentage = validatedPercent;
-      nextInstallments[index].amount = (term.remainingLabor * validatedPercent) / 100;
-
-      // We removed auto-adjust because for 3 or more installments,
-      // it causes a "bouncing" effect where the system guesses the wrong row
-      // to absorb the differences. Letting the user type freely is the best UX.
-      term.installments = nextInstallments;
-      return { ...prev, [supId]: term };
-    });
-  };
-
-  const handleInstallmentConditionChange = (supId: string, index: number, condition: string) => {
-    setPaymentTerms(prev => {
-      const term = { ...prev[supId] };
-      const nextInstallments = [...term.installments];
-      nextInstallments[index] = { ...nextInstallments[index], condition };
-      term.installments = nextInstallments;
-      return { ...prev, [supId]: term };
-    });
-  };
+  // NOTE: installment handlers ย้ายไปอยู่ใน <PaymentInstallmentSection /> แล้ว
+  // ที่นี่แค่รับค่ามาตั้ง state ผ่าน onChange
 
   // Set default head technician from response.head_technician
   useEffect(() => {
@@ -10284,98 +10216,12 @@ export default function BuildingNConstructionFormPage() {
               </div>
             </div>
 
-            {/* ส่วนกำหนดงวดชำระ — ซ่อนไว้ชั่วคราว (ห้ามลบ) จะเปิดใช้งานทีหลัง */}
-            {Object.keys(paymentTerms).length > 0 && (
-              <div className="rounded-md border p-4 mt-4">
-                <h2 className="mb-4 text-lg font-semibold -m-4 p-2 bg-gray-200">กำหนดแบ่งงวดชำระ</h2>
-                <div className="space-y-4 mt-6">
-                  {Object.values(paymentTerms).map((term) => (
-                    <div key={term.supplierId} className="rounded-md border p-4 bg-white shadow-sm border-gray-300">
-                      <div className="mb-4 pb-2 border-b">
-                        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 mb-3">
-                          <span className="font-bold text-red-600 text-lg">
-                            {term.supplierName?.includes(' | ') ? term.supplierName.split(' | ')[1] : term.supplierName}
-                          </span>
-                          <span className="text-gray-600 font-medium">
-                            ค่าแรงรวม <span className="text-black font-bold">{term.remainingLabor.toLocaleString('th-TH', { minimumFractionDigits: 2 })}</span> บาท
-                          </span>
-                        </div>
-                        <div className="flex items-center gap-2">
-                          <label className="text-sm font-bold text-gray-700">แบ่งชำระ</label>
-                          <div className="flex items-center gap-2 bg-gray-50 px-3 py-1 rounded border border-gray-200">
-                            <input
-                              type="number"
-                              min="1"
-                              value={term.installmentCount}
-                              onChange={(e) => handleInstallmentCountChange(term.supplierId, parseInt(e.target.value) || 1)}
-                              onKeyDown={(e) => ['e', 'E', '+', '-', '.'].includes(e.key) && e.preventDefault()}
-                              className="w-14 border rounded px-1 py-0.5 text-center border-red-300 focus:border-red-500 focus:ring-1 focus:ring-red-500 font-bold bg-white"
-                              disabled={isViewMode}
-                            />
-                            <span className="text-sm font-bold text-gray-700">งวด</span>
-                          </div>
-                        </div>
-                      </div>
-
-                      <div className="space-y-4">
-                        {term.installments.map((inst, idx) => (
-                          <div key={idx} className="grid grid-cols-1 md:grid-cols-12 gap-4 items-center bg-gray-50/30 p-2 rounded">
-                            <div className="md:col-span-1 text-sm font-bold text-gray-600 text-center md:text-left">งวดที่ {idx + 1}</div>
-
-                            <div className="md:col-span-2 flex items-center gap-2">
-                              <input
-                                type="number"
-                                value={inst.percentage || ''}
-                                min="0"
-                                max="100"
-                                onChange={(e) => handleInstallmentPercentChange(term.supplierId, idx, parseFloat(e.target.value) || 0)}
-                                onKeyDown={(e) => ['e', 'E', '+', '-', '.'].includes(e.key) && e.preventDefault()}
-                                className="w-20 border rounded px-3 py-2 text-right border-red-300 focus:border-red-500 focus:ring-1 focus:ring-red-500 font-medium"
-                                placeholder="0"
-                                disabled={isViewMode}
-                              />
-                              <span className="text-gray-500 font-bold">%</span>
-                            </div>
-
-                            <div className="md:col-span-3 flex items-center gap-2">
-                              <input
-                                type="text"
-                                value={inst.amount.toLocaleString('th-TH', { minimumFractionDigits: 2 })}
-                                disabled
-                                className="w-full border rounded px-3 py-2 text-right bg-gray-50 border-red-300 font-bold text-gray-700 cursor-not-allowed"
-                              />
-                              <span className="text-gray-400 font-bold whitespace-nowrap">บาท</span>
-                            </div>
-
-                            <div className="md:col-span-6 flex items-center gap-2 group">
-                              <span className="text-sm font-bold text-gray-600 whitespace-nowrap">จ่ายเมื่อ</span>
-                              <input
-                                type="text"
-                                value={inst.condition}
-                                onChange={(e) => handleInstallmentConditionChange(term.supplierId, idx, e.target.value)}
-                                className="w-full border rounded px-3 py-2 border-red-300 focus:border-red-500 focus:ring-1 focus:ring-red-500"
-                                placeholder={`กรอกเงื่อนไขการจ่ายเงิน เช่น ส่งมอบงานงวดที่ ${idx + 1}`}
-                                disabled={isViewMode}
-                              />
-                            </div>
-                          </div>
-                        ))}
-                      </div>
-
-                      {/* Total percent status badge */}
-                      <div className="mt-4 pt-3 border-t flex justify-end">
-                        <div className={`px-3 py-1 rounded text-sm font-bold border ${term.installments.reduce((sum, i) => sum + (Number(i.percentage) || 0), 0) === 100
-                          ? 'bg-green-50 border-green-200 text-green-600'
-                          : 'bg-orange-50 border-orange-200 text-orange-600'
-                          }`}>
-                          ยอดรวม: {term.installments.reduce((sum, i) => sum + (Number(i.percentage) || 0), 0)} / 100%
-                        </div>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            )}
+            {/* ส่วนกำหนดงวดชำระ — ใช้ component ที่ reusable */}
+            <PaymentInstallmentSection
+              paymentTerms={paymentTerms}
+              onChange={setPaymentTerms}
+              mode={isViewMode ? 'view' : 'edit'}
+            />
 
             {isViewMode && (
               <div className="rounded-md border p-4">

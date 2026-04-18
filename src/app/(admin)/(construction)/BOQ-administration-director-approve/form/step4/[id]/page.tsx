@@ -28,6 +28,9 @@ import { formatThaiDateWithAbbreviation, formatThaiDateWithFullMonth } from '@/u
 import AsyncSelect from 'react-select/async';
 import { SingleValue } from 'react-select';
 import { EstimatedExpenseTable } from '@/components/construction/EstimatedExpenseTable';
+import PaymentInstallmentSection, {
+    type PaymentTermsMap,
+} from '@/components/construction/PaymentInstallmentSection';
 import ActualMaterialAndLaborCostReport from '@/components/pj/ActualMaterialAndLaborCostReport';
 
 // Configure dayjs
@@ -606,6 +609,9 @@ export default function BuildingNConstructionFormPage() {
     const [loading, setLoading] = useState<boolean>(false);
     const [error, setError] = useState<string | null>(null);
     const [repairRequestData, setRepairRequestData] = useState<RepairRequestDetailResponse | null>(null);
+
+    // งวดชำระของผู้รับเหมา (โหลดจาก API สำหรับโหมด view)
+    const [paymentTerms, setPaymentTerms] = useState<PaymentTermsMap>({});
     const [projectNote, setProjectNote] = useState<string>('');
     const [selectedReasonCode, setSelectedReasonCode] = useState<{ value: string; label: string } | null>(null);
     const [selectedPartClass, setSelectedPartClass] = useState<{ value: string; label: string } | null>(null);
@@ -745,6 +751,33 @@ export default function BuildingNConstructionFormPage() {
                         value: response.class_id,
                         label: response.class_description ? `${response.class_id} - ${response.class_description}` : response.class_id
                     });
+                }
+
+                // Initialize payment terms from API node PJ_serviceReq_payments
+                const payments = (response as any)?.PJ_serviceReq_payments;
+                if (Array.isArray(payments) && payments.length > 0) {
+                    const initialPaymentTerms: PaymentTermsMap = {};
+                    payments.forEach((pay: any) => {
+                        initialPaymentTerms[pay.supplierId] = {
+                            supplierId: pay.supplierId,
+                            supplierName: pay.supplierName,
+                            totalLabor: Number(pay.price_total) || 0,
+                            orderedLabor: 0,
+                            remainingLabor: Number(pay.price_total) || 0,
+                            installmentCount: Number(pay.periodQty) || (Array.isArray(pay.periodDetail) ? pay.periodDetail.length : 1),
+                            installments: Array.isArray(pay.periodDetail)
+                                ? pay.periodDetail.map((d: any) => ({
+                                    period: Number(d.period),
+                                    percentage: Number(d.percentage) || 0,
+                                    amount: Number(d.amount) || 0,
+                                    condition: d.condition || '',
+                                }))
+                                : [],
+                        };
+                    });
+                    setPaymentTerms(initialPaymentTerms);
+                } else {
+                    setPaymentTerms({});
                 }
 
                 handleSelectResult(response.ticket_no);
@@ -3676,6 +3709,12 @@ export default function BuildingNConstructionFormPage() {
                                 </div>
                             )}
                         </div>
+
+                        {/* กำหนดแบ่งงวดชำระ (โหมด view) */}
+                        <PaymentInstallmentSection
+                            paymentTerms={paymentTerms}
+                            mode="view"
+                        />
 
                         {/*  หน้าอนุมัติไม่ต้องแสดงในส่วนนี้ */}
                         {!isViewMode && (

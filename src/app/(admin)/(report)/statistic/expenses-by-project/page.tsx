@@ -427,6 +427,8 @@ function l2ObjectToSyncFlat(l2: any): SyncPoFlatRow {
     matTot = 0;
   }
 
+  const vat = Number(pickFirst(l2, ["vat", "vat_amount", "vatAmount"]) ?? 0) || 0;
+
   const detail = buildPartDetailParenLine(l2);
   const blueDesc = syncPoV2BlueDescLine(l2);
   return {
@@ -441,8 +443,8 @@ function l2ObjectToSyncFlat(l2: any): SyncPoFlatRow {
     matTotal: isLab ? 0 : matTot,
     laborUnit: isLab ? (labPu || matPu) : labPu,
     laborTotal: isLab ? (labTot || matTot) : labTot,
-    matTotalVat: isLab ? 0 : (matTot * 1.07),
-    laborTotalVat: isLab ? (labTot * 1.07) : (labTot * 1.07),
+    matTotalVat: isLab ? 0 : (matTot + vat),
+    laborTotalVat: isLab ? (labTot + vat) : 0,
     pr: pickStr(l2, ["pr_no", "prNo", "pr", "PR"]),
     requisition: pickStr(l2, [
       "mr_no",
@@ -506,6 +508,8 @@ function l3ObjectToSyncFlat(l3: any): SyncPoFlatRow {
     matTot = 0;
   }
 
+  const vat = Number(pickFirst(l3, ["vat", "vat_amount", "vatAmount"]) ?? 0) || 0;
+
   const detail = buildPartDetailParenLine(l3);
   const blueDesc = syncPoV2BlueDescLine(l3);
   return {
@@ -518,8 +522,8 @@ function l3ObjectToSyncFlat(l3: any): SyncPoFlatRow {
     matTotal: isLab ? 0 : matTot,
     laborUnit: isLab ? (labPu || matPu) : labPu,
     laborTotal: isLab ? (labTot || matTot) : labTot,
-    matTotalVat: isLab ? 0 : (matTot * 1.07),
-    laborTotalVat: isLab ? (labTot * 1.07) : (labTot * 1.07),
+    matTotalVat: isLab ? 0 : (matTot + vat),
+    laborTotalVat: isLab ? (labTot + vat) : 0,
     pr: pickStr(l3, ["pr_no", "prNo", "pr", "PR"]),
     requisition: pickStr(l3, [
       "mr_no",
@@ -735,8 +739,8 @@ function branchColsFromSums(mat: number, lab: number): BranchHeadingColTotals {
 function branchActFromSums(mat: number, lab: number): BranchActHeadingColTotals {
   return {
     ...branchColsFromSums(mat, lab),
-    matTotalVat: formatMoneyTh(mat * 1.07),
-    laborTotalVat: formatMoneyTh(lab * 1.07),
+    matTotalVat: formatMoneyTh(mat),
+    laborTotalVat: formatMoneyTh(lab),
     pr: "",
     requisition: "",
     po: "",
@@ -1093,69 +1097,76 @@ function findMatchItem(boqItem: any, syncList: any[]): any | null {
 
 // [buildMergedHierarchicalRows removed - replaced by index-based zipping in zipEstAndActRows]
 
-/** ผลรวมขึ้นหัวข้อหมวดหลัก — ฝั่งประมาณการ (BOQ) */
+/**
+ * ผลรวมขึ้นหัวข้อทุกระดับ — ฝั่งประมาณการ (BOQ)
+ * สแกนลำดับ: แต่ละ heading รวม data ทุกแถวจนกว่าจะเจอ heading ระดับเดียวกันหรือสูงกว่า
+ */
 function applyBranchEstTotalsToMainHeadings(
   rows: ComparisonRow[],
 ): ComparisonRow[] {
-  type Acc = { estMat: number; estLab: number };
-  const byMain = new Map<number, Acc>();
-  for (const row of rows) {
-    if (row.estType !== "data") continue;
-    const inc =
-      row.includeEstInLaborTotal === true;
-    if (!inc) continue;
-    const mi = row.estMainIndex!;
-    let acc = byMain.get(mi);
-    if (!acc) {
-      acc = { estMat: 0, estLab: 0 };
-      byMain.set(mi, acc);
+  return rows.map((row, i) => {
+    if (row.estType !== "heading" || row.estLevel === undefined) return row;
+    const myLevel = row.estLevel;
+    let sumMat = 0;
+    let sumLab = 0;
+    for (let j = i + 1; j < rows.length; j++) {
+      const next = rows[j];
+      if (
+        next.estType === "heading" &&
+        next.estLevel !== undefined &&
+        next.estLevel <= myLevel
+      ) {
+        break;
+      }
+      if (next.estType !== "data") continue;
+      if (next.includeEstInLaborTotal !== true) continue;
+      sumMat += parseMoneyCell(String(next.est.matTotal));
+      sumLab += parseMoneyCell(String(next.est.laborTotal));
     }
-    acc.estMat += parseMoneyCell(String(row.est.matTotal));
-    acc.estLab += parseMoneyCell(String(row.est.laborTotal));
-  }
-  return rows.map((row) => {
-    if (row.estType !== "heading" || row.estLevel !== 0 || row.estMainIndex === undefined) return row;
-    const acc = byMain.get(row.estMainIndex);
-    if (!acc) return row;
+    if (sumMat === 0 && sumLab === 0) return row;
     return {
       ...row,
-      branchEstTotals: branchColsFromSums(acc.estMat, acc.estLab),
+      branchEstTotals: branchColsFromSums(sumMat, sumLab),
     };
   });
 }
 
-/** ผลรวมขึ้นหัวข้อหมวดหลัก — ฝั่งจริง (sync) */
+/**
+ * ผลรวมขึ้นหัวข้อทุกระดับ — ฝั่งจริง (sync)
+ */
 function applyBranchActTotalsToMainHeadings(
   rows: ComparisonRow[],
 ): ComparisonRow[] {
-  type Acc = { actMat: number; actLab: number; actMatVat: number; actLabVat: number };
-  const byMain = new Map<number, Acc>();
-  for (const row of rows) {
-    if (row.actType !== "data") continue;
-    const inc =
-      row.includeActInLaborTotal === true;
-    if (!inc) continue;
-    const mai = row.actMainIndex!;
-    let acc = byMain.get(mai);
-    if (!acc) {
-      acc = { actMat: 0, actLab: 0, actMatVat: 0, actLabVat: 0 };
-      byMain.set(mai, acc);
+  return rows.map((row, i) => {
+    if (row.actType !== "heading" || row.actLevel === undefined) return row;
+    const myLevel = row.actLevel;
+    let sumMat = 0;
+    let sumLab = 0;
+    let sumMatVat = 0;
+    let sumLabVat = 0;
+    for (let j = i + 1; j < rows.length; j++) {
+      const next = rows[j];
+      if (
+        next.actType === "heading" &&
+        next.actLevel !== undefined &&
+        next.actLevel <= myLevel
+      ) {
+        break;
+      }
+      if (next.actType !== "data") continue;
+      if (next.includeActInLaborTotal !== true) continue;
+      sumMat += parseMoneyCell(String(next.act.matTotal));
+      sumLab += parseMoneyCell(String(next.act.laborTotal));
+      sumMatVat += parseMoneyCell(String(next.act.matTotalVat));
+      sumLabVat += parseMoneyCell(String(next.act.laborTotalVat));
     }
-    acc.actMat += parseMoneyCell(String(row.act.matTotal));
-    acc.actLab += parseMoneyCell(String(row.act.laborTotal));
-    acc.actMatVat += parseMoneyCell(String(row.act.matTotalVat));
-    acc.actLabVat += parseMoneyCell(String(row.act.laborTotalVat));
-  }
-  return rows.map((row) => {
-    if (row.actType !== "heading" || row.actLevel !== 0 || row.actMainIndex === undefined) return row;
-    const acc = byMain.get(row.actMainIndex);
-    if (!acc) return row;
+    if (sumMat === 0 && sumLab === 0 && sumMatVat === 0 && sumLabVat === 0) return row;
     return {
       ...row,
       branchActTotals: {
-        ...branchActFromSums(acc.actMat, acc.actLab),
-        matTotalVat: formatMoneyTh(acc.actMatVat),
-        laborTotalVat: formatMoneyTh(acc.actLabVat),
+        ...branchActFromSums(sumMat, sumLab),
+        matTotalVat: formatMoneyTh(sumMatVat),
+        laborTotalVat: formatMoneyTh(sumLabVat),
       },
     };
   });
@@ -1365,7 +1376,7 @@ function EstimatedVsActualTable({
             </th>
             <th
               className={`${cellBorder} ${bgTopSectionTitle} forceLastThBg px-2 py-2 text-center text-xs font-semibold`}
-              colSpan={13}
+              colSpan={11}
               style={{ "--force-bg": "#e4e7ec" } as CSSProperties}
             >
               บัญชีแสดงรายการค่าวัสดุและแรงงานตามค่าใช้จ่ายจริง
@@ -1436,26 +1447,14 @@ function EstimatedVsActualTable({
               className={`${cellBorder} ${roseHeaderTh} bg-rose-100 text-center font-semibold`}
               rowSpan={2}
             >
-              เลขที่ PR
+              ผลรวมทั้งสิ้น
             </th>
             <th
-              className={`${cellBorder} ${roseHeaderTh} bg-rose-100 text-center font-semibold`}
-              rowSpan={2}
-            >
-              เลขที่ใบเบิก
-            </th>
-            <th
-              className={`${cellBorder} ${roseHeaderTh} bg-rose-100 text-center font-semibold`}
-              rowSpan={2}
-            >
-              เลขที่ PO
-            </th>
-            <th
-              className={`${cellBorder} ${roseHeaderTh} forceLastThBg min-w-[120px] bg-rose-100 text-center font-semibold`}
+              className={`${cellBorder} ${roseHeaderTh} forceLastThBg min-w-[160px] bg-rose-100 text-center font-semibold`}
               rowSpan={2}
               style={{ "--force-bg": ROSE_100 } as CSSProperties}
             >
-              ซัพพลายเออร์
+              คำอธิบาย
             </th>
           </tr>
           <tr>
@@ -1510,7 +1509,7 @@ function EstimatedVsActualTable({
                     <td className={`${cellBorder} text-left ${headingPadClass(row.estLevel!)} ${headingRowClass(row.estLevel!)}`}>
                       {row.estSectionTitle}
                     </td>
-                    {row.branchEstTotals && row.estLevel === 0 ? (
+                    {row.branchEstTotals ? (
                       <>
                         <td className={`${cellBorder} text-right tabular-nums ${headingRowClass(row.estLevel!)}`}>
                           {row.branchEstTotals.qty || ""}
@@ -1566,7 +1565,7 @@ function EstimatedVsActualTable({
                     <td className={`${cellBorder} text-left ${headingPadClass(row.actLevel!)} ${headingRowClassAct(row.actLevel!)}`} style={headingRowActBgStyle(row.actLevel!)}>
                       {row.actSectionTitle}
                     </td>
-                    {row.branchActTotals && row.actLevel === 0 ? (
+                    {row.branchActTotals ? (
                       <>
                         <td className={`${cellBorder} text-right tabular-nums ${headingRowClassAct(row.actLevel!)}`} style={headingRowActBgStyle(row.actLevel!)}>
                           {row.branchActTotals.qty || ""}
@@ -1592,21 +1591,13 @@ function EstimatedVsActualTable({
                         <td className={`${cellBorder} text-right tabular-nums font-medium ${headingRowClassAct(row.actLevel!)}`} style={headingRowActBgStyle(row.actLevel!)}>
                           {row.branchActTotals.laborTotalVat}
                         </td>
-                        <td className={`${cellBorder} text-left text-[10px] ${headingRowClassAct(row.actLevel!)}`} style={headingRowActBgStyle(row.actLevel!)}>
-                          {row.branchActTotals.pr || ""}
+                        <td className={`${cellBorder} text-right tabular-nums font-bold ${headingRowClassAct(row.actLevel!)}`} style={headingRowActBgStyle(row.actLevel!)}>
+                          {formatMoneyTh(parseMoneyCell(row.branchActTotals.matTotalVat) + parseMoneyCell(row.branchActTotals.laborTotalVat))}
                         </td>
-                        <td className={`${cellBorder} text-left text-[10px] ${headingRowClassAct(row.actLevel!)}`} style={headingRowActBgStyle(row.actLevel!)}>
-                          {row.branchActTotals.requisition || ""}
-                        </td>
-                        <td className={`${cellBorder} text-left text-[10px] ${headingRowClassAct(row.actLevel!)}`} style={headingRowActBgStyle(row.actLevel!)}>
-                          {row.branchActTotals.po || ""}
-                        </td>
-                        <td className={`${cellBorder} forceLastThBg text-left text-[10px] ${headingRowClassAct(row.actLevel!)}`} style={headingRowActBgStyle(row.actLevel!)}>
-                          {row.branchActTotals.supplier || ""}
-                        </td>
+                        <td className={`${cellBorder} forceLastThBg ${headingRowClassAct(row.actLevel!)}`} style={headingRowActBgStyle(row.actLevel!)} />
                       </>
                     ) : (
-                      Array.from({ length: 12 }).map((_, i) => <td key={`${row.id}-act-hf-${i}`} className={`${cellBorder} ${i === 11 ? "forceLastThBg" : ""} ${headingRowClassAct(row.actLevel!)}`} style={headingRowActBgStyle(row.actLevel!)} aria-hidden />)
+                      Array.from({ length: 10 }).map((_, i) => <td key={`${row.id}-act-hf-${i}`} className={`${cellBorder} ${i === 9 ? "forceLastThBg" : ""} ${headingRowClassAct(row.actLevel!)}`} style={headingRowActBgStyle(row.actLevel!)} aria-hidden />)
                     )}
                   </>
                 ) : row.actType === "data" ? (
@@ -1630,22 +1621,31 @@ function EstimatedVsActualTable({
                     <td className={`${cellBorder} text-right tabular-nums ${row.isActL2CategoryLine ? 'text-[#444]' : 'text-[#777]'}`}>{row.act.laborUnit}</td>
                     <td className={`${cellBorder} text-right tabular-nums ${row.isActL2CategoryLine ? 'text-[#444]' : 'text-[#777]'}`}>{row.act.laborTotal}</td>
                     <td className={`${cellBorder} text-right tabular-nums ${row.isActL2CategoryLine ? 'text-[#444]' : 'text-[#777]'}`}>{row.act.laborTotalVat}</td>
-                    <td className={`${cellBorder} text-center ${row.isActL2CategoryLine ? 'text-[#444]' : 'text-[#777]'}`}>{row.act.pr}</td>
-                    <td className={`${cellBorder} text-center ${row.isActL2CategoryLine ? 'text-[#444]' : 'text-[#777]'}`}>{row.act.requisition}</td>
-                    <td className={`${cellBorder} text-center ${row.isActL2CategoryLine ? 'text-[#444]' : 'text-[#777]'}`}>
-                      <div className="flex flex-col gap-0.5">
-                        <span>{row.act.po}</span>
+                    <td className={`${cellBorder} text-right tabular-nums font-medium ${row.isActL2CategoryLine ? 'text-[#444]' : 'text-[#777]'}`}>
+                      {formatMoneyTh(parseMoneyCell(row.act.matTotalVat) + parseMoneyCell(row.act.laborTotalVat))}
+                    </td>
+                    <td className={`${cellBorder} text-left text-[10px] forceLastThBg ${row.isActL2CategoryLine ? 'text-[#444]' : 'text-[#777]'}`}>
+                      <div className="flex flex-col gap-0.5 leading-tight">
+                        {row.act.pr && row.act.pr !== "-" && (
+                          <span className="text-[#777]">PR: {row.act.pr}</span>
+                        )}
+                        {row.act.requisition && row.act.requisition !== "-" && (
+                          <span className="text-[#777]">ใบเบิก: {row.act.requisition}</span>
+                        )}
+                        {row.act.po && row.act.po !== "-" && (
+                          <span className="text-[#777]">PO: {row.act.po}</span>
+                        )}
                         {row.act.poStatus && row.act.poStatus !== "-" && (
-                          <span className="text-orange-500 text-[10px] leading-tight font-medium">
-                            {row.act.poStatus}
-                          </span>
+                          <span className="text-orange-500 text-[9px] font-medium">{row.act.poStatus}</span>
+                        )}
+                        {row.act.supplier && row.act.supplier !== "-" && (
+                          <span className="text-[#001feb]">{row.act.supplier}</span>
                         )}
                       </div>
                     </td>
-                    <td className={`${cellBorder} text-left text-[10px] forceLastThBg ${row.isActL2CategoryLine ? 'text-[#444]' : 'text-[#777]'}`}>{row.act.supplier}</td>
                   </>
                 ) : (
-                  Array.from({ length: 14 }).map((_, i) => <td key={`${row.id}-act-e-${i}`} className={`${cellBorder} ${i === 0 ? noColDivider : ''} ${i === 13 ? 'forceLastThBg' : ''}`} aria-hidden />)
+                  Array.from({ length: 12 }).map((_, i) => <td key={`${row.id}-act-e-${i}`} className={`${cellBorder} ${i === 0 ? noColDivider : ''} ${i === 11 ? 'forceLastThBg' : ''}`} aria-hidden />)
                 )}
               </tr>
             ))}
@@ -1656,7 +1656,7 @@ function EstimatedVsActualTable({
               <tr>
                 <td
                   className={`${cellBorder} py-6 text-center text-sm text-amber-800 bg-amber-50`}
-                  colSpan={22}
+                  colSpan={20}
                 >
                   มีโครงหมวดแต่ไม่มีรายการย่อย (list) ในข้อมูลที่ดึงได้
                 </td>
@@ -1700,30 +1700,12 @@ function EstimatedVsActualTable({
               <td className={`${cellBorder} !bg-gray-100 text-right tabular-nums`}>
                 {totals.actualLaborVatSum}
               </td>
-              <td
-                className={`${cellBorder} forceLastThBg !bg-gray-100`}
-                style={
-                  {
-                    "--force-bg": "#f3f4f7",
-                  } as CSSProperties
-                }
-              />
-              <td
-                className={`${cellBorder} forceLastThBg !bg-gray-100`}
-                style={
-                  {
-                    "--force-bg": "#f3f4f7",
-                  } as CSSProperties
-                }
-              />
-              <td
-                className={`${cellBorder} forceLastThBg !bg-gray-100`}
-                style={
-                  {
-                    "--force-bg": "#f3f4f7",
-                  } as CSSProperties
-                }
-              />
+              <td className={`${cellBorder} !bg-gray-100 text-right tabular-nums font-bold`}>
+                {formatMoneyTh(
+                  parseMoneyCell(totals.actualMaterialVatSum) +
+                    parseMoneyCell(totals.actualLaborVatSum),
+                )}
+              </td>
               <td
                 className={`${cellBorder} forceLastThBg !bg-gray-100`}
                 style={

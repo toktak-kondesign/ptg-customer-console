@@ -628,9 +628,16 @@ export default function AssignTaskPage() {
                   return (
                     <div className="flex items-center justify-center flex-col max-w-[280px] mx-auto text-center">
                       <StatusServiceBadge status={value as string} />
-                      {row?.status === 'รอวิศวกรบันทึก BOQ' && (row?.approve_remark_step5?.trim() || row?.reCheck_remark) && (
+                      {row?.status === 'รอวิศวกรบันทึก BOQ' &&
+                        (
+                          (row as any)?.approve_remark_step6?.trim() ||
+                          row?.approve_remark_step5?.trim() ||
+                          row?.reCheck_remark
+                        ) && (
                         <span className="text-xs text-red-500 whitespace-nowrap">
-                          {row.approve_remark_step5?.trim() || row.reCheck_remark}
+                          {(row as any)?.approve_remark_step6?.trim() ||
+                            row.approve_remark_step5?.trim() ||
+                            row.reCheck_remark}
                         </span>
                       )}
 
