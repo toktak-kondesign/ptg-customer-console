@@ -634,9 +634,10 @@ export default function BuildingNConstructionFormPage() {
                                         : row.working_hours}
                                     </td>
                                     <td className="border border-gray-400 px-2 py-2 text-right">
-                                      {row.labor_costs_day.toLocaleString(
-                                        "th-TH",
-                                      )}
+                                      {row.labor_costs_day.toLocaleString("th-TH", {
+                                      minimumFractionDigits: 2,
+                                      maximumFractionDigits: 2,
+                                    })}
                                     </td>
                                   </tr>
                                 ),

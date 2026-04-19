@@ -888,7 +888,7 @@ export default function DailyWorkRecordFormPage() {
       // (ถ้าเดิมเป็น String ให้เติม .toFixed(2) ต่อท้าย actualWorkHours)
       actual_work_hours: actualWorkHours,
       working_hours: actualWorkHours.toFixed(2),
-      labor_costs_day: Math.round(newTotalCost || 0).toString(),
+      labor_costs_day: (newTotalCost || 0).toFixed(2),
     };
   };
 

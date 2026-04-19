@@ -521,7 +521,10 @@ const DailyWorkDetailView = ({
                           <td
                             className={`${tableBorderClass} px-2 py-2 text-right`}
                           >
-                            {row.labor_costs_day.toLocaleString("th-TH")}
+                            {row.labor_costs_day.toLocaleString("th-TH", {
+                                      minimumFractionDigits: 2,
+                                      maximumFractionDigits: 2,
+                                    })}
                           </td>
                         </tr>
                       ))}
@@ -536,8 +539,9 @@ const DailyWorkDetailView = ({
                           className={`${tableBorderClass} px-2 py-2 text-right`}
                         >
                           {totalLaborCost.toLocaleString("th-TH", {
-                            minimumFractionDigits: 2,
-                          })}
+                                      minimumFractionDigits: 2,
+                                      maximumFractionDigits: 2,
+                                    })}
                         </td>
                       </tr>
                     </tbody>
