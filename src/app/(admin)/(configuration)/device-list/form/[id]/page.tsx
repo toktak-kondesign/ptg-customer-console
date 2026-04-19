@@ -41,6 +41,11 @@ interface CompanyApiResponseItem {
   text: string;
 }
 
+interface LocationApiResponseItem {
+  id: string;
+  text: string;
+}
+
 interface EmployeeApiResponseItem {
   id: string;
   text: string;
@@ -111,6 +116,7 @@ interface InsertItem {
   XcarReportGroup_c: string;
   xVehicleIDNGV_c: string;
   fuel_type: string;
+  locid: string;
   locName: string;
   userData?: {
     text: string;
@@ -224,6 +230,7 @@ export default function UserGroupFormPage() {
     XcarReportGroup_c: "",
     xVehicleIDNGV_c: "",
     fuel_type: "",
+    locid: "",
     locName: "",
   });
 
@@ -398,11 +405,38 @@ export default function UserGroupFormPage() {
     }
   };
 
+  const fetchLocationData = async (query: string): Promise<SelectOption[]> => {
+    try {
+      const res = await callApi<LocationApiResponseItem[]>(
+        `${API_BASE_URL}/v1/select/equipmentsLocation`,
+        "POST",
+        { length: "-1", search: query }
+      );
+
+      if (!Array.isArray(res)) {
+        console.warn("Unexpected API response format.");
+        return [];
+      }
+
+      return res.map((item) => ({
+        value: item.id,
+        label: item.text,
+      }));
+    } catch (error: any) {
+      if (error?.response?.status === 404) {
+        console.error("Location data not found (404).");
+      } else {
+        console.error("Failed to fetch Location:", error);
+      }
+
+      return [];
+    }
+  };
+
   const fetchCompaniesData = async (query: string): Promise<SelectOption[]> => {
     try {
       const res = await callApi<CompanyApiResponseItem[]>(
-        `${API_BASE_URL}/v1/select/${
-          user?.is_admin ? "company" : "companysByLogin"
+        `${API_BASE_URL}/v1/select/${user?.is_admin ? "company" : "companysByLogin"
         }`,
         "POST",
         { length: "-1", search: query }
@@ -537,10 +571,10 @@ export default function UserGroupFormPage() {
           type === "radio"
             ? parseInt(value)
             : type === "checkbox"
-            ? checked
-              ? 1
-              : 0
-            : value,
+              ? checked
+                ? 1
+                : 0
+              : value,
       }));
     }
   };
@@ -681,19 +715,24 @@ export default function UserGroupFormPage() {
                 />
               </div>
               <label
-                htmlFor="xVehicleID_c"
+                htmlFor="locid"
                 className="w-2/12 md:w-2/12 text-sm font-medium text-right"
               >
                 สถานที่ตั้ง :
               </label>
               <div className="w-3/12 md:w-3/12">
-                <input
-                  type="text"
-                  className="w-full px-3 py-2 border border-gray-300 rounded-md"
-                  id="locName"
-                  name="locName"
-                  defaultValue={formData.locName}
-                  onChange={handleInputChange}
+                <Select2
+                  value={formData.locid}
+                  onChange={(value) => {
+                    setFormData((prevData) => ({
+                      ...prevData,
+                      locid: value,
+                    }));
+                  }}
+                  fetchOptions={fetchLocationData}
+                  isSearchable={true}
+                  placeholder="เลือกสถานที่ตั้ง"
+                  required={false}
                 />
               </div>
             </div>
@@ -1198,9 +1237,8 @@ export default function UserGroupFormPage() {
                   type="text"
                   className="w-full px-3 py-2 border border-gray-300 rounded-md"
                   placeholder="ชื่อ"
-                  value={`${
-                    selectedOptionEmployee?.option?.firstName_th ?? ""
-                  }`}
+                  value={`${selectedOptionEmployee?.option?.firstName_th ?? ""
+                    }`}
                   // value={`${selectedOptionEmployee?.option?.firstName_en} ${selectedOptionEmployee?.option?.lastName_th}` }
                   disabled
                 />
@@ -1236,9 +1274,8 @@ export default function UserGroupFormPage() {
                 <input
                   type="text"
                   className="w-full px-3 py-2 border border-gray-300 rounded-md"
-                  value={`${
-                    selectedOptionEmployee?.option?.department_name ?? ""
-                  }`}
+                  value={`${selectedOptionEmployee?.option?.department_name ?? ""
+                    }`}
                   disabled
                 />
               </div>
@@ -1282,8 +1319,8 @@ export default function UserGroupFormPage() {
                 {isLoading
                   ? "กำลังบันทึก..."
                   : isEditMode
-                  ? "บันทึกการแก้ไข"
-                  : "บันทึกข้อมูล"}
+                    ? "บันทึกการแก้ไข"
+                    : "บันทึกข้อมูล"}
               </Button>
               <Button
                 type="button"
