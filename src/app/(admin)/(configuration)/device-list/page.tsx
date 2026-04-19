@@ -38,6 +38,7 @@ interface Search {
   search: string;
   equipType_code: string;
   repair_type: string;
+  company_id: string;
 }
 
 interface SelectOption {
@@ -76,17 +77,49 @@ export default function DeviceListPage() {
     search: '',
     equipType_code: '',
     repair_type: '',
+    company_id: '',
   });
   const [refetchTrigger, setRefetchTrigger] = useState<number>(0);
   const [statusFilter, setStatusFilter] = useState<string>('');
 
+  interface CompanyApiResponseItem {
+    id: string;
+    text: string;
+  }
+  const fetchCompaniesData = async (query: string): Promise<SelectOption[]> => {
+    try {
+      const res = await callApi<CompanyApiResponseItem[]>(
+        `${API_BASE_URL}/v1/select/company`,
+        "POST",
+        { length: "-1", search: query }
+      );
+
+      if (!Array.isArray(res)) {
+        console.warn("Unexpected API response format.");
+        return [];
+      }
+
+      return res.map((item) => ({
+        value: item.id,
+        label: item.text,
+      }));
+    } catch (error: any) {
+      if (error?.response?.status === 404) {
+        console.error("Company data not found (404).");
+      } else {
+        console.error("Failed to fetch companies:", error);
+      }
+
+      return [];
+    }
+  };
   // ฟังก์ชันเดิม
   const fetchDeviceTypeData = async (query: string): Promise<SelectOption[]> => {
     try {
       const res = await callApi<DeviceTypeApiResponseItem[]>(
         `${API_BASE_URL}/v1/select/equipType`,
         'POST',
-        { length: '-1', search: query },
+        { length: '-1', search: query, repair_type: search.repair_type },
       );
 
       if (!Array.isArray(res)) {
@@ -245,22 +278,6 @@ export default function DeviceListPage() {
               />
             </div>
             <div className="w-4/12">
-              <Label>ประเภทอุปกรณ์</Label>
-              <Select2
-                value={search.equipType_code}
-                onChange={(value) => {
-                  setSearch((prevData) => ({
-                    ...prevData,
-                    equipType_code: value,
-                  }));
-                }}
-                fetchOptions={fetchDeviceTypeData}
-                isSearchable={true}
-                placeholder="ทั้งหมด"
-                required={false}
-              />
-            </div>
-            <div className="w-4/12">
               <Label>ประเภทงานซ่อม</Label>
               <Select2
                 value={search.repair_type}
@@ -276,6 +293,24 @@ export default function DeviceListPage() {
                 required={false}
               />
             </div>
+            <div className="w-4/12">
+              <Label>ประเภทอุปกรณ์</Label>
+              <Select2
+                key={`equipType_${search.repair_type}`}
+                value={search.equipType_code}
+                onChange={(value) => {
+                  setSearch((prevData) => ({
+                    ...prevData,
+                    equipType_code: value,
+                  }));
+                }}
+                fetchOptions={fetchDeviceTypeData}
+                isSearchable={true}
+                placeholder="ทั้งหมด"
+                required={false}
+              />
+            </div>
+
             <div className="w-4/12 text-sm">
               <label className="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">
                 สถานะ
@@ -293,7 +328,22 @@ export default function DeviceListPage() {
                 <option value="PTG3">ยกเลิกการใช้งาน</option>
               </select>
             </div>
-
+            <div className="w-4/12">
+              <Label>บริษัททั้งหมด</Label>
+              <Select2
+                value={search.company_id}
+                onChange={(value) => {
+                  setSearch((prevData) => ({
+                    ...prevData,
+                    company_id: value,
+                  }));
+                }}
+                fetchOptions={fetchCompaniesData}
+                isSearchable={true}
+                placeholder="ทั้งหมด"
+                required={false}
+              />
+            </div>
             <div className="w-2/12">
               <Button
                 size="sm"
