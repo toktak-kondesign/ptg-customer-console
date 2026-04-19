@@ -410,7 +410,7 @@ export default function UserGroupFormPage() {
       const res = await callApi<LocationApiResponseItem[]>(
         `${API_BASE_URL}/v1/select/equipmentsLocation`,
         "POST",
-        { length: "-1", search: query }
+        { length: "-1", search: query, isCompany: 1 }
       );
 
       if (!Array.isArray(res)) {
