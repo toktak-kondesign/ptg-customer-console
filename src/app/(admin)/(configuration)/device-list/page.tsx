@@ -39,6 +39,7 @@ interface Search {
   equipType_code: string;
   repair_type: string;
   company_id: string;
+  locID: string;
 }
 
 interface SelectOption {
@@ -78,6 +79,7 @@ export default function DeviceListPage() {
     equipType_code: '',
     repair_type: '',
     company_id: '',
+    locID: '',
   });
   const [refetchTrigger, setRefetchTrigger] = useState<number>(0);
   const [statusFilter, setStatusFilter] = useState<string>('');
@@ -86,6 +88,33 @@ export default function DeviceListPage() {
     id: string;
     text: string;
   }
+  const fetchEquipmentsLocationData = async (query: string): Promise<SelectOption[]> => {
+    try {
+      const res = await callApi<CompanyApiResponseItem[]>(
+        `${API_BASE_URL}/v1/select/equipmentsLocation`,
+        "POST",
+        { length: "-1", search: query }
+      );
+
+      if (!Array.isArray(res)) {
+        console.warn("Unexpected API response format.");
+        return [];
+      }
+
+      return res.map((item) => ({
+        value: item.id,
+        label: item.text,
+      }));
+    } catch (error: any) {
+      if (error?.response?.status === 404) {
+        console.error("Company data not found (404).");
+      } else {
+        console.error("Failed to fetch companies:", error);
+      }
+
+      return [];
+    }
+  };
   const fetchCompaniesData = async (query: string): Promise<SelectOption[]> => {
     try {
       const res = await callApi<CompanyApiResponseItem[]>(
@@ -339,6 +368,22 @@ export default function DeviceListPage() {
                   }));
                 }}
                 fetchOptions={fetchCompaniesData}
+                isSearchable={true}
+                placeholder="ทั้งหมด"
+                required={false}
+              />
+            </div>
+            <div className="w-4/12">
+              <Label>สถานที่</Label>
+              <Select2
+                value={search.locID}
+                onChange={(value) => {
+                  setSearch((prevData) => ({
+                    ...prevData,
+                    locID: value,
+                  }));
+                }}
+                fetchOptions={fetchEquipmentsLocationData}
                 isSearchable={true}
                 placeholder="ทั้งหมด"
                 required={false}
