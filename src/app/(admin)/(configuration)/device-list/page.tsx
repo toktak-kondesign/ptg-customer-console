@@ -83,6 +83,20 @@ export default function DeviceListPage() {
   });
   const [refetchTrigger, setRefetchTrigger] = useState<number>(0);
   const [statusFilter, setStatusFilter] = useState<string>('');
+  const [resetKey, setResetKey] = useState<number>(0);
+
+  const handleResetForm = () => {
+    setSearch({
+      search: '',
+      equipType_code: '',
+      repair_type: '',
+      company_id: '',
+      locID: '',
+    });
+    setStatusFilter('');
+    setResetKey((prev) => prev + 1);
+    setRefetchTrigger((prev) => prev + 1);
+  };
 
   interface CompanyApiResponseItem {
     id: string;
@@ -295,122 +309,154 @@ export default function DeviceListPage() {
             setRefetchTrigger((prev) => prev + 1);
           }}
         >
-          <div className="flex justify-evenly space-y-6 gap-4 px-6 py-2 border bg-gray-50 border-gray-100 rounded-lg dark:bg-gray-800">
-            <div className="relative w-6/12">
-              <Label>ค้นหา</Label>
-              <Input
-                name="search"
-                placeholder="ชื่อรถ/เครื่องจักร/อุปกรณ์ หรือ ทะเบียน"
-                type="text"
-                onChange={handleInputChange}
-                className="!h-auto !py-2"
-              />
-            </div>
-            <div className="w-4/12">
-              <Label>ประเภทงานซ่อม</Label>
-              <Select2
-                value={search.repair_type}
-                onChange={(value) => {
-                  setSearch((prevData) => ({
-                    ...prevData,
-                    repair_type: value,
-                  }));
-                }}
-                fetchOptions={fetchRepairTypeData}
-                isSearchable={true}
-                placeholder="ทั้งหมด"
-                required={false}
-              />
-            </div>
-            <div className="w-4/12">
-              <Label>ประเภทอุปกรณ์</Label>
-              <Select2
-                key={`equipType_${search.repair_type}`}
-                value={search.equipType_code}
-                onChange={(value) => {
-                  setSearch((prevData) => ({
-                    ...prevData,
-                    equipType_code: value,
-                  }));
-                }}
-                fetchOptions={fetchDeviceTypeData}
-                isSearchable={true}
-                placeholder="ทั้งหมด"
-                required={false}
-              />
+          <div className="px-6 py-2 rounded-lg border shadow-sm bg-gray-50 border-gray-100 dark:bg-gray-800 text-sm">
+            {/* === แถวที่ 1 === */}
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+              <div>
+                <Label>ค้นหา</Label>
+                <Input
+                  key={`search-${resetKey}`}
+                  name="search"
+                  placeholder="ชื่อรถ/เครื่องจักร/อุปกรณ์ หรือ ทะเบียน"
+                  type="text"
+                  onChange={handleInputChange}
+                  className="!h-auto !py-2"
+                />
+              </div>
+              <div>
+                <Label>ประเภทงานซ่อม</Label>
+                <Select2
+                  key={`repairType_${resetKey}`}
+                  value={search.repair_type}
+                  onChange={(value) => {
+                    setSearch((prevData) => ({
+                      ...prevData,
+                      repair_type: value,
+                    }));
+                  }}
+                  fetchOptions={fetchRepairTypeData}
+                  isSearchable={true}
+                  placeholder="ทั้งหมด"
+                  required={false}
+                />
+              </div>
+              <div>
+                <Label>ประเภทอุปกรณ์</Label>
+                <Select2
+                  key={`equipType_${search.repair_type}_${resetKey}`}
+                  value={search.equipType_code}
+                  onChange={(value) => {
+                    setSearch((prevData) => ({
+                      ...prevData,
+                      equipType_code: value,
+                    }));
+                  }}
+                  fetchOptions={fetchDeviceTypeData}
+                  isSearchable={true}
+                  placeholder="ทั้งหมด"
+                  required={false}
+                />
+              </div>
             </div>
 
-            <div className="w-4/12 text-sm">
-              <label className="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">
-                สถานะ
-              </label>
-              <select
-                id="StatusID-text"
-                name="StatusID-text"
-                value={statusFilter}
-                onChange={(e) => setStatusFilter(e.target.value)}
-                className="w-full rounded-lg border border-stroke bg-transparent py-2 px-4 outline-none focus:border-primary focus-visible:shadow-none dark:border-form-strokedark dark:bg-form-input dark:focus:border-primary"
-              >
-                <option value="">ทั้งหมด</option>
-                <option value="PTG1">สถานะปกติ</option>
-                <option value="PTG2">อยู่ระหว่างซ่อมแซม</option>
-                <option value="PTG3">ยกเลิกการใช้งาน</option>
-              </select>
-            </div>
-            <div className="w-4/12">
-              <Label>บริษัททั้งหมด</Label>
-              <Select2
-                value={search.company_id}
-                onChange={(value) => {
-                  setSearch((prevData) => ({
-                    ...prevData,
-                    company_id: value,
-                  }));
-                }}
-                fetchOptions={fetchCompaniesData}
-                isSearchable={true}
-                placeholder="ทั้งหมด"
-                required={false}
-              />
-            </div>
-            <div className="w-4/12">
-              <Label>สถานที่</Label>
-              <Select2
-                value={search.locID}
-                onChange={(value) => {
-                  setSearch((prevData) => ({
-                    ...prevData,
-                    locID: value,
-                  }));
-                }}
-                fetchOptions={fetchEquipmentsLocationData}
-                isSearchable={true}
-                placeholder="ทั้งหมด"
-                required={false}
-              />
-            </div>
-            <div className="w-2/12">
-              <Button
-                size="sm"
-                className="w-full mt-6 primary-root"
-                onClick={() => setRefetchTrigger((prev) => prev + 1)}
-              >
-                <svg
-                  xmlns="http://www.w3.org/2000/svg"
-                  fill="none"
-                  viewBox="0 0 24 24"
-                  strokeWidth={1.5}
-                  stroke="currentColor"
-                  className="size-5"
+            {/* === แถวที่ 2 === */}
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mt-4">
+              <div>
+                <label className="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">
+                  สถานะ
+                </label>
+                <select
+                  id="StatusID-text"
+                  name="StatusID-text"
+                  value={statusFilter}
+                  onChange={(e) => setStatusFilter(e.target.value)}
+                  className="w-full rounded-lg border border-stroke bg-transparent py-2 px-4 outline-none focus:border-primary focus-visible:shadow-none dark:border-form-strokedark dark:bg-form-input dark:focus:border-primary"
                 >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z"
-                  />
-                </svg>
-                ค้นหา
-              </Button>
+                  <option value="">ทั้งหมด</option>
+                  <option value="PTG1">สถานะปกติ</option>
+                  <option value="PTG2">อยู่ระหว่างซ่อมแซม</option>
+                  <option value="PTG3">ยกเลิกการใช้งาน</option>
+                </select>
+              </div>
+              <div>
+                <Label>บริษัท</Label>
+                <Select2
+                  key={`company_${resetKey}`}
+                  value={search.company_id}
+                  onChange={(value) => {
+                    setSearch((prevData) => ({
+                      ...prevData,
+                      company_id: value,
+                    }));
+                  }}
+                  fetchOptions={fetchCompaniesData}
+                  isSearchable={true}
+                  placeholder="ทั้งหมด"
+                  required={false}
+                />
+              </div>
+              <div>
+                <Label>สถานที่</Label>
+                <Select2
+                  key={`loc_${resetKey}`}
+                  value={search.locID}
+                  onChange={(value) => {
+                    setSearch((prevData) => ({
+                      ...prevData,
+                      locID: value,
+                    }));
+                  }}
+                  fetchOptions={fetchEquipmentsLocationData}
+                  isSearchable={true}
+                  placeholder="ทั้งหมด"
+                  required={false}
+                />
+              </div>
+              <div className="flex justify-end items-end gap-2">
+                <Button
+                  size="sm"
+                  type="submit"
+                  className="mt-5 primary-root"
+                  onClick={() => setRefetchTrigger((prev) => prev + 1)}
+                >
+                  <svg
+                    xmlns="http://www.w3.org/2000/svg"
+                    fill="none"
+                    viewBox="0 0 24 24"
+                    strokeWidth={1.5}
+                    stroke="currentColor"
+                    className="size-5"
+                  >
+                    <path
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z"
+                    />
+                  </svg>
+                  ค้นหา
+                </Button>
+                <Button
+                  size="sm"
+                  className="mt-5 bg-orange-500 text-white hover:bg-orange-600"
+                  onClick={handleResetForm}
+                >
+                  <svg
+                    xmlns="http://www.w3.org/2000/svg"
+                    className="w-5 h-5"
+                    fill="none"
+                    viewBox="0 0 24 24"
+                    stroke="currentColor"
+                  >
+                    <path
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      strokeWidth={2}
+                      d="M6 18L18 6M6 6l12 12"
+                    />
+                  </svg>
+                  <span className="text-sm whitespace-nowrap">ล้างค่า</span>
+                </Button>
+              </div>
             </div>
           </div>
         </form>
