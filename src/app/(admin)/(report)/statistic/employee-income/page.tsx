@@ -46,7 +46,17 @@ export interface Days {
 interface ReactSelectOption {
   value: string;
   label: string;
-  serviceReq?: ServiceReq[];
+  serviceReq_id?: string;
+  ticket_no?: string;
+  problem_detail?: string;
+  project_name?: string;
+  project_code?: string;
+  project_id?: string;
+  engineerName?: string;
+  foremanName?: string;
+  fullAddress?: string;
+  project_note?: string;
+  equip_location?: string;
 }
 
 interface ServiceReq {
@@ -68,40 +78,30 @@ const MONTHS = [
   { value: "12", label: "ธันวาคม" },
 ];
 
-export default function RepairRequestApprovePage() {
+export default function EmployeeIncomePage() {
   const [loading, setLoading] = useState(false);
   const [data, setData] = useState<Data | null>(null);
-  const [projectId, setProjectId] = useState<string>("");
+  const [projectId, setProjectId] = useState<string | null>(null);
   const [ticketNo, setTicketNo] = useState<string>("");
 
   // กำหนดค่าเริ่มต้นเป็นเดือน/ปี ปัจจุบัน
   const [month, setMonth] = useState<string | undefined>(
-    String(new Date().getMonth() + 1).padStart(2, "0")
+    String(new Date().getMonth() + 1).padStart(2, "0"),
   );
 
   const [year, setYear] = useState<string | undefined>(
-    String(new Date().getFullYear())
+    String(new Date().getFullYear()),
   );
 
   const [selectedOptionProject, setSelectedOptionProject] =
     useState<SingleValue<ReactSelectOption>>(null);
 
   const fetchData = async () => {
-    if (!projectId) {
-      Swal.fire({
-        title: "แจ้งเตือน",
-        text: "กรุณาเลือกโครงการ",
-        icon: "warning",
-        confirmButtonText: "ตกลง",
-        confirmButtonColor: "#3085d6", // Optional: Custom button color
-      });
-      return false;
-    }
     try {
       setLoading(true);
       const res = await callApi<any>(
-        `${API_BASE_URL}/v1/statistic/employee-income?project_id=${projectId}&ticket_no=${ticketNo}&month=${month}&year=${year}`,
-        "GET"
+        `${API_BASE_URL}/v1/statistic/employee-income?ticket_no=${projectId}&month=${month}&year=${year}`,
+        "GET",
       );
       if (res) {
         setData(res);
@@ -113,19 +113,37 @@ export default function RepairRequestApprovePage() {
     }
   };
 
+  // const loadProjectOptions = (
+  //   inputValue: string,
+  //   callback: (options: ReactSelectOption[]) => void,
+  // ) => {
+  //   callApi<any>(`${API_BASE_URL}/v1/select/project-information`, "POST", {
+  //     search: inputValue,
+  //     length: "-1",
+  //     include_PJserviceReq: true,
+  //   }).then((res) => {
+  //     const options = res.map((item: any) => ({
+  //       value: item.id,
+  //       label: item.text,
+  //       serviceReq: item.serviceReq,
+  //     }));
+  //     callback(options);
+  //   });
+  // };
+
   const loadProjectOptions = (
     inputValue: string,
-    callback: (options: ReactSelectOption[]) => void
+    callback: (options: ReactSelectOption[]) => void,
   ) => {
-    callApi<any>(`${API_BASE_URL}/v1/select/project-information`, "POST", {
+    callApi<any>(`${API_BASE_URL}/v1/select/serviceReq-daily-work`, "POST", {
       search: inputValue,
       length: "-1",
-      include_PJserviceReq: true,
     }).then((res) => {
+      console.log("LOAD PROJECT OPTIONS :: ", res);
       const options = res.map((item: any) => ({
-        value: item.id,
-        label: item.text,
-        serviceReq: item.serviceReq,
+        ...item,
+        value: item.serviceReq_id,
+        label: `${item.ticket_no} | ${item.problem_detail}`,
       }));
       callback(options);
     });
@@ -133,7 +151,7 @@ export default function RepairRequestApprovePage() {
 
   // คำนวณยอดรวมสุทธิจากพนักงานทุกคน
   const totalAll =
-    data?.employees.reduce((sum, emp) => sum + emp.total_cost, 0) || 0;
+    data?.employees?.reduce((sum, emp) => sum + emp.total_cost, 0) || 0;
 
   const handleResetForm = () => {
     // หาค่าเดือนและปีปัจจุบัน
@@ -167,7 +185,7 @@ export default function RepairRequestApprovePage() {
   });
 
   const exportToExcel = async () => {
-    if (!data || data.employees.length === 0) {
+    if (!data || data?.employees?.length === 0) {
       Swal.fire("แจ้งเตือน", "ไม่มีข้อมูลสำหรับส่งออก", "warning");
       return;
     }
@@ -182,8 +200,9 @@ export default function RepairRequestApprovePage() {
       const monthLabel =
         MONTHS.find((m) => m.value === data.month)?.label || "";
       const yearBE = parseInt(data.year) + 543;
-      const projectLabel = selectedOptionProject?.label || "ทุกโครงการ";
-      const displayTicketNo = ticketNo || "-";
+      const projectLabel =
+        selectedOptionProject?.problem_detail || "ทุกโครงการ";
+      const displayTicketNo = selectedOptionProject?.ticket_no || "-";
 
       // 2. ส่วนหัวข้อรายงาน (Row 1-3)
       worksheet.mergeCells("A1:G1");
@@ -192,9 +211,8 @@ export default function RepairRequestApprovePage() {
 
       // แสดง เลขที่แจ้งซ่อม ต่อจากโครงการ
       worksheet.mergeCells("A2:G2");
-      worksheet.getCell(
-        "A2"
-      ).value = `โครงการ: ${projectLabel}  |  เลขที่แจ้งซ่อม: ${displayTicketNo}`;
+      worksheet.getCell("A2").value =
+        `โครงการ: ${projectLabel}  |  เลขที่แจ้งซ่อม: ${displayTicketNo}`;
       worksheet.getCell("A2").font = { size: 11 };
 
       worksheet.mergeCells("A3:G3");
@@ -219,7 +237,7 @@ export default function RepairRequestApprovePage() {
 
       columnDefinitions.push(
         { headerName: "รวมแรง", key: "total_days", width: 10 },
-        { headerName: "รวมเงิน", key: "total_cost", width: 15 }
+        { headerName: "รวมเงิน", key: "total_cost", width: 15 },
       );
 
       // สำคัญ: กำหนด worksheet.columns โดย "ไม่ใส่ header" ใน Object เพื่อไม่ให้มันไปเขียนที่ Row 1
@@ -251,7 +269,7 @@ export default function RepairRequestApprovePage() {
       });
 
       // 5. ใส่ข้อมูลพนักงาน (เริ่มที่ Row 6)
-      data.employees.forEach((emp, index) => {
+      data?.employees?.forEach((emp, index) => {
         const rowData: any = {
           no: index + 1,
           full_name: emp.full_name,
@@ -299,7 +317,10 @@ export default function RepairRequestApprovePage() {
       footerRow.getCell(1).alignment = { horizontal: "right" };
       footerRow.getCell(1).font = { bold: true };
 
-      const totalSum = data.employees.reduce((sum, e) => sum + e.total_cost, 0);
+      const totalSum = data?.employees?.reduce(
+        (sum, e) => sum + e.total_cost,
+        0,
+      );
       const totalCell = footerRow.getCell(lastColBeforeTotal + 1);
       totalCell.value = totalSum;
       totalCell.numFmt = "#,##0";
@@ -332,13 +353,6 @@ export default function RepairRequestApprovePage() {
 
   console.log("DATA ::: ", data);
 
-  const serviceReqOptions = React.useMemo(() => {
-    return (selectedOptionProject?.serviceReq ?? []).map((item: any) => ({
-      value: item.ticket_no,
-      label: item.ticket_no,
-    }));
-  }, [selectedOptionProject]);
-
   return (
     <div className="p-4">
       <PageBreadCrumb
@@ -349,17 +363,18 @@ export default function RepairRequestApprovePage() {
 
       <div className="rounded-lg bg-white p-6 shadow dark:bg-gray-800">
         {/* Search and Filter Form */}
-        <div className="px-6 py-4 rounded-lg border shadow-sm bg-gray-50 border-gray-100 dark:bg-gray-800 text-sm">
+        <div className="rounded-lg border border-gray-100 bg-gray-50 px-6 py-4 text-sm shadow-sm dark:bg-gray-800">
           <form
             onSubmit={(e) => {
               e.preventDefault();
               fetchData();
             }}
           >
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-4">
               {/* โครงการ */}
+              {/* เลขที่แจ้งซ่อม */}
               <div>
-                <Label>โครงการ</Label>
+                <Label>เลขที่ใบแจ้งซ่อม</Label>
                 <AsyncSelect<ReactSelectOption, false>
                   cacheOptions
                   defaultOptions
@@ -367,35 +382,10 @@ export default function RepairRequestApprovePage() {
                   onChange={(option) => {
                     setProjectId(option?.value ?? "");
                     setSelectedOptionProject(option);
-                    setTicketNo("");
                   }}
                   value={selectedOptionProject}
                   placeholder="ทั้งหมด"
                   isClearable
-                  styles={customStyles}
-                  menuPortalTarget={
-                    typeof window !== "undefined" ? document.body : null
-                  }
-                />
-              </div>
-
-              {/* เลขที่แจ้งซ่อม */}
-              <div>
-                <Label>เลขที่แจ้งซ่อม</Label>
-                <Select
-                  instanceId="service-req-select"
-                  // Use the mapped options
-                  options={serviceReqOptions}
-                  placeholder="เลือกเลขที่แจ้งซ่อม"
-                  // Find the object that matches the ticketNo state
-                  value={
-                    serviceReqOptions.find((opt) => opt.value === ticketNo) ||
-                    null
-                  }
-                  onChange={(opt) => setTicketNo(opt?.value || "")}
-                  isClearable
-                  className="react-select-container"
-                  classNamePrefix="react-select"
                   styles={customStyles}
                   menuPortalTarget={
                     typeof window !== "undefined" ? document.body : null
@@ -438,10 +428,10 @@ export default function RepairRequestApprovePage() {
               </div>
             </div>
 
-            <div className="flex items-center justify-end pt-4 gap-2">
+            <div className="flex items-center justify-end gap-2 pt-4">
               <button
                 type="submit"
-                className="flex items-center justify-center gap-2 bg-blue-600 text-white px-6 py-2 rounded-md hover:bg-blue-700 transition"
+                className="flex items-center justify-center gap-2 rounded-md bg-blue-600 px-6 py-2 text-white transition hover:bg-blue-700"
               >
                 <svg
                   xmlns="http://www.w3.org/2000/svg"
@@ -449,7 +439,7 @@ export default function RepairRequestApprovePage() {
                   viewBox="0 0 24 24"
                   strokeWidth={1.5}
                   stroke="currentColor"
-                  className="w-4 h-4"
+                  className="h-4 w-4"
                 >
                   <path
                     strokeLinecap="round"
@@ -462,11 +452,11 @@ export default function RepairRequestApprovePage() {
               <button
                 type="button"
                 onClick={handleResetForm}
-                className="flex items-center justify-center gap-2 w-fit bg-orange-500 text-white px-4 py-2 rounded-md hover:bg-orange-600 transition"
+                className="flex w-fit items-center justify-center gap-2 rounded-md bg-orange-500 px-4 py-2 text-white transition hover:bg-orange-600"
               >
                 <svg
                   xmlns="http://www.w3.org/2000/svg"
-                  className="w-5 h-5"
+                  className="h-5 w-5"
                   fill="none"
                   viewBox="0 0 24 24"
                   stroke="currentColor"
@@ -486,7 +476,7 @@ export default function RepairRequestApprovePage() {
 
         {/* Data Display */}
         <div className="pt-8">
-          <div className="flex justify-between items-end mb-4">
+          <div className="mb-4 flex items-end justify-between">
             <h2 className="text-xl font-semibold">
               สรุปค่าแรงโครงการ ประจำเดือน{" "}
               {MONTHS.find((m) => m.value === data?.month)?.label || ""}{" "}
@@ -494,14 +484,14 @@ export default function RepairRequestApprovePage() {
             </h2>
             <button
               onClick={exportToExcel}
-              disabled={loading || !data?.employees.length}
-              className="bg-green-600 text-white px-4 py-2 rounded text-sm hover:bg-green-700 disabled:bg-gray-400"
+              disabled={loading || !data?.employees?.length}
+              className="rounded bg-green-600 px-4 py-2 text-sm text-white hover:bg-green-700 disabled:bg-gray-400"
             >
               Download Excel
             </button>
           </div>
 
-          <div className="overflow-x-auto border rounded-lg shadow-sm">
+          <div className="overflow-x-auto rounded-lg border shadow-sm">
             <table className="min-w-full border-collapse text-xs">
               <thead className="bg-gray-100">
                 <tr>
@@ -517,7 +507,7 @@ export default function RepairRequestApprovePage() {
                   {Array.from({ length: data?.days_in_month || 0 }, (_, i) => (
                     <th
                       key={i}
-                      className="border px-1 text-center min-w-[30px]"
+                      className="min-w-[30px] border px-1 text-center"
                     >
                       {i + 1}
                     </th>
@@ -528,9 +518,9 @@ export default function RepairRequestApprovePage() {
                 </tr>
               </thead>
               <tbody>
-                {data?.employees.map((emp, idx) => (
+                {data?.employees?.map((emp, idx) => (
                   <tr key={emp.staff_id} className="hover:bg-gray-50">
-                    <td className="border text-center py-2">{idx + 1}</td>
+                    <td className="border py-2 text-center">{idx + 1}</td>
                     <td className="border px-2 whitespace-nowrap">
                       {emp.full_name}
                     </td>
@@ -552,17 +542,17 @@ export default function RepairRequestApprovePage() {
                     <td className="border text-center font-semibold">
                       {emp.total_days}
                     </td>
-                    <td className="border text-right px-2 font-semibold">
+                    <td className="border px-2 text-right font-semibold">
                       {emp.total_cost.toLocaleString()}
                     </td>
                   </tr>
                 ))}
 
-                {(!data || data.employees.length === 0) && !loading && (
+                {(!data || data?.employees?.length === 0) && !loading && (
                   <tr>
                     <td
                       colSpan={50}
-                      className="text-center py-10 text-gray-500"
+                      className="py-10 text-center text-gray-500"
                     >
                       ไม่พบข้อมูลรายได้พนักงาน
                     </td>
@@ -573,13 +563,13 @@ export default function RepairRequestApprovePage() {
                 <tr>
                   <td
                     colSpan={(data?.days_in_month || 0) + 3}
-                    className="border text-right px-4 py-2"
+                    className="border px-4 py-2 text-right"
                   >
                     รวมเป็นเงินทั้งสิ้น
                   </td>
                   <td
                     colSpan={2}
-                    className="border text-right px-4 py-2 text-blue-700 text-lg"
+                    className="border px-4 py-2 text-right text-lg text-blue-700"
                   >
                     {totalAll.toLocaleString()} บาท
                   </td>
