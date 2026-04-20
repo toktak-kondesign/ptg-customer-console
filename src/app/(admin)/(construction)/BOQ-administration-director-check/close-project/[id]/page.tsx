@@ -445,6 +445,7 @@ interface RepairRequestDetailResponse {
   reason_code_description?: string;
   class_id?: string;
   class_description?: string;
+  class_xFName?: string;
   serviceReqLog?: TicketLogItem[];
   PJ_serviceReq_doc?: Array<{
     id: number;
@@ -1035,8 +1036,10 @@ const [totalAll, setTotalAll] = useState<number>(0);
         const partOpt: SelectOption | null = response.class_id
           ? {
               value: response.class_id,
-              label: response.class_description
-                ? `${response.class_id} - ${response.class_description}`
+              label: response.class_xFName
+                ? `${response.class_id} - ${response.class_xFName}`
+                : response.class_description
+                  ? `${response.class_id} - ${response.class_description}`
                 : response.class_id,
             }
           : null;
