@@ -1,5 +1,5 @@
 'use client';
-import { useState, useCallback, useEffect, Suspense } from 'react';
+import { useState, useCallback, useEffect, useMemo } from 'react';
 import { useSearchParams } from 'next/navigation';
 import PageBreadCrumb from '@/components/common/PageBreadCrumb';
 import DataTable, { RowData } from '@/components/ui/table/DataTableApi';
@@ -29,27 +29,29 @@ interface FilterData {
   equipID?: string;
 }
 
-const SearchParamsHandler = ({
-  onFiltersChange,
-}: {
-  onFiltersChange: (filters: FilterData) => void;
-}) => {
-  const searchParams = useSearchParams();
-  const [isReady, setIsReady] = useState(false);
-  useEffect(() => {
-    const urlStatus = searchParams?.get('status');
-    const urlserviceTypeFilter = searchParams?.get('serviceType');
-    if ((urlStatus && urlStatus !== '') || (urlserviceTypeFilter && urlserviceTypeFilter !== '')) {
-      onFiltersChange({
-        statusFilter: urlStatus || undefined,
-        serviceTypeFilter: urlserviceTypeFilter || undefined,
-      });
-    } else {
-      onFiltersChange({ statusFilter: '', serviceTypeFilter: '' });
-    }
-  }, [searchParams, onFiltersChange]);
+const formatIncomingDateToThai = (incomingDate: string | null): string | undefined => {
+  if (!incomingDate) return undefined;
 
-  return null; // This component doesn't render anything
+  const parsedDate = dayjs(incomingDate);
+  if (!parsedDate.isValid()) return undefined;
+
+  return parsedDate.format('DD MMMM BBBB');
+};
+
+const getFiltersFromSearchParams = (
+  searchParams: ReturnType<typeof useSearchParams>,
+): FilterData => {
+  const urlStatus = searchParams?.get('status') ?? '';
+  const urlserviceTypeFilter = searchParams?.get('serviceType') ?? '';
+  const urlStartDate = formatIncomingDateToThai(searchParams?.get('startDate') ?? null);
+  const urlEndDate = formatIncomingDateToThai(searchParams?.get('endDate') ?? null);
+
+  return {
+    statusFilter: urlStatus,
+    serviceTypeFilter: urlserviceTypeFilter,
+    ...(urlStartDate && { startDate: urlStartDate }),
+    ...(urlEndDate && { endDate: urlEndDate }),
+  };
 };
 
 export default function ServiceTypePage() {
@@ -57,7 +59,10 @@ export default function ServiceTypePage() {
   dayjs.extend(customParseFormat);
   dayjs.locale('th');
 
-  const [filters, setFilters] = useState<FilterData>({});
+  const searchParams = useSearchParams();
+  const urlFilters = useMemo(() => getFiltersFromSearchParams(searchParams), [searchParams]);
+
+  const [filters, setFilters] = useState<FilterData>(urlFilters);
   const [data, setData] = useState<RowData[]>([]);
   const [totalCount, setTotalCount] = useState<number>(0);
   const [loading, setLoading] = useState<boolean>(false);
@@ -66,16 +71,10 @@ export default function ServiceTypePage() {
   const [isPickAssignOpen, setIsPickAssignOpen] = useState<boolean>(false);
   const [pendingRecord, setPendingRecord] = useState<RowData | null>(null);
   const [isPrintModalOpen, setIsPrintModalOpen] = useState(false);
-  const [searchParamsReady, setSearchParamsReady] = useState(false);
 
-  // Callback function to handle filter changes from URL params
-  const handleFiltersChange = useCallback((newFilters: FilterData) => {
-    setFilters((prev: FilterData) => ({
-      ...prev,
-      ...newFilters,
-    }));
-    setSearchParamsReady(true);
-  }, []);
+  useEffect(() => {
+    setFilters(urlFilters);
+  }, [urlFilters]);
 
   const formatDateThai = (dateString?: string) => {
     if (!dateString) return '-';
@@ -83,7 +82,14 @@ export default function ServiceTypePage() {
   };
 
   function parseThaiDate(thaiDateString: string, isEndDate = false): string {
-    const date = dayjs(thaiDateString, 'D MMMM BBBB', 'th');
+    const yearMatch = thaiDateString.trim().match(/(\d{4})$/);
+    if (!yearMatch) return '';
+
+    const buddhistYear = Number(yearMatch[1]);
+    const gregorianYear = buddhistYear > 2400 ? buddhistYear - 543 : buddhistYear;
+    const normalizedDate = thaiDateString.replace(/\d{4}$/, String(gregorianYear));
+    const date = dayjs(normalizedDate, ['DD MMMM YYYY', 'D MMMM YYYY'], 'th', true);
+
     if (!date.isValid()) return '';
     return date.format(`YYYY-MM-DD ${isEndDate ? '23:59:59' : '00:00:00'}`);
   }
@@ -173,13 +179,6 @@ export default function ServiceTypePage() {
     [filters],
   );
 
-  // Load data when filters change from URL
-  useEffect(() => {
-    if (searchParamsReady && Object.keys(filters).length > 0) {
-      fetchServiceList({ page: 1, pageSize: 10, ...filters });
-    }
-  }, [filters, fetchServiceList, searchParamsReady]);
-
   const handleSearch = useCallback(
     (newFilters: FilterData) => {
       // แทนที่จะ merge ให้ใช้ newFilters โดยตรง เพื่อให้การ reset ทำงานได้ถูกต้อง
@@ -220,9 +219,6 @@ export default function ServiceTypePage() {
 
   return (
     <div className="p-4">
-      <Suspense fallback={null}>
-        <SearchParamsHandler onFiltersChange={handleFiltersChange} />
-      </Suspense>
       <Modal
         isOpen={isPickAssignOpen}
         onClose={() => {

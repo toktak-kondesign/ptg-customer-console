@@ -16,6 +16,7 @@ import dayjs from 'dayjs';
 import buddhistEra from 'dayjs/plugin/buddhistEra';
 import customParseFormat from 'dayjs/plugin/customParseFormat';
 import 'dayjs/locale/th';
+import { useSearchParams } from 'next/navigation';
 import { useAuth } from '@/context/auth/AuthContext';
 import { usePermissions } from '@/context/PermissionContext';
 import Star from "@/components/ui/badges/StarDisplay";
@@ -24,6 +25,21 @@ import { calculateScoreFromAssignList } from '@/utils/scoreUtils';
 import PrintModal from '@/components/pdf/PrintModal';
 
 export default function ExternalRepairListPage() {
+  const searchParams = useSearchParams();
+  const defaultStatusFilter = '3,4,5,6,7,8,9,11,12,13';
+
+  const formatIncomingDateToThai = (incomingDate: string | null): string => {
+    if (!incomingDate) return '';
+
+    const parsedDate = dayjs(incomingDate);
+    if (!parsedDate.isValid()) return '';
+
+    return parsedDate.format('DD MMMM BBBB');
+  };
+
+  const defaultStartDate = formatIncomingDateToThai(searchParams?.get('startDate') ?? null);
+  const defaultEndDate = formatIncomingDateToThai(searchParams?.get('endDate') ?? null);
+
   const [isOpenStartWork, setIsOpenStartWork] = useState<boolean>(false);
   const [comment, setComment] = useState('');
   const [loading, setLoading] = useState(false);
@@ -41,16 +57,27 @@ export default function ExternalRepairListPage() {
   const [isOpen, setIsOpen] = useState<boolean>(false);
   const [rating, setRating] = useState(0);
   const [hover, setHover] = useState(0);
-  const [filters, setFilters] = useState<any>({ status: '3,4,5,6,7,8,9,11,12,13' })
+  const [filters, setFilters] = useState<any>({
+    statusFilter: searchParams?.get('status') || defaultStatusFilter,
+    ...(defaultStartDate && { startDate: defaultStartDate }),
+    ...(defaultEndDate && { endDate: defaultEndDate }),
+  });
 
   dayjs.extend(buddhistEra);
   dayjs.extend(customParseFormat);
   dayjs.locale('th');
 
-  function parseThaiDate(thaiDateString: string, isEndDate = false): string {
-    const date = dayjs(thaiDateString, 'D MMMM BBBB', 'th');
+  function parseThaiDate(thaiDateString: string): string {
+    const yearMatch = thaiDateString.trim().match(/(\d{4})$/);
+    if (!yearMatch) return '';
+
+    const buddhistYear = Number(yearMatch[1]);
+    const gregorianYear = buddhistYear > 2400 ? buddhistYear - 543 : buddhistYear;
+    const normalizedDate = thaiDateString.replace(/\d{4}$/, String(gregorianYear));
+    const date = dayjs(normalizedDate, ['DD MMMM YYYY', 'D MMMM YYYY'], 'th', true);
+
     if (!date.isValid()) return '';
-    return date.format(`YYYY-MM-DD ${isEndDate ? '23:59:59' : '00:00:00'}`);
+    return date.format('YYYY-MM-DD');
   }
 
   useEffect(() => {
@@ -198,7 +225,7 @@ export default function ExternalRepairListPage() {
               create_date_start: parseThaiDate(merged.startDate),
             }),
             ...(merged.endDate && {
-              create_date_end: parseThaiDate(merged.endDate, true), // <-- ส่ง true เพื่อใช้เวลา 23:59:59
+              create_date_end: parseThaiDate(merged.endDate),
             }),
             ...(merged.company_id && { company_id: merged.company_id }),
             ...(merged.part_id && { part_id: merged.part_id }),
@@ -626,7 +653,7 @@ export default function ExternalRepairListPage() {
         {/* Search and Filter */}
         {/* <SearchForm /> */}
         <Suspense fallback={null}>
-          <SearchForm onSearch={handleSearch} />
+          <SearchForm onSearch={handleSearch} initialFilters={filters} />
         </Suspense>
         {/* Search and Filter */}
         {/* <div className="flex justify-end">

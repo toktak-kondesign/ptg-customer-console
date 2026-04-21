@@ -15,14 +15,22 @@ type MetricCardProps = {
   color: string;
   urlLink: string;
   status: string | number;
+  startDate?: string;
+  endDate?: string;
 };
 
-const MetricCard = ({ title, count, color, urlLink, status }: MetricCardProps) => {
+const MetricCard = ({ title, count, color, urlLink, status, startDate, endDate }: MetricCardProps) => {
+  const baseHref = urlLink ? `${urlLink}${status}` : '#';
+  const metricHref =
+    urlLink && startDate && endDate
+      ? `${baseHref}${baseHref.includes('?') ? '&' : '?'}startDate=${encodeURIComponent(startDate)}&endDate=${encodeURIComponent(endDate)}`
+      : baseHref;
+
   return (
     <div className="flex flex-col justify-between h-full rounded-md overflow-hidden shadow-sm border border-gray-200 bg-white">
       <div className="p-4 flex flex-col items-center justify-center">
         <a
-          href={urlLink ? urlLink + status : '#'}
+          href={metricHref}
           target="_blank"
           rel="noopener noreferrer"
           className="text-2xl font-medium text-gray-600 hover:text-blue-600 transition-colors cursor-pointer"
@@ -31,7 +39,7 @@ const MetricCard = ({ title, count, color, urlLink, status }: MetricCardProps) =
         </a>
       </div>
       <a
-        href={urlLink ? urlLink + status : '#'}
+        href={metricHref}
         target="_blank"
         rel="noopener noreferrer"
         className="text-2xl font-medium text-gray-600 hover:text-blue-600 transition-colors cursor-pointer"
@@ -316,15 +324,26 @@ export default function Dashboard() {
   const [group_level, setgroup_level] = useState<number>(0);
   const [urlLink, seturlLink] = useState<string>('#');
 
+  const currentYear = new Date().getFullYear();
+  const [startYear, setStartYear] = useState<number>(currentYear);
+  const [endYear, setEndYear] = useState<number>(currentYear);
+  const yearOptions = Array.from({ length: 11 }, (_, i) => currentYear - 5 + i);
+
   const fetchDashboardData = useCallback(async () => {
     try {
+      const query = new URLSearchParams({
+        startDate: `${startYear}-01-01`,
+        endDate: `${endYear}-12-31`,
+      });
+      const yearRangeQuery = query.toString();
+
       const data = await callApi<{
         group_level: number;
         countAllServiceReq: number;
         countServicestatus: ServiceStatus[];
         counRrepair_type: RepairType[];
         urlLink: string;
-      }>(`${API_BASE_URL}/v1/dashboard`, 'GET');
+      }>(`${API_BASE_URL}/v1/dashboard?${yearRangeQuery}`, 'GET');
       console.log(`data`, data);
       if (data.group_level === 1) {
         setShow(false);
@@ -365,12 +384,16 @@ export default function Dashboard() {
       }));
 
       // Create service status pie chart data
-      const statusPieData = data.countServicestatus.map((item) => ({
-        name: `${item.serviceStatus_name} (${item.request_count})`,
-        y: item.request_count,
-        color: statusColorsForPie[item.serviceStatus_name] || '#6B7280', // Default to gray if color not found
-        linkurl: urlLink + item.running_no,
-      }));
+      const statusPieData = data.countServicestatus.map((item) => {
+        const statusLink = `${data.urlLink}${item.running_no}`;
+
+        return {
+          name: `${item.serviceStatus_name} (${item.request_count})`,
+          y: item.request_count,
+          color: statusColorsForPie[item.serviceStatus_name] || '#6B7280', // Default to gray if color not found
+          linkurl: `${statusLink}${statusLink.includes('?') ? '&' : '?'}${yearRangeQuery}`,
+        };
+      });
 
       // Filter out "รออนุมัติปิดใบแจ้งซ่อม" from statusPieData
       const filteredStatusPieData = statusPieData.filter(
@@ -383,7 +406,7 @@ export default function Dashboard() {
     } catch (error) {
       console.error('Error loading dashboard data:', error);
     }
-  }, [API_BASE_URL]);
+  }, [endYear, startYear]);
 
   useEffect(() => {
     fetchDashboardData();
@@ -493,14 +516,66 @@ export default function Dashboard() {
   // ];
   return (
     <>
-      <div className="mb-4">
+      <div className="mb-6">
         <h1 className="text-2xl font-semibold">ยินดีต้อนรับ {user?.name} </h1>
       </div>
+
       {show && (
         <div className="grid grid-cols-12 gap-4 md:gap-6">
           <div className="col-span-12">
-            <div className="mb-4">
-              <h3 className="text-lg font-medium mb-2">ข้อมูลงานซ่อม</h3>
+            {/* Filter and Title Section */}
+            <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-4 mb-6">
+              <div className="flex-1">
+                <h3 className="text-lg font-semibold text-gray-800">ข้อมูลงานซ่อม</h3>
+              </div>
+              <div className="flex flex-col sm:flex-row gap-3">
+                <div className="flex flex-col">
+                  <label htmlFor="startYear" className="text-xs font-medium text-gray-600 mb-1">
+                    ปีเริ่มต้น
+                  </label>
+                  <select
+                    id="startYear"
+                    value={startYear}
+                    onChange={(e) => {
+                      const year = Number(e.target.value);
+                      setStartYear(year);
+                      if (year > endYear) {
+                        setEndYear(year);
+                      }
+                    }}
+                    className="px-3 py-2 border border-gray-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                  >
+                    {yearOptions.map((year) => (
+                      <option key={`start-${year}`} value={year}>
+                        {year + 543}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div className="flex flex-col">
+                  <label htmlFor="endYear" className="text-xs font-medium text-gray-600 mb-1">
+                    ปีสิ้นสุด
+                  </label>
+                  <select
+                    id="endYear"
+                    value={endYear}
+                    onChange={(e) => {
+                      const year = Number(e.target.value);
+                      setEndYear(year);
+                      if (year < startYear) {
+                        setStartYear(year);
+                      }
+                    }}
+                    className="px-3 py-2 border border-gray-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                  >
+                    {yearOptions.map((year) => (
+                      <option key={`end-${year}`} value={year}>
+                        {year + 543}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </div>
             </div>
 
             {/* Metrics row */}
@@ -513,6 +588,8 @@ export default function Dashboard() {
                   color={item.color}
                   urlLink={item.urlLink}
                   status={item.status || ''}
+                  startDate={`${startYear}-01-01`}
+                  endDate={`${endYear}-12-31`}
                 />
               ))}
             </div>

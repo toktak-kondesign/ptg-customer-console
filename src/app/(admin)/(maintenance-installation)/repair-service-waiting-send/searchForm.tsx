@@ -52,17 +52,27 @@ interface ReactSelectOption {
   running_no: number;
 }
 
-export default function SearchForm({ onSearch }: { onSearch: (filters: any) => void }) {
+interface SearchFormProps {
+  onSearch: (filters: any) => void;
+  initialFilters?: any;
+}
+
+export default function SearchForm({ onSearch, initialFilters = {} }: SearchFormProps) {
   const searchParams = useSearchParams();
   const urlStatus = searchParams.get('status');
+  const defaultStatus = '3,4,5,6,7,8,9,11,12,13';
 
   // States for date values
-  const [startDate, setStartDate] = useState<string>('');
-  const [endDate, setEndDate] = useState<string>('');
+  const [startDate, setStartDate] = useState<string>(initialFilters.startDate || '');
+  const [endDate, setEndDate] = useState<string>(initialFilters.endDate || '');
   const [calendarOpen, setCalendarOpen] = useState<boolean>(false);
   const [activeCalendar, setActiveCalendar] = useState<'start' | 'end' | null>(null);
-  const [serviceTypeFilter, setServiceTypeFilter] = useState<string | null | undefined>(null);
-  const [statusFilter, setStatusFilter] = useState<string>(urlStatus || '3,4,5,6,7,8,9,11,12,13');
+  const [serviceTypeFilter, setServiceTypeFilter] = useState<string>(
+    initialFilters.serviceTypeFilter ?? '',
+  );
+  const [statusFilter, setStatusFilter] = useState<string>(
+    initialFilters.statusFilter || urlStatus || defaultStatus,
+  );
   const [searchTerm, setSearchTerm] = useState<string | null | undefined>(null);
   const [partOptions, setPartOptions] = useState<Option[]>([]);
   const [departmentOptions, setDepartmentOptions] = useState<Option[]>([]);
@@ -70,7 +80,6 @@ export default function SearchForm({ onSearch }: { onSearch: (filters: any) => v
     []
   );
   const [repairTypeOptions, setRepairTypeOptions] = useState<ReactSelectOption[]>([]);
-  const [allRepairTypeValue, setAllRepairTypeValue] = useState<string>('');
   const [responsiblePersonFilter, setResponsiblePersonFilter] = useState<string | undefined>(undefined);
   const [responsiblePersonOptions, setResponsiblePersonOptions] = useState<UnderTakerOption[]>([]);
   const [selectedResponsiblePerson, setSelectedResponsiblePerson] = useState<SingleValue<ReactSelectOption>>(null);
@@ -94,6 +103,24 @@ export default function SearchForm({ onSearch }: { onSearch: (filters: any) => v
 
   const [summary, setSummary] = useState<any[]>([]);
   const [isLoading, setIsLoading] = useState(false);
+
+  useEffect(() => {
+    if (initialFilters.startDate !== undefined) {
+      setStartDate(initialFilters.startDate || '');
+    }
+    if (initialFilters.endDate !== undefined) {
+      setEndDate(initialFilters.endDate || '');
+    }
+    if (initialFilters.statusFilter !== undefined) {
+      setStatusFilter(initialFilters.statusFilter || defaultStatus);
+    }
+    if (initialFilters.searchTerm !== undefined) {
+      setSearchTerm(initialFilters.searchTerm || '');
+    }
+    if (initialFilters.serviceTypeFilter !== undefined) {
+      setServiceTypeFilter(initialFilters.serviceTypeFilter ?? '');
+    }
+  }, [initialFilters]);
 
   useEffect(() => {
     const fetchSummary = async () => {
@@ -181,14 +208,38 @@ export default function SearchForm({ onSearch }: { onSearch: (filters: any) => v
     return date.format('DD MMMM BBBB'); // BBBB is Buddhist year in Thai
   };
 
+  const submitSearch = (overrides: Record<string, string> = {}) => {
+    onSearch({
+      searchTerm,
+      serviceTypeFilter,
+      statusFilter,
+      startDate,
+      endDate,
+      ...(responsiblePersonFilter &&
+        responsiblePersonFilter !== '' &&
+        responsiblePersonFilter !== 'all' && { responsiblePersonFilter }),
+      ...insertData,
+      ...overrides,
+    });
+  };
+
   // Handle date selection
   const handleDateSelect = (date: dayjs.Dayjs) => {
+    const formattedDate = formatToBuddhistDate(date);
+    const nextStartDate = activeCalendar === 'start' ? formattedDate : startDate;
+    const nextEndDate = activeCalendar === 'end' ? formattedDate : endDate;
+
     if (activeCalendar === 'start') {
-      setStartDate(formatToBuddhistDate(date));
+      setStartDate(formattedDate);
     } else if (activeCalendar === 'end') {
-      setEndDate(formatToBuddhistDate(date));
+      setEndDate(formattedDate);
     }
+
     setCalendarOpen(false);
+    submitSearch({
+      startDate: nextStartDate,
+      endDate: nextEndDate,
+    });
   };
 
   // Open calendar for specific input
@@ -307,10 +358,8 @@ export default function SearchForm({ onSearch }: { onSearch: (filters: any) => v
           })
         );
 
-        const allValue = formattedOptions.map((opt) => opt.value).join(',');
-        const allOption = { value: allValue, label: 'ทั้งหมด', running_no: 0 };
+        const allOption = { value: '', label: 'ทั้งหมด', running_no: 0 };
 
-        setAllRepairTypeValue(allValue);
         setRepairTypeOptions([allOption, ...formattedOptions]);
       } else {
         console.warn("Unexpected response format", response);
@@ -479,15 +528,7 @@ export default function SearchForm({ onSearch }: { onSearch: (filters: any) => v
   }, [repairTypeOptions, onSearch]);
 
   const handleSubmit = () => {
-    onSearch({
-      searchTerm,
-      serviceTypeFilter,
-      statusFilter,
-      startDate,
-      endDate,
-      ...(responsiblePersonFilter && responsiblePersonFilter !== '' && responsiblePersonFilter !== 'all' && { responsiblePersonFilter }),
-      ...insertData,
-    });
+    submitSearch();
   }
 
   useEffect(() => {
@@ -571,7 +612,7 @@ export default function SearchForm({ onSearch }: { onSearch: (filters: any) => v
             <Label>ประเภทงานซ่อม</Label>
             <Select
               placeholder="เลือกประเภทงานซ่อม"
-              value={serviceTypeFilter || undefined}
+              value={serviceTypeFilter}
               options={repairTypeOptions}
               onChange={(value) => setServiceTypeFilter(value)}
             />
