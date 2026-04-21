@@ -1,5 +1,5 @@
 'use client';
-import { useState, useCallback, useEffect, useMemo } from 'react';
+import { Suspense, useState, useCallback, useEffect, useMemo } from 'react';
 import { useSearchParams } from 'next/navigation';
 import PageBreadCrumb from '@/components/common/PageBreadCrumb';
 import DataTable, { RowData } from '@/components/ui/table/DataTableApi';
@@ -54,7 +54,7 @@ const getFiltersFromSearchParams = (
   };
 };
 
-export default function ServiceTypePage() {
+function ServiceTypePageContent() {
   dayjs.extend(buddhistEra);
   dayjs.extend(customParseFormat);
   dayjs.locale('th');
@@ -511,5 +511,13 @@ export default function ServiceTypePage() {
         </div>
       </div>
     </div>
+  );
+}
+
+export default function ServiceTypePage() {
+  return (
+    <Suspense fallback={null}>
+      <ServiceTypePageContent />
+    </Suspense>
   );
 }

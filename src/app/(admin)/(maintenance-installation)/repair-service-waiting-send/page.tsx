@@ -24,7 +24,7 @@ import { calculateElapsedTimeWithOverdue } from '@/utils/timeUtils';
 import { calculateScoreFromAssignList } from '@/utils/scoreUtils';
 import PrintModal from '@/components/pdf/PrintModal';
 
-export default function ExternalRepairListPage() {
+function ExternalRepairListPageContent() {
   const searchParams = useSearchParams();
   const defaultStatusFilter = '3,4,5,6,7,8,9,11,12,13';
 
@@ -1009,5 +1009,13 @@ export default function ExternalRepairListPage() {
         </div>
       </div>
     </div>
+  );
+}
+
+export default function ExternalRepairListPage() {
+  return (
+    <Suspense fallback={null}>
+      <ExternalRepairListPageContent />
+    </Suspense>
   );
 }
