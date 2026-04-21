@@ -9752,7 +9752,7 @@ export default function BuildingNConstructionFormPage() {
                   )}
                 </div>
                 <div className="flex mb-2 relative z-100 grid-cols-2 gap-2 w-full">
-                  {useContractor && (
+                  {/* {useContractor && (
                     <>
                       <label className="mb-1 block text-sm font-medium mr-2 whitespace-nowrap text-align-center">
                         เลือกบริษัทผู้รับเหมา:
@@ -9770,7 +9770,7 @@ export default function BuildingNConstructionFormPage() {
                         isDisabled={isViewMode}
                       />
                     </>
-                  )}
+                  )} */}
 
                 </div>
 
