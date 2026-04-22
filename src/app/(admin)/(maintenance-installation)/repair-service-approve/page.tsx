@@ -22,7 +22,7 @@ import AsyncSelect from 'react-select/async';
 import Select, { SingleValue } from 'react-select';
 import TextArea from '@/components/form/input/TextArea';
 import { showApiErrorAlert } from '@/utils/errorHandler';
-import PrintModal from '@/components/pdf/PrintModal';
+import PrintModal_V2 from '@/components/pdf/PrintModal_V2';
 import buddhistEra from 'dayjs/plugin/buddhistEra';
 import 'dayjs/locale/th';
 import { useAuth } from '@/context/auth/AuthContext';
@@ -383,7 +383,7 @@ export default function Page() {
         </div>
       </Modal>
 
-      <PrintModal
+      <PrintModal_V2
         key={
           (selectedRecord as any)?.ticket_no_assign ||
           (selectedRecord as any)?.ticket_no ||
@@ -416,7 +416,7 @@ export default function Page() {
               ? (selectedRecord as any).ticket_no_assign
               : (selectedRecord as any)?.ticket_no || '-',
 
-            // เก็บช่องนี้ไว้เผื่อ Template ภายใน PrintModal ต้องการแยกแสดง
+            // เก็บช่องนี้ไว้เผื่อ Template ภายใน PrintModal_V2 ต้องการแยกแสดง
             ticket_no_assign: (selectedRecord as any)?.ticket_no_assign || '-',
             ticket_no_assign_origin: (selectedRecord as any)?.ticket_no_assign || null,
 

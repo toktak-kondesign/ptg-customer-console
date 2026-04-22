@@ -19,7 +19,7 @@ import ImageUpload from './component/ImageUpload';
 import ShowImage from '../../../repair-service-waiting-approve/ShowImage';
 import { Image } from 'antd';
 import { RowData } from '@/components/ui/table/DataTable';
-import PrintModal from '@/components/pdf/PrintModal';
+import PrintModal_V2 from '@/components/pdf/PrintModal_V2';
 import { useAuth } from '@/context/auth/AuthContext';
 dayjs.extend(customParseFormat);
 
@@ -1997,7 +1997,7 @@ export default function UserGroupFormPage() {
         </div>
       </Modal>
 
-      <PrintModal
+      <PrintModal_V2
         isOpen={isOpenPrint}
         onClose={() => setIsOpenPrint(false)}
         data={{

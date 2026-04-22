@@ -370,19 +370,19 @@ export default function PrintModal_V2({ isOpen, onClose, data = {} }: PrintModal
               วันที่/เวลา เริ่ม : {assignedDateLabel ? `${assignedDateLabel} น.` : '-'}
             </Cell>
             <Cell w="26%" h={H36} style={{ ...FZ12, paddingLeft: 8 }}>
-              ใช้เวลา (ชม.) : {(() => {
+              ใช้เวลา (ชม.) : {finishDateLabel ? (() => {
                 const { label } = calculateElapsedTimeWithOverdue(assignList);
                 return label || '';
-              })()}
+              })() : ''}
             </Cell>
             <Cell w="12%" center h={H36} style={FZ12}>
               เวลา (ชม.)
             </Cell>
             <Cell w="12%" center h={H36} style={{ ...FZ12, fontSize: pdf ? 10 : 12 }}>
-              {(() => {
+              {finishDateLabel ? (() => {
                 const { label } = calculateElapsedTimeWithOverdue(assignList);
                 return label || '';
-              })()}
+              })() : ''}
             </Cell>
           </div>
 
@@ -392,13 +392,13 @@ export default function PrintModal_V2({ isOpen, onClose, data = {} }: PrintModal
               วันที่/เวลา เสร็จ : {finishDateLabel ? `${finishDateLabel} น.` : '-'}
             </Cell>
             <Cell w="26%" h={H36} style={{ ...FZ12, paddingLeft: 8 }}>
-              คะแนน : {earnedPointV2}
+              คะแนน : {finishDateLabel ? earnedPointV2 : ''}
             </Cell>
             <Cell w="12%" center h={H36} style={FZ12}>
               คะแนนที่ได้
             </Cell>
             <Cell w="12%" center h={H36} style={FZ12}>
-              {earnedPointV2}
+              {finishDateLabel ? earnedPointV2 : ''}
             </Cell>
           </div>
 

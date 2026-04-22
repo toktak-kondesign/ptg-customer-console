@@ -16,7 +16,7 @@ import customParseFormat from 'dayjs/plugin/customParseFormat';
 import ShowImage from '@/app/(admin)/(maintenance-installation)/repair-service-waiting-approve/ShowImage';
 import { Image } from 'antd';
 import { RowData } from '@/components/ui/table/DataTable';
-import PrintModal from '@/components/pdf/PrintModal';
+import PrintModal_V2 from '@/components/pdf/PrintModal_V2';
 import { useAuth } from '@/context/auth/AuthContext';
 
 dayjs.extend(customParseFormat);
@@ -1585,7 +1585,7 @@ export default function UserGroupFormPage() {
         </form>
       </div>
 
-      <PrintModal
+      <PrintModal_V2
         isOpen={isOpenPrint}
         onClose={() => setIsOpenPrint(false)}
         data={{

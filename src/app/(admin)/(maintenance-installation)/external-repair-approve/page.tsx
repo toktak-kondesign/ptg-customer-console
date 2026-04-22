@@ -22,7 +22,7 @@ import "dayjs/locale/th";
 import duration from "dayjs/plugin/duration";
 import { calculateElapsedTimeWithOverdue } from "@/utils/timeUtils";
 import { useAuth } from "@/context/auth/AuthContext";
-import PrintModal from "@/components/pdf/PrintModal";
+import PrintModal_V2 from "@/components/pdf/PrintModal_V2";
 
 dayjs.extend(duration);
 
@@ -460,7 +460,7 @@ export default function ExternalRepairListPage() {
           />
         </div>
       </div>
-      <PrintModal
+      <PrintModal_V2
         isOpen={isOpenPrint}
         onClose={() => setIsOpenPrint(false)}
         data={{

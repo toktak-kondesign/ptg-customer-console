@@ -19,7 +19,7 @@ import 'dayjs/locale/th';
 import Star from "@/components/ui/badges/StarDisplay";
 import { calculateElapsedTimeWithOverdue } from '@/utils/timeUtils';
 import { calculateScoreFromAssignList } from '@/utils/scoreUtils';
-import PrintModal from '@/components/pdf/PrintModal';
+import PrintModal_V2 from '@/components/pdf/PrintModal_V2';
 import { useSearchParams } from 'next/navigation';
 
 // Component ที่ใช้ useSearchParams
@@ -492,7 +492,7 @@ function PageContent() {
 
     return (
         <div className="p-4">
-            <PrintModal
+            <PrintModal_V2
                 isOpen={isOpenPrint}
                 onClose={() => setIsOpenPrint(false)}
                 data={{

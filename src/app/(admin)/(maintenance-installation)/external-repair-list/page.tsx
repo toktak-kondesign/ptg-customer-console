@@ -21,7 +21,7 @@ import customParseFormat from 'dayjs/plugin/customParseFormat';
 import 'dayjs/locale/th';
 import duration from 'dayjs/plugin/duration';
 import { calculateElapsedTimeWithOverdue } from '@/utils/timeUtils';
-import PrintModal from '@/components/pdf/PrintModal';
+import PrintModal_V2 from '@/components/pdf/PrintModal_V2';
 import { Modal } from '@/components/ui/modal';
 import Swal from 'sweetalert2';
 import { useAuth } from '@/context/auth/AuthContext';
@@ -618,7 +618,7 @@ export default function ExternalRepairListPage() {
           />
         </div>
       </div>
-      <PrintModal
+      <PrintModal_V2
         isOpen={isOpenPrint}
         onClose={() => setIsOpenPrint(false)}
         data={{

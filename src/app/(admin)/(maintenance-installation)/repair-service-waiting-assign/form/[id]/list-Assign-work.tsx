@@ -7,7 +7,7 @@ import StatusServiceBadge from '@/components/ui/badges/StatusServiceBadge';
 import Star from '@/components/ui/badges/StarDisplay';
 import ProgressBar from '@/components/ui/progressbar/ProgressBar';
 import { calculateElapsedTimeWithOverdue } from '@/utils/timeUtils';
-import PrintModal from '@/components/pdf/PrintModal';
+import PrintModal_V2 from '@/components/pdf/PrintModal_V2';
 import { useAuth } from '@/context/auth/AuthContext';
 
 interface AssignListItem {
@@ -113,7 +113,7 @@ const ListAssignWork: React.FC<ListAssignWorkProps> = ({
 
   return (
     <div className="mb-4">
-      <PrintModal
+      <PrintModal_V2
         isOpen={isOpenPrint}
         onClose={() => setIsOpenPrint(false)}
         data={{

@@ -17,7 +17,7 @@ import { Image } from 'antd';
 import { calculateElapsedTimeWithOverdue } from '@/utils/timeUtils';
 import ShowImage from '@/app/(admin)/(maintenance-installation)/repair-service-waiting-approve/ShowImage';
 import LoadingScreen from '@/components/common/LoadingScreen';
-import PrintModal from '@/components/pdf/PrintModal';
+import PrintModal_V2 from '@/components/pdf/PrintModal_V2';
 import { RowData } from '@/components/ui/table/DataTable';
 
 dayjs.extend(customParseFormat);
@@ -1565,7 +1565,7 @@ export default function UserGroupFormPage() {
         </form>
       </div>
 
-      <PrintModal
+      <PrintModal_V2
         isOpen={isOpenPrint}
         onClose={() => setIsOpenPrint(false)}
         data={{

@@ -20,7 +20,7 @@ import { calculateElapsedTimeWithOverdue } from '@/utils/timeUtils';
 import { faTrashAlt, faEye } from '@fortawesome/free-solid-svg-icons';
 import ShowImage from '../../ShowImage';
 import { Image } from 'antd';
-import PrintModal from '@/components/pdf/PrintModal';
+import PrintModal_V2 from '@/components/pdf/PrintModal_V2';
 import { RowData } from '@/components/ui/table/DataTable';
 
 dayjs.extend(customParseFormat);
@@ -1302,7 +1302,7 @@ export default function UserGroupFormPage() {
         </form>
       </div>
 
-      <PrintModal
+      <PrintModal_V2
         isOpen={isOpenPrint}
         onClose={() => setIsOpenPrint(false)}
         data={{

@@ -12,7 +12,7 @@ import { useAuth } from '@/context/auth/AuthContext';
 import callApi, { API_BASE_URL } from '@/services/api';
 import dayjs from 'dayjs';
 import { RowData } from '@/components/ui/table/DataTable';
-import PrintModal from '@/components/pdf/PrintModal';
+import PrintModal_V2 from '@/components/pdf/PrintModal_V2';
 
 interface EmployeeInfo {
   name: string;
@@ -1255,7 +1255,7 @@ export default function UserGroupFormPage() {
         </form>
       </div>
 
-      <PrintModal
+      <PrintModal_V2
         key={
           (selectedRecord as any)?.ticket_no_assign
           || (selectedRecord as any)?.ticket_no
@@ -1288,7 +1288,7 @@ export default function UserGroupFormPage() {
               ? (selectedRecord as any).ticket_no_assign
               : (selectedRecord as any)?.ticket_no || '-',
 
-            // เก็บช่องนี้ไว้เผื่อ Template ภายใน PrintModal ต้องการแยกแสดง
+            // เก็บช่องนี้ไว้เผื่อ Template ภายใน PrintModal_V2 ต้องการแยกแสดง
             ticket_no_assign: (selectedRecord as any)?.ticket_no_assign || '-',
             ticket_no_assign_origin: (selectedRecord as any)?.ticket_no_assign || null,
 

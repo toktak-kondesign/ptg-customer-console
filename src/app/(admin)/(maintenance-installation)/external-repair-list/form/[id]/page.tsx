@@ -20,7 +20,7 @@ import ShowImage from '@/app/(admin)/(maintenance-installation)/repair-service-w
 import Datepicker from '@/components/form/Datepicker';
 import DateThaiPicker from '@/components/form/input/DateThaiPicker';
 import ContractorEvaluationPDF from '@/components/pdf/ContractorEvaluationPDF';
-import PrintModal from '@/components/pdf/PrintModal';
+import PrintModal_V2 from '@/components/pdf/PrintModal_V2';
 import { RowData } from '@/components/ui/table/DataTableApi';
 dayjs.extend(customParseFormat);
 
@@ -3032,7 +3032,7 @@ export default function UserGroupFormPage() {
         </form>
       </div>
 
-      <PrintModal
+      <PrintModal_V2
         isOpen={isOpenPrint}
         onClose={() => setIsOpenPrint(false)}
         data={{
