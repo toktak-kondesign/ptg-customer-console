@@ -11,7 +11,7 @@ import Radio from '@/components/form/input/Radio';
 import callApi, { API_BASE_URL } from '@/services/api';
 import { calculateElapsedTimeWithOverdue } from '@/utils/timeUtils';
 import { useAuth } from '@/context/auth/AuthContext';
-import PrintModal from '@/components/pdf/PrintModal';
+import PrintModal_V2 from '@/components/pdf/PrintModal_V2';
 import { RowData } from '@/components/ui/table/DataTable';
 import dayjs from 'dayjs';
 
@@ -929,7 +929,7 @@ export default function UserGroupFormPage() {
         </form>
       </div>
 
-      <PrintModal
+      <PrintModal_V2
         isOpen={isOpenPrint}
         onClose={() => setIsOpenPrint(false)}
         data={{

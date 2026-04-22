@@ -20,7 +20,7 @@ import { Image } from "antd";
 import { Modal } from '@/components/ui/modal';
 import ImageUpload from './component/ImageUpload';
 import { RowData } from '@/components/ui/table/DataTable';
-import PrintModal from '@/components/pdf/PrintModal';
+import PrintModal_V2 from '@/components/pdf/PrintModal_V2';
 import { useAuth } from '@/context/auth/AuthContext';
 dayjs.extend(buddhistEra);
 dayjs.locale('th');
@@ -1744,7 +1744,7 @@ export default function UserGroupFormPage() {
         </div>
       </Modal>
 
-      <PrintModal
+      <PrintModal_V2
         isOpen={isOpenPrint}
         onClose={() => setIsOpenPrint(false)}
         data={{

@@ -22,7 +22,7 @@ import { usePermissions } from '@/context/PermissionContext';
 import Star from "@/components/ui/badges/StarDisplay";
 import { calculateElapsedTimeWithOverdue } from '@/utils/timeUtils';
 import { calculateScoreFromAssignList } from '@/utils/scoreUtils';
-import PrintModal from '@/components/pdf/PrintModal';
+import PrintModal_V2 from '@/components/pdf/PrintModal_V2';
 
 function ExternalRepairListPageContent() {
   const searchParams = useSearchParams();
@@ -449,7 +449,7 @@ function ExternalRepairListPageContent() {
 
   return (
     <div className="p-4">
-      <PrintModal
+      <PrintModal_V2
         isOpen={isOpenPrint}
         onClose={() => setIsOpenPrint(false)}
         data={{

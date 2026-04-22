@@ -13,7 +13,7 @@ import { calculateElapsedTimeWithOverdue } from '@/utils/timeUtils';
 import { showApiErrorAlert } from '@/utils/errorHandler';
 import dayjs from 'dayjs';
 import { RowData } from '@/components/ui/table/DataTable';
-import PrintModal from '@/components/pdf/PrintModal';
+import PrintModal_V2 from '@/components/pdf/PrintModal_V2';
 import { useAuth } from '@/context/auth/AuthContext';
 
 
@@ -996,7 +996,7 @@ export default function UserGroupFormPage() {
         </form>
       </div>
 
-      <PrintModal
+      <PrintModal_V2
         isOpen={isOpenPrint}
         onClose={() => setIsOpenPrint(false)}
         data={{

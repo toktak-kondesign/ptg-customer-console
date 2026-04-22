@@ -19,7 +19,7 @@ import { calculateElapsedTimeWithOverdue } from '@/utils/timeUtils';
 import { useAuth } from '@/context/auth/AuthContext';
 import buddhistEra from 'dayjs/plugin/buddhistEra';
 import customParseFormat from 'dayjs/plugin/customParseFormat';
-import PrintModal from '@/components/pdf/PrintModal';
+import PrintModal_V2 from '@/components/pdf/PrintModal_V2';
 dayjs.extend(buddhistEra);
 dayjs.extend(customParseFormat);
 dayjs.locale('th');
@@ -532,7 +532,7 @@ export default function ExternalRepairListPage() {
           />
         </div>
       </div>
-      <PrintModal
+      <PrintModal_V2
         isOpen={isOpenPrint}
         onClose={() => setIsOpenPrint(false)}
         data={{

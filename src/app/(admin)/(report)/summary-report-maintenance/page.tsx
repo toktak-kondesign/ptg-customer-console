@@ -14,7 +14,7 @@ import buddhistEra from 'dayjs/plugin/buddhistEra';
 import customParseFormat from 'dayjs/plugin/customParseFormat';
 import 'dayjs/locale/th';
 import Star from '@/components/ui/badges/StarDisplay';
-import PrintModal from '@/components/pdf/PrintModal';
+import PrintModal_V2 from '@/components/pdf/PrintModal_V2';
 
 interface FilterData {
   searchTerm?: string;
@@ -278,7 +278,7 @@ function ServiceTypePageContent() {
         </div>
       </Modal>
 
-      <PrintModal
+      <PrintModal_V2
         key={
           String((selectedRecord as Record<string, unknown>)?.ticket_no_assign) ||
           String((selectedRecord as Record<string, unknown>)?.ticket_no) ||

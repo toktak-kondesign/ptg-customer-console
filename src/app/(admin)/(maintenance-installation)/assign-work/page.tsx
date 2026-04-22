@@ -16,7 +16,7 @@ import dayjs from 'dayjs';
 import buddhistEra from 'dayjs/plugin/buddhistEra';
 import { useAuth } from '@/context/auth/AuthContext';
 import Swal, { SweetAlertResult } from 'sweetalert2';
-import PrintModal from '@/components/pdf/PrintModal';
+import PrintModal_V2 from '@/components/pdf/PrintModal_V2';
 import customParseFormat from 'dayjs/plugin/customParseFormat';
 import { calculateElapsedTimeWithOverdue } from '@/utils/timeUtils';
 
@@ -449,7 +449,7 @@ export default function ExternalRepairListPage() {
         <SearchParamsHandler onFiltersChange={handleFiltersChange} />
       </Suspense>
 
-      <PrintModal
+      <PrintModal_V2
         isOpen={isOpenPrint}
         onClose={() => setIsOpenPrint(false)}
         data={{
