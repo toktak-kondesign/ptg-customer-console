@@ -132,7 +132,7 @@ export default function DeviceListPage() {
   const fetchCompaniesData = async (query: string): Promise<SelectOption[]> => {
     try {
       const res = await callApi<CompanyApiResponseItem[]>(
-        `${API_BASE_URL}/v1/select/company`,
+        `${API_BASE_URL}/v1/select/companysByLogin`,
         "POST",
         { length: "-1", search: query }
       );
