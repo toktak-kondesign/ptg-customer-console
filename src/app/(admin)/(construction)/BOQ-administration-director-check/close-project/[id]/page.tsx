@@ -884,12 +884,15 @@ const [totalAll, setTotalAll] = useState<number>(0);
       const results = data?.results || data?.data || (Array.isArray(data) ? data : []);
       
       if (Array.isArray(results) && results.length > 0) {
-        const options = results.map((item: any) => ({
-          value: item.classID || item.class_id || item.id || '',
-          label: (item.description || item.Description) 
-            ? `${item.classID || item.class_id} - ${item.description || item.Description}` 
-            : (item.classID || item.class_id || item.id || 'Unknown')
-        }));
+        const options = results.map((item: any) => {
+          const desc = item.xFName || item.description || item.Description;
+          return {
+            value: item.classID || item.class_id || item.id || '',
+            label: desc 
+              ? `${item.classID || item.class_id} - ${desc}` 
+              : (item.classID || item.class_id || item.id || 'Unknown')
+          };
+        });
         setPartClassOptions(options);
       } else {
         setPartClassOptions([]);

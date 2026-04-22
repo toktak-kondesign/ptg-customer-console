@@ -129,26 +129,37 @@ export default function MaintenanceHours() {
                                 }
                             });
 
-                            // Debug log
-                            // console.log('Equipment:', equipment.Description, 'Days array:', days);
-
                             // แปลง service_requests ให้เป็นรูปแบบ ServiceReq[]
                             const serviceReqs = equipment.service_requests.map((req: any) => {
-                                // ดึงข้อมูลจาก serviceReq array ถ้ามี
-                                const serviceReqDetail = req.serviceReq?.[0];
+                                const srDetail = req.serviceReq?.[0] || req.service_req?.[0] || req;
+                                const suspendInfo = srDetail?.serviceReq_assignSuspend?.[0] || srDetail?.service_req_assign_suspend?.[0];
 
                                 return {
-                                    serviceReq_id: serviceReqDetail?.serviceReq_id || `SR-${req.date}`,
-                                    serviceType_id: serviceReqDetail?.serviceType_id || 2, // 2 = ซ่อม, 5 = PM
-                                    assigned_date: serviceReqDetail?.assigned_date || req.assign_date || req.date,
-                                    finish_date: serviceReqDetail?.finish_date || req.finish_date || req.date,
-                                    ticket_no_assign: serviceReqDetail?.ticket_no_assign || serviceReqDetail?.serviceReq_id || `SR-${req.date}`,
-                                    time_start: serviceReqDetail?.assigned_date || req.assign_date || req.date,
-                                    time_end: serviceReqDetail?.finish_date || req.finish_date || req.date,
-                                    total_minutes: req.total_minutes || 0,
-                                    total_minutes_5: req.total_minutes_5 || 0,
-                                    suspend_minutes: req.suspend_minutes || 0,
-                                    suspend_minutes_5: req.suspend_minutes_5 || 0,
+                                    serviceReq_id: srDetail?.serviceReq_id || srDetail?.service_req_id || `SR-${req.date}`,
+                                    ticket_no_assign: srDetail?.ticket_no_assign || req.ticket_no_assign || '-',
+                                    serviceType_id: srDetail?.serviceType_id || srDetail?.service_type_id || 2, // 2 = ซ่อม, 5 = PM
+                                    assigned_date: srDetail?.assigned_date || srDetail?.assign_date || req.assign_date || req.date,
+                                    finish_date: srDetail?.finish_date || srDetail?.finish_date || req.finish_date || req.date,
+                                    
+                                    // Detailed fields for the new view
+                                    reporterName: srDetail?.staff_name || srDetail?.reporter_name || '-',
+                                    department: srDetail?.part_name || srDetail?.department_name || '-',
+                                    problem_detail: srDetail?.problem_detail || '-',
+                                    repairStaffName: `${srDetail?.staff_firstName || srDetail?.staff_first_name || ''} ${srDetail?.staff_lastName || srDetail?.staff_last_name || ''}`.trim() || srDetail?.staff_name || srDetail?.staff_name || '-',
+                                    score: srDetail?.score || '-',
+                                    assessmentStar: srDetail?.assessment_star || srDetail?.assessment_star || 0,
+                                    
+                                    // Timing fields for sub-rows
+                                    repairStartDate: srDetail?.assigned_date || srDetail?.assign_date || req.assign_date || req.date,
+                                    repairEndDate: srDetail?.finish_date || srDetail?.finish_date || req.finish_date || req.date,
+                                    suspendStartDate: suspendInfo?.suspend_StartDate || suspendInfo?.suspend_start_date || '',
+                                    suspendEndDate: suspendInfo?.suspend_EndDate || suspendInfo?.suspend_end_date || '',
+                                    maintStartDate: srDetail?.assigned_date || srDetail?.assign_date || '', // Placeholder for PM start
+                                    maintEndDate: srDetail?.finish_date || '', // Placeholder for PM end
+                                    
+                                    totalMinutes: req.total_minutes || 0,
+                                    totalYMinutes: (req.suspend_minutes || 0) + (req.suspend_minutes_5 || 0),
+                                    totalG2Minutes: req.total_minutes_5 || 0,
                                 };
                             });
 
@@ -156,17 +167,11 @@ export default function MaintenanceHours() {
                                 id: equipment.EquipID,
                                 registration: equipment.xVehicleID_c, // ทะเบียนรถ/ทะเบียนเครื่องจักร
                                 number: equipment.Description, // No.
-                                repairMinutes: equipment.service_requests.reduce((sum: number, req: any) => sum + req.total_hours, 0),
-                                pmMinutes: 0,
-                                remarks: equipment.remark || '', // หมายเหตุ (ยังไม่ได้ทำใน API)
-                                dailyHours: dailyHours, // G ตามวันที่
-                                dailyHoursY: dailyHoursY, // Y ตามวันที่
-                                days: days, // API data structure for new format
-                                serviceReqs: serviceReqs, // เพิ่ม serviceReqs สำหรับการแสดงผลแบบ merge
+                                serviceReqs: serviceReqs,
                             };
                         })
                     };
-                });
+                }).flat().filter(Boolean);
             }).flat().filter(Boolean); // กรอง null values ออก
 
             // ถ้าไม่มีข้อมูล ให้แสดง "ไม่พบข้อมูล"
@@ -226,148 +231,28 @@ export default function MaintenanceHours() {
                     console.error('Error parsing user data:', error);
                 }
             }
-            // ตรวจสอบว่าข้อมูลมีโครงสร้างที่ถูกต้องหรือไม่
-            if (!Array.isArray(data) || data.length === 0) {
-                throw new Error('ไม่มีข้อมูลให้ประมวลผล');
-            }
 
-            const sections: MaintenanceSection[] = data.map((section: any) => {
-                // ตรวจสอบว่ามี vehicles หรือไม่
-                if (!section.vehicles || !Array.isArray(section.vehicles)) {
-                    console.warn('Section has no vehicles:', section);
-                    return {
-                        title: section.title || 'ไม่ระบุประเภท',
-                        data: []
-                    };
-                }
-
-                const maintenanceData = section.vehicles.map((vehicle: any) => {
-
-                    // สร้างข้อมูล G row และ Y row ตามการคำนวณใหม่
-                    const gDailyMinutes: { [key: string]: number } = {};
-                    const yDailyMinutes: { [key: string]: number } = {};
-
-                    // ถ้ามี API data (days array)
-                    if (vehicle.days && Array.isArray(vehicle.days)) {
-                        vehicle.days.forEach((day: any, index: number) => {
-                            const dayKey = (index + 1).toString();
-
-                            // คำนวณ G row: (total_minutes , total_minutes_5)
-                            const gResult = Math.floor(day.total_minutes || 0);
-                            gDailyMinutes[dayKey] = gResult < 0 ? Math.abs(gResult) : gResult;
-                            gDailyMinutes[dayKey] = gResult < 0 ? Math.abs(gResult) : gResult;
-
-                            // คำนวณ Y row: suspend_minutes + suspend_minutes_5
-                            const yResult = Math.floor(day.suspend_minutes || 0) + Math.floor(day.suspend_minutes_5 || 0);
-                            yDailyMinutes[dayKey] = yResult < 0 ? Math.abs(yResult) : yResult;
-                        });
-                    } else {
-                        // ใช้ข้อมูลเดิมถ้าไม่มี API data
-                        if (vehicle.dailyHours && Array.isArray(vehicle.dailyHours)) {
-                            vehicle.dailyHours.forEach((hours: number, index: number) => {
-                                gDailyMinutes[(index + 1).toString()] = hours || 0;
-                            });
-                        }
-
-                        if (vehicle.dailyHoursY && Array.isArray(vehicle.dailyHoursY)) {
-                            vehicle.dailyHoursY.forEach((hours: number, index: number) => {
-                                yDailyMinutes[(index + 1).toString()] = hours || 0;
-                            });
-                        } else {
-                            // ถ้าไม่มี dailyHoursY ให้สร้าง array ของ 0
-                            for (let i = 1; i <= 31; i++) {
-                                yDailyMinutes[i.toString()] = 0;
-                            }
-                        }
-                    }
-
-                    // ใช้การคำนวณใหม่เหมือนกับ dataTableMaintenanceHours.tsx
-                    let gRepairTotal = 0;
-                    let gPmTotal = 0;
-                    let yRepairTotal = 0;
-                    let yPmTotal = 0;
-
-                    // ถ้ามี API data (days array)
-                    if (vehicle.days && Array.isArray(vehicle.days)) {
-                        // คำนวณ G row
-                        gRepairTotal = vehicle.days.reduce((sum: number, day: any) => {
-                            const result = Math.floor(day.total_minutes || 0);
-                            return sum + (result < 0 ? Math.abs(result) : result);
-                        }, 0);
-
-                        gPmTotal = vehicle.days.reduce((sum: number, day: any) => {
-                            const result = Math.floor(day.total_minutes_5 || 0);
-                            return sum + (result < 0 ? Math.abs(result) : result);
-                        }, 0);
-
-                        // คำนวณ Y row
-                        yRepairTotal = vehicle.days.reduce((sum: number, day: any) => {
-                            const result = Math.floor(day.suspend_minutes || 0);
-                            return sum + (result < 0 ? Math.abs(result) : result);
-                        }, 0);
-
-                        yPmTotal = vehicle.days.reduce((sum: number, day: any) => {
-                            const result = Math.floor(day.suspend_minutes_5 || 0);
-                            return sum + (result < 0 ? Math.abs(result) : result);
-                        }, 0);
-                    } else {
-                        // ใช้ข้อมูลเดิมถ้าไม่มี API data
-                        gRepairTotal = vehicle.dailyHours ? vehicle.dailyHours.reduce((sum: number, hours: number) => sum + (hours || 0), 0) : 0;
-                        gPmTotal = vehicle.pmMinutes || 0;
-                        yRepairTotal = vehicle.dailyHoursY ? vehicle.dailyHoursY.reduce((sum: number, hours: number) => sum + (hours || 0), 0) : 0;
-                        yPmTotal = 0;
-                    }
-
-                    return {
-                        id: vehicle.id || 0,
-                        vehicle_id: vehicle.registration || '-',
-                        no: vehicle.number || '-',
-                        // เก็บข้อมูล G และ Y แยกกัน
-                        gDailyMinutes: gDailyMinutes,
-                        yDailyMinutes: yDailyMinutes,
-                        gRepairMinutes: gRepairTotal,
-                        gPmMinutes: gPmTotal,
-                        yRepairMinutes: yRepairTotal,
-                        yPmMinutes: yPmTotal,
-                        gNote: vehicle.remarksG || vehicle.remarks || '',
-                        yNote: vehicle.remarksY || '',
-                        days: vehicle.days,
-                        serviceReqs: vehicle.serviceReqs, // ✅ เพิ่ม serviceReqs สำหรับ merge logic ใน Excel
-                    };
-                }).filter((item: any) => {
-                    // กรองแถวที่ไม่มีค่าเลย (0 ทั้งแถว G และ Y)
-                    const hasGValue = item.gRepairMinutes > 0 || item.gPmMinutes > 0 || Object.values(item.gDailyMinutes).some((val: any) => val > 0);
-                    const hasYValue = item.yRepairMinutes > 0 || item.yPmMinutes > 0 || Object.values(item.yDailyMinutes).some((val: any) => val > 0);
-
-                    // ถ้าไม่มีค่าเลยทั้ง G และ Y ให้ข้าม
-                    return hasGValue || hasYValue;
-                });
-
-                return {
-                    title: section.title || 'ไม่ระบุประเภท',
-                    data: maintenanceData
-                };
-            });
-
-            // แปลงเดือนและปี
-            const monthYear = filters.month || dayjs().format('YYYY-MM');
-            const [year, month] = monthYear.split('-');
             const monthNames = [
                 'มกราคม', 'กุมภาพันธ์', 'มีนาคม', 'เมษายน', 'พฤษภาคม', 'มิถุนายน',
                 'กรกฎาคม', 'สิงหาคม', 'กันยายน', 'ตุลาคม', 'พฤศจิกายน', 'ธันวาคม'
             ];
+
+            const monthYear = filters.month || dayjs().format('YYYY-MM');
+            const [year, month] = monthYear.split('-');
             const monthName = monthNames[parseInt(month) - 1] || 'ไม่ระบุ';
             const thaiYear = (parseInt(year) + 543).toString();
 
-            await downloadExcel(
-                sections,
-                { month: monthName, year: thaiYear, monthYear: monthYear },
-                (msg) => console.log('Progress:', msg),
-                { name: userName }
-            );
+            const meta = {
+                month: monthName,
+                year: thaiYear,
+                monthYear: monthYear
+            };
+
+            await downloadExcel(data, meta, () => { }, { name: userName });
+
         } catch (error) {
-            console.error('Error exporting to Excel:', error);
-            alert('เกิดข้อผิดพลาดในการดาวน์โหลด Excel');
+            console.error('Excel Export Error:', error);
+            alert('เกิดข้อผิดพลาดในการสร้างไฟล์ Excel');
         }
     };
 
@@ -412,21 +297,22 @@ export default function MaintenanceHours() {
                         </button>
                     </div>
 
-                    <div className="mb-3 flex items-center gap-2">
-                        <button
-                            className={`px-3 py-1 rounded border ${mode === "fit" ? "bg-blue-600 text-white" : "bg-white"}`}
-                            onClick={() => setMode("fit")}
-                        >
-                            ภาพรวม
-                        </button>
-                        <button
-                            className={`px-3 py-1 rounded border ${mode === "scroll" ? "bg-blue-600 text-white" : "bg-white"}`}
-                            onClick={() => setMode("scroll")}
-                        >
-                            ขยายตาราง
-                        </button>
-
-                    </div>
+{/* 
+                     <div className="mb-3 flex items-center gap-2">
+                         <button
+                             className={`px-3 py-1 rounded border ${mode === "fit" ? "bg-blue-600 text-white" : "bg-white"}`}
+                             onClick={() => setMode("fit")}
+                         >
+                             ภาพรวม
+                         </button>
+                         <button
+                             className={`px-3 py-1 rounded border ${mode === "scroll" ? "bg-blue-600 text-white" : "bg-white"}`}
+                             onClick={() => setMode("scroll")}
+                         >
+                             ขยายตาราง
+                         </button>
+                     </div>
+*/}
 
                     {mode === "fit" ? (
                         <FitToWidth forceContain minScale={0.3} maxScale={1} className="rounded border">
