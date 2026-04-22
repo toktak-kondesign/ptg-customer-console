@@ -336,7 +336,7 @@ export default function PrintModal_V2({ isOpen, onClose, data = {} }: PrintModal
           : hoursUsedNum.toFixed(2)
         : '';
       // ชั่วโมงละ 1 คะแนน (ปัดขึ้นเป็นจำนวนเต็ม, อย่างน้อย 1 คะแนนเมื่อมีการทำงาน)
-      const earnedPointV2 = hasValidRange ? Math.max(1, Math.ceil(hoursUsedNum)) : '';
+      const earnedPointV2 = hasValidRange ? Math.max(1, Math.floor(hoursUsedNum)) : '';
 
       const assignedDateLabel = assignList?.assigned_date ?? '';
       const finishDateLabel = assignList?.finish_date ?? '';
@@ -367,23 +367,29 @@ export default function PrintModal_V2({ isOpen, onClose, data = {} }: PrintModal
           {/* แถวที่ 1: วันที่/เวลา เริ่ม | ใช้เวลา (ชม.) | เวลา (ชม.) */}
           <div style={{ display: 'flex' }}>
             <Cell w="50%" h={H36} style={{ ...FZ12, paddingLeft: 8 }}>
-              วันที่/เวลา เริ่ม : {assignedDateLabel}
+              วันที่/เวลา เริ่ม : {assignedDateLabel ? `${assignedDateLabel} น.` : '-'}
             </Cell>
             <Cell w="26%" h={H36} style={{ ...FZ12, paddingLeft: 8 }}>
-              ใช้เวลา (ชม.) : {hoursUsedLabel}
+              ใช้เวลา (ชม.) : {(() => {
+                const { label } = calculateElapsedTimeWithOverdue(assignList);
+                return label || '';
+              })()}
             </Cell>
             <Cell w="12%" center h={H36} style={FZ12}>
               เวลา (ชม.)
             </Cell>
-            <Cell w="12%" center h={H36} style={FZ12}>
-              {hoursUsedLabel}
+            <Cell w="12%" center h={H36} style={{ ...FZ12, fontSize: pdf ? 10 : 12 }}>
+              {(() => {
+                const { label } = calculateElapsedTimeWithOverdue(assignList);
+                return label || '';
+              })()}
             </Cell>
           </div>
 
           {/* แถวที่ 2: วันที่/เวลา เสร็จ | คะแนน | คะแนนที่ได้ */}
           <div style={{ display: 'flex' }}>
             <Cell w="50%" h={H36} style={{ ...FZ12, paddingLeft: 8 }}>
-              วันที่/เวลา เสร็จ : {finishDateLabel}
+              วันที่/เวลา เสร็จ : {finishDateLabel ? `${finishDateLabel} น.` : '-'}
             </Cell>
             <Cell w="26%" h={H36} style={{ ...FZ12, paddingLeft: 8 }}>
               คะแนน : {earnedPointV2}
