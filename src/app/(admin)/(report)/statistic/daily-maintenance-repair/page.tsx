@@ -96,6 +96,19 @@ interface VehicleData {
     segmentsG2?: { start: number; end: number; sum: number }[];
     totalY?: number;
     totalG2?: number;
+    
+    // เพ่ิมข้อมูลสำหรับการแสดงผลแบบรายการ (Screenshot 2)
+    ticketNo?: string;
+    requestDate?: string;
+    problemDetail?: string;
+    repairStaffName?: string;
+    startDate?: string;
+    endDate?: string;
+    totalTimeStr?: string;
+    repairScore?: number;
+    satisfaction?: number;
+    status?: string;
+    assignments?: ServiceAssignment[]; // ส่งข้อมูล assignments ทั้งหมดไปให้ Component จัดการ
 }
 
 interface SectionData {
@@ -103,307 +116,7 @@ interface SectionData {
     vehicles: VehicleData[];
 }
 
-// Transform API data to table data function
-const transformApiDataToTableData = (apiData: RepairType[], filterDate?: string): SectionData[] => {
-    if (!apiData || !Array.isArray(apiData)) {
-        return [];
-    }
 
-    const DAY_START_MIN = 7 * 60;   // 07:00
-    const DAY_END_MIN = 17 * 60;  // 17:00
-
-    function parseTimeSlotToMinutes(timeSlot: string) {
-        if (!timeSlot || typeof timeSlot !== 'string') return 0;
-        const [hours, minutes] = timeSlot.split(':').map(n => parseInt(n || '0', 10));
-        return hours * 60 + minutes;
-    }
-
-    function parseClockToMinutes(clock: string | number) {
-        const s = String(clock);
-        if (s.includes(':')) {
-            const [hh, mm] = s.split(':').map(n => Number(n || 0));
-            return hh * 60 + mm;
-        }
-        const n = parseFloat(s);
-        const hh = Math.trunc(n);
-        const mm = Math.round((n - hh) * 100);
-        return hh * 60 + mm;
-    }
-
-    function parseDurationToMinutes(val: string | number) {
-        const n = typeof val === 'number' ? val : parseFloat(String(val).replace(':', '.'));
-        if (!Number.isFinite(n)) return 0;
-        if (n < 10) return Math.round(n * 60); // 1 -> 60 นาที
-        const hh = Math.trunc(n);
-        const mm = Math.round((n - hh) * 100);
-        return hh * 60 + mm;
-    }
-
-    function buildSegments(
-        arr: Array<number | string | null | undefined>,
-        minutesPerSlot: number,
-        sumByMinutes = false
-    ) {
-        const a = arr.map(v => {
-            if (v == null) return 0;
-            const n = typeof v === 'string' ? Number(v) : (v as number);
-            return Number.isFinite(n) ? n : 0;
-        });
-        const segs: { start: number; end: number; sum: number }[] = [];
-        let i = 0;
-        while (i < a.length) {
-            if (a[i] > 0) {
-                const start = i;
-                let sum = 0;
-                while (i < a.length && a[i] > 0) {
-                    sum += sumByMinutes ? a[i] : minutesPerSlot;
-                    i++;
-                }
-                const end = i - 1;
-                segs.push({ start, end, sum });
-            } else {
-                i++;
-            }
-        }
-        return segs;
-    }
-    return apiData.map(repairType => {
-        const sections: SectionData[] = [];
-
-        if (!repairType.equip_types || !Array.isArray(repairType.equip_types)) {
-            return sections;
-        }
-
-        repairType.equip_types.forEach(equipType => {
-            if (!equipType.equipments || !Array.isArray(equipType.equipments) || equipType.equipments.length === 0) {
-                return;
-            }
-
-            // ตรวจสอบว่ามี service_assign_list อย่างน้อย 1 ตัวที่มีข้อมูล
-            const hasValidServiceAssignments = equipType.equipments.some(equipment =>
-                equipment.service_assign_list &&
-                Array.isArray(equipment.service_assign_list) &&
-                equipment.service_assign_list.length > 0 &&
-                equipment.service_assign_list.some(staff => staff.total_hours > 0)
-            );
-
-            if (!hasValidServiceAssignments) {
-                return;
-            }
-
-            const vehicles: VehicleData[] = [];
-
-            equipType.equipments.forEach(equipment => {
-                if (!equipment.service_assign_list || !Array.isArray(equipment.service_assign_list) || equipment.service_assign_list.length === 0) {
-                    return;
-                }
-                // ตรวจสอบว่ามี staff ที่มี total_hours > 0
-                const validStaffAssignments = equipment.service_assign_list.filter(staff => staff.total_hours > 0);
-                if (validStaffAssignments.length === 0) {
-                    return;
-                }
-
-                validStaffAssignments.forEach(staff => {
-                    // สร้าง timeSlots array สำหรับแต่ละแถว (G, Y, G)
-                    const timeSlotsG = new Array(18).fill(0);      // G (เขียว) - total_hours
-                    const timeSlotsY = new Array(18).fill(0);       // Y (เหลือง) - suspend_hours + suspend_hours_5
-                    const timeSlotsG2 = new Array(18).fill(0);     // G (เทา) - total_hours_5
-
-                    // ใช้ข้อมูลจาก staff โดยตรง แทนที่จะใช้จาก service_assign_list
-                    const staffTotalHours = staff.total_hours || 0;
-                    const staffSuspendHours = (staff.suspend_hours || 0) + (staff.suspend_hours_5 || 0);
-                    const staffTotalHours5 = staff.total_hours_5 || 0;
-
-                    // กระจายข้อมูลใน timeSlots (ใช้ข้อมูลจาก staff โดยตรง)
-                    if (staffTotalHours > 0) {
-                        // ตรวจสอบการข้ามวัน
-                        if (staff.service_assign_list && Array.isArray(staff.service_assign_list) && staff.service_assign_list.length > 0) {
-                            const firstAssignment = staff.service_assign_list[0];
-                            const assignedDate = firstAssignment.assigned_date;
-                            const finishDate = firstAssignment.finish_date;
-
-                            // แปลงวันที่ฟิวเตอร์เป็นรูปแบบที่เปรียบเทียบได้
-                            const filterDateStr = filterDate ? new Date(filterDate).toISOString().split('T')[0] : null;
-                            const assignedDateOnly = assignedDate ? new Date(assignedDate).toISOString().split('T')[0] : null;
-                            const finishDateOnly = finishDate ? new Date(finishDate).toISOString().split('T')[0] : null;
-
-                            // เงื่อนไขการแสดงผลตามการข้ามวัน
-                            if (assignedDateOnly === filterDateStr && finishDateOnly === filterDateStr) {
-                                // กรณีที่ 1: วันเริ่ม = วันที่ฟิวเตอร์ และ วันสิ้นสุด = วันที่ฟิวเตอร์
-                                // เริ่มจาก time_slot แล้วลากไปจนถึงเวลาของ finish_date
-                                for (const assignment of staff.service_assign_list) {
-                                    const timeSlot = assignment.time_slot;
-                                    const timeSlotMinutes = parseTimeSlotToMinutes(timeSlot);
-                                    const startSlotIndex = Math.floor((timeSlotMinutes - DAY_START_MIN) / 30);
-
-                                    // คำนวณเวลาสิ้นสุดจาก finish_date
-                                    const finishDate = assignment.finish_date ? new Date(assignment.finish_date) : null;
-                                    const finishTimeMinutes = finishDate ? finishDate.getHours() * 60 + finishDate.getMinutes() : DAY_END_MIN;
-                                    const endSlotIndex = Math.floor((finishTimeMinutes - DAY_START_MIN) / 30);
-
-                                    // เริ่มจาก time_slot แล้วลากไปจนถึงเวลาสิ้นสุด
-                                    const startIndex = Math.max(0, Math.min(startSlotIndex, 17));
-                                    const endIndex = Math.max(startIndex, Math.min(endSlotIndex, 17));
-
-                                    // ถ้า time_slot อยู่นอกช่วงเวลาที่แสดง (slot > 17) ให้แสดงในช่องสุดท้าย
-                                    if (startSlotIndex > 17) {
-                                        timeSlotsG[17] = staffTotalHours;
-                                    } else {
-                                        for (let i = startIndex; i <= endIndex; i++) {
-                                            timeSlotsG[i] = staffTotalHours;
-                                        }
-                                    }
-                                }
-                            } else if (assignedDateOnly === filterDateStr && finishDateOnly !== filterDateStr) {
-                                // กรณีที่ 2: วันเริ่ม = วันที่ฟิวเตอร์ แต่ วันสิ้นสุด ≠ วันที่ฟิวเตอร์
-                                // เริ่มจาก time_slot แล้วลากไปจนสุด
-                                for (const assignment of staff.service_assign_list) {
-                                    const timeSlot = assignment.time_slot;
-                                    const timeSlotMinutes = parseTimeSlotToMinutes(timeSlot);
-                                    const slotIndex = Math.floor((timeSlotMinutes - DAY_START_MIN) / 30);
-
-                                    // เริ่มจาก time_slot แล้วลากไปจนสุด
-                                    const startIndex = Math.max(0, Math.min(slotIndex, 17));
-                                    for (let i = startIndex; i < 18; i++) {
-                                        timeSlotsG[i] = staffTotalHours;
-                                    }
-                                }
-                            } else if (assignedDateOnly !== filterDateStr && finishDateOnly === filterDateStr) {
-                                // กรณีที่ 3: วันเริ่ม ≠ วันที่ฟิวเตอร์ แต่ วันสิ้นสุด = วันที่ฟิวเตอร์
-                                // แสดงตั้งแต่ช่องแรกจนถึงเวลาสิ้นสุด
-                                for (const assignment of staff.service_assign_list) {
-                                    const timeSlot = assignment.time_slot;
-                                    const timeSlotMinutes = parseTimeSlotToMinutes(timeSlot);
-                                    const slotIndex = Math.floor((timeSlotMinutes - DAY_START_MIN) / 30);
-
-                                    // แสดงตั้งแต่ช่องแรกจนถึงเวลาสิ้นสุด
-                                    for (let i = 0; i <= Math.min(slotIndex, 17); i++) {
-                                        timeSlotsG[i] = staffTotalHours;
-                                    }
-                                }
-                            } else if (assignedDateOnly !== filterDateStr && finishDateOnly !== filterDateStr) {
-                                // กรณีที่ 4: วันเริ่ม ≠ วันที่ฟิวเตอร์ และ วันสิ้นสุด ≠ วันที่ฟิวเตอร์
-                                // แสดงเต็มวัน แต่ถ้า time_slot อยู่นอกช่วงเวลาที่แสดง ให้แสดงในช่องสุดท้าย
-                                for (const assignment of staff.service_assign_list) {
-                                    const timeSlot = assignment.time_slot;
-                                    const timeSlotMinutes = parseTimeSlotToMinutes(timeSlot);
-                                    const slotIndex = Math.floor((timeSlotMinutes - DAY_START_MIN) / 30);
-
-                                    if (slotIndex > 17) {
-                                        // ถ้า time_slot อยู่นอกช่วงเวลาที่แสดง ให้แสดงในช่องสุดท้าย
-                                        timeSlotsG[17] = staffTotalHours;
-                                    } else {
-                                        // แสดงเต็มวัน
-                                        for (let i = 0; i < 18; i++) {
-                                            timeSlotsG[i] = staffTotalHours;
-                                        }
-                                    }
-                                }
-                            } else {
-                                // กรณีอื่นๆ ใช้ logic เดิม
-                                for (const assignment of staff.service_assign_list) {
-                                    const timeSlot = assignment.time_slot;
-                                    const timeSlotMinutes = parseTimeSlotToMinutes(timeSlot);
-                                    const slotIndex = Math.floor((timeSlotMinutes - DAY_START_MIN) / 30);
-
-                                    if (slotIndex >= 0 && slotIndex < 18 && timeSlotMinutes >= DAY_START_MIN && timeSlotMinutes <= DAY_END_MIN) {
-                                        timeSlotsG[slotIndex] = staffTotalHours;
-                                    } else {
-                                        timeSlotsG[17] = staffTotalHours;
-                                    }
-                                }
-                            }
-                        } else {
-                            // ถ้าไม่มี service_assign_list ให้กระจายในช่องแรก
-                            timeSlotsG[0] = staffTotalHours;
-                        }
-                    }
-
-                    if (staffSuspendHours > 0) {
-                        // กระจาย suspend_hours ใน timeSlotsY (ใช้เวลาเดียวกันกับ G)
-                        for (let i = 0; i < 18; i++) {
-                            if (timeSlotsG[i] > 0) {
-                                timeSlotsY[i] = staffSuspendHours;
-                            }
-                        }
-                    }
-
-                    if (staffTotalHours5 > 0) {
-                        // กระจาย total_hours_5 ใน timeSlotsG2 (ใช้เวลาเดียวกันกับ G)
-                        for (let i = 0; i < 18; i++) {
-                            if (timeSlotsG[i] > 0) {
-                                timeSlotsG2[i] = staffTotalHours5;
-                            }
-                        }
-                    }
-
-                    // สร้าง segments สำหรับแต่ละแถว (ใช้ข้อมูลจาก staff โดยตรง)
-                    const segsG = buildSegments(timeSlotsG, 30, true); // G (เขียว) - total_hours
-                    const segsY = buildSegments(timeSlotsY, 30, true); // Y (เหลือง) - suspend_hours + suspend_hours_5
-                    const segsG2 = buildSegments(timeSlotsG2, 30, true); // G (เทา) - total_hours_5
-
-                    // แก้ไข segments สำหรับ Y และ G2 ให้ใช้ข้อมูลจาก staff โดยตรง
-                    if (staffSuspendHours > 0 && segsY.length > 0) {
-                        segsY.forEach(seg => {
-                            seg.sum = staffSuspendHours;
-                        });
-                    }
-
-                    if (staffTotalHours5 > 0 && segsG2.length > 0) {
-                        segsG2.forEach(seg => {
-                            seg.sum = staffTotalHours5;
-                        });
-                    }
-
-                    // แก้ไข segments สำหรับ G (เขียว) ให้ใช้ข้อมูลจาก staff โดยตรง
-                    if (staffTotalHours > 0 && segsG.length > 0) {
-                        segsG.forEach(seg => {
-                            seg.sum = staffTotalHours;
-                        });
-                    }
-
-                    // คำนวณ total สำหรับแต่ละแถว (ใช้ข้อมูลจาก staff โดยตรง)
-                    const totalG = staffTotalHours; // G (เขียว) - total_hours
-                    const totalY = staffSuspendHours; // Y (เหลือง) - suspend_hours + suspend_hours_5
-                    const totalG2 = staffTotalHours5; // G (เทา) - total_hours_5
-
-                    // Get solution_detail from the first assignment if available
-                    const firstAssignment = staff.service_assign_list && staff.service_assign_list.length > 0
-                        ? staff.service_assign_list[0]
-                        : null;
-
-                    vehicles.push({
-                        id: equipment.Description || '',
-                        registration: equipment.xVehicleID_c || '',
-                        reporterName: staff.staff_name || '',
-                        department: firstAssignment?.part_name || '',
-                        repairType: firstAssignment?.solution_detail || '',
-                        solution_detail: firstAssignment?.solution_detail || null,
-                        timeSlots: timeSlotsG, // ใช้ timeSlotsG เป็นหลัก
-                        segments: segsG, // ใช้ segsG เป็นหลัก
-                        total: totalG, // ใช้ totalG เป็นหลัก
-                        remarks: `จำนวน ${staff.count} ครั้ง | ${staff.total_hours.toFixed(2)} ชั่วโมง`,
-                        // เพิ่มข้อมูลสำหรับ Y และ G2
-                        segmentsY: segsY,
-                        segmentsG2: segsG2,
-                        totalY: totalY,
-                        totalG2: totalG2,
-                    });
-                });
-            });
-
-            if (vehicles.length > 0) {
-                const title = `${repairType.type_name || 'ไม่ระบุ'} : ${equipType.equipType_code || 'ไม่ระบุ'} | ${equipType.equipType_name || 'ไม่ระบุ'}`;
-                sections.push({
-                    title: title,
-                    vehicles: vehicles
-                });
-            }
-        });
-
-        return sections;
-    }).flat();
-};
 
 export default function DailyMaintenanceRepair() {
     const [mode, setMode] = useState<"scroll" | "fit">("fit");
@@ -686,11 +399,11 @@ export default function DailyMaintenanceRepair() {
 
                     {mode === "fit" ? (
                         <FitToWidth forceContain minScale={0.3} maxScale={1} className="rounded border">
-                            <DataTableDailyMaintenanceRepair data={data} apiData={apiData} date={filters.date} loading={loading} onHasDataChange={setHasTableData} />
+                            <DataTableDailyMaintenanceRepair apiData={apiData} date={filters.date} loading={loading} onHasDataChange={setHasTableData} />
                         </FitToWidth>
                     ) : (
                         <HorizontalScroller className="rounded border" maxHeight="70vh" wheelMode="shift" grabToPan={true}>
-                            <DataTableDailyMaintenanceRepair data={data} apiData={apiData} date={filters.date} loading={loading} onHasDataChange={setHasTableData} />
+                            <DataTableDailyMaintenanceRepair apiData={apiData} date={filters.date} loading={loading} onHasDataChange={setHasTableData} />
                         </HorizontalScroller>
                     )}
                 </div>

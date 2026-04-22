@@ -26,11 +26,19 @@ dayjs.locale('th');
 
 interface SearchFormProps {
   onSearch?: (params: any) => void;
+  onExportPdf?: () => void;
+  isExportPdfLoading?: boolean;
   onExportExcel?: () => void;
   isExportExcelLoading?: boolean;
 }
 
-export default function SearchForm({ onSearch, onExportExcel, isExportExcelLoading }: SearchFormProps) {
+export default function SearchForm({
+  onSearch,
+  onExportPdf,
+  isExportPdfLoading,
+  onExportExcel,
+  isExportExcelLoading,
+}: SearchFormProps) {
   const { user } = useAuth();
   // States for date values
   const [startDate, setStartDate] = useState<string>('');
@@ -927,11 +935,11 @@ const [selectedOptionEstimatedCost, setSelectedOptionEstimatedCost] = useState<S
               </svg>
               <span className="text-sm whitespace-nowrap">ล้างค่า</span>
             </button>
-            {onExportExcel && (
+            {onExportPdf && (
               <button
                 type="button"
-                onClick={onExportExcel}
-                disabled={isExportExcelLoading}
+                onClick={onExportPdf}
+                disabled={isExportPdfLoading}
                 className="flex items-center justify-center gap-2 w-fit bg-green-600 text-white px-4 py-2 rounded-md hover:bg-green-700 transition disabled:opacity-60 disabled:cursor-not-allowed"
               >
                 <svg
@@ -951,6 +959,30 @@ const [selectedOptionEstimatedCost, setSelectedOptionEstimatedCost] = useState<S
                 <span className="text-sm whitespace-nowrap">Export PDF</span>
               </button>
             )}
+            {/* {onExportExcel && (
+              <button
+                type="button"
+                onClick={onExportExcel}
+                disabled={isExportExcelLoading}
+                className="flex items-center justify-center gap-2 w-fit bg-sky-600 text-white px-4 py-2 rounded-md hover:bg-sky-700 transition disabled:opacity-60 disabled:cursor-not-allowed"
+              >
+                <svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  fill="none"
+                  viewBox="0 0 24 24"
+                  strokeWidth={1.5}
+                  stroke="currentColor"
+                  className="w-5 h-5 shrink-0"
+                >
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    d="M3 16.5v2.25A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75V16.5M16.5 12 12 16.5m0 0L7.5 12m4.5 4.5V3"
+                  />
+                </svg>
+                <span className="text-sm whitespace-nowrap">Export Excel</span>
+              </button>
+            )} */}
           </div>
 
           {/* Calendar Popup */}

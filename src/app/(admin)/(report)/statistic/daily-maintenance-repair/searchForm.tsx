@@ -44,6 +44,7 @@ interface SearchFormProps {
 
 export default function SearchForm({ onSearch, onClear }: SearchFormProps) {
   const [resetKey, setResetKey] = useState(0);
+  const [mounted, setMounted] = useState(false);
   const [repairOptions, setRepairOptions] = useState<Option[]>([]);
   const [isFlagtype, setIsFlagType] = useState("");
   const [calendarOpen, setCalendarOpen] = useState(false);
@@ -148,6 +149,7 @@ export default function SearchForm({ onSearch, onClear }: SearchFormProps) {
 
   // ตั้งค่าเริ่มต้นเป็นเดือน/ปี ปัจจุบัน
   useEffect(() => {
+    setMounted(true);
     const currentDate = dayjs();
     const currentDateThai = formatBE(currentDate);
     const currentDateAPI = formatAPI(currentDate);
@@ -187,70 +189,78 @@ export default function SearchForm({ onSearch, onClear }: SearchFormProps) {
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 mb-4">
           <div style={{ display: 'grid' }}>
             <label style={{ marginBottom: 6 }}>ระบุประเภท <span className="text-red-500">*</span></label>
-            <AsyncSelect<ReactSelectOption, false>
-              instanceId="repair-type-select"
-              cacheOptions
-              defaultOptions
-              isSearchable={true}
-              isClearable={false}
-              styles={{
-                menuPortal: (base) => ({ ...base, zIndex: 9999 }),
-                menu: (base) => ({ ...base, zIndex: 9999 }),
-              }}
-              loadOptions={loadRepairTypeOptions}
-              onChange={(option) => {
-                setSelectedOptionRepairType(option);
-                setEquipmentDetail(null);
-                loadRepairItemOptions(option?.value || "");
-                setIsFlagType(option?.is_flagtype || "");
-              }}
-              value={selectedOptionRepairType}
-              placeholder="กรุณาพิมพ์คำค้น"
-            />
+            {mounted ? (
+              <AsyncSelect<ReactSelectOption, false>
+                instanceId="repair-type-select"
+                cacheOptions
+                defaultOptions
+                isSearchable={true}
+                isClearable={false}
+                styles={{
+                  menuPortal: (base) => ({ ...base, zIndex: 9999 }),
+                  menu: (base) => ({ ...base, zIndex: 9999 }),
+                }}
+                loadOptions={loadRepairTypeOptions}
+                onChange={(option) => {
+                  setSelectedOptionRepairType(option);
+                  setEquipmentDetail(null);
+                  loadRepairItemOptions(option?.value || "");
+                  setIsFlagType(option?.is_flagtype || "");
+                }}
+                value={selectedOptionRepairType}
+                placeholder="กรุณาพิมพ์คำค้น"
+              />
+            ) : (
+              <div style={{ height: '38px', borderRadius: '4px', border: '1px solid #e5e7eb' }} className="bg-white dark:bg-gray-700" />
+            )}
           </div>
 
           <div style={{ display: 'grid' }}>
             <label style={{ marginBottom: 6 }}>ประเภทอุปกรณ์ </label>
-            <AsyncSelect<Option, false>
-              instanceId="repair-item-select"
-              key={selectedOptionRepairType?.value || "no-type"}
-              cacheOptions
-              defaultOptions={repairOptions.length === 0 ? [{ id: 'no-data', text: 'ไม่พบข้อมูล', label: 'ไม่พบข้อมูล' }] : repairOptions}
-              isSearchable={true}
-              isClearable={false}
-              styles={{
-                menuPortal: (base) => ({ ...base, zIndex: 9999 }),
-                menu: (base) => ({ ...base, zIndex: 9999 }),
-              }}
-              loadOptions={(inputValue, callback) => {
-                if (!inputValue) {
-                  if (repairOptions.length === 0) {
+            {mounted ? (
+              <AsyncSelect<Option, false>
+                instanceId="repair-item-select"
+                key={selectedOptionRepairType?.value || "no-type"}
+                cacheOptions
+                defaultOptions={repairOptions.length === 0 ? [{ id: 'no-data', text: 'ไม่พบข้อมูล', label: 'ไม่พบข้อมูล' }] : repairOptions}
+                isSearchable={true}
+                isClearable={false}
+                styles={{
+                  menuPortal: (base) => ({ ...base, zIndex: 9999 }),
+                  menu: (base) => ({ ...base, zIndex: 9999 }),
+                }}
+                loadOptions={(inputValue, callback) => {
+                  if (!inputValue) {
+                    if (repairOptions.length === 0) {
+                      callback([{ id: 'no-data', text: 'ไม่พบข้อมูล', label: 'ไม่พบข้อมูล' }]);
+                    } else {
+                      callback(repairOptions);
+                    }
+                    return;
+                  }
+                  const filtered = repairOptions.filter(option => {
+                    const searchText = option.label ?? `${option.code ?? ''} | ${option.text}`;
+                    return searchText.toLowerCase().includes(inputValue.toLowerCase());
+                  });
+                  if (filtered.length === 0) {
                     callback([{ id: 'no-data', text: 'ไม่พบข้อมูล', label: 'ไม่พบข้อมูล' }]);
                   } else {
-                    callback(repairOptions);
+                    callback(filtered);
                   }
-                  return;
-                }
-                const filtered = repairOptions.filter(option => {
-                  const searchText = option.label ?? `${option.code ?? ''} | ${option.text}`;
-                  return searchText.toLowerCase().includes(inputValue.toLowerCase());
-                });
-                if (filtered.length === 0) {
-                  callback([{ id: 'no-data', text: 'ไม่พบข้อมูล', label: 'ไม่พบข้อมูล' }]);
-                } else {
-                  callback(filtered);
-                }
-              }}
-              onChange={(option) => {
-                if (option && option.id !== 'no-data') {
-                  setEquipmentDetail(option);
-                }
-              }}
-              value={equipmentDetail}
-              placeholder="กรุณาพิมพ์คำค้น"
-              isDisabled={!selectedOptionRepairType}
-              isOptionDisabled={(option) => option.id === 'no-data'}
-            />
+                }}
+                onChange={(option) => {
+                  if (option && option.id !== 'no-data') {
+                    setEquipmentDetail(option);
+                  }
+                }}
+                value={equipmentDetail}
+                placeholder="กรุณาพิมพ์คำค้น"
+                isDisabled={!selectedOptionRepairType}
+                isOptionDisabled={(option) => option.id === 'no-data'}
+              />
+            ) : (
+              <div style={{ height: '38px', borderRadius: '4px', border: '1px solid #e5e7eb' }} className="bg-white dark:bg-gray-700" />
+            )}
           </div>
           <div>
             <Label>วันที่ <span className="text-red-500">*</span></Label>

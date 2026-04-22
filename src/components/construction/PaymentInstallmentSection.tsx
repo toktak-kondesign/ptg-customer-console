@@ -63,6 +63,8 @@ const PaymentInstallmentSection: React.FC<PaymentInstallmentSectionProps> = ({
     onChange(updater(paymentTerms));
   };
 
+  const clampNumber = (n: number, min: number, max: number) => Math.min(max, Math.max(min, n));
+
   const handleInstallmentCountChange = (supId: string, count: number) => {
     emitChange((prev) => {
       const current = prev[supId];
@@ -104,6 +106,33 @@ const PaymentInstallmentSection: React.FC<PaymentInstallmentSectionProps> = ({
 
       nextInstallments[index].percentage = validatedPercent;
       nextInstallments[index].amount = (term.remainingLabor * validatedPercent) / 100;
+
+      term.installments = nextInstallments;
+      return { ...prev, [supId]: term };
+    });
+  };
+
+  const handleInstallmentAmountChange = (supId: string, index: number, amount: number) => {
+    emitChange((prev) => {
+      const current = prev[supId];
+      if (!current) return prev;
+      const term: SupplierPaymentTerm = { ...current };
+      const nextInstallments = term.installments.map((inst) => ({ ...inst }));
+
+      const otherTotalPercent = nextInstallments.reduce(
+        (sum, inst, idx) => (idx === index ? sum : sum + (Number(inst.percentage) || 0)),
+        0,
+      );
+
+      const remainingLabor = Number(term.remainingLabor) || 0;
+      const maxPercentForThis = clampNumber(100 - otherTotalPercent, 0, 100);
+      const maxAmountForThis = (remainingLabor * maxPercentForThis) / 100;
+
+      const safeAmount = clampNumber(Number(amount) || 0, 0, maxAmountForThis);
+      const nextPercent = remainingLabor > 0 ? (safeAmount / remainingLabor) * 100 : 0;
+
+      nextInstallments[index].amount = safeAmount;
+      nextInstallments[index].percentage = nextPercent;
 
       term.installments = nextInstallments;
       return { ...prev, [supId]: term };
@@ -181,14 +210,19 @@ const PaymentInstallmentSection: React.FC<PaymentInstallmentSectionProps> = ({
                     key={idx}
                     className="grid grid-cols-1 md:grid-cols-12 gap-4 items-center bg-gray-50/30 p-2 rounded"
                   >
-                    <div className="md:col-span-1 text-sm font-bold text-gray-600 text-center md:text-left">
+                    <div className="md:col-span-1 text-sm font-bold text-gray-600 text-center md:text-left whitespace-nowrap min-w-[84px]">
                       งวดที่ {idx + 1}
                     </div>
 
                     <div className="md:col-span-2 flex items-center gap-2">
                       <input
-                        type="number"
-                        value={inst.percentage || ''}
+                        type="text"
+                        inputMode="decimal"
+                        value={
+                          Number.isFinite(inst.percentage)
+                            ? String(inst.percentage)
+                            : ''
+                        }
                         min="0"
                         max="100"
                         onChange={(e) =>
@@ -199,9 +233,9 @@ const PaymentInstallmentSection: React.FC<PaymentInstallmentSectionProps> = ({
                           )
                         }
                         onKeyDown={(e) =>
-                          ['e', 'E', '+', '-', '.'].includes(e.key) && e.preventDefault()
+                          ['e', 'E', '+', '-'].includes(e.key) && e.preventDefault()
                         }
-                        className="w-20 border rounded px-3 py-2 text-right border-red-300 focus:border-red-500 focus:ring-1 focus:ring-red-500 font-medium disabled:bg-gray-100 disabled:cursor-not-allowed"
+                        className="w-28 border rounded px-3 py-2 text-right border-red-300 focus:border-red-500 focus:ring-1 focus:ring-red-500 font-medium disabled:bg-gray-100 disabled:cursor-not-allowed"
                         placeholder="0"
                         disabled={isViewMode}
                       />
@@ -211,9 +245,20 @@ const PaymentInstallmentSection: React.FC<PaymentInstallmentSectionProps> = ({
                     <div className="md:col-span-3 flex items-center gap-2">
                       <input
                         type="text"
-                        value={inst.amount.toLocaleString('th-TH', { minimumFractionDigits: 2 })}
-                        disabled
-                        className="w-full border rounded px-3 py-2 text-right bg-gray-50 border-red-300 font-bold text-gray-700 cursor-not-allowed"
+                        inputMode="decimal"
+                        value={Number.isFinite(inst.amount) ? String(inst.amount) : ''}
+                        min="0"
+                        onChange={(e) =>
+                          handleInstallmentAmountChange(
+                            term.supplierId,
+                            idx,
+                            parseFloat(e.target.value) || 0,
+                          )
+                        }
+                        onKeyDown={(e) => ['e', 'E', '+', '-'].includes(e.key) && e.preventDefault()}
+                        className="w-full border rounded px-3 py-2 text-right border-red-300 focus:border-red-500 focus:ring-1 focus:ring-red-500 font-bold text-gray-700 disabled:bg-gray-100 disabled:cursor-not-allowed"
+                        placeholder="0.00"
+                        disabled={isViewMode}
                       />
                       <span className="text-gray-400 font-bold whitespace-nowrap">บาท</span>
                     </div>

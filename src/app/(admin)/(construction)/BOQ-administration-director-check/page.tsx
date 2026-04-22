@@ -24,6 +24,63 @@ import { Tooltip } from '@/components/ui/tooltip/Tooltip';
 import { FaPaperclip } from 'react-icons/fa';
 import ExcelJS from 'exceljs';
 import { saveAs } from 'file-saver';
+import { downloadBoqMonthlyConstructionStatusReportPdf } from '@/components/pdf/boqMonthlyConstructionStatusReportPdf';
+
+function createBrcManagementListExportQuery(page = '1', perPage = '9999') {
+  return new URLSearchParams({
+    page,
+    perPage,
+    includes_list: '1',
+    includes_boq: '1',
+    order: 'running_no',
+    sort: 'desc',
+  });
+}
+
+function appendBrcManagementListFiltersFromSearch(
+  queryParams: URLSearchParams,
+  searchParams: Record<string, unknown>,
+) {
+  if (searchParams.ticket_no) queryParams.append('search', String(searchParams.ticket_no));
+  if (searchParams.status) queryParams.append('status', String(searchParams.status));
+  if (searchParams.start_date) queryParams.append('start_date', String(searchParams.start_date));
+  if (searchParams.end_date) queryParams.append('end_date', String(searchParams.end_date));
+  if (searchParams.actual_end_start_date) {
+    queryParams.append('actual_end_start_date', String(searchParams.actual_end_start_date));
+  }
+  if (searchParams.actual_end_end_date) {
+    queryParams.append('actual_end_end_date', String(searchParams.actual_end_end_date));
+  }
+  if (searchParams.project_id) queryParams.append('project_id', String(searchParams.project_id));
+  if (searchParams.supervisor_id) {
+    queryParams.append('supervisor_id', String(searchParams.supervisor_id));
+  }
+  if (searchParams.price_start) queryParams.append('price_start', String(searchParams.price_start));
+  if (searchParams.price_end) queryParams.append('price_end', String(searchParams.price_end));
+  if (searchParams.project_status_id) {
+    queryParams.append('projectStatus_id', String(searchParams.project_status_id));
+  }
+  if (searchParams.equip_id) queryParams.append('EquipID', String(searchParams.equip_id));
+  if (searchParams.company_id) {
+    queryParams.append('bill_company_id', String(searchParams.company_id));
+  }
+  if (searchParams.engineer_id) {
+    queryParams.append('engineer_id', String(searchParams.engineer_id));
+  }
+  if (searchParams.foreman_id) queryParams.append('foreman', String(searchParams.foreman_id));
+  if (searchParams.estimated_cost) {
+    queryParams.append('estimated_cost', String(searchParams.estimated_cost));
+  }
+  if (searchParams.actual_cost) {
+    queryParams.append('actual_cost', String(searchParams.actual_cost));
+  }
+  if (searchParams.repair_type_id) {
+    queryParams.append('repair_type_id', String(searchParams.repair_type_id));
+  }
+  if (searchParams.status_approve) {
+    queryParams.append('status_approve', String(searchParams.status_approve));
+  }
+}
 
 // Interface for API response
 interface BOQResponse {
@@ -88,6 +145,7 @@ export default function BOQAdministrationDirectorCheckPage() {
 
   const tableExportRef = useRef<HTMLDivElement>(null);
   const [isExportExcelLoading, setIsExportExcelLoading] = useState(false);
+  const [isExportPdfLoading, setIsExportPdfLoading] = useState(false);
 
   // Function to fetch BOQ data from API (for DataTableApi)
   const fetchData = useCallback(
@@ -315,34 +373,8 @@ export default function BOQAdministrationDirectorCheckPage() {
   const handleExportExcel = async () => {
     setIsExportExcelLoading(true);
     try {
-      const queryParams = new URLSearchParams({
-        page: '1',
-        perPage: '9999', // Fetch all for export
-        includes_list: '1',
-        includes_boq: '1',
-        order: 'running_no',
-        sort: 'desc',
-      });
-
-      if (searchParams.ticket_no) queryParams.append('search', searchParams.ticket_no);
-      if (searchParams.status) queryParams.append('status', String(searchParams.status));
-      if (searchParams.start_date) queryParams.append('start_date', searchParams.start_date);
-      if (searchParams.end_date) queryParams.append('end_date', searchParams.end_date);
-      if (searchParams.actual_end_start_date) queryParams.append('actual_end_start_date', searchParams.actual_end_start_date);
-      if (searchParams.actual_end_end_date) queryParams.append('actual_end_end_date', searchParams.actual_end_end_date);
-      if (searchParams.project_id) queryParams.append('project_id', searchParams.project_id);
-      if (searchParams.supervisor_id) queryParams.append('supervisor_id', searchParams.supervisor_id);
-      if (searchParams.price_start) queryParams.append('price_start', searchParams.price_start);
-      if (searchParams.price_end) queryParams.append('price_end', searchParams.price_end);
-      if (searchParams.project_status_id) queryParams.append('projectStatus_id', searchParams.project_status_id);
-      if (searchParams.equip_id) queryParams.append('EquipID', searchParams.equip_id);
-      if (searchParams.company_id) queryParams.append('bill_company_id', searchParams.company_id);
-      if (searchParams.engineer_id) queryParams.append('engineer_id', searchParams.engineer_id);
-      if (searchParams.foreman_id) queryParams.append('foreman', searchParams.foreman_id);
-      if (searchParams.estimated_cost) queryParams.append('estimated_cost', searchParams.estimated_cost);
-      if (searchParams.actual_cost) queryParams.append('actual_cost', searchParams.actual_cost);
-      if (searchParams.repair_type_id) queryParams.append('repair_type_id', searchParams.repair_type_id);
-      if (searchParams.status_approve) queryParams.append('status_approve', String(searchParams.status_approve));
+      const queryParams = createBrcManagementListExportQuery('1', '9999');
+      appendBrcManagementListFiltersFromSearch(queryParams, searchParams);
 
       const response = await callApi<BOQResponse>(`/v1/brc/management-list?${queryParams.toString()}`, 'GET');
       const exportData = response.data || [];
@@ -579,6 +611,29 @@ export default function BOQAdministrationDirectorCheckPage() {
     }
   };
 
+  const handleExportPdf = async () => {
+    setIsExportPdfLoading(true);
+    try {
+      const queryParams = createBrcManagementListExportQuery('1', '9999');
+      appendBrcManagementListFiltersFromSearch(queryParams, searchParams);
+
+      const response = await callApi<BOQResponse>(`/v1/brc/management-list?${queryParams.toString()}`, 'GET');
+      const exportData = response.data || [];
+
+      if (exportData.length === 0) {
+        Swal.fire('แจ้งเตือน', 'ไม่มีข้อมูลสำหรับส่งออก', 'info');
+        return;
+      }
+
+      await downloadBoqMonthlyConstructionStatusReportPdf(exportData as Record<string, unknown>[]);
+    } catch (error) {
+      console.error('Export PDF failed:', error);
+      Swal.fire('เกิดข้อผิดพลาด', 'ไม่สามารถส่งออก PDF ได้', 'error');
+    } finally {
+      setIsExportPdfLoading(false);
+    }
+  };
+
   // Handler for print
   const handlePrint = (id: string | number) => {
     // หา record จาก raw data ก่อน (ข้อมูลจาก API โดยตรง)
@@ -810,6 +865,8 @@ export default function BOQAdministrationDirectorCheckPage() {
         {/* Search and Filter */}
         <SearchForm
           onSearch={handleSearch}
+          onExportPdf={handleExportPdf}
+          isExportPdfLoading={isExportPdfLoading}
           onExportExcel={handleExportExcel}
           isExportExcelLoading={isExportExcelLoading}
         />
