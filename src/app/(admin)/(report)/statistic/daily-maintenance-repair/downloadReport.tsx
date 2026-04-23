@@ -276,7 +276,7 @@ export async function downloadDailyMaintenanceRepairExcel(
             { header: 'เวลาปิด', key: 'endTime', width: 10 },
             { header: 'รวมเวลา', key: 'totalTime', width: 12 },
             { header: 'คะแนนการซ่อม', key: 'score', width: 12 },
-            { header: 'ความพึงพอใจ', key: 'satisfaction', width: 12 },
+            { header: 'ความพึงพอใจ (ดาว)', key: 'satisfaction', width: 12 },
             { header: 'สถานะ', key: 'status', width: 15 },
             { header: 'หมายเหตุ', key: 'remarks', width: 20 }
         ];
@@ -325,7 +325,7 @@ export async function downloadDailyMaintenanceRepairExcel(
             ['รวมเวลา', 'M5:M6'],
             
             ['คะแนนการซ่อม', 'N4:N6'],
-            ['ความพึงพอใจ', 'O4:O6'],
+            ['ความพึงพอใจ (ดาว)', 'O4:O6'],
             ['สถานะ', 'P4:P6'],
             ['หมายเหตุ', 'Q4:Q6']
         ];
@@ -449,7 +449,7 @@ export async function downloadDailyMaintenanceRepairExcel(
                 // Status etc split into 3 rows
                 ws.getCell(`N${baseRow}`).value = v.score || '-';
                 ws.getCell(`N${baseRow}`).alignment = { vertical: 'top', horizontal: 'center', wrapText: true };
-                ws.getCell(`O${baseRow}`).value = v.assessmentStar && v.assessmentStar > 0 ? `${v.assessmentStar}/5` : '-';
+                ws.getCell(`O${baseRow}`).value = v.assessmentStar && v.assessmentStar > 0 ? v.assessmentStar : '-';
                 ws.getCell(`O${baseRow}`).alignment = { vertical: 'top', horizontal: 'center', wrapText: true };
                 ws.getCell(`P${baseRow}`).value = 'ดำเนินการเสร็จแล้ว';
                 ws.getCell(`P${baseRow}`).font = { color: { argb: 'FF000000' }, bold: true };

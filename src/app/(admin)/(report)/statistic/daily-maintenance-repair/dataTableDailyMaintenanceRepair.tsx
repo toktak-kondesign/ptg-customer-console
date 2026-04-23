@@ -1,7 +1,6 @@
 'use client';
 
 import React, { useEffect, useRef } from "react";
-import StarDisplay from "@/components/ui/badges/StarDisplay";
 
 interface VehicleData {
     id: string;
@@ -373,7 +372,7 @@ const DataTableDailyMaintenanceRepair: React.FC<DataTableDailyMaintenanceRepairP
                                         <div className="cell bg-[#f2f2f2]" style={{ gridColumn: '14/15', gridRow: '3' }}></div>
 
                                         <div className="cell bg-[#e2efda]" style={{ gridColumn: '15/16', gridRow: '1', alignItems: 'flex-start', justifyContent: 'center', textAlign: 'center', paddingTop: '4px' }}>
-                                            {v.assessmentStar && v.assessmentStar > 0 ? <StarDisplay rating={v.assessmentStar} /> : '-'}
+                                            {v.assessmentStar && v.assessmentStar > 0 ? v.assessmentStar : '-'}
                                         </div>
                                         <div className="cell bg-[#fff2cc]" style={{ gridColumn: '15/16', gridRow: '2' }}></div>
                                         <div className="cell bg-[#f2f2f2]" style={{ gridColumn: '15/16', gridRow: '3' }}></div>
