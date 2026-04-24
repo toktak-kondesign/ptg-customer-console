@@ -10,6 +10,7 @@ import Input from "@/components/form/input/InputField";
 import Select from "react-select";
 import Swal from "sweetalert2";
 import ExcelJS from "exceljs";
+import EmployeeIncomePrintModal from "@/components/pdf/EmployeeIncomePrintModal";
 
 const customStyles = {
   control: (base: any) => ({
@@ -34,8 +35,10 @@ export interface Employee {
   full_name: string;
   labor_costs: number;
   days: Days;
+  working_hours: Days;
   total_days: number;
   total_cost: number;
+  total_working_hours: number;
   no: number;
 }
 
@@ -79,10 +82,12 @@ const MONTHS = [
 ];
 
 export default function EmployeeIncomePage() {
+  const [isPrintModalOpen, setIsPrintModalOpen] = useState(false);
   const [loading, setLoading] = useState(false);
   const [data, setData] = useState<Data | null>(null);
   const [projectId, setProjectId] = useState<string | null>(null);
   const [ticketNo, setTicketNo] = useState<string>("");
+  const [printData, setPrintData] = useState<any>(null);
 
   // กำหนดค่าเริ่มต้นเป็นเดือน/ปี ปัจจุบัน
   const [month, setMonth] = useState<string | undefined>(
@@ -113,24 +118,6 @@ export default function EmployeeIncomePage() {
     }
   };
 
-  // const loadProjectOptions = (
-  //   inputValue: string,
-  //   callback: (options: ReactSelectOption[]) => void,
-  // ) => {
-  //   callApi<any>(`${API_BASE_URL}/v1/select/project-information`, "POST", {
-  //     search: inputValue,
-  //     length: "-1",
-  //     include_PJserviceReq: true,
-  //   }).then((res) => {
-  //     const options = res.map((item: any) => ({
-  //       value: item.id,
-  //       label: item.text,
-  //       serviceReq: item.serviceReq,
-  //     }));
-  //     callback(options);
-  //   });
-  // };
-
   const loadProjectOptions = (
     inputValue: string,
     callback: (options: ReactSelectOption[]) => void,
@@ -151,7 +138,8 @@ export default function EmployeeIncomePage() {
 
   // คำนวณยอดรวมสุทธิจากพนักงานทุกคน
   const totalAll =
-    data?.employees?.reduce((sum, emp) => sum + emp.total_cost, 0) || 0;
+    data?.employees?.reduce((sum, emp) => sum + emp.total_working_hours, 0) ||
+    0;
 
   const handleResetForm = () => {
     // หาค่าเดือนและปีปัจจุบัน
@@ -237,7 +225,7 @@ export default function EmployeeIncomePage() {
 
       columnDefinitions.push(
         { headerName: "รวมแรง", key: "total_days", width: 10 },
-        { headerName: "รวมเงิน", key: "total_cost", width: 15 },
+        { headerName: "รวม ชม.", key: "total_cost", width: 15 },
       );
 
       // สำคัญ: กำหนด worksheet.columns โดย "ไม่ใส่ header" ใน Object เพื่อไม่ให้มันไปเขียนที่ Row 1
@@ -275,11 +263,11 @@ export default function EmployeeIncomePage() {
           full_name: emp.full_name,
           labor_costs: emp.labor_costs,
           total_days: emp.total_days,
-          total_cost: emp.total_cost,
+          total_cost: emp.total_working_hours,
         };
 
         for (let i = 1; i <= data.days_in_month; i++) {
-          rowData[`day_${i}`] = emp.days[i.toString()] || 0;
+          rowData[`day_${i}`] = emp.working_hours[i.toString()] || 0;
         }
 
         const row = worksheet.addRow(rowData);
@@ -287,7 +275,7 @@ export default function EmployeeIncomePage() {
         // จัดรูปแบบตัวเลขและเส้นขอบ
         row.getCell("no").alignment = { horizontal: "center" };
         row.getCell("labor_costs").numFmt = "#,##0";
-        row.getCell("total_cost").numFmt = "#,##0";
+        row.getCell("total_cost").numFmt = "#,##0.00";
 
         for (let i = 1; i <= data.days_in_month; i++) {
           const dayCell = row.getCell(`day_${i}`);
@@ -313,17 +301,17 @@ export default function EmployeeIncomePage() {
       worksheet.mergeCells(totalRowIndex, 1, totalRowIndex, lastColBeforeTotal);
       const footerRow = worksheet.getRow(totalRowIndex);
 
-      footerRow.getCell(1).value = "รวมเป็นเงินทั้งสิ้น";
+      footerRow.getCell(1).value = "รวมทั้งสิ้น";
       footerRow.getCell(1).alignment = { horizontal: "right" };
       footerRow.getCell(1).font = { bold: true };
 
       const totalSum = data?.employees?.reduce(
-        (sum, e) => sum + e.total_cost,
+        (sum, e) => sum + e.total_working_hours,
         0,
       );
       const totalCell = footerRow.getCell(lastColBeforeTotal + 1);
       totalCell.value = totalSum;
-      totalCell.numFmt = "#,##0";
+      totalCell.numFmt = "#,##0.00";
       totalCell.font = { bold: true };
       totalCell.border = {
         top: { style: "thin" },
@@ -352,6 +340,26 @@ export default function EmployeeIncomePage() {
   };
 
   console.log("DATA ::: ", data);
+
+  const handleOpenPrintModal = () => {
+    if (!data || data.employees.length === 0) {
+      Swal.fire("แจ้งเตือน", "ไม่มีข้อมูลสำหรับส่งออก", "warning");
+      return;
+    }
+
+    // จัดโครงสร้างข้อมูลใหม่ให้ Modal
+    const formattedData = {
+      month: MONTHS.find((m) => m.value === month)?.label || "",
+      year: year ? (parseInt(year) + 543).toString() : "",
+      days_in_month: data.days_in_month,
+      employees: data.employees,
+      ticket_no: selectedOptionProject?.ticket_no || "-",
+      details: selectedOptionProject?.problem_detail || "ทุกโครงการ",
+    };
+
+    setPrintData(formattedData);
+    setIsPrintModalOpen(true);
+  };
 
   return (
     <div className="p-4">
@@ -482,13 +490,22 @@ export default function EmployeeIncomePage() {
               {MONTHS.find((m) => m.value === data?.month)?.label || ""}{" "}
               {data?.year ? parseInt(data.year) + 543 : ""}
             </h2>
-            <button
-              onClick={exportToExcel}
-              disabled={loading || !data?.employees?.length}
-              className="rounded bg-green-600 px-4 py-2 text-sm text-white hover:bg-green-700 disabled:bg-gray-400"
-            >
-              Download Excel
-            </button>
+            <div>
+              <button
+                onClick={handleOpenPrintModal}
+                disabled={loading || !data?.employees.length}
+                className="mx-2 rounded bg-red-600 px-4 py-2 text-sm text-white hover:bg-red-700 disabled:bg-gray-400"
+              >
+                Download PDF
+              </button>
+              <button
+                onClick={exportToExcel}
+                disabled={loading || !data?.employees?.length}
+                className="rounded bg-green-600 px-4 py-2 text-sm text-white hover:bg-green-700 disabled:bg-gray-400"
+              >
+                Download Excel
+              </button>
+            </div>
           </div>
 
           <div className="overflow-x-auto rounded-lg border shadow-sm">
@@ -514,7 +531,7 @@ export default function EmployeeIncomePage() {
                   ))}
 
                   <th className="border px-2 py-2 text-center">รวมแรง</th>
-                  <th className="border px-2 py-2 text-center">รวมเงิน</th>
+                  <th className="border px-2 py-2 text-center">รวม ชม.</th>
                 </tr>
               </thead>
               <tbody>
@@ -531,7 +548,7 @@ export default function EmployeeIncomePage() {
                     {/* Render ข้อมูลรายวัน */}
                     {Array.from({ length: data.days_in_month }, (_, i) => {
                       const dayKey = (i + 1).toString();
-                      const value = emp.days[dayKey as keyof Days];
+                      const value = emp.working_hours[dayKey as keyof Days];
                       return (
                         <td key={i} className={`border text-center`}>
                           {value.toLocaleString() || "-"}
@@ -543,7 +560,10 @@ export default function EmployeeIncomePage() {
                       {emp.total_days}
                     </td>
                     <td className="border px-2 text-right font-semibold">
-                      {emp.total_cost.toLocaleString()}
+                      {emp.total_working_hours.toLocaleString("th-TH", {
+                        minimumFractionDigits: 2,
+                        maximumFractionDigits: 2,
+                      })}
                     </td>
                   </tr>
                 ))}
@@ -565,13 +585,17 @@ export default function EmployeeIncomePage() {
                     colSpan={(data?.days_in_month || 0) + 3}
                     className="border px-4 py-2 text-right"
                   >
-                    รวมเป็นเงินทั้งสิ้น
+                    รวมทั้งสิ้น
                   </td>
                   <td
                     colSpan={2}
                     className="border px-4 py-2 text-right text-lg text-blue-700"
                   >
-                    {totalAll.toLocaleString()} บาท
+                    {totalAll.toLocaleString("th-TH", {
+                      minimumFractionDigits: 2,
+                      maximumFractionDigits: 2,
+                    })}{" "}
+                    ชม.
                   </td>
                 </tr>
               </tfoot>
@@ -579,6 +603,11 @@ export default function EmployeeIncomePage() {
           </div>
         </div>
       </div>
+      <EmployeeIncomePrintModal
+        isOpen={isPrintModalOpen}
+        onClose={() => setIsPrintModalOpen(false)}
+        data={printData}
+      />
     </div>
   );
 }
