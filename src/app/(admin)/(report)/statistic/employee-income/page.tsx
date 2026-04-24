@@ -138,8 +138,7 @@ export default function EmployeeIncomePage() {
 
   // คำนวณยอดรวมสุทธิจากพนักงานทุกคน
   const totalAll =
-    data?.employees?.reduce((sum, emp) => sum + emp.total_working_hours, 0) ||
-    0;
+    data?.employees?.reduce((sum, emp) => sum + emp.total_cost, 0) || 0;
 
   const handleResetForm = () => {
     // หาค่าเดือนและปีปัจจุบัน
@@ -224,8 +223,8 @@ export default function EmployeeIncomePage() {
       }
 
       columnDefinitions.push(
-        { headerName: "รวมแรง", key: "total_days", width: 10 },
-        { headerName: "รวม ชม.", key: "total_cost", width: 15 },
+        { headerName: "รวม ชม.", key: "total_days", width: 10 },
+        { headerName: "รวมเงิน", key: "total_cost", width: 15 },
       );
 
       // สำคัญ: กำหนด worksheet.columns โดย "ไม่ใส่ header" ใน Object เพื่อไม่ให้มันไปเขียนที่ Row 1
@@ -262,8 +261,8 @@ export default function EmployeeIncomePage() {
           no: index + 1,
           full_name: emp.full_name,
           labor_costs: emp.labor_costs,
-          total_days: emp.total_days,
-          total_cost: emp.total_working_hours,
+          total_days: emp.total_working_hours,
+          total_cost: emp.total_cost,
         };
 
         for (let i = 1; i <= data.days_in_month; i++) {
@@ -276,6 +275,7 @@ export default function EmployeeIncomePage() {
         row.getCell("no").alignment = { horizontal: "center" };
         row.getCell("labor_costs").numFmt = "#,##0";
         row.getCell("total_cost").numFmt = "#,##0.00";
+        row.getCell("total_days").numFmt = "#,##0.00";
 
         for (let i = 1; i <= data.days_in_month; i++) {
           const dayCell = row.getCell(`day_${i}`);
@@ -301,12 +301,12 @@ export default function EmployeeIncomePage() {
       worksheet.mergeCells(totalRowIndex, 1, totalRowIndex, lastColBeforeTotal);
       const footerRow = worksheet.getRow(totalRowIndex);
 
-      footerRow.getCell(1).value = "รวมทั้งสิ้น";
+      footerRow.getCell(1).value = "รวมเป็นเงินทั้งสิ้น";
       footerRow.getCell(1).alignment = { horizontal: "right" };
       footerRow.getCell(1).font = { bold: true };
 
       const totalSum = data?.employees?.reduce(
-        (sum, e) => sum + e.total_working_hours,
+        (sum, e) => sum + e.total_cost,
         0,
       );
       const totalCell = footerRow.getCell(lastColBeforeTotal + 1);
@@ -529,9 +529,8 @@ export default function EmployeeIncomePage() {
                       {i + 1}
                     </th>
                   ))}
-
-                  <th className="border px-2 py-2 text-center">รวมแรง</th>
                   <th className="border px-2 py-2 text-center">รวม ชม.</th>
+                  <th className="border px-2 py-2 text-center">รวมเงิน</th>
                 </tr>
               </thead>
               <tbody>
@@ -557,10 +556,13 @@ export default function EmployeeIncomePage() {
                     })}
 
                     <td className="border text-center font-semibold">
-                      {emp.total_days}
+                      {emp.total_working_hours.toLocaleString("th-TH", {
+                        minimumFractionDigits: 2,
+                        maximumFractionDigits: 2,
+                      })}
                     </td>
                     <td className="border px-2 text-right font-semibold">
-                      {emp.total_working_hours.toLocaleString("th-TH", {
+                      {emp.total_cost.toLocaleString("th-TH", {
                         minimumFractionDigits: 2,
                         maximumFractionDigits: 2,
                       })}
@@ -585,7 +587,7 @@ export default function EmployeeIncomePage() {
                     colSpan={(data?.days_in_month || 0) + 3}
                     className="border px-4 py-2 text-right"
                   >
-                    รวมทั้งสิ้น
+                    รวมเป็นเงินทั้งสิ้น
                   </td>
                   <td
                     colSpan={2}
@@ -595,7 +597,7 @@ export default function EmployeeIncomePage() {
                       minimumFractionDigits: 2,
                       maximumFractionDigits: 2,
                     })}{" "}
-                    ชม.
+                    บาท
                   </td>
                 </tr>
               </tfoot>

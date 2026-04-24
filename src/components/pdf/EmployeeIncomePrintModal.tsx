@@ -13,6 +13,7 @@ interface Employee {
   working_hours: { [key: string]: number };
   total_days: number;
   total_working_hours: number;
+  total_cost: number;
 }
 
 interface IncomeData {
@@ -42,7 +43,7 @@ const EmployeeIncomeDetailView = ({
 
   // คำนวณยอดรวมสุทธิท้ายตาราง
   const totalAllHours = data.employees.reduce(
-    (sum, emp) => sum + emp.total_working_hours,
+    (sum, emp) => sum + emp.total_cost,
     0,
   );
 
@@ -94,10 +95,10 @@ const EmployeeIncomeDetailView = ({
               ))}
 
               <th className={`${borderClass} w-14 px-2 py-2 text-center`}>
-                รวมแรง
+                รวม ชม.
               </th>
               <th className={`${borderClass} w-20 px-2 py-2 text-center`}>
-                รวม ชม.
+                รวมเงิน
               </th>
             </tr>
           </thead>
@@ -129,12 +130,15 @@ const EmployeeIncomeDetailView = ({
                 <td
                   className={`${borderClass} px-2 py-2 text-center font-semibold`}
                 >
-                  {emp.total_days}
+                  {emp.total_working_hours.toLocaleString(undefined, {
+                    minimumFractionDigits: 2,
+                    maximumFractionDigits: 2,
+                  })}
                 </td>
                 <td
                   className={`${borderClass} px-2 py-2 text-right font-semibold`}
                 >
-                  {emp.total_working_hours.toLocaleString(undefined, {
+                  {emp.total_cost.toLocaleString(undefined, {
                     minimumFractionDigits: 2,
                     maximumFractionDigits: 2,
                   })}
@@ -149,7 +153,7 @@ const EmployeeIncomeDetailView = ({
                 colSpan={data.days_in_month + 4}
                 className={`${borderClass} px-2 py-2 text-right`}
               >
-                รวมทั้งสิ้น
+                รวมเป็นเงินทั้งสิ้น
               </td>
               <td className={`${borderClass} px-2 py-2 text-right`}>
                 {totalAllHours.toLocaleString(undefined, {
