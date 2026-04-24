@@ -11,9 +11,13 @@ interface VehicleData {
     totalScore: number;
     averageScore: number;
     totalCount: number; // จำนวนครั้งที่ทำงาน
+    assessmentCount?: number; // จำนวนใบแจ้งซ่อมที่ได้รับการประเมินแล้ว
+    workingDays: number;
     running_no: number; // เพิ่ม field สำหรับ running_no
     /** scores for day 1..31 */
     dailyScores: number[];
+    /** stars for day 1..31 (for satisfaction report) */
+    dailyStars?: number[];
     /** remarks for day 1..31 */
     dailyRemarks: Remark[][];
 }
@@ -27,88 +31,78 @@ interface SectionData {
 interface UserGroup {
     id: string;
     text: string;
-    orgUnitLowCode: string;
     orgUnitLowName: string;
     users: User[];
-    userCount: number;
-    create_date: string;
 }
 
 interface User {
-    user_id: number;
-    running_no: number;
-    empCode: string;
+    user_id: string;
     fullName: string;
-    firstName_th: string;
-    lastName_th: string;
+    empCode: string;
+    running_no: number;
+    totalTasks?: number;
+    taskNum?: string; // from list-by-month
     dailyScores: DailyScore[];
-    totalScore: number;
-    totalTasks: number;
 }
 
 interface DailyScore {
     assigned_date: string;
     total_score: number;
     task_count: number;
-    remark?: Remark[];
-    user_id: number;
+    ticket_no_assigns: string[];
+    remark: Remark[];
+    is_assessment?: number;
+    assessment_star?: number;
 }
 
 interface Remark {
-    id: number;
-    user_id: number;
-    comment_date: string;
-    comment: string;
-    comment_type: number;
-    create_date: string;
-    create_by: number;
-}
-
-interface ApiResponse {
-    status: boolean;
-    message: string;
-    data: UserGroup[];
+    remark_id: number;
+    remark_text: string;
+    created_at: string;
+    created_by_name: string;
 }
 
 interface DataTableEvaluationScoreProps {
     data?: SectionData[];
-    apiData?: UserGroup[]; // ข้อมูลจาก API (user groups)
-    monthYear?: string; // format: "2025-02"
+    apiData?: UserGroup[];
+    monthYear?: string;
     loading?: boolean;
-    onRemarkClick?: (employeeName: string, score: number, dayIndex: number, vehicleId: number) => void;
+    onRemarkClick?: (name: string, score: number, dayIndex: number, userId: number) => void;
+    reportFormat?: 'performance' | 'tickets' | 'satisfaction'; // เพิ่มตัวเลือกรูปแบบรายงาน
 }
 
-
-// ฟังก์ชันแปลงข้อมูล API เป็นรูปแบบที่ตารางใช้ได้
-const transformApiData = (apiData: UserGroup[], monthYear: string, dayCount: number): SectionData[] => {
-    if (!apiData || apiData.length === 0) return [];
-
+// ฟังก์ชันแปลงข้อมูลจาก API เป็น SectionData[] แบบ Mockup
+export const transformApiData = (apiGroups: UserGroup[], monthYear: string, dayCount: number, reportFormat: string = 'performance'): SectionData[] => {
     const sections: SectionData[] = [];
 
-    apiData.forEach(userGroup => {
-        // ตรวจสอบว่ามี users หรือไม่
+    apiGroups.forEach((userGroup) => {
         if (userGroup.users && userGroup.users.length > 0) {
             const vehicles: VehicleData[] = [];
 
-            userGroup.users.forEach((user: User, index: number) => {
-                // ตรวจสอบว่ามี dailyScores หรือไม่
+            userGroup.users.forEach((user, index) => {
                 if (user.dailyScores && user.dailyScores.length > 0) {
-                    // สร้าง dailyScores array สำหรับทุกวันในเดือน
                     const dailyScores = Array(dayCount).fill(0);
-                    // สร้าง dailyRemarks array สำหรับทุกวันในเดือน
                     const dailyRemarks: Remark[][] = Array(dayCount).fill(null).map(() => []);
+                    const dailyStars = Array(dayCount).fill(0);
+                    let assessmentCount = 0;
 
-                    // แปลงข้อมูลจาก dailyScores เป็น dailyScores array
-                    user.dailyScores.forEach((dailyScore: DailyScore) => {
+                    user.dailyScores.forEach((dailyScore: any) => {
                         try {
                             const date = new Date(dailyScore.assigned_date);
-                            const dayIndex = date.getDate() - 1; // วันที่ 1 = index 0
+                            const monthIndex = date.getMonth();
+                            const currentMonth = new Date(monthYear + '-01').getMonth();
 
-                            if (dayIndex >= 0 && dayIndex < dayCount) {
-                                dailyScores[dayIndex] = dailyScore.total_score || 0;
-                                // เก็บข้อมูล remark สำหรับวันนี้
-                                if (dailyScore.remark && dailyScore.remark.length > 0) {
-                                    dailyRemarks[dayIndex] = dailyScore.remark;
+                            if (monthIndex === currentMonth) {
+                                const dayIndex = date.getDate() - 1;
+                                if (dayIndex >= 0 && dayIndex < dayCount) {
+                                    dailyScores[dayIndex] = reportFormat === 'tickets' ? (dailyScore.task_count || 0) : (dailyScore.total_score || 0);
+                                    dailyStars[dayIndex] = Number(dailyScore.assessment_star || 0);
+                                    assessmentCount += dailyScore.is_assessment === 1 ? 1 : 0;
+                                    
+                                    // เก็บข้อมูล remark สำหรับวันนี้
+                                    if (dailyScore.remark && dailyScore.remark.length > 0) {
+                                        dailyRemarks[dayIndex] = dailyScore.remark;
+                                    }
                                 }
                             }
                         } catch (error) {
@@ -116,24 +110,32 @@ const transformApiData = (apiData: UserGroup[], monthYear: string, dayCount: num
                         }
                     });
 
-                    // คำนวณ total score จากผลรวมของ dailyScores
-                    const totalScore = dailyScores.reduce((sum, score) => sum + score, 0);
+                    // คำนวณ total score
+                    let totalScore = 0;
+                    if (reportFormat === 'satisfaction') {
+                        totalScore = dailyStars.reduce((sum, stars) => sum + stars, 0);
+                    } else {
+                        totalScore = dailyScores.reduce((sum, score) => sum + score, 0);
+                    }
 
-                    // คำนวณค่าเฉลี่ยจากผลรวมของ dailyScores หารด้วยจำนวนวันที่มีงาน (score > 0)
+                    // คำนวณค่าเฉลี่ยจากผลรวมของ คะแนนรวม / จำนวนวันทำงาน
                     const workingDays = dailyScores.filter(score => score > 0).length;
                     const averageScore = workingDays > 0 ? totalScore / workingDays : 0;
 
                     vehicles.push({
-                        id: parseInt(user.user_id.toString()) + index * 1000, // สร้าง unique ID
+                        id: parseInt(user.user_id.toString()) + index * 1000,
                         registration: user.empCode,
                         number: user.user_id.toString(),
                         name: user.fullName,
                         operationSet: userGroup.orgUnitLowName,
                         totalScore: totalScore,
                         averageScore: averageScore,
-                        totalCount: user.totalTasks || 0,
-                        running_no: user.running_no, // เพิ่ม running_no
+                        totalCount: user.taskNum ? parseInt(user.taskNum) : (user.totalTasks || 0),
+                        assessmentCount: assessmentCount,
+                        workingDays: workingDays,
+                        running_no: user.running_no,
                         dailyScores: dailyScores,
+                        dailyStars: dailyStars,
                         dailyRemarks: dailyRemarks
                     });
                 }
@@ -156,19 +158,20 @@ const transformApiData = (apiData: UserGroup[], monthYear: string, dayCount: num
 const createMockData = (dayCount: number): SectionData[] => {
     return [
         {
-            title: "ประเภทรถ/เครื่องจักร : ซ่อม/บริการ รถคอนกรีตผสม (A5)",
+            title: "หน่วยงานซ่อมบำรุงรักษาปากโมก",
             vehicles: [
                 {
                     id: 1,
                     registration: "70-5286",
                     number: "C1-21",
-                    name: "นายศุภนิตย์ รัตนบุรี",
+                    name: "นายอนุชา มะลิแก้ว",
                     operationSet: "1",
-                    totalScore: 95,
-                    averageScore: 13.57,
-                    totalCount: 7,
+                    totalScore: 325,
+                    averageScore: 12.5,
+                    totalCount: 26,
+                    workingDays: 26,
                     running_no: 1,
-                    dailyScores: [10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10].slice(0, dayCount),
+                    dailyScores: [10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10].concat(Array(dayCount - 26).fill(0)),
                     dailyRemarks: Array(dayCount).fill(null).map(() => []),
                 },
                 {
@@ -180,34 +183,9 @@ const createMockData = (dayCount: number): SectionData[] => {
                     totalScore: 350,
                     averageScore: 14.58,
                     totalCount: 24,
+                    workingDays: 24,
                     running_no: 2,
-                    dailyScores: [15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15].slice(0, dayCount),
-                    dailyRemarks: Array(dayCount).fill(null).map(() => []),
-                },
-                {
-                    id: 3,
-                    registration: "70-5288",
-                    number: "C1-23",
-                    name: "นายยุทธพงศ์ รัตนบุรี",
-                    operationSet: "1",
-                    totalScore: 338,
-                    averageScore: 13.52,
-                    totalCount: 25,
-                    running_no: 3,
-                    dailyScores: [12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12].slice(0, dayCount),
-                    dailyRemarks: Array(dayCount).fill(null).map(() => []),
-                },
-                {
-                    id: 4,
-                    registration: "70-5289",
-                    number: "C1-24",
-                    name: "นายจงรักษ์ กาญจนา",
-                    operationSet: "2",
-                    totalScore: 248,
-                    averageScore: 9.54,
-                    totalCount: 26,
-                    running_no: 4,
-                    dailyScores: [8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8].slice(0, dayCount),
+                    dailyScores: [15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15].concat(Array(dayCount - 24).fill(0)),
                     dailyRemarks: Array(dayCount).fill(null).map(() => []),
                 },
             ],
@@ -215,7 +193,7 @@ const createMockData = (dayCount: number): SectionData[] => {
     ];
 };
 
-const DataTableEvaluationScore: React.FC<DataTableEvaluationScoreProps> = ({ data, apiData, monthYear, loading, onRemarkClick }) => {
+const DataTableEvaluationScore: React.FC<DataTableEvaluationScoreProps> = ({ data, apiData, monthYear, loading, onRemarkClick, reportFormat = 'performance' }) => {
     const [isClient, setIsClient] = useState(false);
 
     useEffect(() => {
@@ -245,54 +223,36 @@ const DataTableEvaluationScore: React.FC<DataTableEvaluationScoreProps> = ({ dat
     let hasNoData = false;
 
     if (apiData && apiData.length > 0) {
-        displayData = transformApiData(apiData, monthYear || '', dayCount);
+        displayData = transformApiData(apiData, monthYear || '', dayCount, reportFormat);
         hasNoData = displayData.length === 0;
     } else if (data && data.length > 0) {
         displayData = data;
-        // ตรวจสอบว่ามี vehicles จริงหรือไม่
         hasNoData = displayData.every(section => !section.vehicles || section.vehicles.length === 0);
     } else {
         hasNoData = true;
     }
 
-    // helper: ชื่อเดือนแบบไทย + ปี พ.ศ.
     const formatThaiMonthYear = (yyyymm?: string) => {
-        if (!yyyymm) {
-            // ถ้าไม่มี monthYear ให้แสดงข้อความทั่วไป (ป้องกัน hydration error)
-            return isClient ? (() => {
-                const now = new Date();
-                const y = now.getFullYear();
-                const m = now.getMonth() + 1;
-                const months = [
-                    "มกราคม", "กุมภาพันธ์", "มีนาคม", "เมษายน", "พฤษภาคม", "มิถุนายน",
-                    "กรกฎาคม", "สิงหาคม", "กันยายน", "ตุลาคม", "พฤศจิกายน", "ธันวาคม"
-                ];
-                return `เดือน ${months[m - 1]} ${y + 543}`;
-            })() : 'เดือนปัจจุบัน';
-        }
+        if (!yyyymm) return 'เดือนปัจจุบัน';
         const [yStr, mStr] = yyyymm.split("-");
         const y = Number(yStr), m = Number(mStr);
-        if (isNaN(y) || isNaN(m) || m < 1 || m > 12) {
-            // ถ้า monthYear ไม่ถูกต้อง ให้แสดงข้อความทั่วไป (ป้องกัน hydration error)
-            return isClient ? (() => {
-                const now = new Date();
-                const currentY = now.getFullYear();
-                const currentM = now.getMonth() + 1;
-                const months = [
-                    "มกราคม", "กุมภาพันธ์", "มีนาคม", "เมษายน", "พฤษภาคม", "มิถุนายน",
-                    "กรกฎาคม", "สิงหาคม", "กันยายน", "ตุลาคม", "พฤศจิกายน", "ธันวาคม"
-                ];
-                return `เดือน ${months[currentM - 1]} ${currentY + 543}`;
-            })() : 'เดือนปัจจุบัน';
-        }
-        const months = [
-            "มกราคม", "กุมภาพันธ์", "มีนาคม", "เมษายน", "พฤษภาคม", "มิถุนายน",
-            "กรกฎาคม", "สิงหาคม", "กันยายน", "ตุลาคม", "พฤศจิกายน", "ธันวาคม"
-        ];
+        if (isNaN(y) || isNaN(m)) return 'เดือนปัจจุบัน';
+        const months = ["มกราคม", "กุมภาพันธ์", "มีนาคม", "เมษายน", "พฤษภาคม", "มิถุนายน", "กรกฎาคม", "สิงหาคม", "กันยายน", "ตุลาคม", "พฤศจิกายน", "ธันวาคม"];
         return `เดือน ${months[m - 1]} ${y + 543}`;
     };
 
     const monthLabel = formatThaiMonthYear(monthYear);
+
+    // กำหนดการแบ่งคอลัมน์ของ Grid
+    const getGridColumns = () => {
+        if (reportFormat === 'satisfaction') {
+            return `48px 192px 100px 140px repeat(${dayCount}, minmax(var(--day-column-min-width, 48px), 1fr)) 120px 120px`;
+        }
+        if (reportFormat === 'tickets') {
+            return `48px 192px repeat(${dayCount}, minmax(var(--day-column-min-width, 48px), 1fr)) 120px 120px`;
+        }
+        return `48px 192px 120px repeat(${dayCount}, minmax(var(--day-column-min-width, 48px), 1fr)) 140px 80px 140px`;
+    };
 
     return (
         <div className="w-full overflow-x-auto">
@@ -300,274 +260,202 @@ const DataTableEvaluationScore: React.FC<DataTableEvaluationScoreProps> = ({ dat
                 <div className="border border-gray-300 bg-white" ref={tableRef}>
                     {/* ===== Header ===== */}
                     <div
-                        className="
-                            grid
-                            [grid-template-rows:44px_34px]
-                                bg-gray-100
-                        "
-                        style={{
-                            gridTemplateColumns: `48px 192px 120px repeat(${dayCount}, minmax(var(--day-column-min-width, 48px), 1fr)) 140px 80px 140px`,
-                        }}
+                        className="grid [grid-template-rows:44px_34px] bg-gray-100"
+                        style={{ gridTemplateColumns: getGridColumns() }}
                     >
-                        {/* ซ้าย 3 ช่อง (row-span 2) */}
-                        <div className="border border-gray-300 text-center font-bold text-sm p-2 flex items-center justify-center row-span-2 bg-[#dcedf3]">
-                            ลำดับ
-                        </div>
-                        <div className="border border-gray-300 text-center font-bold text-sm p-2 flex items-center justify-center row-span-2 bg-[#dcedf3]">
-                            ชื่อ-นามสกุล
-                        </div>
-                        <div className="border border-gray-300 text-center font-bold text-sm p-2 flex items-center justify-center row-span-2 bg-[#dcedf3]">จำนวนครั้ง</div>
-
-                        <div
-                            className="border border-gray-300 text-center font-bold text-sm p-2 flex items-center justify-center bg-[#dcedf3]"
-                            style={{ gridColumn: `span ${dayCount} / span ${dayCount}` }}
-                        >
+                        <div className="border border-gray-300 text-center font-bold text-sm p-2 flex items-center justify-center row-span-2 bg-[#dcedf3]">ลำดับ</div>
+                        <div className="border border-gray-300 text-center font-bold text-sm p-2 flex items-center justify-center row-span-2 bg-[#dcedf3]">ชื่อ-นามสกุล</div>
+                        {reportFormat !== 'tickets' && (
+                            <div className="border border-gray-300 text-center font-bold text-xs md:text-sm p-1 flex items-center justify-center row-span-2 bg-[#dcedf3] leading-tight">
+                                จำนวนใบแจ้งซ่อม
+                            </div>
+                        )}
+                        {reportFormat === 'satisfaction' && (
+                            <div className="border border-gray-300 text-center font-bold text-xs md:text-sm p-1 flex items-center justify-center row-span-2 bg-[#dcedf3] leading-tight">
+                                จำนวนใบแจ้งซ่อมที่ได้รับการประเมินแล้ว
+                            </div>
+                        )}
+                        <div className="border border-gray-300 text-center font-bold text-sm p-2 flex items-center justify-center bg-[#dcedf3]" style={{ gridColumn: `span ${dayCount}` }}>
                             {monthLabel}
                         </div>
-
-                        {/* ขวาสุด 3 ช่อง (row-span 2) */}
                         <div className="border border-gray-300 text-center font-bold text-xs md:text-sm px-4 flex items-center justify-center row-span-2 whitespace-nowrap bg-[#dcedf3]">
-                            คะแนนรวม
+                            {reportFormat === 'tickets' ? 'รวม' : 'คะแนนรวม'}
                         </div>
-                        <div className="border border-gray-300 text-center font-bold text-xs md:text-sm px-2 flex items-center justify-center row-span-2 whitespace-nowrap bg-[#dcedf3]">
-                            KPI
-                        </div>
-                        <div className="border border-gray-300 text-center font-bold text-xs md:text-sm px-4 flex items-center justify-center row-span-2 whitespace-nowrap bg-[#dcedf3]">
-                            ค่าเฉลี่ย
-                        </div>
-
-                        {/* แถวล่าง: วันที่ 1..N */}
-                        {Array.from({ length: dayCount }, (_, i) => (
-                            <div
-                                key={i}
-                                className="border border-gray-300 text-center font-bold text-xs p-1.5 flex items-center justify-center bg-[#dcedf3]"
-                            >
-                                {i + 1}
+                        {(reportFormat !== 'satisfaction' && reportFormat !== 'tickets') && (
+                            <div className="border border-gray-300 text-center font-bold text-xs md:text-sm p-1 flex items-center justify-center row-span-2 bg-[#dcedf3] leading-tight">
+                                {reportFormat === 'performance' ? 'จำนวนวันทำงาน' : 'KPI'}
                             </div>
+                        )}
+                        <div className="border border-gray-300 text-center font-bold text-xs md:text-sm p-1 flex items-center justify-center row-span-2 bg-[#dcedf3] leading-tight">
+                            {reportFormat === 'tickets' ? 'ค่าเฉลี่ย/วัน' : (reportFormat === 'performance' ? 'ค่าเฉลี่ย/วัน/คน' : 'ค่าเฉลี่ย')}
+                        </div>
+                        {Array.from({ length: dayCount }, (_, i) => (
+                            <div key={i} className="border border-gray-300 text-center font-bold text-xs p-1.5 flex items-center justify-center bg-[#dcedf3]">{i + 1}</div>
                         ))}
                     </div>
 
-                    {/* ===== Sections ===== */}
+                    {/* ===== Data ===== */}
                     {loading ? (
-                        <div className="text-center py-8 text-gray-500 font-semibold">
-                            <div className="flex flex-col items-center space-y-2">
-                                <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-500"></div>
-                                <p>กำลังโหลด...</p>
-                            </div>
-                        </div>
+                        <div className="text-center py-8 text-gray-500 font-semibold"><div className="flex flex-col items-center space-y-2"><div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-500"></div><p>กำลังโหลด...</p></div></div>
                     ) : hasNoData ? (
-                        <div className="text-center py-8 text-gray-500 font-semibold">
-                            ไม่พบข้อมูล
-                        </div>
+                        <div className="text-center py-8 text-gray-500 font-semibold">ไม่พบข้อมูล</div>
                     ) : (
-                        displayData.map((section: SectionData, sectionIdx: number) => {
-                            return (
-                                <React.Fragment key={sectionIdx}>
-                                    {/* section title */}
-                                    <div
-                                        className="grid"
-                                        style={{
-                                            gridTemplateColumns: `48px 192px 120px repeat(${dayCount}, minmax(var(--day-column-min-width, 48px), 1fr)) 140px 80px 140px`,
-                                        }}
-                                    >
-                                        <div
-                                            className="
-                                                col-span-3
-                                                border-start border-gray-300
-                                                text-left font-bold text-sm p-2
-                                                bg-[#dcedf3]
-                                                whitespace-nowrap
-                                                "
-                                        >
-                                            {section.title}
-                                        </div>
-                                        <div
-                                            className="border-b border-gray-300 bg-[#dcedf3]"
-                                            style={{ gridColumn: `span ${dayCount + 3}` }}
-                                        />
-                                    </div>
+                        displayData.map((section, sectionIdx) => (
+                            <React.Fragment key={sectionIdx}>
+                                {/* Section Title */}
+                                <div className="grid" style={{ gridTemplateColumns: getGridColumns() }}>
+                                    <div className={`border-start border-gray-300 text-left font-bold text-sm p-2 bg-[#fac090] whitespace-nowrap ${reportFormat === 'tickets' ? 'col-span-2' : 'col-span-3'}`}>{section.title}</div>
+                                    {reportFormat === 'satisfaction' && <div className="border-b border-gray-300 bg-[#fac090]" />}
+                                    <div className="border-b border-gray-300 bg-[#fac090]" style={{ gridColumn: `span ${dayCount + (reportFormat === 'satisfaction' ? 2 : (reportFormat === 'tickets' ? 2 : 3))}` }} />
+                                </div>
 
-                                    {/* vehicles */}
-                                    {(section.vehicles || []).map((v: VehicleData, rowIndex: number) => {
-                                        return (
+                                {/* Vehicles */}
+                                {section.vehicles.map((v, rowIndex) => (
+                                    <div key={v.id} className="grid border-b border-gray-300" style={{ gridTemplateColumns: getGridColumns() }}>
+                                        <div className="border-r border-gray-300 text-center text-sm p-2 flex items-center justify-center">{rowIndex + 1}</div>
+                                        <div className="border-r border-gray-300 text-sm p-2 flex items-center">{v.name}</div>
+                                        {reportFormat !== 'tickets' && (
                                             <div
-                                                key={v.id}
-                                                className="grid border-b border-gray-300"
-                                                style={{
-                                                    gridTemplateColumns: `48px 192px 120px repeat(${dayCount}, minmax(var(--day-column-min-width, 48px), 1fr)) 140px 80px 140px`,
-                                                }}
-                                            >
-                                                {/* ลำดับ */}
-                                                <div className="border-r border-gray-300 text-center text-sm p-2 flex items-center justify-center">
-                                                    {rowIndex + 1}
-                                                </div>
-
-                                                {/* ชื่อ-นามสกุล */}
-                                                <div className="border-r border-gray-300 text-sm p-2 flex items-center">
-                                                    {v.name}
-                                                </div>
-
-                                                {/* จำนวนครั้งที่ทำงาน */}
-                                                <div
-                                                    className={`border-r border-gray-300 text-sm p-2 flex items-center justify-center ${v.totalCount > 0 ? 'cursor-pointer hover:bg-blue-50 text-black hover:text-blue-800' : 'text-black'
-                                                        }`}
-                                                    onClick={() => {
-                                                        if (v.totalCount > 0) {
-                                                            // คำนวณ start_date และ end_date จาก monthYear
-                                                            let startDate = '';
-                                                            let endDate = '';
-
-                                                            if (monthYear) {
-                                                                const [year, month] = monthYear.split('-').map(Number);
-                                                                // ต้นเดือน
-                                                                startDate = `${year}-${month.toString().padStart(2, '0')}-01`;
-                                                                // สิ้นเดือน
-                                                                const lastDay = new Date(year, month, 0).getDate();
-                                                                endDate = `${year}-${month.toString().padStart(2, '0')}-${lastDay.toString().padStart(2, '0')}`;
-                                                            }
-
-                                                            const url = `/repair-service-waiting-send/detail?staff_id=${v.running_no}&start_date=${startDate}&end_date=${endDate}&status=4`;
-                                                            window.open(url, '_blank');
-                                                        }
-                                                    }}
-                                                    title={v.totalCount > 0 ? 'คลิกเพื่อดูรายละเอียด' : ''}
-                                                >
-                                                    {v.totalCount}
-                                                </div>
-
-                                                {/* คะแนนรายวัน */}
-                                                {(v.dailyScores || []).map((score, dayIndex) => {
-                                                    let bgColor = '';
-                                                    let textColor = 'text-white'; // ตัวหนังสือสีขาว
-                                                    let cursorClass = '';
-
-                                                    if (score === 0) {
-                                                        bgColor = 'bg-white'; // พื้นหลังขาวสำหรับคะแนน 0
-                                                        textColor = 'text-black'; // ตัวหนังสือสีดำ
-                                                        cursorClass = 'cursor-default';
-                                                    } else if (score < 10) {
-                                                        bgColor = 'bg-red-500'; // สีแดงสดสำหรับคะแนนต่ำกว่า 10
-                                                        cursorClass = 'cursor-pointer hover:bg-red-600 transition-colors';
-                                                    } else {
-                                                        bgColor = 'bg-green-600'; // สีเขียวโทนสว่างสำหรับคะแนน 10 ขึ้นไป
-                                                        cursorClass = 'cursor-pointer hover:bg-green-700 transition-colors';
+                                                className={`border-r border-gray-300 text-center text-sm p-2 flex items-center justify-center ${v.totalCount > 0 ? 'cursor-pointer hover:bg-blue-50 text-black hover:text-blue-800' : 'text-black'}`}
+                                                onClick={() => {
+                                                    if (v.totalCount > 0) {
+                                                        const [year, month] = (monthYear || '').split('-');
+                                                        const startDate = `${year}-${month}-01`;
+                                                        const endDate = `${year}-${month}-${dayCount}`;
+                                                        const url = `/repair-service-waiting-send/detail?staff_id=${v.running_no}&start_date=${startDate}&end_date=${endDate}&status=4`;
+                                                        window.open(url, '_blank');
                                                     }
-
-                                                    // ตรวจสอบว่ามี remark หรือไม่
-                                                    const hasRemarks = v.dailyRemarks && v.dailyRemarks[dayIndex] && v.dailyRemarks[dayIndex].length > 0;
-
-                                                    return (
-                                                        <div
-                                                            key={dayIndex}
-                                                            className={`border-r border-gray-300 text-center text-sm p-1.5 flex items-center justify-center relative ${bgColor} ${textColor} ${cursorClass}`}
-                                                            onClick={() => onRemarkClick?.(v.name, score, dayIndex, parseInt(v.number))}
-                                                            title={score > 0 ? `คลิกเพื่อเพิ่ม remark วันที่ ${dayIndex + 1}` : ''}
-                                                            data-clickable={score > 0 ? 'true' : 'false'}
-                                                        >
-                                                            {score > 0 ? score : '-'}
-                                                            {/* Yellow indicator for remarks */}
-                                                            {hasRemarks && (
-                                                                <div className="absolute top-0 right-0 w-0 h-0 border-l-[12px] border-l-transparent border-t-[12px]" style={{ borderTopColor: '#feff00' }}></div>
-                                                            )}
-                                                        </div>
-                                                    );
-                                                })}
-
-                                                {/* คะแนนรวม */}
-                                                <div className="border-r border-gray-300 text-center text-sm p-2 flex items-center justify-center font-semibold">
-                                                    {formatNumThousand(v.totalScore)}
-                                                </div>
-
-                                                {/* KPI */}
-                                                <div className="border-r border-gray-300 text-center text-sm p-2 flex items-center justify-center font-semibold">
-                                                    {(() => {
-                                                        const month = parseInt(monthYear?.split('-')[1] || '1');
-                                                        return month === 2 ? '240' : '260';
-                                                    })()}
-                                                </div>
-
-                                                {/* ค่าเฉลี่ย */}
-                                                <div className="text-center text-sm p-2 flex items-center justify-center font-semibold">
-                                                    {v.averageScore.toFixed(1)}
-                                                </div>
+                                                }}
+                                                title={v.totalCount > 0 ? 'คลิกเพื่อดูรายละเอียด' : ''}
+                                            >
+                                                {v.totalCount}
                                             </div>
-                                        );
-                                    })}
-
-                                    {/* แถวสรุปสำหรับ section นี้ */}
-                                    <div
-                                        className="grid border-b-2 border-gray-400 bg-[#fac090] font-bold text-black"
-                                        style={{
-                                            gridTemplateColumns: `48px 192px 120px repeat(${dayCount}, minmax(var(--day-column-min-width, 48px), 1fr)) 140px 80px 140px`,
-                                        }}
-                                    >
-                                        {/* ลำดับ + ชื่อ-นามสกุล รวมกัน */}
-                                        <div className="border-r border-gray-300 text-center text-sm p-2 flex items-center justify-center col-span-2">
-                                            รวมคะแนน
-                                        </div>
-
-                                        {/* จำนวนครั้งรวม */}
-                                        <div className="border-r border-gray-300 text-sm p-2 flex items-center justify-center">
-                                            {(section.vehicles || []).reduce((total, vehicle) => {
-                                                if (!vehicle) return total;
-                                                return total + (vehicle.totalCount || 0);
-                                            }, 0)}
-                                        </div>
-
-                                        {/* คะแนนรวมรายวัน */}
+                                        )}
+                                        {reportFormat === 'satisfaction' && (
+                                            <div className="border-r border-gray-300 text-center text-sm p-2 flex items-center justify-center">
+                                                {v.assessmentCount || 0}
+                                            </div>
+                                        )}
                                         {Array.from({ length: dayCount }, (_, dayIndex) => {
-                                            const dayTotal = (section.vehicles || []).reduce((total, vehicle) => {
-                                                if (!vehicle || !vehicle.dailyScores) return total;
-                                                return total + (vehicle.dailyScores[dayIndex] || 0);
-                                            }, 0);
+                                            const score = v.dailyScores[dayIndex] || 0;
+                                            const star = v.dailyStars ? v.dailyStars[dayIndex] : 0;
+                                            const displayVal = reportFormat === 'satisfaction' ? (star > 0 ? star : '-') : (score > 0 ? score : '-');
+                                            
+                                            let bgColor = 'bg-white';
+                                            let textColor = 'text-black';
+                                            let cursorClass = 'cursor-default';
+
+                                            if (reportFormat === 'performance' && score > 0) {
+                                                textColor = 'text-white';
+                                                if (score < 10) {
+                                                    bgColor = 'bg-red-500';
+                                                    cursorClass = 'cursor-pointer hover:bg-red-600';
+                                                } else {
+                                                    bgColor = 'bg-green-600';
+                                                    cursorClass = 'cursor-pointer hover:bg-green-700';
+                                                }
+                                            }
+
+                                            const hasRemarks = v.dailyRemarks[dayIndex]?.length > 0;
 
                                             return (
                                                 <div
                                                     key={dayIndex}
-                                                    className="border-r border-gray-300 text-center text-sm p-1.5 flex items-center justify-center font-semibold"
+                                                    className={`border-r border-gray-300 text-center text-sm p-1.5 flex items-center justify-center relative ${bgColor} ${textColor} ${cursorClass}`}
+                                                    onClick={() => reportFormat === 'performance' && score > 0 && onRemarkClick?.(v.name, score, dayIndex, parseInt(v.number))}
                                                 >
-                                                    {Math.round(dayTotal)}
+                                                    {displayVal}
+                                                    {hasRemarks && reportFormat !== 'satisfaction' && (
+                                                        <div className="absolute top-0 right-0 w-0 h-0 border-l-[12px] border-l-transparent border-t-[12px]" style={{ borderTopColor: '#feff00' }}></div>
+                                                    )}
                                                 </div>
                                             );
                                         })}
-
-                                        {/* คะแนนรวมทั้งหมด */}
-                                        <div className="border-r border-gray-300 text-center text-sm p-2 flex items-center justify-center font-semibold">
-                                            {formatNumThousand((section.vehicles || []).reduce((total, vehicle) => {
-                                                if (!vehicle) return total;
-                                                return total + (vehicle.totalScore || 0);
-                                            }, 0))}
+                                        <div
+                                            className={`border-r border-gray-300 text-center text-sm p-2 flex items-center justify-center font-semibold ${reportFormat === 'tickets' && v.totalScore > 0 ? 'cursor-pointer hover:bg-blue-50 text-black hover:text-blue-800' : ''}`}
+                                            onClick={() => {
+                                                if (reportFormat === 'tickets' && v.totalScore > 0) {
+                                                    const [year, month] = (monthYear || '').split('-');
+                                                    const startDate = `${year}-${month}-01`;
+                                                    const endDate = `${year}-${month}-${dayCount}`;
+                                                    const url = `/repair-service-waiting-send/detail?staff_id=${v.running_no}&start_date=${startDate}&end_date=${endDate}&status=4`;
+                                                    window.open(url, '_blank');
+                                                }
+                                            }}
+                                            title={(reportFormat === 'tickets' && v.totalScore > 0) ? 'คลิกเพื่อดูรายละเอียด' : ''}
+                                        >
+                                            {formatNumThousand(v.totalScore)}
                                         </div>
+                                        {(reportFormat !== 'satisfaction' && reportFormat !== 'tickets') && (
+                                            <div className="border-r border-gray-300 text-center text-sm p-2 flex items-center justify-center font-semibold">{v.workingDays}</div>
+                                        )}
+                                        <div className="text-center text-sm p-2 flex items-center justify-center font-semibold">{v.averageScore.toFixed(1)}</div>
+                                    </div>
+                                ))}
 
-                                        {/* KPI - เว้นว่างไว้ */}
-                                        <div className="border-r border-gray-300 text-center text-sm p-2 flex items-center justify-center font-semibold">
+                                {/* Summary Row */}
+                                <div className="grid border-b-2 border-gray-400 bg-[#fac090] font-bold text-black" style={{ gridTemplateColumns: getGridColumns() }}>
+                                    <div className="border-r border-gray-300 text-center text-sm p-2 flex items-center justify-center col-span-2">
+                                        {reportFormat === 'tickets' ? 'รวมใบแจ้งซ่อม' : 'รวมคะแนน'}
+                                    </div>
+                                    {reportFormat !== 'tickets' && (
+                                        <div className="border-r border-gray-300 text-sm p-2 flex items-center justify-center">{section.vehicles.reduce((sum, v) => sum + (v.totalCount || 0), 0)}</div>
+                                    )}
+                                    {reportFormat === 'satisfaction' && (
+                                        <div className="border-r border-gray-300 text-sm p-2 flex items-center justify-center">{section.vehicles.reduce((sum, v) => sum + (v.assessmentCount || 0), 0)}</div>
+                                    )}
+                                    {Array.from({ length: dayCount }, (_, dayIndex) => {
+                                        const dayTotal = section.vehicles.reduce((sum, v) => {
+                                            const val = reportFormat === 'satisfaction' ? (v.dailyStars?.[dayIndex] || 0) : (v.dailyScores[dayIndex] || 0);
+                                            return sum + val;
+                                        }, 0);
+                                        return <div key={dayIndex} className="border-r border-gray-300 text-center text-sm p-1.5 flex items-center justify-center">{reportFormat === 'satisfaction' ? dayTotal : Math.round(dayTotal)}</div>;
+                                    })}
+                                    <div className="border-r border-gray-300 text-center text-sm p-2 flex items-center justify-center font-semibold">{formatNumThousand(section.vehicles.reduce((sum, v) => sum + v.totalScore, 0))}</div>
+                                    {(reportFormat !== 'satisfaction' && reportFormat !== 'tickets') && (
+                                        <div className="border-r border-gray-300 text-center text-sm p-2 flex items-center justify-center font-semibold">{section.vehicles.reduce((sum, v) => sum + v.workingDays, 0)}</div>
+                                    )}
+                                    <div className="text-center text-sm p-2 flex items-center justify-center font-semibold bg-[#06b050] text-white">
+                                        {(() => {
+                                            const totalScore = section.vehicles.reduce((sum, v) => sum + v.totalScore, 0);
+                                            const totalWorkingDays = section.vehicles.reduce((sum, v) => sum + v.workingDays, 0);
+                                            return totalWorkingDays > 0 ? (totalScore / totalWorkingDays).toFixed(1) : '0.0';
+                                        })()}
+                                    </div>
+                                </div>
 
+                                {reportFormat !== 'tickets' && (
+                                    /* Summary Average Row */
+                                    <div className="grid border-b-2 border-gray-400 bg-[#fac090] font-bold text-black" style={{ gridTemplateColumns: getGridColumns() }}>
+                                        <div className="border-r border-gray-300 text-center text-sm p-2 flex items-center justify-center col-span-2">
+                                            {reportFormat === 'satisfaction' ? 'รวมคะแนนความพึงพอใจ (เฉลี่ย)' : 'รวมคะแนน (เฉลี่ย)'}
                                         </div>
-
-                                        {/* ค่าเฉลี่ยทั้งหมด */}
+                                        {reportFormat !== 'satisfaction' && (
+                                            <div className="border-r border-gray-300 text-sm p-2 flex items-center justify-center">{section.vehicles.length > 0 ? (section.vehicles.reduce((sum, v) => sum + (v.totalCount || 0), 0) / section.vehicles.length).toFixed(1) : '0.0'}</div>
+                                        )}
+                                        {reportFormat === 'satisfaction' && (
+                                            <div className="border-r border-gray-300 text-sm p-2 flex items-center justify-center">{section.vehicles.length > 0 ? (section.vehicles.reduce((sum, v) => sum + (v.assessmentCount || 0), 0) / section.vehicles.length).toFixed(1) : '0.0'}</div>
+                                        )}
+                                        {Array.from({ length: dayCount }, (_, dayIndex) => {
+                                            const vehiclesWithData = section.vehicles.filter(v => (v.dailyScores[dayIndex] > 0 || (v.dailyStars?.[dayIndex] || 0) > 0));
+                                            const dayTotal = section.vehicles.reduce((sum, v) => {
+                                                const val = reportFormat === 'satisfaction' ? (v.dailyStars?.[dayIndex] || 0) : (v.dailyScores[dayIndex] || 0);
+                                                return sum + val;
+                                            }, 0);
+                                            return <div key={dayIndex} className="border-r border-gray-300 text-center text-sm p-1.5 flex items-center justify-center">{vehiclesWithData.length > 0 ? (dayTotal / vehiclesWithData.length).toFixed(1) : '0.0'}</div>;
+                                        })}
+                                        <div className="border-r border-gray-300 text-center text-sm p-2 flex items-center justify-center font-semibold">{section.vehicles.length > 0 ? (section.vehicles.reduce((sum, v) => sum + v.totalScore, 0) / section.vehicles.length).toFixed(1) : '0.0'}</div>
+                                        {reportFormat === 'performance' && (
+                                            <div className="border-r border-gray-300 text-center text-sm p-2 flex items-center justify-center font-semibold">{section.vehicles.length > 0 ? (section.vehicles.reduce((sum, v) => sum + v.workingDays, 0) / section.vehicles.length).toFixed(1) : '0.0'}</div>
+                                        )}
                                         <div className="text-center text-sm p-2 flex items-center justify-center font-semibold bg-[#06b050] text-white">
-                                            {(() => {
-                                                const totalScore = (section.vehicles || []).reduce((total, vehicle) => {
-                                                    if (!vehicle) return total;
-                                                    return total + (vehicle.totalScore || 0);
-                                                }, 0);
-
-                                                // นับจำนวนวันที่มีงานจริงๆ (มีคะแนน > 0)
-                                                const totalWorkingDays = (section.vehicles || []).reduce((total, vehicle) => {
-                                                    if (!vehicle || !vehicle.dailyScores) return total;
-                                                    return total + vehicle.dailyScores.filter(score => score > 0).length;
-                                                }, 0);
-
-                                                return totalWorkingDays > 0 ? (totalScore / totalWorkingDays).toFixed(1) : '0.0';
-                                            })()}
+                                            {section.vehicles.length > 0 ? (section.vehicles.reduce((sum, v) => sum + v.averageScore, 0) / section.vehicles.length).toFixed(1) : '0.0'}
                                         </div>
                                     </div>
-                                </React.Fragment>
-                            );
-                        })
+                                )}
+                            </React.Fragment>
+                        ))
                     )}
-
-
                 </div>
             </div>
         </div>

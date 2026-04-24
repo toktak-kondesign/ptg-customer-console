@@ -36,6 +36,7 @@ export default function EvaluationScorePage() {
     const [mode, setMode] = useState<"scroll" | "fit">("fit");
     const [hasSearched, setHasSearched] = useState(false);
     const [activeTab, setActiveTab] = useState<"monthly" | "yearly">("monthly");
+    const [reportFormat, setReportFormat] = useState<string>("performance");
 
     // Remark modal states
     const [remarkModalData, setRemarkModalData] = useState<RemarkModalData | null>(null);
@@ -58,6 +59,7 @@ export default function EvaluationScorePage() {
         setHasSearched(false);
         setFilters({});
         setEquipmentDetailValue(null);
+        setReportFormat("performance");
         // รีเซ็ต mode เป็น "ภาพรวม"
         setMode("fit");
     };
@@ -323,7 +325,9 @@ export default function EvaluationScorePage() {
                         if (activeTab === "monthly") {
                             // รายเดือน: ใช้ dailyScores
                             const dailyScores = Array(dayCount).fill(0);
+                            const dailyStars = Array(dayCount).fill(0);
                             let totalTasks = 0;
+                            let assessmentCount = 0;
                             let ticketAssigns = [];
                             // แปลงข้อมูลจาก dailyScores เป็น dailyScores array
 
@@ -333,8 +337,11 @@ export default function EvaluationScorePage() {
                                     const dayIndex = date.getDate() - 1; // getDate() returns 1-31, so subtract 1 for 0-based index
 
                                     if (dayIndex >= 0 && dayIndex < dayCount) {
-                                        dailyScores[dayIndex] = dailyScore.total_score || 0;
-                                        totalTasks += dailyScore.task_count || 0;
+                                        const val = Number(reportFormat === 'tickets' ? (dailyScore.task_count || 0) : (dailyScore.total_score || 0)) || 0;
+                                        dailyScores[dayIndex] = val;
+                                        dailyStars[dayIndex] = Number(dailyScore.assessment_star || 0);
+                                        totalTasks += Number(dailyScore.task_count || 0);
+                                        assessmentCount += dailyScore.is_assessment === 1 ? 1 : 0;
                                         ticketAssigns.push(dailyScore.ticket_no_assigns || []);
                                     } else {
                                         console.warn(`❌ Day index ${dayIndex} out of range (0-${dayCount - 1})`);
@@ -344,10 +351,15 @@ export default function EvaluationScorePage() {
                                 }
                             });
 
-                            // คำนวณ total score จากผลรวมของ dailyScores
-                            const totalScore = dailyScores.reduce((sum, score) => sum + score, 0);
+                            // คำนวณ total score
+                            let totalScore = 0;
+                            if (reportFormat === 'satisfaction') {
+                                totalScore = dailyStars.reduce((sum, stars) => sum + stars, 0);
+                            } else {
+                                totalScore = dailyScores.reduce((sum, score) => sum + score, 0);
+                            }
 
-                            // คำนวณค่าเฉลี่ยจากผลรวมของ dailyScores หารด้วยจำนวนวันที่มีงาน (score > 0)
+                            // คำนวณค่าเฉลี่ยจาก คะแนนรวม / จำนวนวันทำงาน
                             const workingDays = dailyScores.filter(score => score > 0).length;
                             const averageScore = workingDays > 0 ? totalScore / workingDays : 0;
 
@@ -359,8 +371,11 @@ export default function EvaluationScorePage() {
                                 operationSet: userGroup.orgUnitLowName,
                                 totalScore: totalScore,
                                 averageScore: averageScore,
-                                totalCount: user.totalTasks || 0,
-                                dailyScores: dailyScores
+                                totalCount: totalTasks,
+                                assessmentCount: assessmentCount,
+                                workingDays: workingDays,
+                                dailyScores: dailyScores,
+                                dailyStars: dailyStars
                             });
                         } else {
                             // รายปี: ใช้ monthlyScores
@@ -373,7 +388,8 @@ export default function EvaluationScorePage() {
                                     const monthIndex = date.getMonth(); // 0-11
 
                                     if (monthIndex >= 0 && monthIndex < 12) {
-                                        monthlyScores[monthIndex] += dailyScore.total_score || 0;
+                                        const val = Number(reportFormat === 'tickets' ? (dailyScore.task_count || 0) : (dailyScore.total_score || 0)) || 0;
+                                        monthlyScores[monthIndex] += val;
                                     }
                                 } catch (error) {
                                     console.warn('❌ Error parsing date:', dailyScore.assigned_date, error);
@@ -395,8 +411,9 @@ export default function EvaluationScorePage() {
                                 operationSet: userGroup.orgUnitLowName,
                                 totalScore: totalScore,
                                 averageScore: averageScore,
-                                totalCount: user.totalTasks || 0,
-                                monthlyScores: monthlyScores
+                                totalCount: user.taskNum ? parseInt(user.taskNum) : 0,
+                                workingDays: workingMonths,
+                                dailyScores: monthlyScores
                             });
                         }
                     }
@@ -424,15 +441,18 @@ export default function EvaluationScorePage() {
         }
 
         if (activeTab === "monthly") {
-            await downloadEvaluationScoreReport(sections, { monthYear: filters.month }, { name: userName });
+            await downloadEvaluationScoreReport(sections, { monthYear: filters.month, reportFormat: reportFormat }, { name: userName });
         } else {
-            await downloadEvaluationScoreReportYearly(sections, { year: filters.year }, { name: userName });
+            await downloadEvaluationScoreReportYearly(sections, { year: filters.year, reportFormat: reportFormat }, { name: userName });
         }
     };
 
 
     const handleSearch = (newFilters: any) => {
         setFilters(newFilters);
+        if (newFilters.reportFormat) {
+            setReportFormat(newFilters.reportFormat);
+        }
         if (newFilters.equipmentDetailValue) {
             try {
                 setEquipmentDetailValue({
@@ -452,11 +472,18 @@ export default function EvaluationScorePage() {
         setRefetchTrigger((prev) => prev + 1);
         fetchData(newFilters);
     };
+    const getPageTitle = (format: string, tab: string) => {
+        const period = tab === "monthly" ? "ประจำเดือน" : "ประจำปี";
+        const code = tab === "monthly" ? " (FM-MT-17)" : "";
+        
+        return `รายงานผลการปฏิบัติงานของพนักงาน (คะแนนประเมิน) ${period}${code}`;
+    };
+
     return (
         <div className="p-4">
             <PageBreadCrumb
-                pageTitle="รายงานผลการปฏิบัติงานของพนักงาน (คะแนนประเมิน) ประจำเดือน (FM-MT-17)"
-                pageName={['รายงาน', 'รายงานผลการปฏิบัติงานของพนักงาน (คะแนนประเมิน) ประจำเดือน']}
+                pageTitle={getPageTitle(reportFormat, activeTab)}
+                pageName={['รายงาน', getPageTitle(reportFormat, activeTab)]}
                 paths={['', '']}
             />
             <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
@@ -524,9 +551,10 @@ export default function EvaluationScorePage() {
                                     monthYear={filters.month}
                                     loading={loading}
                                     onRemarkClick={handleRemarkClick}
+                                    reportFormat={reportFormat as "performance" | "tickets" | "satisfaction"}
                                 />
                             ) : (
-                                <DataTableEvaluationScoreYearly data={data} apiData={apiData} year={filters.year} loading={loading} />
+                                <DataTableEvaluationScoreYearly data={data} apiData={apiData} year={filters.year} loading={loading} reportFormat={reportFormat as "performance" | "tickets" | "satisfaction"} />
                             )}
                         </FitToWidth>
                     ) : (
@@ -538,9 +566,10 @@ export default function EvaluationScorePage() {
                                     monthYear={filters.month}
                                     loading={loading}
                                     onRemarkClick={handleRemarkClick}
+                                    reportFormat={reportFormat as "performance" | "tickets" | "satisfaction"}
                                 />
                             ) : (
-                                <DataTableEvaluationScoreYearly data={data} apiData={apiData} year={filters.year} loading={loading} />
+                                <DataTableEvaluationScoreYearly data={data} apiData={apiData} year={filters.year} loading={loading} reportFormat={reportFormat as "performance" | "tickets" | "satisfaction"} />
                             )}
                         </HorizontalScroller>
                     )}

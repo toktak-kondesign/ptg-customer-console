@@ -166,6 +166,8 @@ interface PartItem {
   partName?: string;
   name?: string;
   itemName?: string;
+  xGroup_c?: string | number;
+  tier?: string | number;
 }
 
 export interface Equipment {
@@ -367,6 +369,8 @@ interface GrandchildItem {
   remainingQty?: number;
   /** ราคาค่าวัสดุที่สั่งซื้อไปแล้ว */
   priceOrderCompleted?: number;
+  /** ค่า IUM จาก ERP (รหัสหน่วยมาตรฐาน เช่น EA, PCS) */
+  ium?: string;
 }
 
 // Interface สำหรับ Child Item (รายการย่อยระดับที่ 3 - cate)
@@ -2022,7 +2026,7 @@ export default function BuildingNConstructionFormPage() {
     const currentUsername = user?.username || user?.user_name || '';
 
     // เริ่มต้นด้วย array ว่าง - ไม่โหลดข้อมูลมาก่อน ต้องพิมพ์อย่างน้อย 3 ตัวอักษรก่อนถึงจะยิง API
-    const partOptions: { value: string; label: string; displayLabel: string; unitText: string; iumCode: string }[] = [];
+    const partOptions: { value: string; label: string; displayLabel: string; unitText: string; iumCode: string; tier: any }[] = [];
 
     const { value: formValues } = await Swal.fire({
       title: `เพิ่มรายการ - ${child.name}`,
@@ -2647,11 +2651,12 @@ export default function BuildingNConstructionFormPage() {
           return `${firstPart.slice(0, maxChars).trim()}...`;
         };
 
-        const setSelected = (value: string, label: string, unitText?: string, iumCode?: string) => {
+        const setSelected = (value: string, label: string, unitText?: string, iumCode?: string, tier?: string) => {
           selectedValue = value;
           selectedLabel = label || 'เลือก รหัสสินค้า';
           hiddenInput.value = selectedValue;
           hiddenInput.setAttribute('data-ium', selectedValue ? (iumCode || '') : '');
+          hiddenInput.setAttribute('data-tier', selectedValue ? (tier || '') : '');
           // เก็บชื่อสินค้า (partName) แยกจาก label เพื่อใช้ส่งเข้า API
           let partName = '';
           const rawLabel = label || '';
@@ -2789,7 +2794,7 @@ export default function BuildingNConstructionFormPage() {
             });
 
             item.addEventListener('click', () => {
-              setSelected(option.value, option.label, option.unitText, option.iumCode);
+              setSelected(option.value, option.label, option.unitText, option.iumCode, option.tier);
               setOpen(false);
             });
 
@@ -2863,9 +2868,10 @@ export default function BuildingNConstructionFormPage() {
                   const displayLabel = name ? `${code} | ${name}` : code;
                   const unitText = (p.uomDesc ?? p.ium ?? p.uom ?? '').trim();
                   const iumCode = (p.ium ?? '').trim() || (p.uom ?? '').trim();
-                  return { value: code, label, displayLabel, unitText, iumCode };
+                  const tier = p.xGroup_c ?? p.tier ?? '';
+                  return { value: code, label, displayLabel, unitText, iumCode, tier };
                 })
-                .filter((item): item is { value: string; label: string; displayLabel: string; unitText: string; iumCode: string } => item !== null);
+                .filter((item): item is { value: string; label: string; displayLabel: string; unitText: string; iumCode: string; tier: any } => item !== null);
 
               // Filter by search term (client-side filter for additional matching)
               filteredOptions = searchPartOptions.filter(opt =>
@@ -3022,17 +3028,18 @@ export default function BuildingNConstructionFormPage() {
 
           let supplierSelectedValue = '';
           let supplierSelectedLabel = 'เลือก Supplier';
-          let supplierOptions: Array<{ value: string; label: string; tier: string }> = [];
-          let supplierFilteredOptions: Array<{ value: string; label: string; tier: string }> = [];
+          let supplierOptions: Array<{ value: string; label: string; tier: any }> = [];
+          let supplierFilteredOptions: Array<{ value: string; label: string; tier: any }> = [];
           let isSupplierOpen = false;
           let supplierLoading = false;
 
-          const supplierSetSelected = (value: string, label: string) => {
+          const supplierSetSelected = (value: string, label: string, tier?: string) => {
             supplierSelectedValue = value;
             supplierSelectedLabel = label || 'เลือก Supplier';
             supplierHiddenInput.value = supplierSelectedValue;
-            // เก็บ supplierName ใน data attribute เพื่อใช้ใน preConfirm
+            // เก็บ supplierName และ tier ใน data attribute เพื่อใช้ใน preConfirm
             supplierHiddenInput.setAttribute('data-supplier-name', supplierSelectedLabel);
+            supplierHiddenInput.setAttribute('data-tier', tier || '');
             supplierSelectedLabelEl.textContent = supplierSelectedValue ? supplierSelectedLabel : 'เลือก Supplier';
             supplierSelectedLabelEl.style.color = supplierSelectedValue ? '#111827' : '#6b7280';
             supplierClearBtn.style.display = supplierSelectedValue ? 'inline-block' : 'none';
@@ -3152,7 +3159,7 @@ export default function BuildingNConstructionFormPage() {
               });
 
               item.addEventListener('click', () => {
-                supplierSetSelected(option.value, option.label);
+                supplierSetSelected(option.value, option.label, option.tier);
                 supplierSetOpen(false);
               });
 
@@ -4053,8 +4060,9 @@ export default function BuildingNConstructionFormPage() {
         }
 
         // ใช้ ium (รหัสหน่วย เช่น CAN) จากข้อมูลที่ผูกมากับ option ตอนเลือก part
-        // เพื่อกันกรณี partItems (cache) ไม่มี record ที่เลือก
         const iumCode = !isOther ? (partNoEl?.getAttribute('data-ium') || '').trim() : '';
+        const tierStr = supplierInput?.getAttribute('data-tier') || '';
+        const tier = tierStr ? Number(tierStr) : null;
 
         // purchaseCompanyId / purchaseCompanyCode เอามาจาก รายการ/สินค้าบริษัท (companyId ในโมดัล)
         // ถ้า Other ติ๊ก ส่ง null
@@ -4077,8 +4085,8 @@ export default function BuildingNConstructionFormPage() {
           orderedQty,
           remainingQty,
           unit,
-          units: isOther ? unitDesc : (unit || ''), // ถ้า Other ส่ง unitDesc (uomDesc)
-          ium: isOther ? unitDesc : (iumCode || ''), // ถ้าไม่ Other ใช้รหัสหน่วยจาก ERP (เช่น CAN)
+          units: isOther ? unitDesc : (unit || ''), 
+          ium: isOther ? unitDesc : (iumCode && iumCode !== unit ? iumCode : (iumCode || '')),
           pricePerUnit,
           laborPricePerUnit,
           laborUnit,
@@ -4086,6 +4094,7 @@ export default function BuildingNConstructionFormPage() {
           purchaseCompanyId,
           purchaseCompanyCode,
           partDescription,
+          tier,
         };
       },
     });
@@ -4189,7 +4198,8 @@ export default function BuildingNConstructionFormPage() {
           qty_order_completed: typeof formValues.orderedQty === 'number' ? formValues.orderedQty : 0,
           qty_balance: typeof formValues.remainingQty === 'number' ? formValues.remainingQty : 0,
           units: formValues.units || formValues.unit || '',
-          ium: formValues.unit || formValues.ium || '',
+          ium: formValues.ium || formValues.unit || '',
+          tier: (formValues.tier !== null && formValues.tier !== undefined && formValues.tier !== '') ? Number(formValues.tier) : null,
           supplierId: formValues.supplierId,
           supplierName: formValues.supplierName,
           companyId: formValues.isOther ? null : (formValues.companyId || null),
@@ -4248,10 +4258,10 @@ export default function BuildingNConstructionFormPage() {
     const currentUsername = user?.username || user?.user_name || '';
 
     // เริ่มต้นด้วย array ว่าง - ไม่โหลดข้อมูลมาก่อน ต้องพิมพ์อย่างน้อย 3 ตัวอักษรก่อนถึงจะยิง API
-    const partOptions: { value: string; label: string; displayLabel: string; unitText: string; iumCode: string }[] = [];
+    const partOptions: { value: string; label: string; displayLabel: string; unitText: string; iumCode: string; tier: any }[] = [];
 
     // สำหรับ prefill ข้อมูลเดิม: สร้าง option สำหรับ partNo ที่มีอยู่แล้ว
-    let initialPart: { value: string; label: string; displayLabel: string; unitText: string; iumCode: string } | undefined;
+    let initialPart: { value: string; label: string; displayLabel: string; unitText: string; iumCode: string; tier: any } | undefined;
     if (grandchild.partNo) {
       // 1. พยายามหาจาก partItems ที่มีอยู่แล้ว (cache)
       const existingPart = partItems.find((p: PartItem) => {
@@ -4265,8 +4275,8 @@ export default function BuildingNConstructionFormPage() {
         const label = name ? `${code} | ${name}` : code;
         const displayLabel = name ? `${code} | ${name}` : code;
         const unitText = (existingPart.uomDesc ?? existingPart.ium ?? existingPart.uom ?? '').trim();
-        const iumCode = (existingPart.ium ?? '').trim() || (existingPart.uom ?? '').trim();
-        initialPart = { value: code, label, displayLabel, unitText, iumCode };
+        const iumCode = ((existingPart.ium && existingPart.ium !== existingPart.uomDesc) ? existingPart.ium : ((existingPart.uom && existingPart.uom !== existingPart.uomDesc) ? existingPart.uom : '')).trim();
+        initialPart = { value: code, label, displayLabel, unitText, iumCode, tier: (existingPart as any).xGroup_c ?? (existingPart as any).tier ?? '' };
       } else {
         // 2. ถ้าไม่เจอใน cache ให้พยายามยิง API ดึงข้อมูลจริงจาก ERP
         const targetCompanyCode = grandchild.purchaseCompanyCode || companyCodeRef.current || 'PTG24';
@@ -4284,7 +4294,8 @@ export default function BuildingNConstructionFormPage() {
               label,
               displayLabel: label,
               unitText: (realPart.uomDesc ?? realPart.ium ?? realPart.uom ?? '').trim(),
-              iumCode: (realPart.ium ?? '').trim() || (realPart.uom ?? '').trim(),
+              iumCode: ((realPart.ium && realPart.ium !== realPart.uomDesc) ? realPart.ium : ((realPart.uom && realPart.uom !== realPart.uomDesc) ? realPart.uom : '')).trim(),
+              tier: (realPart as any).xGroup_c ?? (realPart as any).tier ?? ''
             };
           }
         } catch (err) {
@@ -4301,6 +4312,7 @@ export default function BuildingNConstructionFormPage() {
             displayLabel: name ? `${code} | ${name}` : code,
             unitText: grandchild.unit || '',
             iumCode: '',
+            tier: grandchild.tier ? Number(grandchild.tier) : null
           };
         }
       }
@@ -4310,6 +4322,11 @@ export default function BuildingNConstructionFormPage() {
       }
     }
     const initialUnit = grandchild.unit || initialPart?.unitText || '';
+    // ให้ initialPart.iumCode (ดึงสดจาก ERP) มีค่าก่อน grandchild.ium (ค่าเก่าจาก DB ที่อาจบันทึกผิด)
+    // และกรองภาษาไทยออก เพราะรหัส IUM ต้องเป็นภาษาอังกฤษเท่านั้น (เช่น U29, EA)
+    const isThaiText = (s: string) => /[\u0E00-\u0E7F]/.test(s);
+    const grandchildIum = isThaiText(grandchild.ium || '') ? '' : (grandchild.ium || '');
+    const initialIum = (initialPart?.iumCode || grandchildIum || '').trim();
     const initialSupplierId = grandchild.supplierId || '';
     const initialSupplierName = grandchild.supplierName || '';
     const initialCompanyId = grandchild.purchaseCompanyId || grandchild.companyId || '';
@@ -4326,6 +4343,12 @@ export default function BuildingNConstructionFormPage() {
         ((Number(grandchild.quantity ?? 0) || 0) - (Number(grandchild.orderedQty ?? 0) || 0)) * 100,
       ) / 100,
     );
+
+    // console.log('--- Edit LV3 Step 4 Start ---');
+    // console.log('1. Raw grandchild data:', grandchild);
+    // console.log('2. initialPart (fresh from ERP/Cache):', initialPart);
+    // console.log('3. initialUnit (Label Display):', initialUnit);
+    // console.log('4. initialIum (Target Code):', initialIum);
 
     const { value: formValues } = await Swal.fire({
       title: `แก้ไขรายการ - ${child.name}`,
@@ -4918,11 +4941,12 @@ export default function BuildingNConstructionFormPage() {
           return `${firstPart.slice(0, maxChars).trim()}...`;
         };
 
-        const setSelected = (value: string, label: string, unitText?: string, iumCode?: string) => {
+        const setSelected = (value: string, label: string, unitText?: string, iumCode?: string, tier?: string) => {
           selectedValue = value;
           selectedLabel = label || 'เลือก รหัสสินค้า';
           hiddenInput.value = selectedValue;
           hiddenInput.setAttribute('data-ium', selectedValue ? (iumCode || '') : '');
+          hiddenInput.setAttribute('data-tier', selectedValue ? (tier || '') : '');
           // เก็บชื่อสินค้า (partName) แยกจาก label เพื่อใช้ส่งเข้า API
           let partName = '';
           const rawLabel = label || '';
@@ -5041,7 +5065,7 @@ export default function BuildingNConstructionFormPage() {
               if (option.value !== selectedValue) item.style.backgroundColor = 'white';
             });
             item.addEventListener('click', () => {
-              setSelected(option.value, option.label, option.unitText, option.iumCode);
+              setSelected(option.value, option.label, option.unitText, option.iumCode, option.tier);
               // เปลี่ยนหน่วยตามที่เลือกใหม่ (ถ้าไม่มี unitText จาก ERP ให้ใช้ initialUnit)
               if (unitInput) {
                 unitInput.value = option.unitText || initialUnit || '';
@@ -5116,9 +5140,10 @@ export default function BuildingNConstructionFormPage() {
                   const displayLabel = name ? `${code} | ${name}` : code;
                   const unitText = (p.uomDesc ?? p.ium ?? p.uom ?? '').trim();
                   const iumCode = (p.ium ?? '').trim() || (p.uom ?? '').trim();
-                  return { value: code, label, displayLabel, unitText, iumCode };
+                  const tier = p.xGroup_c ?? p.tier ?? '';
+                  return { value: code, label, displayLabel, unitText, iumCode, tier };
                 })
-                .filter((item): item is { value: string; label: string; displayLabel: string; unitText: string; iumCode: string } => item !== null);
+                .filter((item): item is { value: string; label: string; displayLabel: string; unitText: string; iumCode: string; tier: any } => item !== null);
 
               // Filter by search term (client-side filter for additional matching)
               filteredOptions = searchPartOptions.filter(opt =>
@@ -5187,7 +5212,7 @@ export default function BuildingNConstructionFormPage() {
           setSelected(initialPart.value, initialPart.label, initialPart.unitText, initialPart.iumCode);
           if (unitInput) unitInput.value = initialUnit;
         } else if (grandchild.partNo) {
-          setSelected(grandchild.partNo, grandchild.partNo, initialUnit);
+          setSelected(grandchild.partNo, grandchild.partNo, initialUnit, initialIum);
           if (unitInput) unitInput.value = initialUnit;
         } else {
           setSelected('', 'เลือก รหัสสินค้า', '');
@@ -5282,17 +5307,18 @@ export default function BuildingNConstructionFormPage() {
 
           let supplierSelectedValue = initialSupplierId || '';
           let supplierSelectedLabel = initialSupplierName || 'เลือก Supplier';
-          let supplierOptions: Array<{ value: string; label: string; tier: string }> = [];
-          let supplierFilteredOptions: Array<{ value: string; label: string; tier: string }> = [];
+          let supplierOptions: Array<{ value: string; label: string; tier: any }> = [];
+          let supplierFilteredOptions: Array<{ value: string; label: string; tier: any }> = [];
           let isSupplierOpen = false;
           let supplierLoading = false;
 
-          const supplierSetSelected = (value: string, label: string) => {
+          const supplierSetSelected = (value: string, label: string, tier?: any) => {
             supplierSelectedValue = value;
             supplierSelectedLabel = label || 'เลือก Supplier';
             supplierHiddenInput.value = supplierSelectedValue;
             // เก็บ supplierName ใน data attribute เพื่อใช้ใน preConfirm
             supplierHiddenInput.setAttribute('data-supplier-name', supplierSelectedLabel);
+            supplierHiddenInput.setAttribute('data-tier', tier || '');
             supplierSelectedLabelEl.textContent = supplierSelectedValue ? supplierSelectedLabel : 'เลือก Supplier';
             supplierSelectedLabelEl.style.color = supplierSelectedValue ? '#111827' : '#6b7280';
             supplierClearBtn.style.display = supplierSelectedValue ? 'inline-block' : 'none';
@@ -5412,7 +5438,7 @@ export default function BuildingNConstructionFormPage() {
               });
 
               item.addEventListener('click', () => {
-                supplierSetSelected(option.value, option.label);
+                supplierSetSelected(option.value, option.label, option.tier);
                 supplierSetOpen(false);
               });
 
@@ -5433,7 +5459,8 @@ export default function BuildingNConstructionFormPage() {
             if (initialSupplierId && supplierOptions.length > 0) {
               const initialSupplier = supplierOptions.find(opt => opt.value === initialSupplierId);
               if (initialSupplier) {
-                supplierSetSelected(initialSupplier.value, initialSupplier.label);
+                supplierSetSelected(initialSupplier.value, initialSupplier.label, initialSupplier.tier);
+              } else {
               }
             }
           };
@@ -5482,7 +5509,7 @@ export default function BuildingNConstructionFormPage() {
           // Initialize supplier dropdown
           if (initialSupplierId && initialSupplierName) {
             // Set supplier จากข้อมูลเดิมทันที (ไม่ต้องรอ load)
-            supplierSetSelected(initialSupplierId, initialSupplierName);
+            supplierSetSelected(initialSupplierId, initialSupplierName, (grandchild.tier || ''));
             supplierSetOpen(false);
             // Load suppliers เพื่อให้สามารถค้นหาและเปลี่ยนได้
             loadSuppliers();
@@ -6356,6 +6383,8 @@ export default function BuildingNConstructionFormPage() {
 
         // ใช้ ium (รหัสหน่วย เช่น CAN) จากข้อมูลที่ผูกมากับ option ตอนเลือก part
         const iumCode = !isOther ? (partNoEl?.getAttribute('data-ium') || '').trim() : '';
+        const tierStr = supplierInput?.getAttribute('data-tier') || '';
+        const tier = tierStr ? Number(tierStr) : null;
 
         // purchaseCompanyId / purchaseCompanyCode เอามาจาก รายการ/สินค้าบริษัท (companyId ในโมดัล)
         // ถ้า Other ติ๊ก ส่ง null
@@ -6368,7 +6397,7 @@ export default function BuildingNConstructionFormPage() {
           // const part =  loadPartsWithSearch(partNo, purchaseCompanyCode || '');
           // partDescription = part[0].partDescription;
         }
-        return {
+        const finalPayload = {
           name,
           partNo: isOther ? '' : (partNo || ''),
           supplierId,
@@ -6380,8 +6409,8 @@ export default function BuildingNConstructionFormPage() {
           orderedQty,
           remainingQty,
           unit,
-          units: isOther ? unitDesc : (unit || ''), // ถ้า Other ส่ง unitDesc (uomDesc)
-          ium: isOther ? unitDesc : (iumCode || ''), // ถ้าไม่ Other ใช้รหัสหน่วยจาก ERP (เช่น CAN)
+          units: isOther ? unitDesc : (unit || ''), 
+          ium: isOther ? unitDesc : (iumCode && iumCode !== unit ? iumCode : (iumCode || '')),
           pricePerUnit,
           laborPricePerUnit,
           laborUnit,
@@ -6389,7 +6418,9 @@ export default function BuildingNConstructionFormPage() {
           purchaseCompanyId,
           purchaseCompanyCode,
           partDescription,
+          tier,
         };
+        return finalPayload;
       },
     });
 
@@ -6411,7 +6442,6 @@ export default function BuildingNConstructionFormPage() {
 
     try {
       // สร้าง payload พื้นฐาน
-      console.log('edit formValues', formValues);
       const payload: any = {
         list_id: listId,
         mainCate_id: mainCateId,
@@ -6424,7 +6454,8 @@ export default function BuildingNConstructionFormPage() {
         qty_order_completed: typeof formValues.orderedQty === 'number' ? formValues.orderedQty : 0,
         qty_balance: typeof formValues.remainingQty === 'number' ? formValues.remainingQty : 0,
         units: formValues.units || formValues.unit || '',
-        ium: formValues.unit || formValues.ium || '',
+        ium: formValues.ium || formValues.unit || '',
+        tier: formValues.tier || '',
         supplierId: formValues.supplierId,
         supplierName: formValues.supplierName,
         companyId: formValues.isOther ? null : (formValues.companyId || null),
@@ -6437,7 +6468,6 @@ export default function BuildingNConstructionFormPage() {
         purchaseCompanyId: formValues.isOther ? null : (formValues.purchaseCompanyId || null),
         purchaseCompanyCode: formValues.isOther ? null : (formValues.purchaseCompanyCode || null),
       };
-      console.log('edit payloadpayloadpayload', payload);
       await callApi<any>('/v1/boq-upload-excel/edit-boq-l3', 'POST', payload);
 
       await refreshBoqByServiceReqId(serviceReqId);
@@ -7537,6 +7567,7 @@ export default function BuildingNConstructionFormPage() {
               priceOrderCompleted,
               remainingQty,
               unit: String(item?.units ?? ''),
+              ium: String(item?.ium ?? ''),
               pricePerUnit: materialPricePerUnit,
               total: materialTotal,
               laborPricePerUnit,
@@ -7544,7 +7575,7 @@ export default function BuildingNConstructionFormPage() {
               laborUnit: (item?.labor_unit != null && String(item.labor_unit).trim() !== '') ? String(item.labor_unit) : undefined,
               sumAllTotal,
               description: itemDescription,
-              tier: item?.tier ? String(item.tier) : undefined,
+              tier: (item?.tier || item?.xGroup_c) ? Number(item?.tier || item?.xGroup_c) : undefined,
               purchaseCompanyCode: item?.purchaseCompanyCode ? String(item.purchaseCompanyCode) : undefined,
               purchaseCompanyId: item?.purchaseCompanyId ? String(item.purchaseCompanyId) : undefined,
               list_name: item?.list_name ? String(item.list_name) : undefined,

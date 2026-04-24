@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useRef, useEffect, useCallback } from "react";
+import Select from "react-select";
 import dayjs from "dayjs";
 import buddhistEra from "dayjs/plugin/buddhistEra";
 import "dayjs/locale/th";
@@ -47,6 +48,13 @@ export default function SearchForm({ onSearch, activeTab }: { onSearch: (filters
     useState<SingleValue<ReactSelectOption>>(null);
   const [equipmentDetail, setEquipmentDetail] =
     useState<SingleValue<Option>>(null);
+  const [reportFormat, setReportFormat] = useState<ReactSelectOption>({ value: "performance", label: "รายงานผลการปฏิบัติงาน" });
+
+  const reportFormatOptions: ReactSelectOption[] = [
+    { value: "performance", label: "รายงานผลการปฏิบัติงาน" },
+    { value: "satisfaction", label: "รายงานความพึงพอใจ" },
+    { value: "tickets", label: "รายงานจำนวนใบแจ้งซ่อม" },
+  ];
 
   const monthRef = useRef<HTMLInputElement>(null);
   const popupRef = useRef<HTMLDivElement>(null);
@@ -120,6 +128,7 @@ export default function SearchForm({ onSearch, activeTab }: { onSearch: (filters
     setEquipmentDetail(null);
     setRepairOptions([]);
     setIsFlagType("");
+    setReportFormat({ value: "performance", label: "รายงานผลการปฏิบัติงาน" });
     setResetKey(k => k + 1);
     onSearch({});
   }, [onSearch]);
@@ -131,7 +140,8 @@ export default function SearchForm({ onSearch, activeTab }: { onSearch: (filters
         monthDisplay: month, // ส่งค่าแสดงผลแยกต่างหาก
         search: selectedOptionRepairType?.value || "", // ส่ง repair_type_id
         equipmentDetail: equipmentDetail?.id || "",
-        equipmentDetailValue: equipmentDetail
+        equipmentDetailValue: equipmentDetail,
+        reportFormat: reportFormat.value
       });
     } else {
       console.log("yearAPI", yearAPI);
@@ -141,7 +151,8 @@ export default function SearchForm({ onSearch, activeTab }: { onSearch: (filters
         yearDisplay: year, // ส่งค่าแสดงผลแยกต่างหาก
         search: selectedOptionRepairType?.value || "", // ส่ง repair_type_id
         equipmentDetail: equipmentDetail?.id || "",
-        equipmentDetailValue: equipmentDetail
+        equipmentDetailValue: equipmentDetail,
+        reportFormat: reportFormat.value
       });
     }
   };
@@ -176,6 +187,7 @@ export default function SearchForm({ onSearch, activeTab }: { onSearch: (filters
     setEquipmentDetail(null);
     setRepairOptions([]);
     setIsFlagType("");
+    setReportFormat({ value: "performance", label: "รายงานผลการปฏิบัติงาน" });
     setResetKey(k => k + 1);
   }, [activeTab]);
 
@@ -230,7 +242,6 @@ export default function SearchForm({ onSearch, activeTab }: { onSearch: (filters
             />
           </div>
 
-
           <div>
             <Label>{activeTab === "monthly" ? "เดือน/ปี" : "ปี"} <span className="text-red-500">*</span></Label>
             <div className="relative">
@@ -243,6 +254,23 @@ export default function SearchForm({ onSearch, activeTab }: { onSearch: (filters
                 onChange={(e) => activeTab === "monthly" ? setMonth(e.target.value) : setYear(e.target.value)}
               />
             </div>
+          </div>
+
+          <div style={{ display: 'grid' }}>
+            <label style={{ marginBottom: 6 }}>รูปแบบรายงาน <span className="text-red-500">*</span></label>
+            <Select<ReactSelectOption, false>
+              instanceId="report-format-select"
+              options={reportFormatOptions}
+              styles={{
+                menuPortal: (base) => ({ ...base, zIndex: 9999 }),
+                menu: (base) => ({ ...base, zIndex: 9999 }),
+              }}
+              onChange={(option) => {
+                if (option) setReportFormat(option);
+              }}
+              value={reportFormat}
+              placeholder="เลือกรูปแบบรายงาน"
+            />
           </div>
         </div>
 

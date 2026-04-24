@@ -11,6 +11,7 @@ interface VehicleData {
     totalScore: number;
     averageScore: number;
     totalCount: number;
+    workingDays: number;
     running_no: number; // เพิ่ม field สำหรับ running_no
     /** scores for month 1..12 */
     monthlyScores: number[];
@@ -41,7 +42,8 @@ interface User {
     lastName_th: string;
     dailyScores: DailyScore[];
     totalScore: number;
-    totalTasks: number;
+    totalTasks?: number;
+    taskNum?: string;
 }
 
 interface DailyScore {
@@ -55,10 +57,11 @@ interface DataTableEvaluationScoreYearlyProps {
     apiData: UserGroup[];
     year: string; // format: "2025"
     loading?: boolean;
+    reportFormat?: string;
 }
 
 // ฟังก์ชันแปลงข้อมูล API เป็นรูปแบบที่ตารางใช้ได้
-const transformApiDataYearly = (apiData: UserGroup[], year: string): SectionData[] => {
+const transformApiDataYearly = (apiData: UserGroup[], year: string, reportFormat: string = 'performance'): SectionData[] => {
     if (!apiData || apiData.length === 0) return [];
 
     const sections: SectionData[] = [];
@@ -79,7 +82,7 @@ const transformApiDataYearly = (apiData: UserGroup[], year: string): SectionData
                             const monthIndex = date.getMonth(); // 0-11
 
                             if (monthIndex >= 0 && monthIndex < 12) {
-                                monthlyScores[monthIndex] += dailyScore.total_score || 0;
+                                monthlyScores[monthIndex] += reportFormat === 'tickets' ? (dailyScore.task_count || 0) : (dailyScore.total_score || 0);
                             }
                         } catch (error) {
                             console.warn('Error parsing date:', dailyScore.assigned_date, error);
@@ -101,7 +104,8 @@ const transformApiDataYearly = (apiData: UserGroup[], year: string): SectionData
                         operationSet: userGroup.orgUnitLowName,
                         totalScore: totalScore,
                         averageScore: averageScore,
-                        totalCount: user.totalTasks || 0,
+                        totalCount: user.taskNum ? parseInt(user.taskNum) : 0,
+                        workingDays: workingMonths,
                         running_no: user.running_no, // เพิ่ม running_no
                         monthlyScores: monthlyScores
                     });
@@ -120,7 +124,7 @@ const transformApiDataYearly = (apiData: UserGroup[], year: string): SectionData
     return sections;
 };
 
-const DataTableEvaluationScoreYearly: React.FC<DataTableEvaluationScoreYearlyProps> = ({ data, apiData, year, loading }) => {
+const DataTableEvaluationScoreYearly: React.FC<DataTableEvaluationScoreYearlyProps> = ({ data, apiData, year, loading, reportFormat = 'performance' }) => {
     const [isClient, setIsClient] = useState(false);
 
     useEffect(() => {
@@ -134,7 +138,7 @@ const DataTableEvaluationScoreYearly: React.FC<DataTableEvaluationScoreYearlyPro
     let hasNoData = false;
 
     if (apiData && apiData.length > 0) {
-        displayData = transformApiDataYearly(apiData, year || '');
+        displayData = transformApiDataYearly(apiData, year || '', reportFormat);
         hasNoData = displayData.length === 0;
     } else if (data && data.length > 0) {
         displayData = data;
@@ -189,7 +193,9 @@ const DataTableEvaluationScoreYearly: React.FC<DataTableEvaluationScoreYearlyPro
                         <div className="border border-gray-300 text-center font-bold text-sm p-2 flex items-center justify-center row-span-2 bg-[#dcedf3]">
                             ชื่อ-นามสกุล
                         </div>
-                        <div className="border border-gray-300 text-center font-bold text-sm p-2 flex items-center justify-center row-span-2 bg-[#dcedf3]">จำนวนครั้ง</div>
+                        <div className="border border-gray-300 text-center font-bold text-sm p-2 flex items-center justify-center row-span-2 bg-[#dcedf3]">
+                            {reportFormat === 'tickets' ? 'จำนวนครั้งสะสม' : 'จำนวนครั้ง'}
+                        </div>
 
                         <div
                             className="border border-gray-300 text-center font-bold text-sm p-2 flex items-center justify-center bg-[#dcedf3]"
@@ -200,10 +206,10 @@ const DataTableEvaluationScoreYearly: React.FC<DataTableEvaluationScoreYearlyPro
 
                         {/* ขวาสุด 3 ช่อง (row-span 2) */}
                         <div className="border border-gray-300 text-center font-bold text-xs md:text-sm px-4 flex items-center justify-center row-span-2 whitespace-nowrap bg-[#dcedf3]">
-                            คะแนนรวม
+                            {reportFormat === 'tickets' ? 'รวมจำนวนครั้ง' : 'คะแนนรวม'}
                         </div>
-                        <div className="border border-gray-300 text-center font-bold text-xs md:text-sm px-2 flex items-center justify-center row-span-2 whitespace-nowrap bg-[#dcedf3]">
-                            KPI
+                        <div className="border border-gray-300 text-center font-bold text-xs md:text-sm px-2 flex items-center justify-center row-span-2 leading-tight bg-[#dcedf3]">
+                            จำนวนวันทำงาน
                         </div>
                         <div className="border border-gray-300 text-center font-bold text-xs md:text-sm px-4 flex items-center justify-center row-span-2 whitespace-nowrap bg-[#dcedf3]">
                             ค่าเฉลี่ย
@@ -248,14 +254,14 @@ const DataTableEvaluationScoreYearly: React.FC<DataTableEvaluationScoreYearlyPro
                                                 col-span-3
                                                 border-start border-gray-300
                                                 text-left font-bold text-sm p-2
-                                                bg-[#dcedf3]
+                                                bg-[#fac090]
                                                 whitespace-nowrap
                                                 "
                                         >
                                             {section.title}
                                         </div>
                                         <div
-                                            className="border-b border-gray-300 bg-[#dcedf3]"
+                                            className="border-b border-gray-300 bg-[#fac090]"
                                             style={{ gridColumn: `span 15` }}
                                         />
                                     </div>
@@ -341,9 +347,9 @@ const DataTableEvaluationScoreYearly: React.FC<DataTableEvaluationScoreYearlyPro
                                                     {formatNumThousand(v.totalScore)}
                                                 </div>
 
-                                                {/* KPI */}
+                                                {/* จำนวนวันทำงาน */}
                                                 <div className="border-r border-gray-300 text-center text-sm p-2 flex items-center justify-center font-semibold">
-                                                    {formatNumThousand(3100)}
+                                                    {v.workingDays || 0}
                                                 </div>
 
                                                 {/* ค่าเฉลี่ย */}
@@ -363,7 +369,7 @@ const DataTableEvaluationScoreYearly: React.FC<DataTableEvaluationScoreYearlyPro
                                     >
                                         {/* ลำดับ + ชื่อ-นามสกุล รวมกัน */}
                                         <div className="border-r border-gray-300 text-center text-sm p-2 flex items-center justify-center col-span-2">
-                                            รวมคะแนน
+                                            {reportFormat === 'tickets' ? 'รวมจำนวนครั้ง' : 'รวมคะแนน'}
                                         </div>
 
                                         {/* จำนวนครั้งรวม */}
@@ -399,9 +405,9 @@ const DataTableEvaluationScoreYearly: React.FC<DataTableEvaluationScoreYearlyPro
                                             }, 0))}
                                         </div>
 
-                                        {/* KPI - เว้นว่างไว้ */}
+                                        {/* จำนวนวันทำงาน (รวม) */}
                                         <div className="border-r border-gray-300 text-center text-sm p-2 flex items-center justify-center font-semibold">
-
+                                            {(section.vehicles || []).reduce((total, vehicle) => total + (vehicle.workingDays || 0), 0)}
                                         </div>
 
                                         {/* ค่าเฉลี่ยทั้งหมด */}
