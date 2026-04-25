@@ -122,18 +122,55 @@ export default function SearchForm({ onSearch, initialFilters = {} }: SearchForm
     }
   }, [initialFilters]);
 
-  useEffect(() => {
-    const fetchSummary = async () => {
-      setIsLoading(true);
-      const response = await callApi<any[]>(
-        `${API_BASE_URL}/v1/repair-service-assign-records/group-by-service-status-id`,
-        "GET"
-      );
-      setSummary(response);
-      setIsLoading(false);
+  const parseBuddhistDateToISO = (buddhistDate: string): string => {
+    if (!buddhistDate) return '';
+    const thMonths: Record<string, string> = {
+      'มกราคม': '01', 'กุมภาพันธ์': '02', 'มีนาคม': '03', 'เมษายน': '04',
+      'พฤษภาคม': '05', 'มิถุนายน': '06', 'กรกฎาคม': '07', 'สิงหาคม': '08',
+      'กันยายน': '09', 'ตุลาคม': '10', 'พฤศจิกายน': '11', 'ธันวาคม': '12',
     };
-    fetchSummary();
+    const parts = buddhistDate.trim().split(' ');
+    if (parts.length !== 3) return '';
+    const [day, monthName, buddhistYear] = parts;
+    const month = thMonths[monthName];
+    if (!month) return '';
+    const gregorianYear = parseInt(buddhistYear) - 543;
+    return `${gregorianYear}-${month}-${day.padStart(2, '0')}`;
+  };
+
+  const fetchSummary = useCallback(async (filters: Record<string, any> = {}) => {
+    setIsLoading(true);
+    const params = new URLSearchParams();
+    if (filters.searchTerm) params.append('searsearchchTerm', filters.searchTerm);
+    if (filters.serviceTypeFilter) params.append('service_type', filters.serviceTypeFilter);
+    if (filters.statusFilter) params.append('status', filters.statusFilter);
+    if (filters.startDate) params.append('startDate', parseBuddhistDateToISO(filters.startDate));
+    if (filters.endDate) params.append('endDate', parseBuddhistDateToISO(filters.endDate));
+    if (filters.responsiblePersonFilter) params.append('staff_id', filters.responsiblePersonFilter);
+    if (filters.company_id) params.append('company_id', filters.company_id);
+    if (filters.part_id) params.append('part_id', filters.part_id);
+    if (filters.department_id) params.append('department_id', filters.department_id);
+    if (filters.subdepartment_id) params.append('subdepartment_id', filters.subdepartment_id);
+    const queryString = params.toString();
+    const url = queryString
+      ? `${API_BASE_URL}/v1/repair-service-assign-records/group-by-service-status-id?${queryString}`
+      : `${API_BASE_URL}/v1/repair-service-assign-records/group-by-service-status-id`;
+    const response = await callApi<any[]>(url, "GET");
+    setSummary(response);
+    setIsLoading(false);
   }, [API_BASE_URL]);
+
+  useEffect(() => {
+    fetchSummary({
+      searchTerm: searchTerm ?? '',
+      serviceTypeFilter,
+      statusFilter,
+      startDate,
+      endDate,
+      ...insertData,
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [fetchSummary]);
 
   function StatusSummaryBar() {
     // กำหนดสีแต่ละ status
@@ -209,7 +246,7 @@ export default function SearchForm({ onSearch, initialFilters = {} }: SearchForm
   };
 
   const submitSearch = (overrides: Record<string, string> = {}) => {
-    onSearch({
+    const filters = {
       searchTerm,
       serviceTypeFilter,
       statusFilter,
@@ -220,7 +257,9 @@ export default function SearchForm({ onSearch, initialFilters = {} }: SearchForm
         responsiblePersonFilter !== 'all' && { responsiblePersonFilter }),
       ...insertData,
       ...overrides,
-    });
+    };
+    onSearch(filters);
+    fetchSummary(filters);
   };
 
   // Handle date selection
@@ -530,19 +569,6 @@ export default function SearchForm({ onSearch, initialFilters = {} }: SearchForm
   const handleSubmit = () => {
     submitSearch();
   }
-
-  useEffect(() => {
-    onSearch({
-      searchTerm,
-      serviceTypeFilter,
-      statusFilter,
-      startDate,
-      endDate,
-      ...(responsiblePersonFilter && responsiblePersonFilter !== '' && responsiblePersonFilter !== 'all' && { responsiblePersonFilter }),
-      ...insertData,
-    });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [serviceTypeFilter]);
 
   useEffect(() => {
     fetchRepairType();

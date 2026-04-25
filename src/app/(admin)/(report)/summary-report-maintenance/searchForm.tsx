@@ -76,6 +76,9 @@ export default function SearchForm({ onSearch, initialFilters = {} }: SearchForm
   const [subdepartmentOptions, setSubdepartmentOptions] = useState<Option[]>([]);
   const [repairTypeOptions, setRepairTypeOptions] = useState<ReactSelectOption[]>([]);
   const [equipID, setEquipID] = useState<string>('');
+  const [isLoading, setIsLoading] = useState(false);
+  const [summary, setSummary] = useState<any[]>([]);
+
 
   const [insertData, setInsertData] = useState<InsertItem>({
     company_id: '',
@@ -398,8 +401,45 @@ export default function SearchForm({ onSearch, initialFilters = {} }: SearchForm
     setEquipID('');
   }, [onSearch]);
 
+  const parseBuddhistDateToISO = (buddhistDate: string): string => {
+    if (!buddhistDate) return '';
+    const thMonths: Record<string, string> = {
+      'มกราคม': '01', 'กุมภาพันธ์': '02', 'มีนาคม': '03', 'เมษายน': '04',
+      'พฤษภาคม': '05', 'มิถุนายน': '06', 'กรกฎาคม': '07', 'สิงหาคม': '08',
+      'กันยายน': '09', 'ตุลาคม': '10', 'พฤศจิกายน': '11', 'ธันวาคม': '12',
+    };
+    const parts = buddhistDate.trim().split(' ');
+    if (parts.length !== 3) return '';
+    const [day, monthName, buddhistYear] = parts;
+    const month = thMonths[monthName];
+    if (!month) return '';
+    const gregorianYear = parseInt(buddhistYear) - 543;
+    return `${gregorianYear}-${month}-${day.padStart(2, '0')}`;
+  };
+
+  const fetchSummary = useCallback(async (filters: Record<string, any> = {}) => {
+    setIsLoading(true);
+    const params = new URLSearchParams();
+    if (filters.searchTerm) params.append('search', filters.searchTerm);
+    if (filters.serviceTypeFilter) params.append('service_type', filters.serviceTypeFilter);
+    if (filters.statusFilter) params.append('serviceStatus_id', filters.statusFilter);
+    if (filters.startDate) params.append('startDate', parseBuddhistDateToISO(filters.startDate));
+    if (filters.endDate) params.append('endDate', parseBuddhistDateToISO(filters.endDate));
+    if (filters.company_id) params.append('company_id', filters.company_id);
+    if (filters.part_id) params.append('part_id', filters.part_id);
+    if (filters.department_id) params.append('department_id', filters.department_id);
+    if (filters.subdepartment_id) params.append('subdepartment_id', filters.subdepartment_id);
+    const queryString = params.toString();
+    const url = queryString
+      ? `${API_BASE_URL}/v1/repair-service-records/countStatusDataDashboard?${queryString}`
+      : `${API_BASE_URL}/v1/repair-service-records/countStatusDataDashboard`;
+    const response = await callApi<any[]>(url, 'GET');
+    setSummary(response);
+    setIsLoading(false);
+  }, [API_BASE_URL]);
+
   const handleSubmit = () => {
-    onSearch({
+    const filters = {
       searchTerm,
       serviceTypeFilter,
       statusFilter,
@@ -407,11 +447,98 @@ export default function SearchForm({ onSearch, initialFilters = {} }: SearchForm
       endDate,
       equipID,
       ...insertData,
-    });
+    };
+    onSearch(filters);
+    fetchSummary(filters);
   };
+
   useEffect(() => {
     fetchRepairType();
   }, []);
+
+  useEffect(() => {
+    const filters = {
+      searchTerm: initialFilters.searchTerm || '',
+      serviceTypeFilter: initialFilters.serviceTypeFilter || '',
+      statusFilter: initialFilters.statusFilter || '',
+      startDate: initialFilters.startDate || '',
+      endDate: initialFilters.endDate || '',
+      company_id: initialFilters.company_id || '',
+      part_id: initialFilters.part_id || '',
+      department_id: initialFilters.department_id || '',
+      subdepartment_id: initialFilters.subdepartment_id || '',
+    };
+    onSearch(filters);
+    fetchSummary(filters);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [fetchSummary]);
+  function StatusSummaryBar() {
+    // กำหนดสีแต่ละ status
+    const statusColor = (id: number) => {
+      switch (id) {
+        case 2: return 'bg-orange-500'; // รอมอบหมายงานช่าง
+        case 3: return 'bg-blue-500';   // อยู่ระหว่างดำเนินการ
+        case 4: return 'bg-green-500';  // ดำเนินการเสร็จแล้ว
+        case 6: return 'bg-yellow-500'; // พักใบงาน
+        case 7: return 'bg-pink-500';   // รออนุมัติพักใบงาน
+        case 8: return 'bg-cyan-500';   // ส่งซ่อมภายนอก
+        case 9: return 'bg-purple-500'; // รออนุมัติคืนงาน
+        case 11: return 'bg-gray-500';  // รออนุมัติปิดใบแจ้งซ่อม
+        case 12: return 'bg-teal-500';  // คืนงาน
+        case 13: return 'bg-red-500';  // รอผู้จัดการฝ่ายอนุมัติส่งงานภายนอก
+        default: return 'bg-gray-400';
+      }
+    };
+
+    // onClick: setStatusFilter และ handleSubmit เพื่อฟิลเตอร์จริง
+    const handleStatusClick = (id: number) => {
+      setStatusFilter(String(id));
+      // เรียก handleSubmit หลัง setStatusFilter
+      setTimeout(() => {
+        handleSubmitWithStatus(String(id));
+      }, 0);
+    };
+
+    // ฟังก์ชันช่วยเพื่อให้ handleSubmit ใช้ status ที่เลือก
+    const handleSubmitWithStatus = (status: string) => {
+      const filters = {
+        searchTerm,
+        serviceTypeFilter,
+        statusFilter: status,
+        startDate,
+        endDate,
+        ...insertData,
+      };
+      onSearch(filters);
+      fetchSummary(filters);
+    };
+
+    // Filter เฉพาะ status ที่อยู่ใน statusFilter
+    const statusIds = '1,2,3,4,5,6,7,8,9,11,12,13'.split(',').map(Number);
+    const filteredSummary = summary.filter(item => statusIds.includes(item.serviceStatus_id));
+
+    return (
+      <div className="flex flex-wrap items-center gap-4 py-2 w-full justify-end min-h-[32px]">
+        {filteredSummary.map((item, idx) => (
+          <React.Fragment key={item.serviceStatus_id}>
+            <div
+              className="flex items-center gap-1 whitespace-nowrap text-xs min-w-max cursor-pointer"
+              onClick={() => handleStatusClick(item.serviceStatus_id)}
+              style={{ userSelect: 'none' }}
+            >
+              <span>{item.serviceStatus_name}</span>
+              <span className={`ml-1 ${statusColor(item.serviceStatus_id)} text-white rounded-sm px-3 w-5 h-5 flex items-center justify-center text-xs font-bold`}>
+                {item.count}
+              </span>
+            </div>
+            {idx < filteredSummary.length - 1 && (
+              <span className="mx-2 text-gray-300">|</span>
+            )}
+          </React.Fragment>
+        ))}
+      </div>
+    );
+  }
 
   return (
     <div className="rounded-lg border border-gray-100 bg-gray-50 px-6 py-2 text-sm shadow-sm dark:bg-gray-800">
@@ -709,6 +836,9 @@ export default function SearchForm({ onSearch, initialFilters = {} }: SearchForm
               <span className="text-sm md:text-base">ล้างค่า</span>
             </button>
           </div>
+        </div>
+        <div className="mt-4 col-span-3 w-full">
+          <StatusSummaryBar />
         </div>
       </form>
     </div>
