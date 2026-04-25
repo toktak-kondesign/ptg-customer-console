@@ -326,7 +326,7 @@ export default function PrintModal_V2({ isOpen, onClose, data = {} }: PrintModal
 
       // คำนวณชั่วโมงที่ใช้จริงจาก assigned_date → finish_date (พ.ศ.)
       const startDt = parseThaiBuddhistDateTime(assignList?.assigned_date);
-      const endDt = parseThaiBuddhistDateTime(assignList?.finish_date);
+      const endDt = parseThaiBuddhistDateTime(assignList?.estimate_date);
       const hasValidRange =
         startDt.isValid() && endDt.isValid() && endDt.diff(startDt, 'minute') >= 0;
       
@@ -343,6 +343,8 @@ export default function PrintModal_V2({ isOpen, onClose, data = {} }: PrintModal
 
       const assignedDateLabel = assignList?.assigned_date ?? '';
       const finishDateLabel = assignList?.finish_date ?? '';
+      const estimateDateLabel = assignList?.estimate_date ?? '';
+      const reqCloseDateLabel = assignList?.reqClose_date ?? '';
 
       return (
         <div
@@ -373,8 +375,8 @@ export default function PrintModal_V2({ isOpen, onClose, data = {} }: PrintModal
               วันที่/เวลา เริ่ม : {assignedDateLabel ? `${assignedDateLabel} น.` : '-'}
             </Cell>
             <Cell w="26%" h={H36} style={{ ...FZ12, paddingLeft: 8 }}>
-              ใช้เวลา (ชม.) : {finishDateLabel ? (() => {
-                const { label } = calculateElapsedTimeWithOverdue(assignList);
+              ใช้เวลา (ชม.) : {estimateDateLabel ? (() => {
+                const { label } = calculateElapsedTimeWithOverdue({ ...assignList, finish_date: assignList.estimate_date });
                 return label || '';
               })() : ''}
             </Cell>
@@ -382,8 +384,8 @@ export default function PrintModal_V2({ isOpen, onClose, data = {} }: PrintModal
               เวลา (ชม.)
             </Cell>
             <Cell w="12%" center h={H36} style={{ ...FZ12, fontSize: pdf ? 10 : 12 }}>
-              {finishDateLabel ? (() => {
-                const { label } = calculateElapsedTimeWithOverdue(assignList);
+              {reqCloseDateLabel ? (() => {
+                const { label } = calculateElapsedTimeWithOverdue({ ...assignList, finish_date: assignList.reqClose_date });
                 return label || '';
               })() : ''}
             </Cell>
@@ -392,16 +394,16 @@ export default function PrintModal_V2({ isOpen, onClose, data = {} }: PrintModal
           {/* แถวที่ 2: วันที่/เวลา เสร็จ | คะแนน | คะแนนที่ได้ */}
           <div style={{ display: 'flex' }}>
             <Cell w="50%" h={H36} style={{ ...FZ12, paddingLeft: 8 }}>
-              วันที่/เวลา เสร็จ : {finishDateLabel ? `${finishDateLabel} น.` : '-'}
+              วันที่/เวลา เสร็จ : {estimateDateLabel ? `${estimateDateLabel} น.` : '-'}
             </Cell>
             <Cell w="26%" h={H36} style={{ ...FZ12, paddingLeft: 8 }}>
-              คะแนน : {finishDateLabel ? earnedPointV2 : ''}
+              คะแนน : {estimateDateLabel ? earnedPointV2 : ''}
             </Cell>
             <Cell w="12%" center h={H36} style={FZ12}>
               คะแนนที่ได้
             </Cell>
             <Cell w="12%" center h={H36} style={FZ12}>
-              {finishDateLabel ? earnedPointV2 : ''}
+              {estimateDateLabel ? earnedPointV2 : ''}
             </Cell>
           </div>
 

@@ -530,11 +530,18 @@ export async function downloadEvaluationScoreReport(
         }
 
         // ค่าเฉลี่ยทั้งหมด
-        const totalWorkingDays = section.vehicles.reduce((total, vehicle) => {
-            if (!vehicle || !vehicle.dailyScores) return total;
-            return total + vehicle.dailyScores.filter(score => score > 0).length;
-        }, 0);
-        const sectionAverage = totalWorkingDays > 0 ? (totalScore / totalWorkingDays) : 0;
+        let sectionAverage = 0;
+        if (meta.reportFormat === 'satisfaction') {
+            const totalAssessmentCount = section.vehicles.reduce((total, vehicle) => total + (vehicle.assessmentCount || 0), 0);
+            sectionAverage = totalAssessmentCount > 0 ? (totalScore / totalAssessmentCount) : 0;
+        } else {
+            const totalWorkingDays = section.vehicles.reduce((total, vehicle) => {
+                if (!vehicle || !vehicle.dailyScores) return total;
+                return total + vehicle.dailyScores.filter(score => score > 0).length;
+            }, 0);
+            sectionAverage = totalWorkingDays > 0 ? (totalScore / totalWorkingDays) : 0;
+        }
+
         ws.getCell(`${avgScoreCol}${currentRow}`).value = Number(sectionAverage.toFixed(1));
         ws.getCell(`${avgScoreCol}${currentRow}`).font = { bold: true, color: { argb: 'FFFFFFFF' } };
         ws.getCell(`${avgScoreCol}${currentRow}`).alignment = { horizontal: 'center', vertical: 'middle' };
@@ -550,7 +557,7 @@ export async function downloadEvaluationScoreReport(
         if (meta.reportFormat !== 'tickets') {
             // ===== แถวสรุป (เฉลี่ย) =====
             ws.mergeCells(`A${currentRow}:B${currentRow}`);
-            ws.getCell(`A${currentRow}`).value = meta.reportFormat === 'tickets' ? 'รวมจำนวนครั้ง (เฉลี่ย)' : 'รวมคะแนน (เฉลี่ย)';
+            ws.getCell(`A${currentRow}`).value = meta.reportFormat === 'satisfaction' ? 'รวมคะแนนความพึงพอใจ (เฉลี่ย)' : (meta.reportFormat === 'tickets' ? 'รวมจำนวนครั้ง (เฉลี่ย)' : 'รวมคะแนน (เฉลี่ย)');
             ws.getCell(`A${currentRow}`).font = { bold: true };
             ws.getCell(`A${currentRow}`).alignment = { horizontal: 'center', vertical: 'middle' };
             ws.getCell(`A${currentRow}`).fill = sectionFill;
@@ -581,9 +588,13 @@ export async function downloadEvaluationScoreReport(
                     const val = meta.reportFormat === 'satisfaction' ? (v.dailyStars?.[i] || 0) : (v.dailyScores?.[i] || 0);
                     return sum + val;
                 }, 0);
-                const activeCount = section.vehicles.filter(v => 
-                    (v.dailyScores && v.dailyScores[i] > 0) || (v.dailyStars && v.dailyStars[i] > 0)
-                ).length;
+                const activeCount = section.vehicles.filter(v => {
+                    if (meta.reportFormat === 'satisfaction') {
+                        return (v.dailyStars && v.dailyStars[i] > 0);
+                    } else {
+                        return (v.dailyScores && v.dailyScores[i] > 0);
+                    }
+                }).length;
                 const dayAvg = activeCount > 0 ? dayTotal / activeCount : 0;
 
                 ws.getCell(`${col}${currentRow}`).value = dayAvg > 0 ? Number(dayAvg.toFixed(1)) : 0;
@@ -612,7 +623,15 @@ export async function downloadEvaluationScoreReport(
             }
 
             // เฉลี่ยของค่าเฉลี่ย
-            const avgOfAvg = section.vehicles.length > 0 ? (section.vehicles.reduce((sum, v) => sum + (v.averageScore || 0), 0) / section.vehicles.length) : 0;
+            let avgOfAvg = 0;
+            if (meta.reportFormat === 'satisfaction') {
+                const totalScoreSum = section.vehicles.reduce((sum, v) => sum + (v.totalScore || 0), 0);
+                const totalAssessments = section.vehicles.reduce((sum, v) => sum + (v.assessmentCount || 0), 0);
+                avgOfAvg = totalAssessments > 0 ? (totalScoreSum / totalAssessments) : 0;
+            } else {
+                avgOfAvg = section.vehicles.length > 0 ? (section.vehicles.reduce((sum, v) => sum + (v.averageScore || 0), 0) / section.vehicles.length) : 0;
+            }
+            
             ws.getCell(`${avgScoreCol}${currentRow}`).value = Number(avgOfAvg.toFixed(1));
             ws.getCell(`${avgScoreCol}${currentRow}`).font = { bold: true, color: { argb: 'FFFFFFFF' } };
             ws.getCell(`${avgScoreCol}${currentRow}`).alignment = { horizontal: 'center', vertical: 'middle' };

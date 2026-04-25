@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useEffect, useRef } from "react";
+import dayjs from "dayjs";
 
 interface ServiceReq {
     serviceReq_id: string;
@@ -75,21 +76,7 @@ const DataTableMaintenanceHours: React.FC<DataTableMaintenanceHoursProps> = ({ d
         const handleMouseEnter = (e: MouseEvent) => {
             const target = e.target;
             if (target instanceof HTMLElement && target.classList.contains('tooltip-trigger')) {
-                const rect = target.getBoundingClientRect();
-                const tooltipText = target.getAttribute('data-tooltip');
-
-                let tooltipEl = document.getElementById('custom-tooltip');
-                if (!tooltipEl) {
-                    tooltipEl = document.createElement('div');
-                    tooltipEl.id = 'custom-tooltip';
-                    tooltipEl.style.cssText = `position: fixed; background: rgba(0,0,0,0.9); color: white; padding: 8px 12px; border-radius: 6px; font-size: 12px; z-index: 9999; pointer-events: none; white-space: pre-line; box-shadow: 0 2px 8px rgba(0,0,0,0.3);`;
-                    document.body.appendChild(tooltipEl);
-                }
-                tooltipEl.textContent = tooltipText || '';
-                tooltipEl.style.left = `${rect.left + rect.width / 2}px`;
-                tooltipEl.style.top = `${rect.top - 40}px`;
-                tooltipEl.style.transform = 'translateX(-50%)';
-                tooltipEl.style.opacity = '1';
+                // ... (existing logic for other tooltips if any, but currently only used for No. column)
             }
         };
 
@@ -101,17 +88,17 @@ const DataTableMaintenanceHours: React.FC<DataTableMaintenanceHoursProps> = ({ d
         };
 
         const handleClick = (e: MouseEvent) => {
-            const trigger = (e.target as HTMLElement).closest('.tooltip-trigger');
+            const trigger = (e.target as HTMLElement).closest('.clickable-cell');
             if (trigger) {
-                const id = trigger.getAttribute('data-ticket-id');
-                const ticketNo = trigger.getAttribute('data-tooltip')?.match(/Ticket:\s*(.+)/)?.[1];
-                if (id) {
-                    window.dispatchEvent(new CustomEvent('open-ticket-modal', { 
-                        detail: { 
-                            ticket: ticketNo && ticketNo !== '-' ? ticketNo.trim() : id.trim(),
-                            id: id.trim()
-                        } 
-                    }));
+                const equipId = trigger.getAttribute('data-equip-id');
+                if (equipId) {
+                    let dateParams = "";
+                    if (monthYear) {
+                        const start = dayjs(monthYear).startOf('month').format('YYYY-MM-DD');
+                        const end = dayjs(monthYear).endOf('month').format('YYYY-MM-DD');
+                        dateParams = `&start_date=${start}&end_date=${end}`;
+                    }
+                    window.open(`/repair-service-waiting-send/detail/?EquipID=${encodeURIComponent(equipId.trim())}&hide_staff=true${dateParams}`, '_blank');
                 }
             }
         };
@@ -124,7 +111,7 @@ const DataTableMaintenanceHours: React.FC<DataTableMaintenanceHoursProps> = ({ d
             document.removeEventListener('mouseleave', handleMouseLeave, true);
             document.removeEventListener('click', handleClick, true);
         };
-    }, []);
+    }, [monthYear]);
 
     // Grid: ที่ | ทะเบียนรถ/เครื่องจักร | No. | ชื่อผู้รับผิดชอบ | ประเภท | จำนวน | เวลา | หมายเหตุ
     const gridTemplate = "60px 150px 220px 200px 120px 80px 160px 200px";
@@ -135,7 +122,7 @@ const DataTableMaintenanceHours: React.FC<DataTableMaintenanceHoursProps> = ({ d
                 <style jsx>{`
                     .cell { border: 1px solid #d1d5db; padding: 8px; display: flex; align-items: center; justify-content: center; text-align: center; font-size: 13px; }
                     .header { background-color: #f2f2f2; font-weight: bold; }
-                    .tooltip-trigger:hover { color: #2563eb; text-decoration: underline; }
+                    .clickable-cell:hover { color: #2563eb; text-decoration: underline; }
                 `}</style>
                 <div className="border border-gray-300 bg-white" ref={tableRef}>
                     {/* ===== Header ===== */}
@@ -178,7 +165,7 @@ const DataTableMaintenanceHours: React.FC<DataTableMaintenanceHoursProps> = ({ d
                                                         {/* Merged columns spanning 3 rows */}
                                                         <div className="cell" style={{ gridColumn: '1/2', gridRow: 'span 3', alignItems: 'flex-start' }}>{sectionIdx}</div>
                                                         <div className="cell" style={{ gridColumn: '2/3', gridRow: 'span 3', alignItems: 'flex-start', justifyContent: 'flex-start', textAlign: 'left' }}>{equipment.registration || '-'}</div>
-                                                        <div className="cell tooltip-trigger cursor-pointer" style={{ gridColumn: '3/4', gridRow: 'span 3', alignItems: 'flex-start', justifyContent: 'flex-start', textAlign: 'left' }} data-tooltip={`Ticket: ${ticket.ticket_no_assign || '-'}`} data-ticket-id={ticket.serviceReq_id}>{equipment.number || '-'}</div>
+                                                        <div className="cell clickable-cell cursor-pointer" style={{ gridColumn: '3/4', gridRow: 'span 3', alignItems: 'flex-start', justifyContent: 'flex-start', textAlign: 'left' }} data-equip-id={equipment.id}>{equipment.number || '-'}</div>
                                                         <div className="cell text-blue-600" style={{ gridColumn: '4/5', gridRow: 'span 3', alignItems: 'flex-start', justifyContent: 'flex-start', textAlign: 'left' }}>{ticket.repairStaffName || '-'}</div>
 
                                                         {/* Row 1: Green (งานซ่อม) */}

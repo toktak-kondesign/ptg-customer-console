@@ -11,6 +11,7 @@ interface VehicleData {
     totalScore: number;
     averageScore: number;
     totalCount: number;
+    assessmentCount: number;
     workingDays: number;
     running_no: number; // เพิ่ม field สำหรับ running_no
     /** scores for month 1..12 */
@@ -50,6 +51,14 @@ interface DailyScore {
     assigned_date: string;
     total_score: number;
     task_count: number;
+    ticket_no_assign?: {
+        ticket_no: string;
+        is_assessment: number;
+        total_score: number;
+        assessment_star: number;
+    }[];
+    is_assessment?: number;
+    assessment_star?: number;
 }
 
 interface DataTableEvaluationScoreYearlyProps {
@@ -58,6 +67,7 @@ interface DataTableEvaluationScoreYearlyProps {
     year: string; // format: "2025"
     loading?: boolean;
     reportFormat?: 'performance' | 'tickets' | 'satisfaction';
+    onRemarkClick?: (employeeName: string, score: number, monthIndex: number, userId: number) => void;
 }
 
 // ฟังก์ชันแปลงข้อมูล API เป็นรูปแบบที่ตารางใช้ได้
@@ -74,9 +84,10 @@ const transformApiDataYearly = (apiData: UserGroup[], year: string, reportFormat
                 if (user.dailyScores && user.dailyScores.length > 0) {
                     // สร้าง monthlyScores array สำหรับ 12 เดือน
                     const monthlyScores = Array(12).fill(0);
+                    let totalAssessmentCount = 0;
 
                     // แปลงข้อมูลจาก dailyScores เป็น monthlyScores array
-                    user.dailyScores.forEach((dailyScore: any) => {
+                    user.dailyScores.forEach((dailyScore: DailyScore) => {
                         try {
                             const date = new Date(dailyScore.assigned_date);
                             const monthIndex = date.getMonth(); // 0-11
@@ -85,7 +96,25 @@ const transformApiDataYearly = (apiData: UserGroup[], year: string, reportFormat
                                 if (reportFormat === 'tickets') {
                                     monthlyScores[monthIndex] += (dailyScore.task_count || 0);
                                 } else if (reportFormat === 'satisfaction') {
-                                    monthlyScores[monthIndex] += (dailyScore.assessment_star || 0); // Assuming satisfaction uses stars
+                                    // คำนวณจำนวนการประเมินและดาวจาก ticket_no_assign
+                                    let dayStars = 0;
+                                    let dayAssessmentCount = 0;
+                                    
+                                    if (dailyScore.ticket_no_assign && Array.isArray(dailyScore.ticket_no_assign)) {
+                                        dailyScore.ticket_no_assign.forEach(ticket => {
+                                            if (ticket.is_assessment === 1) {
+                                                dayStars += Number(ticket.assessment_star || 0);
+                                                dayAssessmentCount += 1;
+                                            }
+                                        });
+                                    } else {
+                                        // Fallback
+                                        dayStars = Number(dailyScore.assessment_star || 0);
+                                        dayAssessmentCount = dailyScore.is_assessment === 1 ? 1 : 0;
+                                    }
+                                    
+                                    monthlyScores[monthIndex] += dayStars;
+                                    totalAssessmentCount += dayAssessmentCount;
                                 } else {
                                     monthlyScores[monthIndex] += (dailyScore.total_score || 0);
                                 }
@@ -98,9 +127,15 @@ const transformApiDataYearly = (apiData: UserGroup[], year: string, reportFormat
                     // คำนวณ total score จากผลรวมของ monthlyScores
                     const totalScore = monthlyScores.reduce((sum, score) => sum + score, 0);
 
-                    // คำนวณค่าเฉลี่ยจากผลรวมของ monthlyScores หารด้วยจำนวนเดือนที่มีงาน (score > 0)
-                    const workingMonths = monthlyScores.filter(score => score > 0).length;
-                    const averageScore = workingMonths > 0 ? totalScore / workingMonths : 0;
+                    // คำนวณค่าเฉลี่ย
+                    let averageScore = 0;
+                    if (reportFormat === 'satisfaction') {
+                        averageScore = totalAssessmentCount > 0 ? totalScore / totalAssessmentCount : 0;
+                    } else {
+                        // สำหรับอื่นๆ หารด้วยจำนวนเดือนที่มีงาน (score > 0)
+                        const workingMonths = monthlyScores.filter(score => score > 0).length;
+                        averageScore = workingMonths > 0 ? totalScore / workingMonths : 0;
+                    }
 
                     vehicles.push({
                         id: parseInt(user.user_id.toString()) + index * 1000,
@@ -110,8 +145,9 @@ const transformApiDataYearly = (apiData: UserGroup[], year: string, reportFormat
                         operationSet: userGroup.orgUnitLowName,
                         totalScore: totalScore,
                         averageScore: averageScore,
-                        totalCount: user.taskNum ? parseInt(user.taskNum) : 0,
-                        workingDays: workingMonths,
+                        totalCount: user.taskNum ? parseInt(user.taskNum) : (user.totalTasks || 0),
+                        assessmentCount: totalAssessmentCount,
+                        workingDays: monthlyScores.filter(score => score > 0).length,
                         running_no: user.running_no,
                         monthlyScores: monthlyScores
                     });
@@ -130,7 +166,7 @@ const transformApiDataYearly = (apiData: UserGroup[], year: string, reportFormat
     return sections;
 };
 
-const DataTableEvaluationScoreYearly: React.FC<DataTableEvaluationScoreYearlyProps> = ({ data, apiData, year, loading, reportFormat = 'performance' }) => {
+const DataTableEvaluationScoreYearly: React.FC<DataTableEvaluationScoreYearlyProps> = ({ data, apiData, year, loading, reportFormat = 'performance', onRemarkClick }) => {
     const [isClient, setIsClient] = useState(false);
 
     useEffect(() => {
@@ -178,7 +214,10 @@ const DataTableEvaluationScoreYearly: React.FC<DataTableEvaluationScoreYearlyPro
     const yearLabel = formatThaiYear(year);
 
     const getGridColumns = () => {
-        if (reportFormat === 'performance' || reportFormat === 'satisfaction' || reportFormat === 'tickets') {
+        if (reportFormat === 'satisfaction') {
+            return `48px 192px 100px 140px repeat(12, minmax(var(--day-column-min-width, 48px), 1fr)) 100px 100px 150px`;
+        }
+        if (reportFormat === 'performance' || reportFormat === 'tickets') {
             return `48px 192px repeat(12, minmax(var(--day-column-min-width, 48px), 1fr)) 100px 100px 150px`;
         }
         return `48px 192px 120px repeat(12, minmax(var(--day-column-min-width, 48px), 1fr)) 140px 80px 140px`;
@@ -206,6 +245,16 @@ const DataTableEvaluationScoreYearly: React.FC<DataTableEvaluationScoreYearlyPro
                         <div className="border border-gray-300 text-center font-bold text-sm p-2 flex items-center justify-center row-span-2 bg-[#dcedf3]">
                             ชื่อ-นามสกุล
                         </div>
+                        {reportFormat === 'satisfaction' && (
+                            <>
+                                <div className="border border-gray-300 text-center font-bold text-xs p-1 flex items-center justify-center row-span-2 bg-[#dcedf3] leading-tight">
+                                    จำนวนใบแจ้งซ่อม
+                                </div>
+                                <div className="border border-gray-300 text-center font-bold text-xs p-1 flex items-center justify-center row-span-2 bg-[#dcedf3] leading-tight">
+                                    จำนวนใบแจ้งซ่อมที่ได้รับการประเมินแล้ว
+                                </div>
+                            </>
+                        )}
                         {reportFormat !== 'performance' && reportFormat !== 'satisfaction' && reportFormat !== 'tickets' && (
                             <div className="border border-gray-300 text-center font-bold text-sm p-2 flex items-center justify-center row-span-2 bg-[#dcedf3]">
                                 จำนวนครั้ง
@@ -273,7 +322,7 @@ const DataTableEvaluationScoreYearly: React.FC<DataTableEvaluationScoreYearlyPro
                                     >
                                         <div
                                             className={`
-                                                ${reportFormat === 'performance' || reportFormat === 'satisfaction' || reportFormat === 'tickets' ? 'col-span-2' : 'col-span-3'}
+                                                ${reportFormat === 'performance' || reportFormat === 'tickets' ? 'col-span-2' : (reportFormat === 'satisfaction' ? 'col-span-4' : 'col-span-3')}
                                                 border-start border-gray-300
                                                 text-left font-bold text-sm p-2
                                                 bg-[#fac090]
@@ -284,7 +333,7 @@ const DataTableEvaluationScoreYearly: React.FC<DataTableEvaluationScoreYearlyPro
                                         </div>
                                         <div
                                             className="border-b border-gray-300 bg-[#fac090]"
-                                            style={{ gridColumn: `span ${12 + (reportFormat === 'performance' || reportFormat === 'satisfaction' || reportFormat === 'tickets' ? 3 : 3)}` }}
+                                            style={{ gridColumn: `span ${12 + (reportFormat === 'performance' || reportFormat === 'tickets' ? 3 : (reportFormat === 'satisfaction' ? 3 : 3))}` }}
                                         />
                                     </div>
 
@@ -308,9 +357,46 @@ const DataTableEvaluationScoreYearly: React.FC<DataTableEvaluationScoreYearlyPro
                                                     {v.name}
                                                 </div>
 
+                                                {/* จำนวนใบแจ้งซ่อม สำหรับ satisfaction */}
+                                                {reportFormat === 'satisfaction' && (
+                                                    <>
+                                                        <div 
+                                                            data-clickable="true"
+                                                            className={`border-r border-gray-300 text-center text-sm p-2 flex items-center justify-center text-black ${(v.totalCount || 0) > 0 ? 'cursor-pointer hover:bg-gray-100' : ''}`}
+                                                            onClick={() => {
+                                                                if ((v.totalCount || 0) > 0) {
+                                                                    const startDate = `${year}-01-01`;
+                                                                    const endDate = `${year}-12-31`;
+                                                                    const url = `/repair-service-waiting-send/detail?staff_id=${v.running_no}&start_date=${startDate}&end_date=${endDate}&status=4`;
+                                                                    window.open(url, '_blank');
+                                                                }
+                                                            }}
+                                                            title={(v.totalCount || 0) > 0 ? 'คลิกเพื่อดูรายละเอียด' : ''}
+                                                        >
+                                                            {v.totalCount}
+                                                        </div>
+                                                        <div 
+                                                            data-clickable="true"
+                                                            className={`border-r border-gray-300 text-center text-sm p-2 flex items-center justify-center text-black ${(v.assessmentCount || 0) > 0 ? 'cursor-pointer hover:bg-gray-100' : ''}`}
+                                                            onClick={() => {
+                                                                if ((v.assessmentCount || 0) > 0) {
+                                                                    const startDate = `${year}-01-01`;
+                                                                    const endDate = `${year}-12-31`;
+                                                                    const url = `/repair-service-waiting-send/detail?staff_id=${v.running_no}&start_date=${startDate}&end_date=${endDate}&status=4&is_assessment=`;
+                                                                    window.open(url, '_blank');
+                                                                }
+                                                            }}
+                                                            title={(v.assessmentCount || 0) > 0 ? 'คลิกเพื่อดูรายละเอียด' : ''}
+                                                        >
+                                                            {v.assessmentCount}
+                                                        </div>
+                                                    </>
+                                                )}
+
                                                 {/* จำนวนครั้งที่ทำงาน (ถ้ามี) */}
                                                 {reportFormat !== 'performance' && reportFormat !== 'satisfaction' && reportFormat !== 'tickets' && (
                                                     <div
+                                                        data-clickable="true"
                                                         className={`border-r border-gray-300 text-center text-sm p-2 flex items-center justify-center ${v.totalCount > 0 ? 'cursor-pointer hover:bg-blue-50 text-black hover:text-blue-800' : 'text-black'
                                                             }`}
                                                         onClick={() => {
@@ -364,7 +450,13 @@ const DataTableEvaluationScoreYearly: React.FC<DataTableEvaluationScoreYearlyPro
                                                     return (
                                                         <div
                                                             key={monthIndex}
-                                                            className={`border-r border-gray-300 text-center text-sm p-1.5 flex items-center justify-center ${bgColor} ${textColor}`}
+                                                            data-clickable="true"
+                                                            className={`border-r border-gray-300 text-center text-sm p-1.5 flex items-center justify-center ${bgColor} ${textColor} ${reportFormat === 'satisfaction' && score > 0 ? 'cursor-pointer hover:bg-yellow-100' : ''}`}
+                                                            onClick={() => {
+                                                                if (reportFormat === 'satisfaction' && score > 0 && onRemarkClick) {
+                                                                    onRemarkClick(v.name, score, monthIndex, parseInt(v.number));
+                                                                }
+                                                            }}
                                                         >
                                                             {score > 0 ? (reportFormat === 'satisfaction' || reportFormat === 'tickets' ? Math.round(score).toString() : score.toFixed(2)) : '-'}
                                                         </div>
@@ -372,7 +464,18 @@ const DataTableEvaluationScoreYearly: React.FC<DataTableEvaluationScoreYearlyPro
                                                 })}
 
                                                 {/* รวม */}
-                                                <div className="border-r border-gray-300 text-center text-sm p-2 flex items-center justify-center font-semibold">
+                                                <div 
+                                                    className={`border-r border-gray-300 text-center text-sm p-2 flex items-center justify-center font-semibold text-black ${reportFormat === 'tickets' && v.totalScore > 0 ? 'cursor-pointer hover:bg-gray-100' : ''}`}
+                                                    onClick={() => {
+                                                        if (reportFormat === 'tickets' && v.totalScore > 0) {
+                                                            const startDate = `${year}-01-01`;
+                                                            const endDate = `${year}-12-31`;
+                                                            const url = `/repair-service-waiting-send/detail?staff_id=${v.running_no}&start_date=${startDate}&end_date=${endDate}`;
+                                                            window.open(url, '_blank');
+                                                        }
+                                                    }}
+                                                    title={reportFormat === 'tickets' && v.totalScore > 0 ? 'คลิกเพื่อดูรายละเอียดใบแจ้งซ่อม' : ''}
+                                                >
                                                     {formatNumThousand(v.totalScore, (reportFormat === 'satisfaction' || reportFormat === 'tickets') ? 0 : 2, true)}
                                                 </div>
 
@@ -405,9 +508,21 @@ const DataTableEvaluationScoreYearly: React.FC<DataTableEvaluationScoreYearlyPro
                                         }}
                                     >
                                         {/* ลำดับ + ชื่อ-นามสกุล รวมกัน */}
-                                        <div className="border-r border-gray-300 text-center text-sm p-2 flex items-center justify-center col-span-2">
+                                        <div className={`border-r border-gray-300 text-center text-sm p-2 flex items-center justify-center ${reportFormat === 'satisfaction' ? 'col-span-2' : 'col-span-2'}`}>
                                             {reportFormat === 'tickets' ? 'รวมจำนวนครั้ง' : 'รวมคะแนน'}
                                         </div>
+
+                                        {/* สรุปจำนวนใบแจ้งซ่อม สำหรับ satisfaction */}
+                                        {reportFormat === 'satisfaction' && (
+                                            <>
+                                                <div className="border-r border-gray-300 text-center text-sm p-2 flex items-center justify-center">
+                                                    {(section.vehicles || []).reduce((total, vehicle) => total + (vehicle.totalCount || 0), 0)}
+                                                </div>
+                                                <div className="border-r border-gray-300 text-center text-sm p-2 flex items-center justify-center">
+                                                    {(section.vehicles || []).reduce((total, vehicle) => total + (vehicle.assessmentCount || 0), 0)}
+                                                </div>
+                                            </>
+                                        )}
 
                                         {/* จำนวนครั้งรวม (ถ้ามี) */}
                                         {reportFormat !== 'performance' && reportFormat !== 'satisfaction' && reportFormat !== 'tickets' && (
@@ -458,6 +573,14 @@ const DataTableEvaluationScoreYearly: React.FC<DataTableEvaluationScoreYearlyPro
                                                     if (!vehicle) return total;
                                                     return total + (vehicle.totalScore || 0);
                                                 }, 0);
+
+                                                if (reportFormat === 'satisfaction') {
+                                                    const totalAssessmentCount = (section.vehicles || []).reduce((total, vehicle) => {
+                                                        if (!vehicle) return total;
+                                                        return total + (vehicle.assessmentCount || 0);
+                                                    }, 0);
+                                                    return totalAssessmentCount > 0 ? (totalScore / totalAssessmentCount).toFixed(2) : '0.00';
+                                                }
 
                                                 // นับจำนวนเดือนที่มีงานจริงๆ (มีคะแนน > 0)
                                                 const totalWorkingMonths = (section.vehicles || []).reduce((total, vehicle) => {

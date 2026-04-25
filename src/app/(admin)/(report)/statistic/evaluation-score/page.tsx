@@ -66,85 +66,126 @@ export default function EvaluationScorePage() {
 
     // ฟังก์ชันเปิด remark modal
     const handleRemarkClick = (employeeName: string, score: number, dayIndex: number, userId: number) => {
-        if (score === 0) return; // ไม่ให้คลิกช่องที่ไม่มีคะแนน
+        if (score === 0) return;
 
-        const [year, month] = (filters.month || '').split('-').map(Number);
-        const date = new Date(year, month - 1, dayIndex + 1);
-        const formattedDate = date.toLocaleDateString('th-TH', {
-            year: 'numeric',
-            month: 'long',
-            day: 'numeric'
-        });
-
-        // หาข้อมูล remark และ task data ที่มีอยู่แล้วจาก API data
-        let existingRemarks: any[] = [];
+        let ticketAssigns: any[] = [];
         let totalTasks = 0;
-        let ticketAssigns: string[] = [];
+        let existingRemarks: any[] = [];
+        let formattedDate = "";
+        let dayNumberInMonth = dayIndex + 1;
 
-        if (apiData && apiData.length > 0) {
+        // 1. เตรียมหัวข้อวันที่/เดือน
+        if (activeTab === 'yearly') {
+            const monthNames = [
+                'มกราคม', 'กุมภาพันธ์', 'มีนาคม', 'เมษายน', 'พฤษภาคม', 'มิถุนายน',
+                'กรกฎาคม', 'สิงหาคม', 'กันยายน', 'ตุลาคม', 'พฤศจิกายน', 'ธันวาคม'
+            ];
+            formattedDate = `${monthNames[dayIndex]} ${parseInt(filters.year) + 543}`;
+        } else {
+            const [year, month] = (filters.month || '').split('-').map(Number);
+            const date = new Date(year, month - 1, dayIndex + 1);
+            formattedDate = date.toLocaleDateString('th-TH', {
+                year: 'numeric',
+                month: 'long',
+                day: 'numeric'
+            });
+        }
+
+        // 2. ค้นหาข้อมูลจาก apiData
+        if (apiData && Array.isArray(apiData)) {
             for (const userGroup of apiData) {
+                if (!userGroup.users || !Array.isArray(userGroup.users)) continue;
+                
                 for (const user of userGroup.users) {
-                    if (user.user_id === userId && user.dailyScores) {
-                        for (const dailyScore of user.dailyScores) {
-                            const scoreDate = new Date(dailyScore.assigned_date);
-                            const scoreDayIndex = scoreDate.getDate() - 1;
-                            if (scoreDayIndex === dayIndex) {
-                                // เก็บข้อมูล task_count และ ticket_no_assign
-                                totalTasks = dailyScore.task_count || 0;
-                                ticketAssigns = dailyScore.ticket_no_assign || [];
-
-                                // เก็บข้อมูล remark
-                                if (dailyScore.remark && dailyScore.remark.length > 0) {
-                                    existingRemarks = dailyScore.remark
-                                        .sort((a: any, b: any) => new Date(b.create_date).getTime() - new Date(a.create_date).getTime()) // เรียงตาม create_date จากใหม่ไปเก่า
-                                        .map((remark: any) => ({
-                                            id: remark.id.toString(),
-                                            text: remark.comment,
-                                            date: remark.remark_create_date
-                                                ? new Date(remark.remark_create_date).toLocaleDateString('th-TH', {
-                                                    year: 'numeric',
-                                                    month: 'short',
-                                                    day: 'numeric',
-                                                    hour: '2-digit',
-                                                    minute: '2-digit'
-                                                })
-                                                : '',
-                                            savedBy: (() => {
-                                                if (remark.create_by_firstName_th && remark.create_by_lastName_th) {
-                                                    return `${remark.create_by_firstName_th} ${remark.create_by_lastName_th}`;
-                                                } else if (remark.create_by) {
-                                                    return `ผู้ใช้ ID: ${remark.create_by}`;
-                                                } else {
-                                                    return 'ผู้ใช้';
+                    // ใช้ Number() เพื่อรองรับทั้ง string และ number
+                    if (Number(user.user_id) === Number(userId)) {
+                        if (user.dailyScores && Array.isArray(user.dailyScores)) {
+                            for (const dailyScore of user.dailyScores) {
+                                try {
+                                    const dateParts = dailyScore.assigned_date.split('-');
+                                    if (dateParts.length >= 3) {
+                                        const dayVal = parseInt(dateParts[2]);
+                                        const monthVal = parseInt(dateParts[1]);
+                                        
+                                        if (activeTab === 'monthly') {
+                                            if (dayVal === dayNumberInMonth) {
+                                                totalTasks = dailyScore.task_count || 0;
+                                                ticketAssigns = dailyScore.ticket_no_assign || [];
+                                                
+                                                // Fallback สำหรับ satisfaction
+                                                if (reportFormat === 'satisfaction' && (!ticketAssigns || ticketAssigns.length === 0) && Number(dailyScore.is_assessment) === 1) {
+                                                    ticketAssigns = [{
+                                                        ticket_no: dailyScore.ticket_no || 'ไม่ระบุ',
+                                                        is_assessment: 1,
+                                                        assessment_star: dailyScore.assessment_star
+                                                    }];
                                                 }
-                                            })()
-                                        }));
+
+                                                // เก็บ remark (เฉพาะรายเดือน)
+                                                if (dailyScore.remark && Array.isArray(dailyScore.remark) && dailyScore.remark.length > 0) {
+                                                    existingRemarks = dailyScore.remark
+                                                        .sort((a: any, b: any) => new Date(b.create_date).getTime() - new Date(a.create_date).getTime())
+                                                        .map((rem: any) => ({
+                                                            id: rem.id?.toString() || Math.random().toString(),
+                                                            text: rem.comment,
+                                                            date: rem.remark_create_date ? new Date(rem.remark_create_date).toLocaleDateString('th-TH', {
+                                                                year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit'
+                                                            }) : '',
+                                                            savedBy: `${rem.create_by_firstName_th || ''} ${rem.create_by_lastName_th || ''}`.trim() || 'ผู้ใช้'
+                                                        }));
+                                                }
+                                                break; // เจอวันของรายเดือนแล้ว
+                                            }
+                                        } else {
+                                            // รายปี (activeTab === 'yearly')
+                                            if ((monthVal - 1) === dayIndex) {
+                                                if (reportFormat === 'satisfaction') {
+                                                    if (dailyScore.ticket_no_assign && Array.isArray(dailyScore.ticket_no_assign)) {
+                                                        dailyScore.ticket_no_assign.forEach((t: any) => {
+                                                            if (Number(t.is_assessment) === 1) ticketAssigns.push(t);
+                                                        });
+                                                    } else if (Number(dailyScore.is_assessment) === 1) {
+                                                        ticketAssigns.push({
+                                                            ticket_no: dailyScore.ticket_no || 'ไม่ระบุ',
+                                                            is_assessment: 1,
+                                                            assessment_star: dailyScore.assessment_star
+                                                        });
+                                                    }
+                                                } else {
+                                                    if (dailyScore.ticket_no_assign) {
+                                                        const tickets = Array.isArray(dailyScore.ticket_no_assign) ? dailyScore.ticket_no_assign : [dailyScore.ticket_no_assign];
+                                                        ticketAssigns.push(...tickets);
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                } catch (e) {
+                                    console.error('Error parsing date:', e);
                                 }
-                                break;
                             }
                         }
-                        break;
+                        if (activeTab === 'monthly') break; // เจอ User ในรายเดือนแล้ว
                     }
                 }
+                if (activeTab === 'monthly' && (ticketAssigns.length > 0 || totalTasks > 0)) break;
             }
         }
 
-        console.log('apiData', apiData);
-
-
+        // 3. แสดง Modal
         setRemarkModalData({
             employeeName,
             date: formattedDate,
             score,
-            dayNumber: dayIndex + 1,
-            monthYear: filters.month || '',
-            vehicleId: userId, // เก็บ userId ไว้ใน vehicleId field เพื่อไม่ต้องเปลี่ยน interface
+            dayNumber: dayNumberInMonth,
+            monthYear: activeTab === 'yearly' ? filters.year : filters.month,
+            vehicleId: userId,
             dayIndex,
-            totalTasks: totalTasks,
-            ticketAssigns: ticketAssigns,
+            totalTasks,
+            ticketAssigns
         });
-        setRemarkText(''); // รีเซ็ต remark text
-        setSavedRemarks(existingRemarks); // ตั้งค่า remark ที่มีอยู่แล้ว
+        setRemarkText('');
+        setSavedRemarks(existingRemarks);
         setIsRemarkModalOpen(true);
     };
 
@@ -339,10 +380,28 @@ export default function EvaluationScorePage() {
                                     if (dayIndex >= 0 && dayIndex < dayCount) {
                                         const val = Number(reportFormat === 'tickets' ? (dailyScore.task_count || 0) : (dailyScore.total_score || 0)) || 0;
                                         dailyScores[dayIndex] = val;
-                                        dailyStars[dayIndex] = Number(dailyScore.assessment_star || 0);
+                                        
+                                        // คำนวณจำนวนการประเมินและดาวจาก ticket_no_assign
+                                        let dayStars = 0;
+                                        let dayAssessmentCount = 0;
+                                        
+                                        if (dailyScore.ticket_no_assign && Array.isArray(dailyScore.ticket_no_assign)) {
+                                            dailyScore.ticket_no_assign.forEach((ticket: any) => {
+                                                if (ticket.is_assessment === 1) {
+                                                    dayStars += Number(ticket.assessment_star || 0);
+                                                    dayAssessmentCount += 1;
+                                                }
+                                            });
+                                        } else {
+                                            // Fallback
+                                            dayStars = Number(dailyScore.assessment_star || 0);
+                                            dayAssessmentCount = dailyScore.is_assessment === 1 ? 1 : 0;
+                                        }
+
+                                        dailyStars[dayIndex] = dayStars;
                                         totalTasks += Number(dailyScore.task_count || 0);
-                                        assessmentCount += dailyScore.is_assessment === 1 ? 1 : 0;
-                                        ticketAssigns.push(dailyScore.ticket_no_assigns || []);
+                                        assessmentCount += dayAssessmentCount;
+                                        ticketAssigns.push(dailyScore.ticket_no_assign || []);
                                     } else {
                                         console.warn(`❌ Day index ${dayIndex} out of range (0-${dayCount - 1})`);
                                     }
@@ -359,9 +418,15 @@ export default function EvaluationScorePage() {
                                 totalScore = dailyScores.reduce((sum, score) => sum + score, 0);
                             }
 
-                            // คำนวณค่าเฉลี่ยจาก คะแนนรวม / จำนวนวันทำงาน
+                            // คำนวณค่าเฉลี่ย
+                            let averageScore = 0;
+                            if (reportFormat === 'satisfaction') {
+                                averageScore = assessmentCount > 0 ? totalScore / assessmentCount : 0;
+                            } else {
+                                const workingDays = dailyScores.filter(score => score > 0).length;
+                                averageScore = workingDays > 0 ? totalScore / workingDays : 0;
+                            }
                             const workingDays = dailyScores.filter(score => score > 0).length;
-                            const averageScore = workingDays > 0 ? totalScore / workingDays : 0;
 
                             vehicles.push({
                                 id: parseInt(user.user_id),
@@ -380,20 +445,49 @@ export default function EvaluationScorePage() {
                         } else {
                             // รายปี: ใช้ monthlyScores
                             const monthlyScores = Array(12).fill(0);
+                            const monthlyStarsTickets = Array.from({ length: 12 }, () => [] as any[]);
 
                             // แปลงข้อมูลจาก dailyScores เป็น monthlyScores
+                            let totalAssessmentCount = 0;
                             user.dailyScores.forEach((dailyScore: any) => {
                                 try {
                                     const date = new Date(dailyScore.assigned_date);
                                     const monthIndex = date.getMonth(); // 0-11
 
                                     if (monthIndex >= 0 && monthIndex < 12) {
-                                        const val = Number(
-                                            reportFormat === 'tickets' ? (dailyScore.task_count || 0) : 
-                                            reportFormat === 'satisfaction' ? (dailyScore.assessment_star || 0) : 
-                                            (dailyScore.total_score || 0)
-                                        ) || 0;
-                                        monthlyScores[monthIndex] += val;
+                                        if (reportFormat === 'tickets') {
+                                            monthlyScores[monthIndex] += (dailyScore.task_count || 0);
+                                        } else if (reportFormat === 'satisfaction') {
+                                            // คำนวณจำนวนการประเมินและดาวจาก ticket_no_assign
+                                            let dayStars = 0;
+                                            let dayAssessmentCount = 0;
+                                            
+                                            if (dailyScore.ticket_no_assign && Array.isArray(dailyScore.ticket_no_assign)) {
+                                                dailyScore.ticket_no_assign.forEach((ticket: any) => {
+                                                    if (ticket.is_assessment === 1) {
+                                                        dayStars += Number(ticket.assessment_star || 0);
+                                                        dayAssessmentCount += 1;
+                                                        monthlyStarsTickets[monthIndex].push(ticket);
+                                                    }
+                                                });
+                                            } else {
+                                                // Fallback
+                                                dayStars = Number(dailyScore.assessment_star || 0);
+                                                dayAssessmentCount = dailyScore.is_assessment === 1 ? 1 : 0;
+                                                if (dailyScore.is_assessment === 1) {
+                                                    monthlyStarsTickets[monthIndex].push({
+                                                        ticket_no: dailyScore.ticket_no || dailyScore.ticket_no_assign,
+                                                        assessment_star: dailyScore.assessment_star,
+                                                        is_assessment: 1
+                                                    });
+                                                }
+                                            }
+                                            
+                                            monthlyScores[monthIndex] += dayStars;
+                                            totalAssessmentCount += dayAssessmentCount;
+                                        } else {
+                                            monthlyScores[monthIndex] += (dailyScore.total_score || 0);
+                                        }
                                     }
                                 } catch (error) {
                                     console.warn('❌ Error parsing date:', dailyScore.assigned_date, error);
@@ -403,9 +497,15 @@ export default function EvaluationScorePage() {
                             // คำนวณ total score จากผลรวมของ monthlyScores
                             const totalScore = monthlyScores.reduce((sum, score) => sum + score, 0);
 
-                            // คำนวณค่าเฉลี่ยจากผลรวมของ monthlyScores หารด้วยจำนวนเดือนที่มีงาน (score > 0)
+                            // คำนวณค่าเฉลี่ย
+                            let averageScore = 0;
+                            if (reportFormat === 'satisfaction') {
+                                averageScore = totalAssessmentCount > 0 ? totalScore / totalAssessmentCount : 0;
+                            } else {
+                                const workingMonths = monthlyScores.filter(score => score > 0).length;
+                                averageScore = workingMonths > 0 ? totalScore / workingMonths : 0;
+                            }
                             const workingMonths = monthlyScores.filter(score => score > 0).length;
-                            const averageScore = workingMonths > 0 ? totalScore / workingMonths : 0;
 
                             vehicles.push({
                                 id: parseInt(user.user_id),
@@ -415,9 +515,11 @@ export default function EvaluationScorePage() {
                                 operationSet: userGroup.orgUnitLowName,
                                 totalScore: totalScore,
                                 averageScore: averageScore,
-                                totalCount: user.taskNum ? parseInt(user.taskNum) : 0,
+                                totalCount: user.taskNum ? parseInt(user.taskNum) : (user.totalTasks || 0),
+                                assessmentCount: totalAssessmentCount,
                                 workingDays: workingMonths,
-                                dailyScores: monthlyScores
+                                dailyScores: monthlyScores,
+                                monthlyStarsTickets: monthlyStarsTickets
                             });
                         }
                     }
@@ -558,7 +660,7 @@ export default function EvaluationScorePage() {
                                     reportFormat={reportFormat as "performance" | "tickets" | "satisfaction"}
                                 />
                             ) : (
-                                <DataTableEvaluationScoreYearly data={data} apiData={apiData} year={filters.year} loading={loading} reportFormat={reportFormat as "performance" | "tickets" | "satisfaction"} />
+                                <DataTableEvaluationScoreYearly data={data} apiData={apiData} year={filters.year} loading={loading} onRemarkClick={handleRemarkClick} reportFormat={reportFormat as "performance" | "tickets" | "satisfaction"} />
                             )}
                         </FitToWidth>
                     ) : (
@@ -573,7 +675,7 @@ export default function EvaluationScorePage() {
                                     reportFormat={reportFormat as "performance" | "tickets" | "satisfaction"}
                                 />
                             ) : (
-                                <DataTableEvaluationScoreYearly data={data} apiData={apiData} year={filters.year} loading={loading} reportFormat={reportFormat as "performance" | "tickets" | "satisfaction"} />
+                                <DataTableEvaluationScoreYearly data={data} apiData={apiData} year={filters.year} loading={loading} onRemarkClick={handleRemarkClick} reportFormat={reportFormat as "performance" | "tickets" | "satisfaction"} />
                             )}
                         </HorizontalScroller>
                     )}
@@ -584,11 +686,11 @@ export default function EvaluationScorePage() {
             {/* Remark Modal - Overlay */}
             {isRemarkModalOpen && remarkModalData && (
                 <div className="fixed inset-0 bg-gray-800/50 backdrop-blur-[3px] flex items-center justify-center z-[9999] p-4">
-                    <div className="bg-white rounded-lg shadow-xl w-full max-w-lg h-[90vh] overflow-hidden">
+                    <div className={`bg-white rounded-lg shadow-xl w-full max-w-lg overflow-hidden ${reportFormat === 'satisfaction' ? 'h-auto' : 'h-[90vh]'}`}>
                         {/* Header */}
                         <div className="flex justify-between items-center p-4 border-b border-gray-200 bg-gray-50">
                             <h3 className="text-xl font-bold text-gray-800">
-                                บันทึกข้อความ
+                                {reportFormat === 'satisfaction' ? 'คะแนนความพึงพอใจ' : 'บันทึกข้อความ'}
                             </h3>
                             <button
                                 onClick={closeRemarkModal}
@@ -606,68 +708,87 @@ export default function EvaluationScorePage() {
                                     <span className="text-gray-900 font-semibold">{remarkModalData.employeeName}</span>
                                 </div>
                                 <div className="flex items-center">
-                                    <span className="text-gray-600 font-medium min-w-[120px]">วันที่ :</span>
+                                    <span className="text-gray-600 font-medium min-w-[120px]">{activeTab === 'yearly' ? 'เดือน :' : 'วันที่ :'}</span>
                                     <span className="text-gray-900 font-semibold">{remarkModalData.date}</span>
                                 </div>
                                 <div className="flex items-center">
                                     <span className="text-gray-600 font-medium min-w-[120px]">รายการซ่อมจำนวน :</span>
-                                    <span className="text-gray-900 font-semibold">{remarkModalData.totalTasks} งาน</span>
+                                    <span className="text-gray-900 font-semibold">
+                                        {reportFormat === 'satisfaction' 
+                                            ? (remarkModalData.ticketAssigns?.filter((t: any) => Number(t.is_assessment) === 1).length || 0)
+                                            : remarkModalData.totalTasks
+                                        } งาน
+                                    </span>
                                 </div>
                                 <div className="flex items-start">
                                     <span className="text-gray-600 font-medium min-w-[120px]">เลขที่แจ้งซ่อม :</span>
-                                    <span className="text-gray-900 font-semibold">{remarkModalData.ticketAssigns.join(', ')}</span>
+                                     <span className={`text-gray-900 font-semibold flex ${reportFormat === 'satisfaction' ? 'flex-col' : 'flex-wrap'}`}>
+                                        {remarkModalData.ticketAssigns && Array.isArray(remarkModalData.ticketAssigns) ? (
+                                            reportFormat === 'satisfaction' ? (
+                                                remarkModalData.ticketAssigns
+                                                    .filter((t: any) => t.is_assessment === 1)
+                                                    .map((t: any, idx: number) => (
+                                                        <span key={idx}>
+                                                            {t.ticket_no} ({t.assessment_star || 0} คะแนน)
+                                                        </span>
+                                                    ))
+                                            ) : (
+                                                remarkModalData.ticketAssigns.map((t: any) => typeof t === 'string' ? t : t.ticket_no).join(', ')
+                                            )
+                                        ) : '-'}
+                                    </span>
                                 </div>
                             </div>
                         </div>
 
-                        {/* Content */}
-                        <div className="p-4">
-                            {/* Remark Input */}
-                            <div>
-                                <textarea
-                                    value={remarkText}
-                                    onChange={(e) => setRemarkText(e.target.value)}
-                                    placeholder="กรอกข้อความสำหรับบันทึก..."
-                                    className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 resize-none text-sm overflow-y-auto"
-                                    rows={4}
-                                    maxLength={500}
-                                />
-                                <div className="flex justify-between items-center mt-2">
-                                    <div className="text-sm text-gray-500">
-                                        <h4 className="text-sm font-medium text-gray-700 mt-2">จำนวน {savedRemarks.length ?? 0} รายการ</h4>
+                        {/* Content - เฉพาะรูปแบบอื่นที่ไม่ใช่ความพึงพอใจ */}
+                        {reportFormat !== 'satisfaction' && (
+                            <div className="p-4">
+                                {/* Remark Input */}
+                                <div>
+                                    <textarea
+                                        value={remarkText}
+                                        onChange={(e) => setRemarkText(e.target.value)}
+                                        placeholder="กรอกข้อความสำหรับบันทึก..."
+                                        className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 resize-none text-sm overflow-y-auto"
+                                        rows={4}
+                                        maxLength={500}
+                                    />
+                                    <div className="flex justify-between items-center mt-2">
+                                        <div className="text-sm text-gray-500">
+                                            <h4 className="text-sm font-medium text-gray-700 mt-2">จำนวน {savedRemarks.length ?? 0} รายการ</h4>
+                                        </div>
+                                        <button
+                                            onClick={handleSaveRemark}
+                                            disabled={!remarkText.trim() || isSavingRemark}
+                                            className="px-4 py-2 bg-blue-500 text-white rounded-md hover:bg-blue-600 transition-colors text-sm disabled:bg-gray-300 disabled:cursor-not-allowed flex items-center space-x-2"
+                                        >
+                                            {isSavingRemark && (
+                                                <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white"></div>
+                                            )}
+                                            <span>{isSavingRemark ? 'กำลังบันทึก...' : 'บันทึก'}</span>
+                                        </button>
                                     </div>
-                                    <button
-                                        onClick={handleSaveRemark}
-                                        disabled={!remarkText.trim() || isSavingRemark}
-                                        className="px-4 py-2 bg-blue-500 text-white rounded-md hover:bg-blue-600 transition-colors text-sm disabled:bg-gray-300 disabled:cursor-not-allowed flex items-center space-x-2"
-                                    >
-                                        {isSavingRemark && (
-                                            <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white"></div>
-                                        )}
-                                        <span>{isSavingRemark ? 'กำลังบันทึก...' : 'บันทึก'}</span>
-                                    </button>
                                 </div>
-                            </div>
 
-                            {/* Saved Remarks */}
-                            {savedRemarks.length > 0 && (
-                                <div className="mt-4">
-
-                                    <div className="space-y-2 max-h-100 overflow-y-auto" style={{ borderRadius: '8px' }}>
-                                        {savedRemarks.map((remark) => (
-                                            <div key={remark.id} className="bg-gray-100 p-3 rounded-lg">
-                                                <div className="flex justify-between items-start mb-1">
-                                                    <span className="text-xs text-gray-500">{remark.date}</span>
-                                                    <span className="text-xs text-gray-500">{remark.savedBy}</span>
+                                {/* Saved Remarks */}
+                                {savedRemarks.length > 0 && (
+                                    <div className="mt-4">
+                                        <div className="space-y-2 max-h-100 overflow-y-auto" style={{ borderRadius: '8px' }}>
+                                            {savedRemarks.map((remark) => (
+                                                <div key={remark.id} className="bg-gray-100 p-3 rounded-lg">
+                                                    <div className="flex justify-between items-start mb-1">
+                                                        <span className="text-xs text-gray-500">{remark.date}</span>
+                                                        <span className="text-xs text-gray-500">{remark.savedBy}</span>
+                                                    </div>
+                                                    <div className="text-sm text-gray-800 break-words" style={{ fontSize: '12px', whiteSpace: 'pre-wrap' }}>{remark.text}</div>
                                                 </div>
-                                                <div className="text-sm text-gray-800 break-words" style={{ fontSize: '12px', whiteSpace: 'pre-wrap' }}>{remark.text}</div>
-                                            </div>
-                                        ))}
+                                            ))}
+                                        </div>
                                     </div>
-                                </div>
-                            )}
-                        </div>
-
+                                )}
+                            </div>
+                        )}
                     </div>
                 </div>
             )}

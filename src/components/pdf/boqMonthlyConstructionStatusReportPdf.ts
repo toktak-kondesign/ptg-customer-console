@@ -318,12 +318,35 @@ export async function downloadBoqMonthlyConstructionStatusReportPdf(
     const bottomMargin = 9;
 
     const printableWidth = imgWidth - leftMargin - rightMargin;
-    const printableHeightFirstPage = pageHeight - topMarginFirstPage - bottomMargin;
-    const printableHeightOtherPages = pageHeight - topMarginOtherPages - bottomMargin;
-
     const pdfImgHeight = (canvas.height * printableWidth) / canvas.width;
-    const rowBreaksMm = collectRowBreaksMm(host, table, pdfImgHeight);
+    const hostScrollHeight = host.scrollHeight || 1;
     const ch = canvas.height;
+
+    // Get Header Dimensions for repeating on subsequent pages
+    const headRect = thead.getBoundingClientRect();
+    const hostRect = host.getBoundingClientRect();
+    const headHeightPx = headRect.height;
+    const headMm = (headHeightPx / hostScrollHeight) * pdfImgHeight;
+
+    // Slicing Coordinates for the header part of the canvas
+    const sHeadY = ((headRect.top - hostRect.top) / hostScrollHeight) * ch;
+    const sHeadH = (headHeightPx / hostScrollHeight) * ch;
+
+    const headerSliceCanvas = document.createElement("canvas");
+    headerSliceCanvas.width = canvas.width;
+    headerSliceCanvas.height = sHeadH;
+    const hctx = headerSliceCanvas.getContext("2d");
+    if (hctx) {
+      hctx.drawImage(canvas, 0, sHeadY, canvas.width, sHeadH, 0, 0, canvas.width, sHeadH);
+    }
+    const headerData = headerSliceCanvas.toDataURL("image/png");
+
+    const printableHeightFirstPage = pageHeight - topMarginFirstPage - bottomMargin;
+    const printableHeightOtherPages = pageHeight - topMarginOtherPages - headMm - bottomMargin;
+
+    const rowBreaksMm = collectRowBreaksMm(host, table, pdfImgHeight);
+    const lastRowMm = rowBreaksMm.length > 0 ? rowBreaksMm[rowBreaksMm.length - 1] : pdfImgHeight;
+    const maxContentPx = Math.ceil((lastRowMm / pdfImgHeight) * ch);
 
     let pageIdx = 0;
     /** ต้นทางพิกเซลแนวตั้ง — ต่อเนื่องทีละ slice เพื่อไม่ทับซ้อน / ไม่ซ้ำแถว */
@@ -337,18 +360,16 @@ export async function downloadBoqMonthlyConstructionStatusReportPdf(
       pdf.rect(imgWidth - rightMargin, 0, rightMargin, pageHeight, "F");
     };
 
-    while (yPx < ch) {
+    while (yPx < maxContentPx - 2) {
       const startMm = (yPx / ch) * pdfImgHeight;
       const topM = pageIdx === 0 ? topMarginFirstPage : topMarginOtherPages;
-      const limit =
-        pageIdx === 0 ? printableHeightFirstPage : printableHeightOtherPages;
+      const limit = pageIdx === 0 ? printableHeightFirstPage : printableHeightOtherPages;
 
       let nextShown = nextPageEndMm(startMm, limit, rowBreaksMm, pdfImgHeight);
       if (nextShown <= startMm + 0.05) {
         nextShown = Math.min(startMm + limit, pdfImgHeight);
       }
 
-      // ใช้ ceil เพื่อ “เก็บ” พิกเซลเส้นขอบไว้ ไม่ให้ถูกตัดครึ่งพิกเซลจนดูจาง/แปลก
       let yEnd = Math.ceil((nextShown / pdfImgHeight) * ch);
       if (yEnd <= yPx) {
         yEnd = Math.min(ch, yPx + 1);
@@ -369,10 +390,16 @@ export async function downloadBoqMonthlyConstructionStatusReportPdf(
 
       if (pageIdx > 0) {
         pdf.addPage();
+        // Draw Repeated Header on NEW pages
+        pdf.addImage(headerData, "PNG", leftMargin, topM, printableWidth, headMm);
+        // Draw Data Slice below header
+        pdf.addImage(sliceData, "PNG", leftMargin, topM + headMm, printableWidth, sliceMm);
+      } else {
+        // First Page: Header is already included in the 0 -> yEnd slice if it started at yPx=0
+        pdf.addImage(sliceData, "PNG", leftMargin, topM, printableWidth, sliceMm);
       }
-      pdf.addImage(sliceData, "PNG", leftMargin, topM, printableWidth, sliceMm);
-      drawMask(topM);
 
+      drawMask(topM);
       yPx = yEnd;
       pageIdx += 1;
     }

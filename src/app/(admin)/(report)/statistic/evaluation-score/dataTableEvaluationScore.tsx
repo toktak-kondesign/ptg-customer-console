@@ -49,7 +49,12 @@ interface DailyScore {
     assigned_date: string;
     total_score: number;
     task_count: number;
-    ticket_no_assigns: string[];
+    ticket_no_assign?: {
+        ticket_no: string;
+        is_assessment: number;
+        total_score: number;
+        assessment_star: number;
+    }[];
     remark: Remark[];
     is_assessment?: number;
     assessment_star?: number;
@@ -86,7 +91,7 @@ export const transformApiData = (apiGroups: UserGroup[], monthYear: string, dayC
                     const dailyStars = Array(dayCount).fill(0);
                     let assessmentCount = 0;
 
-                    user.dailyScores.forEach((dailyScore: any) => {
+                    user.dailyScores.forEach((dailyScore: DailyScore) => {
                         try {
                             const date = new Date(dailyScore.assigned_date);
                             const monthIndex = date.getMonth();
@@ -96,8 +101,26 @@ export const transformApiData = (apiGroups: UserGroup[], monthYear: string, dayC
                                 const dayIndex = date.getDate() - 1;
                                 if (dayIndex >= 0 && dayIndex < dayCount) {
                                     dailyScores[dayIndex] = reportFormat === 'tickets' ? (dailyScore.task_count || 0) : (dailyScore.total_score || 0);
-                                    dailyStars[dayIndex] = Number(dailyScore.assessment_star || 0);
-                                    assessmentCount += dailyScore.is_assessment === 1 ? 1 : 0;
+                                    
+                                    // คำนวณจำนวนการประเมินและดาวจาก ticket_no_assign
+                                    let dayStars = 0;
+                                    let dayAssessmentCount = 0;
+                                    
+                                    if (dailyScore.ticket_no_assign && Array.isArray(dailyScore.ticket_no_assign)) {
+                                        dailyScore.ticket_no_assign.forEach(ticket => {
+                                            if (ticket.is_assessment === 1) {
+                                                dayStars += Number(ticket.assessment_star || 0);
+                                                dayAssessmentCount += 1;
+                                            }
+                                        });
+                                    } else {
+                                        // Fallback ถ้าไม่มี ticket_no_assign มาให้
+                                        dayStars = Number(dailyScore.assessment_star || 0);
+                                        dayAssessmentCount = dailyScore.is_assessment === 1 ? 1 : 0;
+                                    }
+
+                                    dailyStars[dayIndex] = dayStars;
+                                    assessmentCount += dayAssessmentCount;
                                     
                                     // เก็บข้อมูล remark สำหรับวันนี้
                                     if (dailyScore.remark && dailyScore.remark.length > 0) {
@@ -323,7 +346,8 @@ const DataTableEvaluationScore: React.FC<DataTableEvaluationScoreProps> = ({ dat
                                         <div className="border-r border-gray-300 text-sm p-2 flex items-center">{v.name}</div>
                                         {reportFormat !== 'tickets' && (
                                             <div
-                                                className={`border-r border-gray-300 text-center text-sm p-2 flex items-center justify-center ${v.totalCount > 0 ? 'cursor-pointer hover:bg-blue-50 text-black hover:text-blue-800' : 'text-black'}`}
+                                                data-clickable="true"
+                                                className={`border-r border-gray-300 text-center text-sm p-2 flex items-center justify-center text-black ${v.totalCount > 0 ? 'cursor-pointer hover:bg-gray-100' : ''}`}
                                                 onClick={() => {
                                                     if (v.totalCount > 0) {
                                                         const [year, month] = (monthYear || '').split('-');
@@ -339,7 +363,21 @@ const DataTableEvaluationScore: React.FC<DataTableEvaluationScoreProps> = ({ dat
                                             </div>
                                         )}
                                         {reportFormat === 'satisfaction' && (
-                                            <div className="border-r border-gray-300 text-center text-sm p-2 flex items-center justify-center">
+                                            <div 
+                                                data-clickable="true"
+                                                className={`border-r border-gray-300 text-center text-sm p-2 flex items-center justify-center text-black ${(v.assessmentCount || 0) > 0 ? 'cursor-pointer hover:bg-gray-100' : ''}`}
+                                                onClick={() => {
+                                                    if ((v.assessmentCount || 0) > 0) {
+                                                        const [year, month] = (monthYear || '').split('-');
+                                                        const startDate = `${year}-${month}-01`;
+                                                        const dayCount = new Date(parseInt(year), parseInt(month), 0).getDate();
+                                                        const endDate = `${year}-${month}-${dayCount.toString().padStart(2, '0')}`;
+                                                        const url = `/repair-service-waiting-send/detail?staff_id=${v.running_no}&start_date=${startDate}&end_date=${endDate}&status=4&is_assessment=`;
+                                                        window.open(url, '_blank');
+                                                    }
+                                                }}
+                                                title={(v.assessmentCount || 0) > 0 ? 'คลิกเพื่อดูรายละเอียด' : ''}
+                                            >
                                                 {v.assessmentCount || 0}
                                             </div>
                                         )}
@@ -372,6 +410,7 @@ const DataTableEvaluationScore: React.FC<DataTableEvaluationScoreProps> = ({ dat
                                             return (
                                                 <div
                                                     key={dayIndex}
+                                                    data-clickable="true"
                                                     className={`border-r border-gray-300 text-center text-sm p-1.5 flex items-center justify-center relative ${bgColor} ${textColor} ${cursorClass}`}
                                                     onClick={() => {
                                                         if (reportFormat === 'tickets' && score > 0) {
@@ -394,18 +433,18 @@ const DataTableEvaluationScore: React.FC<DataTableEvaluationScoreProps> = ({ dat
                                             );
                                         })}
                                         <div
-                                            className={`border-r border-gray-300 text-center text-sm p-2 flex items-center justify-center font-semibold ${v.totalScore > 0 ? 'cursor-pointer hover:bg-blue-50 text-black hover:text-blue-800' : 'text-black'}`}
+                                            className={`border-r border-gray-300 text-center text-sm p-2 flex items-center justify-center font-semibold text-black ${reportFormat === 'tickets' && v.totalScore > 0 ? 'cursor-pointer hover:bg-gray-100' : ''}`}
                                             onClick={() => {
-                                                if (v.totalScore > 0) {
+                                                if (reportFormat === 'tickets' && v.totalScore > 0) {
                                                     const [year, month] = (monthYear || '').split('-');
                                                     const startDate = `${year}-${month}-01`;
-                                                    const endDate = `${year}-${month}-${dayCount}`;
-                                                    const statusParam = reportFormat !== 'tickets' ? '&status=4' : '';
-                                                    const url = `/repair-service-waiting-send/detail?staff_id=${v.running_no}&start_date=${startDate}&end_date=${endDate}${statusParam}`;
+                                                    const dayCount = new Date(parseInt(year), parseInt(month), 0).getDate();
+                                                    const endDate = `${year}-${month}-${dayCount.toString().padStart(2, '0')}`;
+                                                    const url = `/repair-service-waiting-send/detail?staff_id=${v.running_no}&start_date=${startDate}&end_date=${endDate}`;
                                                     window.open(url, '_blank');
                                                 }
                                             }}
-                                            title={v.totalScore > 0 ? 'คลิกเพื่อดูรายละเอียด' : ''}
+                                            title={reportFormat === 'tickets' && v.totalScore > 0 ? 'คลิกเพื่อดูรายละเอียดใบแจ้งซ่อม' : ''}
                                         >
                                             {formatNumThousand(v.totalScore, (reportFormat === 'satisfaction' || reportFormat === 'tickets') ? 0 : 2)}
                                         </div>

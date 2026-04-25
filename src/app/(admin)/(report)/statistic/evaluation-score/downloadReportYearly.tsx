@@ -13,6 +13,7 @@ export type EvaluationDataYearly = {
     totalScore: number;
     averageScore: number;
     totalCount: number;
+    assessmentCount?: number;
     workingDays: number;
     dailyScores: number[];
 };
@@ -79,20 +80,31 @@ export async function downloadEvaluationScoreReportYearly(
     // สร้างคอลัมน์สำหรับการอ้างอิง
     const allColumns = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J', 'K', 'L', 'M', 'N', 'O', 'P', 'Q', 'R', 'S', 'T', 'U', 'V', 'W', 'X', 'Y', 'Z', 'AA', 'AB', 'AC', 'AD', 'AE', 'AF', 'AG', 'AH', 'AI', 'AJ', 'AK', 'AL', 'AM', 'AN', 'AO', 'AP', 'AQ', 'AR', 'AS', 'AT', 'AU', 'AV', 'AW', 'AX', 'AY', 'AZ', 'BA', 'BB', 'BC', 'BD', 'BE', 'BF', 'BG', 'BH', 'BI', 'BJ', 'BK', 'BL', 'BM', 'BN', 'BO', 'BP', 'BQ', 'BR', 'BS', 'BT', 'BU', 'BV', 'BW', 'BX', 'BY', 'BZ'];
 
-    // กำหนดความกว้างคอลัมน์ตามโครงสร้างใหม่: ลำดับ(A), ชื่อ(B), 12เดือน(C-N), รวม(O), เฉลี่ย(P), หมายเหตุ(Q)
+    // กำหนดความกว้างคอลัมน์
     const columnWidths: { key: string; width: number }[] = [];
     columnWidths.push({ key: 'A', width: 8 }); // ลำดับ
     columnWidths.push({ key: 'B', width: 30 }); // ชื่อ-นามสกุล
 
-    // คอลัมน์เดือน (12 เดือน) เริ่มที่ C(2)
+    let currentMonthColIndex = 2; // เริ่มที่ C
+
+    if (reportFormat === 'satisfaction') {
+        columnWidths.push({ key: 'C', width: 15 }); // จำนวนใบแจ้งซ่อม
+        columnWidths.push({ key: 'D', width: 15 }); // จำนวนใบแจ้งซ่อมที่ได้รับการประเมินแล้ว
+        currentMonthColIndex = 4; // เริ่มเดือนที่ E
+    } else if (reportFormat !== 'tickets' && reportFormat !== 'performance') {
+        columnWidths.push({ key: 'C', width: 15 }); // จำนวนใบแจ้งซ่อม
+        currentMonthColIndex = 3; // เริ่มเดือนที่ D
+    }
+
+    // คอลัมน์เดือน (12 เดือน)
     for (let i = 0; i < monthCount; i++) {
-        columnWidths.push({ key: allColumns[2 + i], width: 8 });
+        columnWidths.push({ key: allColumns[currentMonthColIndex + i], width: 8 });
     }
 
     // คอลัมน์สรุป
-    const totalColIdx = 2 + monthCount; // O
-    const averageColIdx = totalColIdx + 1; // P
-    const remarkColIdx = averageColIdx + 1; // Q
+    const totalColIdx = currentMonthColIndex + monthCount; 
+    const averageColIdx = totalColIdx + 1; 
+    const remarkColIdx = averageColIdx + 1; 
 
     columnWidths.push({ key: allColumns[totalColIdx], width: 15 }); // รวม
     columnWidths.push({ key: allColumns[averageColIdx], width: 15 }); // เฉลี่ย
@@ -101,6 +113,9 @@ export async function downloadEvaluationScoreReportYearly(
     ws.columns = columnWidths;
 
     const lastColumn = allColumns[remarkColIdx];
+    const totalScoreCol = allColumns[totalColIdx];
+    const avgScoreCol = allColumns[averageColIdx];
+    const remarkCol = allColumns[remarkColIdx];
 
     // ===== หัวรายงาน =====
     ws.mergeCells(`A1:${lastColumn}1`);
@@ -134,46 +149,56 @@ export async function downloadEvaluationScoreReportYearly(
         }
     };
 
-    // ลำดับ (A2:A3)
+    // Header หลัก
     ws.mergeCells('A2:A3');
     ws.getCell('A2').value = 'ลำดับ';
     Object.assign(ws.getCell('A2'), headerStyle);
 
-    // ชื่อ-นามสกุล (B2:B3)
     ws.mergeCells('B2:B3');
     ws.getCell('B2').value = 'ชื่อ-นามสกุล';
     Object.assign(ws.getCell('B2'), headerStyle);
 
-    // ปี (C2:N2)
-    const yearStartCol = allColumns[2];
-    const yearEndCol = allColumns[1 + monthCount];
+    if (reportFormat === 'satisfaction') {
+        ws.mergeCells('C2:C3');
+        ws.getCell('C2').value = 'จำนวนใบแจ้งซ่อม';
+        Object.assign(ws.getCell('C2'), headerStyle);
+
+        ws.mergeCells('D2:D3');
+        ws.getCell('D2').value = 'จำนวนใบแจ้งซ่อมที่ได้รับการประเมินแล้ว';
+        Object.assign(ws.getCell('D2'), headerStyle);
+    } else if (currentMonthColIndex === 3) {
+        ws.mergeCells('C2:C3');
+        ws.getCell('C2').value = 'จำนวนใบแจ้งซ่อม';
+        Object.assign(ws.getCell('C2'), headerStyle);
+    }
+
+    // ปี
+    const yearStartCol = allColumns[currentMonthColIndex];
+    const yearEndCol = allColumns[currentMonthColIndex + monthCount - 1];
     ws.mergeCells(`${yearStartCol}2:${yearEndCol}2`);
     ws.getCell(`${yearStartCol}2`).value = yearLabel;
     Object.assign(ws.getCell(`${yearStartCol}2`), headerStyle);
 
-    // รายชื่อเดือน (C3:N3)
+    // รายชื่อเดือน
     const monthNames = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
     for (let i = 0; i < monthCount; i++) {
-        const col = allColumns[2 + i];
+        const col = allColumns[currentMonthColIndex + i];
         ws.getCell(`${col}3`).value = monthNames[i];
         Object.assign(ws.getCell(`${col}3`), headerStyle);
         ws.getCell(`${col}3`).font = { bold: true, size: 10 };
     }
 
-    // รวม (O2:O3)
-    const totalCol = allColumns[totalColIdx];
-    ws.mergeCells(`${totalCol}2:${totalCol}3`);
-    ws.getCell(`${totalCol}2`).value = 'รวม';
-    Object.assign(ws.getCell(`${totalCol}2`), headerStyle);
+    // รวม
+    ws.mergeCells(`${totalScoreCol}2:${totalScoreCol}3`);
+    ws.getCell(`${totalScoreCol}2`).value = 'รวม';
+    Object.assign(ws.getCell(`${totalScoreCol}2`), headerStyle);
 
-    // เฉลี่ย (P2:P3)
-    const averageCol = allColumns[averageColIdx];
-    ws.mergeCells(`${averageCol}2:${averageCol}3`);
-    ws.getCell(`${averageCol}2`).value = 'เฉลี่ย';
-    Object.assign(ws.getCell(`${averageCol}2`), headerStyle);
+    // เฉลี่ย
+    ws.mergeCells(`${avgScoreCol}2:${avgScoreCol}3`);
+    ws.getCell(`${avgScoreCol}2`).value = 'ค่าเฉลี่ย';
+    Object.assign(ws.getCell(`${avgScoreCol}2`), headerStyle);
 
-    // หมายเหตุ (Q2:Q3)
-    const remarkCol = allColumns[remarkColIdx];
+    // หมายเหตุ
     ws.mergeCells(`${remarkCol}2:${remarkCol}3`);
     ws.getCell(`${remarkCol}2`).value = 'หมายเหตุ';
     Object.assign(ws.getCell(`${remarkCol}2`), headerStyle);
@@ -207,77 +232,63 @@ export async function downloadEvaluationScoreReportYearly(
         ws.getRow(currentRow).height = 20;
         currentRow++;
 
-        // ข้อมูลแต่ละพนักงาน/พาหนะ
+        // ข้อมูลแต่ละพนักงาน
         section.vehicles.forEach((vehicle, vehicleIndex) => {
             const row = currentRow;
 
-            // ลำดับ
             ws.getCell(`A${row}`).value = vehicleIndex + 1;
             ws.getCell(`A${row}`).alignment = { horizontal: 'center', vertical: 'middle' };
             ws.getCell(`A${row}`).border = cellBorderStyle;
 
-            // ชื่อ-นามสกุล
             ws.getCell(`B${row}`).value = vehicle.name;
             ws.getCell(`B${row}`).alignment = { horizontal: 'left', vertical: 'middle' };
             ws.getCell(`B${row}`).border = cellBorderStyle;
 
+            // คอลัมน์จำนวนงาน
+            if (reportFormat === 'satisfaction') {
+                ws.getCell(`C${row}`).value = vehicle.totalCount || 0;
+                ws.getCell(`C${row}`).alignment = { horizontal: 'center', vertical: 'middle' };
+                ws.getCell(`C${row}`).border = cellBorderStyle;
+
+                ws.getCell(`D${row}`).value = vehicle.assessmentCount || 0;
+                ws.getCell(`D${row}`).alignment = { horizontal: 'center', vertical: 'middle' };
+                ws.getCell(`D${row}`).border = cellBorderStyle;
+            } else if (currentMonthColIndex === 3) {
+                ws.getCell(`C${row}`).value = vehicle.totalCount || 0;
+                ws.getCell(`C${row}`).alignment = { horizontal: 'center', vertical: 'middle' };
+                ws.getCell(`C${row}`).border = cellBorderStyle;
+            }
+
             // คะแนนรายเดือน
             vehicle.dailyScores.forEach((score, monthIndex) => {
-                const col = allColumns[2 + monthIndex];
+                const col = allColumns[currentMonthColIndex + monthIndex];
                 const cell = ws.getCell(`${col}${row}`);
 
                 if (score === 0) {
                     cell.value = '-';
-                    cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFFFFFFF' } };
-                    cell.font = { color: { argb: 'FF000000' } };
                 } else {
-                    // ปรับทศนิยมตามประเภทรายงาน
                     if (reportFormat === 'satisfaction' || reportFormat === 'tickets') {
                         cell.value = Math.round(score);
                     } else {
                         cell.value = Number(score.toFixed(2));
                     }
-
-                    // จัดสีพื้นหลังสำหรับ Performance
-                    if (reportFormat === 'performance') {
-                        const threshold = monthIndex === 1 ? 240 : 260;
-                        if (score < threshold) {
-                            cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFEF4444' } };
-                            cell.font = { color: { argb: 'FFFFFFFF' } };
-                        } else {
-                            cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF16A34A' } };
-                            cell.font = { color: { argb: 'FFFFFFFF' } };
-                        }
-                    } else {
-                        cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFFFFFFF' } };
-                        cell.font = { color: { argb: 'FF000000' } };
-                    }
                 }
-
                 cell.alignment = { horizontal: 'center', vertical: 'middle' };
                 cell.border = cellBorderStyle;
-                if (reportFormat === 'performance') {
-                    cell.numFmt = '0.00';
-                }
             });
 
             // รวม
             const valTotal = (reportFormat === 'satisfaction' || reportFormat === 'tickets') ? Math.round(vehicle.totalScore) : Number(vehicle.totalScore.toFixed(2));
-            ws.getCell(`${totalCol}${row}`).value = valTotal;
-            ws.getCell(`${totalCol}${row}`).alignment = { horizontal: 'center', vertical: 'middle' };
-            ws.getCell(`${totalCol}${row}`).font = { bold: true };
-            ws.getCell(`${totalCol}${row}`).border = cellBorderStyle;
-            if (reportFormat === 'performance') {
-                ws.getCell(`${totalCol}${row}`).numFmt = '0.00';
-            }
+            ws.getCell(`${totalScoreCol}${row}`).value = valTotal;
+            ws.getCell(`${totalScoreCol}${row}`).alignment = { horizontal: 'center', vertical: 'middle' };
+            ws.getCell(`${totalScoreCol}${row}`).font = { bold: true };
+            ws.getCell(`${totalScoreCol}${row}`).border = cellBorderStyle;
 
             // เฉลี่ย
-            const avgCell = ws.getCell(`${averageCol}${row}`);
-            avgCell.value = Number(vehicle.averageScore.toFixed(2));
-            avgCell.alignment = { horizontal: 'center', vertical: 'middle' };
-            avgCell.font = { bold: true };
-            avgCell.border = cellBorderStyle;
-            avgCell.numFmt = '0.00';
+            ws.getCell(`${avgScoreCol}${row}`).value = Number(vehicle.averageScore.toFixed(1));
+            ws.getCell(`${avgScoreCol}${row}`).alignment = { horizontal: 'center', vertical: 'middle' };
+            ws.getCell(`${avgScoreCol}${row}`).font = { bold: true };
+            ws.getCell(`${avgScoreCol}${row}`).border = cellBorderStyle;
 
             // หมายเหตุ
             ws.getCell(`${remarkCol}${row}`).value = '';
@@ -287,78 +298,81 @@ export async function downloadEvaluationScoreReportYearly(
             currentRow++;
         });
 
-        // แถวสรุปประจำ Section
-        const summaryRow = currentRow;
-        ws.mergeCells(`A${summaryRow}:B${summaryRow}`);
-        ws.getCell(`A${summaryRow}`).value = reportFormat === 'tickets' ? 'รวมจำนวนครั้ง' : 'รวมคะแนน';
-        ws.getCell(`A${summaryRow}`).font = { bold: true };
-        ws.getCell(`A${summaryRow}`).alignment = { horizontal: 'center', vertical: 'middle' };
-        ws.getCell(`A${summaryRow}`).fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFFAC090' } };
-        ws.getCell(`A${summaryRow}`).border = cellBorderStyle;
+        // ===== แถวสรุปประจํา Section (รวม) =====
+        ws.mergeCells(`A${currentRow}:B${currentRow}`);
+        ws.getCell(`A${currentRow}`).value = 'รวมคะแนน';
+        ws.getCell(`A${currentRow}`).font = { bold: true };
+        ws.getCell(`A${currentRow}`).alignment = { horizontal: 'center', vertical: 'middle' };
+        ws.getCell(`A${currentRow}`).fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFFAC090' } };
+        ws.getCell(`A${currentRow}`).border = cellBorderStyle;
 
-        // สรุปรายเดือน
-        for (let monthIndex = 0; monthIndex < monthCount; monthIndex++) {
-            const col = allColumns[2 + monthIndex];
-            const monthTotal = section.vehicles.reduce((total, vehicle) => {
-                return total + (vehicle.dailyScores[monthIndex] || 0);
-            }, 0);
+        if (reportFormat === 'satisfaction') {
+            const sumTickets = section.vehicles.reduce((sum, v) => sum + (v.totalCount || 0), 0);
+            ws.getCell(`C${currentRow}`).value = sumTickets;
+            ws.getCell(`C${currentRow}`).font = { bold: true };
+            ws.getCell(`C${currentRow}`).alignment = { horizontal: 'center', vertical: 'middle' };
+            ws.getCell(`C${currentRow}`).fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFFAC090' } };
+            ws.getCell(`C${currentRow}`).border = cellBorderStyle;
 
-            if (reportFormat === 'satisfaction' || reportFormat === 'tickets') {
-                ws.getCell(`${col}${summaryRow}`).value = Math.round(monthTotal);
-            } else {
-                ws.getCell(`${col}${summaryRow}`).value = Number(monthTotal.toFixed(2));
-            }
-
-            ws.getCell(`${col}${summaryRow}`).font = { bold: true };
-            ws.getCell(`${col}${summaryRow}`).alignment = { horizontal: 'center', vertical: 'middle' };
-            ws.getCell(`${col}${summaryRow}`).fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFFAC090' } };
-            ws.getCell(`${col}${summaryRow}`).border = cellBorderStyle;
-            if (reportFormat === 'performance') {
-                ws.getCell(`${col}${summaryRow}`).numFmt = '0.00';
-            }
+            const sumAssess = section.vehicles.reduce((sum, v) => sum + (v.assessmentCount || 0), 0);
+            ws.getCell(`D${currentRow}`).value = sumAssess;
+            ws.getCell(`D${currentRow}`).font = { bold: true };
+            ws.getCell(`D${currentRow}`).alignment = { horizontal: 'center', vertical: 'middle' };
+            ws.getCell(`D${currentRow}`).fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFFAC090' } };
+            ws.getCell(`D${currentRow}`).border = cellBorderStyle;
+        } else if (currentMonthColIndex === 3) {
+            const sumTickets = section.vehicles.reduce((sum, v) => sum + (v.totalCount || 0), 0);
+            ws.getCell(`C${currentRow}`).value = sumTickets;
+            ws.getCell(`C${currentRow}`).font = { bold: true };
+            ws.getCell(`C${currentRow}`).alignment = { horizontal: 'center', vertical: 'middle' };
+            ws.getCell(`C${currentRow}`).fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFFAC090' } };
+            ws.getCell(`C${currentRow}`).border = cellBorderStyle;
         }
 
-        // รวมคะแนนทั้งหมดของ Section
-        const totalScore = section.vehicles.reduce((total, vehicle) => total + vehicle.totalScore, 0);
-        const displayTotal = (reportFormat === 'satisfaction' || reportFormat === 'tickets') ? Math.round(totalScore) : Number(totalScore.toFixed(2));
-        ws.getCell(`${totalCol}${summaryRow}`).value = displayTotal;
-        ws.getCell(`${totalCol}${summaryRow}`).font = { bold: true };
-        ws.getCell(`${totalCol}${summaryRow}`).alignment = { horizontal: 'center', vertical: 'middle' };
-        ws.getCell(`${totalCol}${summaryRow}`).fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFFAC090' } };
-        ws.getCell(`${totalCol}${summaryRow}`).border = cellBorderStyle;
-        if (reportFormat === 'performance') {
-            ws.getCell(`${totalCol}${summaryRow}`).numFmt = '0.00';
+        // รายเดือน
+        for (let i = 0; i < monthCount; i++) {
+            const col = allColumns[currentMonthColIndex + i];
+            const sum = section.vehicles.reduce((acc, v) => acc + (v.dailyScores[i] || 0), 0);
+            ws.getCell(`${col}${currentRow}`).value = reportFormat === 'satisfaction' ? Math.round(sum) : Number(sum.toFixed(1));
+            ws.getCell(`${col}${currentRow}`).font = { bold: true };
+            ws.getCell(`${col}${currentRow}`).alignment = { horizontal: 'center', vertical: 'middle' };
+            ws.getCell(`${col}${currentRow}`).fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFFAC090' } };
+            ws.getCell(`${col}${currentRow}`).border = cellBorderStyle;
         }
 
-        // ค่าเฉลี่ยทั้งหมดของ Section
-        const totalWorkingMonths = section.vehicles.reduce((total, vehicle) => {
-            return total + vehicle.dailyScores.filter(score => score > 0).length;
-        }, 0);
-        const averageSectionScore = totalWorkingMonths > 0 ? (totalScore / totalWorkingMonths) : 0;
-        const avgSectionCell = ws.getCell(`${averageCol}${summaryRow}`);
-        avgSectionCell.value = Number(averageSectionScore.toFixed(2));
-        avgSectionCell.font = { bold: true, color: { argb: 'FFFFFFFF' } };
-        avgSectionCell.alignment = { horizontal: 'center', vertical: 'middle' };
-        avgSectionCell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF06B050' } };
-        avgSectionCell.border = cellBorderStyle;
-        avgSectionCell.numFmt = '0.00';
+        const sectionTotal = section.vehicles.reduce((sum, v) => sum + (v.totalScore || 0), 0);
+        ws.getCell(`${totalScoreCol}${currentRow}`).value = reportFormat === 'satisfaction' ? Math.round(sectionTotal) : Number(sectionTotal.toFixed(1));
+        ws.getCell(`${totalScoreCol}${currentRow}`).font = { bold: true };
+        ws.getCell(`${totalScoreCol}${currentRow}`).alignment = { horizontal: 'center', vertical: 'middle' };
+        ws.getCell(`${totalScoreCol}${currentRow}`).fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFFAC090' } };
+        ws.getCell(`${totalScoreCol}${currentRow}`).border = cellBorderStyle;
 
-        // หมายเหตุ (ว่าง)
-        ws.getCell(`${remarkCol}${summaryRow}`).fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFFAC090' } };
-        ws.getCell(`${remarkCol}${summaryRow}`).border = cellBorderStyle;
+        // ช่องเขียวระเบิดพลัง
+        let weightedAvg = 0;
+        if (reportFormat === 'satisfaction') {
+            const totalAssess = section.vehicles.reduce((sum, v) => sum + (v.assessmentCount || 0), 0);
+            weightedAvg = totalAssess > 0 ? (sectionTotal / totalAssess) : 0;
+        } else {
+            weightedAvg = section.vehicles.length > 0 ? (section.vehicles.reduce((sum, v) => sum + (v.averageScore || 0), 0) / section.vehicles.length) : 0;
+        }
+        ws.getCell(`${avgScoreCol}${currentRow}`).value = Number(weightedAvg.toFixed(1));
+        ws.getCell(`${avgScoreCol}${currentRow}`).font = { bold: true, color: { argb: 'FFFFFFFF' } };
+        ws.getCell(`${avgScoreCol}${currentRow}`).alignment = { horizontal: 'center', vertical: 'middle' };
+        ws.getCell(`${avgScoreCol}${currentRow}`).fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF06B050' } };
+        ws.getCell(`${avgScoreCol}${currentRow}`).border = cellBorderStyle;
 
-        ws.getRow(summaryRow).height = 20;
-        currentRow += 2; // เว้นบรรทัดสำหรับ Section ถัดไป
+        ws.getCell(`${remarkCol}${currentRow}`).fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFFAC090' } };
+        ws.getCell(`${remarkCol}${currentRow}`).border = cellBorderStyle;
+
+        currentRow++;
     });
 
     // ===== Footer =====
     const finalRow = currentRow;
-    // FM-MT-17
     ws.getCell(`A${finalRow}`).value = `FM-MT-17,Rev.00, 23/06/61`;
     ws.getCell(`A${finalRow}`).font = { size: 10 };
     ws.getCell(`A${finalRow}`).alignment = { horizontal: 'left', vertical: 'middle' };
 
-    // พิมพ์โดย...
     const printDate = dayjs().format('DD/MM/BBBB');
     const printTime = dayjs().format('HH.mm');
     const userName = userInfo?.name || 'ผู้ใช้';

@@ -29,6 +29,7 @@ function PageContent() {
     const startDate = searchParams?.get('start_date');
     const endDate = searchParams?.get('end_date');
     const status = searchParams?.get('status');
+    const hasAssessment = searchParams?.has('is_assessment');
 
     const [isOpenStartWork, setIsOpenStartWork] = useState<boolean>(false);
     const [comment, setComment] = useState('');
@@ -47,11 +48,16 @@ function PageContent() {
     const [rating, setRating] = useState(0);
     const [hover, setHover] = useState(0);
     const [responsiblePersonName, setResponsiblePersonName] = useState<string>('');
+    const searchTerm = searchParams?.get('search');
+    const equipId = searchParams?.get('EquipID');
     const [filters, setFilters] = useState<any>({
         status: status || '3,4,5,6,7,8,9,11,12,13',
         ...(staffId && { staff_id: staffId }),
         ...(startDate && { assigned_date_start: `${startDate} 00:00:00` }),
-        ...(endDate && { assigned_date_end: `${endDate} 23:59:59` })
+        ...(endDate && { assigned_date_end: `${endDate} 23:59:59` }),
+        ...(hasAssessment && { is_assessment: 1 }),
+        ...(searchTerm && { searchTerm: searchTerm }),
+        ...(equipId && { EquipID: equipId })
     })
 
     dayjs.extend(buddhistEra);
@@ -81,10 +87,10 @@ function PageContent() {
 
     // โหลดข้อมูลเมื่อมี URL parameters
     useEffect(() => {
-        if (staffId || startDate || endDate || status) {
+        if (staffId || startDate || endDate || status || hasAssessment) {
             fetchServiceList({ page: 1, pageSize: 10 });
         }
-    }, [staffId, startDate, endDate, status]);
+    }, [staffId, startDate, endDate, status, hasAssessment]);
     const calculateElapsedTime = (assignedDate: string): string => {
         const now = dayjs(); // อย่าลืมกำหนด now ด้วย
 
@@ -279,6 +285,8 @@ function PageContent() {
                         ...(merged.part_id && { part_id: merged.part_id }),
                         ...(merged.department_id && { department_id: merged.department_id }),
                         ...(merged.subdepartment_id && { subdepartment_id: merged.subdepartment_id }),
+                        ...(merged.is_assessment && { is_assessment: merged.is_assessment }),
+                        ...(merged.EquipID && { EquipID: merged.EquipID }),
                     });
 
                     const response = await callApi<{ data: any[]; total: number }>(
@@ -694,6 +702,7 @@ function PageContent() {
                 paths={['', '']}
             />
             <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
+            {!searchParams?.get('hide_staff') && (
                 <div className="px-6 py-2 rounded-lg border shadow-sm bg-gray-50 border-gray-100 dark:bg-gray-800 text-sm">
                     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                         <div>
@@ -707,6 +716,7 @@ function PageContent() {
                         </div>
                     </div>
                 </div>
+            )}
                 <div className="mt-3">
                     <DataTable
                         key={refetchTrigger}
