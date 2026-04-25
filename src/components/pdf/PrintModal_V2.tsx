@@ -329,14 +329,17 @@ export default function PrintModal_V2({ isOpen, onClose, data = {} }: PrintModal
       const endDt = parseThaiBuddhistDateTime(assignList?.finish_date);
       const hasValidRange =
         startDt.isValid() && endDt.isValid() && endDt.diff(startDt, 'minute') >= 0;
-      const hoursUsedNum = hasValidRange ? endDt.diff(startDt, 'minute') / 60 : 0;
+      
+      const totalMinutes = hasValidRange ? endDt.diff(startDt, 'minute') : 0;
+      const hoursUsedNum = totalMinutes / 60;
+      
       const hoursUsedLabel = hasValidRange
         ? Number.isInteger(hoursUsedNum)
           ? String(hoursUsedNum)
           : hoursUsedNum.toFixed(2)
         : '';
-      // ชั่วโมงละ 1 คะแนน (ปัดขึ้นเป็นจำนวนเต็ม, อย่างน้อย 1 คะแนนเมื่อมีการทำงาน)
-      const earnedPointV2 = hasValidRange ? Math.max(1, Math.floor(hoursUsedNum)) : '';
+      // ทุกครึ่งชั่วโมงนับเป็น 1 คะแนน (ใช้การปัดเศษ: >= 30 นาที ปัดขึ้น, < 30 นาที ปัดลง, อย่างน้อย 1 คะแนน)
+      const earnedPointV2 = hasValidRange ? Math.max(1, Math.round(totalMinutes / 60)) : '';
 
       const assignedDateLabel = assignList?.assigned_date ?? '';
       const finishDateLabel = assignList?.finish_date ?? '';
@@ -356,7 +359,7 @@ export default function PrintModal_V2({ isOpen, onClose, data = {} }: PrintModal
             <Cell w="76%" center bold h={50} style={{ background: headerBg, padding: '8px' }}>
               ประมาณการเวลาการซ่อม{' '}
               <span style={{ color: '#888', fontWeight: 'normal' }}>
-                [ ชั่วโมงละ 1 คะแนน ]
+                [ ครึ่งชั่วโมงขึ้นไปนับเป็น 1 คะแนน ]
               </span>
             </Cell>
             <Cell w="24%" center bold h={50} style={{ background: headerBg, padding: '8px' }}>

@@ -388,7 +388,11 @@ export default function EvaluationScorePage() {
                                     const monthIndex = date.getMonth(); // 0-11
 
                                     if (monthIndex >= 0 && monthIndex < 12) {
-                                        const val = Number(reportFormat === 'tickets' ? (dailyScore.task_count || 0) : (dailyScore.total_score || 0)) || 0;
+                                        const val = Number(
+                                            reportFormat === 'tickets' ? (dailyScore.task_count || 0) : 
+                                            reportFormat === 'satisfaction' ? (dailyScore.assessment_star || 0) : 
+                                            (dailyScore.total_score || 0)
+                                        ) || 0;
                                         monthlyScores[monthIndex] += val;
                                     }
                                 } catch (error) {

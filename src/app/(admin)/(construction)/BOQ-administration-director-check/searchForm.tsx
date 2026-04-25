@@ -61,7 +61,7 @@ export default function SearchForm({
     label: getServiceStatusByRunningNo(6)?.serviceStatus_name ?? '',
   });
   const [selectedOptionSupervisor, setSelectedOptionSupervisor] = useState<SingleValue<ReactSelectOption>>(null);
-const [selectedOptionEstimatedCost, setSelectedOptionEstimatedCost] = useState<SingleValue<ReactSelectOption>>(null);
+  const [selectedOptionEstimatedCost, setSelectedOptionEstimatedCost] = useState<SingleValue<ReactSelectOption>>(null);
   const [selectedOptionActualCost, setSelectedOptionActualCost] = useState<SingleValue<ReactSelectOption>>(null);
   const [selectedOptionStatusApprove, setSelectedOptionStatusApprove] = useState<SingleValue<ReactSelectOption>>(null);
   const [selectedOptionEquip, setSelectedOptionEquip] = useState<SingleValue<ReactSelectOption>>(null);
@@ -198,8 +198,8 @@ const [selectedOptionEstimatedCost, setSelectedOptionEstimatedCost] = useState<S
     }
 
     // Always include engineer (supervisor), even if null, so it can be cleared from searchParams
-    searchParams.engineer = (selectedOptionSupervisor?.value && selectedOptionSupervisor.value !== 'all') 
-      ? selectedOptionSupervisor.value 
+    searchParams.engineer = (selectedOptionSupervisor?.value && selectedOptionSupervisor.value !== 'all')
+      ? selectedOptionSupervisor.value
       : null;
 
     // Handle price range swap if end price is less than start price
@@ -287,7 +287,7 @@ const [selectedOptionEstimatedCost, setSelectedOptionEstimatedCost] = useState<S
     searchParams.actual_end_start_date = isoCloseStartDate ?? null;
     searchParams.actual_end_end_date = isoCloseEndDate ?? null;
 
-    if (searchParams?.status && searchParams?.status == 12){
+    if (searchParams?.status && searchParams?.status == 12) {
       delete searchParams.status;
     }
 
@@ -551,7 +551,7 @@ const [selectedOptionEstimatedCost, setSelectedOptionEstimatedCost] = useState<S
   // Effect to handle status reset when status_approve changes
   useEffect(() => {
     // No need to clear cache since it's now keyed by directorId
-    
+
     if (selectedOptionStatusApprove?.value === '1') {
       // If current status is not in allowed list, reset to "All" (7,9,10)
       if (!['7,9,10', '7', '9', '10'].includes(selectedOptionStatus?.value || '')) {
@@ -612,12 +612,12 @@ const [selectedOptionEstimatedCost, setSelectedOptionEstimatedCost] = useState<S
           </div>
           <div>
             <label className="mb-1 block text-sm font-medium">
-                  ระบุประเภท
-                </label>
-                <SelectRepairType
-                  value={selectedOptionRepairType ?? null}
-                  onChange={(v) => setSelectedOptionRepairType(v ?? null)}
-                />
+              ระบุประเภท
+            </label>
+            <SelectRepairType
+              value={selectedOptionRepairType ?? null}
+              onChange={(v) => setSelectedOptionRepairType(v ?? null)}
+            />
           </div>
           <div>
             <Label>อาคาร / สถานที่</Label>
@@ -627,7 +627,7 @@ const [selectedOptionEstimatedCost, setSelectedOptionEstimatedCost] = useState<S
               repairTypeId={selectedOptionRepairType?.value ?? null}
             />
           </div>
-           <div>
+          <div>
             <Label>บริษัท</Label>
             <SelectCompany
               value={selectedOptionCompany}
@@ -642,7 +642,7 @@ const [selectedOptionEstimatedCost, setSelectedOptionEstimatedCost] = useState<S
               companyId={selectedOptionCompany?.value ?? null}
             />
           </div>
-         <div>
+          <div>
             <Label>ผู้ควบคุมงาน</Label>
             <SelectForeman
               value={selectedOptionForeman}
@@ -694,7 +694,7 @@ const [selectedOptionEstimatedCost, setSelectedOptionEstimatedCost] = useState<S
               <div className="h-[38px] w-full rounded-md border border-gray-300 bg-white dark:border-gray-600 dark:bg-gray-900" aria-hidden />
             )}
           </div>
-           <div>
+          <div>
             <Label>สถานะโครงการ</Label>
             <SelectPMProjectStatus
               value={selectedOptionPMProjectStatus}
@@ -729,8 +729,8 @@ const [selectedOptionEstimatedCost, setSelectedOptionEstimatedCost] = useState<S
                   ];
                   const filtered = inputValue
                     ? options.filter((opt) =>
-                        opt.label.toLowerCase().includes(inputValue.toLowerCase())
-                      )
+                      opt.label.toLowerCase().includes(inputValue.toLowerCase())
+                    )
                     : options;
                   callback([{ value: '', label: 'ทั้งหมด' }, ...filtered]);
                 }}
@@ -825,7 +825,7 @@ const [selectedOptionEstimatedCost, setSelectedOptionEstimatedCost] = useState<S
               className="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400"
               htmlFor="closeStartDate"
             >
-              วันที่ปิดงาน
+              วันที่ปฏบัติงานจริง
             </label>
             <div className="relative">
               <input
@@ -1052,7 +1052,7 @@ const [selectedOptionEstimatedCost, setSelectedOptionEstimatedCost] = useState<S
           <div> </div>
           <div> </div>
           <div> </div>
-          
+
         </div>
       </form >
     </div >

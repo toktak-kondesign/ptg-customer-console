@@ -118,9 +118,16 @@ export const transformApiData = (apiGroups: UserGroup[], monthYear: string, dayC
                         totalScore = dailyScores.reduce((sum, score) => sum + score, 0);
                     }
 
-                    // คำนวณค่าเฉลี่ยจากผลรวมของ คะแนนรวม / จำนวนวันทำงาน
-                    const workingDays = dailyScores.filter(score => score > 0).length;
-                    const averageScore = workingDays > 0 ? totalScore / workingDays : 0;
+                    // คำนวณค่าเฉลี่ย
+                    let averageScore = 0;
+                    if (reportFormat === 'satisfaction') {
+                        // สำหรับความพึงพอใจ หารด้วยจำนวนการประเมิน
+                        averageScore = (assessmentCount || 0) > 0 ? totalScore / assessmentCount : 0;
+                    } else {
+                        // สำหรับอื่นๆ หารด้วยจำนวนวันทำงาน
+                        const workingDaysInRows = dailyScores.filter(score => score > 0).length;
+                        averageScore = workingDaysInRows > 0 ? totalScore / workingDaysInRows : 0;
+                    }
 
                     vehicles.push({
                         id: parseInt(user.user_id.toString()) + index * 1000,
@@ -132,7 +139,7 @@ export const transformApiData = (apiGroups: UserGroup[], monthYear: string, dayC
                         averageScore: averageScore,
                         totalCount: user.taskNum ? parseInt(user.taskNum) : (user.totalTasks || 0),
                         assessmentCount: assessmentCount,
-                        workingDays: workingDays,
+                        workingDays: dailyScores.filter(score => score > 0).length,
                         running_no: user.running_no,
                         dailyScores: dailyScores,
                         dailyStars: dailyStars,
@@ -338,8 +345,8 @@ const DataTableEvaluationScore: React.FC<DataTableEvaluationScoreProps> = ({ dat
                                         )}
                                         {Array.from({ length: dayCount }, (_, dayIndex) => {
                                             const score = v.dailyScores[dayIndex] || 0;
-                                            const star = v.dailyStars ? v.dailyStars[dayIndex] : 0;
-                                            const displayVal = reportFormat === 'satisfaction' ? (star > 0 ? star : '-') : (score > 0 ? score : '-');
+                                            const starCount = v.dailyStars?.[dayIndex] || 0;
+                                            const displayVal = reportFormat === 'satisfaction' ? (starCount > 0 ? starCount : '-') : (score > 0 ? score : '-');
                                             
                                             let bgColor = 'bg-white';
                                             let textColor = 'text-black';
@@ -354,6 +361,10 @@ const DataTableEvaluationScore: React.FC<DataTableEvaluationScoreProps> = ({ dat
                                                     bgColor = 'bg-green-600';
                                                     cursorClass = 'cursor-pointer hover:bg-green-700';
                                                 }
+                                            } else if (reportFormat === 'tickets' && score > 0) {
+                                                cursorClass = 'cursor-pointer hover:bg-blue-50 hover:text-blue-600';
+                                            } else if (reportFormat === 'satisfaction' && starCount > 0) {
+                                                cursorClass = 'cursor-pointer hover:bg-blue-50 hover:text-blue-600';
                                             }
 
                                             const hasRemarks = v.dailyRemarks[dayIndex]?.length > 0;
@@ -362,7 +373,18 @@ const DataTableEvaluationScore: React.FC<DataTableEvaluationScoreProps> = ({ dat
                                                 <div
                                                     key={dayIndex}
                                                     className={`border-r border-gray-300 text-center text-sm p-1.5 flex items-center justify-center relative ${bgColor} ${textColor} ${cursorClass}`}
-                                                    onClick={() => reportFormat === 'performance' && score > 0 && onRemarkClick?.(v.name, score, dayIndex, parseInt(v.number))}
+                                                    onClick={() => {
+                                                        if (reportFormat === 'tickets' && score > 0) {
+                                                            const [year, month] = (monthYear || '').split('-');
+                                                            const dayStr = (dayIndex + 1).toString().padStart(2, '0');
+                                                            const dayDate = `${year}-${month}-${dayStr}`;
+                                                            const url = `/repair-service-waiting-send/detail?staff_id=${v.running_no}&start_date=${dayDate}&end_date=${dayDate}`;
+                                                            window.open(url, '_blank');
+                                                        } else if (score > 0 || starCount > 0) {
+                                                            onRemarkClick?.(v.name, reportFormat === 'satisfaction' ? starCount : score, dayIndex, parseInt(v.number));
+                                                        }
+                                                    }}
+                                                    title={reportFormat === 'tickets' && score > 0 ? 'คลิกเพื่อดูรายละเอียดใบแจ้งซ่อม' : ''}
                                                 >
                                                     {displayVal}
                                                     {hasRemarks && reportFormat !== 'satisfaction' && (
@@ -372,19 +394,20 @@ const DataTableEvaluationScore: React.FC<DataTableEvaluationScoreProps> = ({ dat
                                             );
                                         })}
                                         <div
-                                            className={`border-r border-gray-300 text-center text-sm p-2 flex items-center justify-center font-semibold ${reportFormat === 'tickets' && v.totalScore > 0 ? 'cursor-pointer hover:bg-blue-50 text-black hover:text-blue-800' : ''}`}
+                                            className={`border-r border-gray-300 text-center text-sm p-2 flex items-center justify-center font-semibold ${v.totalScore > 0 ? 'cursor-pointer hover:bg-blue-50 text-black hover:text-blue-800' : 'text-black'}`}
                                             onClick={() => {
-                                                if (reportFormat === 'tickets' && v.totalScore > 0) {
+                                                if (v.totalScore > 0) {
                                                     const [year, month] = (monthYear || '').split('-');
                                                     const startDate = `${year}-${month}-01`;
                                                     const endDate = `${year}-${month}-${dayCount}`;
-                                                    const url = `/repair-service-waiting-send/detail?staff_id=${v.running_no}&start_date=${startDate}&end_date=${endDate}&status=4`;
+                                                    const statusParam = reportFormat !== 'tickets' ? '&status=4' : '';
+                                                    const url = `/repair-service-waiting-send/detail?staff_id=${v.running_no}&start_date=${startDate}&end_date=${endDate}${statusParam}`;
                                                     window.open(url, '_blank');
                                                 }
                                             }}
-                                            title={(reportFormat === 'tickets' && v.totalScore > 0) ? 'คลิกเพื่อดูรายละเอียด' : ''}
+                                            title={v.totalScore > 0 ? 'คลิกเพื่อดูรายละเอียด' : ''}
                                         >
-                                            {formatNumThousand(v.totalScore)}
+                                            {formatNumThousand(v.totalScore, (reportFormat === 'satisfaction' || reportFormat === 'tickets') ? 0 : 2)}
                                         </div>
                                         {(reportFormat !== 'satisfaction' && reportFormat !== 'tickets') && (
                                             <div className="border-r border-gray-300 text-center text-sm p-2 flex items-center justify-center font-semibold">{v.workingDays}</div>
@@ -417,9 +440,14 @@ const DataTableEvaluationScore: React.FC<DataTableEvaluationScoreProps> = ({ dat
                                     )}
                                     <div className="text-center text-sm p-2 flex items-center justify-center font-semibold bg-[#06b050] text-white">
                                         {(() => {
-                                            const totalScore = section.vehicles.reduce((sum, v) => sum + v.totalScore, 0);
-                                            const totalWorkingDays = section.vehicles.reduce((sum, v) => sum + v.workingDays, 0);
-                                            return totalWorkingDays > 0 ? (totalScore / totalWorkingDays).toFixed(1) : '0.0';
+                                            const totalScoreSum = section.vehicles.reduce((sum, v) => sum + v.totalScore, 0);
+                                            if (reportFormat === 'satisfaction') {
+                                                const totalAssessments = section.vehicles.reduce((sum, v) => sum + (v.assessmentCount || 0), 0);
+                                                return totalAssessments > 0 ? (totalScoreSum / totalAssessments).toFixed(1) : '0.0';
+                                            } else {
+                                                const totalWorkingDays = section.vehicles.reduce((sum, v) => sum + v.workingDays, 0);
+                                                return totalWorkingDays > 0 ? (totalScoreSum / totalWorkingDays).toFixed(1) : '0.0';
+                                            }
                                         })()}
                                     </div>
                                 </div>
@@ -430,14 +458,16 @@ const DataTableEvaluationScore: React.FC<DataTableEvaluationScoreProps> = ({ dat
                                         <div className="border-r border-gray-300 text-center text-sm p-2 flex items-center justify-center col-span-2">
                                             {reportFormat === 'satisfaction' ? 'รวมคะแนนความพึงพอใจ (เฉลี่ย)' : 'รวมคะแนน (เฉลี่ย)'}
                                         </div>
-                                        {reportFormat !== 'satisfaction' && (
-                                            <div className="border-r border-gray-300 text-sm p-2 flex items-center justify-center">{section.vehicles.length > 0 ? (section.vehicles.reduce((sum, v) => sum + (v.totalCount || 0), 0) / section.vehicles.length).toFixed(1) : '0.0'}</div>
-                                        )}
+                                        <div className="border-r border-gray-300 text-sm p-2 flex items-center justify-center">{section.vehicles.length > 0 ? (section.vehicles.reduce((sum, v) => sum + (v.totalCount || 0), 0) / section.vehicles.length).toFixed(1) : '0.0'}</div>
                                         {reportFormat === 'satisfaction' && (
                                             <div className="border-r border-gray-300 text-sm p-2 flex items-center justify-center">{section.vehicles.length > 0 ? (section.vehicles.reduce((sum, v) => sum + (v.assessmentCount || 0), 0) / section.vehicles.length).toFixed(1) : '0.0'}</div>
                                         )}
                                         {Array.from({ length: dayCount }, (_, dayIndex) => {
-                                            const vehiclesWithData = section.vehicles.filter(v => (v.dailyScores[dayIndex] > 0 || (v.dailyStars?.[dayIndex] || 0) > 0));
+                                            const vehiclesWithData = section.vehicles.filter(v => 
+                                                reportFormat === 'satisfaction' 
+                                                    ? (v.dailyStars?.[dayIndex] || 0) > 0 
+                                                    : (v.dailyScores[dayIndex] || 0) > 0
+                                            );
                                             const dayTotal = section.vehicles.reduce((sum, v) => {
                                                 const val = reportFormat === 'satisfaction' ? (v.dailyStars?.[dayIndex] || 0) : (v.dailyScores[dayIndex] || 0);
                                                 return sum + val;
@@ -449,7 +479,15 @@ const DataTableEvaluationScore: React.FC<DataTableEvaluationScoreProps> = ({ dat
                                             <div className="border-r border-gray-300 text-center text-sm p-2 flex items-center justify-center font-semibold">{section.vehicles.length > 0 ? (section.vehicles.reduce((sum, v) => sum + v.workingDays, 0) / section.vehicles.length).toFixed(1) : '0.0'}</div>
                                         )}
                                         <div className="text-center text-sm p-2 flex items-center justify-center font-semibold bg-[#06b050] text-white">
-                                            {section.vehicles.length > 0 ? (section.vehicles.reduce((sum, v) => sum + v.averageScore, 0) / section.vehicles.length).toFixed(1) : '0.0'}
+                                            {(() => {
+                                                if (reportFormat === 'satisfaction') {
+                                                    const totalScoreSum = section.vehicles.reduce((sum, v) => sum + v.totalScore, 0);
+                                                    const totalAssessments = section.vehicles.reduce((sum, v) => sum + (v.assessmentCount || 0), 0);
+                                                    return totalAssessments > 0 ? (totalScoreSum / totalAssessments).toFixed(1) : '0.0';
+                                                } else {
+                                                    return section.vehicles.length > 0 ? (section.vehicles.reduce((sum, v) => sum + v.averageScore, 0) / section.vehicles.length).toFixed(1) : '0.0';
+                                                }
+                                            })()}
                                         </div>
                                     </div>
                                 )}
