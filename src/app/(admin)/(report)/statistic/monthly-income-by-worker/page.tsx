@@ -124,16 +124,6 @@ export default function monthlyIncomeByWorker() {
     setIsPrintModalOpen(true);
   };
   const fetchData = async () => {
-    if (!projectId) {
-      Swal.fire({
-        title: "แจ้งเตือน",
-        text: "กรุณาเลือกเลขที่ใบแจ้งซ่อม",
-        icon: "warning",
-        confirmButtonText: "ตกลง",
-        confirmButtonColor: "#3085d6", // Optional: Custom button color
-      });
-      return false;
-    }
     try {
       setLoading(true);
       const res = await callApi<any>(
