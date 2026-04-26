@@ -213,7 +213,7 @@ export async function downloadBoqMonthlyConstructionStatusReportPdf(
   host.style.color = "#111827";
 
   const title = document.createElement("div");
-  title.textContent = "ตรวจสอบ BOQ";
+  title.textContent = "รายงานสรุปสถานะโครงการ";
   title.style.textAlign = "center";
   title.style.fontSize = "17px";
   title.style.fontWeight = "700";
@@ -404,7 +404,7 @@ export async function downloadBoqMonthlyConstructionStatusReportPdf(
       pageIdx += 1;
     }
 
-    pdf.save(`ตรวจสอบ BOQ_${dayjs().format("YYYYMMDD_HHmmss")}.pdf`);
+    pdf.save(`รายงานสรุปสถานะโครงการ_${dayjs().format("YYYYMMDD_HHmmss")}.pdf`);
   } finally {
     document.body.removeChild(host);
   }

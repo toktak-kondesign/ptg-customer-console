@@ -181,10 +181,16 @@ export async function downloadRepairEfficiencyReport(
                 ws.getCell(`B${r}`).border = cellBorderStyle;
             }
 
+            // Color Logic
+            const isPM = sub.type === 'PM';
+            const rowBgColor = isPM ? 'FFF2F2F2' : 'FFE2EFDA'; // Light Gray vs Light Green
+            const typeHeaderColor = isPM ? 'FF808080' : 'FF16A34A'; // Gray vs Green-600
+
             // ประเภท
             ws.getCell(`C${r}`).value = sub.type;
             ws.getCell(`C${r}`).alignment = { horizontal: 'center' };
-            ws.getCell(`C${r}`).fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFF0F9FF' } };
+            ws.getCell(`C${r}`).fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: typeHeaderColor } };
+            ws.getCell(`C${r}`).font = { bold: true, color: { argb: 'FFFFFFFF' } };
             ws.getCell(`C${r}`).border = cellBorderStyle;
 
             // Data columns
@@ -202,10 +208,10 @@ export async function downloadRepairEfficiencyReport(
                 cell.value = idx === 12 ? Number(vals[idx].toFixed(2)) : vals[idx];
                 cell.alignment = { horizontal: 'center' };
                 cell.border = cellBorderStyle;
+                cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: rowBgColor } };
                 
                 // Highlight Specific columns
                 if (col === 'F' || col === 'O') cell.font = { bold: true };
-                if (col === 'N') cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFEBF5FB' } };
                 if (col === 'P') {
                     cell.font = { bold: true, color: { argb: 'FF2563EB' } };
                     cell.numFmt = '0.00';
@@ -281,12 +287,13 @@ export async function downloadRepairEfficiencyReport(
     // ===== Footer =====
     currentRow += 2;
     const footerRow = currentRow;
-    const printDate = dayjs().format('DD/MM/YYYY HH:mm');
+    const dateStr = dayjs().format('DD/MM/YYYY');
+    const timeStr = dayjs().format('HH:mm');
     const userName = userInfo?.name || 'ผู้ใช้';
     
     ws.mergeCells(`A${footerRow}:${lastColumn}${footerRow}`);
     const footerCell = ws.getCell(`A${footerRow}`);
-    footerCell.value = `พิมพ์โดย ${userName}  วันที่พิมพ์ : ${printDate} น.`;
+    footerCell.value = `พิมพ์โดย ${userName} วันที่พิมพ์ : ${dateStr} เวลา ${timeStr} น.`;
     footerCell.font = { size: 10, italic: true };
     footerCell.alignment = { horizontal: 'right' };
 

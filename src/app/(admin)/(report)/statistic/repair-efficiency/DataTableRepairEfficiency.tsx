@@ -1,7 +1,6 @@
 'use client';
 
 import React from "react";
-import { mockRepairEfficiencyData } from "./mockData";
 
 export interface SubRowData {
     type: string;
@@ -36,8 +35,8 @@ interface Props {
 }
 
 const DataTableRepairEfficiency: React.FC<Props> = ({ activeTab, filters, loading, mode, hasSearched, data = [] }) => {
-    // Fallback to mock data if no data provided
-    const displayData = data.length > 0 ? data : mockRepairEfficiencyData;
+    // ใช้ข้อมูลจาก API โดยตรง
+    const displayData = data;
 
     // Always use fixed widths so FitToWidth scales proportionally
     const gridTemplateColumns = "50px 400px 100px 100px 100px 100px repeat(8, 100px) 100px 100px";
@@ -116,20 +115,29 @@ const DataTableRepairEfficiency: React.FC<Props> = ({ activeTab, filters, loadin
                                                 <DataCell className="bg-white !justify-start font-medium px-4" style={{ gridRow: `span ${row.subRows.length}` }}>{row.title}</DataCell>
                                             </>
                                         )}
-                                        <DataCell className="bg-[#f0f9ff]/30 dark:bg-blue-900/10 font-medium">{sub.type}</DataCell>
-                                        <DataCell className="bg-white">{sub.broughtForward}</DataCell>
-                                        <DataCell className="bg-white">{sub.newWork}</DataCell>
-                                        <DataCell className="bg-white font-bold">{sub.total}</DataCell>
-                                        <DataCell className="bg-white">{sub.waitingApprove}</DataCell>
-                                        <DataCell className="bg-white">{sub.waitingAssign}</DataCell>
-                                        <DataCell className="bg-white">{sub.inProgress}</DataCell>
-                                        <DataCell className="bg-white">{sub.suspended}</DataCell>
-                                        <DataCell className="bg-white">{sub.returned}</DataCell>
-                                        <DataCell className="bg-white">{sub.cancelled}</DataCell>
-                                        <DataCell className="bg-white">{sub.outsourced}</DataCell>
-                                        <DataCell className="bg-green-50/50 dark:bg-green-900/10 font-semibold">{sub.completed}</DataCell>
-                                        <DataCell className="bg-white font-bold">{sub.carriedForward}</DataCell>
-                                        <DataCell className="bg-white font-bold text-blue-600">{sub.kpi.toFixed(2)}</DataCell>
+                                        {(() => {
+                                            const rowBg = sub.type === "PM" ? "bg-[#f2f2f2]" : sub.type === "การซ่อม" ? "bg-[#e2efda]" : "bg-white";
+                                            return (
+                                                <>
+                                                    <DataCell className={`font-bold ${sub.type === "PM" ? "bg-[#808080] text-white" : sub.type === "การซ่อม" ? "bg-green-600 text-white" : "bg-white"}`}>
+                                                        {sub.type}
+                                                    </DataCell>
+                                                    <DataCell className={rowBg}>{sub.broughtForward}</DataCell>
+                                                    <DataCell className={rowBg}>{sub.newWork}</DataCell>
+                                                    <DataCell className={`${rowBg} font-bold`}>{sub.total}</DataCell>
+                                                    <DataCell className={rowBg}>{sub.waitingApprove}</DataCell>
+                                                    <DataCell className={rowBg}>{sub.waitingAssign}</DataCell>
+                                                    <DataCell className={rowBg}>{sub.inProgress}</DataCell>
+                                                    <DataCell className={rowBg}>{sub.suspended}</DataCell>
+                                                    <DataCell className={rowBg}>{sub.returned}</DataCell>
+                                                    <DataCell className={rowBg}>{sub.cancelled}</DataCell>
+                                                    <DataCell className={rowBg}>{sub.outsourced}</DataCell>
+                                                    <DataCell className={`${rowBg} font-semibold`}>{sub.completed}</DataCell>
+                                                    <DataCell className={`${rowBg} font-bold`}>{sub.carriedForward}</DataCell>
+                                                    <DataCell className={`${rowBg} font-bold text-blue-600`}>{sub.kpi.toFixed(2)}</DataCell>
+                                                </>
+                                            );
+                                        })()}
                                     </React.Fragment>
                                 ))}
                             </React.Fragment>

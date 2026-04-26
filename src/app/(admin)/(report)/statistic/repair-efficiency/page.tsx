@@ -2,14 +2,17 @@
 
 import PageBreadCrumb from "@/components/common/PageBreadCrumb";
 import SearchForm from "./SearchForm";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import DataTableRepairEfficiency, { RowData } from "./DataTableRepairEfficiency";
 import FitToWidth from "./FitToWidth";
 import HorizontalScroller from "./HorizontalScroller";
 import { downloadRepairEfficiencyReport } from "./downloadRepairEfficiency";
-import { mockRepairEfficiencyData } from "./mockData";
+import callApi, { API_BASE_URL } from "@/services/api";
+import dayjs from "dayjs";
+import { useAuth } from "@/context/auth/AuthContext";
 
 export default function RepairEfficiencyPage() {
+    const { user } = useAuth();
     const [activeTab, setActiveTab] = useState<"daily" | "monthly" | "yearly">("daily");
     const [filters, setFilters] = useState<any>({});
     const [loading, setLoading] = useState(false);
@@ -17,23 +20,91 @@ export default function RepairEfficiencyPage() {
     const [hasSearched, setHasSearched] = useState(false);
     const [reportData, setReportData] = useState<RowData[]>([]);
 
-    const handleTabChange = (newTab: "daily" | "monthly" | "yearly") => {
-        setActiveTab(newTab);
-        setHasSearched(false);
-        setFilters({});
-        setMode("fit");
-        setReportData([]);
+    // ค้นหาข้อมูลอัตโนมัติเมื่อเข้าหน้าครั้งแรก
+    useEffect(() => {
+        const now = dayjs();
+        handleSearch({
+            date: now.format("YYYY-MM-DD"),
+            dateDisplay: now.format("DD MMMM BBBB")
+        });
+    }, []);
+
+    const hasNoData = () => {
+        return reportData.length === 0;
     };
 
-    const handleSearch = (newFilters: any) => {
+    const handleSearch = async (newFilters: any) => {
         setFilters(newFilters);
         setLoading(true);
         setHasSearched(true);
-        // Simulate API call
-        setTimeout(() => {
-            setReportData(mockRepairEfficiencyData);
+        
+        try {
+            let endpoint = "/v1/report/daily-maintenance-performance-report";
+            let queryParams = new URLSearchParams();
+
+            if (activeTab === "daily") {
+                if (newFilters.date) queryParams.append("create_date", newFilters.date);
+            } else if (activeTab === "monthly") {
+                if (newFilters.month) queryParams.append("create_date", newFilters.month);
+            } else if (activeTab === "yearly") {
+                if (newFilters.year) queryParams.append("create_date", newFilters.year);
+            }
+
+            // เพิ่มฟิลเตอร์ ฝ่าย/แผนก หากมีการเลือก
+            if (newFilters.division) queryParams.append("part_id", newFilters.division);
+            if (newFilters.department) queryParams.append("department_id", newFilters.department);
+
+            const response = await callApi<any>(`${endpoint}?${queryParams.toString()}`, "GET");
+            
+            if (response && response.status && Array.isArray(response.data)) {
+                const transformedData: RowData[] = response.data.map((item: any) => ({
+                    id: item.index,
+                    title: item.repair_type_name,
+                    subRows: [
+                        {
+                            type: "PM",
+                            broughtForward: item.carry_forward?.pm || 0,
+                            newWork: item.today?.pm || 0,
+                            total: item.total?.pm || 0,
+                            waitingApprove: item.status_waiting_approve?.pm || 0,
+                            waitingAssign: item.status_waiting_assign?.pm || 0,
+                            inProgress: item.status_in_progress?.pm || 0,
+                            suspended: item.status_suspend?.pm || 0,
+                            returned: item.status_return?.pm || 0,
+                            cancelled: item.status_cancel?.pm || 0,
+                            outsourced: item.status_external_repair?.pm || 0,
+                            completed: item.status_completed?.pm || 0,
+                            carriedForward: item.carry_over?.pm || 0,
+                            kpi: item.kpi?.pm || 0
+                        },
+                        {
+                            type: "การซ่อม",
+                            broughtForward: item.carry_forward?.fix || 0,
+                            newWork: item.today?.fix || 0,
+                            total: item.total?.fix || 0,
+                            waitingApprove: item.status_waiting_approve?.fix || 0,
+                            waitingAssign: item.status_waiting_assign?.fix || 0,
+                            inProgress: item.status_in_progress?.fix || 0,
+                            suspended: item.status_suspend?.fix || 0,
+                            returned: item.status_return?.fix || 0,
+                            cancelled: item.status_cancel?.fix || 0,
+                            outsourced: item.status_external_repair?.fix || 0,
+                            completed: item.status_completed?.fix || 0,
+                            carriedForward: item.carry_over?.fix || 0,
+                            kpi: item.kpi?.fix || 0
+                        }
+                    ]
+                }));
+                setReportData(transformedData);
+            } else {
+                setReportData([]);
+            }
+        } catch (error) {
+            console.error("Failed to fetch repair efficiency data:", error);
+            setReportData([]);
+        } finally {
             setLoading(false);
-        }, 800);
+        }
     };
 
     const exportToExcel = async () => {
@@ -44,17 +115,13 @@ export default function RepairEfficiencyPage() {
             await downloadRepairEfficiencyReport(
                 reportData, 
                 { activeTab, filters },
-                { name: "Admin" } // Placeholder user info
+                { name: user?.name || "ผู้ใช้" }
             );
         } catch (error) {
             console.error("Failed to export excel:", error);
         } finally {
             setLoading(false);
         }
-    };
-
-    const hasNoData = () => {
-        return !hasSearched; // Mock logic
     };
 
     return (
@@ -66,43 +133,11 @@ export default function RepairEfficiencyPage() {
             />
 
             <div className="bg-white dark:bg-gray-900 rounded-lg shadow-sm p-4 md:p-6 border border-gray-100 dark:border-gray-800">
-                <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6">
-                    <div className="flex items-center gap-2 p-1 bg-blue-50/50 dark:bg-blue-900/10 rounded-lg w-fit">
-                        <button
-                            className={`px-6 py-2.5 text-sm font-semibold rounded-md transition-all duration-200 ${activeTab === "daily"
-                                ? "bg-blue-600 text-white shadow-md transform scale-105"
-                                : "text-blue-600 hover:bg-blue-100 dark:text-blue-400 dark:hover:bg-blue-800/30"
-                                }`}
-                            onClick={() => handleTabChange("daily")}
-                        >
-                            รายวัน
-                        </button>
-                        <button
-                            className={`px-6 py-2.5 text-sm font-semibold rounded-md transition-all duration-200 ${activeTab === "monthly"
-                                ? "bg-blue-600 text-white shadow-md transform scale-105"
-                                : "text-blue-600 hover:bg-blue-100 dark:text-blue-400 dark:hover:bg-blue-800/30"
-                                }`}
-                            onClick={() => handleTabChange("monthly")}
-                        >
-                            รายเดือน
-                        </button>
-                        <button
-                            className={`px-6 py-2.5 text-sm font-semibold rounded-md transition-all duration-200 ${activeTab === "yearly"
-                                ? "bg-blue-600 text-white shadow-md transform scale-105"
-                                : "text-blue-600 hover:bg-blue-100 dark:text-blue-400 dark:hover:bg-blue-800/30"
-                                }`}
-                            onClick={() => handleTabChange("yearly")}
-                        >
-                            รายปี
-                        </button>
-                    </div>
-                </div>
-
                 <SearchForm key={activeTab} onSearch={handleSearch} activeTab={activeTab} />
 
                 <div className="mt-8">
                     <div className="flex justify-between items-center mb-4">
-                        <div className="flex items-center gap-2">
+                        <div className="flex items-center gap-4">
                             <div className="flex bg-gray-100 dark:bg-gray-800 p-1 rounded-xl">
                                 <button
                                     onClick={() => setMode("fit")}
@@ -116,6 +151,23 @@ export default function RepairEfficiencyPage() {
                                 >
                                     ขยายตาราง
                                 </button>
+                            </div>
+
+                            {/* Color Legend */}
+                            <div className="flex items-center gap-2 ml-4">
+                                <div className="flex items-center gap-1">
+                                    <span className="border border-gray-300 text-center text-sm p-2 bg-green-600 font-bold flex items-center justify-center min-w-[60px] h-[35px]">
+                                        <span className="text-white">Green</span>
+                                    </span>
+                                    <span className="text-gray-700 dark:text-gray-300 font-bold ml-1">การซ่อม</span>
+                                </div>
+                                &nbsp; &nbsp; &nbsp;
+                                <div className="flex items-center gap-1">
+                                    <span className="border border-gray-300 text-center text-sm p-2 bg-[#808080] font-bold flex items-center justify-center min-w-[60px] h-[35px]">
+                                        <span className="text-white">Gray</span>
+                                    </span>
+                                    <span className="text-gray-700 dark:text-gray-300 font-bold ml-1">PM</span>
+                                </div>
                             </div>
 
                             {hasSearched && (

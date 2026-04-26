@@ -100,17 +100,30 @@ export default function SearchForm({ onSearch, activeTab }: SearchFormProps) {
         onSearch(filters);
     };
 
+    const [resetKey, setResetKey] = useState(0);
+
     const handleReset = () => {
         setDivision("");
         setDepartment("");
         const now = dayjs();
-        setSelectedDate(now.format("YYYY-MM-DD"));
-        setSelectedDateDisplay(now.format("DD MMMM BBBB"));
+        const defaultDate = now.format("YYYY-MM-DD");
+        const defaultDateDisplay = now.format("DD MMMM BBBB");
+        
+        setSelectedDate(defaultDate);
+        setSelectedDateDisplay(defaultDateDisplay);
         setSelectedMonth(now.format("YYYY-MM"));
         setSelectedMonthDisplay(now.format("MMMM BBBB"));
         setSelectedYear(now.format("YYYY"));
         setSelectedYearDisplay(now.format("BBBB"));
-        onSearch({});
+        setResetKey(prev => prev + 1);
+        
+        // ส่งค่าปัจจุบันไปค้นหาทันที
+        onSearch({
+            division: "",
+            department: "",
+            date: defaultDate,
+            dateDisplay: defaultDateDisplay
+        });
     };
 
     const openCalendar = (type: "month" | "year") => {
@@ -185,6 +198,7 @@ export default function SearchForm({ onSearch, activeTab }: SearchFormProps) {
 
                 {activeTab === "daily" && (
                     <DatepickerSearch
+                        key={`date-${resetKey}`}
                         label="วันที่"
                         defaultDate={selectedDate}
                         onDateChange={(val) => {

@@ -686,9 +686,9 @@ export default function EvaluationScorePage() {
             {/* Remark Modal - Overlay */}
             {isRemarkModalOpen && remarkModalData && (
                 <div className="fixed inset-0 bg-gray-800/50 backdrop-blur-[3px] flex items-center justify-center z-[9999] p-4">
-                    <div className={`bg-white rounded-lg shadow-xl w-full max-w-lg overflow-hidden ${reportFormat === 'satisfaction' ? 'h-auto' : 'h-[90vh]'}`}>
+                    <div className="bg-white rounded-lg shadow-xl w-full max-w-lg flex flex-col max-h-[80vh] overflow-hidden">
                         {/* Header */}
-                        <div className="flex justify-between items-center p-4 border-b border-gray-200 bg-gray-50">
+                        <div className="flex justify-between items-center p-4 border-b border-gray-200 bg-gray-50 flex-shrink-0">
                             <h3 className="text-xl font-bold text-gray-800">
                                 {reportFormat === 'satisfaction' ? 'คะแนนความพึงพอใจ' : 'บันทึกข้อความ'}
                             </h3>
@@ -701,94 +701,98 @@ export default function EvaluationScorePage() {
                                 </svg>
                             </button>
                         </div>
-                        <div className="p-4 border-b border-gray-200 bg-gray-50" style={{ fontSize: '12px' }}>
-                            <div className="grid grid-cols-1 gap-1">
-                                <div className="flex items-center">
-                                    <span className="text-gray-600 font-medium min-w-[120px]">พนักงาน :</span>
-                                    <span className="text-gray-900 font-semibold">{remarkModalData.employeeName}</span>
-                                </div>
-                                <div className="flex items-center">
-                                    <span className="text-gray-600 font-medium min-w-[120px]">{activeTab === 'yearly' ? 'เดือน :' : 'วันที่ :'}</span>
-                                    <span className="text-gray-900 font-semibold">{remarkModalData.date}</span>
-                                </div>
-                                <div className="flex items-center">
-                                    <span className="text-gray-600 font-medium min-w-[120px]">รายการซ่อมจำนวน :</span>
-                                    <span className="text-gray-900 font-semibold">
-                                        {reportFormat === 'satisfaction' 
-                                            ? (remarkModalData.ticketAssigns?.filter((t: any) => Number(t.is_assessment) === 1).length || 0)
-                                            : remarkModalData.totalTasks
-                                        } งาน
-                                    </span>
-                                </div>
-                                <div className="flex items-start">
-                                    <span className="text-gray-600 font-medium min-w-[120px]">เลขที่แจ้งซ่อม :</span>
-                                     <span className={`text-gray-900 font-semibold flex ${reportFormat === 'satisfaction' ? 'flex-col' : 'flex-wrap'}`}>
-                                        {remarkModalData.ticketAssigns && Array.isArray(remarkModalData.ticketAssigns) ? (
-                                            reportFormat === 'satisfaction' ? (
-                                                remarkModalData.ticketAssigns
-                                                    .filter((t: any) => t.is_assessment === 1)
-                                                    .map((t: any, idx: number) => (
-                                                        <span key={idx}>
-                                                            {t.ticket_no} ({t.assessment_star || 0} คะแนน)
-                                                        </span>
-                                                    ))
-                                            ) : (
-                                                remarkModalData.ticketAssigns.map((t: any) => typeof t === 'string' ? t : t.ticket_no).join(', ')
-                                            )
-                                        ) : '-'}
-                                    </span>
-                                </div>
-                            </div>
-                        </div>
-
-                        {/* Content - เฉพาะรูปแบบอื่นที่ไม่ใช่ความพึงพอใจ */}
-                        {reportFormat !== 'satisfaction' && (
-                            <div className="p-4">
-                                {/* Remark Input */}
-                                <div>
-                                    <textarea
-                                        value={remarkText}
-                                        onChange={(e) => setRemarkText(e.target.value)}
-                                        placeholder="กรอกข้อความสำหรับบันทึก..."
-                                        className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 resize-none text-sm overflow-y-auto"
-                                        rows={4}
-                                        maxLength={500}
-                                    />
-                                    <div className="flex justify-between items-center mt-2">
-                                        <div className="text-sm text-gray-500">
-                                            <h4 className="text-sm font-medium text-gray-700 mt-2">จำนวน {savedRemarks.length ?? 0} รายการ</h4>
-                                        </div>
-                                        <button
-                                            onClick={handleSaveRemark}
-                                            disabled={!remarkText.trim() || isSavingRemark}
-                                            className="px-4 py-2 bg-blue-500 text-white rounded-md hover:bg-blue-600 transition-colors text-sm disabled:bg-gray-300 disabled:cursor-not-allowed flex items-center space-x-2"
-                                        >
-                                            {isSavingRemark && (
-                                                <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white"></div>
-                                            )}
-                                            <span>{isSavingRemark ? 'กำลังบันทึก...' : 'บันทึก'}</span>
-                                        </button>
+                        
+                        {/* Scrollable Body */}
+                        <div className="overflow-y-auto flex-1 custom-tab-scrollbar">
+                            <div className="p-4 border-b border-gray-200 bg-gray-50" style={{ fontSize: '12px' }}>
+                                <div className="grid grid-cols-1 gap-1">
+                                    <div className="flex items-center">
+                                        <span className="text-gray-600 font-medium min-w-[120px]">พนักงาน :</span>
+                                        <span className="text-gray-900 font-semibold">{remarkModalData.employeeName}</span>
+                                    </div>
+                                    <div className="flex items-center">
+                                        <span className="text-gray-600 font-medium min-w-[120px]">{activeTab === 'yearly' ? 'เดือน :' : 'วันที่ :'}</span>
+                                        <span className="text-gray-900 font-semibold">{remarkModalData.date}</span>
+                                    </div>
+                                    <div className="flex items-center">
+                                        <span className="text-gray-600 font-medium min-w-[120px]">รายการซ่อมจำนวน :</span>
+                                        <span className="text-gray-900 font-semibold">
+                                            {reportFormat === 'satisfaction' 
+                                                ? (remarkModalData.ticketAssigns?.filter((t: any) => Number(t.is_assessment) === 1).length || 0)
+                                                : remarkModalData.totalTasks
+                                            } งาน
+                                        </span>
+                                    </div>
+                                    <div className="flex items-start">
+                                        <span className="text-gray-600 font-medium min-w-[120px]">เลขที่แจ้งซ่อม :</span>
+                                        <span className={`text-gray-900 font-semibold flex ${reportFormat === 'satisfaction' ? 'flex-col' : 'flex-wrap'}`}>
+                                            {remarkModalData.ticketAssigns && Array.isArray(remarkModalData.ticketAssigns) ? (
+                                                reportFormat === 'satisfaction' ? (
+                                                    remarkModalData.ticketAssigns
+                                                        .filter((t: any) => t.is_assessment === 1)
+                                                        .map((t: any, idx: number) => (
+                                                            <span key={idx}>
+                                                                {t.ticket_no} ({t.assessment_star || 0} คะแนน)
+                                                            </span>
+                                                        ))
+                                                ) : (
+                                                    remarkModalData.ticketAssigns.map((t: any) => typeof t === 'string' ? t : t.ticket_no).join(', ')
+                                                )
+                                            ) : '-'}
+                                        </span>
                                     </div>
                                 </div>
+                            </div>
 
-                                {/* Saved Remarks */}
-                                {savedRemarks.length > 0 && (
-                                    <div className="mt-4">
-                                        <div className="space-y-2 max-h-100 overflow-y-auto" style={{ borderRadius: '8px' }}>
-                                            {savedRemarks.map((remark) => (
-                                                <div key={remark.id} className="bg-gray-100 p-3 rounded-lg">
-                                                    <div className="flex justify-between items-start mb-1">
-                                                        <span className="text-xs text-gray-500">{remark.date}</span>
-                                                        <span className="text-xs text-gray-500">{remark.savedBy}</span>
+                            {/* Content - เฉพาะรูปแบบอื่นที่ไม่ใช่ความพึงพอใจ */}
+                            {reportFormat !== 'satisfaction' && (
+                                <div className="p-4">
+                                    {/* Remark Input */}
+                                    <div>
+                                        <textarea
+                                            value={remarkText}
+                                            onChange={(e) => setRemarkText(e.target.value)}
+                                            placeholder="กรอกข้อความสำหรับบันทึก..."
+                                            className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 resize-none text-sm overflow-y-auto"
+                                            rows={4}
+                                            maxLength={500}
+                                        />
+                                        <div className="flex justify-between items-center mt-2">
+                                            <div className="text-sm text-gray-500">
+                                                <h4 className="text-sm font-medium text-gray-700 mt-2">จำนวน {savedRemarks.length ?? 0} รายการ</h4>
+                                            </div>
+                                            <button
+                                                onClick={handleSaveRemark}
+                                                disabled={!remarkText.trim() || isSavingRemark}
+                                                className="px-4 py-2 bg-blue-500 text-white rounded-md hover:bg-blue-600 transition-colors text-sm disabled:bg-gray-300 disabled:cursor-not-allowed flex items-center space-x-2"
+                                            >
+                                                {isSavingRemark && (
+                                                    <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white"></div>
+                                                )}
+                                                <span>{isSavingRemark ? 'กำลังบันทึก...' : 'บันทึก'}</span>
+                                            </button>
+                                        </div>
+                                    </div>
+
+                                    {/* Saved Remarks */}
+                                    {savedRemarks.length > 0 && (
+                                        <div className="mt-4">
+                                            <div className="space-y-2">
+                                                {savedRemarks.map((remark) => (
+                                                    <div key={remark.id} className="bg-gray-100 p-3 rounded-lg">
+                                                        <div className="flex justify-between items-start mb-1">
+                                                            <span className="text-xs text-gray-500">{remark.date}</span>
+                                                            <span className="text-xs text-gray-500">{remark.savedBy}</span>
+                                                        </div>
+                                                        <div className="text-sm text-gray-800 break-words" style={{ fontSize: '12px', whiteSpace: 'pre-wrap' }}>{remark.text}</div>
                                                     </div>
-                                                    <div className="text-sm text-gray-800 break-words" style={{ fontSize: '12px', whiteSpace: 'pre-wrap' }}>{remark.text}</div>
-                                                </div>
-                                            ))}
+                                                ))}
+                                            </div>
                                         </div>
-                                    </div>
-                                )}
-                            </div>
-                        )}
+                                    )}
+                                </div>
+                            )}
+                        </div>
                     </div>
                 </div>
             )}
