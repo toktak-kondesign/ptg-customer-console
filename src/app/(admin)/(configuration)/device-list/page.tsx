@@ -33,6 +33,7 @@ export interface DeviceList {
   eq_equipType_code: string;
   eq_equipType_name: string;
   'StatusID-text': string;
+  locName: string;
 }
 interface Search {
   search: string;
@@ -630,6 +631,13 @@ export default function DeviceListPage() {
               {
                 id: 'emp_action_name',
                 label: 'ผู้รับผิดชอบ',
+                align: 'left',
+                nowrap: true,
+                sortable: true,
+              },
+              {
+                id: 'locName',
+                label: 'สถานที่',
                 align: 'left',
                 nowrap: true,
                 sortable: true,
