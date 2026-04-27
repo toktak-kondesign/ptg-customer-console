@@ -720,26 +720,51 @@ export default function EvaluationScorePage() {
                                             {reportFormat === 'satisfaction' 
                                                 ? (remarkModalData.ticketAssigns?.filter((t: any) => Number(t.is_assessment) === 1).length || 0)
                                                 : remarkModalData.totalTasks
-                                            } งาน
+                                            } งาน ({remarkModalData.score} คะแนน)
                                         </span>
                                     </div>
                                     <div className="flex items-start">
                                         <span className="text-gray-600 font-medium min-w-[120px]">เลขที่แจ้งซ่อม :</span>
-                                        <span className={`text-gray-900 font-semibold flex ${reportFormat === 'satisfaction' ? 'flex-col' : 'flex-wrap'}`}>
-                                            {remarkModalData.ticketAssigns && Array.isArray(remarkModalData.ticketAssigns) ? (
-                                                reportFormat === 'satisfaction' ? (
-                                                    remarkModalData.ticketAssigns
-                                                        .filter((t: any) => t.is_assessment === 1)
-                                                        .map((t: any, idx: number) => (
-                                                            <span key={idx}>
-                                                                {t.ticket_no} ({t.assessment_star || 0} คะแนน)
+                                        <div className={`flex-1 ${reportFormat === 'satisfaction' ? 'max-h-[600px]' : 'max-h-[110px]'} overflow-y-scroll pr-1 scrollbar-always-on border border-gray-100 rounded bg-gray-50/50`}>
+                                            <style>{`
+                                                .scrollbar-always-on::-webkit-scrollbar {
+                                                    width: 10px !important;
+                                                    background-color: #f1f5f9 !important;
+                                                    border-radius: 6px;
+                                                }
+                                                .scrollbar-always-on::-webkit-scrollbar-track {
+                                                    -webkit-box-shadow: inset 0 0 6px rgba(0,0,0,0.05) !important;
+                                                    border-radius: 10px !important;
+                                                    background-color: #f8fafc !important;
+                                                }
+                                                .scrollbar-always-on::-webkit-scrollbar-thumb {
+                                                    border-radius: 10px !important;
+                                                    -webkit-box-shadow: inset 0 0 6px rgba(0,0,0,.1) !important;
+                                                    background-color: #64748b !important;
+                                                    border: 2px solid #f1f5f9 !important;
+                                                }
+                                            `}</style>
+                                            <span className={`text-gray-900 font-semibold flex ${reportFormat === 'satisfaction' ? 'flex-col' : 'flex-wrap'} p-2`}>
+                                                {remarkModalData.ticketAssigns && Array.isArray(remarkModalData.ticketAssigns) ? (
+                                                    reportFormat === 'satisfaction' ? (
+                                                        remarkModalData.ticketAssigns
+                                                            .filter((t: any) => t.is_assessment === 1)
+                                                            .map((t: any, idx: number) => (
+                                                                <span key={idx}>
+                                                                    {t.ticket_no} ({t.assessment_star || 0} คะแนน)
+                                                                </span>
+                                                            ))
+                                                    ) : (
+                                                        remarkModalData.ticketAssigns.map((t: any, idx: number) => (
+                                                            <span key={idx} className="mr-1">
+                                                                {typeof t === 'string' ? t : `${t.ticket_no} (${t.total_score || 0} คะแนน)`}
+                                                                {idx < remarkModalData.ticketAssigns.length - 1 ? ', ' : ''}
                                                             </span>
                                                         ))
-                                                ) : (
-                                                    remarkModalData.ticketAssigns.map((t: any) => typeof t === 'string' ? t : t.ticket_no).join(', ')
-                                                )
-                                            ) : '-'}
-                                        </span>
+                                                    )
+                                                ) : '-'}
+                                            </span>
+                                        </div>
                                     </div>
                                 </div>
                             </div>
