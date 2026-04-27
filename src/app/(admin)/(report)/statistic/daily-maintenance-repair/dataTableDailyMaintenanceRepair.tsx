@@ -31,6 +31,7 @@ interface VehicleData {
     score?: number | string;
     assessmentStar?: number;
     totalTimeStr?: string;
+    equipDescription?: string;
     assignments?: ServiceAssignment[];
 }
 
@@ -88,6 +89,8 @@ interface StaffAssignment {
     suspend_hours: number;
     suspend_hours_5: number;
     count: number;
+    created_id: number | string;
+    created_name: string;
     serviceReq_assignSuspend: ServiceReqAssignSuspend[];
     service_assign_list: ServiceAssignment[];
     service_assign_task: any[];
@@ -126,7 +129,7 @@ const DataTableDailyMaintenanceRepair: React.FC<DataTableDailyMaintenanceRepairP
     const tableRef = useRef<HTMLDivElement>(null);
 
     const formatDuration = (totalMinutes: number): string => {
-        if (!totalMinutes || isNaN(totalMinutes)) return '0 วัน 0ชม. 0น.';
+        if (!totalMinutes || isNaN(totalMinutes) || totalMinutes < 1) return '-';
         
         const roundedMins = Math.round(totalMinutes);
         const days = Math.floor(roundedMins / (24 * 60));
@@ -175,7 +178,7 @@ const DataTableDailyMaintenanceRepair: React.FC<DataTableDailyMaintenanceRepairP
                         vehicles.push({
                             id: equipment.Description || '',
                             registration: equipment.xVehicleID_c || '',
-                            reporterName: staff.staff_name || '',
+                            reporterName: staff.created_name || '',
                             department: firstAssignment?.part_name || '',
                             repairType: solutionDetail,
                             solution_detail: solutionDetail,
@@ -187,7 +190,7 @@ const DataTableDailyMaintenanceRepair: React.FC<DataTableDailyMaintenanceRepairP
                             ticketNo: firstAssignment?.ticket_no_assign || '',
                             requestDate: firstAssignment?.serviceReq_date || '',
                             problemDetail: firstAssignment?.problem_detail || '',
-                            repairStaffName: `${firstAssignment?.staff_firstName || ''} ${firstAssignment?.staff_lastName || ''}`.trim() || staff.staff_name,
+                            repairStaffName: staff.staff_name || '',
                             repairStartDate: repairAssignment?.assigned_date || '',
                             repairEndDate: repairAssignment?.finish_date || '',
                             suspendStartDate: suspendInfo?.suspend_StartDate || '',
@@ -197,6 +200,7 @@ const DataTableDailyMaintenanceRepair: React.FC<DataTableDailyMaintenanceRepairP
                             score: repairAssignment?.score || firstAssignment?.score || '-',
                             assessmentStar: firstAssignment?.assessment_star || 0,
                             totalTimeStr: formatDuration(mainTaskMinutes),
+                            equipDescription: firstAssignment?.EquipDescription || equipment.Description || '',
                             assignments: staff.service_assign_list,
                             staffData: staff
                         });
@@ -287,7 +291,7 @@ const DataTableDailyMaintenanceRepair: React.FC<DataTableDailyMaintenanceRepairP
         } catch { return '-'; }
     };
 
-    const gridTemplate = "60px 200px 150px 100px 140px 280px 200px 100px 100px 80px 100px 80px 120px 80px 100px 120px 150px";
+    const gridTemplate = "60px 150px 150px 200px 150px 100px 140px 280px 200px 100px 100px 80px 100px 80px 120px 80px 100px 160px 150px";
 
     return (
         <div className="w-full overflow-x-auto">
@@ -300,30 +304,32 @@ const DataTableDailyMaintenanceRepair: React.FC<DataTableDailyMaintenanceRepairP
                 <div className="border border-gray-300 bg-white" ref={tableRef}>
                     <div className="grid header" style={{ gridTemplateRows: 'repeat(3, 40px)', gridTemplateColumns: gridTemplate }}>
                         <div className="cell" style={{ gridColumn: '1 / 2', gridRow: '1 / 4' }}>ที่</div>
-                        <div className="cell" style={{ gridColumn: '2 / 4', gridRow: '1 / 2' }}>ผู้แจ้งซ่อม</div>
-                        <div className="cell" style={{ gridColumn: '2 / 3', gridRow: '2 / 4' }}>ชื่อผู้แจ้งซ่อม</div>
-                        <div className="cell" style={{ gridColumn: '3 / 4', gridRow: '2 / 4' }}>แผนก/ฝ่าย</div>
-                        <div className="cell" style={{ gridColumn: '4 / 5', gridRow: '1 / 4' }}>วันที่แจ้งซ่อม</div>
-                        <div className="cell" style={{ gridColumn: '5 / 6', gridRow: '1 / 4' }}>เลขที่ใบแจ้งซ่อม</div>
-                        <div className="cell" style={{ gridColumn: '6 / 7', gridRow: '1 / 4' }}>ลักษณะงานซ่อม/กิจกรรมที่ปฏิบัติ</div>
-                        <div className="cell" style={{ gridColumn: '7 / 8', gridRow: '1 / 4' }}>ชื่อพนักงานซ่อม</div>
-                        <div className="cell" style={{ gridColumn: '8 / 9', gridRow: '1 / 4' }}>ประเภท</div>
-                        <div className="cell" style={{ gridColumn: '9 / 14', gridRow: '1 / 2' }}>ผลการปฏิบัติงาน</div>
+                        <div className="cell" style={{ gridColumn: '2 / 3', gridRow: '1 / 4' }}>ทะเบียนรถ/เครื่องจักร</div>
+                        <div className="cell" style={{ gridColumn: '3 / 4', gridRow: '1 / 4' }}>No.</div>
+                        <div className="cell" style={{ gridColumn: '4 / 6', gridRow: '1 / 2' }}>ผู้แจ้งซ่อม</div>
+                        <div className="cell" style={{ gridColumn: '4 / 5', gridRow: '2 / 4' }}>ชื่อผู้แจ้งซ่อม</div>
+                        <div className="cell" style={{ gridColumn: '5 / 6', gridRow: '2 / 4' }}>แผนก/ฝ่าย</div>
+                        <div className="cell" style={{ gridColumn: '6 / 7', gridRow: '1 / 4' }}>วันที่แจ้งซ่อม</div>
+                        <div className="cell" style={{ gridColumn: '7 / 8', gridRow: '1 / 4' }}>เลขที่ใบแจ้งซ่อม</div>
+                        <div className="cell" style={{ gridColumn: '8 / 9', gridRow: '1 / 4' }}>ลักษณะงานซ่อม/กิจกรรมที่ปฏิบัติ</div>
+                        <div className="cell" style={{ gridColumn: '9 / 10', gridRow: '1 / 4' }}>ชื่อพนักงานซ่อม</div>
+                        <div className="cell" style={{ gridColumn: '10 / 11', gridRow: '1 / 4' }}>ประเภท</div>
+                        <div className="cell" style={{ gridColumn: '11 / 16', gridRow: '1 / 2' }}>ผลการปฏิบัติงาน</div>
                         
-                        <div className="cell" style={{ gridColumn: '9 / 11', gridRow: '2 / 3' }}>เวลาเริ่ม</div>
-                        <div className="cell" style={{ gridColumn: '9 / 10', gridRow: '3 / 4' }}>วันที่</div>
-                        <div className="cell" style={{ gridColumn: '10 / 11', gridRow: '3 / 4' }}>เวลา</div>
-                        
-                        <div className="cell" style={{ gridColumn: '11 / 13', gridRow: '2 / 3' }}>เวลาปิด</div>
+                        <div className="cell" style={{ gridColumn: '11 / 13', gridRow: '2 / 3' }}>เวลาเริ่ม</div>
                         <div className="cell" style={{ gridColumn: '11 / 12', gridRow: '3 / 4' }}>วันที่</div>
                         <div className="cell" style={{ gridColumn: '12 / 13', gridRow: '3 / 4' }}>เวลา</div>
                         
-                        <div className="cell" style={{ gridColumn: '13 / 14', gridRow: '2 / 4' }}>รวมเวลา</div>
+                        <div className="cell" style={{ gridColumn: '13 / 15', gridRow: '2 / 3' }}>เวลาปิด</div>
+                        <div className="cell" style={{ gridColumn: '13 / 14', gridRow: '3 / 4' }}>วันที่</div>
+                        <div className="cell" style={{ gridColumn: '14 / 15', gridRow: '3 / 4' }}>เวลา</div>
                         
-                        <div className="cell" style={{ gridColumn: '14 / 15', gridRow: '1 / 4' }}>คะแนนการซ่อม</div>
-                        <div className="cell" style={{ gridColumn: '15 / 16', gridRow: '1 / 4' }}>ความพึงพอใจ (ดาว)</div>
-                        <div className="cell" style={{ gridColumn: '16 / 17', gridRow: '1 / 4' }}>สถานะ</div>
-                        <div className="cell" style={{ gridColumn: '17 / 18', gridRow: '1 / 4' }}>หมายเหตุ</div>
+                        <div className="cell" style={{ gridColumn: '15 / 16', gridRow: '2 / 4' }}>รวมเวลา</div>
+                        
+                        <div className="cell" style={{ gridColumn: '16 / 17', gridRow: '1 / 4' }}>คะแนนการซ่อม</div>
+                        <div className="cell" style={{ gridColumn: '17 / 18', gridRow: '1 / 4' }}>ความพึงพอใจ (ดาว)</div>
+                        <div className="cell" style={{ gridColumn: '18 / 19', gridRow: '1 / 4' }}>สถานะ</div>
+                        <div className="cell" style={{ gridColumn: '19 / 20', gridRow: '1 / 4' }}>หมายเหตุ</div>
                     </div>
 
                     {loading ? (
@@ -338,52 +344,54 @@ const DataTableDailyMaintenanceRepair: React.FC<DataTableDailyMaintenanceRepairP
                                 {section.vehicles?.map((v, vIdx) => (
                                     <div key={vIdx} className="grid" style={{ gridTemplateColumns: gridTemplate, gridTemplateRows: 'repeat(3, auto)' }}>
                                         <div className="cell" style={{ gridColumn: '1/2', gridRow: 'span 3', alignItems: 'flex-start', justifyContent: 'flex-start', textAlign: 'left' }}>{vIdx + 1}</div>
-                                        <div className="cell" style={{ gridColumn: '2/3', gridRow: 'span 3', alignItems: 'flex-start', justifyContent: 'flex-start', textAlign: 'left' }}>{v.reporterName}</div>
-                                        <div className="cell" style={{ gridColumn: '3/4', gridRow: 'span 3', alignItems: 'flex-start', justifyContent: 'flex-start', textAlign: 'left' }}>{v.department}</div>
-                                        <div className="cell" style={{ gridColumn: '4/5', gridRow: 'span 3', alignItems: 'flex-start' }}>{formatThaiDate(v.requestDate)}</div>
-                                        <div className="cell tooltip-trigger cursor-pointer text-black font-medium" style={{ gridColumn: '5/6', gridRow: 'span 3', alignItems: 'flex-start' }} data-tooltip={`Ticket: ${v.ticketNo}`}>{v.ticketNo}</div>
-                                        <div className="cell" style={{ gridColumn: '6/7', gridRow: 'span 3', alignItems: 'flex-start', justifyContent: 'flex-start', textAlign: 'left' }}>{v.solution_detail}</div>
-                                        <div className="cell text-blue-600" style={{ gridColumn: '7/8', gridRow: 'span 3', alignItems: 'flex-start', justifyContent: 'flex-start', textAlign: 'left' }}>{v.repairStaffName}</div>
+                                        <div className="cell" style={{ gridColumn: '2/3', gridRow: 'span 3', alignItems: 'flex-start', justifyContent: 'flex-start', textAlign: 'left' }}>{v.registration}</div>
+                                        <div className="cell" style={{ gridColumn: '3/4', gridRow: 'span 3', alignItems: 'flex-start', justifyContent: 'flex-start', textAlign: 'left' }}>{v.equipDescription}</div>
+                                        <div className="cell" style={{ gridColumn: '4/5', gridRow: 'span 3', alignItems: 'flex-start', justifyContent: 'flex-start', textAlign: 'left' }}>{v.reporterName}</div>
+                                        <div className="cell" style={{ gridColumn: '5/6', gridRow: 'span 3', alignItems: 'flex-start', justifyContent: 'flex-start', textAlign: 'left' }}>{v.department}</div>
+                                        <div className="cell" style={{ gridColumn: '6/7', gridRow: 'span 3', alignItems: 'flex-start' }}>{formatThaiDate(v.requestDate)}</div>
+                                        <div className="cell tooltip-trigger cursor-pointer text-black font-medium" style={{ gridColumn: '7/8', gridRow: 'span 3', alignItems: 'flex-start' }} data-tooltip={`Ticket: ${v.ticketNo}`}>{v.ticketNo}</div>
+                                        <div className="cell" style={{ gridColumn: '8/9', gridRow: 'span 3', alignItems: 'flex-start', justifyContent: 'flex-start', textAlign: 'left' }}>{v.solution_detail}</div>
+                                        <div className="cell text-blue-600" style={{ gridColumn: '9/10', gridRow: 'span 3', alignItems: 'flex-start', justifyContent: 'flex-start', textAlign: 'left' }}>{v.repairStaffName}</div>
 
-                                        <div className="cell bg-green-600 text-white font-bold" style={{ gridColumn: '8/9', alignItems: 'flex-start', paddingTop: '4px' }}>งานซ่อม</div>
-                                        <div className="cell bg-[#e2efda]" style={{ gridColumn: '9/10', alignItems: 'flex-start', paddingTop: '4px' }}>{(v.total > 0) ? formatThaiDate(v.repairStartDate) : ''}</div>
-                                        <div className="cell bg-[#e2efda]" style={{ gridColumn: '10/11', alignItems: 'flex-start', paddingTop: '4px' }}>{(v.total > 0) ? formatTime(v.repairStartDate) : ''}</div>
-                                        <div className="cell bg-[#e2efda]" style={{ gridColumn: '11/12', alignItems: 'flex-start', paddingTop: '4px' }}>{(v.total > 0) ? formatThaiDate(v.repairEndDate) : ''}</div>
-                                        <div className="cell bg-[#e2efda]" style={{ gridColumn: '12/13', alignItems: 'flex-start', paddingTop: '4px' }}>{(v.total > 0) ? formatTime(v.repairEndDate) : ''}</div>
-                                        <div className="cell bg-[#e2efda]" style={{ gridColumn: '13/14', alignItems: 'flex-start', paddingTop: '4px' }}>{v.totalTimeStr}</div>
+                                        <div className="cell bg-green-600 text-white font-bold" style={{ gridColumn: '10/11', alignItems: 'flex-start', paddingTop: '4px' }}>งานซ่อม</div>
+                                        <div className="cell bg-[#e2efda]" style={{ gridColumn: '11/12', alignItems: 'flex-start', paddingTop: '4px' }}>{(v.total > 0) ? formatThaiDate(v.repairStartDate) : ''}</div>
+                                        <div className="cell bg-[#e2efda]" style={{ gridColumn: '12/13', alignItems: 'flex-start', paddingTop: '4px' }}>{(v.total > 0) ? formatTime(v.repairStartDate) : ''}</div>
+                                        <div className="cell bg-[#e2efda]" style={{ gridColumn: '13/14', alignItems: 'flex-start', paddingTop: '4px' }}>{(v.total > 0) ? formatThaiDate(v.repairEndDate) : ''}</div>
+                                        <div className="cell bg-[#e2efda]" style={{ gridColumn: '14/15', alignItems: 'flex-start', paddingTop: '4px' }}>{(v.total > 0) ? formatTime(v.repairEndDate) : ''}</div>
+                                        <div className="cell bg-[#e2efda]" style={{ gridColumn: '15/16', alignItems: 'flex-start', paddingTop: '4px' }}>{v.totalTimeStr}</div>
 
-                                        <div className="cell bg-[#fdff00] text-black font-bold" style={{ gridColumn: '8/9', gridRow: '2', alignItems: 'flex-start', paddingTop: '4px' }}>รออะไหล่</div>
-                                        <div className="cell bg-[#fff2cc]" style={{ gridColumn: '9/10', gridRow: '2', alignItems: 'flex-start', paddingTop: '4px' }}>{(v.totalY || 0) > 0 ? formatThaiDate(v.suspendStartDate) : ''}</div>
-                                        <div className="cell bg-[#fff2cc]" style={{ gridColumn: '10/11', gridRow: '2', alignItems: 'flex-start', paddingTop: '4px' }}>{(v.totalY || 0) > 0 ? formatTime(v.suspendStartDate) : ''}</div>
-                                        <div className="cell bg-[#fff2cc]" style={{ gridColumn: '11/12', gridRow: '2', alignItems: 'flex-start', paddingTop: '4px' }}>{(v.totalY || 0) > 0 ? formatThaiDate(v.suspendEndDate) : ''}</div>
-                                        <div className="cell bg-[#fff2cc]" style={{ gridColumn: '12/13', gridRow: '2', alignItems: 'flex-start', paddingTop: '4px' }}>{(v.totalY || 0) > 0 ? formatTime(v.suspendEndDate) : ''}</div>
-                                        <div className="cell bg-[#fff2cc]" style={{ gridColumn: '13/14', gridRow: '2', alignItems: 'flex-start', paddingTop: '4px' }}>{formatDuration(v.totalY || 0)}</div>
+                                        <div className="cell bg-[#fdff00] text-black font-bold" style={{ gridColumn: '10/11', gridRow: '2', alignItems: 'flex-start', paddingTop: '4px' }}>รออะไหล่</div>
+                                        <div className="cell bg-[#fff2cc]" style={{ gridColumn: '11/12', gridRow: '2', alignItems: 'flex-start', paddingTop: '4px' }}>{(v.totalY || 0) > 0 ? formatThaiDate(v.suspendStartDate) : ''}</div>
+                                        <div className="cell bg-[#fff2cc]" style={{ gridColumn: '12/13', gridRow: '2', alignItems: 'flex-start', paddingTop: '4px' }}>{(v.totalY || 0) > 0 ? formatTime(v.suspendStartDate) : ''}</div>
+                                        <div className="cell bg-[#fff2cc]" style={{ gridColumn: '13/14', gridRow: '2', alignItems: 'flex-start', paddingTop: '4px' }}>{(v.totalY || 0) > 0 ? formatThaiDate(v.suspendEndDate) : ''}</div>
+                                        <div className="cell bg-[#fff2cc]" style={{ gridColumn: '14/15', gridRow: '2', alignItems: 'flex-start', paddingTop: '4px' }}>{(v.totalY || 0) > 0 ? formatTime(v.suspendEndDate) : ''}</div>
+                                        <div className="cell bg-[#fff2cc]" style={{ gridColumn: '15/16', gridRow: '2', alignItems: 'flex-start', paddingTop: '4px' }}>{formatDuration(v.totalY || 0)}</div>
 
-                                        <div className="cell bg-[#808080] text-white font-bold" style={{ gridColumn: '8/9', gridRow: '3', alignItems: 'flex-start', paddingTop: '4px' }}>บำรุงรักษา</div>
-                                        <div className="cell bg-[#f2f2f2]" style={{ gridColumn: '9/10', gridRow: '3', alignItems: 'flex-start', paddingTop: '4px' }}>{(v.totalG2 || 0) > 0 ? formatThaiDate(v.maintStartDate) : ''}</div>
-                                        <div className="cell bg-[#f2f2f2]" style={{ gridColumn: '10/11', gridRow: '3', alignItems: 'flex-start', paddingTop: '4px' }}>{(v.totalG2 || 0) > 0 ? formatTime(v.maintStartDate) : ''}</div>
-                                        <div className="cell bg-[#f2f2f2]" style={{ gridColumn: '11/12', gridRow: '3', alignItems: 'flex-start', paddingTop: '4px' }}>{(v.totalG2 || 0) > 0 ? formatThaiDate(v.maintEndDate) : ''}</div>
-                                        <div className="cell bg-[#f2f2f2]" style={{ gridColumn: '12/13', gridRow: '3', alignItems: 'flex-start', paddingTop: '4px' }}>{(v.totalG2 || 0) > 0 ? formatTime(v.maintEndDate) : ''}</div>
-                                        <div className="cell bg-[#f2f2f2]" style={{ gridColumn: '13/14', gridRow: '3', alignItems: 'flex-start', paddingTop: '4px' }}>{formatDuration(v.totalG2 || 0)}</div>
+                                        <div className="cell bg-[#808080] text-white font-bold" style={{ gridColumn: '10/11', gridRow: '3', alignItems: 'flex-start', paddingTop: '4px' }}>บำรุงรักษา</div>
+                                        <div className="cell bg-[#f2f2f2]" style={{ gridColumn: '11/12', gridRow: '3', alignItems: 'flex-start', paddingTop: '4px' }}>{(v.totalG2 || 0) > 0 ? formatThaiDate(v.maintStartDate) : ''}</div>
+                                        <div className="cell bg-[#f2f2f2]" style={{ gridColumn: '12/13', gridRow: '3', alignItems: 'flex-start', paddingTop: '4px' }}>{(v.totalG2 || 0) > 0 ? formatTime(v.maintStartDate) : ''}</div>
+                                        <div className="cell bg-[#f2f2f2]" style={{ gridColumn: '13/14', gridRow: '3', alignItems: 'flex-start', paddingTop: '4px' }}>{(v.totalG2 || 0) > 0 ? formatThaiDate(v.maintEndDate) : ''}</div>
+                                        <div className="cell bg-[#f2f2f2]" style={{ gridColumn: '14/15', gridRow: '3', alignItems: 'flex-start', paddingTop: '4px' }}>{(v.totalG2 || 0) > 0 ? formatTime(v.maintEndDate) : ''}</div>
+                                        <div className="cell bg-[#f2f2f2]" style={{ gridColumn: '15/16', gridRow: '3', alignItems: 'flex-start', paddingTop: '4px' }}>{formatDuration(v.totalG2 || 0)}</div>
 
                                         {/* Status and scores split into 3 rows to match background */}
-                                        <div className="cell bg-[#e2efda]" style={{ gridColumn: '14/15', gridRow: '1', alignItems: 'flex-start', justifyContent: 'center', textAlign: 'center', paddingTop: '4px' }}>{v.score}</div>
-                                        <div className="cell bg-[#fff2cc]" style={{ gridColumn: '14/15', gridRow: '2' }}></div>
-                                        <div className="cell bg-[#f2f2f2]" style={{ gridColumn: '14/15', gridRow: '3' }}></div>
-
-                                        <div className="cell bg-[#e2efda]" style={{ gridColumn: '15/16', gridRow: '1', alignItems: 'flex-start', justifyContent: 'center', textAlign: 'center', paddingTop: '4px' }}>
-                                            {v.assessmentStar && v.assessmentStar > 0 ? v.assessmentStar : '-'}
-                                        </div>
-                                        <div className="cell bg-[#fff2cc]" style={{ gridColumn: '15/16', gridRow: '2' }}></div>
-                                        <div className="cell bg-[#f2f2f2]" style={{ gridColumn: '15/16', gridRow: '3' }}></div>
-
-                                        <div className="cell bg-[#e2efda] text-black" style={{ gridColumn: '16/17', gridRow: '1', fontWeight: '500', alignItems: 'flex-start', justifyContent: 'flex-start', textAlign: 'left' }}>ดำเนินการเสร็จแล้ว</div>
+                                        <div className="cell bg-[#e2efda]" style={{ gridColumn: '16/17', gridRow: '1', alignItems: 'flex-start', justifyContent: 'center', textAlign: 'center', paddingTop: '4px' }}>{v.score}</div>
                                         <div className="cell bg-[#fff2cc]" style={{ gridColumn: '16/17', gridRow: '2' }}></div>
                                         <div className="cell bg-[#f2f2f2]" style={{ gridColumn: '16/17', gridRow: '3' }}></div>
 
-                                        <div className="cell bg-[#e2efda]" style={{ gridColumn: '17/18', gridRow: '1', alignItems: 'flex-start', justifyContent: 'flex-start', textAlign: 'left' }}>{v.remarks}</div>
+                                        <div className="cell bg-[#e2efda]" style={{ gridColumn: '17/18', gridRow: '1', alignItems: 'flex-start', justifyContent: 'center', textAlign: 'center', paddingTop: '4px' }}>
+                                            {v.assessmentStar && v.assessmentStar > 0 ? v.assessmentStar : '-'}
+                                        </div>
                                         <div className="cell bg-[#fff2cc]" style={{ gridColumn: '17/18', gridRow: '2' }}></div>
                                         <div className="cell bg-[#f2f2f2]" style={{ gridColumn: '17/18', gridRow: '3' }}></div>
+
+                                        <div className="cell bg-[#e2efda] text-black" style={{ gridColumn: '18/19', gridRow: '1', fontWeight: '500', alignItems: 'flex-start', justifyContent: 'flex-start', textAlign: 'left' }}>ดำเนินการเสร็จแล้ว</div>
+                                        <div className="cell bg-[#fff2cc]" style={{ gridColumn: '18/19', gridRow: '2' }}></div>
+                                        <div className="cell bg-[#f2f2f2]" style={{ gridColumn: '18/19', gridRow: '3' }}></div>
+
+                                        <div className="cell bg-[#e2efda]" style={{ gridColumn: '19/20', gridRow: '1', alignItems: 'flex-start', justifyContent: 'flex-start', textAlign: 'left' }}>{v.remarks}</div>
+                                        <div className="cell bg-[#fff2cc]" style={{ gridColumn: '19/20', gridRow: '2' }}></div>
+                                        <div className="cell bg-[#f2f2f2]" style={{ gridColumn: '19/20', gridRow: '3' }}></div>
                                     </div>
                                 ))}
                             </div>

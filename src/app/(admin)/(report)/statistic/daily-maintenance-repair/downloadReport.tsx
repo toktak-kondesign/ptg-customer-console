@@ -28,6 +28,7 @@ export type VehicleData = {
     score?: number | string;
     assessmentStar?: number;
     totalTimeStr?: string;
+    equipDescription?: string;
     assignments?: any[];
 };
 
@@ -95,6 +96,8 @@ interface StaffAssignment {
     suspend_hours: number;
     suspend_hours_5: number;
     count: number;
+    created_id?: number | string;
+    created_name?: string;
     serviceReq_assignSuspend?: ServiceReqAssignSuspend[];
     service_assign_list: ServiceAssignment[];
     service_assign_task?: any[];
@@ -118,7 +121,7 @@ export interface RepairType {
 }
 
 export const formatDuration = (totalMinutes: number): string => {
-    if (!totalMinutes || isNaN(totalMinutes)) return '0 วัน 0ชม. 0น.';
+    if (!totalMinutes || isNaN(totalMinutes) || totalMinutes < 1) return '-';
     
     const roundedMins = Math.round(totalMinutes);
     const days = Math.floor(roundedMins / (24 * 60));
@@ -167,7 +170,7 @@ export function transformApiDataForDownload(apiData: RepairType[], filterDate?: 
                     vehicles.push({
                         id: equipment.Description || '',
                         registration: equipment.xVehicleID_c || '',
-                        reporterName: staff.staff_name || '',
+                        reporterName: staff.created_name || '',
                         department: firstAssignment?.part_name || '',
                         repairType: solutionDetail,
                         solution_detail: solutionDetail,
@@ -179,7 +182,7 @@ export function transformApiDataForDownload(apiData: RepairType[], filterDate?: 
                         ticketNo: firstAssignment?.ticket_no_assign || '',
                         requestDate: firstAssignment?.serviceReq_date || '',
                         problemDetail: firstAssignment?.problem_detail || '',
-                        repairStaffName: `${firstAssignment?.staff_firstName || ''} ${firstAssignment?.staff_lastName || ''}`.trim() || staff.staff_name,
+                        repairStaffName: staff.staff_name || '',
                         repairStartDate: repairAssignment?.assigned_date || '',
                         repairEndDate: repairAssignment?.finish_date || '',
                         suspendStartDate: suspendInfo?.suspend_StartDate || '',
@@ -189,6 +192,7 @@ export function transformApiDataForDownload(apiData: RepairType[], filterDate?: 
                         score: repairAssignment?.score || firstAssignment?.score || '-',
                         assessmentStar: firstAssignment?.assessment_star || 0,
                         totalTimeStr: formatDuration(mainTaskMinutes),
+                        equipDescription: firstAssignment?.EquipDescription || equipment.Description || '',
                         assignments: staff.service_assign_list
                     });
                 });
@@ -262,6 +266,8 @@ export async function downloadDailyMaintenanceRepairExcel(
 
         const columns = [
             { header: 'ที่', key: 'no', width: 8 },
+            { header: 'ทะเบียนรถ/เครื่องจักร', key: 'registration', width: 25 },
+            { header: 'No.', key: 'equipDescription', width: 25 },
             { header: 'ผู้แจ้งซ่อม', key: 'reporterName', width: 25 },
             { header: 'ชื่อผู้แจ้งซ่อม', key: 'reporterNameText', width: 20 },
             { header: 'แผนก/ฝ่าย', key: 'department', width: 20 },
@@ -277,14 +283,14 @@ export async function downloadDailyMaintenanceRepairExcel(
             { header: 'รวมเวลา', key: 'totalTime', width: 12 },
             { header: 'คะแนนการซ่อม', key: 'score', width: 12 },
             { header: 'ความพึงพอใจ (ดาว)', key: 'satisfaction', width: 12 },
-            { header: 'สถานะ', key: 'status', width: 15 },
+            { header: 'สถานะ', key: 'status', width: 20 },
             { header: 'หมายเหตุ', key: 'remarks', width: 20 }
         ];
 
         ws.columns = columns.map(c => ({ header: '', key: c.key, width: c.width }));
 
         // Header Rows
-        safeMergeCells(ws, 'A1:Q1');
+        safeMergeCells(ws, 'A1:S1');
         const titleCell = ws.getCell('A1');
         titleCell.value = 'รายงานการซ่อมและบำรุงรักษาประจำวัน (FM-MT-14)';
         titleCell.font = { bold: true, size: 16 };
@@ -304,30 +310,32 @@ export async function downloadDailyMaintenanceRepairExcel(
 
         const headers = [
             ['ที่', 'A4:A6'],
-            ['ผู้แจ้งซ่อม', 'B4:C4'],
-            ['ชื่อผู้แจ้งซ่อม', 'B5:B6'],
-            ['แผนก/ฝ่าย', 'C5:C6'],
-            ['วันที่แจ้งซ่อม', 'D4:D6'],
-            ['เลขที่ใบแจ้งซ่อม', 'E4:E6'],
-            ['ลักษณะงานซ่อม/กิจกรรมที่ปฏิบัติ', 'F4:F6'],
-            ['ชื่อพนักงานซ่อม', 'G4:G6'],
-            ['ประเภท', 'H4:H6'],
-            ['ผลการปฏิบัติงาน', 'I4:M4'],
+            ['ทะเบียนรถ/เครื่องจักร', 'B4:B6'],
+            ['No.', 'C4:C6'],
+            ['ผู้แจ้งซ่อม', 'D4:E4'],
+            ['ชื่อผู้แจ้งซ่อม', 'D5:D6'],
+            ['แผนก/ฝ่าย', 'E5:E6'],
+            ['วันที่แจ้งซ่อม', 'F4:F6'],
+            ['เลขที่ใบแจ้งซ่อม', 'G4:G6'],
+            ['ลักษณะงานซ่อม/กิจกรรมที่ปฏิบัติ', 'H4:H6'],
+            ['ชื่อพนักงานซ่อม', 'I4:I6'],
+            ['ประเภท', 'J4:J6'],
+            ['ผลการปฏิบัติงาน', 'K4:O4'],
             
-            ['เวลาเริ่ม', 'I5:J5'],
-            ['วันที่', 'I6:I6'],
-            ['เวลา', 'J6:J6'],
-            
-            ['เวลาปิด', 'K5:L5'],
+            ['เวลาเริ่ม', 'K5:L5'],
             ['วันที่', 'K6:K6'],
             ['เวลา', 'L6:L6'],
             
-            ['รวมเวลา', 'M5:M6'],
+            ['เวลาปิด', 'M5:N5'],
+            ['วันที่', 'M6:M6'],
+            ['เวลา', 'N6:N6'],
             
-            ['คะแนนการซ่อม', 'N4:N6'],
-            ['ความพึงพอใจ (ดาว)', 'O4:O6'],
-            ['สถานะ', 'P4:P6'],
-            ['หมายเหตุ', 'Q4:Q6']
+            ['รวมเวลา', 'O5:O6'],
+            
+            ['คะแนนการซ่อม', 'P4:P6'],
+            ['ความพึงพอใจ (ดาว)', 'Q4:Q6'],
+            ['สถานะ', 'R4:R6'],
+            ['หมายเหตุ', 'S4:S6']
         ];
 
         headers.forEach(([text, range]) => {
@@ -351,7 +359,7 @@ export async function downloadDailyMaintenanceRepairExcel(
 
         data.forEach(section => {
             // Section Title
-            safeMergeCells(ws, `A${currentRow}:Q${currentRow}`);
+            safeMergeCells(ws, `A${currentRow}:S${currentRow}`);
             const sectionCell = ws.getCell(`A${currentRow}`);
             sectionCell.value = section.title;
             sectionCell.font = { bold: true };
@@ -365,15 +373,15 @@ export async function downloadDailyMaintenanceRepairExcel(
                 for (let i = 0; i < 3; i++) {
                     const row = ws.getRow(currentRow + i);
                     row.height = 25;
-                    for (let j = 1; j <= 17; j++) {
+                    for (let j = 1; j <= 19; j++) {
                         const cell = row.getCell(j);
                         cell.border = { top: { style: 'thin' }, left: { style: 'thin' }, bottom: { style: 'thin' }, right: { style: 'thin' } };
                         cell.alignment = { vertical: 'middle', horizontal: 'center' };
                     }
                 }
 
-                // Merged Columns (1-7) - Rows 14-17 are now split
-                [1, 2, 3, 4, 5, 6, 7].forEach(colIndex => {
+                // Merged Columns (1-9)
+                [1, 2, 3, 4, 5, 6, 7, 8, 9].forEach(colIndex => {
                     const colLetter = String.fromCharCode(64 + colIndex);
                     safeMergeCells(ws, `${colLetter}${baseRow}:${colLetter}${baseRow + 2}`);
                 });
@@ -381,84 +389,86 @@ export async function downloadDailyMaintenanceRepairExcel(
                 // Set Data
                 ws.getCell(`A${baseRow}`).value = idx + 1;
                 ws.getCell(`A${baseRow}`).alignment = { vertical: 'top', horizontal: 'left', wrapText: true };
-                ws.getCell(`B${baseRow}`).value = v.reporterName;
+                ws.getCell(`B${baseRow}`).value = v.registration;
                 ws.getCell(`B${baseRow}`).alignment = { vertical: 'top', horizontal: 'left', wrapText: true };
-                ws.getCell(`C${baseRow}`).value = v.department;
+                ws.getCell(`C${baseRow}`).value = v.equipDescription;
                 ws.getCell(`C${baseRow}`).alignment = { vertical: 'top', horizontal: 'left', wrapText: true };
-                ws.getCell(`D${baseRow}`).value = formatThaiDate(v.requestDate);
-                ws.getCell(`D${baseRow}`).alignment = { vertical: 'top', horizontal: 'center', wrapText: true };
-                ws.getCell(`E${baseRow}`).value = v.ticketNo;
-                ws.getCell(`E${baseRow}`).alignment = { vertical: 'top', horizontal: 'center', wrapText: true };
-                ws.getCell(`E${baseRow}`).font = { color: { argb: 'FF000000' } };
-                ws.getCell(`F${baseRow}`).value = v.solution_detail;
-                ws.getCell(`F${baseRow}`).alignment = { vertical: 'top', horizontal: 'left', wrapText: true };
-                ws.getCell(`G${baseRow}`).value = v.repairStaffName;
-                ws.getCell(`G${baseRow}`).alignment = { vertical: 'top', horizontal: 'left', wrapText: true };
-                ws.getCell(`G${baseRow}`).font = { color: { argb: 'FF2563EB' } }; // Blue text
+                ws.getCell(`D${baseRow}`).value = v.reporterName;
+                ws.getCell(`D${baseRow}`).alignment = { vertical: 'top', horizontal: 'left', wrapText: true };
+                ws.getCell(`E${baseRow}`).value = v.department;
+                ws.getCell(`E${baseRow}`).alignment = { vertical: 'top', horizontal: 'left', wrapText: true };
+                ws.getCell(`F${baseRow}`).value = formatThaiDate(v.requestDate);
+                ws.getCell(`F${baseRow}`).alignment = { vertical: 'top', horizontal: 'center', wrapText: true };
+                ws.getCell(`G${baseRow}`).value = v.ticketNo;
+                ws.getCell(`G${baseRow}`).alignment = { vertical: 'top', horizontal: 'center', wrapText: true };
+                ws.getCell(`G${baseRow}`).font = { color: { argb: 'FF000000' } };
+                ws.getCell(`H${baseRow}`).value = v.solution_detail;
+                ws.getCell(`H${baseRow}`).alignment = { vertical: 'top', horizontal: 'left', wrapText: true };
+                ws.getCell(`I${baseRow}`).value = v.repairStaffName;
+                ws.getCell(`I${baseRow}`).alignment = { vertical: 'top', horizontal: 'left', wrapText: true };
+                ws.getCell(`I${baseRow}`).font = { color: { argb: 'FF2563EB' } }; // Blue text
 
                 // Row 1: Repair (Green)
-                ws.getCell(`H${baseRow}`).value = 'งานซ่อม';
-                ws.getCell(`H${baseRow}`).fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF16A34A' } };
-                ws.getCell(`H${baseRow}`).font = { color: { argb: 'FFFFFFFF' }, bold: true };
-                ws.getCell(`H${baseRow}`).alignment = { vertical: 'top', horizontal: 'center' };
-                ws.getCell(`I${baseRow}`).value = (v.total > 0) ? formatThaiDate(v.repairStartDate) : '';
-                ws.getCell(`J${baseRow}`).value = (v.total > 0) ? formatTime(v.repairStartDate) : '';
-                ws.getCell(`K${baseRow}`).value = (v.total > 0) ? formatThaiDate(v.repairEndDate) : '';
-                ws.getCell(`L${baseRow}`).value = (v.total > 0) ? formatTime(v.repairEndDate) : '';
-                ws.getCell(`M${baseRow}`).value = v.totalTimeStr;
-                for (let k = 9; k <= 13; k++) {
+                ws.getCell(`J${baseRow}`).value = 'งานซ่อม';
+                ws.getCell(`J${baseRow}`).fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF16A34A' } };
+                ws.getCell(`J${baseRow}`).font = { color: { argb: 'FFFFFFFF' }, bold: true };
+                ws.getCell(`J${baseRow}`).alignment = { vertical: 'top', horizontal: 'center' };
+                ws.getCell(`K${baseRow}`).value = (v.total > 0) ? formatThaiDate(v.repairStartDate) : '';
+                ws.getCell(`L${baseRow}`).value = (v.total > 0) ? formatTime(v.repairStartDate) : '';
+                ws.getCell(`M${baseRow}`).value = (v.total > 0) ? formatThaiDate(v.repairEndDate) : '';
+                ws.getCell(`N${baseRow}`).value = (v.total > 0) ? formatTime(v.repairEndDate) : '';
+                ws.getCell(`O${baseRow}`).value = v.totalTimeStr;
+                for (let k = 11; k <= 15; k++) {
                     const cell = ws.getRow(baseRow).getCell(k);
                     cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFE2EFDA' } };
                     cell.alignment = { vertical: 'top', horizontal: 'center' };
                 }
 
                 // Row 2: Pieces (Yellow)
-                ws.getCell(`H${baseRow + 1}`).value = 'รออะไหล่';
-                ws.getCell(`H${baseRow + 1}`).fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFFDFF00' } };
-                ws.getCell(`H${baseRow + 1}`).font = { color: { argb: 'FF000000' }, bold: true };
-                ws.getCell(`H${baseRow + 1}`).alignment = { vertical: 'top', horizontal: 'center' };
-                ws.getCell(`I${baseRow + 1}`).value = (v.totalY || 0) > 0 ? formatThaiDate(v.suspendStartDate) : '';
-                ws.getCell(`J${baseRow + 1}`).value = (v.totalY || 0) > 0 ? formatTime(v.suspendStartDate) : '';
-                ws.getCell(`K${baseRow + 1}`).value = (v.totalY || 0) > 0 ? formatThaiDate(v.suspendEndDate) : '';
-                ws.getCell(`L${baseRow + 1}`).value = (v.totalY || 0) > 0 ? formatTime(v.suspendEndDate) : '';
-                ws.getCell(`M${baseRow + 1}`).value = formatDuration(v.totalY || 0);
-                for (let k = 9; k <= 13; k++) {
+                ws.getCell(`J${baseRow + 1}`).value = 'รออะไหล่';
+                ws.getCell(`J${baseRow + 1}`).fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFFDFF00' } };
+                ws.getCell(`J${baseRow + 1}`).font = { color: { argb: 'FF000000' }, bold: true };
+                ws.getCell(`J${baseRow + 1}`).alignment = { vertical: 'top', horizontal: 'center' };
+                ws.getCell(`K${baseRow + 1}`).value = (v.totalY || 0) > 0 ? formatThaiDate(v.suspendStartDate) : '';
+                ws.getCell(`L${baseRow + 1}`).value = (v.totalY || 0) > 0 ? formatTime(v.suspendStartDate) : '';
+                ws.getCell(`M${baseRow + 1}`).value = (v.totalY || 0) > 0 ? formatThaiDate(v.suspendEndDate) : '';
+                ws.getCell(`N${baseRow + 1}`).value = (v.totalY || 0) > 0 ? formatTime(v.suspendEndDate) : '';
+                ws.getCell(`O${baseRow + 1}`).value = formatDuration(v.totalY || 0);
+                for (let k = 11; k <= 15; k++) {
                     const cell = ws.getRow(baseRow + 1).getCell(k);
                     cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFFFF2CC' } };
                     cell.alignment = { vertical: 'top', horizontal: 'center' };
                 }
 
                 // Row 3: Maintenance (Gray)
-                ws.getCell(`H${baseRow + 2}`).value = 'บำรุงรักษา';
-                ws.getCell(`H${baseRow + 2}`).fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF808080' } };
-                ws.getCell(`H${baseRow + 2}`).font = { color: { argb: 'FFFFFFFF' }, bold: true };
-                ws.getCell(`H${baseRow + 2}`).alignment = { vertical: 'top', horizontal: 'center' };
-                ws.getCell(`I${baseRow + 2}`).value = (v.totalG2 || 0) > 0 ? formatThaiDate(v.maintStartDate) : '';
-                ws.getCell(`J${baseRow + 2}`).value = (v.totalG2 || 0) > 0 ? formatTime(v.maintStartDate) : '';
-                ws.getCell(`K${baseRow + 2}`).value = (v.totalG2 || 0) > 0 ? formatThaiDate(v.maintEndDate) : '';
-                ws.getCell(`L${baseRow + 2}`).value = (v.totalG2 || 0) > 0 ? formatTime(v.maintEndDate) : '';
-                ws.getCell(`M${baseRow + 2}`).value = formatDuration(v.totalG2 || 0);
-                for (let k = 9; k <= 13; k++) {
+                ws.getCell(`J${baseRow + 2}`).value = 'บำรุงรักษา';
+                ws.getCell(`J${baseRow + 2}`).fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF808080' } };
+                ws.getCell(`J${baseRow + 2}`).font = { color: { argb: 'FFFFFFFF' }, bold: true };
+                ws.getCell(`J${baseRow + 2}`).alignment = { vertical: 'top', horizontal: 'center' };
+                ws.getCell(`K${baseRow + 2}`).value = (v.totalG2 || 0) > 0 ? formatThaiDate(v.maintStartDate) : '';
+                ws.getCell(`L${baseRow + 2}`).value = (v.totalG2 || 0) > 0 ? formatTime(v.maintStartDate) : '';
+                ws.getCell(`M${baseRow + 2}`).value = (v.totalG2 || 0) > 0 ? formatThaiDate(v.maintEndDate) : '';
+                ws.getCell(`N${baseRow + 2}`).value = (v.totalG2 || 0) > 0 ? formatTime(v.maintEndDate) : '';
+                ws.getCell(`O${baseRow + 2}`).value = formatDuration(v.totalG2 || 0);
+                for (let k = 11; k <= 15; k++) {
                     const cell = ws.getRow(baseRow + 2).getCell(k);
                     cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFF2F2F2' } };
                     cell.alignment = { vertical: 'top', horizontal: 'center' };
                 }
 
                 // Status etc split into 3 rows
-                // Status etc split into 3 rows
-                // Status etc split into 3 rows
-                ws.getCell(`N${baseRow}`).value = v.score || '-';
-                ws.getCell(`N${baseRow}`).alignment = { vertical: 'top', horizontal: 'center', wrapText: true };
-                ws.getCell(`O${baseRow}`).value = v.assessmentStar && v.assessmentStar > 0 ? v.assessmentStar : '-';
-                ws.getCell(`O${baseRow}`).alignment = { vertical: 'top', horizontal: 'center', wrapText: true };
-                ws.getCell(`P${baseRow}`).value = 'ดำเนินการเสร็จแล้ว';
-                ws.getCell(`P${baseRow}`).font = { color: { argb: 'FF000000' }, bold: true };
-                ws.getCell(`P${baseRow}`).alignment = { vertical: 'top', horizontal: 'left', wrapText: true };
-                ws.getCell(`Q${baseRow}`).value = v.remarks;
-                ws.getCell(`Q${baseRow}`).alignment = { vertical: 'top', horizontal: 'left', wrapText: true };
+                ws.getCell(`P${baseRow}`).value = v.score || '-';
+                ws.getCell(`P${baseRow}`).alignment = { vertical: 'top', horizontal: 'center', wrapText: true };
+                ws.getCell(`Q${baseRow}`).value = v.assessmentStar && v.assessmentStar > 0 ? v.assessmentStar : '-';
+                ws.getCell(`Q${baseRow}`).alignment = { vertical: 'top', horizontal: 'center', wrapText: true };
+                ws.getCell(`R${baseRow}`).value = 'ดำเนินการเสร็จแล้ว';
+                ws.getCell(`R${baseRow}`).font = { color: { argb: 'FF000000' }, bold: true };
+                ws.getCell(`R${baseRow}`).alignment = { vertical: 'top', horizontal: 'left', wrapText: true };
+                ws.getCell(`S${baseRow}`).value = v.remarks;
+                ws.getCell(`S${baseRow}`).alignment = { vertical: 'top', horizontal: 'left', wrapText: true };
 
-                // Apply background colors for columns 14-17
-                for (let k = 14; k <= 17; k++) {
+                // Apply background colors for columns 16-19
+                for (let k = 16; k <= 19; k++) {
                     ws.getRow(baseRow).getCell(k).fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFE2EFDA' } };
                     ws.getRow(baseRow + 1).getCell(k).fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFFFF2CC' } };
                     ws.getRow(baseRow + 2).getCell(k).fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFF2F2F2' } };
@@ -471,7 +481,7 @@ export async function downloadDailyMaintenanceRepairExcel(
         // Footer
         currentRow++;
         ws.getCell(`A${currentRow}`).value = `พิมพ์โดย ${userInfo?.name || 'ผู้ใช้'} วันที่พิมพ์ : ${dayjs().format('DD/MM/YYYY')} เวลา ${dayjs().format('HH:mm')} น.`;
-        safeMergeCells(ws, `A${currentRow}:Q${currentRow}`);
+        safeMergeCells(ws, `A${currentRow}:S${currentRow}`);
 
         // Download
         const buffer = await workbook.xlsx.writeBuffer();
