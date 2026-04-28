@@ -18,6 +18,22 @@ import axios, { AxiosError } from 'axios';
 dayjs.extend(buddhistEra);
 dayjs.locale('th');
 
+const parseBuddhistDateToISO = (buddhistDate: string): string => {
+  if (!buddhistDate) return '';
+  const thMonths: Record<string, string> = {
+    'มกราคม': '01', 'กุมภาพันธ์': '02', 'มีนาคม': '03', 'เมษายน': '04',
+    'พฤษภาคม': '05', 'มิถุนายน': '06', 'กรกฎาคม': '07', 'สิงหาคม': '08',
+    'กันยายน': '09', 'ตุลาคม': '10', 'พฤศจิกายน': '11', 'ธันวาคม': '12',
+  };
+  const parts = buddhistDate.trim().split(' ');
+  if (parts.length !== 3) return '';
+  const [day, monthName, buddhistYear] = parts;
+  const month = thMonths[monthName];
+  if (!month) return '';
+  const gregorianYear = parseInt(buddhistYear) - 543;
+  return `${gregorianYear}-${month}-${day.padStart(2, '0')}`;
+};
+
 interface SelectOption {
   value: string;
   label: string;
@@ -59,7 +75,7 @@ interface SearchFormProps {
 
 export default function SearchForm({ onSearch, initialFilters = {} }: SearchFormProps) {
   const searchParams = useSearchParams();
-  const urlStatus = searchParams.get('status');
+  const urlStatus = searchParams?.get('status');
   const defaultStatus = '3,4,5,6,7,8,9,11,12,13';
 
   // States for date values
@@ -122,21 +138,7 @@ export default function SearchForm({ onSearch, initialFilters = {} }: SearchForm
     }
   }, [initialFilters]);
 
-  const parseBuddhistDateToISO = (buddhistDate: string): string => {
-    if (!buddhistDate) return '';
-    const thMonths: Record<string, string> = {
-      'มกราคม': '01', 'กุมภาพันธ์': '02', 'มีนาคม': '03', 'เมษายน': '04',
-      'พฤษภาคม': '05', 'มิถุนายน': '06', 'กรกฎาคม': '07', 'สิงหาคม': '08',
-      'กันยายน': '09', 'ตุลาคม': '10', 'พฤศจิกายน': '11', 'ธันวาคม': '12',
-    };
-    const parts = buddhistDate.trim().split(' ');
-    if (parts.length !== 3) return '';
-    const [day, monthName, buddhistYear] = parts;
-    const month = thMonths[monthName];
-    if (!month) return '';
-    const gregorianYear = parseInt(buddhistYear) - 543;
-    return `${gregorianYear}-${month}-${day.padStart(2, '0')}`;
-  };
+
 
   const fetchSummary = useCallback(async (filters: Record<string, any> = {}) => {
     setIsLoading(true);
@@ -265,20 +267,30 @@ export default function SearchForm({ onSearch, initialFilters = {} }: SearchForm
   // Handle date selection
   const handleDateSelect = (date: dayjs.Dayjs) => {
     const formattedDate = formatToBuddhistDate(date);
-    const nextStartDate = activeCalendar === 'start' ? formattedDate : startDate;
-    const nextEndDate = activeCalendar === 'end' ? formattedDate : endDate;
+    let nextStartDate = activeCalendar === 'start' ? formattedDate : startDate;
+    let nextEndDate = activeCalendar === 'end' ? formattedDate : endDate;
 
-    if (activeCalendar === 'start') {
-      setStartDate(formattedDate);
-    } else if (activeCalendar === 'end') {
-      setEndDate(formattedDate);
+    // If both dates are present, check if they need swapping
+    if (nextStartDate && nextEndDate) {
+      const startIso = parseBuddhistDateToISO(nextStartDate);
+      const endIso = parseBuddhistDateToISO(nextEndDate);
+      
+      if (startIso && endIso) {
+        const start = dayjs(startIso);
+        const end = dayjs(endIso);
+        
+        if (start.isValid() && end.isValid() && start.isAfter(end)) {
+          // Swap them
+          const temp = nextStartDate;
+          nextStartDate = nextEndDate;
+          nextEndDate = temp;
+        }
+      }
     }
 
+    setStartDate(nextStartDate);
+    setEndDate(nextEndDate);
     setCalendarOpen(false);
-    submitSearch({
-      startDate: nextStartDate,
-      endDate: nextEndDate,
-    });
   };
 
   // Open calendar for specific input
@@ -838,7 +850,10 @@ export default function SearchForm({ onSearch, initialFilters = {} }: SearchForm
               className="absolute z-50 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg shadow-lg p-4"
               style={{ position: 'fixed' }}
             >
-              <DatePickerCalendar onSelect={handleDateSelect} />
+              <DatePickerCalendar 
+                onSelect={handleDateSelect} 
+                initialValue={activeCalendar === 'start' ? startDate : endDate}
+              />
             </div>
           )}
           <div className="flex items-center justify-end pt-4 gap-2">
@@ -897,9 +912,19 @@ export default function SearchForm({ onSearch, initialFilters = {} }: SearchForm
 }
 
 // Date Picker Calendar Component
-function DatePickerCalendar({ onSelect }: { onSelect: (date: dayjs.Dayjs) => void }) {
-  const [currentMonth, setCurrentMonth] = useState<dayjs.Dayjs>(dayjs());
-  const [selectedDate, setSelectedDate] = useState<dayjs.Dayjs | null>(null);
+function DatePickerCalendar({ onSelect, initialValue }: { onSelect: (date: dayjs.Dayjs) => void, initialValue?: string }) {
+  // Parse initialValue if present
+  const getInitialDate = () => {
+    if (!initialValue) return null;
+    const isoDate = parseBuddhistDateToISO(initialValue);
+    if (!isoDate) return null;
+    const d = dayjs(isoDate);
+    return d.isValid() ? d : null;
+  };
+
+  const parsedInitial = getInitialDate();
+  const [currentMonth, setCurrentMonth] = useState<dayjs.Dayjs>(parsedInitial || dayjs());
+  const [selectedDate, setSelectedDate] = useState<dayjs.Dayjs | null>(parsedInitial);
 
   // Ensure Thai locale is applied
   dayjs.locale('th');
@@ -929,16 +954,12 @@ function DatePickerCalendar({ onSelect }: { onSelect: (date: dayjs.Dayjs) => voi
         <div
           key={`day-${day}`}
           className={`
-                        flex items-center justify-center h-8 w-8 rounded-sm cursor-pointer
-                        ${isToday
-              ? 'bg-blue-100 dark:bg-blue-900 text-blue-600 dark:text-blue-300'
-              : ''
-            }
-                        ${isSelected
+            flex items-center justify-center h-8 w-8 rounded-sm cursor-pointer
+            ${isSelected
               ? 'bg-blue-500 text-white'
               : 'hover:bg-gray-100 dark:hover:bg-gray-700'
             }
-                    `}
+          `}
           onClick={() => {
             setSelectedDate(date);
             onSelect(date);

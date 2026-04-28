@@ -456,16 +456,25 @@ export async function downloadDailyMaintenanceRepairExcel(
                     cell.alignment = { vertical: 'top', horizontal: 'center' };
                 }
 
-                // Status etc split into 3 rows
-                ws.getCell(`P${baseRow}`).value = v.score || '-';
-                ws.getCell(`P${baseRow}`).alignment = { vertical: 'top', horizontal: 'center', wrapText: true };
-                ws.getCell(`Q${baseRow}`).value = v.assessmentStar && v.assessmentStar > 0 ? v.assessmentStar : '-';
-                ws.getCell(`Q${baseRow}`).alignment = { vertical: 'top', horizontal: 'center', wrapText: true };
-                ws.getCell(`R${baseRow}`).value = 'ดำเนินการเสร็จแล้ว';
-                ws.getCell(`R${baseRow}`).font = { color: { argb: 'FF000000' }, bold: true };
-                ws.getCell(`R${baseRow}`).alignment = { vertical: 'top', horizontal: 'left', wrapText: true };
-                ws.getCell(`S${baseRow}`).value = v.remarks;
-                ws.getCell(`S${baseRow}`).alignment = { vertical: 'top', horizontal: 'left', wrapText: true };
+                // Status etc split into 3 rows - Align with work time
+                const hasRepair = (v.total || 0) > 0;
+                const hasMaint = (v.totalG2 || 0) > 0;
+                const hasWait = (v.totalY || 0) > 0;
+                const targetOffset = hasRepair ? 0 : (hasMaint ? 2 : (hasWait ? 1 : 0));
+                const targetRowIndex = baseRow + targetOffset;
+
+                ws.getCell(`P${targetRowIndex}`).value = v.score || '-';
+                ws.getCell(`P${targetRowIndex}`).alignment = { vertical: 'top', horizontal: 'center', wrapText: true };
+                
+                ws.getCell(`Q${targetRowIndex}`).value = v.assessmentStar && v.assessmentStar > 0 ? v.assessmentStar : '-';
+                ws.getCell(`Q${targetRowIndex}`).alignment = { vertical: 'top', horizontal: 'center', wrapText: true };
+                
+                ws.getCell(`R${targetRowIndex}`).value = 'ดำเนินการเสร็จแล้ว';
+                ws.getCell(`R${targetRowIndex}`).font = { color: { argb: 'FF000000' }, bold: true };
+                ws.getCell(`R${targetRowIndex}`).alignment = { vertical: 'top', horizontal: 'left', wrapText: true };
+                
+                ws.getCell(`S${targetRowIndex}`).value = v.remarks;
+                ws.getCell(`S${targetRowIndex}`).alignment = { vertical: 'top', horizontal: 'left', wrapText: true };
 
                 // Apply background colors for columns 16-19
                 for (let k = 16; k <= 19; k++) {
