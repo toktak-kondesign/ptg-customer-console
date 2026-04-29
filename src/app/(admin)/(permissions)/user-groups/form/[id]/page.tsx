@@ -63,7 +63,7 @@ export default function UserGroupFormPage() {
         try {
           const responseEditData = await callApi<InsertItem>(
             `${API_BASE_URL}/v1/user_group/view/${id}`,
-            "GET"
+            "GET",
           );
           console.log("EDIT :: ", responseEditData);
           setInsertData(responseEditData);
@@ -141,7 +141,7 @@ export default function UserGroupFormPage() {
       const res = await callApi<CompanyApiResponseItem[]>(
         `${API_BASE_URL}/v1/select/company`,
         "POST",
-        { length: "-1", search: query }
+        { length: "-1", search: query },
       );
 
       if (!Array.isArray(res)) {
@@ -192,7 +192,7 @@ export default function UserGroupFormPage() {
         title: "เกิดข้อผิดพลาด",
         text:
           error.code != "ERR_NETWORK" &&
-            error.response.data.messages.error === "Duplicate"
+          error.response.data.messages.error === "Duplicate"
             ? "มีข้อมูลอยู่แล้วในระบบ"
             : JSON.stringify(error.code),
         icon: "error",
@@ -211,20 +211,20 @@ export default function UserGroupFormPage() {
         ]}
         paths={["", "/user-groups"]}
       />
-      <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-8">
+      <div className="rounded-lg bg-white p-8 shadow dark:bg-gray-800">
         <form onSubmit={handleSubmit}>
           <div className="space-y-6">
             <div className="flex items-center gap-4">
               <label
                 htmlFor="group_name"
-                className="w-2/12 md:w-2/12 text-sm font-medium"
+                className="w-2/12 text-sm font-medium md:w-2/12"
               >
                 ชื่อกลุ่ม :<span className="text-red-500"> *</span>
               </label>
               <div className="w-10/12 md:w-10/12">
                 <Input
                   type="text"
-                  className="w-full px-3 py-2 border border-gray-300 rounded-md"
+                  className="w-full rounded-md border border-gray-300 px-3 py-2"
                   id="group_name"
                   name="group_name"
                   defaultValue={insertData.group_name}
@@ -236,13 +236,13 @@ export default function UserGroupFormPage() {
             <div className="flex items-start gap-4">
               <label
                 htmlFor="description"
-                className="w-2/12 md:w-2/12 text-sm font-medium mt-2"
+                className="mt-2 w-2/12 text-sm font-medium md:w-2/12"
               >
                 คำอธิบาย :
               </label>
               <div className="w-10/12 md:w-10/12">
                 <TextArea
-                  className="w-full px-3 py-2 border border-gray-300 rounded-md"
+                  className="w-full rounded-md border border-gray-300 px-3 py-2"
                   rows={5}
                   placeholder="ระบุคำอธิบาย"
                   value={insertData.groups_desc ?? ""}
@@ -255,9 +255,9 @@ export default function UserGroupFormPage() {
                 />
               </div>
             </div>
-            {user?.is_admin || user?.hasSuperAdminAccess && (
+            {(user?.is_admin || user?.hasSuperAdminAccess) && (
               <div className="flex items-start gap-4">
-                <label className="w-2/12 md:w-2/12 text-sm font-medium">
+                <label className="w-2/12 text-sm font-medium md:w-2/12">
                   บริษัท :<span className="text-red-500"> *</span>
                 </label>
                 <div className="w-10/12 md:w-10/12">
@@ -279,7 +279,7 @@ export default function UserGroupFormPage() {
               </div>
             )}
             <div className="flex items-start gap-4">
-              <label className="w-2/12 md:w-2/12 text-sm font-medium">
+              <label className="w-2/12 text-sm font-medium md:w-2/12">
                 Group level :<span className="text-red-500"> *</span>
               </label>
               <div className="w-10/12 md:w-10/12">
@@ -300,7 +300,7 @@ export default function UserGroupFormPage() {
               </div>
             </div>
             <div className="flex items-center gap-4">
-              <label className="w-2/12 md:w-2/12 text-sm font-medium">
+              <label className="w-2/12 text-sm font-medium md:w-2/12">
                 สถานะ :<span className="text-red-500"> *</span>
               </label>
               <div className="flex space-x-6">
@@ -334,7 +334,7 @@ export default function UserGroupFormPage() {
                 </div>
               </div>
             </div>
-            <div className="flex justify-end space-x-4 pt-6 border-t">
+            <div className="flex justify-end space-x-4 border-t pt-6">
               <Button
                 variant="secondary"
                 className="primary-root text-white"
@@ -349,7 +349,7 @@ export default function UserGroupFormPage() {
               </Button>
               <Button
                 type="button"
-                className="bg-red-800 hover:bg-red-600 transition-colors text-white"
+                className="bg-red-800 text-white transition-colors hover:bg-red-600"
                 onClick={() => router.push("/user-groups")}
                 disabled={isLoading}
               >
