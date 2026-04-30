@@ -231,15 +231,20 @@ export default function RepairHistoryByEquipment() {
                             },
                             {
                                 id: "time_group",
-                                label: "เวลา",
+                                label: "เวลาในการปฏิบัติงาน",
                                 children: [
                                     {
                                         id: "time_r",
-                                        label: <>R<br /><small>เวลาซ่อม</small></>,
+                                        label: (
+                                            <div className="block -m-2 px-2 py-2 bg-green-600 text-white font-bold">
+                                                เวลาซ่อม
+                                            </div>
+                                        ),
                                         align: "center",
                                         sortable: true,
                                         width: "120px",
                                         nowrap: true,
+                                        tdStyle: { backgroundColor: "#e2efda" },
                                         renderCell: (_, row) => {
                                             let value = '-';
                                             if (row.serviceType_id === 2) {
@@ -265,11 +270,16 @@ export default function RepairHistoryByEquipment() {
                                     },
                                     {
                                         id: "time_p",
-                                        label: <>P<br /><small>เวลา P.M.</small></>,
+                                        label: (
+                                            <div className="block -m-2 px-2 py-2 bg-[#808080] text-white font-bold">
+                                                บำรุงรักษา
+                                            </div>
+                                        ),
                                         align: "center",
                                         sortable: true,
                                         width: "120px",
                                         nowrap: true,
+                                        tdStyle: { backgroundColor: "#f2f2f2" },
                                         renderCell: (_, row) => {
                                             let value = '-';
                                             if (row.serviceType_id === 5) {
@@ -295,11 +305,16 @@ export default function RepairHistoryByEquipment() {
                                     },
                                     {
                                         id: "time_w",
-                                        label: <>W<br /><small>รออะไหล่</small></>,
+                                        label: (
+                                            <div className="block -m-2 px-2 py-2 bg-[#fdff00] text-black font-bold">
+                                                รออะไหล่
+                                            </div>
+                                        ),
                                         align: "center",
                                         sortable: true,
                                         width: "120px",
                                         nowrap: true,
+                                        tdStyle: { backgroundColor: "#fff2cc" },
                                         renderCell: (_, row) => {
                                             let value = '-';
                                             const suspendMinutes = parseFloat(String(row.total_suspend_minutes).replace(',', ''));

@@ -9897,7 +9897,7 @@ export default function BuildingNConstructionFormPage() {
                                 </div>
                               </td>
                               <td className="border border-gray-300 px-2 py-2 text-right  bg-cyan-100">
-                                {parent.quantity > 0 ? parent.quantity.toFixed(2) : ''}
+                                {parent.quantity > 0 ? parent.quantity.toLocaleString('th-TH', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : ''}
                               </td>
                               <td className="border border-gray-300 px-2 py-2 text-center bg-cyan-100">{parent.unit}</td>
                               <td className="border border-gray-300 px-2 py-2 text-right bg-cyan-100">{parent.pricePerUnit > 0 ? parent.pricePerUnit.toLocaleString('th-TH', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : ''}</td>
@@ -10007,7 +10007,7 @@ export default function BuildingNConstructionFormPage() {
                                         </div>
                                       </td>
                                       <td className="border border-gray-300 px-2 py-1 text-right">
-                                        {child.quantity > 0 ? child.quantity.toFixed(2) : ''}
+                                        {child.quantity > 0 ? child.quantity.toLocaleString('th-TH', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : ''}
                                       </td>
                                       <td className="border border-gray-300 px-2 py-1 text-center">{child.unit}</td>
                                       <td className="border border-gray-300 px-2 py-1 text-right">
@@ -10069,7 +10069,7 @@ export default function BuildingNConstructionFormPage() {
                                             })()}
                                           </td>
                                           <td className="border border-gray-300 px-2 py-1 text-right">
-                                            {grandchild.quantity > 0 ? grandchild.quantity.toFixed(2) : ''}
+                                            {grandchild.quantity > 0 ? grandchild.quantity.toLocaleString('th-TH', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : ''}
                                           </td>
                                           <td className="border border-gray-300 px-2 py-1 text-center">
                                             {(() => {

@@ -14,6 +14,8 @@ export interface Column {
   renderCell?: (value: string | number, row: RowData, rowNumber?: number) => React.ReactNode;
   sortField?: string; // เพิ่ม sortField ที่เป็น optional
   children?: Column[];
+  /** optional inline style for body <td> cells */
+  tdStyle?: React.CSSProperties;
 }
 
 export interface RowData {

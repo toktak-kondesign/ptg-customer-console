@@ -186,20 +186,44 @@ export async function downloadExcel(
     ws.mergeCells('C5:C6'); ws.getCell('C5').value = 'เลขที่/ชื่ออุปกรณ์';
     ws.mergeCells('D5:D6'); ws.getCell('D5').value = 'สาเหตุ';
     ws.mergeCells('E5:E6'); ws.getCell('E5').value = 'การแก้ไข';
-    ws.mergeCells('F5:H5'); ws.getCell('F5').value = 'เวลา';
+    ws.mergeCells('F5:H5'); ws.getCell('F5').value = 'เวลาในการปฏิบัติงาน';
     ws.mergeCells('I5:I6'); ws.getCell('I5').value = 'ผู้ดำเนินการ';
 
-    ws.getCell('F6').value = 'R\nเวลาซ่อม';
-    ws.getCell('G6').value = 'P\nเวลา P.M.';
-    ws.getCell('H6').value = 'W\nรออะไหล่';
+    ws.getCell('F6').value = 'เวลาซ่อม';
+    ws.getCell('G6').value = 'บำรุงรักษา';
+    ws.getCell('H6').value = 'รออะไหล่';
+
+    const fillSolid = (argb: string): ExcelJS.Fill => ({
+        type: 'pattern',
+        pattern: 'solid',
+        fgColor: { argb },
+    });
+
+    /** หัวกลุ่มเวลา — โทนอ่อน */
+    ws.getCell('F5').fill = fillSolid('FFDEE6F7');
+
+    /** หัวคอลัมน์ย่อย — สีเดียวกับหน้าเว็บ */
+    ws.getCell('F6').fill = fillSolid('FF16A34A');
+    ws.getCell('F6').font = { bold: true, color: { argb: 'FFFFFFFF' } };
+    ws.getCell('G6').fill = fillSolid('FF808080');
+    ws.getCell('G6').font = { bold: true, color: { argb: 'FFFFFFFF' } };
+    ws.getCell('H6').fill = fillSolid('FFFDFF00');
+    ws.getCell('H6').font = { bold: true, color: { argb: 'FF000000' } };
 
     ['A5', 'B5', 'C5', 'D5', 'E5', 'F5', 'I5', 'F6', 'G6', 'H6'].forEach(a => {
         const c = ws.getCell(a);
-        c.font = { bold: true };
+        if (!['F6', 'G6', 'H6'].includes(a)) {
+            c.font = { ...(c.font || {}), bold: true };
+        }
         c.alignment = { horizontal: 'center', vertical: 'middle', wrapText: true };
     });
     ws.getRow(5).height = 22;
     ws.getRow(6).height = 26;
+
+    /** พื้นหลังคอลัมน์เวลาในแถวข้อมูล — โทนเดียวกับหน้าเว็บ */
+    const bodyTimeRepairFill = fillSolid('FFE2EFDA');
+    const bodyMaintFill = fillSolid('FFF2F2F2');
+    const bodyWaitFill = fillSolid('FFFFF2CC');
 
     // ===== เติมข้อมูล (แถวเริ่มที่ 7) =====
     const startRow = 7;
@@ -241,12 +265,21 @@ export async function downloadExcel(
             r.getCell(c).alignment = { horizontal: 'center', vertical: 'middle' };
             r.getCell(c).numFmt = '0';
         });
+        r.getCell(6).fill = bodyTimeRepairFill;
+        r.getCell(7).fill = bodyMaintFill;
+        r.getCell(8).fill = bodyWaitFill;
     });
 
     // เติมแถวว่างให้เหมือนฟอร์ม
     const MIN_BODY = 15;
     const total = Math.max(rows.length, MIN_BODY);
-    for (let i = rows.length; i < total; i++) ws.getRow(startRow + i).height = 20;
+    for (let i = rows.length; i < total; i++) {
+        const emptyRow = ws.getRow(startRow + i);
+        emptyRow.height = 20;
+        emptyRow.getCell(6).fill = bodyTimeRepairFill;
+        emptyRow.getCell(7).fill = bodyMaintFill;
+        emptyRow.getCell(8).fill = bodyWaitFill;
+    }
 
     // เส้นกรอบรอบตาราง A5:I(last)
     const lastRow = startRow + total - 1;
