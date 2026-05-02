@@ -178,6 +178,7 @@ export default function monthlyIncomeByWorker() {
     callApi<any>(`${API_BASE_URL}/v1/select/serviceReq-daily-work`, "POST", {
       search: inputValue,
       length: "-1",
+      close_condition: true,
     }).then((res) => {
       console.log("LOAD PROJECT OPTIONS :: ", res);
       const options = res.map((item: any) => ({
