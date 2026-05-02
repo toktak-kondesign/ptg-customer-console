@@ -7281,6 +7281,42 @@ export default function BuildingNConstructionFormPage() {
     }, 0);
   };
 
+  /** รวมค่าวัสดุคงเหลือขออนุมัติ = รวมจากรายการ − ยอดสั่งซื้อแล้ว (ฝั่งวัสดุ: laborPricePerUnit <= 0) — สอดคล้องแถวสีเทา */
+  const calculateBudgetMaterialTotal = (): number => {
+    let material = 0;
+    let orderedMat = 0;
+    projectItems.forEach((parent) => {
+      parent.children.forEach((sec) => {
+        (sec as SectionItem).children.forEach((ch) => {
+          ch.children.forEach((gc) => {
+            material += Number(gc.total) || 0;
+            const po = Number(gc.priceOrderCompleted) || 0;
+            if (gc.laborPricePerUnit <= 0) orderedMat += po;
+          });
+        });
+      });
+    });
+    return material - orderedMat;
+  };
+
+  /** รวมค่าแรงคงเหลือขออนุมัติ — ฝั่งแรง: laborPricePerUnit > 0 */
+  const calculateBudgetLaborTotal = (): number => {
+    let labor = 0;
+    let orderedLab = 0;
+    projectItems.forEach((parent) => {
+      parent.children.forEach((sec) => {
+        (sec as SectionItem).children.forEach((ch) => {
+          ch.children.forEach((gc) => {
+            labor += Number(gc.laborTotal) || 0;
+            const po = Number(gc.priceOrderCompleted) || 0;
+            if (gc.laborPricePerUnit > 0) orderedLab += po;
+          });
+        });
+      });
+    });
+    return labor - orderedLab;
+  };
+
   // Update grandTotal state when projectItems changes
   useEffect(() => {
     const total = calculateGrandTotal();
@@ -10231,9 +10267,13 @@ export default function BuildingNConstructionFormPage() {
                             งบประมาณที่ขออนุมัติ
                           </td>
                           <td className="border border-gray-300 px-2 py-2 text-right !bg-orange-200"></td>
-                          <td className="border border-gray-300 px-2 py-2 text-center !bg-orange-200"></td>
-                          <td className="border border-gray-300 px-2 py-2 text-center !bg-orange-200"></td>
+                          <td className="border border-gray-300 px-2 py-2 text-right !bg-orange-200">
+                            {calculateBudgetMaterialTotal().toLocaleString('th-TH', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                          </td>
                           <td className="border border-gray-300 px-2 py-2 text-right !bg-orange-200"></td>
+                          <td className="border border-gray-300 px-2 py-2 text-right !bg-orange-200">
+                            {calculateBudgetLaborTotal().toLocaleString('th-TH', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                          </td>
                           <td className="border border-gray-300 px-2 py-2 text-right !bg-orange-200 font-bold text-gray-900">
                             {(calculateGrandTotal() - calculateOrderedGrandTotal()).toLocaleString('th-TH', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                           </td>

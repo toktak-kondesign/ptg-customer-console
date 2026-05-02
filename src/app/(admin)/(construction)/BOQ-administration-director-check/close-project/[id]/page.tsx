@@ -42,7 +42,9 @@ import { encrypt } from '@/lib/encryption';
 import AsyncSelect from 'react-select/async';
 import { SingleValue } from 'react-select';
 import { v4 as uuidv4 } from 'uuid';
-import ActualMaterialAndLaborCostReport from '@/components/pj/ActualMaterialAndLaborCostReport';
+import ActualMaterialAndLaborCostReport, {
+  shouldWarnNoPoFromSyncPoV2Response,
+} from '@/components/pj/ActualMaterialAndLaborCostReport';
 import DailyWorkSection from '@/components/pj/DailyWorkSection';
 
 // Configure dayjs
@@ -363,9 +365,13 @@ interface SyncPoCategory {
 
 interface SyncPoResponse {
   success?: boolean;
+  /** จาก sync-po-v2: ไม่พบข้อมูล PO ในระบบ (boolean หรือ object error จาก PO) */
+  resultPoDataError?: unknown;
+  resultPoData?: unknown;
   data?: {
     message?: string;
     data?: SyncPoCategory[];
+    resultPoDataError?: unknown;
   };
   status_code?: number;
 }
@@ -486,6 +492,11 @@ interface RepairRequestDetailResponse {
   }>;
 }
 
+function getHttpErrorStatus(error: unknown): number | undefined {
+  if (!error || typeof error !== 'object') return undefined;
+  const res = (error as { response?: { status?: number } }).response;
+  return typeof res?.status === 'number' ? res.status : undefined;
+}
 
 export default function BuildingNConstructionFormPage() {
   const router = useRouter();
@@ -1999,7 +2010,9 @@ const [totalAll, setTotalAll] = useState<number>(0);
         // เก็บข้อมูลไว้สำหรับใช้ใน useEffect อื่นๆ
         // (เช่น สำหรับ auto-fill วันที่เมื่อ buildingType === 3)
         console.log('Daily work records fetched:', response);
-      } catch (error) {
+      } catch (error: unknown) {
+        // 404 = ไม่มีรายการ daily work สำหรับ ticket นี้ (ไม่ใช่ความผิดพลาดของ client)
+        if (getHttpErrorStatus(error) === 404) return;
         console.error('Error fetching work IDs by serviceReq_id:', error);
       }
     };
@@ -2360,7 +2373,12 @@ const [totalAll, setTotalAll] = useState<number>(0);
 
         setDailyWorkDataOptions(workerOpts);
         setEngineerDataOptions(engineerOpts);
-      } catch (error) {
+      } catch (error: unknown) {
+        if (getHttpErrorStatus(error) === 404) {
+          setDailyWorkDataOptions([]);
+          setEngineerDataOptions([]);
+          return;
+        }
         console.error('Error fetching work IDs by serviceReq_id:', error);
         setDailyWorkDataOptions([]);
         setEngineerDataOptions([]);
@@ -2494,7 +2512,8 @@ const [totalAll, setTotalAll] = useState<number>(0);
             return formatToBuddhistDate(latestDate);
           });
         }
-      } catch (err) {
+      } catch (err: unknown) {
+        if (getHttpErrorStatus(err) === 404) return;
         console.error('Error fetching daily work dates:', err);
       }
     };
@@ -2950,7 +2969,7 @@ const [totalAll, setTotalAll] = useState<number>(0);
       });
       // fetchSyncPoData
       const response = await callApi<SyncPoResponse>(
-        '/v1/maintenance-plan/sync-po',
+        '/v1/maintenance-plan/sync-po-v2',
         'POST',
         {
           serviceReq_id: id
@@ -2958,6 +2977,17 @@ const [totalAll, setTotalAll] = useState<number>(0);
       );
 
       console.log('Sync PO response:', response);
+      if (shouldWarnNoPoFromSyncPoV2Response(response)) {
+        Swal.fire({
+          title: 'ไม่พบข้อมูลจากระบบ PO',
+          icon: 'warning',
+          confirmButtonText: 'ปิด',
+          confirmButtonColor: '#dc2626',
+        });
+        fetchSyncPoData();
+        return;
+      }
+
       if (response.success) {
         Swal.fire({
           title: 'ดึงข้อมูลสำเร็จ!',

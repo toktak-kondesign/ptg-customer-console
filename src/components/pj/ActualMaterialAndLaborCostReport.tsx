@@ -14,6 +14,59 @@ interface SyncPoResponse {
   data: SyncPoCategory[] | { message?: string; data: RawSyncPoMainCate[] };
   message: string;
   status_code: number;
+  /** จาก sync-po-v2: boolean หรือ object เช่น { success: false, error, response } เมื่อดึง PO ล้มเหลว */
+  resultPoDataError?: unknown;
+  /** รายการจาก PO — ถ้าเป็น [] หมายถึงไม่มีข้อมูล PO */
+  resultPoData?: unknown;
+}
+
+export function pickResultPoDataError(res: unknown): unknown {
+  if (!res || typeof res !== 'object') return undefined;
+  const r = res as Record<string, unknown>;
+  if ('resultPoDataError' in r) return r.resultPoDataError;
+  if ('result_po_data_error' in r) return r.result_po_data_error;
+  const d = r.data;
+  if (d && typeof d === 'object' && !Array.isArray(d)) {
+    const inner = d as Record<string, unknown>;
+    if ('resultPoDataError' in inner) return inner.resultPoDataError;
+    if ('result_po_data_error' in inner) return inner.result_po_data_error;
+  }
+  return undefined;
+}
+
+/** true เมื่อมีข้อผิดพลาดจากการดึงข้อมูล PO (รวมกรณี success หลักเป็น true) */
+export function isActiveResultPoDataError(value: unknown): boolean {
+  if (value === undefined || value === null || value === false) return false;
+  if (value === true) return true;
+  if (Array.isArray(value)) return value.length > 0;
+  if (typeof value === 'object') {
+    const o = value as Record<string, unknown>;
+    if (typeof o.success === 'boolean') return o.success === false;
+    if (o.error != null || o.response != null) return true;
+    return Object.keys(o).length > 0;
+  }
+  return false;
+}
+
+export function pickResultPoData(res: unknown): unknown {
+  if (!res || typeof res !== 'object') return undefined;
+  const r = res as Record<string, unknown>;
+  if ('resultPoData' in r) return r.resultPoData;
+  if ('result_po_data' in r) return r.result_po_data;
+  const d = r.data;
+  if (d && typeof d === 'object' && !Array.isArray(d)) {
+    const inner = d as Record<string, unknown>;
+    if ('resultPoData' in inner) return inner.resultPoData;
+    if ('result_po_data' in inner) return inner.result_po_data;
+  }
+  return undefined;
+}
+
+/** แจ้งเตือน "ไม่พบข้อมูลจากระบบ PO" เมื่อมี error จาก PO หรือ resultPoData เป็น [] */
+export function shouldWarnNoPoFromSyncPoV2Response(res: unknown): boolean {
+  if (isActiveResultPoDataError(pickResultPoDataError(res))) return true;
+  const rows = pickResultPoData(res);
+  return Array.isArray(rows) && rows.length === 0;
 }
 
 /** โครงสร้างจาก API ใหม่ (sync-po-v2) */
@@ -1129,6 +1182,14 @@ const ActualMaterialAndLaborCostReport = ({ id, action, setTotalAll }: ActualMat
           serviceReq_id: id
         }
       );
+      if (shouldWarnNoPoFromSyncPoV2Response(response)) {
+        Swal.fire({
+          title: 'ไม่พบข้อมูลจากระบบ PO',
+          icon: 'warning',
+          confirmButtonText: 'ปิด',
+          confirmButtonColor: '#dc2626',
+        });
+      }
       if (response?.success) {
         const raw = response.data;
         const list = Array.isArray(raw)

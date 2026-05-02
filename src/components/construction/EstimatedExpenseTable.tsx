@@ -132,6 +132,32 @@ function normalizeToSections(children: Array<EstimatedSectionItem | EstimatedChi
   return groups;
 }
 
+/** รวมค่าวัสดุ/ค่าแรงจากใบรายการระดับลูก และยอดสั่งซื้อแล้วแยกฝั่งวัสดุ–แรง (ให้สอดคล้องแถวสรุปสีเทา) */
+function sumMaterialLaborOrderedFromParent(parent: EstimatedParentItem): {
+  materialTotal: number;
+  laborTotal: number;
+  orderedMaterial: number;
+  orderedLabor: number;
+} {
+  const sections = normalizeToSections(parent.children ?? []);
+  let materialTotal = 0;
+  let laborTotal = 0;
+  let orderedMaterial = 0;
+  let orderedLabor = 0;
+  for (const sec of sections) {
+    for (const ch of sec.children) {
+      for (const gc of ch.children ?? []) {
+        materialTotal += Number(gc.total) || 0;
+        laborTotal += Number(gc.laborTotal) || 0;
+        const po = Number(gc.priceOrderCompleted) || 0;
+        if (gc.laborPricePerUnit <= 0) orderedMaterial += po;
+        else orderedLabor += po;
+      }
+    }
+  }
+  return { materialTotal, laborTotal, orderedMaterial, orderedLabor };
+}
+
 export type EstimatedExpenseTableProps = {
   // ให้ component ยิง API เอง (เส้นเดียวกับ assign-task/view)
   serviceReqId?: string;
@@ -370,6 +396,19 @@ export function EstimatedExpenseTable({
       }, 0);
       return sum + parentOrderedTotal;
     }, 0);
+  }, [projectItems]);
+
+  const { budgetMaterialTotal, budgetLaborTotal } = React.useMemo(() => {
+    return (projectItems ?? []).reduce(
+      (acc, parent) => {
+        const x = sumMaterialLaborOrderedFromParent(parent);
+        return {
+          budgetMaterialTotal: acc.budgetMaterialTotal + (x.materialTotal - x.orderedMaterial),
+          budgetLaborTotal: acc.budgetLaborTotal + (x.laborTotal - x.orderedLabor),
+        };
+      },
+      { budgetMaterialTotal: 0, budgetLaborTotal: 0 },
+    );
   }, [projectItems]);
 
   return (
@@ -675,9 +714,13 @@ export function EstimatedExpenseTable({
                     งบประมาณที่ขออนุมัติ
                 </td>
                 <td className="border border-gray-300 px-2 py-2 text-right !bg-orange-200"></td>
-                <td className="border border-gray-300 px-2 py-2 text-center !bg-orange-200"></td>
-                <td className="border border-gray-300 px-2 py-2 text-center !bg-orange-200"></td>
+                <td className="border border-gray-300 px-2 py-2 text-right !bg-orange-200">
+                  {budgetMaterialTotal.toLocaleString('th-TH', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                </td>
                 <td className="border border-gray-300 px-2 py-2 text-right !bg-orange-200"></td>
+                <td className="border border-gray-300 px-2 py-2 text-right !bg-orange-200">
+                  {budgetLaborTotal.toLocaleString('th-TH', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                </td>
                 <td className="border border-gray-300 px-2 py-2 text-right !bg-orange-200 font-bold text-gray-900">
                   {(grandTotal - orderedGrandTotal).toLocaleString('th-TH', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                 </td>
