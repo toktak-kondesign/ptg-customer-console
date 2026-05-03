@@ -2910,7 +2910,8 @@ export default function BuildingNConstructionFormPage() {
                                                         {(() => {
                                                             const estimated = Number(repairRequestData?.estimated_cost) || 0;
                                                             const actual = Number(repairRequestData?.actual_cost) || 0;
-                                                            const difference = estimated - actual;
+                                                            const rawDiff = estimated - actual;
+                                                            const difference = Math.abs(rawDiff) < 1e-9 ? 0 : rawDiff;
                                                             const isNegative = difference < 0;
                                                             return (
                                                                 <p className={`text-xl font-bold ${isNegative ? 'text-red-600' : 'text-green-700'}`}>
@@ -2937,10 +2938,11 @@ export default function BuildingNConstructionFormPage() {
                                                         {(() => {
                                                             const estimated = Number(repairRequestData?.estimated_cost) || 0;
                                                             const actual = Number(repairRequestData?.actual_cost) || 0;
-                                                            const difference = estimated - actual;
-                                                            const percentage = estimated !== 0
-                                                                ? (difference / estimated) * 100
-                                                                : 0;
+                                                            const rawDiff = estimated - actual;
+                                                            const difference = Math.abs(rawDiff) < 1e-9 ? 0 : rawDiff;
+                                                            const percentageRaw =
+                                                                estimated !== 0 ? (difference / estimated) * 100 : 0;
+                                                            const percentage = Math.abs(percentageRaw) < 1e-9 ? 0 : percentageRaw;
                                                             const isNegative = percentage < 0;
                                                             return (
                                                                 <p className={`text-xl font-bold ${isNegative ? 'text-red-600' : 'text-green-700'}`}>

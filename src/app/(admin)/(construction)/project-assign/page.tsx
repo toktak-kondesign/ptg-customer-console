@@ -1106,6 +1106,7 @@ export default function ProjectAssignPage() {
                           placeholder="เลือกบริษัท..."
                           noOptionsMessage={() => 'ไม่พบบริษัท'}
                           className="basic-multi-select w-full"
+                          isDisabled={modalMode === 'edit'}
                         />
                       </div>
                     </div>

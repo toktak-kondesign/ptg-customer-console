@@ -3378,7 +3378,8 @@ export default function BuildingNConstructionFormPage() {
                                                             ฿{(() => {
                                                                 const estimated = Number(repairRequestData?.estimated_cost) || 0;
                                                                 const actual = Number(repairRequestData?.actual_cost) || 0;
-                                                                const difference = estimated - actual;
+                                                                const rawDiff = estimated - actual;
+                                                                const difference = Math.abs(rawDiff) < 1e-9 ? 0 : rawDiff;
                                                                 return difference.toLocaleString('th-TH', {
                                                                     minimumFractionDigits: 2,
                                                                     maximumFractionDigits: 2
@@ -3402,10 +3403,11 @@ export default function BuildingNConstructionFormPage() {
                                                             {(() => {
                                                                 const estimated = Number(repairRequestData?.estimated_cost) || 0;
                                                                 const actual = Number(repairRequestData?.actual_cost) || 0;
-                                                                const difference = estimated - actual;
-                                                                const percentage = estimated !== 0
-                                                                    ? (difference / estimated) * 100
-                                                                    : 0;
+                                                                const rawDiff = estimated - actual;
+                                                                const difference = Math.abs(rawDiff) < 1e-9 ? 0 : rawDiff;
+                                                                const percentageRaw =
+                                                                    estimated !== 0 ? (difference / estimated) * 100 : 0;
+                                                                const percentage = Math.abs(percentageRaw) < 1e-9 ? 0 : percentageRaw;
                                                                 return percentage.toFixed(2) + ' %';
                                                             })()}
                                                         </p>
