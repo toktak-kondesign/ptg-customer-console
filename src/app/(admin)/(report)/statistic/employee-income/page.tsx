@@ -130,7 +130,7 @@ export default function EmployeeIncomePage() {
       console.log("LOAD PROJECT OPTIONS :: ", res);
       const options = res.map((item: any) => ({
         ...item,
-        value: item.serviceReq_id,
+        value: item.ticket_no,
         label: `${item.ticket_no} | ${item.problem_detail}`,
       }));
       callback(options);
