@@ -1,7 +1,6 @@
 import React from "react";
 import { Column } from "@/components/ui/table/DataTableApi";
 import ProblemDetailCell from "../components/ProblemDetailCell";
-
 const suspendRemarkMap: Record<string, string> = {
   "1": "รออะไหล่",
   "2": "อื่นๆ",
@@ -11,11 +10,12 @@ export const columnsDayData: Column[] = [
   { id: "id", label: "ลำดับ", align: "center", sortable: false, width: "60px" },
   {
     id: "ticket_no_assign", label: "เลขที่แจ้งซ่อม", align: "center", sortable: true, nowrap: true,
-    renderCell: (value) =>
+    renderCell: (value,row) =>
   React.createElement(
     "a",
     {
-      href: `/repair-service-waiting-send/?status=6`,
+      // href: `/repair-service-waiting-send/?status=6`+Row.serviceReq_id,
+      href: `/external-repair-list/form/${row.serviceReq_id}/?mode=view&type=internal&no=${value}`,
       className: "font-medium text-blue-600 underline hover:text-blue-800",
       target: "_blank",
       rel: "noopener noreferrer"
