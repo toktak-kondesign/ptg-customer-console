@@ -30,7 +30,7 @@ export default function DayBoxCards({ summaryTotal }: DayBoxCardsProps) {
                     ⏸
                 </div>
                 <div>
-                    <p className="text-xs text-gray-500">ใบงานที่พัก</p>
+                    <p className="text-xs text-gray-500">อยู่ระหว่างพักใบงาน</p>
                     <p className="text-2xl font-bold text-orange-600">{summaryTotal.SuspendedOrders}</p>
                 </div>
             </div>
