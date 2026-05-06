@@ -2877,7 +2877,7 @@ export default function BuildingNConstructionFormPage() {
                                                 <div className="flex items-center justify-between">
                                                     <div>
                                                         <p className="text-xs text-blue-600 font-medium mb-1">มูลค่าประมาณการ</p>
-                                                        <p className="text-xl font-bold text-blue-700">฿{repairRequestData?.estimated_cost?.toLocaleString('th-TH', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) || '-'}</p>
+                                                        <p className="text-xl font-bold text-blue-700">฿{(repairRequestData?.estimated_cost ?? 0).toLocaleString('th-TH', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</p>
                                                     </div>
                                                     <div className="bg-blue-100 rounded-full p-3">
                                                         <svg className="w-6 h-6 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -2892,7 +2892,7 @@ export default function BuildingNConstructionFormPage() {
                                                 <div className="flex items-center justify-between">
                                                     <div>
                                                         <p className="text-xs text-purple-600 font-medium mb-1">ค่าใช้จ่ายจริง</p>
-                                                        <p className="text-xl font-bold text-purple-700">฿{repairRequestData?.actual_cost?.toLocaleString('th-TH', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) || '-'}</p>
+                                                        <p className="text-xl font-bold text-purple-700">฿{(repairRequestData?.actual_cost ?? 0).toLocaleString('th-TH', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</p>
                                                     </div>
                                                     <div className="bg-purple-100 rounded-full p-3">
                                                         <svg className="w-6 h-6 text-purple-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">

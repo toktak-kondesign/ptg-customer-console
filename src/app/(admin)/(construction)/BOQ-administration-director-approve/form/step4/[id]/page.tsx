@@ -2769,7 +2769,7 @@ export default function BuildingNConstructionFormPage() {
                                                     <div>
                                                         <p className="text-xs text-blue-600 font-medium mb-1">มูลค่าประมาณการ</p>
                                                         <p className="text-xl font-bold text-blue-700">
-                                                            ฿{repairRequestData?.estimated_cost?.toLocaleString('th-TH', {
+                                                            ฿{(repairRequestData?.estimated_cost ?? 0).toLocaleString('th-TH', {
                                                                 minimumFractionDigits: 2,
                                                                 maximumFractionDigits: 2
                                                             })}
@@ -2789,7 +2789,7 @@ export default function BuildingNConstructionFormPage() {
                                                     <div>
                                                         <p className="text-xs text-purple-600 font-medium mb-1">ค่าใช้จ่ายจริง</p>
                                                         <p className="text-xl font-bold text-purple-700">
-                                                            ฿{repairRequestData?.actual_cost?.toLocaleString('th-TH', {
+                                                            ฿{(repairRequestData?.actual_cost ?? 0).toLocaleString('th-TH', {
                                                                 minimumFractionDigits: 2,
                                                                 maximumFractionDigits: 2
                                                             })}

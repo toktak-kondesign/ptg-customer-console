@@ -47,8 +47,12 @@ export default function MaintenanceHours() {
             const response = await callApi<{
                 status: boolean;
                 message: string;
-                data: any[];
-            }>(`/v1/report/maintenance-hours?${params}`, "GET");
+                data?: {
+                    status: boolean;
+                    message: string;
+                    result: any[];
+                };
+            }>(`/v1/report/maintenance-hours-new?${params}`, "GET");
 
             // ตรวจสอบ status จาก API
             if (!response.status) {
@@ -57,122 +61,132 @@ export default function MaintenanceHours() {
                 return;
             }
 
-            // จัดรูปแบบข้อมูลจาก API ให้เป็น set ตาม equip_types
-            const formattedData = response.data.map((repairType: any) => {
-                return repairType.equip_types.map((equipType: any) => {
-                    // กรอง equipments ที่มี service_requests
-                    const equipmentsWithData = equipType.equipments.filter((equipment: any) =>
-                        equipment.service_requests && equipment.service_requests.length > 0
-                    );
+            const resultRows = response.data?.result ?? [];
 
-                    // ถ้าไม่มี equipments ที่มีข้อมูล ให้ return null
-                    if (equipmentsWithData.length === 0) {
-                        return null;
-                    }
+            // จัดรูปแบบข้อมูลจาก API ให้เป็น set ตาม repair_type + equipType
+            const formattedData = resultRows
+                .map((row: any) => {
+                    const equipmentsWithData = (row.equipments || []).filter((equipment: any) => {
+                        const inside = equipment?.work_time?.inside;
+                        const outside = equipment?.work_time?.outside;
+                        return (Array.isArray(inside) && inside.length > 0) || (Array.isArray(outside) && outside.length > 0);
+                    });
+
+                    if (equipmentsWithData.length === 0) return null;
 
                     return {
-                        title: `${repairType.type_name} : ${equipType.equipType_code} | ${equipType.equipType_name}`,
+                        title: `${row.type_name} : ${row.equipType_code} | ${row.equipType_name}`,
                         vehicles: equipmentsWithData.map((equipment: any) => {
-                            // คำนวณจำนวนวันในเดือนที่เลือก
-                            const getDaysInMonth = (monthYear: string): number => {
-                                if (!monthYear) return 30;
-                                try {
-                                    const [year, month] = monthYear.split('-').map(Number);
-                                    if (isNaN(year) || isNaN(month)) return 30;
-                                    const nextMonth = new Date(year, month, 0);
-                                    return nextMonth.getDate();
-                                } catch (error) {
-                                    return 30;
-                                }
-                            };
+                            const insideRows = Array.isArray(equipment?.work_time?.inside) ? equipment.work_time.inside : [];
+                            const outsideRows = Array.isArray(equipment?.work_time?.outside) ? equipment.work_time.outside : [];
 
-                            const dayCount = getDaysInMonth(searchFilters.month || '');
-
-                            // สร้าง array สำหรับจำนวนวันในเดือน
-                            const dailyHours = Array(dayCount).fill(0);
-                            const dailyHoursY = Array(dayCount).fill(0);
-
-                            // สร้าง days array สำหรับ API data structure
-                            const days = Array.from({ length: dayCount }, (_, index) => {
-                                const dayNumber = index + 1;
-                                const monthYear = searchFilters.month || '';
-                                const [year, month] = monthYear.split('-');
-                                const date = `${year}-${month.padStart(2, '0')}-${dayNumber.toString().padStart(2, '0')}`;
-
-                                return {
-                                    date: date,
+                            const insideAgg = insideRows.reduce(
+                                (acc: any, r: any) => {
+                                    acc.total_minutes += Number(r?.total_minutes ?? 0);
+                                    acc.total_minutes_5 += Number(r?.total_minutes_5 ?? 0);
+                                    acc.suspend_minutes += Number(r?.suspend_minutes ?? 0);
+                                    acc.suspend_minutes_5 += Number(r?.suspend_minutes_5 ?? 0);
+                                    acc.count += Number(r?.count ?? 0);
+                                    acc.count_5 += Number(r?.count_5 ?? 0);
+                                    acc.suspend_count += Number(r?.suspend_count ?? 0);
+                                    acc.suspend_count_5 += Number(r?.suspend_count_5 ?? 0);
+                                    return acc;
+                                },
+                                {
                                     total_minutes: 0,
                                     total_minutes_5: 0,
                                     suspend_minutes: 0,
                                     suspend_minutes_5: 0,
-                                    count: 0
-                                };
-                            });
-
-                            // จัดข้อมูลจาก service_requests ตามวันที่
-                            equipment.service_requests.forEach((request: any) => {
-                                const date = new Date(request.date);
-                                const dayOfMonth = date.getDate() - 1; // array index เริ่มจาก 0
-
-                                if (dayOfMonth >= 0 && dayOfMonth < dayCount) {
-                                    dailyHours[dayOfMonth] = request.total_minutes + request.total_minutes_5; // G
-                                    dailyHoursY[dayOfMonth] = request.total_minutes_5 + request.suspend_minutes_5; // Y
-
-                                    // อัพเดท days array สำหรับ API data structure
-                                    if (days[dayOfMonth]) {
-                                        days[dayOfMonth].total_minutes = request.total_minutes || 0;
-                                        days[dayOfMonth].total_minutes_5 = request.total_minutes_5 || 0;
-                                        days[dayOfMonth].suspend_minutes = request.suspend_minutes || 0;
-                                        days[dayOfMonth].suspend_minutes_5 = request.suspend_minutes_5 || 0;
-                                        days[dayOfMonth].count = request.count || 1;
-                                    }
+                                    count: 0,
+                                    count_5: 0,
+                                    suspend_count: 0,
+                                    suspend_count_5: 0,
                                 }
-                            });
+                            );
 
-                            // แปลง service_requests ให้เป็นรูปแบบ ServiceReq[]
-                            const serviceReqs = equipment.service_requests.map((req: any) => {
-                                const srDetail = req.serviceReq?.[0] || req.service_req?.[0] || req;
-                                const suspendInfo = srDetail?.serviceReq_assignSuspend?.[0] || srDetail?.service_req_assign_suspend?.[0];
+                            const outsideAgg = outsideRows.reduce(
+                                (acc: any, r: any) => {
+                                    acc.total_minutes += Number(r?.total_minutes ?? 0);
+                                    acc.total_minutes_5 += Number(r?.total_minutes_5 ?? 0);
+                                    acc.suspend_minutes += Number(r?.suspend_minutes ?? 0);
+                                    acc.suspend_minutes_5 += Number(r?.suspend_minutes_5 ?? 0);
+                                    acc.count += Number(r?.count ?? 0);
+                                    acc.count_5 += Number(r?.count_5 ?? 0);
+                                    acc.suspend_count += Number(r?.suspend_count ?? 0);
+                                    acc.suspend_count_5 += Number(r?.suspend_count_5 ?? 0);
+                                    acc.expenses += Number(r?.expenses ?? 0);
+                                    acc.expenses_5 += Number(r?.expenses_5 ?? 0);
+                                    return acc;
+                                },
+                                {
+                                    total_minutes: 0,
+                                    total_minutes_5: 0,
+                                    suspend_minutes: 0,
+                                    suspend_minutes_5: 0,
+                                    count: 0,
+                                    count_5: 0,
+                                    suspend_count: 0,
+                                    suspend_count_5: 0,
+                                    expenses: 0,
+                                    expenses_5: 0,
+                                }
+                            );
 
-                                return {
-                                    serviceReq_id: srDetail?.serviceReq_id || srDetail?.service_req_id || `SR-${req.date}`,
-                                    ticket_no_assign: srDetail?.ticket_no_assign || req.ticket_no_assign || '-',
-                                    serviceType_id: srDetail?.serviceType_id || srDetail?.service_type_id || 2, // 2 = ซ่อม, 5 = PM
-                                    assigned_date: srDetail?.assigned_date || srDetail?.assign_date || req.assign_date || req.date,
-                                    finish_date: srDetail?.finish_date || srDetail?.finish_date || req.finish_date || req.date,
-                                    
-                                    // Detailed fields for the new view
-                                    reporterName: srDetail?.staff_name || srDetail?.reporter_name || '-',
-                                    department: srDetail?.part_name || srDetail?.department_name || '-',
-                                    problem_detail: srDetail?.problem_detail || '-',
-                                    repairStaffName: `${srDetail?.staff_firstName || srDetail?.staff_first_name || ''} ${srDetail?.staff_lastName || srDetail?.staff_last_name || ''}`.trim() || srDetail?.staff_name || srDetail?.staff_name || '-',
-                                    score: srDetail?.score || '-',
-                                    assessmentStar: srDetail?.assessment_star || srDetail?.assessment_star || 0,
-                                    
-                                    // Timing fields for sub-rows
-                                    repairStartDate: srDetail?.assigned_date || srDetail?.assign_date || req.assign_date || req.date,
-                                    repairEndDate: srDetail?.finish_date || srDetail?.finish_date || req.finish_date || req.date,
-                                    suspendStartDate: suspendInfo?.suspend_StartDate || suspendInfo?.suspend_start_date || '',
-                                    suspendEndDate: suspendInfo?.suspend_EndDate || suspendInfo?.suspend_end_date || '',
-                                    maintStartDate: srDetail?.assigned_date || srDetail?.assign_date || '', // Placeholder for PM start
-                                    maintEndDate: srDetail?.finish_date || '', // Placeholder for PM end
-                                    
-                                    totalMinutes: req.total_minutes || 0,
-                                    totalYMinutes: (req.suspend_minutes || 0) + (req.suspend_minutes_5 || 0),
-                                    totalG2Minutes: req.total_minutes_5 || 0,
-                                };
-                            });
+                            const serviceReqs = [
+                                {
+                                    serviceReq_id: `INSIDE-${equipment.EquipID}`,
+                                    ticket_no_assign: '-',
+                                    serviceType_id: 0,
+                                    assigned_date: '',
+                                    finish_date: '',
+
+                                    reporterName: '-',
+                                    department: '-',
+                                    problem_detail: '-',
+                                    repairStaffName: equipment?.staffName || '-',
+                                    score: '-',
+                                    assessmentStar: 0,
+                                    solution_detail: '-',
+
+                                    repairStartDate: '',
+                                    repairEndDate: '',
+                                    suspendStartDate: '',
+                                    suspendEndDate: '',
+                                    maintStartDate: '',
+                                    maintEndDate: '',
+
+                                    repairCount: insideAgg.count,
+                                    suspendCount: insideAgg.suspend_count + insideAgg.suspend_count_5,
+                                    maintCount: insideAgg.count_5,
+
+                                    totalMinutes: insideAgg.total_minutes,
+                                    totalYMinutes: insideAgg.suspend_minutes + insideAgg.suspend_minutes_5,
+                                    totalG2Minutes: insideAgg.total_minutes_5,
+
+                                    outsideRepairCount: outsideAgg.count,
+                                    outsideSuspendCount: outsideAgg.suspend_count + outsideAgg.suspend_count_5,
+                                    outsideMaintCount: outsideAgg.count_5,
+
+                                    outsideRepairMinutes: outsideAgg.total_minutes,
+                                    outsideSuspendMinutes: outsideAgg.suspend_minutes + outsideAgg.suspend_minutes_5,
+                                    outsideMaintMinutes: outsideAgg.total_minutes_5,
+
+                                    outsideRepairCost: outsideAgg.expenses,
+                                    outsideMaintCost: outsideAgg.expenses_5,
+                                },
+                            ];
 
                             return {
                                 id: equipment.EquipID,
-                                registration: equipment.xVehicleID_c, // ทะเบียนรถ/ทะเบียนเครื่องจักร
-                                number: equipment.Description, // No.
-                                serviceReqs: serviceReqs,
+                                registration: equipment.xVehicleID_c,
+                                number: equipment.Description,
+                                serviceReqs,
                             };
-                        })
+                        }),
                     };
-                }).flat().filter(Boolean);
-            }).flat().filter(Boolean); // กรอง null values ออก
+                })
+                .flat()
+                .filter(Boolean);
 
             // ถ้าไม่มีข้อมูล ให้แสดง "ไม่พบข้อมูล"
             if (formattedData.length === 0) {
@@ -297,22 +311,22 @@ export default function MaintenanceHours() {
                         </button>
                     </div>
 
-{/* 
-                     <div className="mb-3 flex items-center gap-2">
-                         <button
-                             className={`px-3 py-1 rounded border ${mode === "fit" ? "bg-blue-600 text-white" : "bg-white"}`}
-                             onClick={() => setMode("fit")}
-                         >
-                             ภาพรวม
-                         </button>
-                         <button
-                             className={`px-3 py-1 rounded border ${mode === "scroll" ? "bg-blue-600 text-white" : "bg-white"}`}
-                             onClick={() => setMode("scroll")}
-                         >
-                             ขยายตาราง
-                         </button>
-                     </div>
-*/}
+                    <div className="mb-3 flex items-center gap-2">
+                        <button
+                            type="button"
+                            className={`px-3 py-1 rounded border text-sm ${mode === "fit" ? "bg-blue-600 text-white border-blue-600" : "bg-white dark:bg-gray-800 border-gray-300"}`}
+                            onClick={() => setMode("fit")}
+                        >
+                            ภาพรวม
+                        </button>
+                        <button
+                            type="button"
+                            className={`px-3 py-1 rounded border text-sm ${mode === "scroll" ? "bg-blue-600 text-white border-blue-600" : "bg-white dark:bg-gray-800 border-gray-300"}`}
+                            onClick={() => setMode("scroll")}
+                        >
+                            ขยายตาราง
+                        </button>
+                    </div>
 
                     {mode === "fit" ? (
                         <FitToWidth forceContain minScale={0.3} maxScale={1} className="rounded border">

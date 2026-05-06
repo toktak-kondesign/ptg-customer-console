@@ -217,6 +217,7 @@ export default function SearchForm({ onSearch }: { onSearch: (filters: any) => v
               key={selectedOptionRepairType?.value || "no-type"}
               cacheOptions
               defaultOptions={repairOptions.length === 0 ? [{ id: 'no-data', text: 'ไม่พบข้อมูล', label: 'ไม่พบข้อมูล' }] : repairOptions}
+              isClearable
               styles={{
                 menuPortal: (base) => ({ ...base, zIndex: 9999 }),
                 menu: (base) => ({ ...base, zIndex: 9999 }),
@@ -241,9 +242,11 @@ export default function SearchForm({ onSearch }: { onSearch: (filters: any) => v
                 }
               }}
               onChange={(option) => {
-                if (option && option.id !== 'no-data') {
-                  setEquipmentDetail(option);
+                if (!option) {
+                  setEquipmentDetail(null);
+                  return;
                 }
+                if (option.id !== 'no-data') setEquipmentDetail(option);
               }}
               value={equipmentDetail}
               placeholder="กรุณาพิมพ์คำค้น"
