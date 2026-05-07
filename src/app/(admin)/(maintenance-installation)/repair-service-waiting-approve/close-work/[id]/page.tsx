@@ -11,7 +11,7 @@ import Radio from '@/components/form/input/Radio';
 import callApi, { API_BASE_URL } from '@/services/api';
 import { calculateElapsedTimeWithOverdue } from '@/utils/timeUtils';
 import { showApiErrorAlert } from '@/utils/errorHandler';
-import { calculateScoreFromAssignList, calculateScoreNotisFinished } from '@/utils/scoreUtils';
+import { calculateEarnedPointFromTotalMinutes, calculateScoreFromAssignList, calculateScoreNotisFinished } from '@/utils/scoreUtils';
 import dayjs from 'dayjs';
 import DateThaiPicker from '@/components/form/input/DateThaiPicker';
 import buddhistEra from 'dayjs/plugin/buddhistEra';
@@ -342,6 +342,32 @@ export default function UserGroupFormPage() {
     return dayjs(`${adYear}-${M}-${d} ${hh}:${mm}`, 'YYYY-MM-DD HH:mm', true);
   };
 
+  const parseThaiBuddhistOrIsoDateTime = (input?: string) => {
+    if (!input) return dayjs('');
+    // "DD/MM/BBBB HH:mm" หรือ "DD/MM/BBBB HH:mm:ss" (BBBB = พ.ศ.)
+    const be = input.match(/^(\d{2})\/(\d{2})\/(\d{4}) (\d{2}):(\d{2})(?::(\d{2}))?$/);
+    if (be) {
+      const [, dd, MM, buddhistYear, hh, mm, ss] = be;
+      const yyyy = String(parseInt(buddhistYear, 10) - 543);
+      const formatted = `${dd}/${MM}/${yyyy} ${hh}:${mm}${ss ? `:${ss}` : ''}`;
+      return dayjs(formatted, ss ? 'DD/MM/YYYY HH:mm:ss' : 'DD/MM/YYYY HH:mm', true);
+    }
+    // "YYYY-MM-DD HH:mm" หรือ "YYYY-MM-DD HH:mm:ss"
+    const iso = input.match(/^(\d{4})-(\d{2})-(\d{2}) (\d{2}):(\d{2})(?::(\d{2}))?$/);
+    if (iso) {
+      return dayjs(input, input.length === 19 ? 'YYYY-MM-DD HH:mm:ss' : 'YYYY-MM-DD HH:mm', true);
+    }
+    return dayjs(input);
+  };
+
+  const calculateEarnedPointForAssign = (finishDateOverride?: string) => {
+    const startDt = parseThaiBuddhistOrIsoDateTime(assignList?.assigned_date);
+    const endDt = parseThaiBuddhistOrIsoDateTime(finishDateOverride ?? assignList?.estimate_date);
+    const hasValidRange = startDt.isValid() && endDt.isValid() && endDt.diff(startDt, 'minute') >= 0;
+    const totalMinutes = hasValidRange ? endDt.diff(startDt, 'minute') : 0;
+    return calculateEarnedPointFromTotalMinutes(totalMinutes);
+  };
+
   // Calculate score using utility function
   const calculateScore = () => {
     const isFinished = Boolean(assignList?.finish_date) || checked === 4;
@@ -515,18 +541,26 @@ export default function UserGroupFormPage() {
   // ฟังก์ชันสำหรับทำการอนุมัติหลังจากบันทึกการปฏิบัติงานเสร็จ
   const handleApproveAfterWorkNote = async () => {
     try {
-      const score = calculateScore();
-      const finish_date = dayjs(
-        `${startDate} ${startHour.padStart(2, '0')}:${startMinute.padStart(2, '0')}`,
-        'YYYY-MM-DD HH:mm'
-      ).format('YYYY-MM-DD HH:mm');
+      // const score = calculateScore();
+      // const finish_date = dayjs(
+      //   `${startDate} ${startHour.padStart(2, '0')}:${startMinute.padStart(2, '0')}`,
+      //   'YYYY-MM-DD HH:mm'
+      // ).format('YYYY-MM-DD HH:mm');
+
+      // ให้ใช้ logic แบบหน้า repair-service-waiting-send/detail:
+      // อิงช่วงเวลา assigned_date -> estimate_date
+      const finish_date = (() => {
+        const dt = parseThaiBuddhistOrIsoDateTime(assignList?.estimate_date);
+        return dt.isValid() ? dt.format('YYYY-MM-DD HH:mm') : undefined;
+      })();
+      const score = calculateEarnedPointForAssign();
 
       const payload = {
         serviceReqAssign_id: assignList?.serviceReqAssign_id || '',
         serviceStatus_id: 4, // อนุมัติ
         detail: reason.trim(),
         score: score,
-        finish_date: finish_date,
+        ...(finish_date && { finish_date }),
       };
 
       const response = await callApi<any>(
@@ -923,12 +957,12 @@ export default function UserGroupFormPage() {
     }
 
     try {
-      const score = calculateScore();
+      // const score = calculateScore();
       const payload = {
         serviceReqAssign_id: assignList?.serviceReqAssign_id || '',
         serviceStatus_id: checked,
         detail: reason.trim(),
-        score: score,
+        score: calculateEarnedPointForAssign(finish_date),
         ...(finish_date && { finish_date }),
       };
 

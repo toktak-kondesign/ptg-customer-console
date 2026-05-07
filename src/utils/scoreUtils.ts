@@ -94,3 +94,13 @@ export function getScoreDisplayData(assignList: any) {
         hourLabels: HOUR_LABELS
     };
 }
+
+/**
+ * คำนวณคะแนนจากเวลาที่ใช้จริง (นาที)
+ * - ปัดเศษแบบ Math.round: >= 30 นาที ปัดขึ้น, < 30 นาที ปัดลง
+ * - อย่างน้อย 1 คะแนน เมื่อเวลามากกว่า 0
+ */
+export function calculateEarnedPointFromTotalMinutes(totalMinutes: number): number {
+    if (!Number.isFinite(totalMinutes) || totalMinutes <= 0) return 0;
+    return Math.max(1, Math.round(totalMinutes / 60));
+}

@@ -18,7 +18,7 @@ import customParseFormat from 'dayjs/plugin/customParseFormat';
 import 'dayjs/locale/th';
 import Star from "@/components/ui/badges/StarDisplay";
 import { calculateElapsedTimeWithOverdue } from '@/utils/timeUtils';
-import { calculateScoreFromAssignList } from '@/utils/scoreUtils';
+import { calculateEarnedPointFromTotalMinutes } from '@/utils/scoreUtils';
 import PrintModal_V2 from '@/components/pdf/PrintModal_V2';
 import { useSearchParams } from 'next/navigation';
 
@@ -63,6 +63,19 @@ function PageContent() {
     dayjs.extend(buddhistEra);
     dayjs.extend(customParseFormat);
     dayjs.locale('th');
+
+    function parseThaiBuddhistDateTime(input?: string): dayjs.Dayjs {
+        if (!input) return dayjs('');
+        // รองรับรูปแบบ "DD/MM/BBBB HH:mm" และ "DD/MM/BBBB HH:mm:ss" (BBBB = พ.ศ.)
+        const m = input.match(/^(\d{2})\/(\d{2})\/(\d{4}) (\d{2}):(\d{2})(?::(\d{2}))?$/);
+        if (m) {
+            const [, dd, MM, buddhistYear, hh, mm, ss] = m;
+            const yyyy = String(parseInt(buddhistYear, 10) - 543);
+            const formatted = `${dd}/${MM}/${yyyy} ${hh}:${mm}${ss ? `:${ss}` : ''}`;
+            return dayjs(formatted, ss ? 'DD/MM/YYYY HH:mm:ss' : 'DD/MM/YYYY HH:mm', true);
+        }
+        return dayjs(input);
+    }
 
     function parseThaiDate(thaiDateString: string, isEndDate = false): string {
         const date = dayjs(thaiDateString, 'D MMMM BBBB', 'th');
@@ -897,7 +910,14 @@ function PageContent() {
                                                 ? row.supplier_list.map((s: any) => s?.supplier_name).filter(Boolean).join(', ')
                                                 : '';
 
-                                    const score = calculateScoreFromAssignList(row);
+                                    // const score = calculateScoreFromAssignList(row);
+                                    const startDt = parseThaiBuddhistDateTime(row?.assigned_date);
+                                    const endDt = parseThaiBuddhistDateTime(row?.estimate_date);
+                                    const hasValidRange =
+                                        startDt.isValid() && endDt.isValid() && endDt.diff(startDt, 'minute') >= 0;
+                                    const totalMinutes = hasValidRange ? endDt.diff(startDt, 'minute') : 0;
+                                    const earnedPoint = calculateEarnedPointFromTotalMinutes(totalMinutes);
+                                    const score = earnedPoint > 0 ? String(earnedPoint) : '';
 
                                     return (
                                         <div

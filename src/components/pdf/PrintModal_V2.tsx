@@ -8,7 +8,7 @@ import callApi, { API_BASE_URL } from '@/services/api';
 import dayjs from 'dayjs';
 import html2canvas from 'html2canvas';
 import { calculateElapsedTimeWithOverdue } from '@/utils/timeUtils';
-import { getScoreDisplayData, getEstimateHourColumnIndex } from '@/utils/scoreUtils';
+import { calculateEarnedPointFromTotalMinutes, getScoreDisplayData, getEstimateHourColumnIndex } from '@/utils/scoreUtils';
 import customParseFormat from 'dayjs/plugin/customParseFormat';
 dayjs.extend(customParseFormat);
 
@@ -339,7 +339,7 @@ export default function PrintModal_V2({ isOpen, onClose, data = {} }: PrintModal
           : hoursUsedNum.toFixed(2)
         : '';
       // ทุกครึ่งชั่วโมงนับเป็น 1 คะแนน (ใช้การปัดเศษ: >= 30 นาที ปัดขึ้น, < 30 นาที ปัดลง, อย่างน้อย 1 คะแนน)
-      const earnedPointV2 = hasValidRange ? Math.max(1, Math.round(totalMinutes / 60)) : '';
+      const earnedPointV2 = hasValidRange ? calculateEarnedPointFromTotalMinutes(totalMinutes) : '';
 
       const assignedDateLabel = assignList?.assigned_date ?? '';
       const finishDateLabel = assignList?.finish_date ?? '';
