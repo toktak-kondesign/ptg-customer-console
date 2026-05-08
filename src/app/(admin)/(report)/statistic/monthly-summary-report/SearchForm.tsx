@@ -9,6 +9,10 @@ import Select2 from "@/components/ui/select/Select2Api";
 import { useAuth } from "@/context/auth/AuthContext";
 import Label from "@/components/form/Label";
 import BtnSearch from "@/components/button/btnSearch";
+import AsyncSelect from "react-select/async";
+import { SingleValue } from "react-select";
+import { EquipmentOption } from "@/app/(admin)/(maintenance-installation)/repair-service-records/form/[id]/page";
+
 
 dayjs.extend(buddhistEra);
 dayjs.locale("th");
@@ -16,8 +20,16 @@ dayjs.locale("th");
 interface Option {
     id: string;
     text: string;
+    code?: string;
+    value?: string;
+    label?: string;
 }
-
+interface ReactSelectOption {
+    value: string;
+    label: string;
+    option?: EquipmentOption;
+    is_flagtype?: string | null;
+  }
 interface SelectOption {
     value: string;
     label: string;
@@ -31,9 +43,13 @@ export default function SearchForm({ onSearch }: SearchFormProps) {
     const { user } = useAuth();
     
     // Form states
-    const [repairType, setRepairType] = useState<string>("");
     const [division, setDivision] = useState<string>("");
     const [department, setDepartment] = useState<string>("");
+    const [selectedOptionRepairType, setSelectedOptionRepairType] =
+        useState<SingleValue<ReactSelectOption>>(null);
+    const [equipmentDetail, setEquipmentDetail] =
+        useState<SingleValue<Option>>(null);
+    const [isFlagtype, setIsFlagType] = useState<string>("");
     
     // Date states
     const [selectedMonth, setSelectedMonth] = useState<string>(dayjs().format("YYYY-MM"));
@@ -92,18 +108,24 @@ export default function SearchForm({ onSearch }: SearchFormProps) {
 
     const handleSearchSubmit = () => {
         onSearch({
-            repair_type_id: repairType,
+            repair_type_id: selectedOptionRepairType?.value || "",
             part_id: division,
             department_id: department,
             month: selectedMonth,
-            monthDisplay: selectedMonthDisplay
+            monthDisplay: selectedMonthDisplay,
+            search: selectedOptionRepairType?.value || "",
+            equipmentDetail: equipmentDetail?.id || "",
+            equipmentDetailValue: equipmentDetail,
+            isFlagtype: isFlagtype,
         });
     };
 
     const handleReset = () => {
-        setRepairType("");
         setDivision("");
         setDepartment("");
+        setSelectedOptionRepairType(null);
+        setEquipmentDetail(null);
+        setIsFlagType("");
         const now = dayjs();
         const defaultMonth = now.format("YYYY-MM");
         const defaultMonthDisplay = now.format("MMMM BBBB");
@@ -117,7 +139,11 @@ export default function SearchForm({ onSearch }: SearchFormProps) {
             part_id: "",
             department_id: "",
             month: defaultMonth,
-            monthDisplay: defaultMonthDisplay
+            monthDisplay: defaultMonthDisplay,
+            search: "",
+            equipmentDetail: "",
+            equipmentDetailValue: null,
+            isFlagtype: "",
         });
     };
 
@@ -149,18 +175,54 @@ export default function SearchForm({ onSearch }: SearchFormProps) {
         return () => document.removeEventListener("mousedown", close);
     }, []);
 
+    const loadRepairTypeOptions = (
+        inputValue: string,
+        callback: (options: ReactSelectOption[]) => void
+      ) => {
+        callApi<ReactSelectOption[]>(
+          `${API_BASE_URL}/v1/select/userGroup`,
+          "POST",
+          {
+            search: inputValue,
+          }
+        ).then((data) => {
+          const options = data.map((item: any) => ({
+            value: item.id,
+            label: item.text,
+            is_flagtype: item.is_flagtype,
+          }));
+          options.unshift({
+            value: "",
+            label: "ทั้งหมด",
+            is_flagtype: "",
+          });
+          callback(options);
+        });
+      };
+
     return (
         <div className="bg-gray-50 dark:bg-gray-800/50 p-6 rounded-xl border border-gray-100 dark:border-gray-700 shadow-sm">
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-                <div>
-                    <Label>ประเภทการซ่อม</Label>
-                    <Select2
+                <div style={{ display: 'grid' }}>
+                    <label style={{ marginBottom: 6 }}>กลุ่มพนักงาน <span className="text-red-500">*</span></label>
+                    <AsyncSelect<ReactSelectOption, false>
                         key={`repair-${resetKey}`}
-                        value={repairType}
-                        onChange={setRepairType}
-                        fetchOptions={fetchRepairTypes}
-                        placeholder="เลือกประเภทการซ่อม"
-                        isSearchable={true}
+                        instanceId="repair-type-select"
+                        cacheOptions
+                        defaultOptions
+                        styles={{
+                            menuPortal: (base) => ({ ...base, zIndex: 9999 }),
+                            menu: (base) => ({ ...base, zIndex: 9999 }),
+                        }}
+                        loadOptions={loadRepairTypeOptions}
+                        onChange={(option) => {
+                            setSelectedOptionRepairType(option);
+                            setEquipmentDetail(null);
+                            setIsFlagType(option?.is_flagtype || "");
+                        }}
+                        value={selectedOptionRepairType}
+                        placeholder="กรุณาพิมพ์คำค้น"
+                        aria-activedescendant=""
                     />
                 </div>
                 <div>

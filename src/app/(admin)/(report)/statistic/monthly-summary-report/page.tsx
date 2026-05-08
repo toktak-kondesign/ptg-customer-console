@@ -36,9 +36,9 @@ export default function MonthlySummaryReportPage() {
             if (newFilters.month) queryParams.append("create_date", newFilters.month);
             if (newFilters.part_id) queryParams.append("part_id", newFilters.part_id);
             if (newFilters.department_id) queryParams.append("department_id", newFilters.department_id);
-            if (newFilters.repair_type_id) queryParams.append("repair_type_id", newFilters.repair_type_id);
+            if (newFilters.repair_type_id) queryParams.append("org_unit_low_code", newFilters.repair_type_id);
 
-            const endpoint = "/v1/report/monthly-maintenance-and-repair";
+            const endpoint = "/v1/report/monthly-maintenance-and-repair-org-unit";
             const response = await callApi<any>(`${endpoint}?${queryParams.toString()}`, "GET");
             
             if (response && response.status && Array.isArray(response.data)) {

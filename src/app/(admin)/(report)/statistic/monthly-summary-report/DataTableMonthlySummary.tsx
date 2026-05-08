@@ -14,7 +14,8 @@ export interface StaffData {
 
 export interface MonthlyReportItem {
     repair_type_id: string;
-    type_name: string;
+    // type_name: string;
+    orgUnitLowName: string;
     users: StaffData[];
 }
 
@@ -85,7 +86,7 @@ const DataTableMonthlySummary: React.FC<Props> = ({ loading, data }) => {
                                 <div key={group.repair_type_id || gIdx}>
                                     {/* Section Header */}
                                     <div className="bg-[#ffe699] border border-gray-300 font-bold p-2 text-sm text-left px-4">
-                                        {group.type_name}
+                                        {group.orgUnitLowName}
                                     </div>
 
                                     {/* User Rows */}
