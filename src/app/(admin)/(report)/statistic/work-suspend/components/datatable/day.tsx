@@ -1,5 +1,5 @@
 'use client';
-import DataTable, { Column } from '@/components/ui/table/DataTableApi';
+import DataTable, { Column } from '@/components/ui/table/DataTableRowGroupApi';
 import { DayDataApiProps } from '../../types/workSuspend';
 import { columnsDayData } from '../../types/columnsDatatable';
 
@@ -31,6 +31,7 @@ export default function DayDatatable({ DayData, loading, onFetchData, columns }:
                 defaultSortColumn="ticket_no_assign"
                 defaultSortDirection="desc"
                 stateSave={false}
+                groupBy="type_name"
             />
         </div>
     )
