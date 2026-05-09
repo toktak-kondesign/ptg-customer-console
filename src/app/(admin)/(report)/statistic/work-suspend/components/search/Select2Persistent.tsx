@@ -15,6 +15,7 @@ interface Select2PersistentProps {
     placeholder?: string;
     required?: boolean;
     isClearable?: boolean;
+    onLabelChange?: (label: string) => void;
 }
 
 /**
@@ -25,6 +26,7 @@ export default function Select2Persistent({
     value,
     onChange,
     fetchOptions,
+    onLabelChange,
     ...rest
 }: Select2PersistentProps) {
     const [storedOptions, setStoredOptions] = useState<Option[]>([]);
@@ -63,7 +65,11 @@ export default function Select2Persistent({
 
     const handleChange = useCallback((newValue: string) => {
         onChange(newValue);
-    }, [onChange]);
+        if (onLabelChange) {
+            const option = storedOptions.find(opt => opt.value === newValue);
+            onLabelChange(option?.label ?? '');
+        }
+    }, [onChange, onLabelChange, storedOptions]);
 
     return (
         <Select2

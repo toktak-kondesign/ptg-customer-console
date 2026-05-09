@@ -272,6 +272,21 @@ const DataTable: React.FC<DataTableProps> = ({
     onFetchData({ page: currentPage, pageSize, sortColumn, sortDirection });
   }, [onFetchData, currentPage, pageSize, sortColumn, sortDirection, isStateRestored]);
 
+  // When groupBy is set, consolidate rows of the same group together
+  // preserving the first-appearance order of groups and relative order within each group
+  const groupedData = React.useMemo(() => {
+    if (!groupBy) return data;
+    const groups = new Map<string, RowData[]>();
+    data.forEach((row) => {
+      const key = String(row[groupBy] ?? '');
+      if (!groups.has(key)) groups.set(key, []);
+      groups.get(key)!.push(row);
+    });
+    const result: RowData[] = [];
+    groups.forEach((rows) => rows.forEach((r) => result.push(r)));
+    return result;
+  }, [data, groupBy]);
+
   return (
     <div style={{ paddingBottom: "20px" }} className="overflow-x-auto">
       {(disableLastColumnSticky || disableStickyForChildren) && (
@@ -425,13 +440,13 @@ const DataTable: React.FC<DataTableProps> = ({
               </td>
             </tr>
           ) : (
-            data.map((row, rowIndex) => {
+            groupedData.map((row, rowIndex) => {
               const rowKey = row.id ?? `row-${rowIndex}`;
               const rowNumber = (currentPage - 1) * pageSize + rowIndex + 1;
 
               const currentGroup = groupBy ? row[groupBy] : null;
               const prevGroup =
-                groupBy && rowIndex > 0 ? data[rowIndex - 1][groupBy] : null;
+                groupBy && rowIndex > 0 ? groupedData[rowIndex - 1][groupBy] : null;
               const isNewGroup = Boolean(groupBy && currentGroup !== prevGroup);
 
               return (

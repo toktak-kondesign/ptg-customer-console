@@ -1,19 +1,34 @@
 'use client';
-import { useCallback } from 'react';
+import { useCallback, useRef } from 'react';
 import { RepairType, SearchDayParams, select2Option } from '../../types/workSuspend';
 import DatepickerSearch from '@/components/form/DatepickerSearch';
 import BtnSearch from '@/components/button/btnSearch';
 import Label from '@/components/form/Label';
 import Select2Persistent from './Select2Persistent';
 import { WorkSuspendService } from '../../services/workSuspendService';
+
+export interface SearchDayLabels {
+    repair_type: string;
+    equipment_id: string;
+    suspend_remark_id: string;
+    staff_id: string;
+}
+
 interface SearchDayProps {
     searchParams: SearchDayParams;
     setSearchParams: React.Dispatch<React.SetStateAction<SearchDayParams>>;
     onSearch: () => void;
     onReset: () => void;
+    onLabelsChange?: (labels: SearchDayLabels) => void;
 }
 
-export default function SearchDay({ searchParams, setSearchParams, onSearch, onReset }: SearchDayProps) {
+export default function SearchDay({ searchParams, setSearchParams, onSearch, onReset, onLabelsChange }: SearchDayProps) {
+    const labelsRef = useRef<SearchDayLabels>({ repair_type: '', equipment_id: '', suspend_remark_id: '', staff_id: '' });
+
+    const updateLabel = useCallback((key: keyof SearchDayLabels, label: string) => {
+        labelsRef.current = { ...labelsRef.current, [key]: label };
+        onLabelsChange?.(labelsRef.current);
+    }, [onLabelsChange]);
     const fetchOption = useCallback(async (inputValue: string) => {
         try {
             const data: RepairType[] = await WorkSuspendService.getrepair_type(inputValue);
@@ -82,6 +97,8 @@ export default function SearchDay({ searchParams, setSearchParams, onSearch, onR
     };
 
     const handleReset = () => {
+        labelsRef.current = { repair_type: '', equipment_id: '', suspend_remark_id: '', staff_id: '' };
+        onLabelsChange?.(labelsRef.current);
         onReset();
     };
 
@@ -116,6 +133,7 @@ export default function SearchDay({ searchParams, setSearchParams, onSearch, onR
                         <Select2Persistent
                             value={searchParams.repair_type}
                             onChange={(value) => setSearchParams(prev => ({ ...prev, repair_type: value }))}
+                            onLabelChange={(label) => updateLabel('repair_type', label)}
                             fetchOptions={fetchOption}
                             isSearchable={true}
                             placeholder="ทั้งหมด"
@@ -127,6 +145,7 @@ export default function SearchDay({ searchParams, setSearchParams, onSearch, onR
                         <Select2Persistent
                             value={searchParams.equipment_id}
                             onChange={(value) => setSearchParams(prev => ({ ...prev, equipment_id: value }))}
+                            onLabelChange={(label) => updateLabel('equipment_id', label)}
                             fetchOptions={fetchOptionEquipments}
                             isSearchable={true}
                             placeholder="ทั้งหมด"
@@ -139,6 +158,7 @@ export default function SearchDay({ searchParams, setSearchParams, onSearch, onR
                         <Select2Persistent
                             value={searchParams.suspend_remark_id}
                             onChange={(value) => setSearchParams(prev => ({ ...prev, suspend_remark_id: value }))}
+                            onLabelChange={(label) => updateLabel('suspend_remark_id', label)}
                             fetchOptions={fetchOptionsuspend_remark}
                             isSearchable={true}
                             placeholder="ทั้งหมด"
@@ -150,6 +170,7 @@ export default function SearchDay({ searchParams, setSearchParams, onSearch, onR
                         <Select2Persistent
                             value={searchParams.staff_id}
                             onChange={(value) => setSearchParams(prev => ({ ...prev, staff_id: value }))}
+                            onLabelChange={(label) => updateLabel('staff_id', label)}
                             fetchOptions={fetchOptionStaffs}
                             isSearchable={true}
                             placeholder="ทั้งหมด"

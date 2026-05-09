@@ -33,6 +33,7 @@ export interface DayDataProps {
   serviceStatus_id: string;
   serviceStatus_name: string;
   serviceReq_id: string;
+  type_name?: string;
 }
 
 export interface FetchDayParams {
