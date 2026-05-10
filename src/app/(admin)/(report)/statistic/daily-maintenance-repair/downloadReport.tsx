@@ -153,18 +153,30 @@ export function transformApiDataForDownload(apiData: RepairType[], filterDate?: 
 
                     const firstAssignment = staff.service_assign_list?.[0];
                     const solutionDetail = staff.service_assign_task?.map((t: any) => t.descriptions).filter(Boolean).join(' / ') || firstAssignment?.solution_detail || '';
-                    
-                    let mainTaskMinutes = staff.total_hours || 0;
-                    if (mainTaskMinutes > 0 && repairAssignment?.assigned_date && repairAssignment?.finish_date) {
-                        if (repairAssignment?.total_work_minutes) {
-                            mainTaskMinutes = repairAssignment.total_work_minutes;
-                        } else {
-                            const start = new Date(repairAssignment.assigned_date);
-                            const end = new Date(repairAssignment.finish_date);
-                            if (!isNaN(start.getTime()) && !isNaN(end.getTime())) {
-                                mainTaskMinutes = Math.max(0, (end.getTime() - start.getTime()) / 60000);
-                            }
-                        }
+
+                    // ถ้ามี supplier_id (งานภายนอก) ให้ดึงเวลาจาก assignment ตัวนั้นๆ ตาม serviceType_id
+                    // (2 = งานซ่อม, 5 = บำรุงรักษา); ถ้าไม่มี supplier ให้ใช้ค่ารวมจาก staff (เหมือนเดิม)
+                    const repairHasSupplier = Boolean(repairAssignment?.supplier_id);
+                    const maintHasSupplier = Boolean(maintAssignment?.supplier_id);
+
+                    const computeMinutesFromDates = (a?: any) => {
+                        if (!a?.assigned_date || !a?.finish_date) return 0;
+                        const s = new Date(a.assigned_date);
+                        const e = new Date(a.finish_date);
+                        if (isNaN(s.getTime()) || isNaN(e.getTime())) return 0;
+                        return Math.max(0, (e.getTime() - s.getTime()) / 60000);
+                    };
+
+                    const repairMinutes = repairHasSupplier
+                        ? (Number(repairAssignment?.total_work_minutes) || computeMinutesFromDates(repairAssignment))
+                        : (staff.total_hours || 0);
+                    const maintMinutes = maintHasSupplier
+                        ? (Number(maintAssignment?.total_work_minutes) || computeMinutesFromDates(maintAssignment))
+                        : (staff.total_hours_5 || 0);
+
+                    let mainTaskMinutes = repairMinutes;
+                    if (mainTaskMinutes <= 0 && repairAssignment?.assigned_date && repairAssignment?.finish_date) {
+                        mainTaskMinutes = computeMinutesFromDates(repairAssignment);
                     }
 
                     vehicles.push({
@@ -175,9 +187,9 @@ export function transformApiDataForDownload(apiData: RepairType[], filterDate?: 
                         repairType: solutionDetail,
                         solution_detail: solutionDetail,
                         timeSlots: [], 
-                        total: staff.total_hours || 0,
+                        total: repairMinutes,
                         totalY: (staff.suspend_hours || 0) + (staff.suspend_hours_5 || 0),
-                        totalG2: staff.total_hours_5 || 0,
+                        totalG2: maintMinutes,
                         remarks: ``,
                         ticketNo: firstAssignment?.ticket_no_assign || '',
                         requestDate: firstAssignment?.serviceReq_date || '',
