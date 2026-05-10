@@ -392,7 +392,7 @@ const DataTableEvaluationScore: React.FC<DataTableEvaluationScoreProps> = ({ dat
 
                                             if (reportFormat === 'performance' && score > 0) {
                                                 textColor = 'text-white';
-                                                if (score < 10) {
+                                                if (score < 8) {
                                                     bgColor = 'bg-red-500';
                                                     cursorClass = 'cursor-pointer hover:bg-red-600';
                                                 } else {

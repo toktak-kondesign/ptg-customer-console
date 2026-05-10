@@ -8,7 +8,7 @@ import callApi, { API_BASE_URL } from '@/services/api';
 import dayjs from 'dayjs';
 import html2canvas from 'html2canvas';
 import { calculateElapsedTimeWithOverdue } from '@/utils/timeUtils';
-import { calculateEarnedPointFromTotalMinutes, getScoreDisplayData, getEstimateHourColumnIndex } from '@/utils/scoreUtils';
+import { calculateEarnedPointFromTotalMinutes, calculateScoreFromAssignDates, getScoreDisplayData, getEstimateHourColumnIndex } from '@/utils/scoreUtils';
 import customParseFormat from 'dayjs/plugin/customParseFormat';
 dayjs.extend(customParseFormat);
 
@@ -324,22 +324,24 @@ export default function PrintModal_V2({ isOpen, onClose, data = {} }: PrintModal
 
       const HRow = pdf ? 42 : 32; // ปรับความสูงตามต้องการ (เช่น 60px สำหรับ pdf, 48px สำหรับจอปกติ)
 
-      // คำนวณชั่วโมงที่ใช้จริงจาก assigned_date → finish_date (พ.ศ.)
+      // คำนวณชั่วโมงที่ใช้จริงจาก assigned_date → estimate_date (พ.ศ.)
       const startDt = parseThaiBuddhistDateTime(assignList?.assigned_date);
       const endDt = parseThaiBuddhistDateTime(assignList?.estimate_date);
       const hasValidRange =
         startDt.isValid() && endDt.isValid() && endDt.diff(startDt, 'minute') >= 0;
-      
+
       const totalMinutes = hasValidRange ? endDt.diff(startDt, 'minute') : 0;
       const hoursUsedNum = totalMinutes / 60;
-      
+
       const hoursUsedLabel = hasValidRange
         ? Number.isInteger(hoursUsedNum)
           ? String(hoursUsedNum)
           : hoursUsedNum.toFixed(2)
         : '';
-      // ทุกครึ่งชั่วโมงนับเป็น 1 คะแนน (ใช้การปัดเศษ: >= 30 นาที ปัดขึ้น, < 30 นาที ปัดลง, อย่างน้อย 1 คะแนน)
-      const earnedPointV2 = hasValidRange ? calculateEarnedPointFromTotalMinutes(totalMinutes) : '';
+      // ใช้ฟังก์ชันกลางเดียวกับหน้า close-work เพื่อให้คะแนนตรงกัน
+      const earnedPointV2 = hasValidRange
+        ? calculateScoreFromAssignDates(assignList?.assigned_date, assignList?.estimate_date)
+        : '';
 
       const assignedDateLabel = assignList?.assigned_date ?? '';
       const finishDateLabel = assignList?.finish_date ?? '';

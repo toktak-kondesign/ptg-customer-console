@@ -11,7 +11,7 @@ import Radio from '@/components/form/input/Radio';
 import callApi, { API_BASE_URL } from '@/services/api';
 import { calculateElapsedTimeWithOverdue } from '@/utils/timeUtils';
 import { showApiErrorAlert } from '@/utils/errorHandler';
-import { calculateEarnedPointFromTotalMinutes, calculateScoreFromAssignList, calculateScoreNotisFinished } from '@/utils/scoreUtils';
+import { calculateScoreNotisFinished, calculateScoreFromAssignDates } from '@/utils/scoreUtils';
 import dayjs from 'dayjs';
 import DateThaiPicker from '@/components/form/input/DateThaiPicker';
 import buddhistEra from 'dayjs/plugin/buddhistEra';
@@ -360,14 +360,6 @@ export default function UserGroupFormPage() {
     return dayjs(input);
   };
 
-  const calculateEarnedPointForAssign = (finishDateOverride?: string) => {
-    const startDt = parseThaiBuddhistOrIsoDateTime(assignList?.assigned_date);
-    const endDt = parseThaiBuddhistOrIsoDateTime(finishDateOverride ?? assignList?.estimate_date);
-    const hasValidRange = startDt.isValid() && endDt.isValid() && endDt.diff(startDt, 'minute') >= 0;
-    const totalMinutes = hasValidRange ? endDt.diff(startDt, 'minute') : 0;
-    return calculateEarnedPointFromTotalMinutes(totalMinutes);
-  };
-
   // Calculate score using utility function
   const calculateScore = () => {
     const isFinished = Boolean(assignList?.finish_date) || checked === 4;
@@ -553,13 +545,14 @@ export default function UserGroupFormPage() {
         const dt = parseThaiBuddhistOrIsoDateTime(assignList?.estimate_date);
         return dt.isValid() ? dt.format('YYYY-MM-DD HH:mm') : undefined;
       })();
-      const score = calculateEarnedPointForAssign();
-
       const payload = {
         serviceReqAssign_id: assignList?.serviceReqAssign_id || '',
         serviceStatus_id: 4, // อนุมัติ
         detail: reason.trim(),
-        score: score,
+        score: calculateScoreFromAssignDates(
+          assignList?.assigned_date,
+          assignList?.estimate_date,
+        ),
         ...(finish_date && { finish_date }),
       };
 
@@ -957,12 +950,14 @@ export default function UserGroupFormPage() {
     }
 
     try {
-      // const score = calculateScore();
       const payload = {
         serviceReqAssign_id: assignList?.serviceReqAssign_id || '',
         serviceStatus_id: checked,
         detail: reason.trim(),
-        score: calculateEarnedPointForAssign(finish_date),
+        score: calculateScoreFromAssignDates(
+          assignList?.assigned_date,
+          assignList?.estimate_date,
+        ),
         ...(finish_date && { finish_date }),
       };
 

@@ -433,7 +433,7 @@ export async function downloadEvaluationScoreReport(
                     if (score === 0) {
                         cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFFFFFFF' } };
                         cell.font = { color: { argb: 'FF000000' } };
-                    } else if (score < 10) {
+                    } else if (score < 8) {
                         cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFEF4444' } };
                         cell.font = { color: { argb: 'FFFFFFFF' } };
                     } else {

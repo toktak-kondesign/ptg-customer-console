@@ -12,6 +12,8 @@ export type ServiceReq = {
     department?: string;
     problem_detail?: string;
     repairStaffName?: string;
+    /** ชื่อผู้รับผิดชอบจาก create_by_name (ค่าเดียว; ใช้ใน Excel) */
+    create_by_name?: string;
     score?: number | string;
     assessmentStar?: number;
     solution_detail?: string;
@@ -86,14 +88,6 @@ const formatDurationCombined = (totalMinutes: number): string => {
 };
 
 const formatCountTh = (n: number) => Math.round(Number.isFinite(n) ? n : 0).toLocaleString('th-TH');
-
-const formatResponsibleMultiline = (text: string | undefined, dash: string): string => {
-    const raw = (text ?? '').trim() || dash;
-    if (raw === dash || !raw.includes(',')) return raw;
-    const segments = raw.split(',').map((s) => s.trim()).filter(Boolean);
-    if (segments.length <= 1) return raw;
-    return segments.map((seg, i) => (i < segments.length - 1 ? `${seg},` : seg)).join('\n');
-};
 
 const formatBahtTh = (n: number) =>
     (Number.isFinite(n) ? n : 0).toLocaleString('th-TH', { minimumFractionDigits: 0, maximumFractionDigits: 2 });
@@ -277,7 +271,9 @@ export async function downloadExcel(
                     ws.getCell(`B${baseRow}`).alignment = { vertical: 'top', horizontal: 'left', wrapText: true };
                     ws.getCell(`C${baseRow}`).value = equipment.number || dash;
                     ws.getCell(`C${baseRow}`).alignment = { vertical: 'top', horizontal: 'left', wrapText: true };
-                    ws.getCell(`D${baseRow}`).value = formatResponsibleMultiline(ticket.repairStaffName, dash);
+                    const responsibleDisplay =
+                        (ticket.create_by_name ?? ticket.repairStaffName ?? '').trim() || dash;
+                    ws.getCell(`D${baseRow}`).value = responsibleDisplay;
                     ws.getCell(`D${baseRow}`).font = { color: { argb: 'FF2563EB' } };
                     ws.getCell(`D${baseRow}`).alignment = { vertical: 'top', horizontal: 'left', wrapText: true };
                     const repairTimeStr = (ticket.totalMinutes || 0) > 0 ? formatDuration(ticket.totalMinutes || 0) : dash;

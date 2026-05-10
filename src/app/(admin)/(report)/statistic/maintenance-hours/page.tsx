@@ -132,6 +132,19 @@ export default function MaintenanceHours() {
                                 }
                             );
 
+                            const pickCreateByName = (v: unknown) => {
+                                const n = v != null ? String(v).trim() : '';
+                                return n || '';
+                            };
+                            let repairStaffNameFromCreateBy = pickCreateByName(equipment?.create_by_name);
+                            if (!repairStaffNameFromCreateBy) {
+                                const row =
+                                    insideRows.find((r: any) => pickCreateByName(r?.create_by_name)) ||
+                                    outsideRows.find((r: any) => pickCreateByName(r?.create_by_name));
+                                repairStaffNameFromCreateBy = pickCreateByName(row?.create_by_name);
+                            }
+                            if (!repairStaffNameFromCreateBy) repairStaffNameFromCreateBy = '-';
+
                             const serviceReqs = [
                                 {
                                     serviceReq_id: `INSIDE-${equipment.EquipID}`,
@@ -143,7 +156,8 @@ export default function MaintenanceHours() {
                                     reporterName: '-',
                                     department: '-',
                                     problem_detail: '-',
-                                    repairStaffName: equipment?.staffName || '-',
+                                    repairStaffName: repairStaffNameFromCreateBy,
+                                    create_by_name: repairStaffNameFromCreateBy,
                                     score: '-',
                                     assessmentStar: 0,
                                     solution_detail: '-',

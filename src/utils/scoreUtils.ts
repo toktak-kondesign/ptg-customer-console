@@ -1,6 +1,9 @@
 /**
  * Utility functions for score calculation in repair service records
  */
+import dayjs from 'dayjs';
+import customParseFormat from 'dayjs/plugin/customParseFormat';
+dayjs.extend(customParseFormat);
 
 // คะแนนที่กำหนดตามระดับเวลาประมาณการ
 export const POINT_LABELS = ['1', '2', '3', '5', '10', '15', '20'];
@@ -38,7 +41,7 @@ export function calculateScore(estimate_work_time: number, isFinished: boolean):
 export function calculateScoreNotisFinished(estimate_work_time: number): string {
     const colIdx1based = getEstimateHourColumnIndex(estimate_work_time);
     const selIdx0 = Math.max(0, colIdx1based - 1);
-    return  colIdx1based > 0 ? POINT_LABELS[selIdx0] : '';
+    return colIdx1based > 0 ? POINT_LABELS[selIdx0] : '';
 }
 /**
  * คำนวณคะแนนที่ได้จากข้อมูล assignList
@@ -103,4 +106,43 @@ export function getScoreDisplayData(assignList: any) {
 export function calculateEarnedPointFromTotalMinutes(totalMinutes: number): number {
     if (!Number.isFinite(totalMinutes) || totalMinutes <= 0) return 0;
     return Math.max(1, Math.round(totalMinutes / 60));
+}
+
+/**
+ * Parse วันที่/เวลา รูปแบบ พ.ศ. (DD/MM/BBBB HH:mm[:ss]) หรือ ISO (YYYY-MM-DD HH:mm[:ss])
+ * รองรับทั้งกรณีมี/ไม่มี "น." ต่อท้าย
+ */
+export function parseThaiBuddhistOrIsoDateTime(input?: string) {
+    if (!input) return dayjs(NaN);
+    const clean = String(input).replace('น.', '').trim();
+
+    // "DD/MM/BBBB" หรือ "DD/MM/BBBB HH:mm[:ss]"
+    const be = clean.match(/^(\d{2})\/(\d{2})\/(\d{4})(?:\s+(\d{2}):(\d{2})(?::(\d{2}))?)?$/);
+    if (be) {
+        const [, dd, MM, buddhistYear, hh = '00', mm = '00', ss] = be;
+        const yyyy = String(parseInt(buddhistYear, 10) - 543);
+        const formatted = `${dd}/${MM}/${yyyy} ${hh}:${mm}${ss ? `:${ss}` : ''}`;
+        return dayjs(formatted, ss ? 'DD/MM/YYYY HH:mm:ss' : 'DD/MM/YYYY HH:mm', true);
+    }
+
+    // "YYYY-MM-DD" หรือ "YYYY-MM-DD HH:mm[:ss]"
+    const iso = clean.match(/^(\d{4})-(\d{2})-(\d{2})(?:\s+(\d{2}):(\d{2})(?::(\d{2}))?)?$/);
+    if (iso) {
+        return dayjs(clean, clean.length === 19 ? 'YYYY-MM-DD HH:mm:ss' : 'YYYY-MM-DD HH:mm', true);
+    }
+
+    return dayjs(clean);
+}
+
+/**
+ * คำนวณคะแนนจากช่วงวันที่ (assigned_date → endDate)
+ * - ใช้ตรรกะเดียวกับ PrintModal_V2 เพื่อให้ค่าตรงกันทุกหน้า
+ * - endDate ปกติคือ estimate_date ของงาน (สามารถ override ได้ถ้าต้องการ)
+ */
+export function calculateScoreFromAssignDates(startStr?: string, endStr?: string): number {
+    const startDt = parseThaiBuddhistOrIsoDateTime(startStr);
+    const endDt = parseThaiBuddhistOrIsoDateTime(endStr);
+    const hasValidRange = startDt.isValid() && endDt.isValid() && endDt.diff(startDt, 'minute') >= 0;
+    const totalMinutes = hasValidRange ? endDt.diff(startDt, 'minute') : 0;
+    return calculateEarnedPointFromTotalMinutes(totalMinutes);
 }
