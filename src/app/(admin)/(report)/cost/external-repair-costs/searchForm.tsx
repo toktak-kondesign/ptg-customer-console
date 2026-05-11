@@ -6,7 +6,7 @@ import { SingleValue } from "react-select";
 import dayjs from "dayjs";
 import buddhistEra from "dayjs/plugin/buddhistEra";
 import "dayjs/locale/th";
-
+import Input from '@/components/form/input/InputField';
 import Label from "@/components/form/Label";
 import callApi, { API_BASE_URL } from "@/services/api";
 
@@ -260,9 +260,6 @@ export default function SearchForm({
               }}
             />
           </div>
-        </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mt-4">
           <div>
             <Label>เดือน/ปี ที่เริ่ม</Label>
             <div className="relative">
@@ -289,22 +286,22 @@ export default function SearchForm({
               />
             </div>
           </div>
-          <div></div>
-          <div className="flex items-end justify-end gap-2">
-            <button
-              type="submit"
-              className="primary-root text-white px-4 py-2 rounded-md hover:bg-blue-600 transition"
-            >
-              ค้นหา
-            </button>
-            <button
-              type="button"
-              onClick={handleResetForm}
-              className="bg-orange-500 hover:bg-orange-600 text-white px-4 py-2 rounded-md transition"
-            >
-              ล้างค่า
-            </button>
-          </div>
+        </div>
+
+        <div className="flex items-end justify-end gap-2">
+          <button
+            type="submit"
+            className="primary-root text-white px-4 py-2 rounded-md hover:bg-blue-600 transition"
+          >
+            ค้นหา
+          </button>
+          <button
+            type="button"
+            onClick={handleResetForm}
+            className="bg-orange-500 hover:bg-orange-600 text-white px-4 py-2 rounded-md transition"
+          >
+            ล้างค่า
+          </button>
         </div>
         {calendarOpen && (
           <div
