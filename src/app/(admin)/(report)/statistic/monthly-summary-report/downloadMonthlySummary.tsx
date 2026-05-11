@@ -41,7 +41,7 @@ export async function downloadMonthlySummaryReport(
     // ===== Title =====
     ws.mergeCells(`A1:${lastColumn}1`);
     const title = ws.getCell('A1');
-    title.value = 'รายงานสรุปผลการปฏิบัติงานซ่อมและบำรุงรักษาประจำเดือน';
+    title.value = 'สรุปผลการปฏิบัติงานซ่อมและบำรุงรักษาประจำเดือน';
     title.font = { bold: true, size: 16 };
     title.alignment = { horizontal: 'center', vertical: 'middle' };
     ws.getRow(1).height = 30;
@@ -98,7 +98,7 @@ export async function downloadMonthlySummaryReport(
         // Group Title (Orange background)
         ws.mergeCells(`A${currentRow}:${lastColumn}${currentRow}`);
         const groupCell = ws.getCell(`A${currentRow}`);
-        groupCell.value = group.type_name;
+        groupCell.value = group.orgUnitLowName;
         groupCell.font = { bold: true };
         groupCell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFF4B084' } };
         groupCell.border = cellBorderStyle;

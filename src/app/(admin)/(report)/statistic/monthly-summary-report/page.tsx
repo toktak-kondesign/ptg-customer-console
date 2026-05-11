@@ -30,7 +30,7 @@ export default function MonthlySummaryReportPage() {
         setFilters(newFilters);
         setLoading(true);
         setHasSearched(true);
-        
+
         try {
             const queryParams = new URLSearchParams();
             if (newFilters.month) queryParams.append("create_date", newFilters.month);
@@ -40,7 +40,7 @@ export default function MonthlySummaryReportPage() {
 
             const endpoint = "/v1/report/monthly-maintenance-and-repair-org-unit";
             const response = await callApi<any>(`${endpoint}?${queryParams.toString()}`, "GET");
-            
+
             if (response && response.status && Array.isArray(response.data)) {
                 setReportData(response.data);
             } else {
@@ -64,9 +64,9 @@ export default function MonthlySummaryReportPage() {
 
     return (
         <div className="p-4 md:p-6 space-y-6">
-            <PageBreadCrumb 
-                pageTitle="รายงานสรุปผลการปฏิบัติงานซ่อมและบำรุงรักษาประจำเดือน" 
-                pageName={["รายการสถิติ", "สถิติงานซ่อม", "รายงานสรุปผลการปฏิบัติงานซ่อมและบำรุงรักษาประจำเดือน"]}
+            <PageBreadCrumb
+                pageTitle="สรุปผลการปฏิบัติงานซ่อมและบำรุงรักษาประจำเดือน"
+                pageName={["รายการสถิติ", "สถิติงานซ่อม", "สรุปผลการปฏิบัติงานซ่อมและบำรุงรักษาประจำเดือน"]}
                 paths={["/", "/", "/"]}
             />
 
@@ -82,7 +82,7 @@ export default function MonthlySummaryReportPage() {
                                 </div>
                             )}
                         </div>
-                        
+
                         <button
                             onClick={exportToExcel}
                             disabled={loading || !hasActualData}
@@ -98,7 +98,7 @@ export default function MonthlySummaryReportPage() {
 
                     <div className="bg-white dark:bg-gray-900 rounded-xl overflow-hidden shadow-sm border border-gray-100 dark:border-gray-800">
                         <HorizontalScroller className="rounded border" maxHeight="75vh" wheelMode="shift" grabToPan={true}>
-                            <DataTableMonthlySummary 
+                            <DataTableMonthlySummary
                                 loading={loading}
                                 data={reportData}
                             />

@@ -23,6 +23,31 @@ export type PaymentTermsMap = Record<string, SupplierPaymentTerm>;
 
 export type PaymentInstallmentMode = 'view' | 'edit';
 
+const amountFieldKey = (supplierId: string, index: number) => `${supplierId}:${index}`;
+
+/** แสดงจำนวนเงินมีตัวคั่นหลักพัน (สอดคล้องกับ "ค่าแรงรวม" ใน section เดียวกัน) */
+const formatAmountTh = (n: number): string => {
+  if (!Number.isFinite(n)) return '';
+  return n.toLocaleString('th-TH', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+};
+
+/** ตัวเลขแบบไม่มี grouping ระหว่างแก้ไข */
+const amountToPlainEditString = (n: number): string => {
+  if (!Number.isFinite(n)) return '';
+  return n.toLocaleString('en-US', {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+    useGrouping: false,
+  });
+};
+
+const parseAmountInput = (raw: string): number => {
+  const normalized = raw.replace(/,/g, '').replace(/\s/g, '').trim();
+  if (normalized === '' || normalized === '.') return NaN;
+  const v = parseFloat(normalized);
+  return Number.isFinite(v) ? v : NaN;
+};
+
 interface PaymentInstallmentSectionProps {
   /** ข้อมูลงวดชำระของ supplier ทั้งหมด (key = supplierId) */
   paymentTerms: PaymentTermsMap;
@@ -53,6 +78,7 @@ const PaymentInstallmentSection: React.FC<PaymentInstallmentSectionProps> = ({
   title = 'กำหนดแบ่งงวดชำระ',
 }) => {
   const isViewMode = mode === 'view';
+  const [amountEdit, setAmountEdit] = React.useState<{ key: string; text: string } | null>(null);
 
   if (hideWhenEmpty && Object.keys(paymentTerms).length === 0) {
     return null;
@@ -246,15 +272,37 @@ const PaymentInstallmentSection: React.FC<PaymentInstallmentSectionProps> = ({
                       <input
                         type="text"
                         inputMode="decimal"
-                        value={Number.isFinite(inst.amount) ? String(inst.amount) : ''}
-                        min="0"
-                        onChange={(e) =>
-                          handleInstallmentAmountChange(
-                            term.supplierId,
-                            idx,
-                            parseFloat(e.target.value) || 0,
-                          )
+                        value={
+                          isViewMode
+                            ? formatAmountTh(inst.amount)
+                            : amountEdit?.key === amountFieldKey(term.supplierId, idx)
+                              ? amountEdit.text
+                              : formatAmountTh(inst.amount)
                         }
+                        min="0"
+                        onFocus={() => {
+                          if (isViewMode) return;
+                          setAmountEdit({
+                            key: amountFieldKey(term.supplierId, idx),
+                            text: amountToPlainEditString(inst.amount),
+                          });
+                        }}
+                        onBlur={() => setAmountEdit(null)}
+                        onChange={(e) => {
+                          if (isViewMode) return;
+                          const nextText = e.target.value;
+                          const key = amountFieldKey(term.supplierId, idx);
+                          setAmountEdit({ key, text: nextText });
+                          const normalized = nextText.replace(/,/g, '').replace(/\s/g, '').trim();
+                          if (normalized === '') {
+                            handleInstallmentAmountChange(term.supplierId, idx, 0);
+                            return;
+                          }
+                          const parsed = parseAmountInput(nextText);
+                          if (!Number.isNaN(parsed)) {
+                            handleInstallmentAmountChange(term.supplierId, idx, parsed);
+                          }
+                        }}
                         onKeyDown={(e) => ['e', 'E', '+', '-'].includes(e.key) && e.preventDefault()}
                         className="w-full border rounded px-3 py-2 text-right border-red-300 focus:border-red-500 focus:ring-1 focus:ring-red-500 font-bold text-gray-700 disabled:bg-gray-100 disabled:cursor-not-allowed"
                         placeholder="0.00"
