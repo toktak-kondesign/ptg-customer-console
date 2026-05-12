@@ -61,7 +61,7 @@ export default function DayStaticTable({ data, loading }: DayStaticTableProps) {
                     <div className="dcell">ผู้แจ้งซ่อม</div>
                     <div className="dcell">อุปกรณ์</div>
                     <div className="dcell">รายละเอียดปัญหา</div>
-                    <div className="dcell">ผู้รับผิดชอบ</div>
+                    <div className="dcell">พนักงานซ่อม</div>
                     <div className="dcell">วันที่เริ่มพักใบงาน</div>
                     <div className="dcell">วันที่สิ้นสุดพักใบงาน</div>
                     <div className="dcell">รวมเวลา</div>

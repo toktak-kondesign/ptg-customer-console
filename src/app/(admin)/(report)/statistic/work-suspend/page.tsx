@@ -10,8 +10,8 @@ export default function Page() {
     return (
         <div className="p-4">
             <PageBreadCrumb
-                pageTitle="สรุปการพักใบงาน"
-                pageName={["รายงานงานซ่อมอาคารและก่อสร้าง", "สรุปการพักใบงาน"]}
+                pageTitle="รายงานการพักใบงาน"
+                pageName={["รายงานงานซ่อมอาคารและก่อสร้าง", "รายงานการพักใบงาน"]}
                 paths={["", ""]}
             />
             <div className="rounded-lg bg-white p-6 shadow dark:bg-gray-800">

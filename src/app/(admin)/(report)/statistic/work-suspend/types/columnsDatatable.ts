@@ -31,7 +31,7 @@ export const columnsDayData: Column[] = [
     renderCell: (value) => React.createElement(ProblemDetailCell, { value: value as string, title: "รายละเอียดของปัญหาที่แจ้งซ่อม" })
   },
   {
-    id: "staff_name", label: "ผู้รับผิดชอบ", align: "left", sortable: true, nowrap: true,
+    id: "staff_name", label: "พนักงานซ่อม", align: "left", sortable: true, nowrap: true,
     renderCell: (value) => {
       if (!value) return "-";
       return String(value);

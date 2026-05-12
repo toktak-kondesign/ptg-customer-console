@@ -166,7 +166,7 @@ export default function SearchDay({ searchParams, setSearchParams, onSearch, onR
                         />
                     </div>
                     <div>
-                        <Label>ผู้รับผิดชอบ</Label>
+                        <Label>พนักงานซ่อม</Label>
                         <Select2Persistent
                             value={searchParams.staff_id}
                             onChange={(value) => setSearchParams(prev => ({ ...prev, staff_id: value }))}
