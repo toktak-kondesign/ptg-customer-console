@@ -7,33 +7,41 @@ import DataTableRepairEfficiency, { RowData } from "./DataTableRepairEfficiency"
 import FitToWidth from "./FitToWidth";
 import HorizontalScroller from "./HorizontalScroller";
 import { downloadRepairEfficiencyReport } from "./downloadRepairEfficiency";
-import callApi, { API_BASE_URL } from "@/services/api";
+import callApi from "@/services/api";
 import dayjs from "dayjs";
 import { useAuth } from "@/context/auth/AuthContext";
 
 export default function RepairEfficiencyPage() {
     const { user } = useAuth();
-    const [activeTab, setActiveTab] = useState<"daily" | "monthly" | "yearly">("daily");
+    const [activeTab, setActiveTab] = useState<"daily" | "monthly">("daily");
     const [filters, setFilters] = useState<any>({});
     const [loading, setLoading] = useState(false);
     const [mode, setMode] = useState<"scroll" | "fit">("fit");
     const [hasSearched, setHasSearched] = useState(false);
     const [reportData, setReportData] = useState<RowData[]>([]);
 
-    // ค้นหาข้อมูลอัตโนมัติเมื่อเข้าหน้าครั้งแรก
+    // ค้นหาข้อมูลอัตโนมัติเมื่อเข้าหน้าครั้งแรก (รายวัน)
     useEffect(() => {
         const now = dayjs();
-        handleSearch({
-            date: now.format("YYYY-MM-DD"),
-            dateDisplay: now.format("DD MMMM BBBB")
-        });
+        void handleSearch(
+            {
+                date: now.format("YYYY-MM-DD"),
+                dateDisplay: now.format("DD MMMM BBBB"),
+            },
+            "daily"
+        );
+        // eslint-disable-next-line react-hooks/exhaustive-deps -- mount-only bootstrap
     }, []);
 
     const hasNoData = () => {
         return reportData.length === 0;
     };
 
-    const handleSearch = async (newFilters: any) => {
+    const handleSearch = async (
+        newFilters: any,
+        periodTab?: "daily" | "monthly"
+    ) => {
+        const tab = periodTab ?? activeTab;
         setFilters(newFilters);
         setLoading(true);
         setHasSearched(true);
@@ -42,12 +50,10 @@ export default function RepairEfficiencyPage() {
             let endpoint = "/v1/report/daily-maintenance-performance-report";
             let queryParams = new URLSearchParams();
 
-            if (activeTab === "daily") {
+            if (tab === "daily") {
                 if (newFilters.date) queryParams.append("create_date", newFilters.date);
-            } else if (activeTab === "monthly") {
+            } else if (tab === "monthly") {
                 if (newFilters.month) queryParams.append("create_date", newFilters.month);
-            } else if (activeTab === "yearly") {
-                if (newFilters.year) queryParams.append("create_date", newFilters.year);
             }
 
             // เพิ่มฟิลเตอร์ ฝ่าย/แผนก หากมีการเลือก
@@ -107,6 +113,24 @@ export default function RepairEfficiencyPage() {
         }
     };
 
+    const handleTabChange = (newTab: "daily" | "monthly") => {
+        if (newTab === activeTab) return;
+        setMode(newTab === "monthly" ? "scroll" : "fit");
+        setActiveTab(newTab);
+        const now = dayjs();
+        const defaultFilters =
+            newTab === "daily"
+                ? {
+                      date: now.format("YYYY-MM-DD"),
+                      dateDisplay: now.format("DD MMMM BBBB"),
+                  }
+                : {
+                      month: now.format("YYYY-MM"),
+                      monthDisplay: now.format("MMMM BBBB"),
+                  };
+        void handleSearch(defaultFilters, newTab);
+    };
+
     const exportToExcel = async () => {
         if (reportData.length === 0) return;
         
@@ -133,25 +157,56 @@ export default function RepairEfficiencyPage() {
             />
 
             <div className="bg-white dark:bg-gray-900 rounded-lg shadow-sm p-4 md:p-6 border border-gray-100 dark:border-gray-800">
+                <div className="mb-6">
+                    <div className="flex bg-blue-50 dark:bg-blue-900/20 rounded-lg p-1">
+                        <button
+                            type="button"
+                            className={`px-6 py-3 text-sm font-medium rounded-md transition-all duration-200 ${
+                                activeTab === "daily"
+                                    ? "bg-blue-600 text-white shadow-md"
+                                    : "text-blue-600 hover:bg-blue-100 dark:text-blue-400 dark:hover:bg-blue-800/30"
+                            }`}
+                            onClick={() => handleTabChange("daily")}
+                        >
+                            รายวัน
+                        </button>
+                        <button
+                            type="button"
+                            className={`px-6 py-3 text-sm font-medium rounded-md transition-all duration-200 ${
+                                activeTab === "monthly"
+                                    ? "bg-blue-600 text-white shadow-md"
+                                    : "text-blue-600 hover:bg-blue-100 dark:text-blue-400 dark:hover:bg-blue-800/30"
+                            }`}
+                            onClick={() => handleTabChange("monthly")}
+                        >
+                            รายเดือน
+                        </button>
+                    </div>
+                </div>
+
                 <SearchForm key={activeTab} onSearch={handleSearch} activeTab={activeTab} />
 
                 <div className="mt-8">
                     <div className="flex justify-between items-center mb-4">
                         <div className="flex items-center gap-4">
+                            {activeTab === "daily" && (
                             <div className="flex bg-gray-100 dark:bg-gray-800 p-1 rounded-xl">
                                 <button
+                                    type="button"
                                     onClick={() => setMode("fit")}
                                     className={`px-6 py-2 rounded-lg text-sm font-bold transition-all ${mode === "fit" ? "bg-white text-blue-600 shadow-sm" : "text-gray-500 hover:text-gray-700"}`}
                                 >
                                     ภาพรวม
                                 </button>
                                 <button
+                                    type="button"
                                     onClick={() => setMode("scroll")}
                                     className={`px-6 py-2 rounded-lg text-sm font-bold transition-all ${mode === "scroll" ? "bg-white text-blue-600 shadow-sm" : "text-gray-500 hover:text-gray-700"}`}
                                 >
                                     ขยายตาราง
                                 </button>
                             </div>
+                            )}
 
                             {/* Color Legend */}
                             <div className="flex items-center gap-2 ml-4">
@@ -174,7 +229,6 @@ export default function RepairEfficiencyPage() {
                                 <div className="text-gray-700 dark:text-gray-300 font-bold text-sm ml-2">
                                     {activeTab === "daily" && `วันที่ ${filters.dateDisplay}`}
                                     {activeTab === "monthly" && `เดือน ${filters.monthDisplay}`}
-                                    {activeTab === "yearly" && `ปี ${filters.yearDisplay}`}
                                 </div>
                             )}
                         </div>
@@ -193,7 +247,7 @@ export default function RepairEfficiencyPage() {
                     </div>
 
                     <div className="bg-white dark:bg-gray-900 rounded-xl overflow-hidden shadow-sm border border-gray-100 dark:border-gray-800">
-                        {mode === "fit" ? (
+                        {activeTab === "daily" && mode === "fit" ? (
                             <FitToWidth>
                                     <DataTableRepairEfficiency
                                         activeTab={activeTab}

@@ -2,7 +2,12 @@
 
 import ExcelJS from 'exceljs';
 import dayjs from 'dayjs';
+import buddhistEra from 'dayjs/plugin/buddhistEra';
+import 'dayjs/locale/th';
 import { RowData } from './DataTableRepairEfficiency';
+
+dayjs.extend(buddhistEra);
+dayjs.locale('th');
 
 function downloadBlob(buffer: ArrayBuffer, filename: string) {
     const blob = new Blob([buffer], {
@@ -16,11 +21,214 @@ function downloadBlob(buffer: ArrayBuffer, filename: string) {
     setTimeout(() => URL.revokeObjectURL(url), 500);
 }
 
+function monthlyCategoryAgg(row: RowData) {
+    const pm = row.subRows[0];
+    const fx = row.subRows[1];
+    const catTotal = (pm?.total ?? 0) + (fx?.total ?? 0);
+    const catCompleted = (pm?.completed ?? 0) + (fx?.completed ?? 0);
+    const catPending = Math.max(0, catTotal - catCompleted);
+    const catKpi = catTotal > 0 ? (catCompleted / catTotal) * 100 : 0;
+    return { pm, fx, catTotal, catCompleted, catPending, catKpi };
+}
+
+function resolveMonthDisplay(filters: any): string {
+    if (filters?.monthDisplay) return String(filters.monthDisplay);
+    if (filters?.month) {
+        const parsed = dayjs(String(filters.month), 'YYYY-MM', true);
+        if (parsed.isValid()) return parsed.format('MMMM BBBB');
+    }
+    return '-';
+}
+
+async function downloadRepairEfficiencyMonthly(
+    data: RowData[],
+    meta: { activeTab: string; filters: any },
+    userInfo?: { name?: string }
+): Promise<void> {
+    const workbook = new ExcelJS.Workbook();
+    const ws = workbook.addWorksheet('ประสิทธิภาพการซ่อม');
+
+    ws.views = [{ state: 'frozen', ySplit: 3 }];
+
+    const lastCol = 'H';
+    const headerFill = { type: 'pattern' as const, pattern: 'solid' as const, fgColor: { argb: 'FFFFE599' } };
+    const footerFill = { type: 'pattern' as const, pattern: 'solid' as const, fgColor: { argb: 'FFFCE4D6' } };
+    const cellBorderStyle: any = {
+        top: { style: 'thin' },
+        left: { style: 'thin' },
+        bottom: { style: 'thin' },
+        right: { style: 'thin' },
+    };
+
+    ws.mergeCells(`A1:${lastCol}1`);
+    ws.getCell('A1').value = 'สรุปประสิทธิภาพการซ่อมและการบำรุงรักษา';
+    ws.getCell('A1').font = { bold: true, size: 16 };
+    ws.getCell('A1').alignment = { horizontal: 'center', vertical: 'middle' };
+
+    ws.mergeCells(`A2:${lastCol}2`);
+    ws.getCell('A2').value = `ประจำเดือน/ปี ${resolveMonthDisplay(meta.filters)}`;
+    ws.getCell('A2').font = { bold: true, size: 12 };
+    ws.getCell('A2').alignment = { horizontal: 'center', vertical: 'middle' };
+
+    const hdrRow = 3;
+    const heads = ['ลำดับ', 'ประเภทงานซ่อม', 'ประเภท', 'จำนวน', 'รวมทั้งหมด', 'ปิดงานแล้ว', 'ค้าง', 'KPI'];
+    heads.forEach((label, i) => {
+        const cell = ws.getCell(hdrRow, i + 1);
+        cell.value = label;
+        cell.font = { bold: true, size: 10 };
+        cell.alignment = { horizontal: 'center', vertical: 'middle', wrapText: true };
+        cell.fill = headerFill;
+        cell.border = cellBorderStyle;
+    });
+
+    let r = 4;
+    data.forEach((row) => {
+        const { pm, fx, catTotal, catCompleted, catPending, catKpi } = monthlyCategoryAgg(row);
+
+        ws.mergeCells(`A${r}:A${r + 1}`);
+        ws.mergeCells(`B${r}:B${r + 1}`);
+        ws.mergeCells(`E${r}:E${r + 1}`);
+        ws.mergeCells(`F${r}:F${r + 1}`);
+        ws.mergeCells(`G${r}:G${r + 1}`);
+        ws.mergeCells(`H${r}:H${r + 1}`);
+
+        ws.getCell(`A${r}`).value = row.id;
+        ws.getCell(`B${r}`).value = row.title;
+        ws.getCell(`E${r}`).value = catTotal;
+        ws.getCell(`F${r}`).value = catCompleted;
+        ws.getCell(`G${r}`).value = catPending;
+        ws.getCell(`H${r}`).value = Number(catKpi.toFixed(2));
+        ws.getCell(`H${r}`).numFmt = '0.00';
+
+        [`A${r}`, `B${r}`, `E${r}`, `F${r}`, `G${r}`, `H${r}`].forEach((addr) => {
+            const c = ws.getCell(addr);
+            c.border = cellBorderStyle;
+            c.alignment = { horizontal: 'center', vertical: 'middle', wrapText: true };
+        });
+        ws.getCell(`B${r}`).alignment = { horizontal: 'left', vertical: 'middle', wrapText: true };
+
+        ws.getCell(`C${r}`).value = 'PM';
+        ws.getCell(`C${r}`).fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF808080' } };
+        ws.getCell(`C${r}`).font = { bold: true, color: { argb: 'FFFFFFFF' } };
+        ws.getCell(`C${r}`).alignment = { horizontal: 'center', vertical: 'middle' };
+        ws.getCell(`C${r}`).border = cellBorderStyle;
+
+        ws.getCell(`D${r}`).value = pm?.newWork ?? 0;
+        ws.getCell(`D${r}`).alignment = { horizontal: 'center', vertical: 'middle' };
+        ws.getCell(`D${r}`).border = cellBorderStyle;
+
+        ws.getCell(`C${r + 1}`).value = 'การซ่อม';
+        ws.getCell(`C${r + 1}`).fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF16A34A' } };
+        ws.getCell(`C${r + 1}`).font = { bold: true, color: { argb: 'FFFFFFFF' } };
+        ws.getCell(`C${r + 1}`).alignment = { horizontal: 'center', vertical: 'middle' };
+        ws.getCell(`C${r + 1}`).border = cellBorderStyle;
+
+        ws.getCell(`D${r + 1}`).value = fx?.newWork ?? 0;
+        ws.getCell(`D${r + 1}`).alignment = { horizontal: 'center', vertical: 'middle' };
+        ws.getCell(`D${r + 1}`).border = cellBorderStyle;
+
+        r += 2;
+    });
+
+    let sumPmAmount = 0;
+    let sumFxAmount = 0;
+    let grandTotal = 0;
+    let grandCompleted = 0;
+    data.forEach((row) => {
+        const { pm, fx } = monthlyCategoryAgg(row);
+        sumPmAmount += pm?.newWork ?? 0;
+        sumFxAmount += fx?.newWork ?? 0;
+        grandTotal += (pm?.total ?? 0) + (fx?.total ?? 0);
+        grandCompleted += (pm?.completed ?? 0) + (fx?.completed ?? 0);
+    });
+    const grandPending = Math.max(0, grandTotal - grandCompleted);
+    const grandKpi = grandTotal > 0 ? (grandCompleted / grandTotal) * 100 : 0;
+
+    ws.mergeCells(`A${r}:B${r + 1}`);
+    ws.mergeCells(`E${r}:E${r + 1}`);
+    ws.mergeCells(`F${r}:F${r + 1}`);
+    ws.mergeCells(`G${r}:G${r + 1}`);
+    ws.mergeCells(`H${r}:H${r + 1}`);
+
+    ws.getCell(`A${r}`).value = 'รวม';
+    ws.getCell(`A${r}`).alignment = { horizontal: 'right', vertical: 'middle' };
+    ws.getCell(`A${r}`).font = { bold: true };
+    ws.getCell(`A${r}`).fill = footerFill;
+    ws.getCell(`A${r}`).border = cellBorderStyle;
+
+    ws.getCell(`E${r}`).value = grandTotal;
+    ws.getCell(`F${r}`).value = grandCompleted;
+    ws.getCell(`G${r}`).value = grandPending;
+    ws.getCell(`H${r}`).value = Number(grandKpi.toFixed(2));
+    ws.getCell(`H${r}`).numFmt = '0.00';
+
+    [`E${r}`, `F${r}`, `G${r}`, `H${r}`].forEach((addr) => {
+        const c = ws.getCell(addr);
+        c.font = { bold: true };
+        c.alignment = { horizontal: 'center', vertical: 'middle' };
+        c.fill = footerFill;
+        c.border = cellBorderStyle;
+    });
+
+    ws.getCell(`C${r}`).value = 'PM';
+    ws.getCell(`C${r}`).fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF808080' } };
+    ws.getCell(`C${r}`).font = { bold: true, color: { argb: 'FFFFFFFF' } };
+    ws.getCell(`C${r}`).alignment = { horizontal: 'center', vertical: 'middle' };
+    ws.getCell(`C${r}`).border = cellBorderStyle;
+
+    ws.getCell(`D${r}`).value = sumPmAmount;
+    ws.getCell(`D${r}`).font = { bold: true };
+    ws.getCell(`D${r}`).alignment = { horizontal: 'center', vertical: 'middle' };
+    ws.getCell(`D${r}`).fill = footerFill;
+    ws.getCell(`D${r}`).border = cellBorderStyle;
+
+    ws.getCell(`C${r + 1}`).value = 'การซ่อม';
+    ws.getCell(`C${r + 1}`).fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF16A34A' } };
+    ws.getCell(`C${r + 1}`).font = { bold: true, color: { argb: 'FFFFFFFF' } };
+    ws.getCell(`C${r + 1}`).alignment = { horizontal: 'center', vertical: 'middle' };
+    ws.getCell(`C${r + 1}`).border = cellBorderStyle;
+
+    ws.getCell(`D${r + 1}`).value = sumFxAmount;
+    ws.getCell(`D${r + 1}`).font = { bold: true };
+    ws.getCell(`D${r + 1}`).alignment = { horizontal: 'center', vertical: 'middle' };
+    ws.getCell(`D${r + 1}`).fill = footerFill;
+    ws.getCell(`D${r + 1}`).border = cellBorderStyle;
+
+    const footerRow = r + 3;
+    ws.mergeCells(`A${footerRow}:H${footerRow}`);
+    const userName = userInfo?.name || 'ผู้ใช้';
+    const dateStr = dayjs().format('DD/MM/YYYY');
+    const timeStr = dayjs().format('HH:mm');
+    ws.getCell(`A${footerRow}`).value = `พิมพ์โดย ${userName} วันที่พิมพ์ : ${dateStr} เวลา ${timeStr} น.`;
+    ws.getCell(`A${footerRow}`).font = { size: 10, italic: true };
+    ws.getCell(`A${footerRow}`).alignment = { horizontal: 'right' };
+
+    ws.columns = [
+        { key: 'A', width: 8 },
+        { key: 'B', width: 42 },
+        { key: 'C', width: 12 },
+        { key: 'D', width: 12 },
+        { key: 'E', width: 14 },
+        { key: 'F', width: 14 },
+        { key: 'G', width: 12 },
+        { key: 'H', width: 10 },
+    ];
+
+    const buffer = await workbook.xlsx.writeBuffer();
+    const filename = `รายงานประสิทธิภาพการซ่อม_${meta.activeTab}_${dayjs().format('YYYYMMDD')}.xlsx`;
+    downloadBlob(buffer, filename);
+}
+
 export async function downloadRepairEfficiencyReport(
     data: RowData[],
     meta: { activeTab: string; filters: any },
     userInfo?: { name?: string }
 ): Promise<void> {
+    if (meta.activeTab === 'monthly') {
+        await downloadRepairEfficiencyMonthly(data, meta, userInfo);
+        return;
+    }
+
     const workbook = new ExcelJS.Workbook();
     const ws = workbook.addWorksheet('ประสิทธิภาพการซ่อม');
 
@@ -69,7 +277,6 @@ export async function downloadRepairEfficiencyReport(
     let periodText = '';
     if (meta.activeTab === 'daily') periodText = `ประจำวันที่ ${meta.filters.dateDisplay || '-'}`;
     else if (meta.activeTab === 'monthly') periodText = `ประจำเดือน ${meta.filters.monthDisplay || '-'}`;
-    else if (meta.activeTab === 'yearly') periodText = `ประจำปี ${meta.filters.yearDisplay || '-'}`;
     
     periodCell.value = periodText;
     periodCell.font = { bold: true, size: 12 };
@@ -111,7 +318,7 @@ export async function downloadRepairEfficiencyReport(
     Object.assign(ws.getCell('D3'), headerStyle);
 
     ws.mergeCells('E3:E4');
-    const newWorkLabel = meta.activeTab === 'daily' ? 'ใบงานใหม่วันนี้' : meta.activeTab === 'monthly' ? 'ใบงานใหม่เดือนนี้' : 'ใบงานใหม่ปีนี้';
+    const newWorkLabel = meta.activeTab === 'daily' ? 'ใบงานใหม่วันนี้' : 'ใบงานใหม่เดือนนี้';
     ws.getCell('E3').value = newWorkLabel;
     Object.assign(ws.getCell('E3'), headerStyle);
 

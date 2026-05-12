@@ -26,7 +26,7 @@ export interface RowData {
 }
 
 interface Props {
-    activeTab: "daily" | "monthly" | "yearly";
+    activeTab: "daily" | "monthly";
     filters: any;
     loading: boolean;
     mode: "scroll" | "fit";
@@ -34,11 +34,19 @@ interface Props {
     data?: RowData[];
 }
 
-const DataTableRepairEfficiency: React.FC<Props> = ({ activeTab, filters, loading, mode, hasSearched, data = [] }) => {
-    // ใช้ข้อมูลจาก API โดยตรง
+function categoryAggregates(row: RowData) {
+    const pm = row.subRows[0];
+    const fx = row.subRows[1];
+    const catTotal = (pm?.total ?? 0) + (fx?.total ?? 0);
+    const catCompleted = (pm?.completed ?? 0) + (fx?.completed ?? 0);
+    const catPending = Math.max(0, catTotal - catCompleted);
+    const catKpi = catTotal > 0 ? (catCompleted / catTotal) * 100 : 0;
+    return { pm, fx, catTotal, catCompleted, catPending, catKpi };
+}
+
+const DataTableRepairEfficiency: React.FC<Props> = ({ activeTab, filters: _filters, loading, mode: _mode, hasSearched, data = [] }) => {
     const displayData = data;
 
-    // Always use fixed widths so FitToWidth scales proportionally
     const gridTemplateColumns = "50px 400px 100px 100px 100px 100px repeat(8, 100px) 100px 100px";
 
     const HeaderCell = ({ children, rowSpan = 1, colSpan = 1, className = "" }: any) => (
@@ -62,6 +70,166 @@ const DataTableRepairEfficiency: React.FC<Props> = ({ activeTab, filters, loadin
         </div>
     );
 
+    if (loading) {
+        return (
+            <div className="w-full">
+                <div className="flex flex-col items-center justify-center py-20 border border-gray-300 bg-white dark:bg-gray-900">
+                    <div className="animate-spin rounded-full h-10 w-10 border-b-2 border-blue-600 mb-3"></div>
+                    <p className="text-gray-500 font-medium text-sm">กำลังโหลดข้อมูล...</p>
+                </div>
+            </div>
+        );
+    }
+
+    const showEmpty = !hasSearched || displayData.length === 0;
+
+    /* ---------- รายเดือน: หัวตาราง 8 คอลัมน์ + แถวข้อมูลแบบ rowspan ---------- */
+    if (activeTab === "monthly") {
+        let sumPmAmount = 0;
+        let sumFxAmount = 0;
+        let grandTotal = 0;
+        let grandCompleted = 0;
+
+        if (!showEmpty) {
+            displayData.forEach((row) => {
+                const { pm, fx } = categoryAggregates(row);
+                sumPmAmount += pm?.newWork ?? 0;
+                sumFxAmount += fx?.newWork ?? 0;
+                grandTotal += (pm?.total ?? 0) + (fx?.total ?? 0);
+                grandCompleted += (pm?.completed ?? 0) + (fx?.completed ?? 0);
+            });
+        }
+        const grandPending = Math.max(0, grandTotal - grandCompleted);
+        const grandKpi = grandTotal > 0 ? (grandCompleted / grandTotal) * 100 : 0;
+
+        // Use !bg to avoid being overridden by global table styles
+        const thClass =
+            "border border-gray-300 p-2 text-center font-bold text-xs !bg-[#fee599] dark:text-gray-800";
+        const tdBorder =
+            "border border-gray-300 px-2 py-2 text-center text-xs align-middle text-black dark:text-gray-100 dark:border-gray-600";
+        const footClass =
+            "border border-gray-300 px-2 py-2 text-center text-xs font-bold align-middle dark:text-gray-800";
+        // Use !bg to avoid being overridden by global table styles
+        const footFillClass = "!bg-[#fce4d6]";
+        const emptyRowClass =
+            "border border-gray-300 px-2 py-12 text-center text-gray-500 font-bold bg-white dark:bg-gray-900 uppercase dark:text-gray-400";
+
+        return (
+            <div className="w-full">
+                <div className="min-w-[920px] relative overflow-auto bg-white dark:bg-gray-900">
+                    <table className="w-full border-collapse border border-gray-300">
+                        <thead>
+                            <tr>
+                                <th className={thClass}>ลำดับ</th>
+                                <th className={thClass}>ประเภทงานซ่อม</th>
+                                <th className={thClass}>ประเภท</th>
+                                <th className={thClass}>จำนวน</th>
+                                <th className={thClass}>รวมทั้งหมด</th>
+                                <th className={thClass}>ปิดงานแล้ว</th>
+                                <th className={thClass}>ค้าง</th>
+                                <th className={thClass}>KPI</th>
+                            </tr>
+                        </thead>
+                        {showEmpty ? (
+                            <tbody>
+                                <tr>
+                                    <td colSpan={8} className={emptyRowClass}>
+                                        ไม่พบข้อมูล
+                                    </td>
+                                </tr>
+                            </tbody>
+                        ) : (
+                            <>
+                                <tbody>
+                                    {displayData.map((row) => {
+                                        const { pm, fx, catTotal, catCompleted, catPending, catKpi } =
+                                            categoryAggregates(row);
+                                        return (
+                                            <React.Fragment key={row.id}>
+                                                <tr className="bg-white dark:bg-gray-900">
+                                                    <td rowSpan={2} className={tdBorder}>
+                                                        {row.id}
+                                                    </td>
+                                                    <td rowSpan={2} className={`${tdBorder} !text-left font-medium`}>
+                                                        {row.title}
+                                                    </td>
+                                                    <td
+                                                        className={`${tdBorder} font-bold text-white`}
+                                                        style={{ backgroundColor: "#808080" }}
+                                                    >
+                                                        PM
+                                                    </td>
+                                                    <td className={tdBorder}>{pm?.newWork ?? 0}</td>
+                                                    <td rowSpan={2} className={`${tdBorder} font-bold`}>
+                                                        {catTotal}
+                                                    </td>
+                                                    <td rowSpan={2} className={`${tdBorder} font-semibold`}>
+                                                        {catCompleted}
+                                                    </td>
+                                                    <td rowSpan={2} className={tdBorder}>
+                                                        {catPending}
+                                                    </td>
+                                                    <td rowSpan={2} className={`${tdBorder} font-bold text-blue-600 dark:text-blue-400`}>
+                                                        {catKpi.toFixed(2)}
+                                                    </td>
+                                                </tr>
+                                                <tr className="bg-white dark:bg-gray-900">
+                                                    <td
+                                                        className={`${tdBorder} font-bold text-white`}
+                                                        style={{ backgroundColor: "#16a34a" }}
+                                                    >
+                                                        การซ่อม
+                                                    </td>
+                                                    <td className={tdBorder}>{fx?.newWork ?? 0}</td>
+                                                </tr>
+                                            </React.Fragment>
+                                        );
+                                    })}
+                                </tbody>
+                                <tfoot>
+                                    <tr>
+                                        <td colSpan={2} rowSpan={2} className={`${footClass} ${footFillClass} !text-right pr-4`}>
+                                            รวม
+                                        </td>
+                                        <td
+                                            className={`${footClass} font-bold text-white`}
+                                            style={{ backgroundColor: "#808080" }}
+                                        >
+                                            PM
+                                        </td>
+                                        <td className={`${footClass} ${footFillClass}`}>{sumPmAmount}</td>
+                                        <td rowSpan={2} className={`${footClass} ${footFillClass}`}>
+                                            {grandTotal}
+                                        </td>
+                                        <td rowSpan={2} className={`${footClass} ${footFillClass}`}>
+                                            {grandCompleted}
+                                        </td>
+                                        <td rowSpan={2} className={`${footClass} ${footFillClass}`}>
+                                            {grandPending}
+                                        </td>
+                                        <td rowSpan={2} className={`${footClass} ${footFillClass} text-blue-700 dark:text-blue-400`}>
+                                            {grandKpi.toFixed(2)}
+                                        </td>
+                                    </tr>
+                                    <tr>
+                                        <td
+                                            className={`${footClass} font-bold text-white`}
+                                            style={{ backgroundColor: "#16a34a" }}
+                                        >
+                                            การซ่อม
+                                        </td>
+                                        <td className={`${footClass} ${footFillClass}`}>{sumFxAmount}</td>
+                                    </tr>
+                                </tfoot>
+                            </>
+                        )}
+                    </table>
+                </div>
+            </div>
+        );
+    }
+
+    /* ---------- รายวัน: grid เต็ม ---------- */
     return (
         <div className="w-full">
             <div className="min-w-[1800px] relative">
@@ -69,20 +237,16 @@ const DataTableRepairEfficiency: React.FC<Props> = ({ activeTab, filters, loadin
                     className="grid border-x border-gray-300 bg-white dark:bg-gray-900"
                     style={{ gridTemplateColumns }}
                 >
-                {/* Headers Row 1 */}
                 <HeaderCell rowSpan={2}>ลำดับ</HeaderCell>
                 <HeaderCell rowSpan={2}>ประเภทงานซ่อม</HeaderCell>
                 <HeaderCell rowSpan={2}>ประเภท</HeaderCell>
                 <HeaderCell rowSpan={2}>ยอดยกมา</HeaderCell>
-                <HeaderCell rowSpan={2}>
-                    {activeTab === "daily" ? "ใบงานใหม่วันนี้" : activeTab === "monthly" ? "ใบงานใหม่เดือนนี้" : "ใบงานใหม่ปีนี้"}
-                </HeaderCell>
+                <HeaderCell rowSpan={2}>ใบงานใหม่วันนี้</HeaderCell>
                 <HeaderCell rowSpan={2}>รวมทั้งหมด</HeaderCell>
                 <HeaderCell colSpan={8}>สถานะดำเนินการ</HeaderCell>
                 <HeaderCell rowSpan={2}>ยอดยกไป</HeaderCell>
                 <HeaderCell rowSpan={2}>KPI</HeaderCell>
 
-                {/* Headers Row 2 (Sub-headers for status) */}
                 <HeaderCell className="leading-tight">รออนุมัติ<br/>เปิดใบแจ้งซ่อม</HeaderCell>
                 <HeaderCell className="leading-tight">รอมอบหมาย<br/>งานช่าง</HeaderCell>
                 <HeaderCell className="leading-tight">อยู่ระหว่าง<br/>ดำเนินการ</HeaderCell>
@@ -92,19 +256,12 @@ const DataTableRepairEfficiency: React.FC<Props> = ({ activeTab, filters, loadin
                 <HeaderCell>ส่งซ่อมนอก</HeaderCell>
                 <HeaderCell className="leading-tight">ดำเนินการ<br/>เสร็จแล้ว</HeaderCell>
 
-                {/* Body / Status States */}
-                {loading ? (
-                    <div className="col-span-full flex flex-col items-center justify-center py-20 border-t border-gray-200 bg-white dark:bg-gray-900">
-                        <div className="animate-spin rounded-full h-10 w-10 border-b-2 border-blue-600 mb-3"></div>
-                        <p className="text-gray-500 font-medium text-sm">กำลังโหลดข้อมูล...</p>
-                    </div>
-                ) : (!hasSearched || displayData.length === 0) ? (
-                    <div className="col-span-full py-12 text-center text-gray-500 font-bold bg-white dark:bg-gray-900 border-t border-gray-200 uppercase">
-                        ไม่พบข้อมูล
-                    </div>
-                ) : (
+                    {showEmpty ? (
+                        <div className="col-span-full py-12 text-center text-gray-500 font-bold bg-white dark:bg-gray-900 border-t border-gray-200 uppercase">
+                            ไม่พบข้อมูล
+                        </div>
+                    ) : (
                     <>
-                        {/* Data Rows */}
                         {displayData.map((row) => (
                             <React.Fragment key={row.id}>
                                 {row.subRows.map((sub, idx) => (
@@ -143,7 +300,6 @@ const DataTableRepairEfficiency: React.FC<Props> = ({ activeTab, filters, loadin
                             </React.Fragment>
                         ))}
 
-                        {/* Summary Row */}
                         <div 
                             className="border border-gray-300 flex items-center justify-end pr-8 p-3 font-bold text-sm bg-[#fce4d6] dark:text-gray-800"
                             style={{ gridColumn: "span 3" }}
@@ -201,7 +357,7 @@ const DataTableRepairEfficiency: React.FC<Props> = ({ activeTab, filters, loadin
                             );
                         })()}
                     </>
-                )}
+                    )}
             </div>
         </div>
     </div>

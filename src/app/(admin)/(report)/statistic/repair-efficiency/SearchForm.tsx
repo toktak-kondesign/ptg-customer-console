@@ -26,7 +26,7 @@ interface SelectOption {
 
 interface SearchFormProps {
     onSearch: (filters: any) => void;
-    activeTab: "daily" | "monthly" | "yearly";
+    activeTab: "daily" | "monthly";
 }
 
 export default function SearchForm({ onSearch, activeTab }: SearchFormProps) {
@@ -41,12 +41,9 @@ export default function SearchForm({ onSearch, activeTab }: SearchFormProps) {
     const [selectedMonth, setSelectedMonth] = useState<string>(dayjs().format("YYYY-MM"));
     const [selectedMonthDisplay, setSelectedMonthDisplay] = useState<string>(dayjs().format("MMMM BBBB"));
 
-    const [selectedYear, setSelectedYear] = useState<string>(dayjs().format("YYYY"));
-    const [selectedYearDisplay, setSelectedYearDisplay] = useState<string>(dayjs().format("BBBB"));
-
     // Calendar states
     const [calendarOpen, setCalendarOpen] = useState(false);
-    const [activeCal, setActiveCal] = useState<"month" | "year" | null>(null);
+    const [activeCal, setActiveCal] = useState<"month" | null>(null);
     const dateRef = useRef<HTMLInputElement>(null);
     const popupRef = useRef<HTMLDivElement>(null);
 
@@ -92,9 +89,6 @@ export default function SearchForm({ onSearch, activeTab }: SearchFormProps) {
         } else if (activeTab === "monthly") {
             filters.month = selectedMonth;
             filters.monthDisplay = selectedMonthDisplay;
-        } else if (activeTab === "yearly") {
-            filters.year = selectedYear;
-            filters.yearDisplay = selectedYearDisplay;
         }
 
         onSearch(filters);
@@ -113,33 +107,34 @@ export default function SearchForm({ onSearch, activeTab }: SearchFormProps) {
         setSelectedDateDisplay(defaultDateDisplay);
         setSelectedMonth(now.format("YYYY-MM"));
         setSelectedMonthDisplay(now.format("MMMM BBBB"));
-        setSelectedYear(now.format("YYYY"));
-        setSelectedYearDisplay(now.format("BBBB"));
         setResetKey(prev => prev + 1);
         
         // ส่งค่าปัจจุบันไปค้นหาทันที
-        onSearch({
-            division: "",
-            department: "",
-            date: defaultDate,
-            dateDisplay: defaultDateDisplay
-        });
+        if (activeTab === "daily") {
+            onSearch({
+                division: "",
+                department: "",
+                date: defaultDate,
+                dateDisplay: defaultDateDisplay
+            });
+        } else {
+            onSearch({
+                division: "",
+                department: "",
+                month: now.format("YYYY-MM"),
+                monthDisplay: now.format("MMMM BBBB")
+            });
+        }
     };
 
-    const openCalendar = (type: "month" | "year") => {
-        setActiveCal(type);
+    const openCalendar = () => {
+        setActiveCal("month");
         setCalendarOpen(true);
     };
 
     const pickMonth = (d: dayjs.Dayjs) => {
         setSelectedMonth(d.format("YYYY-MM"));
         setSelectedMonthDisplay(d.format("MMMM BBBB"));
-        setCalendarOpen(false);
-    };
-
-    const pickYear = (d: dayjs.Dayjs) => {
-        setSelectedYear(d.format("YYYY"));
-        setSelectedYearDisplay(d.format("BBBB"));
         setCalendarOpen(false);
     };
 
@@ -214,15 +209,15 @@ export default function SearchForm({ onSearch, activeTab }: SearchFormProps) {
                     />
                 )}
 
-                {(activeTab === "monthly" || activeTab === "yearly") && (
+                {activeTab === "monthly" && (
                     <div>
-                        <Label>{activeTab === "monthly" ? "เดือน/ปี" : "ปี"}</Label>
+                        <Label>เดือน/ปี</Label>
                         <div className="relative">
                             <input
                                 ref={dateRef}
-                                value={activeTab === "monthly" ? selectedMonthDisplay : selectedYearDisplay}
-                                placeholder={activeTab === "monthly" ? "เลือกเดือน/ปี" : "เลือกปี"}
-                                onClick={() => openCalendar(activeTab === "monthly" ? "month" : "year")}
+                                value={selectedMonthDisplay}
+                                placeholder="เลือกเดือน/ปี"
+                                onClick={openCalendar}
                                 onKeyDown={(e) => e.preventDefault()}
                                 className="w-full px-4 py-2 rounded-lg border border-gray-300 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 bg-white dark:bg-gray-700 dark:border-gray-600 dark:text-white transition-all outline-none cursor-pointer"
                             />
@@ -246,10 +241,8 @@ export default function SearchForm({ onSearch, activeTab }: SearchFormProps) {
                     className="absolute z-[999] p-4 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg shadow-xl animate-in fade-in zoom-in duration-200"
                     style={{ position: "fixed", width: "320px" }}
                 >
-                    {activeCal === "month" ? (
+                    {activeCal === "month" && (
                         <MonthPicker onSelect={pickMonth} selectedMonth={selectedMonth} />
-                    ) : (
-                        <YearPicker onSelect={pickYear} selectedYear={selectedYear} />
                     )}
                 </div>
             )}
@@ -287,55 +280,6 @@ function MonthPicker({ onSelect, selectedMonth }: { onSelect: (d: dayjs.Dayjs) =
                             className={`cursor-pointer rounded-lg px-2 py-3 text-center text-sm font-medium transition-all ${isSelected ? 'bg-blue-600 text-white shadow-md' : 'hover:bg-blue-50 dark:hover:bg-blue-900/30'}`}
                         >
                             {label}
-                        </div>
-                    );
-                })}
-            </div>
-        </div>
-    );
-}
-
-function YearPicker({ onSelect, selectedYear }: { onSelect: (d: dayjs.Dayjs) => void; selectedYear?: string }) {
-    const [cur, setCur] = useState(dayjs());
-    const generateYears = () => {
-        const years = [];
-        const currentYearBE = dayjs().year() + 543;
-        const baseYearBE = cur.year() + 543;
-        const decadeStartBE = Math.floor(baseYearBE / 10) * 10 + 1;
-        const decadeStart = decadeStartBE - 543;
-
-        for (let i = 0; i < 10; i++) {
-            const year = dayjs().year(decadeStart + i);
-            const yearBE = year.year() + 543;
-            years.push({ year, yearBE, isDisabled: yearBE > currentYearBE });
-        }
-        return years;
-    };
-
-    const years = generateYears();
-    const hasDisabledYears = years.some(y => y.isDisabled);
-
-    return (
-        <div className="select-none w-full">
-            <div className="flex justify-between items-center mb-4">
-                <button type="button" data-calendar-nav="prev" onClick={() => setCur(cur.subtract(10, "year"))} className="p-2 rounded-full hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors">
-                    <ChevronLeft />
-                </button>
-                <span className="font-bold text-lg text-blue-600">เลือกปี</span>
-                <button type="button" data-calendar-nav="next" onClick={() => setCur(cur.add(10, "year"))} disabled={hasDisabledYears} className={`p-2 rounded-full ${hasDisabledYears ? 'text-gray-300 cursor-not-allowed' : 'hover:bg-gray-100 dark:hover:bg-gray-700'}`}>
-                    <ChevronRight />
-                </button>
-            </div>
-            <div className="grid grid-cols-3 gap-2">
-                {years.map((y, i) => {
-                    const isSelected = selectedYear && dayjs(selectedYear).year() === y.year.year();
-                    return (
-                        <div
-                            key={i}
-                            onClick={() => !y.isDisabled && onSelect(y.year)}
-                            className={`rounded-lg px-2 py-3 text-center text-sm font-medium transition-all ${y.isDisabled ? 'text-gray-300 cursor-not-allowed italic' : isSelected ? 'bg-blue-600 text-white shadow-md' : 'hover:bg-blue-50 dark:hover:bg-blue-900/30 cursor-pointer'}`}
-                        >
-                            {y.yearBE}
                         </div>
                     );
                 })}
