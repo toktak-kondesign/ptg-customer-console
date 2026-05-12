@@ -84,35 +84,7 @@ export default function DayTab() {
     const handleExportExcel = async () => {
         try {
             setExporting(true);
-            const p = committedSearchParams.current;
-            const lbl = committedSearchLabels.current;
-
-            const filterInfo = [
-                {
-                    label: 'ช่วงเวลา :',
-                    value: `${dayjs(p.startDate).format('DD/MM/YYYY')} ถึง ${dayjs(p.endDate).format('DD/MM/YYYY')}`
-                },
-                {
-                    label: 'ประเภทงานซ่อม :',
-                    value: lbl.repair_type || 'ทั้งหมด'
-                },
-                {
-                    label: 'อุปกรณ์ :',
-                    value: lbl.equipment_id || 'ทั้งหมด'
-                },
-                {
-                    label: 'สาเหตุที่พักใบงาน :',
-                    value: lbl.suspend_remark_id || 'ทั้งหมด'
-                },
-                {
-                    label: 'ผู้รับผิดชอบ :',
-                    value: lbl.staff_id || 'ทั้งหมด'
-                },
-                {
-                    label: 'ยังอยู่ระหว่างพักใบงาน :',
-                    value: p.is_suspend_EndDate ? 'ใช่' : 'ไม่ใช่'
-                },
-            ];
+            // const p = committedSearchParams.current;
 
             const exportData = dayData.data.map((row) => ({
                 ...row,
@@ -123,7 +95,6 @@ export default function DayTab() {
                 columns: columnsDayData,
                 data: exportData,
                 fileName: `work-suspend-day-${dayjs().format('YYYYMMDD-HHmmss')}`,
-                filterInfo,
                 groupByField: 'type_name',
             });
         } catch (error) {
