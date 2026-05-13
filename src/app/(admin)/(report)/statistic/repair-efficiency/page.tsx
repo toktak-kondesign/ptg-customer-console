@@ -63,6 +63,7 @@ export default function RepairEfficiencyPage() {
             const response = await callApi<any>(`${endpoint}?${queryParams.toString()}`, "GET");
             
             if (response && response.status && Array.isArray(response.data)) {
+                // รายเดือน: API มักไม่ส่ง `today` (ใช้กับรายวัน) — แสดงจำนวนต่อประเภทจาก `total`
                 const transformedData: RowData[] = response.data.map((item: any) => ({
                     id: item.index,
                     title: item.repair_type_name,
@@ -70,7 +71,7 @@ export default function RepairEfficiencyPage() {
                         {
                             type: "PM",
                             broughtForward: item.carry_forward?.pm || 0,
-                            newWork: item.today?.pm || 0,
+                            newWork: tab === "monthly" ? item.total?.pm ?? 0 : item.today?.pm || 0,
                             total: item.total?.pm || 0,
                             waitingApprove: item.status_waiting_approve?.pm || 0,
                             waitingAssign: item.status_waiting_assign?.pm || 0,
@@ -86,7 +87,7 @@ export default function RepairEfficiencyPage() {
                         {
                             type: "การซ่อม",
                             broughtForward: item.carry_forward?.fix || 0,
-                            newWork: item.today?.fix || 0,
+                            newWork: tab === "monthly" ? item.total?.fix ?? 0 : item.today?.fix || 0,
                             total: item.total?.fix || 0,
                             waitingApprove: item.status_waiting_approve?.fix || 0,
                             waitingAssign: item.status_waiting_assign?.fix || 0,
