@@ -1748,13 +1748,14 @@ export default function BuildingNConstructionFormPage() {
             if (!response.ok) throw new Error(`Load Suppliers failed: ${response.status}`);
             const apiResponse = await response.json();
             const suppliers = apiResponse?.results || [];
-            return Array.isArray(suppliers) ? suppliers.map((item: any) => ({
+            const mapped = Array.isArray(suppliers) ? suppliers.map((item: any) => ({
               value: item.vendorID || '',
               label: `${item.vendorID} | ${item.name}`
             })) : [];
+            return [{ value: '00000000', label: '00000000 | ไม่ระบุ' }, ...mapped];
           } catch (error) {
             console.error('Error loading Suppliers:', error);
-            return [];
+            return [{ value: '00000000', label: '00000000 | ไม่ระบุ' }];
           }
         };
 
@@ -3013,16 +3014,17 @@ export default function BuildingNConstructionFormPage() {
 
               const data = await response.json();
               if (data.status === 'success' && Array.isArray(data.results)) {
-                return data.results.map((item: any) => ({
+                const mapped = data.results.map((item: any) => ({
                   value: item.vendorID || '',
                   label: item.vendorID + ' | ' + item.name || '',
                   tier: item.xGroup_c || ''
                 })).filter((item: any) => item.value && item.label);
+                return [{ value: '00000000', label: '00000000 | ไม่ระบุ', tier: '' }, ...mapped];
               }
-              return [];
+              return [{ value: '00000000', label: '00000000 | ไม่ระบุ', tier: '' }];
             } catch (error) {
               console.error('Error fetching suppliers:', error);
-              return [];
+              return [{ value: '00000000', label: '00000000 | ไม่ระบุ', tier: '' }];
             }
           };
 
@@ -3037,8 +3039,9 @@ export default function BuildingNConstructionFormPage() {
             supplierSelectedValue = value;
             supplierSelectedLabel = label || 'เลือก Supplier';
             supplierHiddenInput.value = supplierSelectedValue;
-            // เก็บ supplierName และ tier ใน data attribute เพื่อใช้ใน preConfirm
-            supplierHiddenInput.setAttribute('data-supplier-name', supplierSelectedLabel);
+            // เก็บเฉพาะชื่อ (ตัด "vendorID | " ออก) ใน data-supplier-name
+            const supplierCleanName = supplierSelectedLabel.includes('|') ? supplierSelectedLabel.split('|')[1].trim() : supplierSelectedLabel;
+            supplierHiddenInput.setAttribute('data-supplier-name', supplierCleanName);
             supplierHiddenInput.setAttribute('data-tier', tier || '');
             supplierSelectedLabelEl.textContent = supplierSelectedValue ? supplierSelectedLabel : 'เลือก Supplier';
             supplierSelectedLabelEl.style.color = supplierSelectedValue ? '#111827' : '#6b7280';
@@ -5292,16 +5295,17 @@ export default function BuildingNConstructionFormPage() {
 
               const data = await response.json();
               if (data.status === 'success' && Array.isArray(data.results)) {
-                return data.results.map((item: any) => ({
+                const mapped = data.results.map((item: any) => ({
                   value: item.vendorID || '',
                   label: item.vendorID + ' | ' + item.name || '',
                   tier: item.xGroup_c || ''
                 })).filter((item: any) => item.value && item.label);
+                return [{ value: '00000000', label: '00000000 | ไม่ระบุ', tier: '' }, ...mapped];
               }
-              return [];
+              return [{ value: '00000000', label: '00000000 | ไม่ระบุ', tier: '' }];
             } catch (error) {
               console.error('Error fetching suppliers:', error);
-              return [];
+              return [{ value: '00000000', label: '00000000 | ไม่ระบุ', tier: '' }];
             }
           };
 
@@ -5316,8 +5320,9 @@ export default function BuildingNConstructionFormPage() {
             supplierSelectedValue = value;
             supplierSelectedLabel = label || 'เลือก Supplier';
             supplierHiddenInput.value = supplierSelectedValue;
-            // เก็บ supplierName ใน data attribute เพื่อใช้ใน preConfirm
-            supplierHiddenInput.setAttribute('data-supplier-name', supplierSelectedLabel);
+            // เก็บเฉพาะชื่อ (ตัด "vendorID | " ออก) ใน data-supplier-name
+            const supplierCleanName = supplierSelectedLabel.includes('|') ? supplierSelectedLabel.split('|')[1].trim() : supplierSelectedLabel;
+            supplierHiddenInput.setAttribute('data-supplier-name', supplierCleanName);
             supplierHiddenInput.setAttribute('data-tier', tier || '');
             supplierSelectedLabelEl.textContent = supplierSelectedValue ? supplierSelectedLabel : 'เลือก Supplier';
             supplierSelectedLabelEl.style.color = supplierSelectedValue ? '#111827' : '#6b7280';
@@ -7061,13 +7066,14 @@ export default function BuildingNConstructionFormPage() {
             if (!response.ok) throw new Error(`Load Suppliers failed: ${response.status}`);
             const apiResponse = await response.json();
             const suppliers = apiResponse?.results || [];
-            return Array.isArray(suppliers) ? suppliers.map((item: any) => ({
+            const mapped = Array.isArray(suppliers) ? suppliers.map((item: any) => ({
               value: item.vendorID || '',
               label: `${item.vendorID} | ${item.name}`
             })) : [];
+            return [{ value: '00000000', label: '00000000 | ไม่ระบุ' }, ...mapped];
           } catch (error) {
             console.error('Error loading Suppliers:', error);
-            return [];
+            return [{ value: '00000000', label: '00000000 | ไม่ระบุ' }];
           }
         };
 
@@ -7584,10 +7590,13 @@ export default function BuildingNConstructionFormPage() {
             }
 
             let itemDescription = item?.description ? String(item.description) : '';
-            if (item?.supplierName) {
-              // supplierName: "S6900083 | CHANGSHA XIANGJIA"
-              const supplierName = item?.supplierName.split(' | ')[1];
-              itemDescription = `${supplierName}`;
+            if (item?.supplierName && item?.supplierId !== '00000000') {
+              // supplierName อาจเป็น "S6900083 | CHANGSHA XIANGJIA" หรือเป็นชื่อล้วน
+              const parts = String(item.supplierName).split(' | ');
+              const cleanName = parts.length > 1 ? parts[1] : parts[0];
+              if (cleanName && cleanName !== 'ไม่ระบุ') {
+                itemDescription = cleanName;
+              }
             }
             return {
               id: `grandchild-${item?.list_id ?? `${main?.mainCate_id}-${cate?.cate_id}-${item?.list_name}`}`,
