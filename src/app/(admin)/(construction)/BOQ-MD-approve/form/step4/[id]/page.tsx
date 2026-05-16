@@ -834,7 +834,15 @@ export default function BuildingNConstructionFormPage() {
                         laborPricePerUnit,
                         laborTotal,
                         sumAllTotal,
-                        description: '',
+                        description: (() => {
+                            let d = item?.description ? String(item.description) : '';
+                            if (item?.supplierName && item?.supplierId !== '00000000') {
+                                const parts = String(item.supplierName).split(' | ');
+                                const cleanName = parts.length > 1 ? parts[1].trim() : parts[0].trim();
+                                if (cleanName && cleanName !== 'ไม่ระบุ') d = cleanName;
+                            }
+                            return d;
+                        })(),
                         isOther: item?.is_other === 1,
                         purchaseCompanyCode: item?.purchaseCompanyCode ? String(item.purchaseCompanyCode) : undefined,
                     };
@@ -857,6 +865,12 @@ export default function BuildingNConstructionFormPage() {
                     description = 'ใช้พนักงาน PTG';
                 } else if (isSupplier) {
                     description = 'บริษัทผู้รับเหมา';
+                }
+                const cateSupplierName5 = cate?.supplier_name || cate?.supplierName || '';
+                if (isSupplier && cateSupplierName5) {
+                    const cateParts = String(cateSupplierName5).split(' | ');
+                    const cateCleanName = cateParts.length > 1 ? cateParts[1].trim() : cateParts[0].trim();
+                    if (cateCleanName) description += ` (${cateCleanName})`;
                 }
 
                 return {

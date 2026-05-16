@@ -5752,7 +5752,15 @@ export default function BuildingNConstructionFormPage() {
               laborTotal,
               laborUnit: item?.labor_unit ? String(item.labor_unit) : undefined,
               sumAllTotal,
-              description: item?.description ? String(item.description) : '',
+              description: (() => {
+                let d = item?.description ? String(item.description) : '';
+                if (item?.supplierName && item?.supplierId !== '00000000') {
+                  const parts = String(item.supplierName).split(' | ');
+                  const cleanName = parts.length > 1 ? parts[1].trim() : parts[0].trim();
+                  if (cleanName && cleanName !== 'ไม่ระบุ') d = cleanName;
+                }
+                return d;
+              })(),
               tier: item?.tier ? String(item.tier) : undefined,
               purchaseCompanyCode: item?.purchaseCompanyCode ? String(item.purchaseCompanyCode) : undefined,
               purchaseCompanyId: item?.purchaseCompanyId ? String(item.purchaseCompanyId) : undefined,
@@ -5774,6 +5782,12 @@ export default function BuildingNConstructionFormPage() {
           if (isPtg && isSupplier) description = 'ผู้รับผิดชอบ: PTG, ผู้รับเหมา';
           else if (isPtg) description = 'ใช้พนักงาน PTG';
           else if (isSupplier) description = 'บริษัทผู้รับเหมา';
+          const cateSupplierName7 = cate?.supplier_name || cate?.supplierName || '';
+          if (isSupplier && cateSupplierName7) {
+            const cateParts = String(cateSupplierName7).split(' | ');
+            const cateCleanName = cateParts.length > 1 ? cateParts[1].trim() : cateParts[0].trim();
+            if (cateCleanName) description += ` (${cateCleanName})`;
+          }
 
           childItems.push({
             id: `child-${cate?.cate_id ?? `${main?.mainCate_id}-${cate?.cate_name}`}`,

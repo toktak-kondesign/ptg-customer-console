@@ -7646,8 +7646,12 @@ export default function BuildingNConstructionFormPage() {
           else if (isPtg) description = 'ใช้พนักงาน PTG';
           else if (isSupplier) description = 'บริษัทผู้รับเหมา';
 
-          if (isSupplier && cate?.supplier_name) {
-            description += ` (${cate.supplier_name})`;
+          const cateSupplierName = cate?.supplier_name || cate?.supplierName || '';
+          if (isSupplier && cateSupplierName) {
+            // supplierName อาจเป็น "S6900XXX | ชื่อ" หรือชื่อล้วน
+            const cateParts = String(cateSupplierName).split(' | ');
+            const cateCleanName = cateParts.length > 1 ? cateParts[1].trim() : cateParts[0].trim();
+            if (cateCleanName) description += ` (${cateCleanName})`;
           }
 
           childItems.push({

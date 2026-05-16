@@ -1372,6 +1372,15 @@ export default function BuildingNConstructionFormPage() {
                             ? normalizedPurchaseCompanyCode
                             : undefined;
 
+                    let itemDescription = item?.description ? String(item.description) : '';
+                    if (item?.supplierName && item?.supplierId !== '00000000') {
+                        const parts = String(item.supplierName).split(' | ');
+                        const cleanName = parts.length > 1 ? parts[1].trim() : parts[0].trim();
+                        if (cleanName && cleanName !== 'ไม่ระบุ') {
+                            itemDescription = cleanName;
+                        }
+                    }
+
                     return {
                         id: `grandchild-${item?.list_id ?? `${main?.mainCate_id}-${cate?.cate_id}-${item?.list_name}`}`,
                         name: String(item?.list_name ?? ''),
@@ -1383,7 +1392,7 @@ export default function BuildingNConstructionFormPage() {
                         laborPricePerUnit,
                         laborTotal,
                         sumAllTotal,
-                        description: '',
+                        description: itemDescription,
                         isOther: item?.is_other === 1,
                         purchaseCompanyCode,
                         ref_productDescription: (item?.ref_productDescription || item?.refProductDescription) ? String(item?.ref_productDescription || item?.refProductDescription) : null,
@@ -1404,6 +1413,12 @@ export default function BuildingNConstructionFormPage() {
                     description = 'ใช้พนักงาน PTG';
                 } else if (isSupplier) {
                     description = 'บริษัทผู้รับเหมา';
+                }
+                const cateSupplierName = cate?.supplier_name || cate?.supplierName || '';
+                if (isSupplier && cateSupplierName) {
+                    const cateParts = String(cateSupplierName).split(' | ');
+                    const cateCleanName = cateParts.length > 1 ? cateParts[1].trim() : cateParts[0].trim();
+                    if (cateCleanName) description += ` (${cateCleanName})`;
                 }
 
                 return {

@@ -1373,7 +1373,15 @@ export default function BuildingNConstructionFormPage() {
                             laborPricePerUnit,
                             laborTotal,
                             sumAllTotal,
-                            description: item?.description ? String(item.description) : '',
+                            description: (() => {
+                                let d = item?.description ? String(item.description) : '';
+                                if (item?.supplierName && item?.supplierId !== '00000000') {
+                                    const parts = String(item.supplierName).split(' | ');
+                                    const cleanName = parts.length > 1 ? parts[1].trim() : parts[0].trim();
+                                    if (cleanName && cleanName !== 'ไม่ระบุ') d = cleanName;
+                                }
+                                return d;
+                            })(),
                         };
                     });
 
@@ -1388,6 +1396,12 @@ export default function BuildingNConstructionFormPage() {
                     if (isPtg && isSupplier) description = 'ผู้รับผิดชอบ: PTG, ผู้รับเหมา';
                     else if (isPtg) description = 'ใช้พนักงาน PTG';
                     else if (isSupplier) description = 'บริษัทผู้รับเหมา';
+                    const cateSupplierName1 = cate?.supplier_name || cate?.supplierName || '';
+                    if (isSupplier && cateSupplierName1) {
+                        const cateParts = String(cateSupplierName1).split(' | ');
+                        const cateCleanName = cateParts.length > 1 ? cateParts[1].trim() : cateParts[0].trim();
+                        if (cateCleanName) description += ` (${cateCleanName})`;
+                    }
 
                     childItems.push({
                         id: `child-${pick(cate, ['cate_id', 'cateId']) ?? `${pick(main, ['mainCate_id', 'mainCateId'])}-${pick(cate, ['cate_name', 'cateName', 'name'])}`}`,
