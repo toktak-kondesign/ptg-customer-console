@@ -1021,19 +1021,19 @@ export default function ConstructPrintModalApprove({
         ctx.textAlign = "right";
         ctx.fillText(printDateText, 780, 60);
       }
-      const textImgData = textCanvas.toDataURL("image/png");
+      const textImgData = textCanvas.toDataURL("image/jpeg", 0.92);
 
       // รอให้ React re-render ก่อนค่อย capture (เพื่อให้ style เฉพาะตอน PDF มีผล)
       await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
 
       const canvas = await html2canvas(pageRef.current, {
-        scale: 3, // เพิ่ม scale เป็น 3 เพื่อความคมชัดและลดปัญหาตัวหนังสือชนขอบ
+        scale: 1.5,
         useCORS: true,
         logging: false,
         backgroundColor: "#ffffff",
       });
 
-      const imgData = canvas.toDataURL("image/png");
+      const imgData = canvas.toDataURL("image/jpeg", 0.92);
       const pdf = new jsPDF("p", "mm", "a4");
       const imgWidth = 210;
       const pageHeight = 297;
@@ -1058,7 +1058,7 @@ export default function ConstructPrintModalApprove({
         const stampHeight = 7.5; // mm
         pdf.addImage(
           textImgData,
-          "PNG",
+          "JPEG",
           imgWidth - rightMargin - stampWidth,
           pageHeight - bottomMargin + 2,
           stampWidth,
@@ -1074,7 +1074,7 @@ export default function ConstructPrintModalApprove({
 
         // วาดรูป โดยขยับตาม margin ซ้าย และเลื่อนขึ้นตาม shownHeight
         const position = topMargin - shownHeight;
-        pdf.addImage(imgData, "PNG", leftMargin, position, printableWidth, pdfImgHeight);
+        pdf.addImage(imgData, "JPEG", leftMargin, position, printableWidth, pdfImgHeight);
 
         // บังขอบด้วยแถบขาว 4 ด้าน (เพื่อไม่ให้เนื้อหาล้น)
         pdf.setFillColor(255, 255, 255);
@@ -1104,7 +1104,7 @@ export default function ConstructPrintModalApprove({
 
         // วาดรูป
         const position = topMarginOtherPages - shownHeight;
-        pdf.addImage(imgData, "PNG", leftMargin, position, printableWidth, pdfImgHeight);
+        pdf.addImage(imgData, "JPEG", leftMargin, position, printableWidth, pdfImgHeight);
 
         // บังขอบ
         pdf.setFillColor(255, 255, 255);

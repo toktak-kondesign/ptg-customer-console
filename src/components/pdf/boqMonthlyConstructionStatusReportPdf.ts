@@ -299,7 +299,7 @@ export async function downloadBoqMonthlyConstructionStatusReportPdf(
     await new Promise<void>((r) => requestAnimationFrame(() => r()));
 
     const canvas = await html2canvas(host, {
-      scale: 2,
+      scale: 1.5,
       useCORS: true,
       logging: false,
       backgroundColor: "#ffffff",
@@ -339,7 +339,7 @@ export async function downloadBoqMonthlyConstructionStatusReportPdf(
     if (hctx) {
       hctx.drawImage(canvas, 0, sHeadY, canvas.width, sHeadH, 0, 0, canvas.width, sHeadH);
     }
-    const headerData = headerSliceCanvas.toDataURL("image/png");
+    const headerData = headerSliceCanvas.toDataURL("image/jpeg", 0.92);
 
     const printableHeightFirstPage = pageHeight - topMarginFirstPage - bottomMargin;
     const printableHeightOtherPages = pageHeight - topMarginOtherPages - headMm - bottomMargin;
@@ -385,18 +385,18 @@ export async function downloadBoqMonthlyConstructionStatusReportPdf(
         throw new Error("ไม่สามารถสร้างบริบท 2D สำหรับตัดภาพ PDF");
       }
       sctx.drawImage(canvas, 0, yPx, canvas.width, sliceH, 0, 0, canvas.width, sliceH);
-      const sliceData = sliceCanvas.toDataURL("image/png");
+      const sliceData = sliceCanvas.toDataURL("image/jpeg", 0.92);
       const sliceMm = (sliceH / ch) * pdfImgHeight;
 
       if (pageIdx > 0) {
         pdf.addPage();
         // Draw Repeated Header on NEW pages
-        pdf.addImage(headerData, "PNG", leftMargin, topM, printableWidth, headMm);
+        pdf.addImage(headerData, "JPEG", leftMargin, topM, printableWidth, headMm);
         // Draw Data Slice below header
-        pdf.addImage(sliceData, "PNG", leftMargin, topM + headMm, printableWidth, sliceMm);
+        pdf.addImage(sliceData, "JPEG", leftMargin, topM + headMm, printableWidth, sliceMm);
       } else {
         // First Page: Header is already included in the 0 -> yEnd slice if it started at yPx=0
-        pdf.addImage(sliceData, "PNG", leftMargin, topM, printableWidth, sliceMm);
+        pdf.addImage(sliceData, "JPEG", leftMargin, topM, printableWidth, sliceMm);
       }
 
       drawMask(topM);
