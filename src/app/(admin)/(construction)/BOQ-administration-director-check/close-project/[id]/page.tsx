@@ -43,6 +43,7 @@ import AsyncSelect from 'react-select/async';
 import { SingleValue } from 'react-select';
 import { v4 as uuidv4 } from 'uuid';
 import ActualMaterialAndLaborCostReport, {
+  pickResultPoDataError,
   shouldWarnNoPoFromSyncPoV2Response,
 } from '@/components/pj/ActualMaterialAndLaborCostReport';
 import DailyWorkSection from '@/components/pj/DailyWorkSection';
@@ -2977,6 +2978,31 @@ const [totalAll, setTotalAll] = useState<number>(0);
       );
 
       console.log('Sync PO response:', response);
+
+      // ดึงข้อความ error จาก resultPoDataError แบบปลอดภัย (เป็น unknown)
+      // ใช้ helper เดียวกับ shouldWarnNoPoFromSyncPoV2Response เผื่อ backend ห่อ data อีกชั้น
+      const rawErr = pickResultPoDataError(response);
+      const errMsg =
+        typeof rawErr === 'string'
+          ? rawErr
+          : rawErr && typeof rawErr === 'object' && typeof (rawErr as { error?: unknown }).error === 'string'
+            ? (rawErr as { error: string }).error
+            : '';
+
+      console.log('[SyncPO] rawErr:', rawErr, '| errMsg:', errMsg);
+
+      // รูปแบบเต็ม: "6 : Could not resolve host: <domain>" — domain เปลี่ยนได้
+      if (/Could not resolve host/i.test(errMsg)) {
+        Swal.fire({
+          title: 'เชื่อมต่อระบบ PO ไม่สำเร็จ',
+          text: errMsg || 'ไม่สามารถเชื่อมต่อ host ของระบบ PO ได้ กรุณาลองใหม่อีกครั้ง',
+          icon: 'error',
+          confirmButtonText: 'ปิด',
+          confirmButtonColor: '#dc2626',
+        });
+        return;
+      }
+
       if (shouldWarnNoPoFromSyncPoV2Response(response)) {
         Swal.fire({
           title: 'ไม่พบข้อมูลจากระบบ PO',
