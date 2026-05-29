@@ -1196,7 +1196,7 @@ const ActualMaterialAndLaborCostReport = ({ id, action, setTotalAll }: ActualMat
       // รูปแบบเต็ม: "6 : Could not resolve host: <domain>" — domain เปลี่ยนได้
       if (/Could not resolve host/i.test(errMsg)) {
         Swal.fire({
-          title: 'เชื่อมต่อระบบ PO ไม่สำเร็จ',
+          title: 'เกิดข้อผิดพลาดในการเชื่อมต่อ api ระบบ po กรุณาลองใหม่อีกครั้ง',
           text: errMsg || 'ไม่สามารถเชื่อมต่อ host ของระบบ PO ได้ กรุณาลองใหม่อีกครั้ง',
           icon: 'error',
           confirmButtonText: 'ปิด',
@@ -1204,7 +1204,7 @@ const ActualMaterialAndLaborCostReport = ({ id, action, setTotalAll }: ActualMat
         });
         return;
       }
-      
+
       if (shouldWarnNoPoFromSyncPoV2Response(response)) {
         Swal.fire({
           title: 'ไม่พบข้อมูลจากระบบ PO',
