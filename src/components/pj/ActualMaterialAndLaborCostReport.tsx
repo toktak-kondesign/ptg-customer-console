@@ -351,7 +351,7 @@ function AddExpenseModal({
         setUnitOptionsLoading(true);
         const tokenVal = encrypt(username);
         const authRes = await fetch(
-          `${API_APPROVE_APIX_URL}/v1/auth/employee/encuserlogin/${tokenVal}`,
+          `${API_APPROVE_APIX_URL}/v1/auth/employee/gentoken/${tokenVal}`,
           { method: 'POST', headers: { accept: '*/*' } }
         );
         if (!authRes.ok || cancelled) return;

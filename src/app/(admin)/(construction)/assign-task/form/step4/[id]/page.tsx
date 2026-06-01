@@ -686,7 +686,7 @@ export default function BuildingNConstructionFormPage() {
 
   //             // เรียก API เพื่อแปลง tokenVal เป็น token จริง
   //             const authResponse = await fetch(
-  //                 `${API_APPROVE_APIX_URL}/v1/auth/employee/encuserlogin/${tokenVal}`,
+  //                 `${API_APPROVE_APIX_URL}/v1/auth/employee/gentoken/${tokenVal}`,
   //                 {
   //                     method: 'POST',
   //                     headers: {
@@ -764,7 +764,7 @@ export default function BuildingNConstructionFormPage() {
 
       // เรียก API เพื่อแปลง tokenVal เป็น token จริง
       const authResponse = await fetch(
-        `${API_APPROVE_APIX_URL}/v1/auth/employee/encuserlogin/${tokenVal}`,
+        `${API_APPROVE_APIX_URL}/v1/auth/employee/gentoken/${tokenVal}`,
         {
           method: 'POST',
           headers: {
@@ -1625,7 +1625,7 @@ export default function BuildingNConstructionFormPage() {
             const username = user?.username || user?.user_name || '';
             if (!username) return [];
             const tokenVal = encrypt(username);
-            const authResponse = await fetch(`${API_APPROVE_APIX_URL}/v1/auth/employee/encuserlogin/${tokenVal}`, { method: 'POST', headers: { accept: '*/*' } });
+            const authResponse = await fetch(`${API_APPROVE_APIX_URL}/v1/auth/employee/gentoken/${tokenVal}`, { method: 'POST', headers: { accept: '*/*' } });
             if (!authResponse.ok) throw new Error(`Auth failed: ${authResponse.status}`);
             const authData = await authResponse.json();
             const actualToken = authData?.results?.token;
@@ -1732,7 +1732,7 @@ export default function BuildingNConstructionFormPage() {
             const username = user?.username || user?.user_name || '';
             if (!username) return [];
             const tokenVal = encrypt(username);
-            const authResponse = await fetch(`${API_APPROVE_APIX_URL}/v1/auth/employee/encuserlogin/${tokenVal}`, { method: 'POST', headers: { accept: '*/*' } });
+            const authResponse = await fetch(`${API_APPROVE_APIX_URL}/v1/auth/employee/gentoken/${tokenVal}`, { method: 'POST', headers: { accept: '*/*' } });
             if (!authResponse.ok) throw new Error(`Auth failed: ${authResponse.status}`);
             const authData = await authResponse.json();
             const actualToken = authData?.results?.token;
@@ -2967,7 +2967,7 @@ export default function BuildingNConstructionFormPage() {
 
               // เรียก API เพื่อแปลง tokenVal เป็น token จริง
               const authResponse = await fetch(
-                `${API_APPROVE_APIX_URL}/v1/auth/employee/encuserlogin/${tokenVal}`,
+                `${API_APPROVE_APIX_URL}/v1/auth/employee/gentoken/${tokenVal}`,
                 {
                   method: 'POST',
                   headers: {
@@ -3599,7 +3599,7 @@ export default function BuildingNConstructionFormPage() {
 
               // เรียก API เพื่อแปลง tokenVal เป็น token จริง
               const authResponse = await fetch(
-                `${API_APPROVE_APIX_URL}/v1/auth/employee/encuserlogin/${tokenVal}`,
+                `${API_APPROVE_APIX_URL}/v1/auth/employee/gentoken/${tokenVal}`,
                 {
                   method: 'POST',
                   headers: {
@@ -5248,7 +5248,7 @@ export default function BuildingNConstructionFormPage() {
 
               // เรียก API เพื่อแปลง tokenVal เป็น token จริง
               const authResponse = await fetch(
-                `${API_APPROVE_APIX_URL}/v1/auth/employee/encuserlogin/${tokenVal}`,
+                `${API_APPROVE_APIX_URL}/v1/auth/employee/gentoken/${tokenVal}`,
                 {
                   method: 'POST',
                   headers: {
@@ -5923,7 +5923,7 @@ export default function BuildingNConstructionFormPage() {
 
               // เรียก API เพื่อแปลง tokenVal เป็น token จริง
               const authResponse = await fetch(
-                `${API_APPROVE_APIX_URL}/v1/auth/employee/encuserlogin/${tokenVal}`,
+                `${API_APPROVE_APIX_URL}/v1/auth/employee/gentoken/${tokenVal}`,
                 {
                   method: 'POST',
                   headers: {
@@ -6928,7 +6928,7 @@ export default function BuildingNConstructionFormPage() {
             const username = user?.username || user?.user_name || '';
             if (!username) return [];
             const tokenVal = encrypt(username);
-            const authResponse = await fetch(`${API_APPROVE_APIX_URL}/v1/auth/employee/encuserlogin/${tokenVal}`, { method: 'POST', headers: { accept: '*/*' } });
+            const authResponse = await fetch(`${API_APPROVE_APIX_URL}/v1/auth/employee/gentoken/${tokenVal}`, { method: 'POST', headers: { accept: '*/*' } });
             if (!authResponse.ok) throw new Error(`Auth failed: ${authResponse.status}`);
             const authData = await authResponse.json();
             const actualToken = authData?.results?.token;
@@ -7050,7 +7050,7 @@ export default function BuildingNConstructionFormPage() {
             const username = user?.username || user?.user_name || '';
             if (!username) return [];
             const tokenVal = encrypt(username);
-            const authResponse = await fetch(`${API_APPROVE_APIX_URL}/v1/auth/employee/encuserlogin/${tokenVal}`, { method: 'POST', headers: { accept: '*/*' } });
+            const authResponse = await fetch(`${API_APPROVE_APIX_URL}/v1/auth/employee/gentoken/${tokenVal}`, { method: 'POST', headers: { accept: '*/*' } });
             if (!authResponse.ok) throw new Error(`Auth failed: ${authResponse.status}`);
             const authData = await authResponse.json();
             const actualToken = authData?.results?.token;

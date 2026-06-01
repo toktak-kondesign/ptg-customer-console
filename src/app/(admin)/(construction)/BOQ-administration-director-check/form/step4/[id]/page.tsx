@@ -755,11 +755,11 @@ export default function BuildingNConstructionFormPage() {
         try {
             const approvalApiUrl = process.env.NEXT_PUBLIC_API_APPROVE_APIX_URL || 'https://www.ptg.co.th/approvalapiex';
 
-            // ส่วนที่ 1: ขอ Token พิเศษ (encuserlogin)
+            // ส่วนที่ 1: ขอ Token พิเศษ (gentoken)
             const username = user?.username || user?.user_name || "sereephapd";
             const tokenVal = encrypt(username);
             const authResponse = await fetch(
-                `${approvalApiUrl}/v1/auth/employee/encuserlogin/${tokenVal}`,
+                `${approvalApiUrl}/v1/auth/employee/gentoken/${tokenVal}`,
                 {
                     method: 'POST',
                     headers: {

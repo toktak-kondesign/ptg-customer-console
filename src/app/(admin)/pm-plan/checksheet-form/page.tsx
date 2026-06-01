@@ -1427,7 +1427,7 @@ export default function PMPCheckSheetPage() {
   };
 
   // Load spare part options for searchable dropdown (พิมพ์แล้วค้นหา)
-  // ใช้ API แบบเดียวกับ assign-task: encuserlogin + getParts
+  // ใช้ API แบบเดียวกับ assign-task: gentoken + getParts
   const loadSparePartOptions = React.useCallback((inputValue: string, callback: (options: SparePartOption[]) => void) => {
     const loadOptions = async () => {
       try {
@@ -1446,7 +1446,7 @@ export default function PMPCheckSheetPage() {
         const tokenVal = encrypt(username);
 
         const authResponse = await fetch(
-          `${APPROVAL_API_BASE_URL}/v1/auth/employee/encuserlogin/${tokenVal}`,
+          `${APPROVAL_API_BASE_URL}/v1/auth/employee/gentoken/${tokenVal}`,
           {
             method: 'POST',
             headers: {

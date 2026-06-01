@@ -656,7 +656,7 @@ export default function BuildingNConstructionFormPage() {
 
   //             // เรียก API เพื่อแปลง tokenVal เป็น token จริง
   //             const authResponse = await fetch(
-  //                 `${APPROVAL_API_BASE_URL}/v1/auth/employee/encuserlogin/${tokenVal}`,
+  //                 `${APPROVAL_API_BASE_URL}/v1/auth/employee/gentoken/${tokenVal}`,
   //                 {
   //                     method: 'POST',
   //                     headers: {
@@ -734,7 +734,7 @@ export default function BuildingNConstructionFormPage() {
 
       // เรียก API เพื่อแปลง tokenVal เป็น token จริง
       const authResponse = await fetch(
-        `${APPROVAL_API_BASE_URL}/v1/auth/employee/encuserlogin/${tokenVal}`,
+        `${APPROVAL_API_BASE_URL}/v1/auth/employee/gentoken/${tokenVal}`,
         {
           method: 'POST',
           headers: {
@@ -2337,7 +2337,7 @@ export default function BuildingNConstructionFormPage() {
 
               // เรียก API เพื่อแปลง tokenVal เป็น token จริง
               const authResponse = await fetch(
-                `${APPROVAL_API_BASE_URL}/v1/auth/employee/encuserlogin/${tokenVal}`,
+                `${APPROVAL_API_BASE_URL}/v1/auth/employee/gentoken/${tokenVal}`,
                 {
                   method: 'POST',
                   headers: {
@@ -2966,7 +2966,7 @@ export default function BuildingNConstructionFormPage() {
 
               // เรียก API เพื่อแปลง tokenVal เป็น token จริง
               const authResponse = await fetch(
-                `${APPROVAL_API_BASE_URL}/v1/auth/employee/encuserlogin/${tokenVal}`,
+                `${APPROVAL_API_BASE_URL}/v1/auth/employee/gentoken/${tokenVal}`,
                 {
                   method: 'POST',
                   headers: {
@@ -4234,7 +4234,7 @@ export default function BuildingNConstructionFormPage() {
 
               // เรียก API เพื่อแปลง tokenVal เป็น token จริง
               const authResponse = await fetch(
-                `${APPROVAL_API_BASE_URL}/v1/auth/employee/encuserlogin/${tokenVal}`,
+                `${APPROVAL_API_BASE_URL}/v1/auth/employee/gentoken/${tokenVal}`,
                 {
                   method: 'POST',
                   headers: {
@@ -4905,7 +4905,7 @@ export default function BuildingNConstructionFormPage() {
 
               // เรียก API เพื่อแปลง tokenVal เป็น token จริง
               const authResponse = await fetch(
-                `${APPROVAL_API_BASE_URL}/v1/auth/employee/encuserlogin/${tokenVal}`,
+                `${APPROVAL_API_BASE_URL}/v1/auth/employee/gentoken/${tokenVal}`,
                 {
                   method: 'POST',
                   headers: {

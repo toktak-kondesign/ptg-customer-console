@@ -847,12 +847,12 @@ const [totalAll, setTotalAll] = useState<number>(0);
     try {
       const approvalApiUrl = API_APPROVE_APIX_URL || 'https://www.ptg.co.th/approvalapiex';
       
-      // ส่วนที่ 1: ขอ Token พิเศษ (encuserlogin)
+      // ส่วนที่ 1: ขอ Token พิเศษ (gentoken)
       const username = user?.username || user?.user_name || "sereephapd";
       
       const tokenVal = encrypt(username);
       const authResponse = await fetch(
-        `${approvalApiUrl}/v1/auth/employee/encuserlogin/${tokenVal}`,
+        `${approvalApiUrl}/v1/auth/employee/gentoken/${tokenVal}`,
         {
           method: 'POST',
           headers: {
@@ -3223,7 +3223,7 @@ const [totalAll, setTotalAll] = useState<number>(0);
               if (!username) return [];
               const tokenVal = encrypt(username);
               const authResponse = await fetch(
-                `${API_APPROVE_APIX_URL}/v1/auth/employee/encuserlogin/${tokenVal}`,
+                `${API_APPROVE_APIX_URL}/v1/auth/employee/gentoken/${tokenVal}`,
                 { method: 'POST', headers: { accept: '*/*' } }
               );
               if (!authResponse.ok) throw new Error(`Auth failed: ${authResponse.status}`);
@@ -3716,7 +3716,7 @@ const [totalAll, setTotalAll] = useState<number>(0);
               if (!username) return [];
               const tokenVal = encrypt(username);
               const authResponse = await fetch(
-                `${API_APPROVE_APIX_URL}/v1/auth/employee/encuserlogin/${tokenVal}`,
+                `${API_APPROVE_APIX_URL}/v1/auth/employee/gentoken/${tokenVal}`,
                 { method: 'POST', headers: { accept: '*/*' } }
               );
               if (!authResponse.ok) throw new Error(`Auth failed: ${authResponse.status}`);
