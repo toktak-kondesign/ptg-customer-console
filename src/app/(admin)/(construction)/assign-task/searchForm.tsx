@@ -9,7 +9,7 @@ import { getServiceStatusesByRunningNos } from '@/components/pj/constant';
 import SelectActualCost from '@/components/select/SelectActualCost';
 import SelectEstimatedCost from '@/components/select/SelectEstimatedCost';
 import SelectEquip from '@/components/select/SelectEquip';
-import SelectCompany from '@/components/select/SelectCompany';
+import SelectCompanyByLogin from '@/components/select/SelectCompanyByLogin';
 import SelectEngineer from '@/components/select/SelectEngineer';
 import SelectForeman from '@/components/select/SelectForeman';
 import SelectRepairType from '@/components/select/SelectRepairType';
@@ -363,11 +363,11 @@ export default function SearchForm({ onSearch }: SearchFormProps) {
     <div className="px-6 py-2 rounded-lg border shadow-sm bg-gray-50 border-gray-100 dark:bg-gray-800 text-sm">
       <form key={formKey}>
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-          
+
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mt-4">
-        <div>
+          <div>
             <Label>ค้นหา</Label>
             <Input
               placeholder="ระบุเลขที่แจ้งซ่อม, รายละเอียดโครงการ"
@@ -400,12 +400,12 @@ export default function SearchForm({ onSearch }: SearchFormProps) {
           </div>
           <div>
             <label className="mb-1 block text-sm font-medium">
-                  ระบุประเภท
-                </label>
-                <SelectRepairType
-                  value={selectedOptionRepairType ?? null}
-                  onChange={(v) => setSelectedOptionRepairType(v ?? null)}
-                />
+              ระบุประเภท
+            </label>
+            <SelectRepairType
+              value={selectedOptionRepairType ?? null}
+              onChange={(v) => setSelectedOptionRepairType(v ?? null)}
+            />
           </div>
           <div>
             <Label>อาคาร / สถานที่</Label>
@@ -417,7 +417,7 @@ export default function SearchForm({ onSearch }: SearchFormProps) {
           </div>
           <div>
             <Label>บริษัท</Label>
-            <SelectCompany
+            <SelectCompanyByLogin
               value={selectedOptionCompany}
               onChange={setSelectedOptionCompany}
             />
@@ -461,7 +461,7 @@ export default function SearchForm({ onSearch }: SearchFormProps) {
               }}
             />
           </div>
-          
+
           <div>
             <Label>สถานะโครงการ</Label>
             <SelectPMProjectStatus
@@ -485,7 +485,7 @@ export default function SearchForm({ onSearch }: SearchFormProps) {
           </div>
           <div></div>
           <div>
-          <label
+            <label
               className="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400"
               htmlFor="startDate"
             >
@@ -521,7 +521,7 @@ export default function SearchForm({ onSearch }: SearchFormProps) {
           </div>
 
           <div>
-          <label
+            <label
               className="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400"
               htmlFor="endDate"
             >
@@ -555,9 +555,9 @@ export default function SearchForm({ onSearch }: SearchFormProps) {
               </div>
             </div>
           </div>
-            <div></div>
-           {/* Calendar Popup */}
-           {calendarOpen && (
+          <div></div>
+          {/* Calendar Popup */}
+          {calendarOpen && (
             <div
               ref={calendarRef}
               className="absolute z-50 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg shadow-lg p-4"
@@ -618,13 +618,13 @@ export default function SearchForm({ onSearch }: SearchFormProps) {
 
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 mt-4">
           <div>
-            
+
           </div>
           <div>
-            
+
           </div>
 
-         
+
         </div>
       </form>
     </div>
