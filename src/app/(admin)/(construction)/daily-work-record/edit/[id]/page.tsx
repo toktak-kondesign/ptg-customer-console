@@ -278,7 +278,7 @@ export default function DailyWorkRecordFormPage() {
         } else {
           // Restore and calculate
           const restoreTime = worker.old_end_time || "";
-          return calculateWorkerMetrics(worker, restoreTime);
+          return calculateWorkerMetrics(worker, undefined, restoreTime);
         }
       }),
     );
@@ -306,7 +306,7 @@ export default function DailyWorkRecordFormPage() {
       setWorkers((prevWorkers) =>
         prevWorkers.map((worker) => {
           const restoreTime = worker.old_end_time || "";
-          return calculateWorkerMetrics(worker, restoreTime);
+          return calculateWorkerMetrics(worker, undefined, restoreTime);
         }),
       );
     }
@@ -642,9 +642,13 @@ export default function DailyWorkRecordFormPage() {
     (p) => p.serviceReq_id === selectedRepairId,
   );
 
-  const calculateWorkerMetrics = (worker: Technician, newEndTime?: string) => {
+  const calculateWorkerMetrics = (
+    worker: Technician,
+    newStartTime?: string,
+    newEndTime?: string,
+  ) => {
+    const targetStartTime = newStartTime ?? worker.start_time ?? "";
     const targetEndTime = newEndTime ?? worker.end_time ?? "";
-    const targetStartTime = worker.start_time ?? "";
 
     const standardStartTimeStr = worker?.shiftTimeIn || "08:00";
     const standardEndTimeStr = worker?.shiftTimeOut || "17:00";
@@ -719,11 +723,19 @@ export default function DailyWorkRecordFormPage() {
     };
   };
 
-  const handleWorkerTimeChange = (workerId: number, newEndTime: string) => {
+  const handleWorkerTimeChange = (
+    workerId: number,
+    field: "start_time" | "end_time",
+    newValue: string,
+  ) => {
     setWorkers((prevWorkers) =>
       prevWorkers.map((worker) => {
         if (worker.running_no !== workerId) return worker;
-        return calculateWorkerMetrics(worker, newEndTime);
+        if (field === "start_time") {
+          return calculateWorkerMetrics(worker, newValue, worker.end_time);
+        } else {
+          return calculateWorkerMetrics(worker, worker.start_time, newValue);
+        }
       }),
     );
   };
@@ -1105,7 +1117,40 @@ export default function DailyWorkRecordFormPage() {
                         {worker.labor_costs}
                       </td>
                       <td className="border-r border-gray-300 px-2 py-2 text-center">
-                        {formatTimeInput(worker.start_time)}
+                        {selectedWorkers.includes(worker.running_no) ? (
+                          <input
+                            type="text"
+                            inputMode="numeric"
+                            placeholder="HH:mm"
+                            maxLength={5}
+                            value={formatTimeInput(worker.start_time || "")}
+                            onChange={(e) => {
+                              const maskedValue = formatTimeInput(
+                                e.target.value,
+                              );
+                              handleWorkerTimeChange(
+                                worker.running_no,
+                                "start_time",
+                                maskedValue,
+                              );
+                            }}
+                            onBlur={(e) => {
+                              const fixedValue = validateAndFixTime(
+                                e.target.value,
+                              );
+                              if (fixedValue !== e.target.value) {
+                                handleWorkerTimeChange(
+                                  worker.running_no,
+                                  "start_time",
+                                  fixedValue,
+                                );
+                              }
+                            }}
+                            className="mx-auto block w-[110px] rounded border border-blue-400 bg-white px-1 py-1 text-center text-sm focus:ring-2 focus:ring-blue-500 focus:outline-none"
+                          />
+                        ) : (
+                          <span>{formatTimeInput(worker.start_time)}</span>
+                        )}
                       </td>
                       <td className="border-r border-gray-300 px-2 py-2 text-center">
                         {selectedWorkers.includes(worker.running_no) ? (
@@ -1116,14 +1161,12 @@ export default function DailyWorkRecordFormPage() {
                             maxLength={5} // Max length including colons (e.g. 12:30)
                             value={formatTimeInput(worker.end_time || "")}
                             onChange={(e) => {
-                              // Apply the mask immediately
-                              console.log("Raw input value:", e.target.value);
                               const maskedValue = formatTimeInput(
                                 e.target.value,
                               );
-
                               handleWorkerTimeChange(
                                 worker.running_no,
+                                "end_time",
                                 maskedValue,
                               );
                             }}
@@ -1135,6 +1178,7 @@ export default function DailyWorkRecordFormPage() {
                               if (fixedValue !== e.target.value) {
                                 handleWorkerTimeChange(
                                   worker.running_no,
+                                  "end_time",
                                   fixedValue,
                                 );
                               }
