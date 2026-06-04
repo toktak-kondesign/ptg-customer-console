@@ -10,6 +10,7 @@ export type RowItem = {
     assign_ticket_no_assign?: string;
     equipment_info?: string;
     list_problem_detail?: string;
+    assignTask?: string;
     assign_solution_detail?: string;
     time_r?: number | string;
     time_p?: number | string;
@@ -244,7 +245,8 @@ export async function downloadExcel(
         const cause = repairListText && problemDetail
             ? `${repairListText}\n${problemDetail}`
             : repairListText || problemDetail || '-';
-        const fix = pick(row as any, ['assign_solution_detail', 'การแก้ไข', 'ผลการซ่อม']);
+        // ตารางหน้าบ้านใช้ column id "assignTask" — ต้องอ่านฟิลด์เดียวกันก่อน
+        const fix = pick(row as any, ['assignTask', 'assign_solution_detail', 'การแก้ไข', 'ผลการซ่อม']);
         const serviceType = (row as any).serviceType_id;
         const estimateTime = (row as any).assign_estimate_work_time_new;
         const suspendMinutes = parseFloat(String((row as any).total_suspend_minutes || '').replace(',', ''));
