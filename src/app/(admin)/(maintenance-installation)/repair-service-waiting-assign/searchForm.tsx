@@ -342,19 +342,6 @@ export default function SearchForm({ onSearch }: { onSearch: (filters: any) => v
     });
   };
   useEffect(() => {
-    onSearch({
-      searchTerm,
-      serviceTypeFilter,
-      statusFilter,
-      deptFilter,
-      divisionFilter,
-      startDate,
-      endDate,
-    });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
-  useEffect(() => {
     fetchRepairType();
   }, []);
 

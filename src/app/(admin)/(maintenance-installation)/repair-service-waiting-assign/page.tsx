@@ -1,6 +1,7 @@
 'use client';
 import * as React from 'react';
 import { useState, useEffect, useCallback } from 'react';
+import { usePathname } from 'next/navigation';
 import PageBreadCrumb from '@/components/common/PageBreadCrumb';
 import DataTable, { RowData } from '@/components/ui/table/DataTableApi';
 import TableActions from '@/components/ui/table/TableActions';
@@ -22,6 +23,8 @@ import "dayjs/locale/th";
 
 dayjs.extend(buddhistEra);
 dayjs.locale("th");
+
+const DATA_TABLE_ID = 'user-groups-tables';
 
 export default function ServiceTypePage() {
   dayjs.extend(buddhistEra);
@@ -53,6 +56,13 @@ export default function ServiceTypePage() {
 
 
   const { user } = useAuth();
+  const pathname = usePathname();
+
+  const clearTableSavedState = () => {
+    if (typeof window === 'undefined') return;
+    const stateKey = `datatable_${DATA_TABLE_ID}_${(pathname || '').replace(/\//g, '_')}_state`;
+    sessionStorage.removeItem(stateKey);
+  };
   const fetchServiceListold = async (params?: any) => {
     try {
       setLoading(true);
@@ -173,9 +183,9 @@ export default function ServiceTypePage() {
   }, [filters, refetchTrigger]);
 
   const handleSearch = (newFilters: any) => {
+    clearTableSavedState();
     setFilters(newFilters);
     setRefetchTrigger((prev) => prev + 1);
-    fetchServiceList({ page: 1, pageSize: 10, ...newFilters });
   };
   // const handleSearch = (filters: any) => {
   //   setFilters(filters);
@@ -598,7 +608,7 @@ export default function ServiceTypePage() {
           <DataTable
             key={refetchTrigger}
             className="w-full text-sm"
-            id="user-groups-tables"
+            id={DATA_TABLE_ID}
             columns={[
               { id: 'id', label: 'ลำดับ', align: 'center', sortable: true },
               {
