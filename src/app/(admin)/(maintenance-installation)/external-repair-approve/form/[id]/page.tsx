@@ -424,7 +424,8 @@ export default function UserGroupFormPage() {
   const fetchData = async () => {
     setLoading(true);
     const res = await callApi<any>(
-      `${API_BASE_URL}/v1/repair-service-assign-records/list?ticket_no_assign=${assignNoFromQuery}`,
+      // `${API_BASE_URL}/v1/repair-service-assign-records/list?ticket_no_assign=${assignNoFromQuery}`,
+      `${API_BASE_URL}/v1/repair-service-assign-records-external_repair/list?ticket_no_assign=${assignNoFromQuery}`,
       'GET',
     );
     const list = res?.data ?? [];
@@ -477,7 +478,8 @@ export default function UserGroupFormPage() {
   const fetchDataForPrint = useCallback(async () => {
     try {
       const response = await callApi<{ data: any[]; total: number }>(
-        `${API_BASE_URL}/v1/repair-service-assign-records/list?is_supplier=1&page=1&perPage=1000`
+        // `${API_BASE_URL}/v1/repair-service-assign-records/list?is_supplier=1&page=1&perPage=1000`
+        `${API_BASE_URL}/v1/repair-service-assign-records-external_repair/list?is_supplier=1&page=1&perPage=1000`
       );
 
       const enrichedData = response.data.map((item, idx) => {
@@ -679,6 +681,7 @@ export default function UserGroupFormPage() {
 
     const method = 'POST';
     const url = `${API_BASE_URL}/v1/repair-service-assign-records-external_repair/approve/${assignList?.serviceReqAssign_id}`;
+    // const url = `${API_BASE_URL}/v1/repair-service-assign-records-external_repair/approve/${assignList?.serviceReqAssign_id}`;
 
     try {
       const response = await callApi<any>(url, method, approveData);
