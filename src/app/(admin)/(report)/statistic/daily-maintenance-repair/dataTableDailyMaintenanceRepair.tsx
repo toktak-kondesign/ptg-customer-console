@@ -19,6 +19,7 @@ interface VehicleData {
     totalG2?: number;
     staffData?: any;
     ticketNo?: string;
+    ticketNos?: string[];
     requestDate?: string;
     problemDetail?: string;
     repairStaffName?: string;
@@ -160,6 +161,9 @@ const DataTableDailyMaintenanceRepair: React.FC<DataTableDailyMaintenanceRepairP
                         const suspendInfo = staff.serviceReq_assignSuspend?.[0];
 
                         const firstAssignment = staff.service_assign_list?.[0];
+                        const ticketNos = (staff.service_assign_list || [])
+                            .map((a: any) => a.ticket_no_assign)
+                            .filter(Boolean);
                         const solutionDetail = staff.service_assign_task?.map((t: any) => t.descriptions).filter(Boolean).join(' / ') || firstAssignment?.solution_detail || '';
 
                         // ถ้ามี supplier_id (งานภายนอก) ให้ดึงเวลาจาก assignment ตัวนั้นๆ ตาม serviceType_id
@@ -199,7 +203,8 @@ const DataTableDailyMaintenanceRepair: React.FC<DataTableDailyMaintenanceRepairP
                             totalY: (staff.suspend_hours || 0) + (staff.suspend_hours_5 || 0),
                             totalG2: maintMinutes,
                             remarks: ``,
-                            ticketNo: firstAssignment?.ticket_no_assign || '',
+                            ticketNo: ticketNos[0] || '',
+                            ticketNos,
                             requestDate: firstAssignment?.serviceReq_date || '',
                             problemDetail: firstAssignment?.problem_detail || '',
                             repairStaffName: staff.staff_name || '',
@@ -368,7 +373,17 @@ const DataTableDailyMaintenanceRepair: React.FC<DataTableDailyMaintenanceRepairP
                                             <div className="cell" style={{ gridColumn: '4/5', gridRow: 'span 3', alignItems: 'flex-start', justifyContent: 'flex-start', textAlign: 'left' }}>{v.reporterName}</div>
                                             <div className="cell" style={{ gridColumn: '5/6', gridRow: 'span 3', alignItems: 'flex-start', justifyContent: 'flex-start', textAlign: 'left' }}>{v.department}</div>
                                             <div className="cell" style={{ gridColumn: '6/7', gridRow: 'span 3', alignItems: 'flex-start' }}>{formatThaiDate(v.requestDate)}</div>
-                                            <div className="cell tooltip-trigger cursor-pointer text-black font-medium" style={{ gridColumn: '7/8', gridRow: 'span 3', alignItems: 'flex-start' }} data-tooltip={`Ticket: ${v.ticketNo}`}>{v.ticketNo}</div>
+                                            <div className="cell flex-col gap-1" style={{ gridColumn: '7/8', gridRow: 'span 3', alignItems: 'flex-start', justifyContent: 'flex-start', textAlign: 'left' }}>
+                                                {(v.ticketNos?.length ? v.ticketNos : v.ticketNo ? [v.ticketNo] : []).map((ticket, tIdx, arr) => (
+                                                    <span
+                                                        key={tIdx}
+                                                        className="tooltip-trigger cursor-pointer text-black font-medium"
+                                                        data-tooltip={`Ticket: ${ticket}`}
+                                                    >
+                                                        {ticket}{tIdx < arr.length - 1 ? ',' : ''}
+                                                    </span>
+                                                ))}
+                                            </div>
                                             <div className="cell" style={{ gridColumn: '8/9', gridRow: 'span 3', alignItems: 'flex-start', justifyContent: 'flex-start', textAlign: 'left' }}>{v.solution_detail}</div>
                                             <div className="cell text-blue-600" style={{ gridColumn: '9/10', gridRow: 'span 3', alignItems: 'flex-start', justifyContent: 'flex-start', textAlign: 'left' }}>{v.repairStaffName}</div>
 

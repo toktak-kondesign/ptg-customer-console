@@ -16,6 +16,7 @@ export type VehicleData = {
     totalY?: number;
     totalG2?: number;
     ticketNo?: string;
+    ticketNos?: string[];
     requestDate?: string;
     problemDetail?: string;
     repairStaffName?: string;
@@ -152,6 +153,9 @@ export function transformApiDataForDownload(apiData: RepairType[], filterDate?: 
                     const suspendInfo = staff.serviceReq_assignSuspend?.[0];
 
                     const firstAssignment = staff.service_assign_list?.[0];
+                    const ticketNos = (staff.service_assign_list || [])
+                        .map((a: any) => a.ticket_no_assign)
+                        .filter(Boolean);
                     const solutionDetail = staff.service_assign_task?.map((t: any) => t.descriptions).filter(Boolean).join(' / ') || firstAssignment?.solution_detail || '';
 
                     // ถ้ามี supplier_id (งานภายนอก) ให้ดึงเวลาจาก assignment ตัวนั้นๆ ตาม serviceType_id
@@ -191,7 +195,8 @@ export function transformApiDataForDownload(apiData: RepairType[], filterDate?: 
                         totalY: (staff.suspend_hours || 0) + (staff.suspend_hours_5 || 0),
                         totalG2: maintMinutes,
                         remarks: ``,
-                        ticketNo: firstAssignment?.ticket_no_assign || '',
+                        ticketNo: ticketNos[0] || '',
+                        ticketNos,
                         requestDate: firstAssignment?.serviceReq_date || '',
                         problemDetail: firstAssignment?.problem_detail || '',
                         repairStaffName: staff.staff_name || '',
@@ -411,7 +416,9 @@ export async function downloadDailyMaintenanceRepairExcel(
                 ws.getCell(`E${baseRow}`).alignment = { vertical: 'top', horizontal: 'left', wrapText: true };
                 ws.getCell(`F${baseRow}`).value = formatThaiDate(v.requestDate);
                 ws.getCell(`F${baseRow}`).alignment = { vertical: 'top', horizontal: 'center', wrapText: true };
-                ws.getCell(`G${baseRow}`).value = v.ticketNo;
+                ws.getCell(`G${baseRow}`).value = (v.ticketNos?.length ? v.ticketNos : v.ticketNo ? [v.ticketNo] : [])
+                    .map((t, i, arr) => `${t}${i < arr.length - 1 ? ',' : ''}`)
+                    .join('\n');
                 ws.getCell(`G${baseRow}`).alignment = { vertical: 'top', horizontal: 'center', wrapText: true };
                 ws.getCell(`G${baseRow}`).font = { color: { argb: 'FF000000' } };
                 ws.getCell(`H${baseRow}`).value = v.solution_detail;
