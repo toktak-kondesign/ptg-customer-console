@@ -67,6 +67,16 @@ export function checkPermissions(
       delete_p: 1,
     };
   }
+
+  // Equipment Dashboard
+  if (normalizedPathname.startsWith('/statistic/equipment-dashboard')) {
+    return {
+      read_p: 1,
+      add_p: 1,
+      update_p: 1,
+      delete_p: 1,
+    };
+  }
   // Exact match first
   if (permissionsMap[normalizedPathname]) {
     return permissionsMap[normalizedPathname];
