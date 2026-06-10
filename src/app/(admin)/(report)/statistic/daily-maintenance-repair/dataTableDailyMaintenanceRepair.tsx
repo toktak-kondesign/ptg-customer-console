@@ -117,6 +117,82 @@ interface RepairType {
     equip_types: EquipType[];
 }
 
+interface SubRow {
+    rowType: 'repair' | 'wait' | 'maintenance';
+    ticketNo: string;
+    solutionDetail: string;
+    staffName: string;
+    startDate?: string;
+    endDate?: string | null;
+    totalMinutes: number;
+}
+
+const subRowConfig = {
+    repair:      { bgClass: 'bg-[#e2efda]', labelBgClass: 'bg-green-600',  labelTextClass: 'text-white', label: 'งานซ่อม'   },
+    wait:        { bgClass: 'bg-[#fff2cc]', labelBgClass: 'bg-[#fdff00]',  labelTextClass: 'text-black', label: 'รออะไหล่'  },
+    maintenance: { bgClass: 'bg-[#f2f2f2]', labelBgClass: 'bg-[#808080]', labelTextClass: 'text-white', label: 'บำรุงรักษา' },
+};
+
+const buildSubRows = (v: VehicleData): SubRow[] => {
+    const assignments: any[] = v.assignments || [];
+    const suspends: any[] = (v.staffData as any)?.serviceReq_assignSuspend || [];
+
+    const repairList = assignments.filter((a: any) => a.serviceType_id !== 5);
+    const maintList  = assignments.filter((a: any) => a.serviceType_id === 5);
+
+    const rows: SubRow[] = [];
+
+    const realText = (s?: string | null) => (s && s !== '-' && s !== '_' && s.trim() !== '') ? s : null;
+
+    if (repairList.length > 0) {
+        repairList.forEach((a: any) => {
+            rows.push({
+                rowType: 'repair',
+                ticketNo: a.ticket_no_assign || '',
+                solutionDetail: realText(a.solution_detail) || realText(a.carry_out_repairs) || '',
+                staffName: a.staff_fullName || [a.staff_firstName, a.staff_lastName].filter(Boolean).join(' ') || v.repairStaffName || '',
+                startDate: a.assigned_date,
+                endDate: a.finish_date,
+                totalMinutes: Number(a.total_work_minutes) || 0,
+            });
+        });
+    } else {
+        rows.push({ rowType: 'repair', ticketNo: '', solutionDetail: '', staffName: '', startDate: undefined, endDate: undefined, totalMinutes: 0 });
+    }
+
+    if (suspends.length > 0) {
+        suspends.forEach((s: any) => {
+            let mins = 0;
+            if (s.suspend_StartDate && s.suspend_EndDate) {
+                const d1 = new Date(s.suspend_StartDate);
+                const d2 = new Date(s.suspend_EndDate);
+                if (!isNaN(d1.getTime()) && !isNaN(d2.getTime())) mins = Math.max(0, (d2.getTime() - d1.getTime()) / 60000);
+            }
+            rows.push({ rowType: 'wait', ticketNo: '', solutionDetail: s.suspend_remark || '', staffName: '', startDate: s.suspend_StartDate, endDate: s.suspend_EndDate, totalMinutes: mins });
+        });
+    } else {
+        rows.push({ rowType: 'wait', ticketNo: '', solutionDetail: '', staffName: '', startDate: v.suspendStartDate, endDate: v.suspendEndDate, totalMinutes: v.totalY || 0 });
+    }
+
+    if (maintList.length > 0) {
+        maintList.forEach((a: any) => {
+            rows.push({
+                rowType: 'maintenance',
+                ticketNo: a.ticket_no_assign || '',
+                solutionDetail: realText(a.solution_detail) || realText(a.carry_out_repairs) || '',
+                staffName: a.staff_fullName || [a.staff_firstName, a.staff_lastName].filter(Boolean).join(' ') || v.repairStaffName || '',
+                startDate: a.assigned_date,
+                endDate: a.finish_date,
+                totalMinutes: Number(a.total_work_minutes) || 0,
+            });
+        });
+    } else {
+        rows.push({ rowType: 'maintenance', ticketNo: '', solutionDetail: '', staffName: '', startDate: v.maintStartDate, endDate: v.maintEndDate, totalMinutes: v.totalG2 || 0 });
+    }
+
+    return rows;
+};
+
 interface DataTableDailyMaintenanceRepairProps {
     data?: SectionData[];
     apiData?: RepairType[];
@@ -359,77 +435,52 @@ const DataTableDailyMaintenanceRepair: React.FC<DataTableDailyMaintenanceRepairP
                             <div key={sIdx}>
                                 <div className="bg-[#ffe699] border border-gray-300 font-bold p-2 text-sm">{section.title}</div>
                                 {section.vehicles?.map((v, vIdx) => {
-                                    const hasRepair = (v.total || 0) > 0;
-                                    const hasMaint = (v.totalG2 || 0) > 0;
-                                    const hasWait = (v.totalY || 0) > 0;
-                                    // Determine which row should show the common data (Priority: Repair > Maint > Wait)
-                                    const targetRow = hasRepair ? 1 : (hasMaint ? 3 : (hasWait ? 2 : 1));
+                                    const subRows = buildSubRows(v);
+                                    const totalRows = subRows.length;
 
                                     return (
-                                        <div key={vIdx} className="grid" style={{ gridTemplateColumns: gridTemplate, gridTemplateRows: 'repeat(3, auto)' }}>
-                                            <div className="cell" style={{ gridColumn: '1/2', gridRow: 'span 3', alignItems: 'flex-start', justifyContent: 'flex-start', textAlign: 'left' }}>{vIdx + 1}</div>
-                                            <div className="cell" style={{ gridColumn: '2/3', gridRow: 'span 3', alignItems: 'flex-start', justifyContent: 'flex-start', textAlign: 'left' }}>{v.registration}</div>
-                                            <div className="cell" style={{ gridColumn: '3/4', gridRow: 'span 3', alignItems: 'flex-start', justifyContent: 'flex-start', textAlign: 'left' }}>{v.equipDescription}</div>
-                                            <div className="cell" style={{ gridColumn: '4/5', gridRow: 'span 3', alignItems: 'flex-start', justifyContent: 'flex-start', textAlign: 'left' }}>{v.reporterName}</div>
-                                            <div className="cell" style={{ gridColumn: '5/6', gridRow: 'span 3', alignItems: 'flex-start', justifyContent: 'flex-start', textAlign: 'left' }}>{v.department}</div>
-                                            <div className="cell" style={{ gridColumn: '6/7', gridRow: 'span 3', alignItems: 'flex-start' }}>{formatThaiDate(v.requestDate)}</div>
-                                            <div className="cell flex-col gap-1" style={{ gridColumn: '7/8', gridRow: 'span 3', alignItems: 'flex-start', justifyContent: 'flex-start', textAlign: 'left' }}>
-                                                {(v.ticketNos?.length ? v.ticketNos : v.ticketNo ? [v.ticketNo] : []).map((ticket, tIdx, arr) => (
-                                                    <span
-                                                        key={tIdx}
-                                                        className="tooltip-trigger cursor-pointer text-black font-medium"
-                                                        data-tooltip={`Ticket: ${ticket}`}
-                                                    >
-                                                        {ticket}{tIdx < arr.length - 1 ? ',' : ''}
-                                                    </span>
-                                                ))}
-                                            </div>
-                                            <div className="cell" style={{ gridColumn: '8/9', gridRow: 'span 3', alignItems: 'flex-start', justifyContent: 'flex-start', textAlign: 'left' }}>{v.solution_detail}</div>
-                                            <div className="cell text-blue-600" style={{ gridColumn: '9/10', gridRow: 'span 3', alignItems: 'flex-start', justifyContent: 'flex-start', textAlign: 'left' }}>{v.repairStaffName}</div>
+                                        <div key={vIdx} className="grid" style={{ gridTemplateColumns: gridTemplate, gridTemplateRows: `repeat(${totalRows}, auto)` }}>
+                                            {/* Left cells — span all sub-rows */}
+                                            <div className="cell" style={{ gridColumn: '1/2', gridRow: `1/${totalRows + 1}`, alignItems: 'flex-start', justifyContent: 'flex-start', textAlign: 'left' }}>{vIdx + 1}</div>
+                                            <div className="cell" style={{ gridColumn: '2/3', gridRow: `1/${totalRows + 1}`, alignItems: 'flex-start', justifyContent: 'flex-start', textAlign: 'left' }}>{v.registration}</div>
+                                            <div className="cell" style={{ gridColumn: '3/4', gridRow: `1/${totalRows + 1}`, alignItems: 'flex-start', justifyContent: 'flex-start', textAlign: 'left' }}>{v.equipDescription}</div>
+                                            <div className="cell" style={{ gridColumn: '4/5', gridRow: `1/${totalRows + 1}`, alignItems: 'flex-start', justifyContent: 'flex-start', textAlign: 'left' }}>{v.reporterName}</div>
+                                            <div className="cell" style={{ gridColumn: '5/6', gridRow: `1/${totalRows + 1}`, alignItems: 'flex-start', justifyContent: 'flex-start', textAlign: 'left' }}>{v.department}</div>
+                                            <div className="cell" style={{ gridColumn: '6/7', gridRow: `1/${totalRows + 1}`, alignItems: 'flex-start' }}>{formatThaiDate(v.requestDate)}</div>
 
-                                            <div className="cell bg-green-600 text-white font-bold" style={{ gridColumn: '10/11', alignItems: 'flex-start', paddingTop: '4px' }}>งานซ่อม</div>
-                                            <div className="cell bg-[#e2efda]" style={{ gridColumn: '11/12', alignItems: 'flex-start', paddingTop: '4px' }}>{(v.total > 0) ? formatThaiDate(v.repairStartDate) : ''}</div>
-                                            <div className="cell bg-[#e2efda]" style={{ gridColumn: '12/13', alignItems: 'flex-start', paddingTop: '4px' }}>{(v.total > 0) ? formatTime(v.repairStartDate) : ''}</div>
-                                            <div className="cell bg-[#e2efda]" style={{ gridColumn: '13/14', alignItems: 'flex-start', paddingTop: '4px' }}>{(v.total > 0) ? formatThaiDate(v.repairEndDate) : ''}</div>
-                                            <div className="cell bg-[#e2efda]" style={{ gridColumn: '14/15', alignItems: 'flex-start', paddingTop: '4px' }}>{(v.total > 0) ? formatTime(v.repairEndDate) : ''}</div>
-                                            <div className="cell bg-[#e2efda]" style={{ gridColumn: '15/16', alignItems: 'flex-start', paddingTop: '4px' }}>{v.totalTimeStr}</div>
-
-                                            <div className="cell bg-[#fdff00] text-black font-bold" style={{ gridColumn: '10/11', gridRow: '2', alignItems: 'flex-start', paddingTop: '4px' }}>รออะไหล่</div>
-                                            <div className="cell bg-[#fff2cc]" style={{ gridColumn: '11/12', gridRow: '2', alignItems: 'flex-start', paddingTop: '4px' }}>{(v.totalY || 0) > 0 ? formatThaiDate(v.suspendStartDate) : ''}</div>
-                                            <div className="cell bg-[#fff2cc]" style={{ gridColumn: '12/13', gridRow: '2', alignItems: 'flex-start', paddingTop: '4px' }}>{(v.totalY || 0) > 0 ? formatTime(v.suspendStartDate) : ''}</div>
-                                            <div className="cell bg-[#fff2cc]" style={{ gridColumn: '13/14', gridRow: '2', alignItems: 'flex-start', paddingTop: '4px' }}>{(v.totalY || 0) > 0 ? formatThaiDate(v.suspendEndDate) : ''}</div>
-                                            <div className="cell bg-[#fff2cc]" style={{ gridColumn: '14/15', gridRow: '2', alignItems: 'flex-start', paddingTop: '4px' }}>{(v.totalY || 0) > 0 ? formatTime(v.suspendEndDate) : ''}</div>
-                                            <div className="cell bg-[#fff2cc]" style={{ gridColumn: '15/16', gridRow: '2', alignItems: 'flex-start', paddingTop: '4px' }}>{formatDuration(v.totalY || 0)}</div>
-
-                                            <div className="cell bg-[#808080] text-white font-bold" style={{ gridColumn: '10/11', gridRow: '3', alignItems: 'flex-start', paddingTop: '4px' }}>บำรุงรักษา</div>
-                                            <div className="cell bg-[#f2f2f2]" style={{ gridColumn: '11/12', gridRow: '3', alignItems: 'flex-start', paddingTop: '4px' }}>{(v.totalG2 || 0) > 0 ? formatThaiDate(v.maintStartDate) : ''}</div>
-                                            <div className="cell bg-[#f2f2f2]" style={{ gridColumn: '12/13', gridRow: '3', alignItems: 'flex-start', paddingTop: '4px' }}>{(v.totalG2 || 0) > 0 ? formatTime(v.maintStartDate) : ''}</div>
-                                            <div className="cell bg-[#f2f2f2]" style={{ gridColumn: '13/14', gridRow: '3', alignItems: 'flex-start', paddingTop: '4px' }}>{(v.totalG2 || 0) > 0 ? formatThaiDate(v.maintEndDate) : ''}</div>
-                                            <div className="cell bg-[#f2f2f2]" style={{ gridColumn: '14/15', gridRow: '3', alignItems: 'flex-start', paddingTop: '4px' }}>{(v.totalG2 || 0) > 0 ? formatTime(v.maintEndDate) : ''}</div>
-                                            <div className="cell bg-[#f2f2f2]" style={{ gridColumn: '15/16', gridRow: '3', alignItems: 'flex-start', paddingTop: '4px' }}>{formatDuration(v.totalG2 || 0)}</div>
-
-                                            {/* Status and scores split into 3 rows to match background, but only display content in targetRow */}
-                                            <div className="cell bg-[#e2efda]" style={{ gridColumn: '16/17', gridRow: '1', alignItems: 'flex-start', justifyContent: 'center', textAlign: 'center', paddingTop: '4px' }}>{targetRow === 1 ? v.score : ''}</div>
-                                            <div className="cell bg-[#fff2cc]" style={{ gridColumn: '16/17', gridRow: '2', alignItems: 'flex-start', justifyContent: 'center', textAlign: 'center', paddingTop: '4px' }}>{targetRow === 2 ? v.score : ''}</div>
-                                            <div className="cell bg-[#f2f2f2]" style={{ gridColumn: '16/17', gridRow: '3', alignItems: 'flex-start', justifyContent: 'center', textAlign: 'center', paddingTop: '4px' }}>{targetRow === 3 ? v.score : ''}</div>
-
-                                            <div className="cell bg-[#e2efda]" style={{ gridColumn: '17/18', gridRow: '1', alignItems: 'flex-start', justifyContent: 'center', textAlign: 'center', paddingTop: '4px' }}>
-                                                {targetRow === 1 && v.assessmentStar && v.assessmentStar > 0 ? v.assessmentStar : (targetRow === 1 ? '-' : '')}
-                                            </div>
-                                            <div className="cell bg-[#fff2cc]" style={{ gridColumn: '17/18', gridRow: '2', alignItems: 'flex-start', justifyContent: 'center', textAlign: 'center', paddingTop: '4px' }}>
-                                                {targetRow === 2 && v.assessmentStar && v.assessmentStar > 0 ? v.assessmentStar : (targetRow === 2 ? '-' : '')}
-                                            </div>
-                                            <div className="cell bg-[#f2f2f2]" style={{ gridColumn: '17/18', gridRow: '3', alignItems: 'flex-start', justifyContent: 'center', textAlign: 'center', paddingTop: '4px' }}>
-                                                {targetRow === 3 && v.assessmentStar && v.assessmentStar > 0 ? v.assessmentStar : (targetRow === 3 ? '-' : '')}
-                                            </div>
-
-                                            <div className="cell bg-[#e2efda] text-black" style={{ gridColumn: '18/19', gridRow: '1', fontWeight: '500', alignItems: 'flex-start', justifyContent: 'flex-start', textAlign: 'left', paddingTop: '4px' }}>{targetRow === 1 ? 'ดำเนินการเสร็จแล้ว' : ''}</div>
-                                            <div className="cell bg-[#fff2cc] text-black" style={{ gridColumn: '18/19', gridRow: '2', fontWeight: '500', alignItems: 'flex-start', justifyContent: 'flex-start', textAlign: 'left', paddingTop: '4px' }}>{targetRow === 2 ? 'ดำเนินการเสร็จแล้ว' : ''}</div>
-                                            <div className="cell bg-[#f2f2f2] text-black" style={{ gridColumn: '18/19', gridRow: '3', fontWeight: '500', alignItems: 'flex-start', justifyContent: 'flex-start', textAlign: 'left', paddingTop: '4px' }}>{targetRow === 3 ? 'ดำเนินการเสร็จแล้ว' : ''}</div>
-
-                                            <div className="cell bg-[#e2efda]" style={{ gridColumn: '19/20', gridRow: '1', alignItems: 'flex-start', justifyContent: 'flex-start', textAlign: 'left', paddingTop: '4px' }}>{targetRow === 1 ? v.remarks : ''}</div>
-                                            <div className="cell bg-[#fff2cc]" style={{ gridColumn: '19/20', gridRow: '2', alignItems: 'flex-start', justifyContent: 'flex-start', textAlign: 'left', paddingTop: '4px' }}>{targetRow === 2 ? v.remarks : ''}</div>
-                                            <div className="cell bg-[#f2f2f2]" style={{ gridColumn: '19/20', gridRow: '3', alignItems: 'flex-start', justifyContent: 'flex-start', textAlign: 'left', paddingTop: '4px' }}>{targetRow === 3 ? v.remarks : ''}</div>
+                                            {/* Per-row cells: columns 7–19 */}
+                                            {subRows.map((row, rIdx) => {
+                                                const rowNum = rIdx + 1;
+                                                const cfg = subRowConfig[row.rowType];
+                                                const isFirst = rIdx === 0;
+                                                return (
+                                                    <React.Fragment key={rIdx}>
+                                                        <div className="cell" style={{ gridColumn: '7/8', gridRow: rowNum, alignItems: 'flex-start', justifyContent: 'flex-start', textAlign: 'left' }}>
+                                                            {row.ticketNo ? (
+                                                                <span className="tooltip-trigger cursor-pointer text-black font-medium" data-tooltip={`Ticket: ${row.ticketNo}`}>{row.ticketNo}</span>
+                                                            ) : ''}
+                                                        </div>
+                                                        <div className="cell" style={{ gridColumn: '8/9', gridRow: rowNum, alignItems: 'flex-start', justifyContent: 'flex-start', textAlign: 'left' }}>{row.solutionDetail}</div>
+                                                        <div className="cell text-blue-600" style={{ gridColumn: '9/10', gridRow: rowNum, alignItems: 'flex-start', justifyContent: 'flex-start', textAlign: 'left' }}>{row.staffName}</div>
+                                                        <div className={`cell ${cfg.labelBgClass} ${cfg.labelTextClass} font-bold`} style={{ gridColumn: '10/11', gridRow: rowNum, alignItems: 'flex-start', paddingTop: '4px' }}>{cfg.label}</div>
+                                                        <div className={`cell ${cfg.bgClass}`} style={{ gridColumn: '11/12', gridRow: rowNum, alignItems: 'flex-start', paddingTop: '4px' }}>{row.startDate ? formatThaiDate(row.startDate) : ''}</div>
+                                                        <div className={`cell ${cfg.bgClass}`} style={{ gridColumn: '12/13', gridRow: rowNum, alignItems: 'flex-start', paddingTop: '4px' }}>{row.startDate ? formatTime(row.startDate) : ''}</div>
+                                                        <div className={`cell ${cfg.bgClass}`} style={{ gridColumn: '13/14', gridRow: rowNum, alignItems: 'flex-start', paddingTop: '4px' }}>{row.endDate ? formatThaiDate(row.endDate) : ''}</div>
+                                                        <div className={`cell ${cfg.bgClass}`} style={{ gridColumn: '14/15', gridRow: rowNum, alignItems: 'flex-start', paddingTop: '4px' }}>{row.endDate ? formatTime(row.endDate) : ''}</div>
+                                                        <div className={`cell ${cfg.bgClass}`} style={{ gridColumn: '15/16', gridRow: rowNum, alignItems: 'flex-start', paddingTop: '4px' }}>{formatDuration(row.totalMinutes)}</div>
+                                                        <div className={`cell ${cfg.bgClass}`} style={{ gridColumn: '16/17', gridRow: rowNum, alignItems: 'flex-start', justifyContent: 'center', textAlign: 'center', paddingTop: '4px' }}>{row.startDate ? v.score : ''}</div>
+                                                        <div className={`cell ${cfg.bgClass}`} style={{ gridColumn: '17/18', gridRow: rowNum, alignItems: 'flex-start', justifyContent: 'center', textAlign: 'center', paddingTop: '4px' }}>
+                                                            {row.startDate ? (v.assessmentStar && v.assessmentStar > 0 ? v.assessmentStar : '-') : ''}
+                                                        </div>
+                                                        <div className={`cell ${cfg.bgClass} text-black`} style={{ gridColumn: '18/19', gridRow: rowNum, fontWeight: '500', alignItems: 'flex-start', justifyContent: 'flex-start', textAlign: 'left', paddingTop: '4px' }}>
+                                                            {row.startDate ? 'ดำเนินการเสร็จแล้ว' : ''}
+                                                        </div>
+                                                        <div className={`cell ${cfg.bgClass}`} style={{ gridColumn: '19/20', gridRow: rowNum, alignItems: 'flex-start', justifyContent: 'flex-start', textAlign: 'left', paddingTop: '4px' }}>
+                                                            {isFirst ? v.remarks : ''}
+                                                        </div>
+                                                    </React.Fragment>
+                                                );
+                                            })}
                                         </div>
                                     );
                                 })}
