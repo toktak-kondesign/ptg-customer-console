@@ -26,17 +26,17 @@ interface RepairRecord {
 // ─── Mock Data ────────────────────────────────────────────────────────────────
 const ALL_RECORDS: RepairRecord[] = [
   // EQ19 รถปูนผง (3 รายการ)
-  { id: 1,  repairNo: 'JR6906020059', repairDate: '2026-06-02', repairTime: '13:16', requesterName: 'นายภัทรวุธ คะหะวงศ์', requesterRole: 'พนักงานขับรถบรรทุกปูนผง · แผนกยานพาหนะ', equipLabel: '83-0391 | C2-1', equipCode: 'รถปูนผง', equipGroup: 'ยานพาหนะ ยานยนต์ · รถปูนผง', equipGroupCode: 'EQ19', detail: 'อัดจาระบี', status: 'pending' },
-  { id: 2,  repairNo: 'JR6906020060', repairDate: '2026-06-02', repairTime: '13:20', requesterName: 'นายภัทรวุธ คะหะวงศ์', requesterRole: 'พนักงานขับรถบรรทุกปูนผง · แผนกยานพาหนะ', equipLabel: '83-0391 | C2-1', equipCode: 'รถปูนผง', equipGroup: 'ยานพาหนะ ยานยนต์ · รถปูนผง', equipGroupCode: 'EQ19', detail: 'เปลี่ยนน้ำมันเครื่อง', status: 'pending' },
-  { id: 3,  repairNo: 'JR6906020061', repairDate: '2026-06-02', repairTime: '14:05', requesterName: 'นายภัทรวุธ คะหะวงศ์', requesterRole: 'พนักงานขับรถบรรทุกปูนผง · แผนกยานพาหนะ', equipLabel: '83-0391 | C2-1', equipCode: 'รถปูนผง', equipGroup: 'ยานพาหนะ ยานยนต์ · รถปูนผง', equipGroupCode: 'EQ19', detail: 'ตรวจเช็คเบรก', status: 'inprog' },
+  { id: 1,  repairNo: 'JR6906020059', repairDate: '2026-06-02', repairTime: '13:16', requesterName: 'นายภัทรวุธ คะหะวงศ์', requesterRole: 'พนักงานขับรถหินวิ่งนอก\nแผนก แผนกยานพาหนะ\nโทร. 098-8355147', equipLabel: '83-0391 | C2-1', equipCode: 'รถปูนผง', equipGroup: 'ยานพาหนะ ยานยนต์ · รถปูนผง', equipGroupCode: 'EQ19', detail: 'อัดจาระบี', status: 'pending' },
+  { id: 2,  repairNo: 'JR6906020060', repairDate: '2026-06-02', repairTime: '13:20', requesterName: 'นายภัทรวุธ คะหะวงศ์', requesterRole: 'พนักงานขับรถบรรทุกปูนผง\nแผนก แผนกยานพาหนะ\nโทร. 098-8355147', equipLabel: '83-0391 | C2-1', equipCode: 'รถปูนผง', equipGroup: 'ยานพาหนะ ยานยนต์ · รถปูนผง', equipGroupCode: 'EQ19', detail: 'เปลี่ยนน้ำมันเครื่อง', status: 'pending' },
+  { id: 3,  repairNo: 'JR6906020061', repairDate: '2026-06-02', repairTime: '14:05', requesterName: 'นายภัทรวุธ คะหะวงศ์', requesterRole: 'พนักงานขับรถบรรทุกปูนผง\nแผนก แผนกยานพาหนะ\nโทร. 098-8355147', equipLabel: '83-0391 | C2-1', equipCode: 'รถปูนผง', equipGroup: 'ยานพาหนะ ยานยนต์ · รถปูนผง', equipGroupCode: 'EQ19', detail: 'ตรวจเช็คเบรก', status: 'inprog' },
   // EQ23 รถสิบล้อปากโม่ (2 รายการ)
-  { id: 4,  repairNo: 'JR6906020054', repairDate: '2026-06-02', repairTime: '13:03', requesterName: 'นายบุญรัตน์ เกษรินทร์', requesterRole: 'พนักงานขับรถสิบล้อปากโม่กะที่ 1 · แผนกยานพาหนะ', equipLabel: '83-1211 | A2-31', equipCode: 'รถสิบล้อปากโม่', equipGroup: 'ยานพาหนะ ยานยนต์ · รถสิบล้อปากโม่', equipGroupCode: 'EQ23', detail: 'เปลี่ยนยางล้อหลัง 8 เส้น', status: 'inprog' },
-  { id: 5,  repairNo: 'JR6906020055', repairDate: '2026-06-02', repairTime: '13:45', requesterName: 'นายบุญรัตน์ เกษรินทร์', requesterRole: 'พนักงานขับรถสิบล้อปากโม่กะที่ 1 · แผนกยานพาหนะ', equipLabel: '83-1211 | A2-31', equipCode: 'รถสิบล้อปากโม่', equipGroup: 'ยานพาหนะ ยานยนต์ · รถสิบล้อปากโม่', equipGroupCode: 'EQ23', detail: 'ตรวจระบบไฟฟ้า', status: 'inprog' },
+  { id: 4,  repairNo: 'JR6906020054', repairDate: '2026-06-02', repairTime: '13:03', requesterName: 'นายบุญรัตน์ เกษรินทร์', requesterRole: 'พนักงานขับรถสิบล้อปากโม่กะที่ 1\nแผนก แผนกยานพาหนะ\nโทร. 098-8355147', equipLabel: '83-1211 | A2-31', equipCode: 'รถสิบล้อปากโม่', equipGroup: 'ยานพาหนะ ยานยนต์ · รถสิบล้อปากโม่', equipGroupCode: 'EQ23', detail: 'เปลี่ยนยางล้อหลัง 8 เส้น', status: 'inprog' },
+  { id: 5,  repairNo: 'JR6906020055', repairDate: '2026-06-02', repairTime: '13:45', requesterName: 'นายบุญรัตน์ เกษรินทร์', requesterRole: 'พนักงานขับรถสิบล้อปากโม่กะที่ 1\nแผนก แผนกยานพาหนะ\nโทร. 098-8355147', equipLabel: '83-1211 | A2-31', equipCode: 'รถสิบล้อปากโม่', equipGroup: 'ยานพาหนะ ยานยนต์ · รถสิบล้อปากโม่', equipGroupCode: 'EQ23', detail: 'ตรวจระบบไฟฟ้า', status: 'inprog' },
   // EQ01 รถหินวิ่งนอก (2 รายการ)
-  { id: 6,  repairNo: 'JR6906020049', repairDate: '2026-06-02', repairTime: '11:32', requesterName: 'นายสมศักดิ์ รัตนคช', requesterRole: 'พนักงานขับรถหินวิ่งนอก · แผนกยานพาหนะ', equipLabel: '70-4463 นศ | B1-39/1', equipCode: 'หางหินวิ่งนอก', equipGroup: 'ยานพาหนะ ยานยนต์ · รถหินวิ่งนอก', equipGroupCode: 'EQ01', detail: 'ติดตั้งไฟถอยหาง', status: 'pending' },
-  { id: 7,  repairNo: 'JR6906020050', repairDate: '2026-06-02', repairTime: '11:50', requesterName: 'นายสมศักดิ์ รัตนคช', requesterRole: 'พนักงานขับรถหินวิ่งนอก · แผนกยานพาหนะ', equipLabel: '70-4463 นศ | B1-39/1', equipCode: 'หางหินวิ่งนอก', equipGroup: 'ยานพาหนะ ยานยนต์ · รถหินวิ่งนอก', equipGroupCode: 'EQ01', detail: 'เปลี่ยนสายพาน', status: 'pending' },
+  { id: 6,  repairNo: 'JR6906020049', repairDate: '2026-06-02', repairTime: '11:32', requesterName: 'นายสมศักดิ์ รัตนคช', requesterRole: 'พนักงานขับรถหินวิ่งนอก\nแผนก แผนกยานพาหนะ\nโทร. 098-8355147', equipLabel: '70-4463 นศ | B1-39/1', equipCode: 'หางหินวิ่งนอก', equipGroup: 'ยานพาหนะ ยานยนต์ · รถหินวิ่งนอก', equipGroupCode: 'EQ01', detail: 'ติดตั้งไฟถอยหาง', status: 'pending' },
+  { id: 7,  repairNo: 'JR6906020050', repairDate: '2026-06-02', repairTime: '11:50', requesterName: 'นายสมศักดิ์ รัตนคช', requesterRole: 'พนักงานขับรถหินวิ่งนอก\nแผนก แผนกยานพาหนะ\nโทร. 098-8355147', equipLabel: '70-4463 นศ | B1-39/1', equipCode: 'หางหินวิ่งนอก', equipGroup: 'ยานพาหนะ ยานยนต์ · รถหินวิ่งนอก', equipGroupCode: 'EQ01', detail: 'เปลี่ยนสายพาน', status: 'pending' },
   // EQ05 รถโฟล์คลิฟต์ (2 รายการ)
-  { id: 8,  repairNo: 'JR6906020042', repairDate: '2026-06-01', repairTime: '09:10', requesterName: 'นายวีระชัย สุขสม', requesterRole: 'พนักงานขับรถโฟล์คลิฟต์ · แผนกคลังสินค้า', equipLabel: 'FL-0012 | D3-5', equipCode: 'รถโฟล์คลิฟต์', equipGroup: 'ยานพาหนะ เครื่องจักร · รถโฟล์คลิฟต์', equipGroupCode: 'EQ05', detail: 'ซ่อมระบบไฮดรอลิก', status: 'inprog' },
+  { id: 8,  repairNo: 'JR6906020042', repairDate: '2026-06-01', repairTime: '09:10', requesterName: 'นายวีระชัย สุขสม', requesterRole: 'พนักงานขับรถโฟล์คลิฟต์\nแผนก แผนกคลังสินค้า\nโทร. 098-8355147', equipLabel: 'FL-0012 | D3-5', equipCode: 'รถโฟล์คลิฟต์', equipGroup: 'ยานพาหนะ เครื่องจักร · รถโฟล์คลิฟต์', equipGroupCode: 'EQ05', detail: 'ซ่อมระบบไฮดรอลิก', status: 'inprog' },
   { id: 9,  repairNo: 'JR6906020043', repairDate: '2026-06-01', repairTime: '10:30', requesterName: 'นายวีระชัย สุขสม', requesterRole: 'พนักงานขับรถโฟล์คลิฟต์ · แผนกคลังสินค้า', equipLabel: 'FL-0012 | D3-5', equipCode: 'รถโฟล์คลิฟต์', equipGroup: 'ยานพาหนะ เครื่องจักร · รถโฟล์คลิฟต์', equipGroupCode: 'EQ05', detail: 'เปลี่ยนแบตเตอรี่', status: 'pending' },
   // EQ07 เครน (1 รายการ)
   { id: 10, repairNo: 'JR6906020038', repairDate: '2026-06-01', repairTime: '08:00', requesterName: 'นายประสิทธิ์ มีชัย', requesterRole: 'ช่างควบคุมเครน · แผนกโรงงาน', equipLabel: 'CR-0003 | E1-2', equipCode: 'เครน 10 ตัน', equipGroup: 'เครื่องจักร · เครน', equipGroupCode: 'EQ07', detail: 'ตรวจสอบสลิงและตะขอ', status: 'inprog' },
@@ -83,14 +83,14 @@ function StatusBadge({ status }: { status: RepairStatus }) {
     return (
       <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, fontSize: 11, fontWeight: 500, padding: '4px 9px', borderRadius: 99, background: '#FAEEDA', color: '#854F0B', whiteSpace: 'nowrap' }}>
         <span style={{ width: 5, height: 5, borderRadius: '50%', background: '#EF9F27', flexShrink: 0 }} />
-        รอมอบหมาย
+        รอมอบหมายงานช่าง
       </span>
     );
   }
   return (
     <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, fontSize: 11, fontWeight: 500, padding: '4px 9px', borderRadius: 99, background: '#E1F5EE', color: '#085041', whiteSpace: 'nowrap' }}>
       <span style={{ width: 5, height: 5, borderRadius: '50%', background: '#1D9E75', flexShrink: 0 }} />
-      ดำเนินการ
+      อยู่ระหว่างดำเนินการ
     </span>
   );
 }
@@ -142,37 +142,13 @@ export default function EquipmentDashboardPage() {
   return (
     <div className="p-4">
       <PageBreadCrumb
-        pageTitle="Dashboard ประวัติการแจ้งซ่อม Equipment"
-        pageName={['รายงาน', 'สรุปรายการแจ้งซ่อม Equipment']}
+        pageTitle="สรุปรายการแจ้งซ่อม (อยู่ระหว่างดำเนินการ)"
+        pageName={['รายงาน', 'สรุปรายการแจ้งซ่อม (อยู่ระหว่างดำเนินการ)']}
         paths={['', '']}
       />
 
       {/* ── Card wrapper ── */}
       <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
-
-        {/* ── Header ── */}
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '1.5rem', paddingBottom: '1.25rem', borderBottom: '1px solid #E4E2DC' }}>
-          <div>
-            <div style={{ fontSize: 12, fontWeight: 500, letterSpacing: '0.1em', textTransform: 'uppercase', color: '#8f8f8f', marginBottom: 6 }}>
-              แผนกยานพาหนะ · {dateLabel}
-            </div>
-            <h1 style={{ fontSize: 26, fontWeight: 600, color: '#1A1918', letterSpacing: '-0.02em', lineHeight: 1.2, margin: 0 }}>
-              สรุปรายการแจ้งซ่อม Equipment
-            </h1>
-          </div>
-          <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexShrink: 0 }}>
-            <button
-              onClick={() => window.print()}
-              style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 12, fontWeight: 500, padding: '7px 14px', borderRadius: 8, border: '1px solid #CCCAC2', background: '#fff', color: '#5C5B57', cursor: 'pointer' }}
-            >
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                <polyline points="6 9 6 2 18 2 18 9" /><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2" /><rect x="6" y="14" width="12" height="8" />
-              </svg>
-              พิมพ์
-            </button>
-          </div>
-        </div>
-
         {/* ── SearchForm ── */}
         <SearchForm onSearch={setFilters} />
 
@@ -319,11 +295,11 @@ export default function EquipmentDashboardPage() {
                     <React.Fragment key={group.code}>
                       {/* Group header row */}
                       <tr>
-                        <td colSpan={7} style={{ padding: '14px 0 4px', borderBottom: 'none' }}>
-                          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 11, fontWeight: 600, letterSpacing: '0.04em', background: '#EDECE8', color: '#5C5B57', padding: '4px 10px', borderRadius: 4 }}>
+                        <td colSpan={7} style={{ padding: '8px 0 4px', borderBottom: 'none' }} className="group-header !bg-yellow-100">
+                          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 11, fontWeight: 600, letterSpacing: '0.04em', padding: '4px 10px', borderRadius: 4 }}>
                             {group.group}
-                            <span style={{ fontSize: 10, background: '#CCCAC2', color: '#5C5B57', padding: '1px 6px', borderRadius: 99 }}>{group.code}</span>
-                            <span style={{ fontSize: 10, background: '#CCCAC2', color: '#5C5B57', padding: '1px 6px', borderRadius: 99 }}>{group.items.length} รายการ</span>
+                            <span style={{ fontSize: 10, background: '#05a118', color: '#ffffff', padding: '1px 6px', borderRadius: 99 }}>{group.code}</span>
+                            <span style={{ fontSize: 10, background: '#ff3700', color: '#ffffff', padding: '1px 6px', borderRadius: 99 }}>{group.items.length} รายการ</span>
                           </span>
                         </td>
                       </tr>
@@ -335,9 +311,9 @@ export default function EquipmentDashboardPage() {
                           </td>
                           <td style={{ padding: '12px 12px 12px 0', verticalAlign: 'top' }}>
                             <div style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: 11.5, color: '#2170C4', fontWeight: 500 }}>{row.repairNo}</div>
-                            <div style={{ fontSize: 11.5, color: '#9A9890', marginTop: 2 }}>
+                            {/* <div style={{ fontSize: 11.5, color: '#9A9890', marginTop: 2 }}>
                               {row.repairDate.split('-').reverse().join('/')} {row.repairTime} น.
-                            </div>
+                            </div> */}
                           </td>
                           <td style={{ padding: '12px 12px 12px 0', verticalAlign: 'top', fontSize: 12.5, color: '#5C5B57' }}>
                             {row.repairDate.split('-').reverse().join('/')}<br />
@@ -372,7 +348,7 @@ export default function EquipmentDashboardPage() {
 
           {/* ประเภทงานซ่อมที่พบ */}
           <div style={{ background: '#fff', border: '1px solid #E4E2DC', borderRadius: 12, padding: '1.25rem 1.5rem', boxShadow: '0 1px 3px rgba(0,0,0,.06)' }}>
-            <div style={{ fontSize: 10.5, fontWeight: 600, letterSpacing: '0.09em', textTransform: 'uppercase', color: '#9A9890', marginBottom: '1.25rem' }}>
+            <div style={{ fontSize: 16, fontWeight: 600, letterSpacing: '0.09em', textTransform: 'uppercase', color: '#333333', marginBottom: '1.25rem' }}>
               ประเภทงานซ่อมที่พบ
             </div>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
@@ -394,7 +370,7 @@ export default function EquipmentDashboardPage() {
 
           {/* Bar chart รายการแยกตามประเภทรถ */}
           <div style={{ background: '#fff', border: '1px solid #E4E2DC', borderRadius: 12, padding: '1.25rem 1.5rem', boxShadow: '0 1px 3px rgba(0,0,0,.06)' }}>
-            <div style={{ fontSize: 10.5, fontWeight: 600, letterSpacing: '0.09em', textTransform: 'uppercase', color: '#9A9890', marginBottom: '1.25rem' }}>
+            <div style={{ fontSize: 16, fontWeight: 600, letterSpacing: '0.09em', textTransform: 'uppercase', color: '#333333', marginBottom: '1.25rem' }}>
               รายการซ่อมแยกตามประเภทรถ
             </div>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
@@ -415,11 +391,6 @@ export default function EquipmentDashboardPage() {
                       <div style={{ height: 6, background: '#EDECE8', borderRadius: 99, overflow: 'hidden' }}>
                         <div style={{ height: '100%', borderRadius: 99, background: BAR_COLORS[i % BAR_COLORS.length], width: `${(bar.count / maxBarCount) * 100}%`, transition: 'width .5s cubic-bezier(.4,0,.2,1)' }} />
                       </div>
-                      {topItem && (
-                        <div style={{ fontSize: 10.5, color: '#9A9890', marginTop: 3 }}>
-                          {topItem.repairNo} · {topItem.detail} · {topItem.status === 'pending' ? 'รอมอบหมายงานช่าง' : 'อยู่ระหว่างดำเนินการ'}
-                        </div>
-                      )}
                     </div>
                   );
                 })
@@ -441,10 +412,10 @@ export default function EquipmentDashboardPage() {
         <div style={{ marginTop: '1.5rem', paddingTop: '1rem', borderTop: '1px solid #E4E2DC', display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: 11.5, color: '#9A9890' }}>
           <div>
             <span style={{ fontWeight: 600, color: '#5C5B57', letterSpacing: '0.04em' }}>Equipment Repair Report</span>
-            {' · '}ข้อมูล ณ วันที่ {dateLabel}{' · '}แผนกยานพาหนะ
+            {' · '}ข้อมูล ณ วันที่ {dateLabel}{' · '}
           </div>
           <div>
-            รายการทั้งหมด {totalCount}{' · '}{barData.length} ประเภทรถ{' · '}{jobData.length} ประเภทงาน
+           
           </div>
         </div>
 
