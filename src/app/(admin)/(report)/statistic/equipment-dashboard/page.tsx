@@ -337,7 +337,7 @@ export default function EquipmentDashboardPage() {
               <div style={{ position: 'absolute', top: 0, left: 0, width: 3, height: '100%', background: card.accent, borderRadius: '14px 0 0 14px' }} />
               {/* header row */}
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 10 }}>
-                <span style={{ fontSize: 10, fontWeight: 600, letterSpacing: '0.06em', textTransform: 'uppercase', color: card.accent, background: card.pill, padding: '3px 8px', borderRadius: 99, border: `1px solid ${card.accent}33` }}>
+                <span style={{ fontSize: 14, fontWeight: 600, letterSpacing: '0.06em', textTransform: 'uppercase', color: card.accent, background: card.pill, padding: '3px 8px', borderRadius: 99, border: `1px solid ${card.accent}33` }}>
                   {card.label}
                 </span>
                 <span style={{ opacity: 0.55 }}>{card.icon}</span>
