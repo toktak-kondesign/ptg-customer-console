@@ -3,6 +3,7 @@
 import React, { useState, useMemo } from 'react';
 import PageBreadCrumb from '@/components/common/PageBreadCrumb';
 import SearchForm from './searchForm';
+import Image from 'next/image';
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 type RepairStatus = 'pending' | 'inprog';
@@ -147,20 +148,17 @@ export default function EquipmentDashboardPage() {
       />
 
       {/* ── Card wrapper ── */}
-      <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6" style={{ fontFamily: "'IBM Plex Sans Thai', sans-serif" }}>
+      <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
 
         {/* ── Header ── */}
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '1.5rem', paddingBottom: '1.25rem', borderBottom: '1px solid #E4E2DC' }}>
           <div>
-            <div style={{ fontSize: 11, fontWeight: 500, letterSpacing: '0.1em', textTransform: 'uppercase', color: '#9A9890', marginBottom: 6 }}>
+            <div style={{ fontSize: 12, fontWeight: 500, letterSpacing: '0.1em', textTransform: 'uppercase', color: '#8f8f8f', marginBottom: 6 }}>
               แผนกยานพาหนะ · {dateLabel}
             </div>
-            <h1 style={{ fontSize: 24, fontWeight: 600, color: '#1A1918', letterSpacing: '-0.02em', lineHeight: 1.2, margin: 0 }}>
+            <h1 style={{ fontSize: 26, fontWeight: 600, color: '#1A1918', letterSpacing: '-0.02em', lineHeight: 1.2, margin: 0 }}>
               สรุปรายการแจ้งซ่อม Equipment
             </h1>
-            <p style={{ fontSize: 13, color: '#9A9890', marginTop: 5, marginBottom: 0 }}>
-              อยู่ระหว่างดำเนินการ · รายงานสำหรับผู้บริหาร
-            </p>
           </div>
           <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexShrink: 0 }}>
             <button
@@ -172,14 +170,6 @@ export default function EquipmentDashboardPage() {
               </svg>
               พิมพ์
             </button>
-            <button
-              style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 12, fontWeight: 500, padding: '7px 14px', borderRadius: 8, border: '1px solid #2170C4', background: '#2170C4', color: '#fff', cursor: 'pointer' }}
-            >
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" /><polyline points="7 10 12 15 17 10" /><line x1="12" y1="15" x2="12" y2="3" />
-              </svg>
-              ดาวน์โหลด Excel
-            </button>
           </div>
         </div>
 
@@ -190,18 +180,18 @@ export default function EquipmentDashboardPage() {
         <div style={{ display: 'grid', gridTemplateColumns: '1.2fr 1fr', gap: 16, marginBottom: 16 }}>
 
           {/* Donut Card */}
-          <div style={{ background: '#fff', border: '1px solid #E4E2DC', borderRadius: 12, padding: '1.25rem 1.5rem', boxShadow: '0 1px 3px rgba(0,0,0,.06)' }}>
-            <div style={{ fontSize: 10.5, fontWeight: 600, letterSpacing: '0.09em', textTransform: 'uppercase', color: '#9A9890', marginBottom: '1.25rem' }}>
+          <div className='shadow-xl' style={{ background: '#fff', border: '1px solid #E4E2DC', borderRadius: 12, padding: '1.25rem 1.5rem', boxShadow: '0 1px 3px rgba(0,0,0,.06)' }}>
+            <div style={{ fontSize: 14, fontWeight: 600, letterSpacing: '0.09em', textTransform: 'uppercase', color: '#333', marginBottom: '1.25rem' }}>
               สัดส่วนสถานะ
             </div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '2rem' }}>
-              <svg width="160" height="160" viewBox="0 0 160 160" role="img" aria-label="แผนภูมิวงกลมสัดส่วนสถานะ" style={{ flexShrink: 0 }}>
+            <div style={{ display: 'flex', alignItems: 'center'}} className='flex flex-col'>
+              <svg width="60%" height="60%" viewBox="0 0 160 160" role="img" aria-label="แผนภูมิวงกลมสัดส่วนสถานะ" style={{ flexShrink: 0 }}>
                 {/* track */}
                 <circle cx="80" cy="80" r="54" fill="none" stroke="#E4E2DC" strokeWidth="22" />
                 {/* inprog arc (teal) */}
                 <circle
                   cx="80" cy="80" r="54" fill="none"
-                  stroke="#1D9E75" strokeWidth="22"
+                  stroke="#2ed9ff" strokeWidth="22"
                   strokeDasharray={`${inprogArc} ${CIRC}`}
                   strokeDashoffset={0}
                   transform="rotate(-90 80 80)"
@@ -209,7 +199,7 @@ export default function EquipmentDashboardPage() {
                 {/* pending arc (amber) */}
                 <circle
                   cx="80" cy="80" r="54" fill="none"
-                  stroke="#EF9F27" strokeWidth="22"
+                  stroke="#ff71f3" strokeWidth="22"
                   strokeDasharray={`${pendingArc} ${CIRC}`}
                   strokeDashoffset={-inprogArc}
                   transform="rotate(-90 80 80)"
@@ -218,51 +208,60 @@ export default function EquipmentDashboardPage() {
                 <text x="80" y="74" textAnchor="middle" fontFamily="'IBM Plex Sans Thai', sans-serif" fontSize="30" fontWeight="600" fill="#1A1918">{totalCount}</text>
                 <text x="80" y="93" textAnchor="middle" fontFamily="'IBM Plex Sans Thai', sans-serif" fontSize="12" fill="#9A9890">รายการ</text>
               </svg>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 14, flex: 1 }}>
+              <div style={{ display: 'flex', flexDirection: 'row', gap: 14, flex: 1 }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13 }}>
                   <span style={{ width: 10, height: 10, borderRadius: '50%', background: '#1D9E75', flexShrink: 0 }} />
                   <span style={{ flex: 1, color: '#5C5B57' }}>อยู่ระหว่างดำเนินการ</span>
                   <span style={{ fontWeight: 600, color: '#2E2D2A' }}>{inprogCount}</span>
-                  <span style={{ fontSize: 11, color: '#9A9890', marginLeft: 2 }}>{inprogPct}%</span>
+                  <span style={{ fontSize: 12, color: '#9A9890', marginLeft: 2 }}>{inprogPct}%</span>
                 </div>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13 }}>
                   <span style={{ width: 10, height: 10, borderRadius: '50%', background: '#EF9F27', flexShrink: 0 }} />
                   <span style={{ flex: 1, color: '#5C5B57' }}>รอมอบหมายงานช่าง</span>
                   <span style={{ fontWeight: 600, color: '#2E2D2A' }}>{pendingCount}</span>
-                  <span style={{ fontSize: 11, color: '#9A9890', marginLeft: 2 }}>{pendingPct}%</span>
+                  <span style={{ fontSize: 12, color: '#9A9890', marginLeft: 2 }}>{pendingPct}%</span>
                 </div>
               </div>
             </div>
           </div>
 
           {/* KPI Cards (flex-col) */}
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 12 } }>
 
             {/* Total */}
-            <div style={{ background: '#fff', border: '1px solid #E4E2DC', borderRadius: 12, padding: '1rem 1.25rem', position: 'relative', overflow: 'hidden', boxShadow: '0 1px 3px rgba(0,0,0,.06)', flex: 1 }}>
+            <div className='shadow-xl' style={{ background: '#fff', border: '1px solid #E4E2DC', borderRadius: 12, padding: '1rem 1.25rem', position: 'relative', overflow: 'hidden', boxShadow: '0 1px 3px rgba(0,0,0,.06)', flex: 1 }}>
               <div style={{ position: 'absolute', top: 0, left: 0, width: '100%', height: 3, background: '#2170C4' }} />
-              <div style={{ fontSize: 11, fontWeight: 500, letterSpacing: '0.07em', textTransform: 'uppercase', color: '#9A9890', marginBottom: 6 }}>รายการทั้งหมด</div>
-              <div style={{ fontSize: 36, fontWeight: 600, letterSpacing: '-0.03em', lineHeight: 1, color: '#2170C4', marginBottom: 4 }}>{totalCount}</div>
-              <div style={{ fontSize: 12, color: '#9A9890' }}>รายการแจ้งซ่อม ณ วันนี้</div>
+              <div style={{ position: 'absolute', top: '1rem', right: '1.25rem', display: 'flex', alignItems: 'center', gap: 8, marginBottom: 6 }}>
+                <Image src="/icons/repair_all.svg" alt="total" width={56} height={56} />
+              </div>
+              <div style={{ fontSize: 14, fontWeight: 500, letterSpacing: '0.07em', textTransform: 'uppercase', color: '#333333' }}>รายการทั้งหมด</div>
+              <div style={{ fontSize: 52, fontWeight: 600, letterSpacing: '-0.03em', lineHeight: 1, color: '#2170C4', marginBottom: 4 }}>{totalCount}</div>
+              <div style={{ fontSize: 12, color: '#333333' }}>รายการแจ้งซ่อม ณ วันนี้</div>
             </div>
 
             {/* Pending */}
-            <div style={{ background: '#fff', border: '1px solid #E4E2DC', borderRadius: 12, padding: '1rem 1.25rem', position: 'relative', overflow: 'hidden', boxShadow: '0 1px 3px rgba(0,0,0,.06)', flex: 1 }}>
+            <div className='shadow-xl' style={{ background: '#fff', border: '1px solid #E4E2DC', borderRadius: 12, padding: '1rem 1.25rem', position: 'relative', overflow: 'hidden', boxShadow: '0 1px 3px rgba(0,0,0,.06)', flex: 1 }}>
               <div style={{ position: 'absolute', top: 0, left: 0, width: '100%', height: 3, background: '#EF9F27' }} />
-              <div style={{ fontSize: 11, fontWeight: 500, letterSpacing: '0.07em', textTransform: 'uppercase', color: '#9A9890', marginBottom: 6 }}>รอมอบหมายงานช่าง</div>
-              <div style={{ fontSize: 36, fontWeight: 600, letterSpacing: '-0.03em', lineHeight: 1, color: '#854F0B', marginBottom: 4 }}>{pendingCount}</div>
-              <div style={{ fontSize: 12, color: '#9A9890' }}>ยังไม่ได้มอบหมายช่าง</div>
+              <div style={{ position: 'absolute', top: '1rem', right: '1.25rem', display: 'flex', alignItems: 'center', gap: 8, marginBottom: 6 }}>
+                <Image src="/icons/repair_man.svg" alt="total" width={56} height={56} />
+              </div>
+              <div style={{ fontSize: 14, fontWeight: 500, letterSpacing: '0.07em', textTransform: 'uppercase', color: '#333333', marginBottom: 6 }}>รอมอบหมายงานช่าง</div>
+              <div style={{ fontSize: 52, fontWeight: 600, letterSpacing: '-0.03em', lineHeight: 1, color: '#854F0B', marginBottom: 4 }}>{pendingCount}</div>
+              <div style={{ fontSize: 12, color: '#333333' }}>ยังไม่ได้มอบหมายช่าง</div>
               <span style={{ position: 'absolute', bottom: '1rem', right: '1.25rem', fontSize: 11, fontWeight: 500, padding: '3px 8px', borderRadius: 99, background: '#FAEEDA', color: '#854F0B' }}>
                 {pendingPct}%
               </span>
             </div>
 
             {/* Inprog */}
-            <div style={{ background: '#fff', border: '1px solid #E4E2DC', borderRadius: 12, padding: '1rem 1.25rem', position: 'relative', overflow: 'hidden', boxShadow: '0 1px 3px rgba(0,0,0,.06)', flex: 1 }}>
+            <div className='shadow-xl' style={{ background: '#fff', border: '1px solid #E4E2DC', borderRadius: 12, padding: '1rem 1.25rem', position: 'relative', overflow: 'hidden', boxShadow: '0 1px 3px rgba(0,0,0,.06)', flex: 1 }}>
               <div style={{ position: 'absolute', top: 0, left: 0, width: '100%', height: 3, background: '#1D9E75' }} />
-              <div style={{ fontSize: 11, fontWeight: 500, letterSpacing: '0.07em', textTransform: 'uppercase', color: '#9A9890', marginBottom: 6 }}>อยู่ระหว่างดำเนินการ</div>
-              <div style={{ fontSize: 36, fontWeight: 600, letterSpacing: '-0.03em', lineHeight: 1, color: '#1D9E75', marginBottom: 4 }}>{inprogCount}</div>
-              <div style={{ fontSize: 12, color: '#9A9890' }}>ช่างรับงานแล้ว</div>
+              <div style={{ position: 'absolute', top: '1rem', right: '1.25rem', display: 'flex', alignItems: 'center', gap: 8, marginBottom: 6 }}>
+                <Image src="/icons/repair_process.svg" alt="total" width={56} height={56} />
+              </div>
+              <div style={{ fontSize: 14, fontWeight: 500, letterSpacing: '0.07em', textTransform: 'uppercase', color: '#333333', marginBottom: 6 }}>อยู่ระหว่างดำเนินการ</div>
+              <div style={{ fontSize: 52, fontWeight: 600, letterSpacing: '-0.03em', lineHeight: 1, color: '#1D9E75', marginBottom: 4 }}>{inprogCount}</div>
+              <div style={{ fontSize: 12, color: '#333333' }}>ช่างรับงานแล้ว</div>
               <span style={{ position: 'absolute', bottom: '1rem', right: '1.25rem', fontSize: 11, fontWeight: 500, padding: '3px 8px', borderRadius: 99, background: '#E1F5EE', color: '#085041' }}>
                 {inprogPct}%
               </span>
@@ -274,7 +273,7 @@ export default function EquipmentDashboardPage() {
         {/* ── Detail Table ── */}
         <div style={{ background: '#fff', border: '1px solid #E4E2DC', borderRadius: 12, padding: '1.25rem 1.5rem', boxShadow: '0 1px 3px rgba(0,0,0,.06)', marginBottom: 16 }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' }}>
-            <div style={{ fontSize: 10.5, fontWeight: 600, letterSpacing: '0.09em', textTransform: 'uppercase', color: '#9A9890' }}>
+            <div style={{ fontSize: 18, fontWeight: 600, letterSpacing: '0.09em', textTransform: 'uppercase', color: '#333333' }}>
               รายละเอียดรายการแจ้งซ่อมทั้งหมด
             </div>
             {/* Filter tabs */}
@@ -298,11 +297,11 @@ export default function EquipmentDashboardPage() {
           </div>
 
           <div style={{ overflowX: 'auto' }}>
-            <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13 }}>
+            <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 12 }}>
               <thead>
                 <tr>
                   {['#', 'เลขที่แจ้งซ่อม', 'วันที่แจ้งซ่อม', 'ผู้ขอรับบริการ', 'อุปกรณ์', 'รายละเอียด', 'สถานะ'].map((h, i) => (
-                    <th key={h} style={{ textAlign: i === 6 ? 'right' : 'left', padding: '0 12px 10px 0', fontSize: 10.5, fontWeight: 600, letterSpacing: '0.08em', textTransform: 'uppercase', color: '#9A9890', borderBottom: '1px solid #E4E2DC', whiteSpace: 'nowrap' }}>
+                    <th key={h} style={{ textAlign: i === 6 ? 'right' : 'left', padding: '0 12px 10px 0', fontSize: 10.5, fontWeight: 600, letterSpacing: '0.08em', textTransform: 'uppercase', color: '#333333', borderBottom: '1px solid #E4E2DC', whiteSpace: 'nowrap' }}>
                       {h}
                     </th>
                   ))}
