@@ -236,6 +236,8 @@ interface SubRow {
     startDate?: string;
     endDate?: string | null;
     totalMinutes: number;
+    score?: number | string;
+    assessmentStar?: number;
 }
 
 const subRowConfig = {
@@ -263,6 +265,8 @@ const buildSubRows = (v: VehicleData): SubRow[] => {
                 startDate: a.assigned_date,
                 endDate: a.finish_date,
                 totalMinutes: Number(a.total_work_minutes) || 0,
+                score: a.score ?? '-',
+                assessmentStar: a.assessment_star ?? 0,
             });
         });
     } else {
@@ -293,6 +297,8 @@ const buildSubRows = (v: VehicleData): SubRow[] => {
                 startDate: a.assigned_date,
                 endDate: a.finish_date,
                 totalMinutes: Number(a.total_work_minutes) || 0,
+                score: a.score ?? '-',
+                assessmentStar: a.assessment_star ?? 0,
             });
         });
     } else {
@@ -530,10 +536,10 @@ export async function downloadDailyMaintenanceRepairExcel(
                         ws.getRow(rowNum).getCell(k).alignment = { vertical: 'top', horizontal: 'center' };
                     }
 
-                    ws.getCell(`P${rowNum}`).value = hasData ? (v.score || '-') : '';
+                    ws.getCell(`P${rowNum}`).value = hasData ? (sr.score ?? '-') : '';
                     ws.getCell(`P${rowNum}`).alignment = { vertical: 'top', horizontal: 'center' };
 
-                    ws.getCell(`Q${rowNum}`).value = hasData ? (v.assessmentStar && v.assessmentStar > 0 ? v.assessmentStar : '-') : '';
+                    ws.getCell(`Q${rowNum}`).value = hasData ? (sr.assessmentStar && sr.assessmentStar > 0 ? sr.assessmentStar : '-') : '';
                     ws.getCell(`Q${rowNum}`).alignment = { vertical: 'top', horizontal: 'center' };
 
                     ws.getCell(`R${rowNum}`).value = hasData ? 'ดำเนินการเสร็จแล้ว' : '';

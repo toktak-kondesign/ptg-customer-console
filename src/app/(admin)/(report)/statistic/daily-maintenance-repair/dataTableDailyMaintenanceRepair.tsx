@@ -125,6 +125,8 @@ interface SubRow {
     startDate?: string;
     endDate?: string | null;
     totalMinutes: number;
+    score?: number | string;
+    assessmentStar?: number;
 }
 
 const subRowConfig = {
@@ -154,6 +156,8 @@ const buildSubRows = (v: VehicleData): SubRow[] => {
                 startDate: a.assigned_date,
                 endDate: a.finish_date,
                 totalMinutes: Number(a.total_work_minutes) || 0,
+                score: a.score ?? '-',
+                assessmentStar: a.assessment_star ?? 0,
             });
         });
     } else {
@@ -184,6 +188,8 @@ const buildSubRows = (v: VehicleData): SubRow[] => {
                 startDate: a.assigned_date,
                 endDate: a.finish_date,
                 totalMinutes: Number(a.total_work_minutes) || 0,
+                score: a.score ?? '-',
+                assessmentStar: a.assessment_star ?? 0,
             });
         });
     } else {
@@ -468,9 +474,9 @@ const DataTableDailyMaintenanceRepair: React.FC<DataTableDailyMaintenanceRepairP
                                                         <div className={`cell ${cfg.bgClass}`} style={{ gridColumn: '13/14', gridRow: rowNum, alignItems: 'flex-start', paddingTop: '4px' }}>{row.endDate ? formatThaiDate(row.endDate) : ''}</div>
                                                         <div className={`cell ${cfg.bgClass}`} style={{ gridColumn: '14/15', gridRow: rowNum, alignItems: 'flex-start', paddingTop: '4px' }}>{row.endDate ? formatTime(row.endDate) : ''}</div>
                                                         <div className={`cell ${cfg.bgClass}`} style={{ gridColumn: '15/16', gridRow: rowNum, alignItems: 'flex-start', paddingTop: '4px' }}>{formatDuration(row.totalMinutes)}</div>
-                                                        <div className={`cell ${cfg.bgClass}`} style={{ gridColumn: '16/17', gridRow: rowNum, alignItems: 'flex-start', justifyContent: 'center', textAlign: 'center', paddingTop: '4px' }}>{row.startDate ? v.score : ''}</div>
+                                                        <div className={`cell ${cfg.bgClass}`} style={{ gridColumn: '16/17', gridRow: rowNum, alignItems: 'flex-start', justifyContent: 'center', textAlign: 'center', paddingTop: '4px' }}>{row.startDate ? (row.score ?? '-') : ''}</div>
                                                         <div className={`cell ${cfg.bgClass}`} style={{ gridColumn: '17/18', gridRow: rowNum, alignItems: 'flex-start', justifyContent: 'center', textAlign: 'center', paddingTop: '4px' }}>
-                                                            {row.startDate ? (v.assessmentStar && v.assessmentStar > 0 ? v.assessmentStar : '-') : ''}
+                                                            {row.startDate ? (row.assessmentStar && row.assessmentStar > 0 ? row.assessmentStar : '-') : ''}
                                                         </div>
                                                         <div className={`cell ${cfg.bgClass} text-black`} style={{ gridColumn: '18/19', gridRow: rowNum, fontWeight: '500', alignItems: 'flex-start', justifyContent: 'flex-start', textAlign: 'left', paddingTop: '4px' }}>
                                                             {row.startDate ? 'ดำเนินการเสร็จแล้ว' : ''}
