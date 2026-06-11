@@ -77,6 +77,8 @@ function computeJobData(records: RepairRecord[]) {
 
 const BAR_COLORS = ['#2170C4', '#1D9E75', '#EF9F27', '#9A9890', '#5C5B57'];
 
+const TODAY = (() => { const d = new Date(); d.setHours(0, 0, 0, 0); return d; })();
+
 // ─── Sub-components ───────────────────────────────────────────────────────────
 function StatusBadge({ status }: { status: RepairStatus }) {
   if (status === 'pending') {
@@ -130,6 +132,19 @@ export default function EquipmentDashboardPage() {
   const jobData = computeJobData(filteredRecords);
   const maxBarCount = barData.length > 0 ? barData[0].count : 1;
   const maxJobCount = jobData.length > 0 ? jobData[0].count : 1;
+
+  // Aging buckets (days since repairDate)
+  const agingBuckets = useMemo(() => {
+    const b = { d1_7: 0, d8_15: 0, d16_30: 0, d30p: 0 };
+    filteredRecords.forEach((r) => {
+      const diff = Math.floor((TODAY.getTime() - new Date(r.repairDate).getTime()) / 86400000);
+      if (diff <= 7) b.d1_7++;
+      else if (diff <= 15) b.d8_15++;
+      else if (diff <= 30) b.d16_30++;
+      else b.d30p++;
+    });
+    return b;
+  }, [filteredRecords]);
 
   // Date label for header
   const now = new Date();
@@ -246,6 +261,108 @@ export default function EquipmentDashboardPage() {
           </div>
         </div>
 
+        
+        {/* ── Aging Quick Cards ── */}
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 12, marginBottom: 16 }}>
+          {[
+            {
+              label: '1 – 7 วัน',
+              sublabel: 'ค้างซ่อมระยะสั้น',
+              count: agingBuckets.d1_7,
+              accent: '#2170C4',
+              bg: 'linear-gradient(135deg, #f0f7ff 0%, #e0eeff 100%)',
+              pill: '#dbeafe',
+              pillText: '#1e40af',
+              icon: (
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#2170C4" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                  <circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>
+                </svg>
+              ),
+            },
+            {
+              label: '8 – 15 วัน',
+              sublabel: 'ค้างซ่อมระยะกลาง',
+              count: agingBuckets.d8_15,
+              accent: '#1D9E75',
+              bg: 'linear-gradient(135deg, #f0fdf9 0%, #d1fae9 100%)',
+              pill: '#d1fae5',
+              pillText: '#065f46',
+              icon: (
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#1D9E75" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                  <circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>
+                </svg>
+              ),
+            },
+            {
+              label: '16 – 30 วัน',
+              sublabel: 'ค้างซ่อมเริ่มนาน',
+              count: agingBuckets.d16_30,
+              accent: '#EF9F27',
+              bg: 'linear-gradient(135deg, #fffbeb 0%, #fef3c7 100%)',
+              pill: '#fde68a',
+              pillText: '#92400e',
+              icon: (
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#EF9F27" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/>
+                </svg>
+              ),
+            },
+            {
+              label: '> 30 วัน',
+              sublabel: 'ค้างซ่อมนานเกิน',
+              count: agingBuckets.d30p,
+              accent: '#dc2626',
+              bg: 'linear-gradient(135deg, #fff5f5 0%, #fee2e2 100%)',
+              pill: '#fecaca',
+              pillText: '#991b1b',
+              icon: (
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#dc2626" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                  <circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/>
+                </svg>
+              ),
+            },
+          ].map((card) => (
+            <div
+              key={card.label}
+              style={{
+                background: card.bg,
+                borderRadius: 14,
+                padding: '1.1rem 1.25rem',
+                position: 'relative',
+                overflow: 'hidden',
+                border: `1px solid ${card.accent}22`,
+              }}
+            >
+              {/* top-left accent line */}
+              <div style={{ position: 'absolute', top: 0, left: 0, width: 3, height: '100%', background: card.accent, borderRadius: '14px 0 0 14px' }} />
+              {/* header row */}
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 10 }}>
+                <span style={{ fontSize: 10, fontWeight: 600, letterSpacing: '0.06em', textTransform: 'uppercase', color: card.accent, background: card.pill, padding: '3px 8px', borderRadius: 99, border: `1px solid ${card.accent}33` }}>
+                  {card.label}
+                </span>
+                <span style={{ opacity: 0.55 }}>{card.icon}</span>
+              </div>
+              {/* big number */}
+              <div style={{ fontSize: 46, fontWeight: 700, lineHeight: 1, letterSpacing: '-0.04em', color: card.accent, marginBottom: 6 }}>
+                {card.count}
+                <span style={{ fontSize: 13, fontWeight: 400, color: '#9A9890', marginLeft: 5, letterSpacing: 0 }}>รายการ</span>
+              </div>
+              {/* sublabel */}
+              <div style={{ fontSize: 11.5, color: '#6b7280', fontWeight: 400 }}>{card.sublabel}</div>
+              {/* percentage bar */}
+              {totalCount > 0 && (
+                <div style={{ marginTop: 10, height: 3, background: `${card.accent}22`, borderRadius: 99, overflow: 'hidden' }}>
+                  <div style={{ height: '100%', width: `${Math.round((card.count / totalCount) * 100)}%`, background: card.accent, borderRadius: 99, transition: 'width .6s cubic-bezier(.4,0,.2,1)' }} />
+                </div>
+              )}
+              {totalCount > 0 && (
+                <div style={{ textAlign: 'right', fontSize: 10, color: card.accent, marginTop: 3, fontWeight: 600 }}>
+                  {Math.round((card.count / totalCount) * 100)}%
+                </div>
+              )}
+            </div>
+          ))}
+        </div>
         {/* ── Detail Table ── */}
         <div style={{ background: '#fff', border: '1px solid #E4E2DC', borderRadius: 12, padding: '1.25rem 1.5rem', boxShadow: '0 1px 3px rgba(0,0,0,.06)', marginBottom: 16 }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' }}>
