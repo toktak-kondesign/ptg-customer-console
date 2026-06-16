@@ -17,28 +17,40 @@ interface ApiSummary {
 }
 
 interface ApiChartItem { name: string; count: number; }
+interface ApiEquipTypeItem { name: string; equipType_id: string | null; equipType_code: string; equipType_name: string; count: number; }
 interface ApiCharts {
   repairTypes: ApiChartItem[];
-  vehicleTypes: ApiChartItem[];
+  equipTypes: ApiEquipTypeItem[];
 }
 
 interface ApiItem {
   no: number;
+  serviceReq_id: string;
   ticket_no: string;
-  serviceReq_date: string;  // "DD/MM/YYYY" BE
-  create_date: string;       // "DD/MM/YYYY HH:MM" BE
+  serviceReq_date: string;      // "DD/MM/YYYY" BE
+  serviceReq_datetime: string;
+  create_date: string;           // "DD/MM/YYYY HH:MM" BE
   requester_name: string;
   requester_department: string;
   positions: string;
+  requester_display: string;
   equipment: string;
   detail: string;
   serviceStatus_id: number;
+  status: string;
+  age_days: number;
+  is_today: boolean;
+  service_items: number;
 }
 interface ApiGroup {
   group_key: string;
   group_name: string;
+  repair_type_id: string;
   repair_type_name: string;
-  part_name: string;
+  equipType_id: string;
+  equipType_code: string;
+  equipType_name: string;
+  codeID: string;
   count: number;
   items: ApiItem[];
 }
@@ -61,7 +73,7 @@ function mapGroupsToRecords(groups: ApiGroup[]): RepairRecord[] {
         equipLabel: item.equipment,
         equipCode: eqParts[1] ?? item.equipment,
         equipGroup: g.group_name,
-        equipGroupCode: g.group_key,
+        equipGroupCode: g.codeID,
         detail: item.detail,
         status: item.serviceStatus_id === 2 ? 'pending' : 'inprog',
       });
@@ -128,16 +140,21 @@ export default function EquipmentDashboardPage() {
   const [apiCharts, setApiCharts] = useState<ApiCharts | null>(null);
 
   useEffect(() => {
-    callApi<{ status: number; summary: ApiSummary }>('/v1/brc/statistic/equipment/dashboard/summary', 'GET')
+    const params = new URLSearchParams();
+    if (filters.startDate) params.set('startDate', filters.startDate);
+    if (filters.endDate) params.set('endDate', filters.endDate);
+    const qs = params.size > 0 ? `?${params.toString()}` : '';
+
+    callApi<{ status: number; summary: ApiSummary }>(`/v1/brc/statistic/equipment/dashboard/summary${qs}`, 'GET')
       .then((res) => setApiSummary(res.summary))
       .catch(() => {});
-    callApi<{ status: number; groups: ApiGroup[] }>('/v1/brc/statistic/equipment/dashboard/groups', 'GET')
+    callApi<{ status: number; groups: ApiGroup[] }>(`/v1/brc/statistic/equipment/dashboard/groups${qs}`, 'GET')
       .then((res) => setApiGroups(res.groups))
       .catch(() => {});
-    callApi<{ status: number; charts: ApiCharts }>('/v1/brc/statistic/equipment/dashboard/charts', 'GET')
+    callApi<{ status: number; charts: ApiCharts }>(`/v1/brc/statistic/equipment/dashboard/charts${qs}`, 'GET')
       .then((res) => setApiCharts(res.charts))
       .catch(() => {});
-  }, []);
+  }, [filters]);
 
   const allRecords = useMemo<RepairRecord[]>(
     () => (apiGroups ? mapGroupsToRecords(apiGroups) : []),
@@ -171,7 +188,7 @@ export default function EquipmentDashboardPage() {
 
   const groupedRows = groupByEquipCode(tableRecords);
   const barData = apiCharts
-    ? apiCharts.vehicleTypes.map((v) => ({ code: '', name: v.name, count: v.count }))
+    ? (apiCharts.equipTypes ?? []).map((v) => ({ code: v.equipType_code, name: v.equipType_name, count: v.count }))
     : [];
   const jobData: ApiChartItem[] = apiCharts?.repairTypes ?? [];
   const maxBarCount = barData.length > 0 ? barData[0].count : 1;
@@ -459,7 +476,7 @@ export default function EquipmentDashboardPage() {
                       </tr>
                       {/* Data rows */}
                       {group.items.map((row, idx) => (
-                        <tr key={row.id} style={{ borderBottom: '1px solid #E4E2DC' }}>
+                        <tr key={row.repairNo} style={{ borderBottom: '1px solid #E4E2DC' }}>
                           <td style={{ padding: '12px 12px 12px 0', verticalAlign: 'top' }}>
                             <span style={{ fontSize: 12, color: '#9A9890', fontWeight: 500 }}>{idx + 1}</span>
                           </td>
