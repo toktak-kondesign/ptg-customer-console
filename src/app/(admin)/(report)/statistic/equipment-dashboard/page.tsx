@@ -65,6 +65,7 @@ function mapGroupsToRecords(groups: ApiGroup[]): RepairRecord[] {
       const eqParts = item.equipment.split(' | ');
       records.push({
         id: item.no,
+        serviceReqId: item.serviceReq_id,
         repairNo: item.ticket_no,
         repairDate,
         repairTime,
@@ -86,6 +87,7 @@ type RepairStatus = 'pending' | 'inprog';
 
 interface RepairRecord {
   id: number;
+  serviceReqId: string;
   repairNo: string;
   repairDate: string; // YYYY-MM-DD
   repairTime: string;
@@ -197,7 +199,7 @@ export default function EquipmentDashboardPage() {
   // Aging buckets
   const agingBuckets = useMemo(() => {
     const get = (key: string) => apiSummary?.byAge.find((b) => b.key === key)?.count ?? 0;
-    return { d1_7: get('1_7'), d8_15: get('8_15'), d16_30: get('16_30'), d30p: get('over_30') };
+    return { d1_7: get('0') + get('1_7'), d8_15: get('8_15'), d16_30: get('16_30'), d30p: get('over_30') };
   }, [apiSummary]);
 
   // Date label for header
@@ -281,7 +283,7 @@ export default function EquipmentDashboardPage() {
               </div>
               <div style={{ fontSize: 14, fontWeight: 500, letterSpacing: '0.07em', textTransform: 'uppercase', color: '#333333' }}>รายการทั้งหมด</div>
               <div style={{ fontSize: 52, fontWeight: 600, letterSpacing: '-0.03em', lineHeight: 1, color: '#2170C4', marginBottom: 4 }}>{totalCount}</div>
-              <div style={{ fontSize: 12, color: '#333333' }}>รายการแจ้งซ่อม ณ วันนี้</div>
+              <div style={{ fontSize: 12, color: '#333333' }}>รายการรอซ่อมทั้งหมด</div>
             </div>
 
             {/* Pending */}
@@ -481,10 +483,14 @@ export default function EquipmentDashboardPage() {
                             <span style={{ fontSize: 12, color: '#9A9890', fontWeight: 500 }}>{idx + 1}</span>
                           </td>
                           <td style={{ padding: '12px 12px 12px 0', verticalAlign: 'top' }}>
-                            <div style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: 11.5, color: '#2170C4', fontWeight: 500 }}>{row.repairNo}</div>
-                            {/* <div style={{ fontSize: 11.5, color: '#9A9890', marginTop: 2 }}>
-                              {row.repairDate.split('-').reverse().join('/')} {row.repairTime} น.
-                            </div> */}
+                            <a
+                              href={`/summary-report-maintenance/form/${row.serviceReqId}/?mode=view&type=undefined&no=`}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: 11.5, color: '#2170C4', fontWeight: 500, textDecoration: 'underline', cursor: 'pointer' }}
+                            >
+                              {row.repairNo}
+                            </a>
                           </td>
                           <td style={{ padding: '12px 12px 12px 0', verticalAlign: 'top', fontSize: 12.5, color: '#5C5B57' }}>
                             {row.repairDate.split('-').reverse().join('/')}<br />
