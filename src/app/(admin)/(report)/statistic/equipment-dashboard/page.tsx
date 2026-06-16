@@ -1,11 +1,75 @@
 'use client';
 
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import PageBreadCrumb from '@/components/common/PageBreadCrumb';
 import SearchForm from './searchForm';
 import Image from 'next/image';
+import callApi from '@/services/api';
 
 // ─── Types ───────────────────────────────────────────────────────────────────
+interface ApiByStatus { serviceStatus_id: number; serviceStatus_name: string; count: number; }
+interface ApiByAge { key: string; label: string; min: number; max: number | null; count: number; }
+interface ApiSummary {
+  total: number;
+  today: { date: string; count: number };
+  byStatus: ApiByStatus[];
+  byAge: ApiByAge[];
+}
+
+interface ApiChartItem { name: string; count: number; }
+interface ApiCharts {
+  repairTypes: ApiChartItem[];
+  vehicleTypes: ApiChartItem[];
+}
+
+interface ApiItem {
+  no: number;
+  ticket_no: string;
+  serviceReq_date: string;  // "DD/MM/YYYY" BE
+  create_date: string;       // "DD/MM/YYYY HH:MM" BE
+  requester_name: string;
+  requester_department: string;
+  positions: string;
+  equipment: string;
+  detail: string;
+  serviceStatus_id: number;
+}
+interface ApiGroup {
+  group_key: string;
+  group_name: string;
+  repair_type_name: string;
+  part_name: string;
+  count: number;
+  items: ApiItem[];
+}
+
+function mapGroupsToRecords(groups: ApiGroup[]): RepairRecord[] {
+  const records: RepairRecord[] = [];
+  groups.forEach((g) => {
+    g.items.forEach((item) => {
+      const [dd, mm, bYear] = item.serviceReq_date.split('/');
+      const repairDate = `${parseInt(bYear) - 543}-${mm}-${dd}`;
+      const repairTime = item.create_date.split(' ')[1] ?? '';
+      const eqParts = item.equipment.split(' | ');
+      records.push({
+        id: item.no,
+        repairNo: item.ticket_no,
+        repairDate,
+        repairTime,
+        requesterName: item.requester_name,
+        requesterRole: `${item.positions}\n${item.requester_department}`,
+        equipLabel: item.equipment,
+        equipCode: eqParts[1] ?? item.equipment,
+        equipGroup: g.group_name,
+        equipGroupCode: g.group_key,
+        detail: item.detail,
+        status: item.serviceStatus_id === 2 ? 'pending' : 'inprog',
+      });
+    });
+  });
+  return records;
+}
+
 type RepairStatus = 'pending' | 'inprog';
 
 interface RepairRecord {
@@ -23,25 +87,6 @@ interface RepairRecord {
   status: RepairStatus;
 }
 
-// ─── Mock Data ────────────────────────────────────────────────────────────────
-const ALL_RECORDS: RepairRecord[] = [
-  // EQ19 รถปูนผง (3 รายการ)
-  { id: 1,  repairNo: 'JR6906020059', repairDate: '2026-06-02', repairTime: '13:16', requesterName: 'นายภัทรวุธ คะหะวงศ์', requesterRole: 'พนักงานขับรถหินวิ่งนอก\nแผนกยานพาหนะ', equipLabel: '83-0391 | C2-1', equipCode: 'รถปูนผง', equipGroup: 'ยานพาหนะ ยานยนต์ · รถปูนผง', equipGroupCode: 'EQ19', detail: 'อัดจาระบี', status: 'pending' },
-  { id: 2,  repairNo: 'JR6906020060', repairDate: '2026-06-02', repairTime: '13:20', requesterName: 'นายภัทรวุธ คะหะวงศ์', requesterRole: 'พนักงานขับรถบรรทุกปูนผง\nแผนกยานพาหนะ', equipLabel: '83-0391 | C2-1', equipCode: 'รถปูนผง', equipGroup: 'ยานพาหนะ ยานยนต์ · รถปูนผง', equipGroupCode: 'EQ19', detail: 'เปลี่ยนน้ำมันเครื่อง', status: 'pending' },
-  { id: 3,  repairNo: 'JR6906020061', repairDate: '2026-06-02', repairTime: '14:05', requesterName: 'นายภัทรวุธ คะหะวงศ์', requesterRole: 'พนักงานขับรถบรรทุกปูนผง\nแผนกยานพาหนะ', equipLabel: '83-0391 | C2-1', equipCode: 'รถปูนผง', equipGroup: 'ยานพาหนะ ยานยนต์ · รถปูนผง', equipGroupCode: 'EQ19', detail: 'ตรวจเช็คเบรก', status: 'inprog' },
-  // EQ23 รถสิบล้อปากโม่ (2 รายการ)
-  { id: 4,  repairNo: 'JR6906020054', repairDate: '2026-06-02', repairTime: '13:03', requesterName: 'นายบุญรัตน์ เกษรินทร์', requesterRole: 'พนักงานขับรถสิบล้อปากโม่กะที่ 1\nแผนกยานพาหนะ', equipLabel: '83-1211 | A2-31', equipCode: 'รถสิบล้อปากโม่', equipGroup: 'ยานพาหนะ ยานยนต์ · รถสิบล้อปากโม่', equipGroupCode: 'EQ23', detail: 'เปลี่ยนยางล้อหลัง 8 เส้น', status: 'inprog' },
-  { id: 5,  repairNo: 'JR6906020055', repairDate: '2026-06-02', repairTime: '13:45', requesterName: 'นายบุญรัตน์ เกษรินทร์', requesterRole: 'พนักงานขับรถสิบล้อปากโม่กะที่ 1\nแผนกยานพาหนะ', equipLabel: '83-1211 | A2-31', equipCode: 'รถสิบล้อปากโม่', equipGroup: 'ยานพาหนะ ยานยนต์ · รถสิบล้อปากโม่', equipGroupCode: 'EQ23', detail: 'ตรวจระบบไฟฟ้า', status: 'inprog' },
-  // EQ01 รถหินวิ่งนอก (2 รายการ)
-  { id: 6,  repairNo: 'JR6906020049', repairDate: '2026-06-02', repairTime: '11:32', requesterName: 'นายสมศักดิ์ รัตนคช', requesterRole: 'พนักงานขับรถหินวิ่งนอก\nแผนกยานพาหนะ', equipLabel: '70-4463 นศ | B1-39/1', equipCode: 'หางหินวิ่งนอก', equipGroup: 'ยานพาหนะ ยานยนต์ · รถหินวิ่งนอก', equipGroupCode: 'EQ01', detail: 'ติดตั้งไฟถอยหาง', status: 'pending' },
-  { id: 7,  repairNo: 'JR6906020050', repairDate: '2026-06-02', repairTime: '11:50', requesterName: 'นายสมศักดิ์ รัตนคช', requesterRole: 'พนักงานขับรถหินวิ่งนอก\nแผนกยานพาหนะ', equipLabel: '70-4463 นศ | B1-39/1', equipCode: 'หางหินวิ่งนอก', equipGroup: 'ยานพาหนะ ยานยนต์ · รถหินวิ่งนอก', equipGroupCode: 'EQ01', detail: 'เปลี่ยนสายพาน', status: 'pending' },
-  // EQ05 รถโฟล์คลิฟต์ (2 รายการ)
-  { id: 8,  repairNo: 'JR6906020042', repairDate: '2026-06-01', repairTime: '09:10', requesterName: 'นายวีระชัย สุขสม', requesterRole: 'พนักงานขับรถโฟล์คลิฟต์\nแผนกคลังสินค้า', equipLabel: 'FL-0012 | D3-5', equipCode: 'รถโฟล์คลิฟต์', equipGroup: 'ยานพาหนะ เครื่องจักร · รถโฟล์คลิฟต์', equipGroupCode: 'EQ05', detail: 'ซ่อมระบบไฮดรอลิก', status: 'inprog' },
-  { id: 9,  repairNo: 'JR6906020043', repairDate: '2026-06-01', repairTime: '10:30', requesterName: 'นายวีระชัย สุขสม', requesterRole: 'พนักงานขับรถโฟล์คลิฟต์ · แผนกคลังสินค้า', equipLabel: 'FL-0012 | D3-5', equipCode: 'รถโฟล์คลิฟต์', equipGroup: 'ยานพาหนะ เครื่องจักร · รถโฟล์คลิฟต์', equipGroupCode: 'EQ05', detail: 'เปลี่ยนแบตเตอรี่', status: 'pending' },
-  // EQ07 เครน (1 รายการ)
-  { id: 10, repairNo: 'JR6906020038', repairDate: '2026-06-01', repairTime: '08:00', requesterName: 'นายประสิทธิ์ มีชัย', requesterRole: 'ช่างควบคุมเครน · แผนกโรงงาน', equipLabel: 'CR-0003 | E1-2', equipCode: 'เครน 10 ตัน', equipGroup: 'เครื่องจักร · เครน', equipGroupCode: 'EQ07', detail: 'ตรวจสอบสลิงและตะขอ', status: 'inprog' },
-];
-
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 function groupByEquipCode(records: RepairRecord[]) {
   const map = new Map<string, { group: string; code: string; items: RepairRecord[] }>();
@@ -54,30 +99,7 @@ function groupByEquipCode(records: RepairRecord[]) {
   return Array.from(map.values());
 }
 
-function computeBarData(records: RepairRecord[]) {
-  const map = new Map<string, { code: string; name: string; count: number }>();
-  records.forEach((r) => {
-    if (!map.has(r.equipGroupCode)) {
-      map.set(r.equipGroupCode, { code: r.equipGroupCode, name: r.equipCode, count: 0 });
-    }
-    map.get(r.equipGroupCode)!.count += 1;
-  });
-  return Array.from(map.values()).sort((a, b) => b.count - a.count);
-}
-
-function computeJobData(records: RepairRecord[]) {
-  const map = new Map<string, number>();
-  records.forEach((r) => {
-    map.set(r.detail, (map.get(r.detail) || 0) + 1);
-  });
-  return Array.from(map.entries())
-    .map(([name, count]) => ({ name, count }))
-    .sort((a, b) => b.count - a.count);
-}
-
 const BAR_COLORS = ['#2170C4', '#1D9E75', '#EF9F27', '#9A9890', '#5C5B57'];
-
-const TODAY = (() => { const d = new Date(); d.setHours(0, 0, 0, 0); return d; })();
 
 // ─── Sub-components ───────────────────────────────────────────────────────────
 function StatusBadge({ status }: { status: RepairStatus }) {
@@ -101,19 +123,39 @@ function StatusBadge({ status }: { status: RepairStatus }) {
 export default function EquipmentDashboardPage() {
   const [filters, setFilters] = useState<{ startDate: string; endDate: string }>({ startDate: '', endDate: '' });
   const [tableFilter, setTableFilter] = useState<'all' | 'pending' | 'inprog'>('all');
+  const [apiSummary, setApiSummary] = useState<ApiSummary | null>(null);
+  const [apiGroups, setApiGroups] = useState<ApiGroup[] | null>(null);
+  const [apiCharts, setApiCharts] = useState<ApiCharts | null>(null);
+
+  useEffect(() => {
+    callApi<{ status: number; summary: ApiSummary }>('/v1/brc/statistic/equipment/dashboard/summary', 'GET')
+      .then((res) => setApiSummary(res.summary))
+      .catch(() => {});
+    callApi<{ status: number; groups: ApiGroup[] }>('/v1/brc/statistic/equipment/dashboard/groups', 'GET')
+      .then((res) => setApiGroups(res.groups))
+      .catch(() => {});
+    callApi<{ status: number; charts: ApiCharts }>('/v1/brc/statistic/equipment/dashboard/charts', 'GET')
+      .then((res) => setApiCharts(res.charts))
+      .catch(() => {});
+  }, []);
+
+  const allRecords = useMemo<RepairRecord[]>(
+    () => (apiGroups ? mapGroupsToRecords(apiGroups) : []),
+    [apiGroups]
+  );
 
   // Client-side filter by date
   const filteredRecords = useMemo(() => {
-    return ALL_RECORDS.filter((r) => {
+    return allRecords.filter((r: RepairRecord) => {
       if (filters.startDate && r.repairDate < filters.startDate) return false;
       if (filters.endDate && r.repairDate > filters.endDate) return false;
       return true;
     });
-  }, [filters]);
+  }, [allRecords, filters]);
 
-  const totalCount = filteredRecords.length;
-  const pendingCount = filteredRecords.filter((r) => r.status === 'pending').length;
-  const inprogCount = filteredRecords.filter((r) => r.status === 'inprog').length;
+  const totalCount = apiSummary?.total ?? 0;
+  const pendingCount = apiSummary?.byStatus.find((s) => s.serviceStatus_id === 2)?.count ?? 0;
+  const inprogCount = apiSummary?.byStatus.find((s) => s.serviceStatus_id === 3)?.count ?? 0;
 
   const pendingPct = totalCount > 0 ? Math.round((pendingCount / totalCount) * 100) : 0;
   const inprogPct = totalCount > 0 ? Math.round((inprogCount / totalCount) * 100) : 0;
@@ -125,26 +167,21 @@ export default function EquipmentDashboardPage() {
 
   const tableRecords = tableFilter === 'all'
     ? filteredRecords
-    : filteredRecords.filter((r) => r.status === tableFilter);
+    : filteredRecords.filter((r: RepairRecord) => r.status === tableFilter);
 
   const groupedRows = groupByEquipCode(tableRecords);
-  const barData = computeBarData(filteredRecords);
-  const jobData = computeJobData(filteredRecords);
+  const barData = apiCharts
+    ? apiCharts.vehicleTypes.map((v) => ({ code: '', name: v.name, count: v.count }))
+    : [];
+  const jobData: ApiChartItem[] = apiCharts?.repairTypes ?? [];
   const maxBarCount = barData.length > 0 ? barData[0].count : 1;
   const maxJobCount = jobData.length > 0 ? jobData[0].count : 1;
 
-  // Aging buckets (days since repairDate)
+  // Aging buckets
   const agingBuckets = useMemo(() => {
-    const b = { d1_7: 0, d8_15: 0, d16_30: 0, d30p: 0 };
-    filteredRecords.forEach((r) => {
-      const diff = Math.floor((TODAY.getTime() - new Date(r.repairDate).getTime()) / 86400000);
-      if (diff <= 7) b.d1_7++;
-      else if (diff <= 15) b.d8_15++;
-      else if (diff <= 30) b.d16_30++;
-      else b.d30p++;
-    });
-    return b;
-  }, [filteredRecords]);
+    const get = (key: string) => apiSummary?.byAge.find((b) => b.key === key)?.count ?? 0;
+    return { d1_7: get('1_7'), d8_15: get('8_15'), d16_30: get('16_30'), d30p: get('over_30') };
+  }, [apiSummary]);
 
   // Date label for header
   const now = new Date();
@@ -182,7 +219,7 @@ export default function EquipmentDashboardPage() {
                 {/* inprog arc (teal) */}
                 <circle
                   cx="80" cy="80" r="54" fill="none"
-                  stroke="#2ed9ff" strokeWidth="22"
+                  stroke="#1D9E75" strokeWidth="22"
                   strokeDasharray={`${inprogArc} ${CIRC}`}
                   strokeDashoffset={0}
                   transform="rotate(-90 80 80)"
@@ -190,7 +227,7 @@ export default function EquipmentDashboardPage() {
                 {/* pending arc (amber) */}
                 <circle
                   cx="80" cy="80" r="54" fill="none"
-                  stroke="#ff71f3" strokeWidth="22"
+                  stroke="#EF9F27" strokeWidth="22"
                   strokeDasharray={`${pendingArc} ${CIRC}`}
                   strokeDashoffset={-inprogArc}
                   transform="rotate(-90 80 80)"
@@ -472,7 +509,7 @@ export default function EquipmentDashboardPage() {
               {jobData.length === 0 ? (
                 <div style={{ color: '#9A9890', fontSize: 13 }}>ไม่มีข้อมูล</div>
               ) : (
-                jobData.map((job, i) => (
+                jobData.map((job: ApiChartItem, i: number) => (
                   <div key={job.name} style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
                     <span style={{ flex: 1, fontSize: 13, color: '#5C5B57' }}>{job.name}</span>
                     <span style={{ fontSize: 13, fontWeight: 600, color: '#2E2D2A', width: 20, textAlign: 'right' }}>{job.count}</span>
@@ -494,8 +531,7 @@ export default function EquipmentDashboardPage() {
               {barData.length === 0 ? (
                 <div style={{ color: '#9A9890', fontSize: 13 }}>ไม่มีข้อมูล</div>
               ) : (
-                barData.map((bar, i) => {
-                  const topItem = filteredRecords.find((r) => r.equipGroupCode === bar.code);
+                barData.map((bar: { code: string; name: string; count: number }, i: number) => {
                   return (
                     <div key={bar.code}>
                       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: 5 }}>
