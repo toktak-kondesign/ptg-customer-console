@@ -15,7 +15,6 @@ interface ApiSummary {
   byStatus: ApiByStatus[];
   byAge: ApiByAge[];
 }
-
 interface ApiChartItem { name: string; count: number; }
 interface ApiEquipTypeItem { name: string; equipType_id: string | null; equipType_code: string; equipType_name: string; count: number; }
 interface ApiCharts {
@@ -77,6 +76,10 @@ function mapGroupsToRecords(groups: ApiGroup[]): RepairRecord[] {
         equipGroupCode: g.codeID,
         detail: item.detail,
         status: item.serviceStatus_id === 2 ? 'pending' : 'inprog',
+        age_days: item.age_days,
+        repairType: g.repair_type_name,
+        equipTypeCode: g.equipType_code,
+        equipTypeName: g.equipType_name,
       });
     });
   });
@@ -99,6 +102,10 @@ interface RepairRecord {
   equipGroupCode: string;
   detail: string;
   status: RepairStatus;
+  age_days: number;
+  repairType: string;
+  equipTypeCode: string;
+  equipTypeName: string;
 }
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
@@ -137,9 +144,9 @@ function StatusBadge({ status }: { status: RepairStatus }) {
 export default function EquipmentDashboardPage() {
   const [filters, setFilters] = useState<{ startDate: string; endDate: string }>({ startDate: '', endDate: '' });
   const [tableFilter, setTableFilter] = useState<'all' | 'pending' | 'inprog'>('all');
+  const [agingFilter, setAgingFilter] = useState<'all' | 'd1_7' | 'd8_15' | 'd16_30' | 'd30p'>('all');
   const [apiSummary, setApiSummary] = useState<ApiSummary | null>(null);
   const [apiGroups, setApiGroups] = useState<ApiGroup[] | null>(null);
-  const [apiCharts, setApiCharts] = useState<ApiCharts | null>(null);
 
   useEffect(() => {
     const params = new URLSearchParams();
@@ -153,10 +160,21 @@ export default function EquipmentDashboardPage() {
     callApi<{ status: number; groups: ApiGroup[] }>(`/v1/brc/statistic/equipment/dashboard/groups${qs}`, 'GET')
       .then((res) => setApiGroups(res.groups))
       .catch(() => {});
-    callApi<{ status: number; charts: ApiCharts }>(`/v1/brc/statistic/equipment/dashboard/charts${qs}`, 'GET')
-      .then((res) => setApiCharts(res.charts))
-      .catch(() => {});
   }, [filters]);
+
+  useEffect(() => {
+    const params = new URLSearchParams();
+    if (filters.startDate) params.set('startDate', filters.startDate);
+    if (filters.endDate) params.set('endDate', filters.endDate);
+    const ageRangeMap: Record<string, string> = { d1_7: '1_7', d8_15: '8_15', d16_30: '16_30', d30p: 'over_30' };
+    if (agingFilter !== 'all') params.set('ageRange', ageRangeMap[agingFilter]);
+    if (tableFilter === 'pending') params.set('statusId', '2');
+    if (tableFilter === 'inprog') params.set('statusId', '3');
+    const qs = params.size > 0 ? `?${params.toString()}` : '';
+
+    callApi<{ status: number; charts: ApiCharts }>(`/v1/brc/statistic/equipment/dashboard/charts${qs}`, 'GET')
+      .catch(() => {});
+  }, [filters, agingFilter, tableFilter]);
 
   const allRecords = useMemo<RepairRecord[]>(
     () => (apiGroups ? mapGroupsToRecords(apiGroups) : []),
@@ -184,15 +202,38 @@ export default function EquipmentDashboardPage() {
   const inprogArc = totalCount > 0 ? (inprogCount / totalCount) * CIRC : 0;
   const pendingArc = totalCount > 0 ? (pendingCount / totalCount) * CIRC : 0;
 
-  const tableRecords = tableFilter === 'all'
-    ? filteredRecords
-    : filteredRecords.filter((r: RepairRecord) => r.status === tableFilter);
+  const agingFilteredRecords = useMemo(() => filteredRecords.filter((r: RepairRecord) => {
+    if (agingFilter === 'd1_7') return r.age_days >= 0 && r.age_days <= 7;
+    if (agingFilter === 'd8_15') return r.age_days >= 8 && r.age_days <= 15;
+    if (agingFilter === 'd16_30') return r.age_days >= 16 && r.age_days <= 30;
+    if (agingFilter === 'd30p') return r.age_days > 30;
+    return true;
+  }), [filteredRecords, agingFilter]);
+
+  const tableRecords = agingFilteredRecords.filter(
+    (r: RepairRecord) => tableFilter === 'all' || r.status === tableFilter
+  );
+
+  const tabPendingCount = agingFilteredRecords.filter((r) => r.status === 'pending').length;
+  const tabInprogCount = agingFilteredRecords.filter((r) => r.status === 'inprog').length;
 
   const groupedRows = groupByEquipCode(tableRecords);
-  const barData = apiCharts
-    ? (apiCharts.equipTypes ?? []).map((v) => ({ code: v.equipType_code, name: v.equipType_name, count: v.count }))
-    : [];
-  const jobData: ApiChartItem[] = apiCharts?.repairTypes ?? [];
+
+  const barData = useMemo(() => {
+    const map = new Map<string, { code: string; name: string; count: number }>();
+    tableRecords.forEach((r) => {
+      if (!map.has(r.equipTypeCode)) map.set(r.equipTypeCode, { code: r.equipTypeCode, name: r.equipTypeName, count: 0 });
+      map.get(r.equipTypeCode)!.count++;
+    });
+    return Array.from(map.values()).sort((a, b) => b.count - a.count);
+  }, [tableRecords]);
+
+  const jobData = useMemo(() => {
+    const map = new Map<string, number>();
+    tableRecords.forEach((r) => { map.set(r.detail, (map.get(r.detail) ?? 0) + 1); });
+    return Array.from(map.entries()).map(([name, count]) => ({ name, count })).sort((a, b) => b.count - a.count);
+  }, [tableRecords]);
+
   const maxBarCount = barData.length > 0 ? barData[0].count : 1;
   const maxJobCount = jobData.length > 0 ? jobData[0].count : 1;
 
@@ -322,6 +363,7 @@ export default function EquipmentDashboardPage() {
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 12, marginBottom: 16 }}>
           {[
             {
+              filterKey: 'd1_7' as const,
               label: '1 – 7 วัน',
               sublabel: 'ค้างซ่อมระยะสั้น',
               count: agingBuckets.d1_7,
@@ -336,6 +378,7 @@ export default function EquipmentDashboardPage() {
               ),
             },
             {
+              filterKey: 'd8_15' as const,
               label: '8 – 15 วัน',
               sublabel: 'ค้างซ่อมระยะกลาง',
               count: agingBuckets.d8_15,
@@ -350,6 +393,7 @@ export default function EquipmentDashboardPage() {
               ),
             },
             {
+              filterKey: 'd16_30' as const,
               label: '16 – 30 วัน',
               sublabel: 'ค้างซ่อมเริ่มนาน',
               count: agingBuckets.d16_30,
@@ -364,6 +408,7 @@ export default function EquipmentDashboardPage() {
               ),
             },
             {
+              filterKey: 'd30p' as const,
               label: '> 30 วัน',
               sublabel: 'ค้างซ่อมนานเกิน',
               count: agingBuckets.d30p,
@@ -380,13 +425,23 @@ export default function EquipmentDashboardPage() {
           ].map((card) => (
             <div
               key={card.label}
+              onClick={() => {
+                if (card.count === 0) return;
+                const next = agingFilter === card.filterKey ? 'all' : card.filterKey;
+                setAgingFilter(next);
+                setTableFilter('all');
+              }}
               style={{
                 background: card.bg,
                 borderRadius: 14,
                 padding: '1.1rem 1.25rem',
                 position: 'relative',
                 overflow: 'hidden',
-                border: `1px solid ${card.accent}22`,
+                border: agingFilter === card.filterKey ? `2px solid ${card.accent}` : `1px solid ${card.accent}22`,
+                cursor: card.count > 0 ? 'pointer' : 'default',
+                transition: 'border .15s, box-shadow .15s',
+                boxShadow: agingFilter === card.filterKey ? `0 0 0 3px ${card.accent}22` : undefined,
+                opacity: card.count === 0 ? 0.5 : 1,
               }}
             >
               {/* top-left accent line */}
@@ -408,12 +463,12 @@ export default function EquipmentDashboardPage() {
               {/* percentage bar */}
               {totalCount > 0 && (
                 <div style={{ marginTop: 10, height: 3, background: `${card.accent}22`, borderRadius: 99, overflow: 'hidden' }}>
-                  <div style={{ height: '100%', width: `${Math.round((card.count / totalCount) * 100)}%`, background: card.accent, borderRadius: 99, transition: 'width .6s cubic-bezier(.4,0,.2,1)' }} />
+                  <div style={{ height: '100%', width: `${+((card.count / totalCount) * 100).toFixed(1)}%`, background: card.accent, borderRadius: 99, transition: 'width .6s cubic-bezier(.4,0,.2,1)' }} />
                 </div>
               )}
               {totalCount > 0 && (
                 <div style={{ textAlign: 'right', fontSize: 10, color: card.accent, marginTop: 3, fontWeight: 600 }}>
-                  {Math.round((card.count / totalCount) * 100)}%
+                  {+((card.count / totalCount) * 100).toFixed(1)}%
                 </div>
               )}
             </div>
@@ -426,16 +481,36 @@ export default function EquipmentDashboardPage() {
               รายละเอียดรายการแจ้งซ่อมทั้งหมด
             </div>
             {/* Filter tabs */}
-            <div style={{ display: 'flex', gap: 6 }}>
-              {([['all', `ทั้งหมด (${filteredRecords.length})`], ['pending', `รอมอบหมาย (${pendingCount})`], ['inprog', `ดำเนินการ (${inprogCount})`]] as const).map(([val, label]) => (
+            <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
+              {agingFilter !== 'all' && (() => {
+                const agingAccent = { d1_7: '#2170C4', d8_15: '#1D9E75', d16_30: '#EF9F27', d30p: '#dc2626' }[agingFilter];
+                return (
+                <div style={{ display: 'inline-flex', alignItems: 'center', borderRadius: 99, background: agingAccent, border: `1px solid ${agingAccent}`, overflow: 'hidden', fontSize: 11.5, color: '#fff', fontFamily: 'inherit' }}>
+                  <button
+                    onClick={() => setTableFilter('all')}
+                    style={{ padding: '5px 8px 5px 12px', background: 'transparent', border: 'none', color: '#fff', cursor: 'pointer', fontFamily: 'inherit', fontSize: 11.5 }}
+                  >
+                    {{ d1_7: '1–7 วัน', d8_15: '8–15 วัน', d16_30: '16–30 วัน', d30p: '>30 วัน' }[agingFilter]}
+                    {` (${tableRecords.length})`}
+                  </button>
+                  <button
+                    onClick={() => setAgingFilter('all')}
+                    style={{ padding: '5px 10px 5px 4px', background: 'transparent', border: 'none', borderLeft: '1px solid rgba(255,255,255,0.3)', color: '#fff', cursor: 'pointer', fontFamily: 'inherit', fontSize: 11.5 }}
+                  >
+                    ✕
+                  </button>
+                </div>
+                );
+              })()}
+              {([['all', `ทั้งหมด (${filteredRecords.length})`], ['pending', `รอมอบหมาย (${tabPendingCount})`], ['inprog', `ดำเนินการ (${tabInprogCount})`]] as const).map(([val, label]) => (
                 <button
                   key={val}
-                  onClick={() => setTableFilter(val)}
+                  onClick={() => { if (val === 'all') setAgingFilter('all'); setTableFilter(val); }}
                   style={{
                     fontSize: 11.5, padding: '5px 12px', borderRadius: 99,
-                    border: `1px solid ${tableFilter === val ? '#2170C4' : '#CCCAC2'}`,
-                    background: tableFilter === val ? '#2170C4' : 'transparent',
-                    color: tableFilter === val ? '#fff' : '#5C5B57',
+                    border: `1px solid ${tableFilter === val && (val !== 'all' || agingFilter === 'all') ? '#2170C4' : '#CCCAC2'}`,
+                    background: tableFilter === val && (val !== 'all' || agingFilter === 'all') ? '#2170C4' : 'transparent',
+                    color: tableFilter === val && (val !== 'all' || agingFilter === 'all') ? '#fff' : '#5C5B57',
                     cursor: 'pointer', fontFamily: 'inherit', transition: 'all .15s',
                   }}
                 >
@@ -493,7 +568,7 @@ export default function EquipmentDashboardPage() {
                             </a>
                           </td>
                           <td style={{ padding: '12px 12px 12px 0', verticalAlign: 'top', fontSize: 12.5, color: '#5C5B57' }}>
-                            {row.repairDate.split('-').reverse().join('/')}<br />
+                            {(() => { const [y, m, d] = row.repairDate.split('-'); return `${d}/${m}/${parseInt(y) + 543}`; })()}<br />
                             <span style={{ color: '#9A9890', fontSize: 12 }}>{row.repairTime} น.</span>
                           </td>
                           <td style={{ padding: '12px 12px 12px 0', verticalAlign: 'top' }}>
