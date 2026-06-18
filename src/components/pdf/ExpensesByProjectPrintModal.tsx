@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { useRef, useState, type CSSProperties } from "react";
+import { useRef, useState, useEffect, type CSSProperties } from "react";
 import { Modal } from "@/components/ui/modal";
 import jsPDF from "jspdf";
 import html2canvas from "html2canvas";
@@ -203,7 +203,7 @@ function ExpensesByProjectPrintView({
       {/* หัวกระดาษ */}
       <div className="mb-3 flex items-start gap-4">
         <img
-          src="/images/logo/logo.png"
+          src={logoDataUrl || "/images/logo/logo.png"}
           alt=""
           className="h-8 w-auto shrink-0 object-contain"
         />
@@ -751,6 +751,36 @@ export default function ExpensesByProjectPrintModal({
 }: ExpensesByProjectPrintModalProps) {
   const printContentRef = useRef<HTMLDivElement>(null);
   const [isLoadingPdf, setIsLoadingPdf] = useState(false);
+  const [logoDataUrl, setLogoDataUrl] = useState<string>("");
+
+  useEffect(() => {
+    const toResizedBase64 = (url: string, targetH = 64): Promise<string> =>
+      fetch(url)
+        .then((r) => r.blob())
+        .then(
+          (blob) =>
+            new Promise<string>((resolve, reject) => {
+              const objUrl = URL.createObjectURL(blob);
+              const img = new Image();
+              img.onload = () => {
+                URL.revokeObjectURL(objUrl);
+                const w = img.naturalWidth > 0
+                  ? Math.round(img.naturalWidth * (targetH / img.naturalHeight))
+                  : targetH * 3;
+                const cv = document.createElement("canvas");
+                cv.width = w;
+                cv.height = targetH;
+                cv.getContext("2d")?.drawImage(img, 0, 0, w, targetH);
+                resolve(cv.toDataURL("image/png"));
+              };
+              img.onerror = reject;
+              img.src = objUrl;
+            })
+        );
+    toResizedBase64("/images/logo/logo.png")
+      .then((dataUrl) => setLogoDataUrl(dataUrl))
+      .catch(() => {});
+  }, []);
 
   const handleGeneratePdf = async () => {
     if (!printContentRef.current || !ticket) {

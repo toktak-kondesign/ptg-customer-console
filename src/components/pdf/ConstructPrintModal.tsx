@@ -50,10 +50,42 @@ export default function ConstructPrintModal({
   const [isLoadingPdf, setIsLoadingPdf] = useState<boolean>(false); // New loading state
   const [workNotes, setWorkNotes] = useState<any[]>([]);
   const [suspensionList, setSuspensionList] = useState<any[]>([]);
+  const [logoDataUrl, setLogoDataUrl] = useState<string>("");
   useEffect(() => {
     console.log("section1 changed:", section1);
     fetchData();
   }, [section1?.id]);
+
+  useEffect(() => {
+    const toResizedBase64 = (url: string, targetH = 96): Promise<string> =>
+      fetch(url)
+        .then((r) => r.blob())
+        .then(
+          (blob) =>
+            new Promise<string>((resolve, reject) => {
+              const objUrl = URL.createObjectURL(blob);
+              const img = new Image();
+              img.onload = () => {
+                URL.revokeObjectURL(objUrl);
+                const w = img.naturalWidth > 0
+                  ? Math.round(img.naturalWidth * (targetH / img.naturalHeight))
+                  : targetH * 3;
+                const cv = document.createElement("canvas");
+                cv.width = w;
+                cv.height = targetH;
+                cv.getContext("2d")?.drawImage(img, 0, 0, w, targetH);
+                resolve(cv.toDataURL("image/png"));
+              };
+              img.onerror = reject;
+              img.src = objUrl;
+            })
+        );
+    const primary = section1?.logoUrl || "/images/logo/logo.png";
+    toResizedBase64(primary)
+      .catch(() => toResizedBase64("/images/logo/logo.png"))
+      .then((dataUrl) => setLogoDataUrl(dataUrl))
+      .catch(() => {});
+  }, [section1?.logoUrl]);
   const [isPdfMode, setIsPdfMode] = useState(false);
   const isAccepted = assignList?.status === "ดำเนินการเสร็จแล้ว";
   const isRejected =
@@ -1130,7 +1162,7 @@ export default function ConstructPrintModal({
             }}
           >
             <img
-              src={section1?.logoUrl || "/images/logo/logo.png"}
+              src={logoDataUrl || "/images/logo/logo.png"}
               alt="logo"
               style={{
                 height: 48,
@@ -1981,7 +2013,7 @@ export default function ConstructPrintModal({
             }}
           >
             <img
-              src={section1?.logoUrl || "/images/logo/logo.png"}
+              src={logoDataUrl || "/images/logo/logo.png"}
               alt="logo"
               style={{
                 height: 48,
