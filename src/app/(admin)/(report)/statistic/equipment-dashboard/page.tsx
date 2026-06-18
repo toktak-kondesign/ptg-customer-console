@@ -140,6 +140,169 @@ function StatusBadge({ status }: { status: RepairStatus }) {
   );
 }
 
+// ─── Chart Records Modal ──────────────────────────────────────────────────────
+function ChartRecordsModal({ label, color, records, variant, onClose }: { label: string; color: string; records: RepairRecord[]; variant: 'job' | 'equipType'; onClose: () => void }) {
+  const [statusFilter, setStatusFilter] = useState<'all' | 'pending' | 'inprog'>('all');
+  const scrollContainerRef = React.useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const handler = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
+    window.addEventListener('keydown', handler);
+    document.body.style.overflow = 'hidden';
+    return () => {
+      window.removeEventListener('keydown', handler);
+      document.body.style.overflow = '';
+    };
+  }, [onClose]);
+
+  useEffect(() => {
+    if (scrollContainerRef.current) {
+      scrollContainerRef.current.scrollTop = 0;
+    }
+  }, [statusFilter]);
+
+  const pendingCount = records.filter((r) => r.status === 'pending').length;
+  const inprogCount = records.filter((r) => r.status === 'inprog').length;
+
+  const displayRecords = statusFilter === 'all' ? records : records.filter((r) => r.status === statusFilter);
+
+  const showDetail = variant === 'equipType';
+  const showAge = false;
+  const headers = ['#', 'เลขที่แจ้งซ่อม', 'วันที่แจ้งซ่อม', 'ผู้ขอรับบริการ', 'อุปกรณ์', ...(showDetail ? ['รายละเอียด'] : []), ...(showAge ? ['อายุงาน'] : []), 'สถานะ'];
+  const colSpan = headers.length;
+
+  return (
+    <div
+      onClick={onClose}
+      style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.45)', zIndex: 1000, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '1rem' }}
+    >
+      <div
+        onClick={(e) => e.stopPropagation()}
+        style={{ background: '#fff', borderRadius: 16, width: '100%', maxWidth: 860, height: '85vh', display: 'flex', flexDirection: 'column', boxShadow: '0 20px 60px rgba(0,0,0,.2)', pointerEvents: 'auto' }}
+      >
+        {/* Header */}
+        <div style={{ padding: '1.1rem 1.5rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: `3px solid ${color}`, flexShrink: 0, gap: 12 }}>
+          <div style={{ flexShrink: 0 }}>
+            <div style={{ fontSize: 10.5, fontWeight: 600, letterSpacing: '0.1em', textTransform: 'uppercase', color: '#9A9890', marginBottom: 3 }}>รายละเอียดรายการแจ้งซ่อม</div>
+            <div style={{ fontSize: 16, fontWeight: 700, color: '#2E2D2A' }}>{label}</div>
+          </div>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', justifyContent: 'flex-end' }}>
+            {/* Status filter buttons */}
+            {([
+              { val: 'all', label: `ทั้งหมด (${records.length})`, bg: color, text: '#fff', border: color },
+              { val: 'pending', label: `รอมอบหมาย (${pendingCount})`, bg: '#FAEEDA', text: '#854F0B', border: '#EF9F27' },
+              { val: 'inprog', label: `ดำเนินการ (${inprogCount})`, bg: '#E1F5EE', text: '#085041', border: '#1D9E75' },
+            ] as const).map((btn) => (
+              <button
+                key={btn.val}
+                onClick={() => setStatusFilter(btn.val)}
+                style={{
+                  fontSize: 11.5, padding: '4px 12px', borderRadius: 99, cursor: 'pointer', fontFamily: 'inherit', transition: 'all .15s',
+                  border: `1px solid ${statusFilter === btn.val ? btn.border : '#CCCAC2'}`,
+                  background: statusFilter === btn.val ? btn.bg : 'transparent',
+                  color: statusFilter === btn.val ? btn.text : '#5C5B57',
+                  fontWeight: statusFilter === btn.val ? 600 : 400,
+                }}
+              >
+                {btn.label}
+              </button>
+            ))}
+            <button
+              onClick={onClose}
+              style={{ background: '#f3f2f0', border: 'none', borderRadius: '50%', width: 32, height: 32, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#5C5B57', fontSize: 15, flexShrink: 0 }}
+            >
+              ✕
+            </button>
+          </div>
+        </div>
+
+        {/* Table */}
+        <div ref={scrollContainerRef} className="modal-table-container" style={{ overflowY: 'auto', padding: '0 1.5rem 1.5rem 1.5rem', scrollbarGutter: 'stable' } as React.CSSProperties}>
+          <style>{`
+            .modal-table-container th {
+              position: sticky !important;
+              top: 0 !important;
+              z-index: 20 !important;
+              background: #fff !important;
+            }
+            .modal-table-container th:last-child {
+              right: auto !important;
+              box-shadow: none !important;
+            }
+            .modal-table-container td:last-child {
+              position: static !important;
+              z-index: auto !important;
+              background: transparent !important;
+              box-shadow: none !important;
+            }
+          `}</style>
+          <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 12 }}>
+            <thead>
+              <tr>
+                {headers.map((h, i) => (
+                  <th key={h} style={{ position: 'sticky', top: 0, background: '#fff', zIndex: 2, transform: 'translateZ(0)', textAlign: i === headers.length - 1 ? 'right' : 'left', padding: '14px 10px 10px 0', fontSize: 10.5, fontWeight: 600, letterSpacing: '0.08em', textTransform: 'uppercase', color: '#9A9890', borderBottom: '1px solid #E4E2DC', whiteSpace: 'nowrap' }}>
+                    {h}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {displayRecords.length === 0 ? (
+                <tr>
+                  <td colSpan={colSpan} style={{ textAlign: 'center', padding: '2rem', color: '#9A9890', fontSize: 13 }}>ไม่พบข้อมูล</td>
+                </tr>
+              ) : (
+                displayRecords.map((row, idx) => {
+                  const [y, m, d] = row.repairDate.split('-');
+                  const displayDate = `${d}/${m}/${parseInt(y) + 543}`;
+                  return (
+                    <tr key={row.repairNo} style={{ borderBottom: '1px solid #E4E2DC' }}>
+                      <td style={{ padding: '11px 10px 11px 0', verticalAlign: 'top', color: '#9A9890', fontWeight: 500 }}>{idx + 1}</td>
+                      <td style={{ padding: '11px 10px 11px 0', verticalAlign: 'top' }}>
+                        <a
+                          href={`/summary-report-maintenance/form/${row.serviceReqId}/?mode=view&type=undefined&no=`}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: 11.5, color: '#2170C4', fontWeight: 500, textDecoration: 'underline' }}
+                        >
+                          {row.repairNo}
+                        </a>
+                      </td>
+                      <td style={{ padding: '11px 10px 11px 0', verticalAlign: 'top', color: '#5C5B57' }}>
+                        {displayDate}<br />
+                        <span style={{ color: '#9A9890', fontSize: 11 }}>{row.repairTime} น.</span>
+                      </td>
+                      <td style={{ padding: '11px 10px 11px 0', verticalAlign: 'top' }}>
+                        <div style={{ fontWeight: 500, color: '#2E2D2A' }}>{row.requesterName}</div>
+                        <div style={{ fontSize: 11, color: '#9A9890', marginTop: 1 }}>{row.requesterRole}</div>
+                      </td>
+                      <td style={{ padding: '11px 10px 11px 0', verticalAlign: 'top' }}>
+                        <div style={{ fontWeight: 500, color: '#2E2D2A' }}>{row.equipLabel}</div>
+                        <div style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: 10.5, color: '#5C5B57', marginTop: 1 }}>{row.equipCode}</div>
+                      </td>
+                      {showDetail && <td style={{ padding: '11px 10px 11px 0', verticalAlign: 'top', color: '#2E2D2A', fontWeight: 500 }}>{row.detail}</td>}
+                      {showAge && (
+                        <td style={{ padding: '11px 10px 11px 0', verticalAlign: 'top', textAlign: 'right' }}>
+                          <span style={{ fontSize: 12, fontWeight: 600, color: row.age_days > 30 ? '#dc2626' : row.age_days > 15 ? '#EF9F27' : '#2E2D2A' }}>
+                            {row.age_days} วัน
+                          </span>
+                        </td>
+                      )}
+                      <td style={{ padding: '11px 0 11px 0', verticalAlign: 'top', textAlign: 'right' }}>
+                        <StatusBadge status={row.status} />
+                      </td>
+                    </tr>
+                  );
+                })
+              )}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 // ─── Main Page ────────────────────────────────────────────────────────────────
 export default function EquipmentDashboardPage() {
   const [filters, setFilters] = useState<{ startDate: string; endDate: string }>({ startDate: '', endDate: '' });
@@ -147,6 +310,7 @@ export default function EquipmentDashboardPage() {
   const [agingFilter, setAgingFilter] = useState<'all' | 'd1_7' | 'd8_15' | 'd16_30' | 'd30p'>('all');
   const [apiSummary, setApiSummary] = useState<ApiSummary | null>(null);
   const [apiGroups, setApiGroups] = useState<ApiGroup[] | null>(null);
+  const [chartModal, setChartModal] = useState<{ label: string; color: string; records: RepairRecord[]; variant: 'job' | 'equipType' } | null>(null);
 
   useEffect(() => {
     const params = new URLSearchParams();
@@ -252,6 +416,8 @@ export default function EquipmentDashboardPage() {
   const dateLabel = `${thDay} ${thMonth} ${thYear}`;
 
   return (
+    <>
+    {chartModal && <ChartRecordsModal label={chartModal.label} color={chartModal.color} records={chartModal.records} variant={chartModal.variant} onClose={() => setChartModal(null)} />}
     <div className="p-4">
       <PageBreadCrumb
         pageTitle="สรุปรายการแจ้งซ่อม (อยู่ระหว่างดำเนินการ)"
@@ -608,7 +774,13 @@ export default function EquipmentDashboardPage() {
                 <div style={{ color: '#9A9890', fontSize: 13 }}>ไม่มีข้อมูล</div>
               ) : (
                 jobData.map((job: ApiChartItem, i: number) => (
-                  <div key={job.name} style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                  <div
+                    key={job.name}
+                    onClick={() => setChartModal({ label: job.name, color: BAR_COLORS[i % BAR_COLORS.length], records: tableRecords.filter((r) => r.detail === job.name), variant: 'job' })}
+                    style={{ display: 'flex', alignItems: 'center', gap: 10, cursor: 'pointer', borderRadius: 8, padding: '4px 6px', margin: '-4px -6px', transition: 'background .1s' }}
+                    onMouseEnter={(e) => (e.currentTarget.style.background = '#f8f7f5')}
+                    onMouseLeave={(e) => (e.currentTarget.style.background = '')}
+                  >
                     <span style={{ flex: 1, fontSize: 13, color: '#5C5B57' }}>{job.name}</span>
                     <span style={{ fontSize: 13, fontWeight: 600, color: '#2E2D2A', width: 20, textAlign: 'right' }}>{job.count}</span>
                     <div style={{ flex: 2, height: 5, background: '#EDECE8', borderRadius: 99, overflow: 'hidden' }}>
@@ -631,7 +803,13 @@ export default function EquipmentDashboardPage() {
               ) : (
                 barData.map((bar: { code: string; name: string; count: number }, i: number) => {
                   return (
-                    <div key={bar.code}>
+                    <div
+                      key={bar.code}
+                      onClick={() => setChartModal({ label: `${bar.name} (${bar.code})`, color: BAR_COLORS[i % BAR_COLORS.length], records: tableRecords.filter((r) => r.equipTypeCode === bar.code), variant: 'equipType' })}
+                      style={{ cursor: 'pointer', borderRadius: 8, padding: '6px 8px', margin: '-6px -8px', transition: 'background .1s' }}
+                      onMouseEnter={(e) => (e.currentTarget.style.background = '#f8f7f5')}
+                      onMouseLeave={(e) => (e.currentTarget.style.background = '')}
+                    >
                       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: 5 }}>
                         <span style={{ fontSize: 12.5, color: '#5C5B57' }}>
                           {bar.name}{' '}
@@ -666,11 +844,12 @@ export default function EquipmentDashboardPage() {
             {' · '}ข้อมูล ณ วันที่ {dateLabel}{' · '}
           </div>
           <div>
-           
+
           </div>
         </div>
 
       </div>
     </div>
+    </>
   );
 }
