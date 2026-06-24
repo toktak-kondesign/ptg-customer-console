@@ -1,11 +1,9 @@
 // services/api.ts
 import axios, {
   AxiosInstance,
-  AxiosRequestConfig,
   AxiosResponse,
   AxiosError,
   InternalAxiosRequestConfig,
-  AxiosHeaders,
 } from "axios";
 import {
   getAccessToken,
@@ -153,14 +151,36 @@ interface CustomAxiosRequestConfig extends InternalAxiosRequestConfig {
 
 // Prevent concurrent refresh attempts
 let isRefreshing = false;
+let refreshSubscribers: Array<(token: string) => void> = [];
+let refreshFailureCallbacks: Array<() => void> = [];
+
+function onRefreshSuccess(token: string) {
+  refreshSubscribers.forEach((cb) => cb(token));
+  refreshSubscribers = [];
+  refreshFailureCallbacks = [];
+}
+
+function onRefreshFailure() {
+  refreshFailureCallbacks.forEach((cb) => cb());
+  refreshSubscribers = [];
+  refreshFailureCallbacks = [];
+}
+
+function clearSessionAndRedirect(expired = false) {
+  clearAllTokens();
+  if (typeof window !== "undefined") {
+    Cookies.remove("user");
+    Cookies.remove("accessToken");
+    Cookies.remove("refreshToken");
+    window.location.href = expired ? "/login?session_expired=true" : "/login";
+  }
+}
 
 // Request Interceptor
 api.interceptors.request.use(
   (config: InternalAxiosRequestConfig): InternalAxiosRequestConfig => {
-    // กำหนด Type เป็น InternalAxiosRequestConfig
     const accessToken = getAccessToken();
     if (accessToken && config.headers) {
-      // ตรวจสอบว่า config.headers มีอยู่
       config.headers.Authorization = `Bearer ${accessToken}`;
     }
     return config;
@@ -189,10 +209,17 @@ api.interceptors.response.use(
     if (error.response?.status === 401 && !originalRequest?._retry) {
       originalRequest._retry = true;
 
-      // Prevent concurrent refresh attempts
+      // Queue concurrent requests while refresh is in progress
       if (isRefreshing) {
-        console.log("Already refreshing, queuing request...");
-        return Promise.reject(error);
+        return new Promise((resolve, reject) => {
+          refreshSubscribers.push((token: string) => {
+            if (originalRequest.headers) {
+              originalRequest.headers.Authorization = `Bearer ${token}`;
+            }
+            resolve(api(originalRequest));
+          });
+          refreshFailureCallbacks.push(() => reject(error));
+        });
       }
 
       isRefreshing = true;
@@ -211,7 +238,7 @@ api.interceptors.response.use(
               refresh_token: refreshToken,
             },
             {
-              timeout: 10000, // 10 second timeout for refresh
+              timeout: 10000,
             }
           );
 
@@ -225,7 +252,6 @@ api.interceptors.response.use(
           setAccessToken(newAccessToken);
           setRefreshToken(newRefreshToken);
 
-          // Update cookies as well for middleware validation
           if (typeof window !== "undefined") {
             const domain = window.location.hostname;
             Cookies.set("accessToken", newAccessToken, {
@@ -244,22 +270,19 @@ api.interceptors.response.use(
 
           console.log("Token refreshed successfully via interceptor");
           isRefreshing = false;
+          onRefreshSuccess(newAccessToken);
           return api(originalRequest);
         } catch (refreshError: any) {
           console.error("Refresh failed in interceptor:", refreshError);
           isRefreshing = false;
-          clearAllTokens();
-          if (typeof window !== "undefined") {
-            window.location.href = "/login?session_expired=true";
-          }
+          onRefreshFailure();
+          clearSessionAndRedirect(true);
           return Promise.reject(refreshError);
         }
       } else {
         isRefreshing = false;
-        clearAllTokens();
-        if (typeof window !== "undefined") {
-          window.location.href = "/login";
-        }
+        onRefreshFailure();
+        clearSessionAndRedirect(false);
         return Promise.reject(error);
       }
     }

@@ -519,10 +519,20 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   useEffect(() => {
     // เช็คทุก 5 นาที
     const intervalId = setInterval(() => {
+      const accessToken = getAccessToken();
+      // ถ้าไม่มี token แสดงว่าไม่ได้ login อยู่ ไม่ต้องทำอะไร
+      if (!accessToken) return;
+
       if (!checkTokenExpiration()) {
         clearAllTokens();
         setUser(null);
-        // สามารถเพิ่ม redirect ที่นี่ได้ถ้าต้องการ
+        localStorage.removeItem("user");
+        Cookies.remove("user");
+        Cookies.remove("accessToken");
+        Cookies.remove("refreshToken");
+        if (typeof window !== "undefined") {
+          window.location.href = "/login?session_expired=true";
+        }
       }
     }, 5 * 60 * 1000);
 
