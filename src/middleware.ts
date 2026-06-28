@@ -35,6 +35,7 @@ const publicPaths = [
   '/api',
   '/images',
   '/favicon.ico',
+  '/home',
   '/lineApprove',
   '/lineExternalApprove',
   '/auth-bridge',

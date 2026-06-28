@@ -49,6 +49,7 @@ type AuthContextType = {
     username: string;
     password: string;
   }) => Promise<boolean>;
+  loginSSO: (credentials: { id: string; systemid: string }) => Promise<boolean>;
   logout: () => void;
   loading: boolean;
   updateUser: (updatedData: Partial<User>) => void;
@@ -69,6 +70,11 @@ interface Credentials {
 interface ADCredentials {
   username: string;
   password: string;
+}
+
+interface SSOCredentials {
+  id: string;
+  systemid: string;
 }
 interface VerifyResponse {
   valid: boolean;
@@ -388,6 +394,80 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     }
   };
 
+  const loginSSO = async (credentials: SSOCredentials): Promise<boolean> => {
+    const loginEndpoint = `${API_BASE_URL}/v1/auth/login-sso`;
+    const verifyEndpoint = `${API_BASE_URL}/v1/auth/verify`;
+
+    try {
+      const response = await fetch(loginEndpoint, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(credentials),
+      });
+
+      const responseData = await response.json();
+
+      if (!response.ok) {
+        console.error(`SSO Login failed with status: ${response.status}`, responseData);
+
+        if (responseData.code === "USER_NOT_FOUND" || response.status === 404) {
+          throw new Error("USER_NOT_FOUND");
+        }
+
+        return false;
+      }
+
+      const data: LoginResponse = responseData;
+
+      const domain = window.location.hostname;
+
+      setAccessToken(data.access_token);
+      setRefreshToken(data.refresh_token);
+
+      const verifyResponse: VerifyResponse = await callApi(
+        verifyEndpoint,
+        "GET",
+        null,
+        {
+          "Content-Type": "application/json",
+        }
+      );
+
+      if (!verifyResponse.valid) {
+        console.error("Token verification failed.");
+        return false;
+      }
+
+      const userData: User = {
+        username: verifyResponse.user.user_name,
+        name: verifyResponse.user.user_name,
+        role: "admin",
+        ...verifyResponse.user,
+      };
+
+      localStorage.setItem("user", JSON.stringify(userData));
+      Cookies.set("user", JSON.stringify(userData), {
+        expires: 7,
+        domain: domain === "localhost" ? undefined : domain,
+      });
+      Cookies.set("accessToken", data.access_token, {
+        expires: 7,
+        domain: domain === "localhost" ? undefined : domain,
+      });
+      Cookies.set("refreshToken", data.refresh_token, {
+        expires: 7,
+        domain: domain === "localhost" ? undefined : domain,
+      });
+      setUser(userData);
+      return true;
+    } catch (error) {
+      console.error("An error occurred during SSO login:", error);
+      throw error;
+    }
+  };
+
   const loginAD = async (credentials: ADCredentials): Promise<boolean> => {
     const loginEndpoint = `${API_BASE_URL}/v1/auth/login-ad`;
     const verifyEndpoint = `${API_BASE_URL}/v1/auth/verify`;
@@ -564,7 +644,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
   return (
     <AuthContext.Provider
-      value={{ user, login, loginAD, logout, loading, updateUser }}
+      value={{ user, login, loginAD, loginSSO, logout, loading, updateUser }}
     >
       {children}
     </AuthContext.Provider>
