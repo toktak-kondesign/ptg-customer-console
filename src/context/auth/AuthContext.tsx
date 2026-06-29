@@ -395,8 +395,8 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   };
 
   const loginSSO = async (credentials: SSOCredentials): Promise<boolean> => {
-    const loginEndpoint = `${API_BASE_URL}/v1/auth/login-sso`;
-    const verifyEndpoint = `${API_BASE_URL}/v1/auth/verify`;
+    const loginEndpoint = `${API_BASE_URL}v1/auth/login-sso`;
+    const verifyEndpoint = `${API_BASE_URL}v1/auth/verify`;
 
     try {
       const response = await fetch(loginEndpoint, {
