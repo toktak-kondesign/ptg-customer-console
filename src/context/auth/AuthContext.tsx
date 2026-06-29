@@ -234,6 +234,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     // Skip token check on public pages
     const publicPaths = [
       "/login",
+      "/home",
       "/auth-bridge",
       "/line-login",
       "/lineApprove",
