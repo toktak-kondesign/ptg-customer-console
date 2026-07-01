@@ -45,8 +45,10 @@ export default function SearchForm({
   const [endDate, setEndDate] = useState<string>('');
   const [closeStartDate, setCloseStartDate] = useState<string>('');
   const [closeEndDate, setCloseEndDate] = useState<string>('');
+  const [approveStartDate, setApproveStartDate] = useState<string>('');
+  const [approveEndDate, setApproveEndDate] = useState<string>('');
   const [calendarOpen, setCalendarOpen] = useState<boolean>(false);
-  const [activeCalendar, setActiveCalendar] = useState<'start' | 'end' | 'closeStart' | 'closeEnd' | null>(null);
+  const [activeCalendar, setActiveCalendar] = useState<'start' | 'end' | 'closeStart' | 'closeEnd' | 'approveStart' | 'approveEnd' | null>(null);
   const [serviceTypeFilter, setServiceTypeFilter] = useState<string | null | undefined>(null);
   const [statusFilter, setStatusFilter] = useState<string | null | undefined>('6');
   const [searchTerm, setSearchTerm] = useState<string | null | undefined>(null);
@@ -76,6 +78,8 @@ export default function SearchForm({
   const endDateRef = useRef<HTMLInputElement>(null);
   const closeStartDateRef = useRef<HTMLInputElement>(null);
   const closeEndDateRef = useRef<HTMLInputElement>(null);
+  const approveStartDateRef = useRef<HTMLInputElement>(null);
+  const approveEndDateRef = useRef<HTMLInputElement>(null);
   const calendarRef = useRef<HTMLDivElement>(null);
 
   /** react-select เรนเดอร์ aria-activedescendant ไม่ตรงระหว่าง SSR กับ client — โหลดหลัง mount เท่านั้น */
@@ -174,6 +178,22 @@ export default function SearchForm({
         setCloseStartDate(selectedDisplay);
       } else {
         setCloseEndDate(selectedDisplay);
+      }
+    } else if (activeCalendar === 'approveStart') {
+      const currentEnd = toIsoDayjs(approveEndDate);
+      if (currentEnd && dayjs(convertBuddhistToISO(selectedDisplay) || '').isAfter(currentEnd)) {
+        setApproveStartDate(approveEndDate);
+        setApproveEndDate(selectedDisplay);
+      } else {
+        setApproveStartDate(selectedDisplay);
+      }
+    } else if (activeCalendar === 'approveEnd') {
+      const currentStart = toIsoDayjs(approveStartDate);
+      if (currentStart && dayjs(convertBuddhistToISO(selectedDisplay) || '').isBefore(currentStart)) {
+        setApproveEndDate(approveStartDate);
+        setApproveStartDate(selectedDisplay);
+      } else {
+        setApproveEndDate(selectedDisplay);
       }
     }
     setCalendarOpen(false);
@@ -281,11 +301,29 @@ export default function SearchForm({
       }
     }
 
+    let isoApproveStartDate: string | null = approveStartDate ? convertBuddhistToISO(approveStartDate) : null;
+    let isoApproveEndDate: string | null = approveEndDate ? convertBuddhistToISO(approveEndDate) : null;
+
+    if (isoApproveStartDate && isoApproveEndDate) {
+      const s = dayjs(isoApproveStartDate);
+      const e = dayjs(isoApproveEndDate);
+      if (e.isBefore(s)) {
+        const tmp = isoApproveStartDate;
+        isoApproveStartDate = isoApproveEndDate;
+        isoApproveEndDate = tmp;
+        const tmpDisplay = approveStartDate;
+        setApproveStartDate(approveEndDate);
+        setApproveEndDate(tmpDisplay);
+      }
+    }
+
     // Always include dates, even if null, so they can be cleared from searchParams
     searchParams.start_date = isoStartDate ?? null;
     searchParams.end_date = isoEndDate ?? null;
     searchParams.actual_end_start_date = isoCloseStartDate ?? null;
     searchParams.actual_end_end_date = isoCloseEndDate ?? null;
+    searchParams.approve_start_date = isoApproveStartDate ?? null;
+    searchParams.approve_end_date = isoApproveEndDate ?? null;
 
     if (searchParams?.status && searchParams?.status == 12) {
       delete searchParams.status;
@@ -308,7 +346,7 @@ export default function SearchForm({
   };
 
   // Open calendar for specific input
-  const openCalendar = (type: 'start' | 'end' | 'closeStart' | 'closeEnd') => {
+  const openCalendar = (type: 'start' | 'end' | 'closeStart' | 'closeEnd' | 'approveStart' | 'approveEnd') => {
     setActiveCalendar(type);
     setCalendarOpen(true);
   };
@@ -347,7 +385,11 @@ export default function SearchForm({
             ? endDateRef
             : activeCalendar === 'closeStart'
               ? closeStartDateRef
-              : closeEndDateRef;
+              : activeCalendar === 'closeEnd'
+                ? closeEndDateRef
+                : activeCalendar === 'approveStart'
+                  ? approveStartDateRef
+                  : approveEndDateRef;
       const calendarElement = calendarRef.current;
       const inputElement = inputRef.current;
 
@@ -383,6 +425,8 @@ export default function SearchForm({
     setEndDate('');
     setCloseStartDate('');
     setCloseEndDate('');
+    setApproveStartDate('');
+    setApproveEndDate('');
     setSelectedOptionStatusApprove(null);
 
     // Force form re-render by changing key
@@ -888,6 +932,62 @@ export default function SearchForm({
               </div>
             </div>
           </div>
+          <div>
+            <label
+              className="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400"
+              htmlFor="approveStartDate"
+            >
+              วันที่อนุมัติ (ผจก.ฝ่าย / MD)
+            </label>
+            <div className="relative">
+              <input
+                type="text"
+                id="approveStartDate"
+                ref={approveStartDateRef}
+                value={approveStartDate}
+                onClick={() => openCalendar('approveStart')}
+                onChange={(e) => setApproveStartDate(e.target.value)}
+                placeholder="วัน/เดือน/ปี"
+                className="w-full p-2 border rounded-md cursor-pointer"
+              />
+              <div
+                className="absolute right-2 top-1/2 transform -translate-y-1/2 text-gray-400 cursor-pointer w-6 h-6 flex items-center justify-center"
+                onClick={() => openCalendar('approveStart')}
+              >
+                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 16 16">
+                  <path d="M4 .5a.5.5 0 0 0-1 0V1H2a2 2 0 0 0-2 2v1h16V3a2 2 0 0 0-2-2h-1V.5a.5.5 0 0 0-1 0V1H4zM16 14V5H0v9a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2m-3.5-7h1a.5.5 0 0 1 .5.5v1a.5.5 0 0 1-.5.5h-1a.5.5 0 0 1-.5-.5v-1a.5.5 0 0 1 .5-.5m-2.5.5a.5.5 0 0 1 .5-.5h1a.5.5 0 0 1 .5.5v1a.5.5 0 0 1-.5.5h-1a.5.5 0 0 1-.5-.5zM5 9.5a.5.5 0 0 1 .5-.5h1a.5.5 0 0 1 .5.5v1a.5.5 0 0 1-.5.5h-1a.5.5 0 0 1-.5-.5zm3.5-.5a.5.5 0 0 0-.5.5v1a.5.5 0 0 0 .5.5h1a.5.5 0 0 0 .5-.5v-1a.5.5 0 0 0-.5-.5z" />
+                </svg>
+              </div>
+            </div>
+          </div>
+          <div>
+            <label
+              className="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400"
+              htmlFor="approveEndDate"
+            >
+              ถึงวันที่
+            </label>
+            <div className="relative">
+              <input
+                type="text"
+                id="approveEndDate"
+                ref={approveEndDateRef}
+                value={approveEndDate}
+                onClick={() => openCalendar('approveEnd')}
+                onChange={(e) => setApproveEndDate(e.target.value)}
+                placeholder="วัน/เดือน/ปี"
+                className="w-full p-2 border rounded-md cursor-pointer"
+              />
+              <div
+                className="absolute right-2 top-1/2 transform -translate-y-1/2 text-gray-400 cursor-pointer w-6 h-6 flex items-center justify-center"
+                onClick={() => openCalendar('approveEnd')}
+              >
+                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 16 16">
+                  <path d="M4 .5a.5.5 0 0 0-1 0V1H2a2 2 0 0 0-2 2v1h16V3a2 2 0 0 0-2-2h-1V.5a.5.5 0 0 0-1 0V1H4zM16 14V5H0v9a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2m-3.5-7h1a.5.5 0 0 1 .5.5v1a.5.5 0 0 1-.5.5h-1a.5.5 0 0 1-.5-.5v-1a.5.5 0 0 1 .5-.5m-2.5.5a.5.5 0 0 1 .5-.5h1a.5.5 0 0 1 .5.5v1a.5.5 0 0 1-.5.5h-1a.5.5 0 0 1-.5-.5zM5 9.5a.5.5 0 0 1 .5-.5h1a.5.5 0 0 1 .5.5v1a.5.5 0 0 1-.5.5h-1a.5.5 0 0 1-.5-.5zm3.5-.5a.5.5 0 0 0-.5.5v1a.5.5 0 0 0 .5.5h1a.5.5 0 0 0 .5-.5v-1a.5.5 0 0 0-.5-.5z" />
+                </svg>
+              </div>
+            </div>
+          </div>
           <div className="col-span-full flex items-end justify-end gap-2">
             <button
               type="button"
@@ -986,7 +1086,11 @@ export default function SearchForm({
                       ? endDate
                       : activeCalendar === 'closeStart'
                         ? closeStartDate
-                        : closeEndDate
+                        : activeCalendar === 'closeEnd'
+                          ? closeEndDate
+                          : activeCalendar === 'approveStart'
+                            ? approveStartDate
+                            : approveEndDate
                 ) || 'empty'}`}
                 value={(() => {
                   const display =
@@ -998,7 +1102,11 @@ export default function SearchForm({
                           ? closeStartDate
                           : activeCalendar === 'closeEnd'
                             ? closeEndDate
-                            : '';
+                            : activeCalendar === 'approveStart'
+                              ? approveStartDate
+                              : activeCalendar === 'approveEnd'
+                                ? approveEndDate
+                                : '';
                   const iso = display ? convertBuddhistToISO(display) : null;
                   return iso ? dayjs(iso) : null;
                 })()}

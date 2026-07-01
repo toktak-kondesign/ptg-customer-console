@@ -80,6 +80,12 @@ function appendBrcManagementListFiltersFromSearch(
   if (searchParams.status_approve) {
     queryParams.append('status_approve', String(searchParams.status_approve));
   }
+  if (searchParams.approve_start_date) {
+    queryParams.append('approve_start_date', String(searchParams.approve_start_date));
+  }
+  if (searchParams.approve_end_date) {
+    queryParams.append('approve_end_date', String(searchParams.approve_end_date));
+  }
 }
 
 // Interface for API response
@@ -205,6 +211,8 @@ export default function BOQAdministrationDirectorCheckPage() {
         if (searchParams.repair_type_id) queryParams.append('repair_type_id', searchParams.repair_type_id);
         // status_approve: 1=ผจก.ฝ่ายอำนวยการ, 2=MD
         if (searchParams.status_approve) queryParams.append('status_approve', String(searchParams.status_approve));
+        if (searchParams.approve_start_date) queryParams.append('approve_start_date', searchParams.approve_start_date);
+        if (searchParams.approve_end_date) queryParams.append('approve_end_date', searchParams.approve_end_date);
 
         const url = `/v1/brc/management-list?${queryParams.toString()}`;
         const response = await callApi<BOQResponse>(url, 'GET');
