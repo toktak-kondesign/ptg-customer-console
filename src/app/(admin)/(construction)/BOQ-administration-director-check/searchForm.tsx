@@ -432,6 +432,14 @@ export default function SearchForm({
     setApproveStartDate('');
     setApproveEndDate('');
     setSelectedOptionStatusApprove(null);
+    setSelectedOptionCompany(null);
+    setSelectedOptionEngineer(null);
+    setSelectedOptionForeman(null);
+    setSelectedOptionRepairType(null);
+    setSelectedOptionEquip(null);
+    setSelectedOptionEstimatedCost(null);
+    setSelectedOptionActualCost(null);
+    setSelectedOptionPMProjectStatus(null);
 
     // Force form re-render by changing key
     setFormKey(prev => prev + 1);
@@ -453,7 +461,15 @@ export default function SearchForm({
         end_date: undefined,
         actual_end_start_date: undefined,
         actual_end_end_date: undefined,
-        status_approve: undefined
+        status_approve: undefined,
+        company_id: undefined,
+        engineer_id: undefined,
+        foreman_id: undefined,
+        repair_type_id: undefined,
+        equip_id: undefined,
+        estimated_cost: undefined,
+        actual_cost: undefined,
+        project_status_id: undefined,
       };
       onSearch(resetParams);
     }
