@@ -16,6 +16,7 @@ interface SelectEngineerProps {
   value: SingleValue<ReactSelectOption>;
   onChange: (option: SingleValue<ReactSelectOption>) => void;
   companyId?: string | null;
+  InCompanyAndParent?: boolean;
 }
 
 const loadEngineerOptions = (
@@ -83,7 +84,7 @@ const loadEngineerOptions = (
   });
 };
 
-const SelectEngineer: React.FC<SelectEngineerProps> = ({ value, onChange, companyId }) => {
+const SelectEngineer: React.FC<SelectEngineerProps> = ({ value, onChange, companyId, InCompanyAndParent }) => {
   
 
   // Reset value when companyId changes

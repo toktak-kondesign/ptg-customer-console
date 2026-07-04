@@ -88,6 +88,10 @@ export default function SearchForm({
     setAsyncSelectMounted(true);
   }, []);
 
+  // ใช้บริษัทของผู้ใช้ที่ล็อกอินเป็นค่าเริ่มต้นในการกรองวิศวกร/ผู้ควบคุมงาน
+  // แต่ถ้าผู้ใช้เลือกบริษัทเองจาก dropdown จะใช้ค่านั้นแทน
+  const effectiveCompanyId = selectedOptionCompany?.value ?? user?.company_id ?? null;
+
   // Format date as Buddhist Era (BE)
   const formatToBuddhistDate = (date: dayjs.Dayjs | null): string => {
     if (!date) return '';
@@ -675,7 +679,12 @@ export default function SearchForm({
             <Label>บริษัท</Label>
             <SelectCompany
               value={selectedOptionCompany}
-              onChange={setSelectedOptionCompany}
+              onChange={(option) => {
+                setSelectedOptionCompany(option);
+                // เปลี่ยนบริษัทใหม่ ล้างค่าวิศวกรและผู้ควบคุมงานที่เคยเลือกไว้
+                setSelectedOptionEngineer(null);
+                setSelectedOptionForeman(null);
+              }}
             />
           </div>
           <div>
@@ -683,7 +692,7 @@ export default function SearchForm({
             <SelectEngineer
               value={selectedOptionEngineer}
               onChange={setSelectedOptionEngineer}
-              companyId={selectedOptionCompany?.value ?? null}
+              companyId={effectiveCompanyId}
             />
           </div>
           <div>
@@ -691,7 +700,7 @@ export default function SearchForm({
             <SelectForeman
               value={selectedOptionForeman}
               onChange={setSelectedOptionForeman}
-              companyId={selectedOptionCompany?.value ?? null}
+              companyId={effectiveCompanyId}
             />
             {/* <AsyncSelect<ReactSelectOption, false>
               instanceId="supervisor-select"
