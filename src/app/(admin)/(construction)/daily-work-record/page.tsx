@@ -1599,10 +1599,38 @@ export default function RepairBuildingConstructPage() {
             <label className="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300">
               ชื่อโครงการ <span className="text-red-500">*</span>
             </label>
-            <select
-              value={selectedProjectId}
-              onChange={(e) => {
-                const newProjectId = e.target.value;
+            <Select<ReactSelectOption, false>
+              instanceId="inspect-project-select"
+              options={projects.map((project) => ({
+                value: project.id,
+                label: project.text,
+              }))}
+              value={
+                selectedProjectId
+                  ? {
+                      value: selectedProjectId,
+                      label:
+                        projects.find(
+                          (project) => project.id === selectedProjectId,
+                        )?.text ?? "",
+                    }
+                  : null
+              }
+              onChange={(option) => {
+                if (!option?.value) {
+                  setSelectedProjectId("");
+                  setSelectedRepairId("");
+                  if (errors.project || errors.repair) {
+                    setErrors((prev) => ({
+                      ...prev,
+                      project: undefined,
+                      repair: undefined,
+                    }));
+                  }
+                  return;
+                }
+
+                const newProjectId = option.value;
                 setSelectedProjectId(newProjectId);
                 const project = projects.find((p) => p.id === newProjectId);
                 if (project && project.serviceReq.length > 0) {
@@ -1619,19 +1647,34 @@ export default function RepairBuildingConstructPage() {
                   setErrors((prev) => ({ ...prev, repair: undefined }));
                 }
               }}
-              className={`w-full rounded-md border px-3 py-2 text-sm focus:outline-none ${
-                errors.project
-                  ? "border-red-500 focus:border-red-500"
-                  : "border-gray-300 focus:border-blue-500"
-              }`}
-            >
-              <option value="">-- เลือกโครงการ --</option>
-              {projects.map((project) => (
-                <option key={project.id} value={project.id}>
-                  {project.text}
-                </option>
-              ))}
-            </select>
+              className="text-sm"
+              placeholder="เลือกโครงการ"
+              isClearable={true}
+              menuPortalTarget={isMounted ? document.body : null}
+              menuPosition="fixed"
+              styles={{
+                control: (base, state) => ({
+                  ...base,
+                  borderColor: errors.project
+                    ? "#ef4444"
+                    : state.isFocused
+                      ? "#3b82f6"
+                      : "#d1d5db",
+                  borderRadius: "0.375rem",
+                  boxShadow: "none",
+                  minHeight: "38px",
+                  "&:hover": {
+                    borderColor: errors.project
+                      ? "#ef4444"
+                      : state.isFocused
+                        ? "#3b82f6"
+                        : "#d1d5db",
+                  },
+                }),
+                menuPortal: (base) => ({ ...base, zIndex: 999999 }),
+                menu: (base) => ({ ...base, zIndex: 999999 }),
+              }}
+            />
             {errors.project && (
               <p className="mt-1 text-xs text-red-500">{errors.project}</p>
             )}
