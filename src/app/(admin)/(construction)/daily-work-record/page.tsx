@@ -26,6 +26,7 @@ const formatDateToGregorian = (date: dayjs.Dayjs) => {
 interface ReactSelectOption {
   value: string;
   label: string;
+  projectId?: string;
   engineerName?: string;
   foremanName?: string;
   fullAddress?: string;
@@ -37,6 +38,8 @@ interface ServiceReq {
   engineerName: string;
   foremanName: string;
   problem_detail: string;
+  project_id?: string | number | null;
+  fullAddress?: string;
 }
 
 interface ProjectApiResponse {
@@ -147,6 +150,8 @@ export default function RepairBuildingConstructPage() {
   const [data, setData] = useState<RowData[]>([]);
   const [selectedRepair, setSelectedRepair] =
     useState<SingleValue<ReactSelectOption>>(null);
+  const [selectedInspectRepair, setSelectedInspectRepair] =
+    useState<SingleValue<ReactSelectOption>>(null);
   const [selectedSearchProjects, setSelectedSearchProjects] =
     useState<SingleValue<ReactSelectOption>>(null);
   const [selectedSearchEngineer, setSelectedSearchEngineer] =
@@ -157,6 +162,8 @@ export default function RepairBuildingConstructPage() {
     useState<SingleValue<ReactSelectOption>>(null);
   const [selectedRecord, setSelectedRecord] = useState<any>(null);
   const [isPrintModalOpen, setIsPrintModalOpen] = useState(false);
+  const serviceOptionsTimeoutRef =
+    React.useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const [search, setSearch] = useState<Search>({
     search: "",
@@ -172,6 +179,14 @@ export default function RepairBuildingConstructPage() {
   useEffect(() => {
     setIsMounted(true);
     setWorkDate(formatDateToGregorian(dayjs()));
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      if (serviceOptionsTimeoutRef.current) {
+        clearTimeout(serviceOptionsTimeoutRef.current);
+      }
+    };
   }, []);
 
   const statusOptions = [
@@ -630,6 +645,7 @@ export default function RepairBuildingConstructPage() {
       setIsLoading(false);
       setSelectedProjectId("");
       setSelectedRepairId("");
+      setSelectedInspectRepair(null);
       setInspectContractor("");
       setInspectWorkCategory("");
       setInspectNotes("");
@@ -646,6 +662,7 @@ export default function RepairBuildingConstructPage() {
   const handleCancelInspect = () => {
     setSelectedProjectId("");
     setSelectedRepairId("");
+    setSelectedInspectRepair(null);
     setInspectContractor("");
     setInspectWorkCategory("");
     setInspectNotes("");
@@ -743,9 +760,28 @@ export default function RepairBuildingConstructPage() {
 
   const currentProject = projects.find((p) => p.id === selectedProjectId);
 
-  const currentServiceReq = currentProject?.serviceReq.find(
-    (req) => req.serviceReq_id === selectedRepairId,
-  );
+  const mapServiceToRepairOption = (
+    item: ServiceReq,
+    project?: ProjectApiResponse,
+  ): ReactSelectOption => ({
+    value: item.serviceReq_id,
+    label: `${item.ticket_no} | ${item.problem_detail}`,
+    projectId: item.project_id ? String(item.project_id) : project?.id,
+    foremanName: item.foremanName,
+    engineerName: item.engineerName,
+    fullAddress: item.fullAddress || project?.fullAddress,
+  });
+
+  const getProjectIdByRepair = (
+    repairId: string,
+    option?: SingleValue<ReactSelectOption>,
+  ) => {
+    const projectIdFromOptions =
+      projects.find((project) =>
+        project.serviceReq.some((req) => req.serviceReq_id === repairId),
+      )?.id ?? "";
+    return projectIdFromOptions || option?.projectId || "";
+  };
 
   const fetchData = useCallback(
     async ({
@@ -832,30 +868,30 @@ export default function RepairBuildingConstructPage() {
     inputValue: string,
     callback: (options: ReactSelectOption[]) => void,
   ) => {
-    callApi<ReactSelectOption[]>(
-      `${API_BASE_URL}v1/select/serviceReq-daily-work`,
-      "POST",
-      {
-        search: inputValue,
-        length: "-1",
-      },
-    )
-      .then((data) => {
-        // Ensure data exists and is an array before mapping
-        const options = (data || []).map((item: any) => ({
-          value: item.serviceReq_id,
-          label: `${item.ticket_no} | ${item.problem_detail}`,
-          foremanName: item.foremanName,
-          engineerName: item.engineerName,
-          fullAddress: item.fullAddress,
-        }));
-        callback(options);
-      })
-      .catch((error) => {
-        console.error("API Error:", error);
-        // Return an empty array on 404 or any other fetch error
-        callback([]);
-      });
+    if (serviceOptionsTimeoutRef.current) {
+      clearTimeout(serviceOptionsTimeoutRef.current);
+    }
+
+    serviceOptionsTimeoutRef.current = setTimeout(() => {
+      callApi<ServiceReq[]>(
+        `${API_BASE_URL}v1/select/serviceReq-daily-work`,
+        "POST",
+        {
+          search: inputValue,
+          length: "-1",
+        },
+      )
+        .then((data) => {
+          const options = (data || []).map((item) =>
+            mapServiceToRepairOption(item),
+          );
+          callback(options);
+        })
+        .catch((error) => {
+          console.error("API Error:", error);
+          callback([]);
+        });
+    }, 300);
   };
 
   const loadSearchProjectOptions = (
@@ -1599,118 +1635,156 @@ export default function RepairBuildingConstructPage() {
             <label className="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300">
               ชื่อโครงการ <span className="text-red-500">*</span>
             </label>
-            <Select<ReactSelectOption, false>
-              instanceId="inspect-project-select"
-              options={projects.map((project) => ({
-                value: project.id,
-                label: project.text,
-              }))}
-              value={
-                selectedProjectId
-                  ? {
-                      value: selectedProjectId,
-                      label:
-                        projects.find(
-                          (project) => project.id === selectedProjectId,
-                        )?.text ?? "",
+              <Select<ReactSelectOption, false>
+                instanceId="inspect-project-select"
+                options={projects.map((project) => ({
+                  value: project.id,
+                  label: project.text,
+                }))}
+                value={
+                  selectedProjectId
+                    ? {
+                        value: selectedProjectId,
+                        label:
+                          projects.find(
+                            (project) => project.id === selectedProjectId,
+                          )?.text ?? "",
+                      }
+                    : null
+                }
+                onChange={(option) => {
+                  if (!option?.value) {
+                    setSelectedProjectId("");
+                    setSelectedRepairId("");
+                    setSelectedInspectRepair(null);
+                    setWorkCategories([]);
+                    if (errors.project || errors.repair) {
+                      setErrors((prev) => ({
+                        ...prev,
+                        project: undefined,
+                        repair: undefined,
+                      }));
                     }
-                  : null
-              }
-              onChange={(option) => {
-                if (!option?.value) {
-                  setSelectedProjectId("");
-                  setSelectedRepairId("");
-                  if (errors.project || errors.repair) {
-                    setErrors((prev) => ({
-                      ...prev,
-                      project: undefined,
-                      repair: undefined,
-                    }));
+                    return;
                   }
-                  return;
-                }
 
-                const newProjectId = option.value;
-                setSelectedProjectId(newProjectId);
-                const project = projects.find((p) => p.id === newProjectId);
-                if (project && project.serviceReq.length > 0) {
-                  loadType(project.serviceReq[0].serviceReq_id);
-                  setSelectedRepairId(project.serviceReq[0].serviceReq_id);
-                } else {
+                  const newProjectId = option.value;
+                  setSelectedProjectId(newProjectId);
                   setSelectedRepairId("");
-                }
-                if (errors.project) {
-                  setErrors((prev) => ({ ...prev, project: undefined }));
-                }
+                  setSelectedInspectRepair(null);
+                  setInspectWorkCategory("");
+                  setWorkCategories([]);
+                  if (errors.project) {
+                    setErrors((prev) => ({ ...prev, project: undefined }));
+                  }
 
-                if (errors.repair) {
-                  setErrors((prev) => ({ ...prev, repair: undefined }));
-                }
-              }}
-              className="text-sm"
-              placeholder="เลือกโครงการ"
-              isClearable={true}
-              menuPortalTarget={isMounted ? document.body : null}
-              menuPosition="fixed"
-              styles={{
-                control: (base, state) => ({
-                  ...base,
-                  borderColor: errors.project
-                    ? "#ef4444"
-                    : state.isFocused
-                      ? "#3b82f6"
-                      : "#d1d5db",
-                  borderRadius: "0.375rem",
-                  boxShadow: "none",
-                  minHeight: "38px",
-                  "&:hover": {
+                  if (errors.repair) {
+                    setErrors((prev) => ({ ...prev, repair: undefined }));
+                  }
+                }}
+                className="text-sm"
+                placeholder="เลือกโครงการ"
+                isClearable={true}
+                menuPortalTarget={isMounted ? document.body : null}
+                menuPosition="fixed"
+                styles={{
+                  control: (base, state) => ({
+                    ...base,
                     borderColor: errors.project
                       ? "#ef4444"
                       : state.isFocused
                         ? "#3b82f6"
                         : "#d1d5db",
-                  },
-                }),
-                menuPortal: (base) => ({ ...base, zIndex: 999999 }),
-                menu: (base) => ({ ...base, zIndex: 999999 }),
-              }}
-            />
+                    borderRadius: "0.375rem",
+                    boxShadow: "none",
+                    minHeight: "38px",
+                    "&:hover": {
+                      borderColor: errors.project
+                        ? "#ef4444"
+                        : state.isFocused
+                          ? "#3b82f6"
+                          : "#d1d5db",
+                    },
+                  }),
+                  menuPortal: (base) => ({ ...base, zIndex: 999999 }),
+                  menu: (base) => ({ ...base, zIndex: 999999 }),
+                }}
+              />
             {errors.project && (
               <p className="mt-1 text-xs text-red-500">{errors.project}</p>
             )}
           </div>
 
-          {currentProject && (
-            <div className="mt-4">
-              <label className="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300">
-                เลขที่ใบแจ้งซ่อม <span className="text-red-500">*</span>
-              </label>
-              <select
-                value={selectedRepairId}
-                onChange={(e) => {
-                  setSelectedRepairId(e.target.value);
-                  loadType(e.target.value);
-                  if (errors.repair) {
-                    setErrors((prev) => ({ ...prev, repair: undefined }));
-                  }
-                }}
-                className={`w-full rounded-md border px-3 py-2 text-sm focus:outline-none ${
-                  errors.repair
-                    ? "border-red-500 focus:border-red-500"
-                    : "border-gray-300 focus:border-blue-500"
-                }`}
-              >
-                {currentProject.serviceReq.map((req: ServiceReq) => (
-                  <option key={req.serviceReq_id} value={req.serviceReq_id}>
-                    {req.ticket_no}
-                  </option>
-                ))}
-              </select>
-              {errors.repair && (
-                <p className="mt-1 text-xs text-red-500">{errors.repair}</p>
-              )}
-            </div>
-          )}
+            {currentProject && (
+              <div className="mt-4">
+                <label className="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300">
+                  เลขที่ใบแจ้งซ่อม <span className="text-red-500">*</span>
+                </label>
+                <AsyncSelect<ReactSelectOption, false>
+                  instanceId="inspect-services-select"
+                  cacheOptions
+                  defaultOptions
+                  loadOptions={loadServicesOptions}
+                  onChange={(option) => {
+                    if (!option?.value) {
+                      setSelectedRepairId("");
+                      setSelectedInspectRepair(null);
+                      setInspectWorkCategory("");
+                      setWorkCategories([]);
+                      if (errors.repair) {
+                        setErrors((prev) => ({ ...prev, repair: undefined }));
+                      }
+                      return;
+                    }
+
+                    const projectId = getProjectIdByRepair(option.value, option);
+                    setSelectedProjectId(projectId);
+                    setSelectedRepairId(option.value);
+                    setSelectedInspectRepair(option);
+                    setInspectWorkCategory("");
+                    loadType(option.value);
+
+                    if (errors.project || errors.repair) {
+                      setErrors((prev) => ({
+                        ...prev,
+                        project: undefined,
+                        repair: undefined,
+                      }));
+                    }
+                  }}
+                  value={selectedInspectRepair}
+                  placeholder="เลือกใบแจ้งซ่อม"
+                  isClearable={true}
+                  menuPortalTarget={isMounted ? document.body : null}
+                  menuPosition="fixed"
+                  styles={{
+                    control: (base, state) => ({
+                      ...base,
+                      borderColor: errors.repair
+                        ? "#ef4444"
+                        : state.isFocused
+                          ? "#3b82f6"
+                          : "#d1d5db",
+                      borderRadius: "0.375rem",
+                      boxShadow: "none",
+                      minHeight: "38px",
+                      "&:hover": {
+                        borderColor: errors.repair
+                          ? "#ef4444"
+                          : state.isFocused
+                            ? "#3b82f6"
+                            : "#d1d5db",
+                      },
+                    }),
+                    menuPortal: (base) => ({ ...base, zIndex: 999999 }),
+                    menu: (base) => ({ ...base, zIndex: 999999 }),
+                  }}
+                />
+                {errors.repair && (
+                  <p className="mt-1 text-xs text-red-500">{errors.repair}</p>
+                )}
+              </div>
+            )}
 
           {/* 3. สถานที่หน่วยงาน */}
           {currentProject && (
