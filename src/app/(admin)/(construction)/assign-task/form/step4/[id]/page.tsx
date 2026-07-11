@@ -7711,16 +7711,17 @@ export default function BuildingNConstructionFormPage() {
 
   // State for construction documents
   const [constructionDocs, setConstructionDocs] = useState({
-    boq: { checked: false, file: null as File | null, existingFile: null as { name: string, url: string } | null },
-    workPlan: { checked: false, file: null as File | null, existingFile: null as { name: string, url: string } | null },
-    safetyPlan: { checked: false, file: null as File | null, existingFile: null as { name: string, url: string } | null },
-    certificate: { checked: false, file: null as File | null, existingFile: null as { name: string, url: string } | null },
+    boq: { checked: false, file: null as File | null, existingFile: null as { id: number, name: string, url: string } | null },
+    workPlan: { checked: false, file: null as File | null, existingFile: null as { id: number, name: string, url: string } | null },
+    safetyPlan: { checked: false, file: null as File | null, existingFile: null as { id: number, name: string, url: string } | null },
+    certificate: { checked: false, file: null as File | null, existingFile: null as { id: number, name: string, url: string } | null },
     other: { checked: false, files: [] as File[], existingFiles: [] as { id: number, name: string, url: string, description?: string }[], description: '' }
   });
 
   const [isBoqLoading, setIsBoqLoading] = useState(false);
   const [isSubmitLoading, setIsSubmitLoading] = useState(false);
   const [isCancelLoading, setIsCancelLoading] = useState(false);
+  const [isDeletingDoc, setIsDeletingDoc] = useState(false);
 
   const handleFetchBoqData = async () => {
     if (!constructionDocs.boq.file) return;
@@ -8188,7 +8189,7 @@ export default function BuildingNConstructionFormPage() {
           newConstructionDocs.boq = {
             ...newConstructionDocs.boq,
             checked: true,
-            existingFile: { name: cleanFileName(boqDoc.file_name), url: boqDoc.file_url }
+            existingFile: { id: boqDoc.id, name: cleanFileName(boqDoc.file_name), url: boqDoc.file_url }
           };
         }
 
@@ -8198,7 +8199,7 @@ export default function BuildingNConstructionFormPage() {
           newConstructionDocs.workPlan = {
             ...newConstructionDocs.workPlan,
             checked: true,
-            existingFile: { name: cleanFileName(workPlanDoc.file_name), url: workPlanDoc.file_url }
+            existingFile: { id: workPlanDoc.id, name: cleanFileName(workPlanDoc.file_name), url: workPlanDoc.file_url }
           };
         }
 
@@ -8208,7 +8209,7 @@ export default function BuildingNConstructionFormPage() {
           newConstructionDocs.safetyPlan = {
             ...newConstructionDocs.safetyPlan,
             checked: true,
-            existingFile: { name: cleanFileName(safetyPlanDoc.file_name), url: safetyPlanDoc.file_url }
+            existingFile: { id: safetyPlanDoc.id, name: cleanFileName(safetyPlanDoc.file_name), url: safetyPlanDoc.file_url }
           };
         }
 
@@ -8218,7 +8219,7 @@ export default function BuildingNConstructionFormPage() {
           newConstructionDocs.certificate = {
             ...newConstructionDocs.certificate,
             checked: true,
-            existingFile: { name: cleanFileName(certificateDoc.file_name), url: certificateDoc.file_url }
+            existingFile: { id: certificateDoc.id, name: cleanFileName(certificateDoc.file_name), url: certificateDoc.file_url }
           };
         }
 
@@ -8545,15 +8546,109 @@ export default function BuildingNConstructionFormPage() {
     };
   }, [calendarOpen, activeCalendar]);
 
+  // Refs สำหรับ reset ค่า <input type="file"> ของเอกสารแบบไฟล์เดียว หลังเคลียร์ไฟล์
+  const singleDocFileInputRefs = useRef<Record<'boq' | 'workPlan' | 'safetyPlan' | 'certificate', HTMLInputElement | null>>({
+    boq: null,
+    workPlan: null,
+    safetyPlan: null,
+    certificate: null,
+  });
+
+  // Ref สำหรับ reset ค่า <input type="file" multiple> ของ "อื่นๆ ระบุ"
+  // (input ของ browser จะโชว์ชื่อไฟล์ที่เลือกล่าสุดค้างไว้ ถ้าไม่ reset value หลังลบไฟล์ในลิสต์)
+  const otherDocFileInputRef = useRef<HTMLInputElement | null>(null);
+
+  // ลบเอกสารที่เคยบันทึกไว้แล้วออกจากระบบจริง (มี popup ยืนยันก่อน) คืนค่า true ถ้าลบสำเร็จ
+  const deleteExistingServiceReqDoc = async (docId: number): Promise<boolean> => {
+    const confirmResult = await Swal.fire({
+      title: 'ยืนยันการลบไฟล์?',
+      text: 'เมื่อลบแล้วจะไม่สามารถกู้คืนได้',
+      icon: 'warning',
+      showCancelButton: true,
+      confirmButtonText: 'ลบไฟล์',
+      cancelButtonText: 'ยกเลิก',
+      confirmButtonColor: '#dc2626',
+    });
+
+    if (!confirmResult.isConfirmed) return false;
+
+    try {
+      setIsDeletingDoc(true);
+      await callApi(`/v1/brc/delete-service-req-doc/${docId}/${id}`, 'DELETE');
+      return true;
+    } catch (err: any) {
+      setFileError(err?.message || 'ลบไฟล์ไม่สำเร็จ');
+      return false;
+    } finally {
+      setIsDeletingDoc(false);
+    }
+  };
+
   // Handle construction document checkbox change
-  const handleDocCheckChange = (docType: keyof typeof constructionDocs) => {
-    setConstructionDocs(prev => ({
-      ...prev,
-      [docType]: {
-        ...prev[docType],
-        checked: !prev[docType].checked
+  const handleDocCheckChange = async (docType: keyof typeof constructionDocs) => {
+    const isUnchecking = constructionDocs[docType].checked;
+
+    if (isUnchecking) {
+      if (docType === 'other') {
+        const existingFiles = constructionDocs.other.existingFiles;
+        if (existingFiles.length > 0) {
+          const confirmResult = await Swal.fire({
+            title: 'ยืนยันการลบเอกสาร "อื่นๆ ระบุ"?',
+            text: `ไฟล์ที่บันทึกไว้แล้ว ${existingFiles.length} ไฟล์จะถูกลบออกและไม่สามารถกู้คืนได้`,
+            icon: 'warning',
+            showCancelButton: true,
+            confirmButtonText: 'ลบไฟล์',
+            cancelButtonText: 'ยกเลิก',
+            confirmButtonColor: '#dc2626',
+          });
+          if (!confirmResult.isConfirmed) return;
+
+          try {
+            setIsDeletingDoc(true);
+            for (const f of existingFiles) {
+              await callApi(`/v1/brc/delete-service-req-doc/${f.id}/${id}`, 'DELETE');
+            }
+          } catch (err: any) {
+            setFileError(err?.message || 'ลบไฟล์ไม่สำเร็จ');
+            setIsDeletingDoc(false);
+            return;
+          }
+          setIsDeletingDoc(false);
+          await fetchRepairRequestData(id);
+        }
+        if (otherDocFileInputRef.current) {
+          otherDocFileInputRef.current.value = '';
+        }
+      } else {
+        const existingFile = constructionDocs[docType].existingFile;
+        if (existingFile) {
+          const ok = await deleteExistingServiceReqDoc(existingFile.id);
+          if (!ok) return;
+          await fetchRepairRequestData(id);
+        }
+        if (singleDocFileInputRefs.current[docType]) {
+          singleDocFileInputRefs.current[docType]!.value = '';
+        }
       }
-    }));
+    }
+
+    setConstructionDocs(prev => {
+      if (docType === 'other') {
+        return {
+          ...prev,
+          other: { checked: !prev.other.checked, files: [], existingFiles: [], description: '' }
+        };
+      }
+      return {
+        ...prev,
+        [docType]: {
+          ...prev[docType],
+          checked: !prev[docType].checked,
+          file: null,
+          existingFile: null,
+        }
+      };
+    });
   };
 
   // Handle file upload for single file documents
@@ -8572,6 +8667,38 @@ export default function BuildingNConstructionFormPage() {
     }
   };
 
+  // ยกเลิกไฟล์ที่เพิ่งเลือกไว้ (ยังไม่ได้บันทึก) สำหรับเอกสารแบบไฟล์เดียว
+  const handleClearPendingSingleFile = (docType: 'boq' | 'workPlan' | 'safetyPlan' | 'certificate') => {
+    setConstructionDocs(prev => ({
+      ...prev,
+      [docType]: {
+        ...prev[docType],
+        file: null,
+      }
+    }));
+    if (singleDocFileInputRefs.current[docType]) {
+      singleDocFileInputRefs.current[docType]!.value = '';
+    }
+    if (docType === 'boq') {
+      setHasBoqImported(false);
+    }
+  };
+
+  // ลบไฟล์เอกสารเดิม (บันทึกไว้แล้ว) ของเอกสารแบบไฟล์เดียว ออกจากระบบจริง
+  const handleRemoveExistingSingleFile = async (docType: 'boq' | 'workPlan' | 'safetyPlan' | 'certificate') => {
+    const existingFile = constructionDocs[docType].existingFile;
+    if (!existingFile) return;
+
+    const ok = await deleteExistingServiceReqDoc(existingFile.id);
+    if (!ok) return;
+
+    setConstructionDocs(prev => ({
+      ...prev,
+      [docType]: { ...prev[docType], existingFile: null }
+    }));
+    await fetchRepairRequestData(id);
+  };
+
   // Handle file upload for "other" documents (multiple files)
   const handleOtherFilesUpload = (files: FileList | null) => {
     if (files) {
@@ -8586,7 +8713,7 @@ export default function BuildingNConstructionFormPage() {
     }
   };
 
-  // Remove file from "other" documents
+  // Remove file from "other" documents (ไฟล์ที่เพิ่งเลือก ยังไม่ได้บันทึก)
   const handleRemoveOtherFile = (index: number) => {
     setConstructionDocs(prev => ({
       ...prev,
@@ -8595,6 +8722,28 @@ export default function BuildingNConstructionFormPage() {
         files: prev.other.files.filter((_, i) => i !== index)
       }
     }));
+    // reset ค่า input ไฟล์ ไม่งั้นชื่อไฟล์ล่าสุดที่เลือกไว้จะยังค้างโชว์อยู่ข้างปุ่ม Choose Files
+    if (otherDocFileInputRef.current) {
+      otherDocFileInputRef.current.value = '';
+    }
+  };
+
+  // Remove an already-saved "other" document from the server
+  const handleRemoveExistingOtherFile = async (fileId: number) => {
+    const ok = await deleteExistingServiceReqDoc(fileId);
+    if (!ok) return;
+
+    setConstructionDocs(prev => ({
+      ...prev,
+      other: {
+        ...prev.other,
+        existingFiles: prev.other.existingFiles.filter(f => f.id !== fileId)
+      }
+    }));
+    if (otherDocFileInputRef.current) {
+      otherDocFileInputRef.current.value = '';
+    }
+    await fetchRepairRequestData(id);
   };
 
   // Handle multi-select change for undertakers
@@ -9509,6 +9658,7 @@ export default function BuildingNConstructionFormPage() {
                             <div className="flex-1 min-w-0">
                               <input
                                 type="file"
+                                ref={(el) => { singleDocFileInputRefs.current.boq = el; }}
                                 accept=".pdf,.doc,.docx,.xls,.xlsx"
                                 onChange={(e) => handleSingleFileUpload('boq', e.target.files?.[0] || null)}
                                 disabled={isBoqLoading}
@@ -9527,7 +9677,7 @@ export default function BuildingNConstructionFormPage() {
                         </div>
                       )}
                       {constructionDocs.boq.file ? (
-                        <p className="mt-1 text-sm text-gray-600">
+                        <p className="mt-1 flex items-center gap-2 text-sm text-gray-600">
                           {/\.(xls|xlsx)$/i.test(constructionDocs.boq.file.name) ? (
                             <span>ไฟล์: {constructionDocs.boq.file.name}</span>
                           ) : (
@@ -9535,9 +9685,18 @@ export default function BuildingNConstructionFormPage() {
                               ไฟล์: {constructionDocs.boq.file.name}
                             </a>
                           )}
+                          {!isViewMode && (
+                            <button
+                              type="button"
+                              onClick={() => handleClearPendingSingleFile('boq')}
+                              className="text-red-600 hover:text-red-800 text-sm"
+                            >
+                              ลบ
+                            </button>
+                          )}
                         </p>
                       ) : constructionDocs.boq.existingFile ? (
-                        <p className="mt-1 text-sm text-gray-600">
+                        <p className="mt-1 flex items-center gap-2 text-sm text-gray-600">
                           {/\.(xls|xlsx)$/i.test(constructionDocs.boq.existingFile.name) ? (
                             <a href={constructionDocs.boq.existingFile.url} target="_blank" rel="noopener noreferrer" className="text-blue-600 hover:underline">
                               ไฟล์: {constructionDocs.boq.existingFile.name}</a>
@@ -9545,6 +9704,16 @@ export default function BuildingNConstructionFormPage() {
                             <a href={constructionDocs.boq.existingFile.url} target="_blank" rel="noopener noreferrer" className="text-blue-600 hover:underline">
                               ไฟล์: {constructionDocs.boq.existingFile.name}
                             </a>
+                          )}
+                          {!isViewMode && (
+                            <button
+                              type="button"
+                              onClick={() => handleRemoveExistingSingleFile('boq')}
+                              disabled={isDeletingDoc}
+                              className="text-red-600 hover:text-red-800 text-sm disabled:opacity-50"
+                            >
+                              ลบ
+                            </button>
                           )}
                         </p>
                       ) : null}
@@ -9572,22 +9741,42 @@ export default function BuildingNConstructionFormPage() {
                       {!isViewMode && (
                         <input
                           type="file"
+                          ref={(el) => { singleDocFileInputRefs.current.workPlan = el; }}
                           accept=".pdf,.doc,.docx,.xls,.xlsx"
                           onChange={(e) => handleSingleFileUpload('workPlan', e.target.files?.[0] || null)}
                           className="text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded file:border-0 file:text-sm file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100"
                         />
                       )}
                       {constructionDocs.workPlan.file ? (
-                        <p className="mt-1 text-sm text-gray-600">
+                        <p className="mt-1 flex items-center gap-2 text-sm text-gray-600">
                           <a href="#" target="_blank" rel="noopener noreferrer">
                             ไฟล์: {constructionDocs.workPlan.file.name}
                           </a>
+                          {!isViewMode && (
+                            <button
+                              type="button"
+                              onClick={() => handleClearPendingSingleFile('workPlan')}
+                              className="text-red-600 hover:text-red-800 text-sm"
+                            >
+                              ลบ
+                            </button>
+                          )}
                         </p>
                       ) : constructionDocs.workPlan.existingFile ? (
-                        <p className="mt-1 text-sm text-gray-600">
+                        <p className="mt-1 flex items-center gap-2 text-sm text-gray-600">
                           <a href={constructionDocs.workPlan.existingFile.url} target="_blank" rel="noopener noreferrer" className="text-blue-600 hover:underline">
                             ไฟล์: {constructionDocs.workPlan.existingFile.name}
                           </a>
+                          {!isViewMode && (
+                            <button
+                              type="button"
+                              onClick={() => handleRemoveExistingSingleFile('workPlan')}
+                              disabled={isDeletingDoc}
+                              className="text-red-600 hover:text-red-800 text-sm disabled:opacity-50"
+                            >
+                              ลบ
+                            </button>
+                          )}
                         </p>
                       ) : null}
                     </div>
@@ -9614,22 +9803,42 @@ export default function BuildingNConstructionFormPage() {
                       {!isViewMode && (
                         <input
                           type="file"
+                          ref={(el) => { singleDocFileInputRefs.current.safetyPlan = el; }}
                           accept=".pdf,.doc,.docx"
                           onChange={(e) => handleSingleFileUpload('safetyPlan', e.target.files?.[0] || null)}
                           className="text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded file:border-0 file:text-sm file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100"
                         />
                       )}
                       {constructionDocs.safetyPlan.file ? (
-                        <p className="mt-1 text-sm text-gray-600">
+                        <p className="mt-1 flex items-center gap-2 text-sm text-gray-600">
                           <a href="#" target="_blank" rel="noopener noreferrer">
                             ไฟล์: {constructionDocs.safetyPlan.file.name}
                           </a>
+                          {!isViewMode && (
+                            <button
+                              type="button"
+                              onClick={() => handleClearPendingSingleFile('safetyPlan')}
+                              className="text-red-600 hover:text-red-800 text-sm"
+                            >
+                              ลบ
+                            </button>
+                          )}
                         </p>
                       ) : constructionDocs.safetyPlan.existingFile ? (
-                        <p className="mt-1 text-sm text-gray-600">
+                        <p className="mt-1 flex items-center gap-2 text-sm text-gray-600">
                           <a href={constructionDocs.safetyPlan.existingFile.url} target="_blank" rel="noopener noreferrer" className="text-blue-600 hover:underline">
                             ไฟล์: {constructionDocs.safetyPlan.existingFile.name}
                           </a>
+                          {!isViewMode && (
+                            <button
+                              type="button"
+                              onClick={() => handleRemoveExistingSingleFile('safetyPlan')}
+                              disabled={isDeletingDoc}
+                              className="text-red-600 hover:text-red-800 text-sm disabled:opacity-50"
+                            >
+                              ลบ
+                            </button>
+                          )}
                         </p>
                       ) : null}
                     </div>
@@ -9656,22 +9865,42 @@ export default function BuildingNConstructionFormPage() {
                       {!isViewMode && (
                         <input
                           type="file"
+                          ref={(el) => { singleDocFileInputRefs.current.certificate = el; }}
                           accept=".pdf,.jpg,.jpeg,.png"
                           onChange={(e) => handleSingleFileUpload('certificate', e.target.files?.[0] || null)}
                           className="text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded file:border-0 file:text-sm file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100"
                         />
                       )}
                       {constructionDocs.certificate.file ? (
-                        <p className="mt-1 text-sm text-gray-600">
+                        <p className="mt-1 flex items-center gap-2 text-sm text-gray-600">
                           <a href="#" target="_blank" rel="noopener noreferrer">
                             ไฟล์: {constructionDocs.certificate.file.name}
                           </a>
+                          {!isViewMode && (
+                            <button
+                              type="button"
+                              onClick={() => handleClearPendingSingleFile('certificate')}
+                              className="text-red-600 hover:text-red-800 text-sm"
+                            >
+                              ลบ
+                            </button>
+                          )}
                         </p>
                       ) : constructionDocs.certificate.existingFile ? (
-                        <p className="mt-1 text-sm text-gray-600">
+                        <p className="mt-1 flex items-center gap-2 text-sm text-gray-600">
                           <a href={constructionDocs.certificate.existingFile.url} target="_blank" rel="noopener noreferrer" className="text-blue-600 hover:underline">
                             ไฟล์: {constructionDocs.certificate.existingFile.name}
                           </a>
+                          {!isViewMode && (
+                            <button
+                              type="button"
+                              onClick={() => handleRemoveExistingSingleFile('certificate')}
+                              disabled={isDeletingDoc}
+                              className="text-red-600 hover:text-red-800 text-sm disabled:opacity-50"
+                            >
+                              ลบ
+                            </button>
+                          )}
                         </p>
                       ) : null}
                     </div>
@@ -9712,9 +9941,11 @@ export default function BuildingNConstructionFormPage() {
                         <input
                           type="file"
                           multiple
+                          ref={otherDocFileInputRef}
                           accept=".pdf,.doc,.docx,.jpg,.jpeg,.png"
                           onChange={(e) => handleOtherFilesUpload(e.target.files)}
-                          className="text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded file:border-0 file:text-sm file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100"
+                          // text-transparent: ซ่อนชื่อไฟล์ที่ browser โชว์ต่อท้ายปุ่ม (ซ้ำกับลิสต์ไฟล์ด้านล่างอยู่แล้ว) แต่ยังเห็นปุ่ม "Choose Files" ปกติเพราะ file:text-blue-700 คุมสีปุ่มแยกต่างหาก
+                          className="text-sm text-transparent file:mr-4 file:py-2 file:px-4 file:rounded file:border-0 file:text-sm file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100"
                         />
                       )}
                       {/* Combined Files List */}
@@ -9725,6 +9956,16 @@ export default function BuildingNConstructionFormPage() {
                             <a href={file.url} target="_blank" rel="noopener noreferrer" className="text-sm text-blue-600 hover:underline truncate">
                               {file.name} {file.description ? `(${file.description})` : ''}
                             </a>
+                            {!isViewMode && (
+                              <button
+                                type="button"
+                                onClick={() => handleRemoveExistingOtherFile(file.id)}
+                                disabled={isDeletingDoc}
+                                className="text-red-600 hover:text-red-800 text-sm disabled:opacity-50"
+                              >
+                                ลบ
+                              </button>
+                            )}
                           </div>
                         ))}
 
