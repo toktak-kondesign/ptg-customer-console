@@ -335,6 +335,7 @@ interface RepairRequestDetailResponse {
     bill_company_name?: string | null;
     projectStatus_id?: number | null;
     close_remark?: string | null;
+    is_cancelOpenNewProject?: number | null;
     actual_remark?: string | null;
     estimate_start_date: string | null;
     estimate_end_date: string | null;
@@ -786,6 +787,9 @@ export default function BuildingNConstructionFormPage() {
                 if (response.close_remark) {
                     setCloseRemark(response.close_remark);
                 }
+
+                // Set "ยกเลิกเพื่อไปเปิดโครงการใหม่" from API
+                setIsCancelOpenNewProject(response.is_cancelOpenNewProject === 1);
                 if (response.actual_remark) {
                     setActualRemark(response.actual_remark);
                 }
@@ -1601,6 +1605,7 @@ export default function BuildingNConstructionFormPage() {
     const [actualWorkDays, setActualWorkDays] = useState<string>(''); // ระยะเวลาตามจริง - จำนวนวัน
     const [estimatedStartDate, setEstimatedStartDate] = useState<string>(''); // ประมาณการ - เริ่มวันที่
     const [closeRemark, setCloseRemark] = useState<string>(''); // หมายเหตุ
+    const [isCancelOpenNewProject, setIsCancelOpenNewProject] = useState<boolean>(false); // ยกเลิกเพื่อไปเปิดโครงการใหม่ (view only)
     const [actualRemark, setActualRemark] = useState<string>(''); // หมายเหตุ (แท็บค่าใช้จ่ายจริง)
     const [estimatedEndDate, setEstimatedEndDate] = useState<string>(''); // ประมาณการ - สิ้นสุดวันที่
     const [estimatedWorkDays, setEstimatedWorkDays] = useState<string>(''); // ประมาณการ - จำนวนวัน
@@ -2774,6 +2779,20 @@ export default function BuildingNConstructionFormPage() {
                                             disabled={isViewMode}
                                         />
                                     </div>
+                                    {buildingType === 4 && (
+                                        <div className="mt-2 ml-2">
+                                            <label className="inline-flex items-center gap-2 text-sm text-gray-700">
+                                                <input
+                                                    type="checkbox"
+                                                    checked={isCancelOpenNewProject}
+                                                    disabled
+                                                    readOnly
+                                                    className="h-4 w-4 rounded border-gray-300"
+                                                />
+                                                ยกเลิกเพื่อไปเปิดโครงการใหม่
+                                            </label>
+                                        </div>
+                                    )}
                                 </div>
                             </div>
 

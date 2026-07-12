@@ -406,6 +406,8 @@ interface RepairRequestDetailResponse {
   bill_company_id: string | null;
   bill_company_name: string | null;
   projectStatus_id?: number | null;
+  close_remark?: string | null;
+  is_cancelOpenNewProject?: number | null;
   estimate_start_date: string | null;
   estimate_end_date: string | null;
   actual_start_date: string | null;
@@ -985,6 +987,12 @@ const [totalAll, setTotalAll] = useState<number>(0);
         if (response.projectStatus_id) {
           setBuildingType(response.projectStatus_id);
         }
+
+        // เติมหมายเหตุ (close_remark) และสถานะ "ยกเลิกเพื่อไปเปิดโครงการใหม่" ที่เคยบันทึกไว้
+        if (response.close_remark) {
+          setCloseRemark(response.close_remark);
+        }
+        setIsCancelOpenNewProject(response.is_cancelOpenNewProject === 1);
 
         if (response.project_id) {
           setSelectedProject(response.project_id);
@@ -1837,6 +1845,8 @@ const [totalAll, setTotalAll] = useState<number>(0);
 
   const [equipmentType, setEquipmentType] = useState<string>('building-n-contruction');
   const [buildingType, setBuildingType] = useState(1);
+  // เฉพาะตอนสถานะโครงการ = ยกเลิก (4): เลือกได้ว่ายกเลิกเพื่อไปเปิดโครงการใหม่หรือไม่ (default ไม่เลือก)
+  const [isCancelOpenNewProject, setIsCancelOpenNewProject] = useState(false);
   const [startDate, setStartDate] = useState<string>('');
   const [endDate, setEndDate] = useState<string>('');
   const [actualStartDate, setActualStartDate] = useState<string>('');
@@ -2522,6 +2532,13 @@ const [totalAll, setTotalAll] = useState<number>(0);
     fetchDailyWorkDates();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isEditMode, id, isViewMode, buildingType, actualStartDateObj, actualEndDateObj]);
+
+  // ถ้าสถานะโครงการไม่ใช่ "ยกเลิก" แล้ว ให้เคลียร์ checkbox "ยกเลิกเพื่อไปเปิดโครงการใหม่" กลับเป็นค่าเริ่มต้น
+  useEffect(() => {
+    if (buildingType !== 4 && isCancelOpenNewProject) {
+      setIsCancelOpenNewProject(false);
+    }
+  }, [buildingType, isCancelOpenNewProject]);
 
   // Lightbox state for daily work images
   const [isLightboxOpen, setIsLightboxOpen] = useState(false);
@@ -4346,8 +4363,10 @@ const [totalAll, setTotalAll] = useState<number>(0);
         actual_end_date: actualEndDateFormatted,
         actual_days: Number(actualWorkDays) || 0,
         actual_cost: syncPoTotal, // เพิ่มผลรวมทั้งสิ้นใน request
+        // ส่ง flag นี้ไปทุกครั้ง: ติ๊ก = 1, ไม่ติ๊ก/ไม่ใช่สถานะยกเลิก = 0
+        is_cancel_open_new_project: buildingType === 4 && isCancelOpenNewProject ? 1 : 0,
       };
-    
+
       await callApi('/v1/brc/close-servicereq', 'POST', reqCloseServiceReq);
 
       await Swal.fire({
@@ -4618,6 +4637,20 @@ const [totalAll, setTotalAll] = useState<number>(0);
                       isClearable={false}
                     />
                   </div>
+                  {buildingType === 4 && (
+                    <div className="mt-2 ml-2">
+                      <label className="inline-flex items-center gap-2 text-sm text-gray-700">
+                        <input
+                          type="checkbox"
+                          checked={isCancelOpenNewProject}
+                          onChange={(e) => setIsCancelOpenNewProject(e.target.checked)}
+                          disabled={isViewMode}
+                          className="h-4 w-4 rounded border-gray-300"
+                        />
+                        ยกเลิกเพื่อไปเปิดโครงการใหม่
+                      </label>
+                    </div>
+                  )}
                 </div>
 
               </div>

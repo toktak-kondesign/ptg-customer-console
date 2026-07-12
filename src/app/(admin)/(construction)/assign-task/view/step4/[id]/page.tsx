@@ -423,6 +423,7 @@ interface RepairRequestDetailResponse {
     head_technician?: number | null;
     projectStatus_id?: number | null;
     close_remark?: string | null;
+    is_cancelOpenNewProject?: number | null;
     project_note?: string | null;
     reason_code?: string;
     reason_code_description?: string;
@@ -739,6 +740,9 @@ export default function BuildingNConstructionFormPage() {
                 if (response.close_remark) {
                     setCloseRemark(response.close_remark);
                 }
+
+                // Set "ยกเลิกเพื่อไปเปิดโครงการใหม่" from API
+                setIsCancelOpenNewProject(response.is_cancelOpenNewProject === 1);
 
                 // Set project note from API
                 if (response.project_note) {
@@ -1624,6 +1628,7 @@ export default function BuildingNConstructionFormPage() {
     const [equipmentType, setEquipmentType] = useState<string>('building-n-contruction');
     const [buildingType, setBuildingType] = useState<number>(1);
     const [closeRemark, setCloseRemark] = useState<string>(''); // หมายเหตุ
+    const [isCancelOpenNewProject, setIsCancelOpenNewProject] = useState<boolean>(false); // ยกเลิกเพื่อไปเปิดโครงการใหม่ (view only)
     const [actualRemark, setActualRemark] = useState<string>(''); // หมายเหตุ (แท็บค่าใช้จ่ายจริง จาก get-sync-po-data)
     // ระยะเวลาตามจริง
     const [startDate, setStartDate] = useState<string>(''); // ใช้กับส่วนอื่น (คำนวณวัน) ถ้าต้องการ
@@ -2761,6 +2766,20 @@ export default function BuildingNConstructionFormPage() {
                                             disabled={isViewMode}
                                         />
                                     </div>
+                                    {buildingType === 4 && (
+                                        <div className="mt-2 ml-2">
+                                            <label className="inline-flex items-center gap-2 text-sm text-gray-700">
+                                                <input
+                                                    type="checkbox"
+                                                    checked={isCancelOpenNewProject}
+                                                    disabled
+                                                    readOnly
+                                                    className="h-4 w-4 rounded border-gray-300"
+                                                />
+                                                ยกเลิกเพื่อไปเปิดโครงการใหม่
+                                            </label>
+                                        </div>
+                                    )}
                                 </div>
                             </div>
 
