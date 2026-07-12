@@ -259,7 +259,6 @@ export default function RepairBuildingConstructPage() {
   };
 
   const [errors, setErrors] = useState<{
-    project?: string;
     repair?: string;
     workers?: string;
     contractor?: string;
@@ -547,20 +546,16 @@ export default function RepairBuildingConstructPage() {
 
   const validateInspectBeforeSubmit = (): boolean => {
     const newErrors: {
-      project?: string;
       repair?: string;
       contractor?: string;
       workCategory?: string;
     } = {};
     let isValid = true;
-    // 1. Validate Project
-    if (!selectedProjectId) {
-      newErrors.project = "กรุณาเลือกโครงการ";
-      isValid = false;
-    }
-    // 2. Validate Repair Ticket
     if (!selectedRepairId) {
       newErrors.repair = "กรุณาเลือกใบแจ้งซ่อม";
+      isValid = false;
+    } else if (!selectedProjectId) {
+      newErrors.repair = "ไม่พบข้อมูลโครงการของใบแจ้งซ่อม";
       isValid = false;
     }
 
@@ -772,16 +767,29 @@ export default function RepairBuildingConstructPage() {
     fullAddress: item.fullAddress || project?.fullAddress,
   });
 
-  const getProjectIdByRepair = (
-    repairId: string,
-    option?: SingleValue<ReactSelectOption>,
-  ) => {
-    const projectIdFromOptions =
-      projects.find((project) =>
-        project.serviceReq.some((req) => req.serviceReq_id === repairId),
-      )?.id ?? "";
-    return projectIdFromOptions || option?.projectId || "";
-  };
+  const getProjectIdByRepair = useCallback(
+    (repairId: string, option?: SingleValue<ReactSelectOption>) => {
+      const projectIdFromOptions =
+        projects.find((project) =>
+          project.serviceReq.some((req) => req.serviceReq_id === repairId),
+        )?.id ?? "";
+      return projectIdFromOptions || option?.projectId || "";
+    },
+    [projects],
+  );
+
+  useEffect(() => {
+    if (selectedProjectId || !selectedInspectRepair?.value) return;
+
+    const projectId = getProjectIdByRepair(
+      selectedInspectRepair.value,
+      selectedInspectRepair,
+    );
+
+    if (projectId) {
+      setSelectedProjectId(projectId);
+    }
+  }, [getProjectIdByRepair, selectedInspectRepair, selectedProjectId]);
 
   const fetchData = useCallback(
     async ({
@@ -1630,171 +1638,87 @@ export default function RepairBuildingConstructPage() {
             </div>
           </div>
 
-          {/* 2. ชื่อโครงการ */}
-          <div>
+          {/* 2. เลขที่ใบแจ้งซ่อม */}
+          <div className="mt-4">
             <label className="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300">
-              ชื่อโครงการ <span className="text-red-500">*</span>
+              เลขที่ใบแจ้งซ่อม <span className="text-red-500">*</span>
             </label>
-              <Select<ReactSelectOption, false>
-                instanceId="inspect-project-select"
-                options={projects.map((project) => ({
-                  value: project.id,
-                  label: project.text,
-                }))}
-                value={
-                  selectedProjectId
-                    ? {
-                        value: selectedProjectId,
-                        label:
-                          projects.find(
-                            (project) => project.id === selectedProjectId,
-                          )?.text ?? "",
-                      }
-                    : null
-                }
-                onChange={(option) => {
-                  if (!option?.value) {
-                    setSelectedProjectId("");
-                    setSelectedRepairId("");
-                    setSelectedInspectRepair(null);
-                    setWorkCategories([]);
-                    if (errors.project || errors.repair) {
-                      setErrors((prev) => ({
-                        ...prev,
-                        project: undefined,
-                        repair: undefined,
-                      }));
-                    }
-                    return;
-                  }
-
-                  const newProjectId = option.value;
-                  setSelectedProjectId(newProjectId);
+            <AsyncSelect<ReactSelectOption, false>
+              instanceId="inspect-services-select"
+              cacheOptions
+              defaultOptions
+              loadOptions={loadServicesOptions}
+              onChange={(option) => {
+                if (!option?.value) {
+                  setSelectedProjectId("");
                   setSelectedRepairId("");
                   setSelectedInspectRepair(null);
                   setInspectWorkCategory("");
                   setWorkCategories([]);
-                  if (errors.project) {
-                    setErrors((prev) => ({ ...prev, project: undefined }));
-                  }
-
                   if (errors.repair) {
                     setErrors((prev) => ({ ...prev, repair: undefined }));
                   }
-                }}
-                className="text-sm"
-                placeholder="เลือกโครงการ"
-                isClearable={true}
-                menuPortalTarget={isMounted ? document.body : null}
-                menuPosition="fixed"
-                styles={{
-                  control: (base, state) => ({
-                    ...base,
-                    borderColor: errors.project
+                  return;
+                }
+
+                const projectId = getProjectIdByRepair(option.value, option);
+                setSelectedProjectId(projectId);
+                setSelectedRepairId(option.value);
+                setSelectedInspectRepair(option);
+                setInspectWorkCategory("");
+                setWorkCategories([]);
+                loadType(option.value);
+
+                if (errors.repair) {
+                  setErrors((prev) => ({ ...prev, repair: undefined }));
+                }
+              }}
+              value={selectedInspectRepair}
+              placeholder="เลือกใบแจ้งซ่อม"
+              isClearable={true}
+              menuPortalTarget={isMounted ? document.body : null}
+              menuPosition="fixed"
+              styles={{
+                control: (base, state) => ({
+                  ...base,
+                  borderColor: errors.repair
+                    ? "#ef4444"
+                    : state.isFocused
+                      ? "#3b82f6"
+                      : "#d1d5db",
+                  borderRadius: "0.375rem",
+                  boxShadow: "none",
+                  minHeight: "38px",
+                  "&:hover": {
+                    borderColor: errors.repair
                       ? "#ef4444"
                       : state.isFocused
                         ? "#3b82f6"
                         : "#d1d5db",
-                    borderRadius: "0.375rem",
-                    boxShadow: "none",
-                    minHeight: "38px",
-                    "&:hover": {
-                      borderColor: errors.project
-                        ? "#ef4444"
-                        : state.isFocused
-                          ? "#3b82f6"
-                          : "#d1d5db",
-                    },
-                  }),
-                  menuPortal: (base) => ({ ...base, zIndex: 999999 }),
-                  menu: (base) => ({ ...base, zIndex: 999999 }),
-                }}
-              />
-            {errors.project && (
-              <p className="mt-1 text-xs text-red-500">{errors.project}</p>
+                  },
+                }),
+                menuPortal: (base) => ({ ...base, zIndex: 999999 }),
+                menu: (base) => ({ ...base, zIndex: 999999 }),
+              }}
+            />
+            {errors.repair && (
+              <p className="mt-1 text-xs text-red-500">{errors.repair}</p>
             )}
           </div>
 
-            {currentProject && (
-              <div className="mt-4">
-                <label className="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300">
-                  เลขที่ใบแจ้งซ่อม <span className="text-red-500">*</span>
-                </label>
-                <AsyncSelect<ReactSelectOption, false>
-                  instanceId="inspect-services-select"
-                  cacheOptions
-                  defaultOptions
-                  loadOptions={loadServicesOptions}
-                  onChange={(option) => {
-                    if (!option?.value) {
-                      setSelectedRepairId("");
-                      setSelectedInspectRepair(null);
-                      setInspectWorkCategory("");
-                      setWorkCategories([]);
-                      if (errors.repair) {
-                        setErrors((prev) => ({ ...prev, repair: undefined }));
-                      }
-                      return;
-                    }
-
-                    const projectId = getProjectIdByRepair(option.value, option);
-                    setSelectedProjectId(projectId);
-                    setSelectedRepairId(option.value);
-                    setSelectedInspectRepair(option);
-                    setInspectWorkCategory("");
-                    loadType(option.value);
-
-                    if (errors.project || errors.repair) {
-                      setErrors((prev) => ({
-                        ...prev,
-                        project: undefined,
-                        repair: undefined,
-                      }));
-                    }
-                  }}
-                  value={selectedInspectRepair}
-                  placeholder="เลือกใบแจ้งซ่อม"
-                  isClearable={true}
-                  menuPortalTarget={isMounted ? document.body : null}
-                  menuPosition="fixed"
-                  styles={{
-                    control: (base, state) => ({
-                      ...base,
-                      borderColor: errors.repair
-                        ? "#ef4444"
-                        : state.isFocused
-                          ? "#3b82f6"
-                          : "#d1d5db",
-                      borderRadius: "0.375rem",
-                      boxShadow: "none",
-                      minHeight: "38px",
-                      "&:hover": {
-                        borderColor: errors.repair
-                          ? "#ef4444"
-                          : state.isFocused
-                            ? "#3b82f6"
-                            : "#d1d5db",
-                      },
-                    }),
-                    menuPortal: (base) => ({ ...base, zIndex: 999999 }),
-                    menu: (base) => ({ ...base, zIndex: 999999 }),
-                  }}
-                />
-                {errors.repair && (
-                  <p className="mt-1 text-xs text-red-500">{errors.repair}</p>
-                )}
-              </div>
-            )}
-
           {/* 3. สถานที่หน่วยงาน */}
-          {currentProject && (
+          {selectedInspectRepair && (
             <div className="mt-4">
               <label className="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300">
                 สถานที่หน่วยงาน
               </label>
               <input
                 type="text"
-                value={currentProject.fullAddress || ""}
+                value={
+                  selectedInspectRepair.fullAddress ||
+                  currentProject?.fullAddress ||
+                  ""
+                }
                 readOnly
                 className="w-full rounded-md border border-gray-300 bg-gray-100 px-3 py-2 text-sm"
               />
@@ -1802,7 +1726,7 @@ export default function RepairBuildingConstructPage() {
           )}
 
           {/* 4. บริษัทผู้รับเหมา */}
-          {currentProject && (
+          {selectedRepairId && (
             <div>
               <label className="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300">
                 บริษัทผู้รับเหมา <span className="text-red-500">*</span>
