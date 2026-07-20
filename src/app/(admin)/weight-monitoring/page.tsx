@@ -9,12 +9,14 @@ import type { TableColumnsType } from "antd";
 import dayjs, { Dayjs } from "dayjs";
 import buddhistEra from "dayjs/plugin/buddhistEra";
 import "dayjs/locale/th";
+import Swal from "sweetalert2";
 import { useTheme } from "@/context/ThemeContext";
 import Badge from "@/components/ui/badge/Badge";
 import { formatNumThousand } from "@/utils/numberUtils";
 import { formatDateTimeThai } from "@/utils/dateTimeFormatUtils";
-import { getRecordsByMonth } from "./mockData";
+import { getRecordsByMonth, MOCK_DRIVERS } from "./mockData";
 import type { WeightCheckRecord } from "./types";
+import WeightRecordModal from "./components/WeightRecordModal";
 
 dayjs.extend(buddhistEra);
 dayjs.locale("th");
@@ -25,6 +27,7 @@ export default function WeightMonitoringPage() {
   const { theme: appTheme } = useTheme();
   const [currentMonth, setCurrentMonth] = useState<Dayjs>(dayjs());
   const [selectedKeys, setSelectedKeys] = useState<Key[]>([]);
+  const [isModalOpen, setIsModalOpen] = useState(false);
 
   const records = useMemo(
     () => getRecordsByMonth(currentMonth.year(), currentMonth.month() + 1),
@@ -50,6 +53,28 @@ export default function WeightMonitoringPage() {
     if (!value) return;
     setCurrentMonth(value);
     setSelectedKeys([]);
+  };
+
+  const handleOpenSaveModal = () => {
+    if (selectedRecords.length === 0) return;
+    setIsModalOpen(true);
+  };
+
+  const handleCloseModal = () => {
+    setIsModalOpen(false);
+  };
+
+  const handleSaveModal = () => {
+    setIsModalOpen(false);
+    setSelectedKeys([]);
+    Swal.fire({
+      title: "สำเร็จ!",
+      text: "บันทึกตรวจสอบน้ำหนักเรียบร้อยแล้ว",
+      icon: "success",
+      showConfirmButton: false,
+      timer: 1500,
+      timerProgressBar: true,
+    });
   };
 
   const columns: TableColumnsType<WeightCheckRecord> = [
@@ -221,6 +246,7 @@ export default function WeightMonitoringPage() {
           <div className="flex flex-wrap items-center justify-end gap-2">
             <button
               type="button"
+              onClick={handleOpenSaveModal}
               disabled={selectedRecords.length === 0}
               className="rounded-lg bg-amber-500 px-4 py-2.5 text-sm font-medium text-white shadow-theme-xs transition hover:bg-amber-600 disabled:cursor-not-allowed disabled:bg-gray-300 disabled:text-gray-500 dark:disabled:bg-gray-700 dark:disabled:text-gray-400"
             >
@@ -259,6 +285,14 @@ export default function WeightMonitoringPage() {
             }}
           />
         </div>
+
+        <WeightRecordModal
+          isOpen={isModalOpen}
+          records={selectedRecords}
+          drivers={MOCK_DRIVERS}
+          onClose={handleCloseModal}
+          onSave={handleSaveModal}
+        />
       </div>
     </ConfigProvider>
   );
