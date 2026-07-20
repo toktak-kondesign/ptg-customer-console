@@ -51,6 +51,9 @@ interface WeightCheckRecord {
 - Mock data: ~15 รายการเดือนปัจจุบัน (อิงตัวอย่างจริงที่ได้รับ), เดือนก่อนหน้ามีข้อมูลบางส่วน,
   บางเดือนว่างเพื่อโชว์ empty state
 - `mockData.ts` export ฟังก์ชัน `getRecordsByMonth(year, month): WeightCheckRecord[]`
+- `mockData.ts` export เพิ่ม `MOCK_DRIVERS: { id: string; name: string }[]` (~10 รายชื่อ)
+  สำหรับ dropdown พนักงานขับรถใน modal — โครงสร้างนี้ถูกออกแบบให้แทนที่ด้วยผลลัพธ์ API ได้ตรงๆ
+  ในเฟสถัดไปโดยไม่กระทบ UI
 
 ## Layout
 
@@ -65,7 +68,8 @@ interface WeightCheckRecord {
 ```
 
 - Breadcrumb: `หน้าพนักงาน | รายการบันทึกตรวจสอบประจำเดือน`
-- ฝั่งซ้าย: eyebrow "รายการบันทึกการตรวจสอบประจำเดือน" + ชื่อเดือนปี พ.ศ. ตัวใหญ่สีน้ำเงิน
+- ฝั่งซ้าย: ไอคอน `public/icons/triangleIcon.svg` (แสดงด้วย `next/image`, ขนาด ~40x40px) วางหน้า
+  eyebrow "รายการบันทึกการตรวจสอบประจำเดือน" + ชื่อเดือนปี พ.ศ. ตัวใหญ่สีน้ำเงิน
   - คลิกชื่อเดือน → เปิด antd DatePicker (`picker="month"`, locale ไทย, ปี พ.ศ.)
   - ปุ่ม `‹` = เดือนก่อน, `•` = กลับเดือนปัจจุบัน, `›` = เดือนถัดไป
 - ฝั่งขวา (จัดชิดขวา):
@@ -95,7 +99,9 @@ interface WeightCheckRecord {
 - แต่ละแถวในลิสต์:
   - readonly: CheckID, ทะเบียนรถ, WeightIn/DateIn, WeightOut/DateOut, NumQ, Remark
   - แก้ไขได้ 2 field: **ปริมาณตัน (NumT)** เป็น number input และ
-    **พนักงานขับรถ (DriverName)** เป็น text input
+    **พนักงานขับรถ (DriverName)** เป็น dropdown แบบพิมพ์ค้นหา (typeahead / autocomplete —
+    antd `Select` with `showSearch`) เลือกจาก mock driver list ในเฟสนี้
+    (เฟสถัดไปจะต่อ API รายชื่อพนักงานขับรถจริง แทนที่ mock list)
 - ปุ่ม "บันทึก" → เฟสนี้ปิด modal + toast แจ้งสำเร็จ (mock, ไม่เขียนข้อมูลจริง);
   ปุ่ม "ยกเลิก" ปิดเฉย ๆ
 - Modal กว้าง (~ 900px) เพื่อให้ลิสต์อ่านง่าย, เลื่อนแนวตั้งเมื่อเลือกหลายรายการ
@@ -126,5 +132,6 @@ interface WeightCheckRecord {
 ## Out of scope (เฟสถัดไป)
 
 - ต่อ API จริง (list / save / export Excel / export PDF)
+- ต่อ API รายชื่อพนักงานขับรถ แทนที่ `MOCK_DRIVERS` ใน dropdown ของ modal
 - เพิ่มเมนูใน sidebar + permission
 - Logic สถานะ "บันทึกแล้ว" ของรายการ
