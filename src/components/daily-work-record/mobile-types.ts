@@ -1,0 +1,89 @@
+export type RepairRequest = {
+  serviceReq_id: string;
+  ticket_no: string;
+  engineerName?: string;
+  foremanName?: string;
+  problem_detail?: string;
+  project_id?: string | number | null;
+  fullAddress?: string;
+};
+
+export type DailyWorkRow = {
+  work_id: string;
+  ticket_no?: string;
+  Pj_ticket_no: string;
+  PjserviceReq_id?: string;
+  work_date?: string;
+  estimate_start_time?: string;
+  work_status?: number | string;
+  work_statusName?: string;
+  project_name?: string;
+  problem_detail?: string;
+  fullAddress?: string;
+  work_type?: string | number;
+};
+
+export type Technician = {
+  running_no: number;
+  laborWork_id?: string | number;
+  selected?: boolean;
+  full_name: string;
+  labor_costs?: string;
+  start_time?: string;
+  end_time?: string;
+  start_ot_time?: string;
+  end_ot_time?: string;
+  working_hours?: string;
+  labor_costs_day?: string;
+  salary?: string;
+  start_card_time?: string;
+  end_card_time?: string;
+  moneyLevel?: string;
+  minInLate?: string;
+  minOutBefor?: string;
+};
+
+export type WorkItem = {
+  running_no?: number;
+  workList_id?: string;
+  cate_id: number | string;
+  progress: number | string;
+  description?: string;
+  units?: string;
+  work_qty?: number | string;
+  afterWork_image_array?: string[];
+};
+
+export type WorkDetail = {
+  work_date?: string;
+  estimate_start_time?: string;
+  weather?: number | string;
+  preOperation_image_array?: string[];
+  technicians?: Technician[];
+  workRecordsList?: WorkItem[];
+};
+
+export type SelectOption = {
+  id: string;
+  text: string;
+  option?: {
+    quantity?: number | string;
+    unit?: string;
+  };
+};
+
+export type MobileData = {
+  context: {
+    repairRequestNo?: string;
+    projectName?: string;
+    workTitle?: string;
+    fullAddress?: string;
+  };
+  repair: RepairRequest;
+  record: DailyWorkRow | null;
+  records?: DailyWorkRow[];
+  recordDetail: WorkDetail | null;
+  technicians?: Technician[];
+  suppliers?: SelectOption[];
+  categories?: SelectOption[];
+};

@@ -2,6 +2,7 @@
 import * as React from "react";
 import { useState, useCallback, ChangeEvent, useEffect } from "react";
 import { useRouter } from "next/navigation";
+import dynamic from "next/dynamic";
 import PageBreadCrumb from "@/components/common/PageBreadCrumb";
 import Button from "@/components/ui/button/Button";
 import DataTable, { RowData } from "@/components/ui/table/DataTableApi";
@@ -9,16 +10,36 @@ import TableActions from "@/components/ui/table/TableActions";
 import { Modal } from "@/components/ui/modal";
 import StatusServiceBadge from "@/components/ui/badges/StatusServiceBadge";
 import DatepickerSearch from "@/components/form/DatepickerSearch";
-import AsyncSelect from "react-select/async";
-import { SingleValue } from "react-select";
+import type { SingleValue } from "react-select";
 import Input from "@/components/form/input/InputField";
 import callApi, { API_BASE_URL } from "@/services/api";
 import Swal from "sweetalert2";
 import { showApiErrorAlert } from "@/utils/errorHandler";
 import DailyWorkPrintModal from "@/components/pdf/DailyWorkPrintModal";
 import dayjs from "dayjs";
-import Select from "react-select";
 import { usePermissions } from "@/context/PermissionContext";
+import DailyWorkQrCodeModal, {
+  RepairRequestOption,
+} from "@/components/daily-work-record/DailyWorkQrCodeModal";
+import { BsQrCode } from "react-icons/bs";
+
+type DynamicSelectProps = {
+  onChange?: (option: any) => void;
+  styles?: Record<string, (...args: any[]) => any>;
+  [key: string]: any;
+};
+
+// react-select depends on browser-generated IDs and portals. Keep it client-only
+// so the Admin page has identical server/client markup during hydration.
+const AsyncSelect = dynamic(() => import("react-select/async"), {
+  ssr: false,
+  loading: () => <div className="h-[38px] w-full animate-pulse rounded-md border border-gray-300 bg-gray-50" />,
+}) as React.ComponentType<DynamicSelectProps>;
+
+const Select = dynamic(() => import("react-select"), {
+  ssr: false,
+  loading: () => <div className="h-[38px] w-full animate-pulse rounded-md border border-gray-300 bg-gray-50" />,
+}) as React.ComponentType<DynamicSelectProps>;
 
 const formatDateToGregorian = (date: dayjs.Dayjs) => {
   return date.format("YYYY-MM-DD");
@@ -92,6 +113,9 @@ interface TableRecords {
   ticket_no: string;
   Pj_ticket_no: string;
   PjserviceReq_id: string;
+  problem_detail?: string;
+  project_id?: string | number | null;
+  fullAddress?: string;
   project_code: string;
   project_name: string;
   work_date: string;
@@ -115,6 +139,7 @@ export default function RepairBuildingConstructPage() {
   const router = useRouter();
   const [isOpenAddWork, setIsOpenAddWork] = useState<boolean>(false);
   const [isOpenInspect, setIsOpenInspect] = useState<boolean>(false);
+  const [isQrModalOpen, setIsQrModalOpen] = useState(false);
   const [isMounted, setIsMounted] = useState(false);
   const [workRecordMode, setWorkRecordMode] = useState<"add" | "update">("add");
 
@@ -175,6 +200,46 @@ export default function RepairBuildingConstructPage() {
     foreman_id: "",
     contractor_id: "",
   });
+
+  const dailyWorkRepairRequests = React.useMemo<RepairRequestOption[]>(() => {
+    const seenRepairRequestNumbers = new Set<string>();
+
+    return data.reduce<RepairRequestOption[]>((options, row) => {
+      const repairRequestNo =
+        typeof row.Pj_ticket_no === "string" || typeof row.Pj_ticket_no === "number"
+          ? String(row.Pj_ticket_no)
+          : "";
+      const repairRequestId =
+        typeof row.PjserviceReq_id === "string" || typeof row.PjserviceReq_id === "number"
+          ? String(row.PjserviceReq_id)
+          : "";
+
+      if (!repairRequestNo || !repairRequestId || seenRepairRequestNumbers.has(repairRequestNo)) {
+        return options;
+      }
+
+      seenRepairRequestNumbers.add(repairRequestNo);
+      const projectName =
+        typeof row.project_name === "string" ? row.project_name : undefined;
+      const workTitle =
+        typeof row.problem_detail === "string" ? row.problem_detail : undefined;
+      const description = workTitle || projectName;
+
+      options.push({
+        value: repairRequestNo,
+        label: description ? `${repairRequestNo} - ${description}` : repairRequestNo,
+        repairRequestId,
+        repairRequestNo,
+        workId: String(row.work_id),
+        projectName,
+        workTitle,
+        fullAddress:
+          typeof row.fullAddress === "string" ? row.fullAddress : undefined,
+      });
+
+      return options;
+    }, []);
+  }, [data]);
 
   useEffect(() => {
     setIsMounted(true);
@@ -1012,6 +1077,11 @@ export default function RepairBuildingConstructPage() {
         onClose={() => setIsPrintModalOpen(false)}
         data={selectedRecord}
       />
+      <DailyWorkQrCodeModal
+        open={isQrModalOpen}
+        repairRequests={dailyWorkRepairRequests}
+        onClose={() => setIsQrModalOpen(false)}
+      />
       {/* Add Work Record Modal */}
       <Modal
         isOpen={isOpenAddWork}
@@ -1055,7 +1125,7 @@ export default function RepairBuildingConstructPage() {
             <label className="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300">
               เลขที่ใบแจ้งซ่อม <span className="text-red-500">*</span>
             </label>
-            <AsyncSelect<ReactSelectOption, false>
+            <AsyncSelect
               instanceId="services-select"
               cacheOptions
               defaultOptions
@@ -1070,9 +1140,7 @@ export default function RepairBuildingConstructPage() {
               value={selectedRepair}
               placeholder="เลือกใบแจ้งซ่อม"
               isClearable={true}
-              menuPortalTarget={
-                typeof document !== "undefined" ? document.body : null
-              }
+              menuPortalTarget={isMounted ? document.body : null}
               menuPosition="fixed"
               styles={{
                 menuPortal: (base) => ({
@@ -1643,7 +1711,7 @@ export default function RepairBuildingConstructPage() {
             <label className="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300">
               เลขที่ใบแจ้งซ่อม <span className="text-red-500">*</span>
             </label>
-            <AsyncSelect<ReactSelectOption, false>
+            <AsyncSelect
               instanceId="inspect-services-select"
               cacheOptions
               defaultOptions
@@ -2045,7 +2113,7 @@ export default function RepairBuildingConstructPage() {
                 <label className="mb-2 block text-sm font-medium text-gray-700">
                   โครงการ
                 </label>
-                <AsyncSelect<ReactSelectOption, false>
+                  <AsyncSelect
                   instanceId="project-select"
                   cacheOptions
                   defaultOptions
@@ -2072,7 +2140,7 @@ export default function RepairBuildingConstructPage() {
                 <label className="mb-2 block text-sm font-medium text-gray-700">
                   วิศวกร
                 </label>
-                <AsyncSelect<ReactSelectOption, false>
+                <AsyncSelect
                   instanceId="engineer-select"
                   cacheOptions
                   defaultOptions
@@ -2099,7 +2167,7 @@ export default function RepairBuildingConstructPage() {
                 <label className="mb-2 block text-sm font-medium text-gray-700">
                   ผู้ควบคุมงาน
                 </label>
-                <AsyncSelect<ReactSelectOption, false>
+                <AsyncSelect
                   instanceId="foreman-select"
                   cacheOptions
                   defaultOptions
@@ -2125,7 +2193,7 @@ export default function RepairBuildingConstructPage() {
                 <label className="mb-2 block text-sm font-medium text-gray-700">
                   ผู้รับเหมา
                 </label>
-                <AsyncSelect<ReactSelectOption, false>
+                <AsyncSelect
                   instanceId="contractor-select"
                   cacheOptions
                   defaultOptions
@@ -2199,11 +2267,21 @@ export default function RepairBuildingConstructPage() {
         {/* Search and Filter */}
         <div className="mt-3 pt-5">
           {add_p === 1 && (
-            <div className="flex justify-end">
+            <div className="flex flex-wrap justify-end gap-2">
               <Button
                 size="sm"
                 variant="secondary"
-                className="me-2 mt-0 mb-4 !border-[#444444] !bg-[#fffa71] !font-bold hover:!bg-[#ffaf47fc]"
+                disabled={isLoading}
+                className="mt-0 mb-4 !border-[#333333] !bg-[#d9c2ff] !font-bold hover:!bg-[#b895ff]"
+                onClick={() => setIsQrModalOpen(true)}
+              >
+                <BsQrCode aria-hidden="true" className="text-xl" />
+                สร้าง QR Code
+              </Button>
+              <Button
+                size="sm"
+                variant="secondary"
+                className="mt-0 mb-4 !border-[#444444] !bg-[#fffa71] !font-bold hover:!bg-[#ffaf47fc]"
                 onClick={() => {
                   prepareModalWorkForm("add", null);
                 }}

@@ -40,6 +40,7 @@ const publicPaths = [
   '/lineExternalApprove',
   '/auth-bridge',
   '/line-login',
+  '/mobile/login',
   '/CustomerService',
   '/CustomerService/CS_historys',
   '/CustomerService/vehicle-receipt/',

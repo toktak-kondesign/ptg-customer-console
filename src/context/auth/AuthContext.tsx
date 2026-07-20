@@ -82,6 +82,7 @@ interface VerifyResponse {
 }
 interface UserData {
   user_id: string;
+  running_no?: number;
   email: string;
   user_name: string;
   group_id: string;
@@ -92,6 +93,7 @@ interface UserData {
   hasSuperAdminAccess: boolean;
   department_name: any;
   company_id: string;
+  company_code: string;
   company_name: string;
   profile_image?: string;
   part_id: string;
@@ -237,6 +239,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       "/home",
       "/auth-bridge",
       "/line-login",
+      "/mobile/login",
       "/lineApprove",
       "/lineExternalApprove",
       "/CustomerlineConfirm",

@@ -69,8 +69,16 @@ export function PermissionProvider({ children }: PermissionProviderProps) {
       Object.keys(permissionsMap).length > 0
     ) {
       // 1. จัดการ Public Paths ให้ตรวจสอบง่ายขึ้น
-      const publicPaths = ["/login", "/no-permission", "/", "/line-login","/home"];
+      const publicPaths = [
+        "/login",
+        "/no-permission",
+        "/",
+        "/line-login",
+        "/home",
+        "/mobile/login",
+      ];
       const publicPrefixes = [
+        "/mobile/daily-work-record",
         "/lineApprove",
         "/lineExternalApprove",
         "/CustomerService/vehicle-receipt",

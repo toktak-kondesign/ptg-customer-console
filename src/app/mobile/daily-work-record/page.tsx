@@ -1,0 +1,159 @@
+"use client";
+
+import { ReactNode, useCallback, useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
+import Image from "next/image";
+import { FiArrowRight, FiCheckCircle, FiClipboard, FiRefreshCw } from "react-icons/fi";
+import { readMobileData } from "@/components/daily-work-record/mobile-api";
+import { MobileData } from "@/components/daily-work-record/mobile-types";
+
+export default function MobileDailyWorkRecordPage() {
+  const router = useRouter();
+  const [data, setData] = useState<MobileData | null>(null);
+  const [error, setError] = useState("");
+  const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
+
+  const refresh = useCallback(async () => {
+    const latest = await readMobileData(undefined, { listOnly: "true" });
+    setData(latest);
+    return latest;
+  }, []);
+
+  useEffect(() => {
+    refresh()
+      .catch((loadError: unknown) => setError(loadError instanceof Error ? loadError.message : "ไม่สามารถอ่านข้อมูลได้"))
+      .finally(() => setLoading(false));
+  }, [refresh]);
+
+  const openPage = async (path: string) => {
+    setError("");
+    setRefreshing(true);
+    try {
+      await refresh();
+      router.push(path);
+    } catch (openError: unknown) {
+      setError(openError instanceof Error ? openError.message : "ไม่สามารถเปิดหน้านี้ได้");
+    } finally {
+      setRefreshing(false);
+    }
+  };
+
+  if (loading) {
+    return <main className="flex min-h-screen items-center justify-center bg-[#f7f9fc] text-sm text-slate-500">กำลังตรวจสอบข้อมูลปัจจุบัน...</main>;
+  }
+
+  if (!data) {
+    return (
+      <main className="flex min-h-screen items-center justify-center bg-[#f7f9fc] px-4">
+        <div className="w-full max-w-md rounded-2xl bg-white p-6 text-center shadow-sm">
+          <p className="text-red-600">{error || "ไม่สามารถเข้าใช้งานใบแจ้งซ่อมนี้ได้"}</p>
+          <button type="button" className="mt-4 rounded-lg bg-[#0769d9] px-4 py-2 text-white" onClick={() => router.replace("/mobile/login")}>กลับหน้า Login</button>
+        </div>
+      </main>
+    );
+  }
+
+  const title = data.repair.problem_detail || data.context.workTitle || "-";
+  const canClose = Boolean(data.record);
+  const records = data.records?.length ? data.records : data.record ? [data.record] : [];
+
+  return (
+    <main className="min-h-screen bg-[#f7f9fc] px-4 py-5 text-[#111c3b] sm:px-6 sm:py-8">
+      <div className="mx-auto max-w-[480px] space-y-4">
+        <div className="flex items-center justify-center rounded-2xl bg-white px-5 py-3 shadow-sm">
+          <Image src="/images/logo/logo.svg" alt="PTG logo" width={150} height={37} priority className="h-auto w-[150px]" />
+        </div>
+        <header className="rounded-2xl bg-[#132047] p-5 text-white shadow-sm">
+          <p className="text-xs font-medium text-blue-200">Mobile Daily Work</p>
+          <h1 className="mt-2 text-2xl font-bold">{data.repair.ticket_no || data.context.repairRequestNo}</h1>
+          <p className="mt-2 text-sm leading-6 text-slate-200">{title}</p>
+          {(data.context.projectName || data.repair.project_id) && <p className="mt-3 text-xs text-slate-300">โครงการ: {data.context.projectName || data.repair.project_id}</p>}
+          {(data.context.fullAddress || data.repair.fullAddress) && <p className="mt-1 text-xs text-slate-300">สถานที่: {data.context.fullAddress || data.repair.fullAddress}</p>}
+        </header>
+
+        {error && <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700" role="alert">{error}</div>}
+
+        <section className="rounded-2xl bg-white p-4 shadow-sm">
+          <div className="flex items-start justify-between gap-3">
+            <div>
+              <h2 className="text-lg font-bold">สถานะงานปัจจุบัน</h2>
+              <p className="mt-1 text-xs text-slate-500">อ่านข้อมูลจาก Backend ล่าสุดก่อนทำรายการ</p>
+            </div>
+            <button
+              type="button"
+              aria-label="รีเฟรชข้อมูล"
+              disabled={refreshing}
+              className="flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 text-[#0b67d8] disabled:opacity-50"
+              onClick={() => {
+                setRefreshing(true);
+                refresh().catch((refreshError: unknown) => setError(refreshError instanceof Error ? refreshError.message : "ไม่สามารถรีเฟรชข้อมูลได้")).finally(() => setRefreshing(false));
+              }}
+            >
+              <FiRefreshCw className={refreshing ? "animate-spin" : ""} />
+            </button>
+          </div>
+          <div className="mt-4 grid grid-cols-2 gap-3">
+            <div className="rounded-xl bg-[#f7f9fc] p-3"><p className="text-xs text-slate-500">วันที่</p><p className="mt-1 text-sm font-bold">{data.record?.work_date || "ยังไม่มีบันทึก"}</p></div>
+            <div className="rounded-xl bg-[#f7f9fc] p-3"><p className="text-xs text-slate-500">สถานะ</p><p className="mt-1 text-sm font-bold">{data.record?.work_statusName || "ยังไม่มีบันทึก"}</p></div>
+          </div>
+        </section>
+
+        <section className="space-y-3">
+          <ActionButton icon={<FiClipboard />} title="เพิ่มใบบันทึกการปฏิบัติงาน" subtitle="ทำรายการเป็นขั้นตอน" disabled={refreshing} onClick={() => openPage("/mobile/daily-work-record/record")} />
+          <ActionButton icon={<FiCheckCircle />} title="ตรวจงานผู้รับเหมา" subtitle="บันทึกผลตรวจและความคืบหน้า" disabled={refreshing} onClick={() => openPage("/mobile/daily-work-record/inspect")} />
+          <ActionButton icon={<FiCheckCircle />} title="ปิดงาน" subtitle="บันทึกปิดงานตามระบบเดิม หรือเพิ่มรายการปฏิบัติงานเอง" disabled={!canClose || refreshing} onClick={() => openPage("/mobile/daily-work-record/close")} />
+        </section>
+
+        <section>
+          <div className="mb-3 flex items-end justify-between gap-3">
+            <div>
+              <h2 className="text-xl font-bold">รายการบันทึกประจำวัน</h2>
+              <p className="mt-1 text-xs text-slate-500">รายการจากระบบเดิม</p>
+            </div>
+            <span className="rounded-full bg-[#eaf2ff] px-3 py-1 text-xs font-bold text-[#0b67d8]">{records.length} งาน</span>
+          </div>
+          <div className="space-y-3">
+            {records.map((record) => {
+              const isClosed = record.work_statusName === "ส่งงานแล้ว";
+              return (
+                <button
+                  key={record.work_id}
+                  type="button"
+                  disabled={refreshing}
+                  onClick={() => router.push(`${isClosed ? "/mobile/daily-work-record/view" : "/mobile/daily-work-record/close"}?workId=${encodeURIComponent(record.work_id)}`)}
+                  className="flex w-full items-center gap-3 rounded-2xl border border-slate-200 bg-white p-4 text-left shadow-sm transition hover:border-[#0b67d8] hover:shadow-md disabled:cursor-not-allowed disabled:opacity-70"
+                >
+                  <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md border-2 border-slate-300 text-slate-400">{isClosed ? "✓" : ""}</span>
+                  <span className="min-w-0 flex-1">
+                    <span className="flex flex-wrap items-center gap-2">
+                      <span className="text-sm font-bold text-[#132047]">{record.ticket_no || record.Pj_ticket_no || data.context.repairRequestNo}</span>
+                      <span className={`rounded-full px-2 py-1 text-[10px] font-bold ${isClosed ? "bg-emerald-100 text-emerald-700" : "bg-amber-100 text-amber-700"}`}>{record.work_statusName || "-"}</span>
+                    </span>
+                    {record.ticket_no && <span className="mt-1 block text-[11px] text-slate-400">ใบแจ้งซ่อม {record.Pj_ticket_no || data.context.repairRequestNo}</span>}
+                    <span className="mt-2 block line-clamp-2 text-sm font-semibold leading-5 text-slate-700">{record.problem_detail || title}</span>
+                    {(record.fullAddress || data.context.fullAddress) && <span className="mt-1 block truncate text-xs text-slate-500">{record.fullAddress || data.context.fullAddress}</span>}
+                    <span className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-500"><span>วันที่ {record.work_date || "-"}</span><span>เวลา {record.estimate_start_time || "-"}</span></span>
+                  </span>
+                  <FiArrowRight className="shrink-0 text-xl text-[#132047]" />
+                </button>
+              );
+            })}
+            {records.length === 0 && <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-6 text-center text-sm text-slate-500">ยังไม่มีรายการบันทึก</div>}
+          </div>
+          {records.some((record) => record.work_statusName !== "ส่งงานแล้ว") && <div className="mt-3 rounded-xl bg-[#eaf2ff] px-4 py-3 text-xs text-[#0b67d8]">เลือกงานที่ต้องการเพื่อไปยังหน้าบันทึกปิดงาน</div>}
+        </section>
+      </div>
+    </main>
+  );
+}
+
+function ActionButton({ icon, title, subtitle, disabled, onClick }: { icon: ReactNode; title: string; subtitle: string; disabled?: boolean; onClick: () => void }) {
+  return (
+    <button type="button" disabled={disabled} onClick={onClick} className="flex w-full items-center gap-4 rounded-2xl bg-white p-4 text-left shadow-sm transition hover:-translate-y-0.5 hover:shadow-md disabled:cursor-not-allowed disabled:opacity-45">
+      <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-[#eaf2ff] text-xl text-[#0b67d8]">{icon}</span>
+      <span className="min-w-0 flex-1"><span className="block text-sm font-bold">{title}</span><span className="mt-1 block text-xs text-slate-500">{subtitle}</span></span>
+      <FiArrowRight className="shrink-0 text-slate-400" />
+    </button>
+  );
+}

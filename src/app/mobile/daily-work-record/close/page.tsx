@@ -1,0 +1,353 @@
+"use client";
+
+import { FormEvent, useCallback, useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
+import { FiPlus, FiTrash2, FiUser } from "react-icons/fi";
+import {
+  MobilePageShell,
+  PageError,
+  PhotoPicker,
+  StepButton,
+  WeatherPicker,
+} from "@/components/daily-work-record/MobileStepUi";
+import { appendValue, readMobileData } from "@/components/daily-work-record/mobile-api";
+import { MobileData, SelectOption, Technician } from "@/components/daily-work-record/mobile-types";
+
+type CloseStep = 1 | 2 | 3;
+
+type WorkerCloseValues = {
+  start_time: string;
+  end_time: string;
+  start_ot_time: string;
+  end_ot_time: string;
+};
+
+type NewWorkItem = {
+  id: string;
+  cate_id: string;
+  categoryName: string;
+  description: string;
+  progress: string;
+  units: string;
+  work_qty: string;
+  images: File[];
+};
+
+const closeStepLabels = ["สภาพอากาศ", "ผู้ปฏิบัติงาน", "รายการปิดงาน"];
+
+export default function MobileClosePage() {
+  const router = useRouter();
+  const [data, setData] = useState<MobileData | null>(null);
+  const [step, setStep] = useState<CloseStep>(1);
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState("");
+  const [weather, setWeather] = useState("1");
+  const [selectedWorkers, setSelectedWorkers] = useState<number[]>([]);
+  const [workerValues, setWorkerValues] = useState<Record<number, WorkerCloseValues>>({});
+  const [newWorkItems, setNewWorkItems] = useState<NewWorkItem[]>([]);
+  const [categories, setCategories] = useState<SelectOption[]>([]);
+  const [categoryId, setCategoryId] = useState("");
+  const [categoryName, setCategoryName] = useState("");
+  const [description, setDescription] = useState("");
+  const [progress, setProgress] = useState("0");
+  const [units, setUnits] = useState("");
+  const [workQty, setWorkQty] = useState("");
+  const [workImages, setWorkImages] = useState<File[]>([]);
+
+  const load = useCallback(async (workId?: string) => {
+    const params = workId ? { workId } : undefined;
+    const [latest, categoryData] = await Promise.all([
+      readMobileData(undefined, params),
+      readMobileData("categories", params),
+    ]);
+    const merged = { ...latest, categories: categoryData.categories || [] };
+    setData(merged);
+    setCategories(merged.categories || []);
+    setWeather(String(latest.recordDetail?.weather || "1"));
+    const technicians = latest.recordDetail?.technicians || [];
+    setSelectedWorkers(technicians.filter((worker) => worker.selected !== false).map((worker) => worker.running_no));
+    setWorkerValues(Object.fromEntries(technicians.map((worker) => [
+      worker.running_no,
+      {
+        start_time: normalizeTime(worker.start_time || ""),
+        end_time: normalizeTime(worker.end_time || ""),
+        start_ot_time: normalizeTime(worker.start_ot_time || ""),
+        end_ot_time: normalizeTime(worker.end_ot_time || ""),
+      },
+    ])));
+    return merged;
+  }, []);
+
+  useEffect(() => {
+    const workId = new URLSearchParams(window.location.search).get("workId") || undefined;
+    load(workId)
+      .catch((loadError: unknown) => setError(loadError instanceof Error ? loadError.message : "ไม่สามารถอ่านข้อมูลได้"))
+      .finally(() => setLoading(false));
+  }, [load]);
+
+  const toggleWorker = (runningNo: number) => {
+    setSelectedWorkers((current) => current.includes(runningNo)
+      ? current.filter((id) => id !== runningNo)
+      : [...current, runningNo]);
+  };
+
+  const updateWorkerValue = (runningNo: number, key: keyof WorkerCloseValues, value: string) => {
+    setWorkerValues((current) => ({
+      ...current,
+      [runningNo]: { ...current[runningNo], [key]: value },
+    }));
+  };
+
+  const selectCategory = (value: string) => {
+    const category = categories.find((item) => String(item.id) === value);
+    setCategoryId(value);
+    setCategoryName(category?.text || "");
+    setUnits(category?.option?.unit || "");
+  };
+
+  const addWorkItem = () => {
+    if (!description.trim()) {
+      setError("กรุณาระบุรายละเอียดการปฏิบัติงาน");
+      return;
+    }
+
+    setNewWorkItems((current) => [
+      ...current,
+      {
+        id: `${Date.now()}-${current.length}`,
+        cate_id: categoryId,
+        categoryName,
+        description: description.trim(),
+        progress,
+        units,
+        work_qty: workQty,
+        images: workImages,
+      },
+    ]);
+    setCategoryId("");
+    setCategoryName("");
+    setDescription("");
+    setProgress("0");
+    setUnits("");
+    setWorkQty("");
+    setWorkImages([]);
+    setError("");
+  };
+
+  const removeWorkItem = (id: string) => {
+    setNewWorkItems((current) => current.filter((item) => item.id !== id));
+  };
+
+  const nextToCloseItems = () => {
+    setError("");
+    const technicians = data?.recordDetail?.technicians || [];
+    if (selectedWorkers.length === 0) {
+      setError("กรุณาเลือกผู้ปฏิบัติงานอย่างน้อย 1 คน");
+      return;
+    }
+    const missingWorker = technicians.find((worker) => {
+      if (!selectedWorkers.includes(worker.running_no)) return false;
+      const values = workerValues[worker.running_no];
+      return !isValidTime(values?.start_time || worker.start_time) || !isValidTime(values?.end_time || worker.end_time);
+    });
+    if (missingWorker) {
+      setError(`กรุณาลงเวลาเริ่มและเวลาสิ้นสุดของ ${missingWorker.full_name || "ผู้ปฏิบัติงาน"} ให้ครบถ้วน`);
+      return;
+    }
+    setStep(3);
+  };
+
+  const submit = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (!data?.record?.work_id) {
+      setError("ไม่พบเลขที่บันทึกประจำวันที่ต้องการปิดงาน");
+      return;
+    }
+
+    const missingWorker = (data.recordDetail?.technicians || []).find((worker) => {
+      if (!selectedWorkers.includes(worker.running_no)) return false;
+      const values = workerValues[worker.running_no];
+      return !isValidTime(values?.start_time || worker.start_time) || !isValidTime(values?.end_time || worker.end_time);
+    });
+    if (missingWorker) {
+      setError(`กรุณาลงเวลาเริ่มและเวลาสิ้นสุดของ ${missingWorker.full_name || "ผู้ปฏิบัติงาน"} ให้ครบถ้วน`);
+      setStep(2);
+      return;
+    }
+
+    setSaving(true);
+    setError("");
+    try {
+      const detail = data.recordDetail;
+      const form = new FormData();
+      appendValue(form, "action", "close");
+      appendValue(form, "work_id", data.record.work_id);
+      appendValue(form, "weather", weather);
+
+      (detail?.technicians || [])
+        .filter((worker) => selectedWorkers.includes(worker.running_no))
+        .forEach((worker, index) => appendTechnician(form, worker, workerValues[worker.running_no], index));
+
+      newWorkItems.forEach((item, index) => {
+        const prefix = `workRecordsList[${index}]`;
+        appendValue(form, `${prefix}[cate_id]`, item.cate_id);
+        appendValue(form, `${prefix}[progress]`, item.progress);
+        appendValue(form, `${prefix}[description]`, item.description);
+        appendValue(form, `${prefix}[units]`, item.units);
+        appendValue(form, `${prefix}[work_qty]`, item.work_qty);
+        item.images.forEach((file) => form.append(`file-${index}`, file));
+      });
+
+      const response = await fetch("/api/mobile/daily-work-record", { method: "POST", body: form });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result?.message || "ไม่สามารถปิดงานได้");
+      router.replace("/mobile/daily-work-record");
+    } catch (submitError: unknown) {
+      setError(submitError instanceof Error ? submitError.message : "ไม่สามารถปิดงานได้");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  if (loading) return <LoadingPage />;
+  if (!data) return <ErrorPage message={error} onBack={() => router.back()} />;
+
+  const technicians = data.recordDetail?.technicians || [];
+  const workItems = data.recordDetail?.workRecordsList || [];
+
+  return (
+    <MobilePageShell
+      title={step === 1 ? "สภาพอากาศ" : step === 2 ? "ผู้ปฏิบัติงาน" : "รายการปิดงาน"}
+      subtitle={data.repair.ticket_no || data.context.repairRequestNo}
+      currentStep={step}
+      stepLabels={closeStepLabels}
+      onBack={() => step === 1 ? router.back() : setStep((current) => (current - 1) as CloseStep)}
+    >
+      <PageError message={error} />
+      <form onSubmit={submit}>
+        {step === 1 && (
+          <section>
+            <p className="mb-4 text-sm text-slate-500">เลือกสภาพอากาศตามแบบฟอร์มเดิม</p>
+            <WeatherPicker value={weather} onChange={setWeather} />
+            <div className="mt-6"><StepButton onClick={() => setStep(2)}>ถัดไป</StepButton></div>
+          </section>
+        )}
+
+        {step === 2 && (
+          <section>
+            <p className="mb-3 text-sm text-slate-500">ตรวจสอบผู้ปฏิบัติงานและเวลาเหมือนระบบเดิม</p>
+            <div className="space-y-3">
+              {technicians.map((worker) => {
+                const values = workerValues[worker.running_no] || { start_time: "", end_time: "", start_ot_time: "", end_ot_time: "" };
+                return (
+                  <div key={worker.running_no} className={`rounded-xl border bg-white p-3 ${selectedWorkers.includes(worker.running_no) ? "border-[#0b67d8]" : "border-slate-200"}`}>
+                    <label className="flex items-center gap-3">
+                      <input type="checkbox" checked={selectedWorkers.includes(worker.running_no)} onChange={() => toggleWorker(worker.running_no)} className="h-5 w-5 accent-[#0b67d8]" />
+                      <span className="flex h-9 w-9 items-center justify-center rounded-full bg-slate-100 text-slate-500"><FiUser /></span>
+                      <span className="text-sm font-semibold">{worker.full_name}</span>
+                    </label>
+                    {selectedWorkers.includes(worker.running_no) && (
+                      <div className="mt-3 grid grid-cols-2 gap-3 border-t border-slate-100 pt-3">
+                        <label className="text-xs font-semibold text-slate-500">เวลาเริ่ม<input type="time" value={values.start_time} onChange={(event) => updateWorkerValue(worker.running_no, "start_time", event.target.value)} className="mt-1 w-full rounded-lg border border-slate-200 px-2 py-2 text-sm font-bold text-[#111c3b]" /></label>
+                        <label className="text-xs font-semibold text-slate-500">เวลาสิ้นสุด<input type="time" value={values.end_time} onChange={(event) => updateWorkerValue(worker.running_no, "end_time", event.target.value)} className="mt-1 w-full rounded-lg border border-slate-200 px-2 py-2 text-sm font-bold text-[#111c3b]" /></label>
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+              {technicians.length === 0 && <div className="rounded-xl border border-dashed border-slate-300 bg-white p-5 text-center text-sm text-slate-500">ไม่พบข้อมูลผู้ปฏิบัติงาน</div>}
+            </div>
+            <div className="mt-6"><StepButton onClick={nextToCloseItems}>ถัดไป</StepButton></div>
+          </section>
+        )}
+
+        {step === 3 && (
+          <section>
+            <p className="mb-4 text-sm text-slate-500">รายการปฏิบัติงานและความคืบหน้าจากบันทึกเดิม</p>
+            <div className="space-y-3">
+              {workItems.map((item, index) => (
+                <div key={item.workList_id || index} className="rounded-xl bg-white p-4 shadow-sm">
+                  <p className="font-semibold">{item.description || "รายการปฏิบัติงาน"}</p>
+                  <p className="mt-1 text-xs text-slate-500">ความคืบหน้า {item.progress}%{item.units ? ` · ${item.units}` : ""}{item.work_qty != null ? ` · จำนวน ${item.work_qty}` : ""}</p>
+                </div>
+              ))}
+              {newWorkItems.map((item) => (
+                <div key={item.id} className="rounded-xl border border-blue-200 bg-blue-50 p-4 shadow-sm">
+                  <div className="flex items-start justify-between gap-3">
+                    <div>
+                      <p className="text-xs font-bold text-blue-700">รายการใหม่{item.categoryName ? ` · ${item.categoryName}` : ""}</p>
+                      <p className="mt-1 font-semibold">{item.description}</p>
+                      <p className="mt-1 text-xs text-slate-500">ความคืบหน้า {item.progress}%{item.units ? ` · ${item.units}` : ""}{item.work_qty ? ` · จำนวน ${item.work_qty}` : ""}</p>
+                    </div>
+                    <button type="button" onClick={() => removeWorkItem(item.id)} aria-label="ลบรายการใหม่" className="rounded-lg p-2 text-red-500 hover:bg-red-100"><FiTrash2 /></button>
+                  </div>
+                </div>
+              ))}
+              {workItems.length === 0 && newWorkItems.length === 0 && <div className="rounded-xl border border-dashed border-slate-300 bg-white p-5 text-center text-sm text-slate-500">ยังไม่มีรายการย่อย สามารถเพิ่มเองได้ หรือบันทึกปิดงานตามระบบเดิม</div>}
+            </div>
+
+            <div className="mt-5 rounded-xl border-2 border-dashed border-blue-200 bg-blue-50 p-4">
+              <h2 className="mb-4 flex items-center gap-2 text-base font-bold text-[#111c3b]"><FiPlus className="text-[#0b67d8]" />เพิ่มรายการปฏิบัติงาน</h2>
+              <label className="block text-xs font-semibold text-slate-600">หมวดการปฏิบัติงาน
+                <select value={categoryId} onChange={(event) => selectCategory(event.target.value)} className="mt-2 w-full rounded-lg border border-slate-200 bg-white px-3 py-3 text-sm outline-none focus:border-[#0b67d8]">
+                  <option value="">-- เลือกหมวดงาน --</option>
+                  {categories.map((category) => <option key={category.id} value={category.id}>{category.text}</option>)}
+                </select>
+              </label>
+              <div className="mt-3 grid grid-cols-2 gap-3">
+                <label className="text-xs font-semibold text-slate-600">ปริมาณงานที่ทำได้จริง<input type="number" min="0" value={workQty} onChange={(event) => setWorkQty(event.target.value)} className="mt-2 w-full rounded-lg border border-slate-200 bg-white px-3 py-3 text-sm outline-none focus:border-[#0b67d8]" /></label>
+                <label className="text-xs font-semibold text-slate-600">หน่วย<input type="text" value={units} readOnly placeholder="หน่วย" className="mt-2 w-full rounded-lg border border-slate-200 bg-slate-100 px-3 py-3 text-sm" /></label>
+              </div>
+              <label className="mt-3 block text-xs font-semibold text-slate-600">รายละเอียดการปฏิบัติงาน <span className="text-red-500">*</span><textarea value={description} onChange={(event) => setDescription(event.target.value)} rows={4} placeholder="ระบุรายละเอียดการปฏิบัติงาน, ข้อสังเกต, หรือหมายเหตุ..." className="mt-2 w-full rounded-lg border border-slate-200 bg-white px-3 py-3 text-sm outline-none focus:border-[#0b67d8]" /></label>
+              <div className="mt-3">
+                <label className="text-xs font-semibold text-slate-600">ความคืบหน้างาน (%)</label>
+                <div className="mt-2 flex items-center gap-3"><input type="range" min="0" max="100" value={progress} onChange={(event) => setProgress(event.target.value)} className="w-full accent-[#0b67d8]" /><span className="w-12 text-right text-sm font-bold text-[#0b67d8]">{progress}%</span></div>
+                <div className="mt-2 flex gap-1">{[0, 25, 50, 75, 100].map((value) => <button key={value} type="button" onClick={() => setProgress(String(value))} className={`flex-1 rounded-md px-1 py-2 text-xs font-semibold ${progress === String(value) ? "bg-[#0b67d8] text-white" : "bg-white text-slate-600"}`}>{value}%</button>)}</div>
+              </div>
+              <div className="mt-3"><PhotoPicker label="รูปภาพประกอบการปฏิบัติงาน" files={workImages} onChange={setWorkImages} /></div>
+              <button type="button" onClick={addWorkItem} className="mt-4 flex w-full items-center justify-center gap-2 rounded-lg bg-[#0b67d8] px-4 py-3 text-sm font-bold text-white"><FiPlus />เพิ่มรายการปฏิบัติงาน</button>
+            </div>
+            <div className="mt-6"><StepButton type="submit" disabled={saving}>{saving ? "กำลังบันทึกปิดงาน..." : "บันทึกปิดงาน"}</StepButton></div>
+          </section>
+        )}
+      </form>
+    </MobilePageShell>
+  );
+}
+
+function appendTechnician(form: FormData, worker: Technician, values: WorkerCloseValues | undefined, index: number) {
+  const prefix = `technicians[${index}]`;
+  const current = values || { start_time: normalizeTime(worker.start_time || ""), end_time: normalizeTime(worker.end_time || ""), start_ot_time: normalizeTime(worker.start_ot_time || ""), end_ot_time: normalizeTime(worker.end_ot_time || "") };
+  appendValue(form, `${prefix}[user_id]`, worker.running_no);
+  appendValue(form, `${prefix}[laborWork_id]`, worker.laborWork_id);
+  appendValue(form, `${prefix}[labor_costs]`, worker.labor_costs || "0");
+  appendValue(form, `${prefix}[start_time]`, current.start_time);
+  appendValue(form, `${prefix}[end_time]`, current.end_time);
+  appendValue(form, `${prefix}[start_ot_time]`, current.start_ot_time);
+  appendValue(form, `${prefix}[end_ot_time]`, current.end_ot_time);
+  appendValue(form, `${prefix}[working_hours]`, worker.working_hours || "0");
+  appendValue(form, `${prefix}[labor_costs_day]`, worker.labor_costs_day);
+  appendValue(form, `${prefix}[salary]`, worker.salary);
+  appendValue(form, `${prefix}[start_card_time]`, worker.start_card_time);
+  appendValue(form, `${prefix}[end_card_time]`, worker.end_card_time);
+  appendValue(form, `${prefix}[moneyLevel]`, worker.moneyLevel);
+  appendValue(form, `${prefix}[minInLate]`, worker.minInLate);
+  appendValue(form, `${prefix}[minOutBefor]`, worker.minOutBefor);
+}
+
+function normalizeTime(value: string) {
+  return value.length >= 5 ? value.slice(0, 5) : value;
+}
+
+function isValidTime(value: string | undefined) {
+  return /^(?:[01]\d|2[0-3]):[0-5]\d$/.test(normalizeTime(String(value || "")));
+}
+
+function LoadingPage() {
+  return <main className="flex min-h-screen items-center justify-center bg-[#f7f9fc] text-sm text-slate-500">กำลังโหลดข้อมูล...</main>;
+}
+
+function ErrorPage({ message, onBack }: { message: string; onBack: () => void }) {
+  return <main className="flex min-h-screen items-center justify-center bg-[#f7f9fc] px-4"><div className="w-full max-w-md rounded-2xl bg-white p-6 text-center shadow-sm"><p className="text-red-600">{message || "ไม่สามารถอ่านข้อมูลได้"}</p><button type="button" onClick={onBack} className="mt-4 rounded-lg bg-[#0769d9] px-4 py-2 text-white">ย้อนกลับ</button></div></main>;
+}
