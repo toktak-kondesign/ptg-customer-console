@@ -549,9 +549,8 @@ export default function RepairBuildingConstructPage() {
       if (resp) {
         Swal.fire({
           title: "สำเร็จ!",
-          text: `${
-            workRecordMode === "update" ? "แก้ไข" : "เพิ่ม"
-          }รายการปฏิบัติงานเรียบร้อยแล้ว`,
+          text: `${workRecordMode === "update" ? "แก้ไข" : "เพิ่ม"
+            }รายการปฏิบัติงานเรียบร้อยแล้ว`,
           icon: "success",
           showConfirmButton: false,
           timer: 1500,
@@ -618,9 +617,6 @@ export default function RepairBuildingConstructPage() {
     let isValid = true;
     if (!selectedRepairId) {
       newErrors.repair = "กรุณาเลือกใบแจ้งซ่อม";
-      isValid = false;
-    } else if (!selectedProjectId) {
-      newErrors.repair = "ไม่พบข้อมูลโครงการของใบแจ้งซ่อม";
       isValid = false;
     }
 
@@ -690,9 +686,8 @@ export default function RepairBuildingConstructPage() {
       if (resp) {
         Swal.fire({
           title: "สำเร็จ!",
-          text: `${
-            workRecordMode === "update" ? "แก้ไข" : "เพิ่ม"
-          }รายการตรวจงานผู้รับเหมาเรียบร้อยแล้ว`,
+          text: `${workRecordMode === "update" ? "แก้ไข" : "เพิ่ม"
+            }รายการตรวจงานผู้รับเหมาเรียบร้อยแล้ว`,
           icon: "success",
           showConfirmButton: false,
           timer: 1500,
@@ -952,6 +947,37 @@ export default function RepairBuildingConstructPage() {
         {
           search: inputValue,
           length: "-1",
+        },
+      )
+        .then((data) => {
+          const options = (data || []).map((item) =>
+            mapServiceToRepairOption(item),
+          );
+          callback(options);
+        })
+        .catch((error) => {
+          console.error("API Error:", error);
+          callback([]);
+        });
+    }, 300);
+  };
+
+  const loadInspectServicesOptions = (
+    inputValue: string,
+    callback: (options: ReactSelectOption[]) => void,
+  ) => {
+    if (serviceOptionsTimeoutRef.current) {
+      clearTimeout(serviceOptionsTimeoutRef.current);
+    }
+
+    serviceOptionsTimeoutRef.current = setTimeout(() => {
+      callApi<ServiceReq[]>(
+        `${API_BASE_URL}v1/select/serviceReq-daily-work`,
+        "POST",
+        {
+          search: inputValue,
+          length: "-1",
+          is_project: true,
         },
       )
         .then((data) => {
@@ -1325,9 +1351,8 @@ export default function RepairBuildingConstructPage() {
               รายการชุดช่างที่เลือกมาปฏิบัติงาน
             </label>
             <div
-              className={`overflow-x-auto rounded-md border ${
-                errors.workers ? "border-red-500" : "border-gray-300"
-              }`}
+              className={`overflow-x-auto rounded-md border ${errors.workers ? "border-red-500" : "border-gray-300"
+                }`}
             >
               <table className="min-w-full text-sm">
                 <thead className="bg-gray-100">
@@ -1579,11 +1604,10 @@ export default function RepairBuildingConstructPage() {
                         onClick={() =>
                           setInspectProgress(percentage.toString())
                         }
-                        className={`flex-1 rounded-md px-3 py-1.5 text-sm font-medium transition ${
-                          inspectProgress === percentage.toString()
-                            ? "bg-blue-600 text-white"
-                            : "bg-gray-100 text-gray-700 hover:bg-gray-200"
-                        }`}
+                        className={`flex-1 rounded-md px-3 py-1.5 text-sm font-medium transition ${inspectProgress === percentage.toString()
+                          ? "bg-blue-600 text-white"
+                          : "bg-gray-100 text-gray-700 hover:bg-gray-200"
+                          }`}
                       >
                         {percentage}%
                       </button>
@@ -1715,7 +1739,7 @@ export default function RepairBuildingConstructPage() {
               instanceId="inspect-services-select"
               cacheOptions
               defaultOptions
-              loadOptions={loadServicesOptions}
+              loadOptions={loadInspectServicesOptions}
               onChange={(option) => {
                 if (!option?.value) {
                   setSelectedProjectId("");
@@ -1807,11 +1831,10 @@ export default function RepairBuildingConstructPage() {
                     setErrors((prev) => ({ ...prev, contractor: undefined }));
                   }
                 }}
-                className={`w-full rounded-md border px-3 py-2 text-sm focus:outline-none ${
-                  errors.contractor
-                    ? "border-red-500 focus:border-red-500"
-                    : "border-gray-300 focus:border-blue-500"
-                }`}
+                className={`w-full rounded-md border px-3 py-2 text-sm focus:outline-none ${errors.contractor
+                  ? "border-red-500 focus:border-red-500"
+                  : "border-gray-300 focus:border-blue-500"
+                  }`}
               >
                 <option value="">-- เลือกบริษัทผู้รับเหมา --</option>
                 {contractors.map((contractor) => (
@@ -1840,11 +1863,10 @@ export default function RepairBuildingConstructPage() {
                     setErrors((prev) => ({ ...prev, workCategory: undefined }));
                   }
                 }}
-                className={`w-full rounded-md border px-3 py-2 text-sm focus:outline-none ${
-                  errors.workCategory
-                    ? "border-red-500 focus:border-red-500"
-                    : "border-gray-300 focus:border-blue-500"
-                }`}
+                className={`w-full rounded-md border px-3 py-2 text-sm focus:outline-none ${errors.workCategory
+                  ? "border-red-500 focus:border-red-500"
+                  : "border-gray-300 focus:border-blue-500"
+                  }`}
               >
                 <option value="">-- เลือกหมวดงาน --</option>
                 {workCategories.map((category) => (
@@ -2113,7 +2135,7 @@ export default function RepairBuildingConstructPage() {
                 <label className="mb-2 block text-sm font-medium text-gray-700">
                   โครงการ
                 </label>
-                  <AsyncSelect
+                <AsyncSelect
                   instanceId="project-select"
                   cacheOptions
                   defaultOptions

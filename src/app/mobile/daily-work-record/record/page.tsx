@@ -120,7 +120,7 @@ export default function MobileDailyWorkRecordPage() {
       });
       uploadedImages.forEach((file) => form.append("file[]", file));
 
-      const response = await fetch("/api/mobile/daily-work-record", { method: "POST", body: form });
+      const response = await fetch("/mobile-api/mobile/daily-work-record", { method: "POST", body: form });
       const result = await response.json();
       if (!response.ok) throw new Error(result?.message || "ไม่สามารถบันทึกข้อมูลได้");
       router.replace("/mobile/daily-work-record");

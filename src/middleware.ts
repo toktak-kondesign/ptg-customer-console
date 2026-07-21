@@ -33,6 +33,7 @@ const publicPaths = [
   '/login',
   '/_next',
   '/api',
+  '/mobile-api',
   '/images',
   '/favicon.ico',
   '/home',

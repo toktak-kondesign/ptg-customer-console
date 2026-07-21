@@ -13,7 +13,7 @@ export async function readMobileData(include?: string, params?: Record<string, s
   }
   Object.entries(params || {}).forEach(([key, value]) => searchParams.set(key, value));
   const query = searchParams.toString() ? `?${searchParams.toString()}` : "";
-  const response = await fetch(`/api/mobile/daily-work-record${query}`, { cache: "no-store" });
+  const response = await fetch(`/mobile-api/mobile/daily-work-record${query}`, { cache: "no-store" });
   const result = await response.json();
   if (!response.ok) throw new Error(result.message || "ไม่สามารถอ่านข้อมูลปัจจุบันได้");
   return result as MobileData;

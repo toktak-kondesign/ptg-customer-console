@@ -32,7 +32,7 @@ function MobileLoginForm() {
       return;
     }
 
-    fetch(`/api/mobile/access?access=${encodeURIComponent(access)}`)
+    fetch(`/mobile-api/mobile/access?access=${encodeURIComponent(access)}`)
       .then(async (response) => {
         const result = await response.json();
         if (!response.ok) throw new Error(result.message || "QR Code ไม่ถูกต้อง");
@@ -61,7 +61,7 @@ function MobileLoginForm() {
         return;
       }
 
-      const contextResponse = await fetch("/api/mobile/context", {
+      const contextResponse = await fetch("/mobile-api/mobile/context", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ access }),
