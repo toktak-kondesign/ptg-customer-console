@@ -77,6 +77,16 @@ export function checkPermissions(
       delete_p: 1,
     };
   }
+
+  // Weight Monitoring
+  if (normalizedPathname.startsWith('/weight-monitoring')) {
+    return {
+      read_p: 1,
+      add_p: 1,
+      update_p: 1,
+      delete_p: 1,
+    };
+  }
   // Exact match first
   if (permissionsMap[normalizedPathname]) {
     return permissionsMap[normalizedPathname];

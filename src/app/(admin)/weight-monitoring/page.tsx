@@ -4,7 +4,7 @@ import { useMemo, useState } from "react";
 import type { Key } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { ConfigProvider, DatePicker, Table, theme as antdTheme } from "antd";
+import { ConfigProvider, DatePicker, Popover, Table, theme as antdTheme } from "antd";
 import type { TableColumnsType } from "antd";
 import dayjs, { Dayjs } from "dayjs";
 import buddhistEra from "dayjs/plugin/buddhistEra";
@@ -23,11 +23,28 @@ dayjs.locale("th");
 
 const TABLE_SCROLL_X = 2300;
 
+const THAI_MONTHS_SHORT = [
+  "ม.ค.",
+  "ก.พ.",
+  "มี.ค.",
+  "เม.ย.",
+  "พ.ค.",
+  "มิ.ย.",
+  "ก.ค.",
+  "ส.ค.",
+  "ก.ย.",
+  "ต.ค.",
+  "พ.ย.",
+  "ธ.ค.",
+];
+
 export default function WeightMonitoringPage() {
   const { theme: appTheme } = useTheme();
   const [currentMonth, setCurrentMonth] = useState<Dayjs>(dayjs());
   const [selectedKeys, setSelectedKeys] = useState<Key[]>([]);
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [isMonthPickerOpen, setIsMonthPickerOpen] = useState(false);
+  const [pickerYear, setPickerYear] = useState<number>(currentMonth.year());
 
   const records = useMemo(
     () => getRecordsByMonth(currentMonth.year(), currentMonth.month() + 1),
@@ -47,12 +64,25 @@ export default function WeightMonitoringPage() {
   const handleGoToCurrentMonth = () => {
     setCurrentMonth(dayjs());
     setSelectedKeys([]);
+    setPickerYear(dayjs().year());
+    setIsMonthPickerOpen(false);
   };
 
   const handlePickMonth = (value: Dayjs | null) => {
     if (!value) return;
     setCurrentMonth(value);
     setSelectedKeys([]);
+  };
+
+  const handleMonthPickerOpenChange = (open: boolean) => {
+    if (open) setPickerYear(currentMonth.year());
+    setIsMonthPickerOpen(open);
+  };
+
+  const handleSelectMonth = (monthIndex: number) => {
+    setCurrentMonth(dayjs().year(pickerYear).month(monthIndex).date(1));
+    setSelectedKeys([]);
+    setIsMonthPickerOpen(false);
   };
 
   const handleOpenSaveModal = () => {
@@ -164,6 +194,62 @@ export default function WeightMonitoringPage() {
     { title: "จำนวนพิมพ์", dataIndex: "printCount", key: "printCount", width: 100, align: "center" },
   ];
 
+  const monthPickerContent = (
+    <div className="w-64 p-3">
+      <div className="mb-3 flex items-center justify-between">
+        <button
+          type="button"
+          aria-label="ปีก่อนหน้า"
+          onClick={() => setPickerYear((y) => y - 1)}
+          className="flex h-7 w-7 items-center justify-center rounded-md text-gray-500 transition hover:bg-gray-100 hover:text-brand-500 dark:text-gray-400 dark:hover:bg-white/5"
+        >
+          ‹
+        </button>
+        <span className="text-sm font-semibold text-gray-800 dark:text-white/90">
+          {pickerYear + 543}
+        </span>
+        <button
+          type="button"
+          aria-label="ปีถัดไป"
+          onClick={() => setPickerYear((y) => y + 1)}
+          className="flex h-7 w-7 items-center justify-center rounded-md text-gray-500 transition hover:bg-gray-100 hover:text-brand-500 dark:text-gray-400 dark:hover:bg-white/5"
+        >
+          ›
+        </button>
+      </div>
+      <div className="grid grid-cols-3 gap-2">
+        {THAI_MONTHS_SHORT.map((month, index) => {
+          const isSelected =
+            index === currentMonth.month() && pickerYear === currentMonth.year();
+          return (
+            <button
+              key={month}
+              type="button"
+              onClick={() => handleSelectMonth(index)}
+              className={[
+                "rounded-md px-1 py-2 text-sm font-medium transition",
+                isSelected
+                  ? "bg-brand-500 text-white"
+                  : "text-gray-700 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-white/5",
+              ].join(" ")}
+            >
+              {month}
+            </button>
+          );
+        })}
+      </div>
+      <div className="mt-3 border-t border-gray-200 pt-2 dark:border-gray-700">
+        <button
+          type="button"
+          onClick={handleGoToCurrentMonth}
+          className="w-full rounded-md py-1.5 text-sm font-medium text-brand-500 hover:bg-brand-50 dark:text-brand-400 dark:hover:bg-brand-500/10"
+        >
+          เดือนปัจจุบัน
+        </button>
+      </div>
+    </div>
+  );
+
   return (
     <ConfigProvider
       theme={{
@@ -176,7 +262,7 @@ export default function WeightMonitoringPage() {
         },
       }}
     >
-      <div>
+      <div className="weight-monitoring-page">
         <nav className="mb-4 text-sm">
           <Link
             href="/"
@@ -223,14 +309,21 @@ export default function WeightMonitoringPage() {
                 >
                   ‹
                 </button>
-                <button
-                  type="button"
-                  onClick={handleGoToCurrentMonth}
-                  aria-label="กลับไปเดือนปัจจุบัน"
-                  className="flex h-7 w-7 items-center justify-center rounded-md border border-gray-200 text-gray-400 transition hover:bg-gray-100 hover:text-brand-500 dark:border-gray-700 dark:text-gray-500 dark:hover:bg-white/5"
+                <Popover
+                  content={monthPickerContent}
+                  trigger="click"
+                  open={isMonthPickerOpen}
+                  onOpenChange={handleMonthPickerOpenChange}
+                  placement="bottom"
                 >
-                  <span className="block h-1.5 w-1.5 rounded-full bg-current" />
-                </button>
+                  <button
+                    type="button"
+                    aria-label="เลือกเดือน"
+                    className="flex h-7 w-7 items-center justify-center rounded-md border border-gray-200 text-gray-400 transition hover:bg-gray-100 hover:text-brand-500 dark:border-gray-700 dark:text-gray-500 dark:hover:bg-white/5"
+                  >
+                    <span className="block h-1.5 w-1.5 rounded-full bg-current" />
+                  </button>
+                </Popover>
                 <button
                   type="button"
                   onClick={() => handleChangeMonth(1)}
@@ -293,6 +386,27 @@ export default function WeightMonitoringPage() {
           onClose={handleCloseModal}
           onSave={handleSaveModal}
         />
+        <style jsx global>{`
+          .weight-monitoring-page .ant-checkbox-inner {
+            width: 20px !important;
+            height: 20px !important;
+            border-width: 2px !important;
+            border-color: #9ca3af !important;
+          }
+          .dark .weight-monitoring-page .ant-checkbox-inner {
+            border-color: #6b7280 !important;
+          }
+          .weight-monitoring-page .ant-checkbox-checked .ant-checkbox-inner {
+            background-color: #465fff !important;
+            border-color: #465fff !important;
+          }
+          .weight-monitoring-page .ant-checkbox-inner::after {
+            left: 24% !important;
+            top: 50% !important;
+            width: 6px !important;
+            height: 10px !important;
+          }
+        `}</style>
       </div>
     </ConfigProvider>
   );
