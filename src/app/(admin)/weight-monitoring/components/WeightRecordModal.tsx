@@ -82,9 +82,9 @@ export default function WeightRecordModal({
         แก้ไขปริมาณตันและพนักงานขับรถสำหรับ {records.length} รายการที่เลือก
       </p>
 
-      <div className="max-h-[60vh] space-y-4 pr-1">
+      <div className="max-h-[60vh] overflow-y-auto space-y-4 pr-1">
         {records.map((record) => (
-          <div key={record.checkId} className="rounded-xl border border-gray-200 p-4 dark:border-gray-700">
+          <div key={record.checkId} className="rounded-xl border border-gray-200 p-4 dark:border-gray-700 bg-gray-50 shadow-sm dark:bg-gray-800">
             <div className="mb-3 grid grid-cols-2 gap-x-4 gap-y-2 text-sm text-gray-500 dark:text-gray-400 sm:grid-cols-4">
               {/* <div>
                 <span className="block text-theme-xs text-gray-400">CheckID</span>
