@@ -7,6 +7,9 @@ export interface WeightCheckRecord {
   cardId: string;
   driverId: string;
   driverName: string;
+  originalNumQ?: number;
+  originalNumT?: number;
+  originalDriverName?: string;
   weightIn: number;
   dateIn: string;
   gateIn: number;

@@ -16,12 +16,12 @@ import { formatNumThousand } from "@/utils/numberUtils";
 import { formatDateTimeThai } from "@/utils/dateTimeFormatUtils";
 import { getRecordsByMonth, MOCK_DRIVERS } from "./mockData";
 import type { WeightCheckRecord } from "./types";
-import WeightRecordModal from "./components/WeightRecordModal";
+import WeightRecordModal, { RecordEdit } from "./components/WeightRecordModal";
 
 dayjs.extend(buddhistEra);
 dayjs.locale("th");
 
-const TABLE_SCROLL_X = 2300;
+const TABLE_SCROLL_X = 2600;
 
 const THAI_MONTHS_SHORT = [
   "ม.ค.",
@@ -45,15 +45,30 @@ export default function WeightMonitoringPage() {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isMonthPickerOpen, setIsMonthPickerOpen] = useState(false);
   const [pickerYear, setPickerYear] = useState<number>(currentMonth.year());
+  const [recordEdits, setRecordEdits] = useState<Record<string, RecordEdit>>({});
 
-  const records = useMemo(
-    () => getRecordsByMonth(currentMonth.year(), currentMonth.month() + 1),
-    [currentMonth],
-  );
+  const records = useMemo(() => {
+    const baseRecords = getRecordsByMonth(currentMonth.year(), currentMonth.month() + 1);
+    return baseRecords.map((record) => {
+      const edit = recordEdits[record.checkId];
+      if (!edit) return record;
+      return {
+        ...record,
+        numT: edit.numT,
+        driverId: edit.driverId,
+        driverName: edit.driverName,
+      };
+    });
+  }, [currentMonth, recordEdits]);
 
   const selectedRecords = useMemo(
     () => records.filter((record) => selectedKeys.includes(record.checkId)),
     [records, selectedKeys],
+  );
+
+  const isCurrentMonth = useMemo(
+    () => currentMonth.isSame(dayjs(), "month"),
+    [currentMonth],
   );
 
   const handleChangeMonth = (offset: number) => {
@@ -94,7 +109,14 @@ export default function WeightMonitoringPage() {
     setIsModalOpen(false);
   };
 
-  const handleSaveModal = () => {
+  const handleSaveModal = (edits: Record<string, RecordEdit>) => {
+    setRecordEdits((prev) => {
+      const next = { ...prev };
+      Object.entries(edits).forEach(([checkId, edit]) => {
+        next[checkId] = { ...edit };
+      });
+      return next;
+    });
     setIsModalOpen(false);
     setSelectedKeys([]);
     Swal.fire({
@@ -114,35 +136,86 @@ export default function WeightMonitoringPage() {
       title: "ปริมาณ Q (NumQ)",
       dataIndex: "numQ",
       key: "numQ",
-      width: 110,
+      width: 140,
       align: "right",
-      render: (value: number) => (
-        <span className={value < 0 ? "font-medium text-error-500" : ""}>
-          {formatNumThousand(value, 2, true)}
-        </span>
-      ),
+      render: (value: number, record: WeightCheckRecord) => {
+        const originalNumQ = record.originalNumQ ?? value;
+        const hasChanged = originalNumQ !== value;
+        if (!hasChanged) {
+          return (
+            <span className={value < 0 ? "font-medium text-error-500" : ""}>
+              {formatNumThousand(value, 2, true)}
+            </span>
+          );
+        }
+        return (
+          <div className="whitespace-nowrap text-right">
+            <span className="text-gray-400 line-through">
+              {formatNumThousand(originalNumQ, 2, true)}
+            </span>
+            <span className="mx-1 text-gray-300">|</span>
+            <span className={value < 0 ? "font-medium text-error-500" : "font-medium text-gray-900 dark:text-white"}>
+              {formatNumThousand(value, 2, true)}
+            </span>
+          </div>
+        );
+      },
     },
     {
       title: "ปริมาณตัน (NumT)",
       dataIndex: "numT",
       key: "numT",
-      width: 110,
+      width: 140,
       align: "right",
-      render: (value: number) => (
-        <span className={value < 0 ? "font-medium text-error-500" : ""}>
-          {formatNumThousand(value, 2, true)}
-        </span>
-      ),
+      render: (value: number, record: WeightCheckRecord) => {
+        const originalNumT = record.originalNumT ?? value;
+        const hasChanged = originalNumT !== value;
+        if (!hasChanged) {
+          return (
+            <span className={value < 0 ? "font-medium text-error-500" : ""}>
+              {formatNumThousand(value, 2, true)}
+            </span>
+          );
+        }
+        return (
+          <div className="whitespace-nowrap text-right">
+            <span className="text-gray-400 line-through">
+              {formatNumThousand(originalNumT, 2, true)}
+            </span>
+            <span className="mx-1 text-gray-300">|</span>
+            <span className={value < 0 ? "font-medium text-error-500" : "font-medium text-gray-900 dark:text-white"}>
+              {formatNumThousand(value, 2, true)}
+            </span>
+          </div>
+        );
+      },
     },
     { title: "เลขที่วิ่ง (RunID)", dataIndex: "runId", key: "runId", width: 100, align: "right" },
     { title: "รหัสบัตร (CardID)", dataIndex: "cardId", key: "cardId", width: 130 },
     { title: "รหัสพนักงานขับรถ", dataIndex: "driverId", key: "driverId", width: 110 },
-    { title: "พนักงานขับรถ", dataIndex: "driverName", key: "driverName", width: 180 },
+    {
+      title: "พนักงานขับรถ",
+      dataIndex: "driverName",
+      key: "driverName",
+      width: 240,
+      render: (value: string, record: WeightCheckRecord) => {
+        const originalDriverName = record.originalDriverName ?? value;
+        const hasChanged = originalDriverName !== value;
+        if (!hasChanged) return value;
+        return (
+          <div className="whitespace-nowrap">
+            <span className="text-gray-400 line-through">{originalDriverName}</span>
+            <span className="mx-1 text-gray-300">|</span>
+            <span className="font-medium text-gray-900 dark:text-white">{value}</span>
+          </div>
+        );
+      },
+    },
     {
       title: "น้ำหนักเข้า (กก.)",
       dataIndex: "weightIn",
       key: "weightIn",
-      width: 120,
+      width: 130,
       align: "right",
       render: (value: number) => formatNumThousand(value, 0),
     },
@@ -158,7 +231,7 @@ export default function WeightMonitoringPage() {
       title: "น้ำหนักออก (กก.)",
       dataIndex: "weightOut",
       key: "weightOut",
-      width: 120,
+      width: 135,
       align: "right",
       render: (value: number) => formatNumThousand(value, 0),
     },
@@ -337,15 +410,17 @@ export default function WeightMonitoringPage() {
           </div>
 
           <div className="flex flex-wrap items-center justify-end gap-2">
-            <button
-              type="button"
-              onClick={handleOpenSaveModal}
-              disabled={selectedRecords.length === 0}
-              className="rounded-lg bg-amber-500 px-4 py-2.5 text-sm font-medium text-white shadow-theme-xs transition hover:bg-amber-600 disabled:cursor-not-allowed disabled:bg-gray-300 disabled:text-gray-500 dark:disabled:bg-gray-700 dark:disabled:text-gray-400"
-            >
-              บันทึกตรวจสอบน้ำหนัก
-              {selectedRecords.length > 0 ? ` (${selectedRecords.length})` : ""}
-            </button>
+            {isCurrentMonth && (
+              <button
+                type="button"
+                onClick={handleOpenSaveModal}
+                disabled={selectedRecords.length === 0}
+                className="rounded-lg bg-amber-500 px-4 py-2.5 text-sm font-medium text-white shadow-theme-xs transition hover:bg-amber-600 disabled:cursor-not-allowed disabled:bg-gray-300 disabled:text-gray-500 dark:disabled:bg-gray-700 dark:disabled:text-gray-400"
+              >
+                บันทึกตรวจสอบน้ำหนัก
+                {selectedRecords.length > 0 ? ` (${selectedRecords.length})` : ""}
+              </button>
+            )}
             <button
               type="button"
               className="rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-medium text-white shadow-theme-xs transition hover:bg-blue-700"
@@ -366,11 +441,15 @@ export default function WeightMonitoringPage() {
             rowKey="checkId"
             columns={columns}
             dataSource={records}
-            rowSelection={{
-              selectedRowKeys: selectedKeys,
-              onChange: (keys) => setSelectedKeys(keys),
-              fixed: true,
-            }}
+            rowSelection={
+              isCurrentMonth
+                ? {
+                    selectedRowKeys: selectedKeys,
+                    onChange: (keys) => setSelectedKeys(keys),
+                    fixed: true,
+                  }
+                : undefined
+            }
             scroll={{ x: TABLE_SCROLL_X }}
             pagination={{ pageSize: 10, showTotal: (total) => `ทั้งหมด ${total} รายการ` }}
             locale={{

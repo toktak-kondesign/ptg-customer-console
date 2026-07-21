@@ -41,5 +41,10 @@ const RECORDS_BY_MONTH: Record<string, WeightCheckRecord[]> = {
 
 export function getRecordsByMonth(year: number, month: number): WeightCheckRecord[] {
   const key = `${year}-${String(month).padStart(2, "0")}`;
-  return RECORDS_BY_MONTH[key] ?? [];
+  return (RECORDS_BY_MONTH[key] ?? []).map((record) => ({
+    ...record,
+    originalNumQ: record.numQ,
+    originalNumT: record.numT,
+    originalDriverName: record.driverName,
+  }));
 }

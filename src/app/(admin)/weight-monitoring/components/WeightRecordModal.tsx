@@ -10,7 +10,7 @@ import { formatNumThousand } from "@/utils/numberUtils";
 import { formatDateTimeThai } from "@/utils/dateTimeFormatUtils";
 import type { WeightCheckRecord, WeightDriver } from "../types";
 
-interface RecordEdit {
+export interface RecordEdit {
   numT: number;
   driverId: string;
   driverName: string;
@@ -21,7 +21,7 @@ interface WeightRecordModalProps {
   records: WeightCheckRecord[];
   drivers: WeightDriver[];
   onClose: () => void;
-  onSave: () => void;
+  onSave: (edits: Record<string, RecordEdit>) => void;
 }
 
 export default function WeightRecordModal({
@@ -74,7 +74,7 @@ export default function WeightRecordModal({
   const hasMissingDriver = records.some((record) => !edits[record.checkId]?.driverId);
 
   return (
-    <Modal isOpen={isOpen} onClose={onClose} className="max-w-[900px] p-5 lg:p-8">
+    <Modal isOpen={isOpen} onClose={onClose} className="max-w-[90%] p-5 lg:p-8">
       <h4 className="mb-1 text-lg font-semibold text-gray-800 dark:text-white/90">
         บันทึกตรวจสอบน้ำหนัก
       </h4>
@@ -91,7 +91,7 @@ export default function WeightRecordModal({
                 {record.checkId}
               </div>
               <div>
-                <span className="block text-theme-xs text-gray-400">ทะเบียนรถ</span>
+                <span className="block text-theme-xs text-orange-400">ทะเบียนรถ</span>
                 {record.carRegister}
               </div>
               <div>
@@ -117,6 +117,7 @@ export default function WeightRecordModal({
                 <Label>ปริมาณตัน (NumT)</Label>
                 <Input
                   type="number"
+                  className="!text-2xl"
                   step={0.01}
                   value={edits[record.checkId]?.numT ?? record.numT}
                   onChange={(e) => handleNumTChange(record.checkId, e.target.value)}
@@ -153,7 +154,7 @@ export default function WeightRecordModal({
         <Button variant="outline" onClick={onClose}>
           ยกเลิก
         </Button>
-        <Button onClick={onSave} disabled={hasMissingDriver}>
+        <Button onClick={() => onSave(edits)} disabled={hasMissingDriver}>
           บันทึก
         </Button>
       </div>
