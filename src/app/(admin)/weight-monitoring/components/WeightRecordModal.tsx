@@ -74,7 +74,7 @@ export default function WeightRecordModal({
   const hasMissingDriver = records.some((record) => !edits[record.checkId]?.driverId);
 
   return (
-    <Modal isOpen={isOpen} onClose={onClose} className="max-w-[90%] p-5 lg:p-8">
+    <Modal isOpen={isOpen} onClose={onClose} className="max-w-[90%] min-h-[80vh] p-5 lg:p-8">
       <h4 className="mb-1 text-lg font-semibold text-gray-800 dark:text-white/90">
         บันทึกตรวจสอบน้ำหนัก
       </h4>
@@ -82,33 +82,29 @@ export default function WeightRecordModal({
         แก้ไขปริมาณตันและพนักงานขับรถสำหรับ {records.length} รายการที่เลือก
       </p>
 
-      <div className="max-h-[55vh] space-y-4 overflow-y-auto pr-1">
+      <div className="max-h-[60vh] space-y-4 pr-1">
         {records.map((record) => (
           <div key={record.checkId} className="rounded-xl border border-gray-200 p-4 dark:border-gray-700">
             <div className="mb-3 grid grid-cols-2 gap-x-4 gap-y-2 text-sm text-gray-500 dark:text-gray-400 sm:grid-cols-4">
-              <div>
+              {/* <div>
                 <span className="block text-theme-xs text-gray-400">CheckID</span>
                 {record.checkId}
-              </div>
+              </div> */}
               <div>
                 <span className="block text-theme-xs text-orange-400">ทะเบียนรถ</span>
                 {record.carRegister}
               </div>
               <div>
-                <span className="block text-theme-xs text-gray-400">น้ำหนักเข้า / ออก</span>
-                {formatNumThousand(record.weightIn, 0)} / {formatNumThousand(record.weightOut, 0)} กก.
-              </div>
-              <div>
-                <span className="block text-theme-xs text-gray-400">เวลาเข้า</span>
-                {formatDateTimeThai(record.dateIn)}
-              </div>
-              <div className="sm:col-span-2">
-                <span className="block text-theme-xs text-gray-400">หมายเหตุ</span>
-                {record.remark || "-"}
-              </div>
-              <div className="sm:col-span-2">
                 <span className="block text-theme-xs text-gray-400">ปริมาณ Q (NumQ)</span>
                 {formatNumThousand(record.numQ, 2, true)}
+              </div>
+              <div>
+                <span className="block text-theme-xs text-gray-400">จำนวนตัน (เดิม)</span>
+                {formatNumThousand(record.originalNumT ?? record.numT, 2, true)}
+              </div>
+              <div>
+                <span className="block text-theme-xs text-gray-400">พนักงานขับรถ (เดิม)</span>
+                {record.originalDriverName ?? record.driverName}
               </div>
             </div>
 

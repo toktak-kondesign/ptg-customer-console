@@ -264,7 +264,7 @@ export default function WeightMonitoringPage() {
           <Badge size="sm" color="success">ปกติ</Badge>
         ),
     },
-    { title: "จำนวนพิมพ์", dataIndex: "printCount", key: "printCount", width: 100, align: "center" },
+    { title: "จำนวนพิมพ์", dataIndex: "printCount", key: "printCount", width: 100, align: "center", className:"forceLastThBg"},
   ];
 
   const monthPickerContent = (
@@ -436,7 +436,7 @@ export default function WeightMonitoringPage() {
           </div>
         </div>
 
-        <div className="mt-6 rounded-2xl border border-gray-200 bg-white p-4 shadow-theme-xs dark:border-gray-800 dark:bg-white/[0.03]">
+        <div className="mt-6 rounded-2xl border border-gray-200 bg-white p-4 shadow-theme-xs dark:border-gray-800 dark:bg-white/[0.03] notFixedColumn">
           <Table<WeightCheckRecord>
             rowKey="checkId"
             columns={columns}
