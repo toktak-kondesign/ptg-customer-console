@@ -273,9 +273,24 @@ export async function GET(request: NextRequest) {
     return NextResponse.json(result);
   } catch (error) {
     console.error("[Mobile daily work] Read failed", error);
+    const message = error instanceof Error ? error.message : "";
+    const isAuthenticationError =
+      message === "Authentication required" ||
+      message === "Mobile context required" ||
+      message === "Mobile context belongs to another user";
+    const upstreamStatus = message.match(/^Upstream request failed: (\d+)$/)?.[1];
+    const status = isAuthenticationError
+      ? 401
+      : upstreamStatus && [401, 403, 404, 409].includes(Number(upstreamStatus))
+        ? Number(upstreamStatus)
+        : 502;
     return NextResponse.json(
-      { message: "ไม่สามารถอ่านข้อมูลใบแจ้งซ่อมปัจจุบันได้" },
-      { status: 401 },
+      {
+        message: isAuthenticationError
+          ? "กรุณาเข้าสู่ระบบ Mobile ใหม่อีกครั้ง"
+          : "ไม่สามารถอ่านข้อมูลจากระบบหลักได้ กรุณาลองใหม่อีกครั้ง",
+      },
+      { status },
     );
   }
 }
