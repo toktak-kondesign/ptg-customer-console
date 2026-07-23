@@ -1,3 +1,4 @@
+import { fetchAppApi } from "@/services/api";
 import { MobileData } from "./mobile-types";
 
 function localDate() {
@@ -13,10 +14,17 @@ export async function readMobileData(include?: string, params?: Record<string, s
   }
   Object.entries(params || {}).forEach(([key, value]) => searchParams.set(key, value));
   const query = searchParams.toString() ? `?${searchParams.toString()}` : "";
-  const response = await fetch(`/mobile-api/mobile/daily-work-record${query}`, { cache: "no-store" });
-  const result = await response.json();
-  if (!response.ok) throw new Error(result.message || "ไม่สามารถอ่านข้อมูลปัจจุบันได้");
-  return result as MobileData;
+  return fetchAppApi<MobileData>(`/api/daily-work-record${query}`, {
+    method: "GET",
+    cache: "no-store",
+  });
+}
+
+export function writeMobileData(form: FormData) {
+  return fetchAppApi<unknown>("/api/daily-work-record", {
+    method: "POST",
+    body: form,
+  });
 }
 
 export function appendValue(form: FormData, key: string, value: unknown) {
@@ -24,6 +32,5 @@ export function appendValue(form: FormData, key: string, value: unknown) {
 }
 
 export function localMobileDate() {
-  const date = new Date();
-  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+  return localDate();
 }

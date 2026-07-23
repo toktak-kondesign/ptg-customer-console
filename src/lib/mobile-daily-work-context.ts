@@ -2,6 +2,7 @@ import { createHmac, timingSafeEqual } from "node:crypto";
 import type { NextRequest } from "next/server";
 
 export const MOBILE_CONTEXT_COOKIE = "mobileDailyWorkContext";
+export const MOBILE_SESSION_COOKIE = "mobile_app_session";
 
 export type MobileAccessPayload = {
   purpose: "mobile-daily-work";
@@ -13,6 +14,21 @@ export type MobileAccessPayload = {
   fullAddress?: string;
   boundUserId?: string;
   expiresAt?: number;
+};
+
+export type MobileSession = {
+  userId: string | number;
+  repairId: string | number;
+  repairCode: string;
+  workId?: string;
+  projectName?: string;
+  workTitle?: string;
+  fullAddress?: string;
+  loginSource: "mobile";
+  accessToken: string;
+  refreshToken?: string;
+  createdAt: number;
+  expiresAt: number;
 };
 
 type MobileUserCookie = {
@@ -47,6 +63,36 @@ function signature(value: string) {
   return createHmac("sha256", getSecret()).update(value).digest("base64url");
 }
 
+function createSignedPayload<T extends object>(payload: T) {
+  const encodedPayload = encode(JSON.stringify(payload));
+  return `${encodedPayload}.${signature(encodedPayload)}`;
+}
+
+function verifySignedPayload<T>(token: string): T {
+  const [encodedPayload, encodedSignature] = token.split(".");
+  if (!encodedPayload || !encodedSignature) {
+    throw new Error("Invalid mobile session");
+  }
+
+  const expectedSignature = signature(encodedPayload);
+  const expected = Buffer.from(expectedSignature);
+  const received = Buffer.from(encodedSignature);
+  if (
+    expected.length !== received.length ||
+    !timingSafeEqual(expected, received)
+  ) {
+    throw new Error("Invalid mobile session signature");
+  }
+
+  try {
+    const parsed = JSON.parse(decode(encodedPayload));
+    if (!parsed || typeof parsed !== "object") throw new Error("Invalid session");
+    return parsed as T;
+  } catch {
+    throw new Error("Invalid mobile session payload");
+  }
+}
+
 export function createMobileAccessToken(
   input: Omit<MobileAccessPayload, "purpose" | "expiresAt">,
 ) {
@@ -56,8 +102,7 @@ export function createMobileAccessToken(
     purpose: "mobile-daily-work",
     expiresAt,
   };
-  const encodedPayload = encode(JSON.stringify(payload));
-  return `${encodedPayload}.${signature(encodedPayload)}`;
+  return createSignedPayload(payload);
 }
 
 export function verifyMobileAccessToken(token: string): MobileAccessPayload {
@@ -96,11 +141,63 @@ export function verifyMobileAccessToken(token: string): MobileAccessPayload {
 }
 
 export function getAuthenticatedAccessToken(request: NextRequest) {
+  if (request.cookies.get(MOBILE_SESSION_COOKIE)?.value) {
+    return getMobileSession(request).accessToken;
+  }
+
   const accessToken = request.cookies.get("accessToken")?.value?.trim();
   if (!accessToken || accessToken === "undefined") {
     throw new Error("Authentication required");
   }
   return accessToken;
+}
+
+export function getWebAuthenticatedAccessToken(request: NextRequest) {
+  const accessToken = request.cookies.get("accessToken")?.value?.trim();
+  if (!accessToken || accessToken === "undefined") {
+    throw new Error("Authentication required");
+  }
+  return accessToken;
+}
+
+export function createMobileSession(
+  input: Omit<MobileSession, "loginSource" | "createdAt" | "expiresAt">,
+) {
+  const createdAt = Math.floor(Date.now() / 1000);
+  const payload: MobileSession = {
+    ...input,
+    loginSource: "mobile",
+    createdAt,
+    expiresAt: createdAt + 24 * 60 * 60,
+  };
+  return { token: createSignedPayload(payload), payload };
+}
+
+export function verifyMobileSession(token: string): MobileSession {
+  const session = verifySignedPayload<MobileSession>(token);
+  if (
+    session.loginSource !== "mobile" ||
+    !session.userId ||
+    !session.repairId ||
+    !session.repairCode ||
+    !session.accessToken
+  ) {
+    throw new Error("Invalid mobile session");
+  }
+  if (Math.floor(Date.now() / 1000) >= session.expiresAt) {
+    throw new Error("Mobile session expired");
+  }
+  return session;
+}
+
+export function getMobileSession(request: NextRequest) {
+  const token = request.cookies.get(MOBILE_SESSION_COOKIE)?.value;
+  if (!token) throw new Error("Mobile session required");
+  return verifyMobileSession(token);
+}
+
+export function getMobileSessionAccessToken(request: NextRequest) {
+  return getMobileSession(request).accessToken;
 }
 
 function normalizeUserId(value: unknown) {
@@ -122,6 +219,7 @@ function parseUserCookie(value?: string): MobileUserCookie | null {
 export function getMobileAuthErrorCode(error: unknown) {
   const message = error instanceof Error ? error.message : "";
   if (message === "Authentication required") return "AUTH_REQUIRED";
+  if (message === "Mobile session required") return "AUTH_REQUIRED";
   if (message === "Mobile context required") return "CONTEXT_MISSING";
   if (message === "Mobile context belongs to another user") {
     return "CONTEXT_USER_MISMATCH";
@@ -129,7 +227,9 @@ export function getMobileAuthErrorCode(error: unknown) {
   if (
     message === "Mobile access token expired" ||
     message.startsWith("Invalid mobile access token") ||
-    message === "Invalid mobile access purpose"
+    message === "Invalid mobile access purpose" ||
+    message === "Mobile session expired" ||
+    message.startsWith("Invalid mobile session")
   ) {
     return "CONTEXT_INVALID";
   }
@@ -137,6 +237,33 @@ export function getMobileAuthErrorCode(error: unknown) {
 }
 
 export function getMobileContext(request: NextRequest) {
+  const requiresMobileSession =
+    request.nextUrl.pathname.replace(/\/+$/, "") === "/api/daily-work-record";
+  try {
+    const session = getMobileSession(request);
+    return {
+      purpose: "mobile-daily-work" as const,
+      repairRequestId: session.repairId,
+      repairRequestNo: session.repairCode,
+      workId: session.workId,
+      projectName: session.projectName,
+      workTitle: session.workTitle,
+      fullAddress: session.fullAddress,
+      boundUserId: String(session.userId),
+      expiresAt: session.expiresAt,
+    } satisfies MobileAccessPayload;
+  } catch (error) {
+    if (
+      requiresMobileSession ||
+      !(error instanceof Error) ||
+      error.message !== "Mobile session required"
+    ) {
+      throw error;
+    }
+  }
+
+  if (requiresMobileSession) throw new Error("Mobile session required");
+
   const contextToken = request.cookies.get(MOBILE_CONTEXT_COOKIE)?.value;
   if (!contextToken) throw new Error("Mobile context required");
   const payload = verifyMobileAccessToken(contextToken);

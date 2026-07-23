@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { FiPrinter } from "react-icons/fi";
 import { MobilePageShell, PageError } from "@/components/daily-work-record/MobileStepUi";
-import { readMobileData } from "@/components/daily-work-record/mobile-api";
+import { readMobileData } from "@/components/daily-work-record/daily-work-record-api";
 import { MobileData } from "@/components/daily-work-record/mobile-types";
 
 export default function MobileDailyWorkViewPage() {

@@ -239,6 +239,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       "/home",
       "/auth-bridge",
       "/line-login",
+      "/mobile",
       "/mobile/login",
       "/lineApprove",
       "/lineExternalApprove",

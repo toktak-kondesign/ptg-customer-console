@@ -4,9 +4,9 @@ import Image from "next/image";
 import { useSearchParams, useRouter } from "next/navigation";
 import { FormEvent, Suspense, useEffect, useState } from "react";
 import { FiEye, FiEyeOff, FiLock, FiUser } from "react-icons/fi";
-import { useAuth } from "@/context/auth/AuthContext";
 
 type AccessPayload = {
+  repairRequestId: string;
   repairRequestNo: string;
   projectName?: string;
   workTitle?: string;
@@ -16,8 +16,9 @@ type AccessPayload = {
 function MobileLoginForm() {
   const searchParams = useSearchParams();
   const router = useRouter();
-  const { login, loginAD } = useAuth();
-  const access = searchParams?.get("access")?.trim() || "";
+  const repairId = searchParams?.get("repairId")?.trim() || "";
+  const repairCode = searchParams?.get("repairCode")?.trim() || "";
+  const workId = searchParams?.get("workId")?.trim() || "";
   const [payload, setPayload] = useState<AccessPayload | null>(null);
   const [pageError, setPageError] = useState("");
   const [showPassword, setShowPassword] = useState(false);
@@ -27,12 +28,13 @@ function MobileLoginForm() {
   const [isLoading, setIsLoading] = useState(false);
 
   useEffect(() => {
-    if (!access) {
+    if (!repairId || !repairCode) {
       setPageError("ไม่พบ QR Code สำหรับเข้าใช้งาน");
       return;
     }
 
-    fetch(`/mobile-api/mobile/access?access=${encodeURIComponent(access)}`)
+    const query = new URLSearchParams({ repairId, repairCode });
+    fetch(`/api/mobile/access?${query.toString()}`, { credentials: "include" })
       .then(async (response) => {
         const result = await response.json();
         if (!response.ok) throw new Error(result.message || "QR Code ไม่ถูกต้อง");
@@ -41,7 +43,7 @@ function MobileLoginForm() {
       .catch((error: unknown) => {
         setPageError(error instanceof Error ? error.message : "QR Code ไม่ถูกต้อง");
       });
-  }, [access]);
+  }, [repairCode, repairId]);
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -53,22 +55,22 @@ function MobileLoginForm() {
     setIsLoading(true);
 
     try {
-      const authenticated = isPtgEmployee
-        ? await loginAD({ username, password })
-        : await login({ email: username, password });
-      if (!authenticated) {
-        setPageError("ชื่อผู้ใช้งานหรือรหัสผ่านไม่ถูกต้อง");
-        return;
-      }
-
-      const contextResponse = await fetch("/mobile-api/mobile/context", {
+      const sessionResponse = await fetch("/api/mobile/session", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ access }),
+        credentials: "include",
+        body: JSON.stringify({
+          repairId,
+          repairCode,
+          workId: workId || undefined,
+          username,
+          password,
+          isPtgEmployee,
+        }),
       });
-      const contextResult = await contextResponse.json();
-      if (!contextResponse.ok) {
-        throw new Error(contextResult.message || "ไม่สามารถสร้างบริบท Mobile ได้");
+      const sessionResult = await sessionResponse.json();
+      if (!sessionResponse.ok) {
+        throw new Error(sessionResult.message || "ไม่สามารถสร้าง Mobile Session ได้");
       }
       router.replace("/mobile/daily-work-record");
     } catch (error: unknown) {

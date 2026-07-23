@@ -64,6 +64,10 @@ function workStatusName(status: unknown) {
       : "-";
 }
 
+function isClosedRecord(record: DailyWorkRow) {
+  return String(record.work_status) === "2" || record.work_statusName === "ส่งงานแล้ว";
+}
+
 type UpstreamDailyWorkRecord = {
   work_id?: string | number;
   serviceReq_id?: string | number;
@@ -298,7 +302,31 @@ export async function POST(request: NextRequest) {
   try {
     const incoming = await request.formData();
     const action = String(incoming.get("action") || "");
-    const scope = action === "close" ? null : await loadCurrentScope(request);
+    if (!["insert", "inspect", "close"].includes(action)) {
+      return NextResponse.json({ message: "ไม่รู้จักประเภทการบันทึก" }, { status: 400 });
+    }
+
+    const requestedWorkId = action === "close"
+      ? String(incoming.get("work_id") || "")
+      : undefined;
+    if (action === "close" && !requestedWorkId) {
+      return NextResponse.json(
+        { message: "ไม่พบเลขที่บันทึกประจำวันที่ต้องการปิดงาน" },
+        { status: 400 },
+      );
+    }
+
+    const scope = await loadCurrentScope(request, requestedWorkId);
+    if (isClosedRecord(scope.record)) {
+      return NextResponse.json(
+        {
+          success: false,
+          code: "JOB_ALREADY_CLOSED",
+          message: "งานนี้ถูกปิดแล้ว ไม่สามารถบันทึกข้อมูลเพิ่มเติมได้",
+        },
+        { status: 409 },
+      );
+    }
     const forwarded = new FormData();
 
     for (const [key, value] of incoming.entries()) {
@@ -314,10 +342,8 @@ export async function POST(request: NextRequest) {
 
     let endpoint = "/v1/daily-work-record/insert";
     if (action === "insert") {
-      if (!scope) throw new Error("Mobile work context is required");
       forwarded.append("serviceReq_id", String(scope.context.repairRequestId));
     } else if (action === "inspect") {
-      if (!scope) throw new Error("Mobile work context is required");
       if (scope.repair.project_id == null || scope.repair.project_id === "") {
         return NextResponse.json(
           { message: "ไม่พบข้อมูลโครงการของใบแจ้งซ่อม" },
@@ -328,13 +354,7 @@ export async function POST(request: NextRequest) {
       forwarded.append("project_id", String(scope.repair.project_id));
       forwarded.append("serviceReq_id", String(scope.context.repairRequestId));
     } else if (action === "close") {
-      const requestedWorkId = String(incoming.get("work_id") || "");
-      if (!requestedWorkId) {
-        return NextResponse.json({ message: "ไม่พบเลขที่บันทึกประจำวันที่ต้องการปิดงาน" }, { status: 400 });
-      }
-      endpoint = `/v1/daily-work-record/closingwork/${encodeURIComponent(requestedWorkId)}`;
-    } else {
-      return NextResponse.json({ message: "ไม่รู้จักประเภทการบันทึก" }, { status: 400 });
+      endpoint = `/v1/daily-work-record/closingwork/${encodeURIComponent(scope.record.work_id)}`;
     }
 
     const accessToken = scope?.accessToken || getAuthenticatedAccessToken(request);
@@ -346,9 +366,23 @@ export async function POST(request: NextRequest) {
     return NextResponse.json(result.body, { status: result.status });
   } catch (error) {
     console.error("[Mobile daily work] Write failed", error);
+    const message = error instanceof Error ? error.message : "";
+    const authCode = getMobileAuthErrorCode(error);
+    const upstreamStatus = message.match(/^Upstream request failed: (\d+)$/)?.[1];
+    const status = authCode
+      ? 401
+      : upstreamStatus && [401, 403, 404, 409, 422].includes(Number(upstreamStatus))
+        ? Number(upstreamStatus)
+        : 409;
     return NextResponse.json(
-      { message: "ไม่สามารถบันทึกข้อมูลปัจจุบันได้ กรุณารีเฟรชแล้วลองใหม่" },
-      { status: 409 },
+      {
+        success: false,
+        code: authCode || (upstreamStatus ? "UPSTREAM_ERROR" : "WRITE_FAILED"),
+        message: authCode
+          ? "กรุณาเข้าสู่ระบบ Mobile ใหม่อีกครั้ง"
+          : "ไม่สามารถบันทึกข้อมูลปัจจุบันได้ กรุณารีเฟรชแล้วลองใหม่",
+      },
+      { status },
     );
   }
 }
