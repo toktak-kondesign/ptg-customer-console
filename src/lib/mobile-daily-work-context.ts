@@ -109,12 +109,6 @@ export function getMobileContext(request: NextRequest) {
 }
 
 export function getMobileUpstreamBaseUrl() {
-  const explicitUrl = process.env.MOBILE_DAILY_WORK_UPSTREAM_URL;
-  if (explicitUrl) return explicitUrl.endsWith("/") ? explicitUrl : `${explicitUrl}/`;
-
-  // Keep Mobile on the same API base as the regular Daily Work page when it
-  // is configured. Localhost is intentionally ignored here because this code
-  // runs on the server, where localhost would point to the Next.js process.
   const regularApiUrl = process.env.NEXT_PUBLIC_API_URL?.trim();
   if (regularApiUrl && !/localhost|127\.0\.0\.1/.test(regularApiUrl)) {
     return regularApiUrl.endsWith("/") ? regularApiUrl : `${regularApiUrl}/`;
