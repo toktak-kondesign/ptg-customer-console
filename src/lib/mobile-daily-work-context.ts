@@ -15,6 +15,11 @@ export type MobileAccessPayload = {
   expiresAt?: number;
 };
 
+type MobileUserCookie = {
+  user_id?: unknown;
+  username?: unknown;
+};
+
 function getSecret() {
   // Keep the mobile token key separate when configured. The existing server-only
   // cron secret is a migration fallback for deployments that have not added the
@@ -71,7 +76,14 @@ export function verifyMobileAccessToken(token: string): MobileAccessPayload {
     throw new Error("Invalid mobile access token signature");
   }
 
-  const payload = JSON.parse(decode(encodedPayload)) as MobileAccessPayload;
+  let payload: MobileAccessPayload;
+  try {
+    const parsed = JSON.parse(decode(encodedPayload));
+    if (!parsed || typeof parsed !== "object") throw new Error("Invalid payload");
+    payload = parsed as MobileAccessPayload;
+  } catch {
+    throw new Error("Invalid mobile access token payload");
+  }
   if (payload.purpose !== "mobile-daily-work" || !payload.repairRequestId) {
     throw new Error("Invalid mobile access purpose");
   }
@@ -84,24 +96,56 @@ export function verifyMobileAccessToken(token: string): MobileAccessPayload {
 }
 
 export function getAuthenticatedAccessToken(request: NextRequest) {
-  const user = request.cookies.get("user")?.value;
-  const accessToken = request.cookies.get("accessToken")?.value;
-  if (!user || !accessToken || accessToken === "undefined") {
+  const accessToken = request.cookies.get("accessToken")?.value?.trim();
+  if (!accessToken || accessToken === "undefined") {
     throw new Error("Authentication required");
   }
   return accessToken;
+}
+
+function normalizeUserId(value: unknown) {
+  return String(value ?? "").trim();
+}
+
+function parseUserCookie(value?: string): MobileUserCookie | null {
+  if (!value) return null;
+  try {
+    const parsed = JSON.parse(value);
+    return parsed && typeof parsed === "object"
+      ? (parsed as MobileUserCookie)
+      : null;
+  } catch {
+    return null;
+  }
+}
+
+export function getMobileAuthErrorCode(error: unknown) {
+  const message = error instanceof Error ? error.message : "";
+  if (message === "Authentication required") return "AUTH_REQUIRED";
+  if (message === "Mobile context required") return "CONTEXT_MISSING";
+  if (message === "Mobile context belongs to another user") {
+    return "CONTEXT_USER_MISMATCH";
+  }
+  if (
+    message === "Mobile access token expired" ||
+    message.startsWith("Invalid mobile access token") ||
+    message === "Invalid mobile access purpose"
+  ) {
+    return "CONTEXT_INVALID";
+  }
+  return undefined;
 }
 
 export function getMobileContext(request: NextRequest) {
   const contextToken = request.cookies.get(MOBILE_CONTEXT_COOKIE)?.value;
   if (!contextToken) throw new Error("Mobile context required");
   const payload = verifyMobileAccessToken(contextToken);
-  if (payload.boundUserId) {
-    const userCookie = request.cookies.get("user")?.value;
-    if (!userCookie) throw new Error("Authentication required");
-    const user = JSON.parse(userCookie) as { user_id?: string; username?: string };
-    const currentUserId = user.user_id || user.username;
-    if (!currentUserId || currentUserId !== payload.boundUserId) {
+  const boundUserId = normalizeUserId(payload.boundUserId);
+  if (boundUserId) {
+    const user = parseUserCookie(request.cookies.get("user")?.value);
+    const currentUserId =
+      normalizeUserId(user?.user_id) || normalizeUserId(user?.username);
+    if (currentUserId && currentUserId !== boundUserId) {
       throw new Error("Mobile context belongs to another user");
     }
   }

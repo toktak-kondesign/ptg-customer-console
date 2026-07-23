@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import {
   createMobileAccessToken,
+  getAuthenticatedAccessToken,
   verifyMobileAccessToken,
 } from "@/lib/mobile-daily-work-context";
 
@@ -21,10 +22,13 @@ export async function GET(request: NextRequest) {
 }
 
 export async function POST(request: NextRequest) {
-  const user = request.cookies.get("user")?.value;
-  const accessToken = request.cookies.get("accessToken")?.value;
-  if (!user || !accessToken || accessToken === "undefined") {
-    return NextResponse.json({ message: "กรุณาเข้าสู่ระบบก่อนสร้าง QR Code" }, { status: 401 });
+  try {
+    getAuthenticatedAccessToken(request);
+  } catch {
+    return NextResponse.json(
+      { message: "กรุณาเข้าสู่ระบบก่อนสร้าง QR Code", code: "AUTH_REQUIRED" },
+      { status: 401 },
+    );
   }
 
   try {
