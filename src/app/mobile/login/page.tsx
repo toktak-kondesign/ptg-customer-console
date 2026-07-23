@@ -34,7 +34,7 @@ function MobileLoginForm() {
     }
 
     const query = new URLSearchParams({ repairId, repairCode });
-    fetch(`/api/mobile/access?${query.toString()}`, { credentials: "include" })
+    fetch(`/web-api/mobile/access/?${query.toString()}`, { credentials: "include" })
       .then(async (response) => {
         const result = await response.json();
         if (!response.ok) throw new Error(result.message || "QR Code ไม่ถูกต้อง");
@@ -55,7 +55,7 @@ function MobileLoginForm() {
     setIsLoading(true);
 
     try {
-      const sessionResponse = await fetch("/api/mobile/session", {
+      const sessionResponse = await fetch("/web-api/mobile/session/", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         credentials: "include",

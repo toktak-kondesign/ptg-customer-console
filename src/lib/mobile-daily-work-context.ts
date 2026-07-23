@@ -238,7 +238,7 @@ export function getMobileAuthErrorCode(error: unknown) {
 
 export function getMobileContext(request: NextRequest) {
   const requiresMobileSession =
-    request.nextUrl.pathname.replace(/\/+$/, "") === "/api/daily-work-record";
+    request.nextUrl.pathname.replace(/\/+$/, "") === "/web-api/mobile/daily-work-record";
   try {
     const session = getMobileSession(request);
     return {

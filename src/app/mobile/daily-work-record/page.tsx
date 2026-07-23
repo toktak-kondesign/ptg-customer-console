@@ -40,7 +40,7 @@ export default function MobileDailyWorkRecordPage() {
   };
 
   const logout = async () => {
-    await fetch("/api/mobile/session", { method: "DELETE", credentials: "include" });
+    await fetch("/web-api/mobile/session/", { method: "DELETE", credentials: "include" });
     router.replace("/mobile/login");
   };
 

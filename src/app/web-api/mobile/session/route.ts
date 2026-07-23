@@ -99,7 +99,7 @@ async function verifyRepair(
       result.status === 401 || result.status === 403 ? "UNAUTHORIZED" : "UPSTREAM_UNAVAILABLE",
     );
   }
-
+console.log("verifyRepair result.body:", result.body);
   const candidates = getRecords(result.body).filter((item) =>
     sameId(item.PjserviceReq_id ?? item.serviceReq_id, repairId) &&
     String(item.Pj_ticket_no ?? item.ticket_no ?? "").trim() === repairCode,

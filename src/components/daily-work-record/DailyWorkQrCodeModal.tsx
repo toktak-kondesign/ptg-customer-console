@@ -71,7 +71,7 @@ export default function DailyWorkQrCodeModal({
     }
 
     try {
-      const response = await fetch("/api/mobile/access", {
+      const response = await fetch("/web-api/mobile/access/", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
