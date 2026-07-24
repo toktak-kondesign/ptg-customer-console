@@ -47,17 +47,18 @@ function sameId(left: unknown, right: unknown) {
   return String(left ?? "").trim() === String(right ?? "").trim();
 }
 
-function upstreamUrl(path: string) {
-  return `${getMobileUpstreamBaseUrl()}${path.replace(/^\//, "")}`;
+function upstreamUrl(path: string, hostname: string) {
+  return `${getMobileUpstreamBaseUrl(hostname)}${path.replace(/^\//, "")}`;
 }
 
 async function requestUpstream(
   path: string,
+  hostname: string,
   init: RequestInit = {},
   accessToken?: string,
 ) {
   const headers = new Headers(init.headers);
-  const url = upstreamUrl(path);
+  const url = upstreamUrl(path, hostname);
   const method = init.method || "GET";
   headers.set("Accept", "application/json");
   if (accessToken) headers.set("Authorization", `Bearer ${accessToken}`);
@@ -106,6 +107,7 @@ function getRecords(body: unknown) {
 
 async function verifyRepair(
   accessToken: string,
+  hostname: string,
   repairId: string,
   repairCode: string,
   workId?: string,
@@ -126,6 +128,7 @@ async function verifyRepair(
   });
   const response = await requestUpstream(
     `/v1/daily-work-record/list?${query.toString()}`,
+    hostname,
     { method: "GET" },
     accessToken,
   );
@@ -187,6 +190,7 @@ function errorResponse(error: unknown) {
 
 export async function POST(request: NextRequest) {
   try {
+    const hostname = request.nextUrl.hostname;
     const body = await request.json();
     const repairId = String(body?.repairId || "").trim();
     const repairCode = String(body?.repairCode || "").trim();
@@ -212,6 +216,7 @@ export async function POST(request: NextRequest) {
 
     const loginResponse = await requestUpstream(
       isPtgEmployee ? "/v1/auth/login-ad" : "/v1/auth/login",
+      hostname,
       {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -253,6 +258,7 @@ export async function POST(request: NextRequest) {
 
     const verifyResponse = await requestUpstream(
       "/v1/auth/verify",
+      hostname,
       { method: "GET" },
       accessToken,
     );
@@ -285,6 +291,7 @@ export async function POST(request: NextRequest) {
 
     const repair = await verifyRepair(
       accessToken,
+      hostname,
       repairId,
       repairCode,
       workId,

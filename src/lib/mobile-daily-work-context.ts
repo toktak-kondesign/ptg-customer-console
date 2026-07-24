@@ -279,14 +279,19 @@ export function getMobileContext(request: NextRequest) {
   return payload;
 }
 
-export function getMobileUpstreamBaseUrl() {
-  const regularApiUrl = process.env.NEXT_PUBLIC_API_URL?.trim();
-  if (regularApiUrl && !/localhost|127\.0\.0\.1/.test(regularApiUrl)) {
-    return regularApiUrl.endsWith("/") ? regularApiUrl : `${regularApiUrl}/`;
-  }
+export function getMobileUpstreamBaseUrl(hostname?: string) {
+  // const regularApiUrl = process.env.NEXT_PUBLIC_API_URL?.trim();
+  // if (regularApiUrl && !/localhost|127\.0\.0\.1/.test(regularApiUrl)) {
+  //   return regularApiUrl.endsWith("/") ? regularApiUrl : `${regularApiUrl}/`;
+  // }
 
-  const configuredDomain =
+  const developmentDomain =
     process.env.NEXT_PUBLIC_DOMAIN_DEV || "ptms-service-api:8888";
+  const productionDomain =
+    process.env.NEXT_PUBLIC_DOMAIN_PROD || "ptms-service-api:8888";
+  const configuredDomain = hostname?.includes(productionDomain)
+    ? productionDomain
+    : developmentDomain;
   const protocol =
     configuredDomain.startsWith("https://") || configuredDomain.includes(".")
       ? "https://"
