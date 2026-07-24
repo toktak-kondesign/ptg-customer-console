@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import {
   createMobileSession,
+  getMobileUpstreamBaseUrl,
   MOBILE_SESSION_COOKIE,
   upstreamResponse,
 } from "@/lib/mobile-daily-work-context";
@@ -46,33 +47,17 @@ function sameId(left: unknown, right: unknown) {
   return String(left ?? "").trim() === String(right ?? "").trim();
 }
 
-function getLoginUpstreamBaseUrl(hostname: string) {
-  const developmentDomain = process.env.NEXT_PUBLIC_DOMAIN_DEV || "ptms-service-api:8888";
-  const productionDomain = process.env.NEXT_PUBLIC_DOMAIN_PROD || "ptms-service-api:8888";
-
-  if (
-    hostname === "localhost" ||
-    hostname.includes("127.0.0.1") ||
-    hostname.includes(developmentDomain)
-  ) {
-    return `http://${developmentDomain}/`;
-  }
-
-  return `http://www.${productionDomain}/`;
-}
-
-function upstreamUrl(path: string, upstreamBaseUrl: string) {
-  return `${upstreamBaseUrl}${path.replace(/^\//, "")}`;
+function upstreamUrl(path: string) {
+  return `${getMobileUpstreamBaseUrl()}${path.replace(/^\//, "")}`;
 }
 
 async function requestUpstream(
   path: string,
-  upstreamBaseUrl: string,
   init: RequestInit = {},
   accessToken?: string,
 ) {
   const headers = new Headers(init.headers);
-  const url = upstreamUrl(path, upstreamBaseUrl);
+  const url = upstreamUrl(path);
   const method = init.method || "GET";
   headers.set("Accept", "application/json");
   if (accessToken) headers.set("Authorization", `Bearer ${accessToken}`);
@@ -121,7 +106,6 @@ function getRecords(body: unknown) {
 
 async function verifyRepair(
   accessToken: string,
-  upstreamBaseUrl: string,
   repairId: string,
   repairCode: string,
   workId?: string,
@@ -142,7 +126,6 @@ async function verifyRepair(
   });
   const response = await requestUpstream(
     `/v1/daily-work-record/list?${query.toString()}`,
-    upstreamBaseUrl,
     { method: "GET" },
     accessToken,
   );
@@ -204,7 +187,6 @@ function errorResponse(error: unknown) {
 
 export async function POST(request: NextRequest) {
   try {
-    const upstreamBaseUrl = getLoginUpstreamBaseUrl(request.nextUrl.hostname);
     const body = await request.json();
     const repairId = String(body?.repairId || "").trim();
     const repairCode = String(body?.repairCode || "").trim();
@@ -230,7 +212,6 @@ export async function POST(request: NextRequest) {
 
     const loginResponse = await requestUpstream(
       isPtgEmployee ? "/v1/auth/login-ad" : "/v1/auth/login",
-      upstreamBaseUrl,
       {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -272,7 +253,6 @@ export async function POST(request: NextRequest) {
 
     const verifyResponse = await requestUpstream(
       "/v1/auth/verify",
-      upstreamBaseUrl,
       { method: "GET" },
       accessToken,
     );
@@ -305,7 +285,6 @@ export async function POST(request: NextRequest) {
 
     const repair = await verifyRepair(
       accessToken,
-      upstreamBaseUrl,
       repairId,
       repairCode,
       workId,
