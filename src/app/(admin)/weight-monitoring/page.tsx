@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import type { Key } from "react";
 import Image from "next/image";
 import Link from "next/link";
@@ -17,6 +17,7 @@ import { formatDateTimeThai } from "@/utils/dateTimeFormatUtils";
 import { getRecordsByMonth, MOCK_DRIVERS } from "./mockData";
 import type { WeightCheckRecord } from "./types";
 import WeightRecordModal, { RecordEdit } from "./components/WeightRecordModal";
+import { checkWeightMonitoringSession } from "@/services/weightMonitoringAuth";
 
 dayjs.extend(buddhistEra);
 dayjs.locale("th");
@@ -46,6 +47,12 @@ export default function WeightMonitoringPage() {
   const [isMonthPickerOpen, setIsMonthPickerOpen] = useState(false);
   const [pickerYear, setPickerYear] = useState<number>(currentMonth.year());
   const [recordEdits, setRecordEdits] = useState<Record<string, RecordEdit>>({});
+
+  useEffect(() => {
+    checkWeightMonitoringSession();
+    const interval = setInterval(() => checkWeightMonitoringSession(), 60000);
+    return () => clearInterval(interval);
+  }, []);
 
   const records = useMemo(() => {
     const baseRecords = getRecordsByMonth(currentMonth.year(), currentMonth.month() + 1);
@@ -335,7 +342,7 @@ export default function WeightMonitoringPage() {
         },
       }}
     >
-      <div className="weight-monitoring-page">
+      <div className="weight-monitoring-page container mx-auto px-4 py-6">
         <nav className="mb-4 text-sm">
           <Link
             href="/"
@@ -423,14 +430,16 @@ export default function WeightMonitoringPage() {
             )}
             <button
               type="button"
-              className="rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-medium text-white shadow-theme-xs transition hover:bg-blue-700"
+              className="flex gap-2 rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white shadow-theme-xs transition hover:bg-blue-700"
             >
+              <img src="/icons/excel-file.png" alt="Excel" className="h-6 w-6" />
               Excel
             </button>
             <button
               type="button"
-              className="rounded-lg bg-red-600 px-4 py-2.5 text-sm font-medium text-white shadow-theme-xs transition hover:bg-red-700"
+              className="flex gap-2 rounded-lg bg-red-600 px-4 py-2 text-sm font-medium text-white shadow-theme-xs transition hover:bg-red-700"
             >
+              <img src="/icons/pdf.png" alt="PDF" className="h-6 w-6" />
               PDF
             </button>
           </div>
