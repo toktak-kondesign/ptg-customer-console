@@ -56,9 +56,38 @@ async function requestUpstream(
   accessToken?: string,
 ) {
   const headers = new Headers(init.headers);
+  const url = upstreamUrl(path);
+  const method = init.method || "GET";
   headers.set("Accept", "application/json");
   if (accessToken) headers.set("Authorization", `Bearer ${accessToken}`);
-  return fetch(upstreamUrl(path), { ...init, headers, cache: "no-store" });
+
+  console.info("[mobile-session] upstream request", {
+    method,
+    url,
+    hasAccessToken: Boolean(accessToken),
+  });
+
+  try {
+    const response = await fetch(url, { ...init, headers, cache: "no-store" });
+    console.info("[mobile-session] upstream response", {
+      method,
+      url,
+      status: response.status,
+      ok: response.ok,
+    });
+    return response;
+  } catch (error) {
+    console.error("[mobile-session] upstream network failure", {
+      method,
+      url,
+      message: error instanceof Error ? error.message : String(error),
+    });
+    throw new MobileSessionError(
+      "ไม่สามารถเชื่อมต่อระบบ API ได้",
+      502,
+      "UPSTREAM_UNAVAILABLE",
+    );
+  }
 }
 
 async function readUpstream(response: Response) {
@@ -277,6 +306,7 @@ export async function POST(request: NextRequest) {
     return response;
   } catch (error) {
     console.error("[mobile-session] unexpected failure", {
+      upstreamBaseUrl: getMobileUpstreamBaseUrl(),
       message: error instanceof Error ? error.message : String(error),
       name: error instanceof Error ? error.name : undefined,
       stack: error instanceof Error ? error.stack : undefined,
