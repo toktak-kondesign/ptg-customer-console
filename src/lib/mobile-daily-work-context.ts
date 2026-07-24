@@ -5,20 +5,24 @@ export const MOBILE_CONTEXT_COOKIE = "mobileDailyWorkContext";
 
 export type MobileAccessPayload = {
   purpose: "mobile-daily-work";
-  repairRequestId: string | number;
-  repairRequestNo?: string;
+  repairId: string;
+  repairCode: string;
   workId?: string;
   projectName?: string;
   workTitle?: string;
   fullAddress?: string;
   boundUserId?: string;
-  expiresAt?: number;
+  expiresAt: number;
+};
+
+type MobileUserCookie = {
+  user_id?: unknown;
+  username?: unknown;
 };
 
 function getSecret() {
-  // Keep the mobile token key separate when configured. The existing server-only
-  // cron secret is a migration fallback for deployments that have not added the
-  // new variable yet; it is never exposed to the browser.
+  // Reuse the existing Mobile Daily Work secret. No authentication token is
+  // stored in the context cookie.
   const configuredSecret =
     process.env.MOBILE_DAILY_WORK_SECRET || process.env.CRON_SECRET_TOKEN;
   if (configuredSecret) return configuredSecret;
@@ -38,97 +42,183 @@ function decode(value: string) {
   return Buffer.from(value, "base64url").toString("utf8");
 }
 
-function signature(value: string) {
+function sign(value: string) {
   return createHmac("sha256", getSecret()).update(value).digest("base64url");
 }
 
-export function createMobileAccessToken(
-  input: Omit<MobileAccessPayload, "purpose" | "expiresAt">,
-) {
-  const expiresAt = Math.floor(Date.now() / 1000) + 24 * 60 * 60;
-  const payload: MobileAccessPayload = {
-    ...input,
-    purpose: "mobile-daily-work",
-    expiresAt,
-  };
+function createSignedPayload<T extends object>(payload: T) {
   const encodedPayload = encode(JSON.stringify(payload));
-  return `${encodedPayload}.${signature(encodedPayload)}`;
+  return `${encodedPayload}.${sign(encodedPayload)}`;
 }
 
-export function verifyMobileAccessToken(token: string): MobileAccessPayload {
+function verifySignedPayload<T>(token: string): T {
   const [encodedPayload, encodedSignature] = token.split(".");
   if (!encodedPayload || !encodedSignature) {
-    throw new Error("Invalid mobile access token");
+    throw new Error("Invalid mobile context");
   }
 
-  const expectedSignature = signature(encodedPayload);
-  const expected = Buffer.from(expectedSignature);
+  const expected = Buffer.from(sign(encodedPayload));
   const received = Buffer.from(encodedSignature);
   if (
     expected.length !== received.length ||
     !timingSafeEqual(expected, received)
   ) {
-    throw new Error("Invalid mobile access token signature");
+    throw new Error("Invalid mobile context signature");
   }
 
-  const payload = JSON.parse(decode(encodedPayload)) as MobileAccessPayload;
-  if (payload.purpose !== "mobile-daily-work" || !payload.repairRequestId) {
-    throw new Error("Invalid mobile access purpose");
+  try {
+    const parsed = JSON.parse(decode(encodedPayload));
+    if (!parsed || typeof parsed !== "object") throw new Error("Invalid payload");
+    return parsed as T;
+  } catch {
+    throw new Error("Invalid mobile context payload");
+  }
+}
+
+export function createMobileAccessToken(
+  input: Omit<MobileAccessPayload, "purpose" | "expiresAt">,
+) {
+  const payload: MobileAccessPayload = {
+    ...input,
+    purpose: "mobile-daily-work",
+    expiresAt: Math.floor(Date.now() / 1000) + 24 * 60 * 60,
+  };
+  return createSignedPayload(payload);
+}
+
+export function verifyMobileAccessToken(token: string): MobileAccessPayload {
+  const payload = verifySignedPayload<MobileAccessPayload>(token);
+  if (
+    payload.purpose !== "mobile-daily-work" ||
+    !String(payload.repairId || "").trim() ||
+    !String(payload.repairCode || "").trim()
+  ) {
+    throw new Error("Invalid mobile context");
   }
 
-  if (payload.expiresAt && Math.floor(Date.now() / 1000) >= payload.expiresAt) {
-    throw new Error("Mobile access token expired");
+  if (Math.floor(Date.now() / 1000) >= payload.expiresAt) {
+    throw new Error("Mobile context expired");
   }
 
   return payload;
 }
 
 export function getAuthenticatedAccessToken(request: NextRequest) {
-  const user = request.cookies.get("user")?.value;
-  const accessToken = request.cookies.get("accessToken")?.value;
-  if (!user || !accessToken || accessToken === "undefined") {
+  const accessToken = request.cookies.get("accessToken")?.value?.trim();
+  if (!accessToken || accessToken === "undefined") {
     throw new Error("Authentication required");
   }
   return accessToken;
 }
 
+// Compatibility name for the QR creation Route Handler. Both web and mobile
+// use the same accessToken cookie; there is no separate mobile session.
+export const getWebAuthenticatedAccessToken = getAuthenticatedAccessToken;
+
+function normalizeUserId(value: unknown) {
+  return String(value ?? "").trim();
+}
+
+function parseUserCookie(value?: string): MobileUserCookie | null {
+  if (!value) return null;
+  try {
+    const parsed = JSON.parse(value);
+    return parsed && typeof parsed === "object"
+      ? (parsed as MobileUserCookie)
+      : null;
+  } catch {
+    return null;
+  }
+}
+
+export function getMobileAuthErrorCode(error: unknown) {
+  const message = error instanceof Error ? error.message : "";
+  if (message === "Authentication required") return "AUTH_REQUIRED";
+  if (message === "Mobile context required") return "CONTEXT_MISSING";
+  if (message === "Mobile context belongs to another user") {
+    return "CONTEXT_USER_MISMATCH";
+  }
+  if (
+    message === "Mobile context expired" ||
+    message.startsWith("Invalid mobile context")
+  ) {
+    return "CONTEXT_INVALID";
+  }
+  return undefined;
+}
+
 export function getMobileContext(request: NextRequest) {
   const contextToken = request.cookies.get(MOBILE_CONTEXT_COOKIE)?.value;
   if (!contextToken) throw new Error("Mobile context required");
+
   const payload = verifyMobileAccessToken(contextToken);
-  if (payload.boundUserId) {
-    const userCookie = request.cookies.get("user")?.value;
-    if (!userCookie) throw new Error("Authentication required");
-    const user = JSON.parse(userCookie) as { user_id?: string; username?: string };
-    const currentUserId = user.user_id || user.username;
-    if (!currentUserId || currentUserId !== payload.boundUserId) {
+  const boundUserId = normalizeUserId(payload.boundUserId);
+  if (boundUserId) {
+    const user = parseUserCookie(request.cookies.get("user")?.value);
+    const currentUserId =
+      normalizeUserId(user?.user_id) || normalizeUserId(user?.username);
+    if (currentUserId && currentUserId !== boundUserId) {
       throw new Error("Mobile context belongs to another user");
     }
   }
+
   return payload;
 }
 
-export function getMobileUpstreamBaseUrl() {
-  const explicitUrl = process.env.MOBILE_DAILY_WORK_UPSTREAM_URL;
-  if (explicitUrl) return explicitUrl.endsWith("/") ? explicitUrl : `${explicitUrl}/`;
+export function getMobileUpstreamBaseUrl(_hostname?: string) {
+  void _hostname;
+  // Route Handlers run on the application server. The incoming Host can be
+  // localhost, an ingress name, or an internal container name, so it must not
+  // decide which CI4 server to call. Use the same environment-domain split as
+  // the deployment configuration: DEV -> NEXT_PUBLIC_DOMAIN_DEV and PROD ->
+  // NEXT_PUBLIC_DOMAIN_PROD.
+  const isDevelopment = process.env.NEXT_PUBLIC_ENV === "development";
+  const configuredDomain = (
+    isDevelopment
+      ? process.env.NEXT_PUBLIC_DOMAIN_DEV
+      : process.env.NEXT_PUBLIC_DOMAIN_PROD
+  )?.trim();
 
-  const configuredDomain =
-    process.env.NEXT_PUBLIC_DOMAIN_DEV || "ptms-service-api:8888";
-  const protocol = configuredDomain.startsWith("https://") ? "" : "http://";
-  const domain = configuredDomain.replace(/^https?:\/\//, "");
-  return `${protocol}${domain}/`;
+  if (configuredDomain) {
+    const hasProtocol = /^https?:\/\//i.test(configuredDomain);
+    const domain = configuredDomain
+      .replace(/^https?:\/\//i, "")
+      .replace(/\/$/, "");
+    const protocol = hasProtocol
+      ? configuredDomain.match(/^https?:/i)?.[0].toLowerCase().replace(":", "")
+      : /(^|\.)ptgpms\.com(?::\d+)?$/i.test(domain)
+        ? "https"
+        : "http";
+    const apiPath = /(^|\.)ptgpms\.com(?::\d+)?$/i.test(domain) ? "api/" : "";
+    return `${protocol}://${domain}/${apiPath}`;
+  }
+
+  // Fallback only for environments that have not defined the domain pair.
+  // This keeps existing local setups working without introducing a new env.
+  const configuredUrl = (
+    process.env.API_URL ||
+    process.env.BACKEND_URL ||
+    process.env.NEXT_PUBLIC_API_URL ||
+    ""
+  ).trim();
+  if (configuredUrl) {
+    return configuredUrl.endsWith("/") ? configuredUrl : `${configuredUrl}/`;
+  }
+
+  return "http://ptms-service-api:8888/";
 }
 
 export async function fetchMobileUpstream(
   accessToken: string,
   path: string,
   init: RequestInit = {},
+  hostname?: string,
 ) {
   const headers = new Headers(init.headers);
   headers.set("Authorization", `Bearer ${accessToken}`);
   headers.set("Accept", "application/json");
 
-  return fetch(`${getMobileUpstreamBaseUrl()}${path.replace(/^\//, "")}`, {
+  return fetch(`${getMobileUpstreamBaseUrl(hostname)}${path.replace(/^\//, "")}`, {
     ...init,
     headers,
     cache: "no-store",

@@ -2,7 +2,8 @@
 
 import { ReactNode } from "react";
 import Image from "next/image";
-import { FiArrowLeft, FiCamera, FiCheck, FiCloud, FiCloudRain, FiSun } from "react-icons/fi";
+import { useRouter } from "next/navigation";
+import { FiArrowLeft, FiCamera, FiCheck, FiCloud, FiCloudRain, FiLogOut, FiSun } from "react-icons/fi";
 
 export const weatherOptions = [
   { value: "1", label: "แจ่มใส", Icon: FiSun },
@@ -28,6 +29,13 @@ export function MobilePageShell({
   children,
   onBack,
 }: MobilePageShellProps) {
+  const router = useRouter();
+
+  const logout = async () => {
+    await fetch("/web-api/mobile/logout/", { method: "DELETE", credentials: "include" });
+    router.replace("/mobile/login");
+  };
+
   return (
     <main className="min-h-screen bg-[#f7f9fc] px-4 py-4 text-[#111c3b] sm:px-6 sm:py-8">
       <div className="mx-auto max-w-[480px]">
@@ -47,6 +55,9 @@ export function MobilePageShell({
             <h1 className="truncate text-xl font-bold tracking-tight">{title}</h1>
             {subtitle && <p className="mt-1 truncate text-xs text-slate-500">{subtitle}</p>}
           </div>
+          <button type="button" onClick={logout} className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-slate-500 transition hover:bg-white" aria-label="ออกจากระบบ Mobile">
+            <FiLogOut />
+          </button>
         </header>
         {currentStep && <StepIndicator currentStep={currentStep} stepLabels={stepLabels} />}
         {children}

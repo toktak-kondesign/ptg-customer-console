@@ -10,7 +10,7 @@ import {
   StepButton,
   WeatherPicker,
 } from "@/components/daily-work-record/MobileStepUi";
-import { appendValue, readMobileData } from "@/components/daily-work-record/mobile-api";
+import { appendValue, readMobileData, writeMobileData } from "@/components/daily-work-record/daily-work-record-api";
 import { MobileData, SelectOption, Technician } from "@/components/daily-work-record/mobile-types";
 
 type CloseStep = 1 | 2 | 3;
@@ -199,9 +199,7 @@ export default function MobileClosePage() {
         item.images.forEach((file) => form.append(`file-${index}`, file));
       });
 
-      const response = await fetch("/mobile-api/mobile/daily-work-record", { method: "POST", body: form });
-      const result = await response.json();
-      if (!response.ok) throw new Error(result?.message || "ไม่สามารถปิดงานได้");
+      await writeMobileData(form);
       router.replace("/mobile/daily-work-record");
     } catch (submitError: unknown) {
       setError(submitError instanceof Error ? submitError.message : "ไม่สามารถปิดงานได้");
@@ -219,7 +217,7 @@ export default function MobileClosePage() {
   return (
     <MobilePageShell
       title={step === 1 ? "สภาพอากาศ" : step === 2 ? "ผู้ปฏิบัติงาน" : "รายการปิดงาน"}
-      subtitle={data.repair.ticket_no || data.context.repairRequestNo}
+      subtitle={data.repair.ticket_no || data.context.repairCode}
       currentStep={step}
       stepLabels={closeStepLabels}
       onBack={() => step === 1 ? router.back() : setStep((current) => (current - 1) as CloseStep)}

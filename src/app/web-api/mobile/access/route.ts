@@ -1,30 +1,30 @@
 import { NextRequest, NextResponse } from "next/server";
-import {
-  createMobileAccessToken,
-  verifyMobileAccessToken,
-} from "@/lib/mobile-daily-work-context";
+import { getWebAuthenticatedAccessToken } from "@/lib/mobile-daily-work-context";
 
 export async function GET(request: NextRequest) {
-  const token = request.nextUrl.searchParams.get("access")?.trim();
-  if (!token) {
+  const repairId = request.nextUrl.searchParams.get("repairId")?.trim();
+  const repairCode = request.nextUrl.searchParams.get("repairCode")?.trim();
+  if (!repairId || !repairCode) {
     return NextResponse.json({ message: "ไม่พบ QR Code สำหรับเข้าใช้งาน" }, { status: 400 });
   }
 
-  try {
-    return NextResponse.json({ payload: verifyMobileAccessToken(token) });
-  } catch {
-    return NextResponse.json(
-      { message: "QR Code ไม่ถูกต้องหรือหมดอายุแล้ว" },
-      { status: 401 },
-    );
-  }
+  return NextResponse.json({
+    payload: {
+      repairId,
+      repairCode,
+      workId: request.nextUrl.searchParams.get("workId")?.trim() || undefined,
+    },
+  });
 }
 
 export async function POST(request: NextRequest) {
-  const user = request.cookies.get("user")?.value;
-  const accessToken = request.cookies.get("accessToken")?.value;
-  if (!user || !accessToken || accessToken === "undefined") {
-    return NextResponse.json({ message: "กรุณาเข้าสู่ระบบก่อนสร้าง QR Code" }, { status: 401 });
+  try {
+    getWebAuthenticatedAccessToken(request);
+  } catch {
+    return NextResponse.json(
+      { message: "กรุณาเข้าสู่ระบบก่อนสร้าง QR Code", code: "AUTH_REQUIRED" },
+      { status: 401 },
+    );
   }
 
   try {
@@ -36,16 +36,14 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const access = createMobileAccessToken({
-      repairRequestId: body.repairRequestId,
-      repairRequestNo: String(body.repairRequestNo),
+    return NextResponse.json({
+      repairId: String(body.repairRequestId),
+      repairCode: String(body.repairRequestNo),
       workId: String(body.workId),
       projectName: body.projectName ? String(body.projectName) : undefined,
       workTitle: body.workTitle ? String(body.workTitle) : undefined,
       fullAddress: body.fullAddress ? String(body.fullAddress) : undefined,
     });
-
-    return NextResponse.json({ access });
   } catch (error) {
     console.error("[Mobile access] Failed to create token", error);
     return NextResponse.json(

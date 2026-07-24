@@ -74,7 +74,9 @@ export type SelectOption = {
 
 export type MobileData = {
   context: {
-    repairRequestNo?: string;
+    repairId: string;
+    repairCode: string;
+    workId?: string;
     projectName?: string;
     workTitle?: string;
     fullAddress?: string;

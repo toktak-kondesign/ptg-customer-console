@@ -71,7 +71,7 @@ export default function DailyWorkQrCodeModal({
     }
 
     try {
-      const response = await fetch("/mobile-api/mobile/access", {
+      const response = await fetch("/web-api/mobile/access/", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -84,11 +84,16 @@ export default function DailyWorkQrCodeModal({
         }),
       });
       const result = await response.json();
-      if (!response.ok || !result.access) {
+      if (!response.ok || !result.repairId || !result.repairCode) {
         throw new Error(result.message || "ไม่สามารถสร้าง QR Code ได้");
       }
 
-      const url = `${window.location.origin}/mobile/login?access=${encodeURIComponent(result.access)}`;
+      const query = new URLSearchParams({
+        repairId: result.repairId,
+        repairCode: result.repairCode,
+        workId: result.workId,
+      });
+      const url = `${window.location.origin}/mobile/login?${query.toString()}`;
       setValidationMessage("");
       setQrValue(url);
       setStep("preview");

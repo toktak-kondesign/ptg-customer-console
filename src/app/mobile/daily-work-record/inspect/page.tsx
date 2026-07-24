@@ -3,7 +3,7 @@
 import { FormEvent, useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { MobilePageShell, PageError, PhotoPicker, StepButton, WeatherPicker } from "@/components/daily-work-record/MobileStepUi";
-import { appendValue, localMobileDate, readMobileData } from "@/components/daily-work-record/mobile-api";
+import { appendValue, localMobileDate, readMobileData, writeMobileData } from "@/components/daily-work-record/daily-work-record-api";
 import { MobileData } from "@/components/daily-work-record/mobile-types";
 
 export default function MobileInspectPage() {
@@ -56,9 +56,7 @@ export default function MobileInspectPage() {
       preImages.forEach((file) => form.append("preOperation_image[]", file));
       afterImages.forEach((file) => form.append("afterWork_image[]", file));
 
-      const response = await fetch("/mobile-api/mobile/daily-work-record", { method: "POST", body: form });
-      const result = await response.json();
-      if (!response.ok) throw new Error(result?.message || "ไม่สามารถบันทึกข้อมูลได้");
+      await writeMobileData(form);
       router.replace("/mobile/daily-work-record");
     } catch (submitError: unknown) {
       setError(submitError instanceof Error ? submitError.message : "ไม่สามารถบันทึกข้อมูลได้");
@@ -71,7 +69,7 @@ export default function MobileInspectPage() {
   if (!data) return <ErrorPage message={error} onBack={() => router.back()} />;
 
   return (
-    <MobilePageShell title="ตรวจงานผู้รับเหมา" subtitle={data.repair.ticket_no || data.context.repairRequestNo} onBack={() => router.back()}>
+    <MobilePageShell title="ตรวจงานผู้รับเหมา" subtitle={data.repair.ticket_no || data.context.repairCode} onBack={() => router.back()}>
       <PageError message={error} />
       <form className="space-y-4" onSubmit={submit}>
         <section className="rounded-2xl bg-white p-4 shadow-sm">

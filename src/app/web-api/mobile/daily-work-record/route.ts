@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import {
   fetchMobileUpstream,
   getAuthenticatedAccessToken,
+  getMobileAuthErrorCode,
   getMobileContext,
   upstreamResponse,
 } from "@/lib/mobile-daily-work-context";
@@ -63,6 +64,10 @@ function workStatusName(status: unknown) {
       : "-";
 }
 
+function isClosedRecord(record: DailyWorkRow) {
+  return String(record.work_status) === "2" || record.work_statusName === "ส่งงานแล้ว";
+}
+
 type UpstreamDailyWorkRecord = {
   work_id?: string | number;
   serviceReq_id?: string | number;
@@ -78,7 +83,7 @@ type UpstreamDailyWorkRecord = {
   work_statusName?: string;
 };
 
-async function loadSystemRecords(accessToken: string, search: string) {
+async function loadSystemRecords(accessToken: string, search: string, hostname: string) {
   const query = new URLSearchParams({
     page: "1",
     perPage: "100",
@@ -97,6 +102,7 @@ async function loadSystemRecords(accessToken: string, search: string) {
     accessToken,
     `/v1/daily-work-record/list?${query.toString()}`,
     { method: "GET" },
+    hostname,
   );
   const result = await upstreamResponse(response);
   if (!result.ok) throw new Error(`Upstream request failed: ${result.status}`);
@@ -124,12 +130,13 @@ async function upstreamJson(
   accessToken: string,
   path: string,
   body: unknown,
+  hostname: string,
 ) {
   const response = await fetchMobileUpstream(accessToken, path, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(body),
-  });
+  }, hostname);
   const result = await upstreamResponse(response);
   if (!result.ok) throw new Error(`Upstream request failed: ${result.status}`);
   return result.body;
@@ -138,27 +145,28 @@ async function upstreamJson(
 async function loadCurrentScope(request: NextRequest, requestedWorkId?: string) {
   const accessToken = getAuthenticatedAccessToken(request);
   const context = getMobileContext(request);
-  const repairRequestNo = context.repairRequestNo;
+  const repairRequestNo = context.repairCode;
   if (!repairRequestNo) throw new Error("Repair request number is missing");
 
   let workId = requestedWorkId || context.workId;
   let selectedListRecord: DailyWorkRow | undefined;
   if (requestedWorkId) {
-    const systemRecords = await loadSystemRecords(accessToken, repairRequestNo);
+    const systemRecords = await loadSystemRecords(accessToken, repairRequestNo, request.nextUrl.hostname);
     selectedListRecord = systemRecords.find((item) => sameId(item.work_id, requestedWorkId));
     if (!selectedListRecord) throw new Error("รายการปฏิบัติงานไม่อยู่ในข้อมูลระบบปัจจุบัน");
   }
   if (!workId) {
     const workIdResponse = await fetchMobileUpstream(
       accessToken,
-      `/v1/daily-work-record/work-id-by-service-req-id/${encodeURIComponent(String(context.repairRequestId))}`,
+      `/v1/daily-work-record/work-id-by-service-req-id/${encodeURIComponent(String(context.repairId))}`,
       { method: "GET" },
+      request.nextUrl.hostname,
     );
     const workIdResult = await upstreamResponse(workIdResponse);
     if (!workIdResult.ok) throw new Error(`Upstream request failed: ${workIdResult.status}`);
     const grouped = workIdResult.body as Record<string, Array<{ work_id?: string; serviceReq_id?: string }>>;
     const candidates = Object.values(grouped || {}).flat();
-    workId = candidates.find((item) => sameId(item.serviceReq_id, context.repairRequestId))?.work_id;
+    workId = candidates.find((item) => sameId(item.serviceReq_id, context.repairId))?.work_id;
   }
   if (!workId) throw new Error("ไม่พบรายการปฏิบัติงานของใบแจ้งซ่อมนี้");
 
@@ -166,6 +174,7 @@ async function loadCurrentScope(request: NextRequest, requestedWorkId?: string) 
     accessToken,
     `/v1/daily-work-record/view/${encodeURIComponent(workId)}`,
     { method: "GET" },
+    request.nextUrl.hostname,
   );
   const detailResult = await upstreamResponse(detailResponse);
   if (!detailResult.ok) throw new Error(`Upstream request failed: ${detailResult.status}`);
@@ -186,7 +195,7 @@ async function loadCurrentScope(request: NextRequest, requestedWorkId?: string) 
         })
       : [],
   };
-  if (!recordDetail || (requestedWorkId == null && !sameId(recordDetail.serviceReq_id, context.repairRequestId))) {
+  if (!recordDetail || (requestedWorkId == null && !sameId(recordDetail.serviceReq_id, context.repairId))) {
     throw new Error("Repair request is not available for this context");
   }
 
@@ -228,14 +237,14 @@ export async function GET(request: NextRequest) {
     const result: Record<string, unknown> = {
       context,
       repair: scope?.repair || {
-        serviceReq_id: String(context.repairRequestId),
-        ticket_no: context.repairRequestNo,
+        serviceReq_id: String(context.repairId),
+        ticket_no: context.repairCode,
         problem_detail: context.workTitle,
         fullAddress: context.fullAddress,
       },
       record: scope?.record || null,
       recordDetail: scope?.recordDetail || null,
-      records: await loadSystemRecords(accessToken, String(context.repairRequestNo || "")),
+      records: await loadSystemRecords(accessToken, String(context.repairCode || ""), request.nextUrl.hostname),
     };
 
     if (include === "technicians") {
@@ -246,6 +255,7 @@ export async function GET(request: NextRequest) {
         scope.accessToken,
         `/v1/daily-work-record/technician-list/${encodeURIComponent(date)}`,
         { method: "GET" },
+        request.nextUrl.hostname,
       );
       const techniciansResult = await upstreamResponse(techniciansResponse);
       if (!techniciansResult.ok) throw new Error(`Upstream request failed: ${techniciansResult.status}`);
@@ -258,6 +268,7 @@ export async function GET(request: NextRequest) {
         scope.accessToken,
         "/v1/select/suppliers",
         { search: "" },
+        request.nextUrl.hostname,
       );
     }
 
@@ -267,15 +278,29 @@ export async function GET(request: NextRequest) {
         scope.accessToken,
         "/v1/select/PJserviceReqBOQL2",
         { search: "", serviceReq_id: String(scope.repair.serviceReq_id) },
+        request.nextUrl.hostname,
       );
     }
 
     return NextResponse.json(result);
   } catch (error) {
     console.error("[Mobile daily work] Read failed", error);
+    const message = error instanceof Error ? error.message : "";
+    const authCode = getMobileAuthErrorCode(error);
+    const upstreamStatus = message.match(/^Upstream request failed: (\d+)$/)?.[1];
+    const status = authCode
+      ? 401
+      : upstreamStatus && [401, 403, 404, 409].includes(Number(upstreamStatus))
+        ? Number(upstreamStatus)
+        : 502;
     return NextResponse.json(
-      { message: "ไม่สามารถอ่านข้อมูลใบแจ้งซ่อมปัจจุบันได้" },
-      { status: 401 },
+      {
+        message: authCode
+          ? "กรุณาเข้าสู่ระบบ Mobile ใหม่อีกครั้ง"
+          : "ไม่สามารถอ่านข้อมูลจากระบบหลักได้ กรุณาลองใหม่อีกครั้ง",
+        ...(authCode ? { code: authCode } : {}),
+      },
+      { status },
     );
   }
 }
@@ -284,7 +309,31 @@ export async function POST(request: NextRequest) {
   try {
     const incoming = await request.formData();
     const action = String(incoming.get("action") || "");
-    const scope = action === "close" ? null : await loadCurrentScope(request);
+    if (!["insert", "inspect", "close"].includes(action)) {
+      return NextResponse.json({ message: "ไม่รู้จักประเภทการบันทึก" }, { status: 400 });
+    }
+
+    const requestedWorkId = action === "close"
+      ? String(incoming.get("work_id") || "")
+      : undefined;
+    if (action === "close" && !requestedWorkId) {
+      return NextResponse.json(
+        { message: "ไม่พบเลขที่บันทึกประจำวันที่ต้องการปิดงาน" },
+        { status: 400 },
+      );
+    }
+
+    const scope = await loadCurrentScope(request, requestedWorkId);
+    if (isClosedRecord(scope.record)) {
+      return NextResponse.json(
+        {
+          success: false,
+          code: "JOB_ALREADY_CLOSED",
+          message: "งานนี้ถูกปิดแล้ว ไม่สามารถบันทึกข้อมูลเพิ่มเติมได้",
+        },
+        { status: 409 },
+      );
+    }
     const forwarded = new FormData();
 
     for (const [key, value] of incoming.entries()) {
@@ -300,10 +349,8 @@ export async function POST(request: NextRequest) {
 
     let endpoint = "/v1/daily-work-record/insert";
     if (action === "insert") {
-      if (!scope) throw new Error("Mobile work context is required");
-      forwarded.append("serviceReq_id", String(scope.context.repairRequestId));
+      forwarded.append("serviceReq_id", String(scope.context.repairId));
     } else if (action === "inspect") {
-      if (!scope) throw new Error("Mobile work context is required");
       if (scope.repair.project_id == null || scope.repair.project_id === "") {
         return NextResponse.json(
           { message: "ไม่พบข้อมูลโครงการของใบแจ้งซ่อม" },
@@ -312,29 +359,37 @@ export async function POST(request: NextRequest) {
       }
       endpoint = "/v1/daily-work-record/insertSuppliers";
       forwarded.append("project_id", String(scope.repair.project_id));
-      forwarded.append("serviceReq_id", String(scope.context.repairRequestId));
+      forwarded.append("serviceReq_id", String(scope.context.repairId));
     } else if (action === "close") {
-      const requestedWorkId = String(incoming.get("work_id") || "");
-      if (!requestedWorkId) {
-        return NextResponse.json({ message: "ไม่พบเลขที่บันทึกประจำวันที่ต้องการปิดงาน" }, { status: 400 });
-      }
-      endpoint = `/v1/daily-work-record/closingwork/${encodeURIComponent(requestedWorkId)}`;
-    } else {
-      return NextResponse.json({ message: "ไม่รู้จักประเภทการบันทึก" }, { status: 400 });
+      endpoint = `/v1/daily-work-record/closingwork/${encodeURIComponent(scope.record.work_id)}`;
     }
 
     const accessToken = scope?.accessToken || getAuthenticatedAccessToken(request);
     const response = await fetchMobileUpstream(accessToken, endpoint, {
       method: "POST",
       body: forwarded,
-    });
+    }, request.nextUrl.hostname);
     const result = await upstreamResponse(response);
     return NextResponse.json(result.body, { status: result.status });
   } catch (error) {
     console.error("[Mobile daily work] Write failed", error);
+    const message = error instanceof Error ? error.message : "";
+    const authCode = getMobileAuthErrorCode(error);
+    const upstreamStatus = message.match(/^Upstream request failed: (\d+)$/)?.[1];
+    const status = authCode
+      ? 401
+      : upstreamStatus && [401, 403, 404, 409, 422].includes(Number(upstreamStatus))
+        ? Number(upstreamStatus)
+        : 409;
     return NextResponse.json(
-      { message: "ไม่สามารถบันทึกข้อมูลปัจจุบันได้ กรุณารีเฟรชแล้วลองใหม่" },
-      { status: 409 },
+      {
+        success: false,
+        code: authCode || (upstreamStatus ? "UPSTREAM_ERROR" : "WRITE_FAILED"),
+        message: authCode
+          ? "กรุณาเข้าสู่ระบบ Mobile ใหม่อีกครั้ง"
+          : "ไม่สามารถบันทึกข้อมูลปัจจุบันได้ กรุณารีเฟรชแล้วลองใหม่",
+      },
+      { status },
     );
   }
 }

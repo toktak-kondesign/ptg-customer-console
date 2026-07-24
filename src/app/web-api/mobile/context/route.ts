@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import {
   createMobileAccessToken,
   getAuthenticatedAccessToken,
+  getMobileAuthErrorCode,
   getMobileContext,
   MOBILE_CONTEXT_COOKIE,
   verifyMobileAccessToken,
@@ -12,10 +13,19 @@ export async function POST(request: NextRequest) {
     getAuthenticatedAccessToken(request);
     const body = await request.json();
     const payload = verifyMobileAccessToken(String(body?.access || ""));
-    const userCookie = request.cookies.get("user")?.value;
-    const user = JSON.parse(userCookie || "{}");
-    const boundUserId = String(user.user_id || user.username || "");
-    if (!boundUserId) throw new Error("Authenticated user is missing");
+    let boundUserId: string | undefined;
+    try {
+      const userCookie = request.cookies.get("user")?.value;
+      const user = userCookie ? JSON.parse(userCookie) : null;
+      const currentUserId =
+        String(user?.user_id ?? "").trim() || String(user?.username ?? "").trim();
+      if (currentUserId) {
+        boundUserId = currentUserId;
+      }
+    } catch {
+      // The access token is the primary authentication signal. A user cookie
+      // can arrive later or be stale without invalidating this mobile context.
+    }
 
     const contextToken = createMobileAccessToken({
       ...payload,
@@ -30,9 +40,13 @@ export async function POST(request: NextRequest) {
       path: "/",
     });
     return response;
-  } catch {
+  } catch (error) {
+    const code = getMobileAuthErrorCode(error);
     return NextResponse.json(
-      { message: "ไม่สามารถสร้างบริบทการทำงานบน Mobile ได้" },
+      {
+        message: "ไม่สามารถสร้างบริบทการทำงานบน Mobile ได้",
+        ...(code ? { code } : {}),
+      },
       { status: 401 },
     );
   }
@@ -42,9 +56,13 @@ export async function GET(request: NextRequest) {
   try {
     getAuthenticatedAccessToken(request);
     return NextResponse.json({ payload: getMobileContext(request) });
-  } catch {
+  } catch (error) {
+    const code = getMobileAuthErrorCode(error);
     return NextResponse.json(
-      { message: "Mobile Daily Work Context หมดอายุหรือไม่ถูกต้อง" },
+      {
+        message: "Mobile Daily Work Context หมดอายุหรือไม่ถูกต้อง",
+        ...(code ? { code } : {}),
+      },
       { status: 401 },
     );
   }

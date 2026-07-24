@@ -33,7 +33,7 @@ const publicPaths = [
   '/login',
   '/_next',
   '/api',
-  '/mobile-api',
+  '/web-api/mobile',
   '/images',
   '/favicon.ico',
   '/home',
@@ -64,6 +64,23 @@ export function middleware(request: NextRequest) {
   const { pathname } = url;
   
   console.log('[Middleware] Processing request:', pathname);
+
+  if (pathname.startsWith('/mobile/daily-work-record')) {
+    if (
+      !request.cookies.get('accessToken')?.value ||
+      !request.cookies.get('mobileDailyWorkContext')?.value
+    ) {
+      const loginUrl = new URL('/mobile/login', url.origin);
+      const repairId = url.searchParams.get('repairId');
+      const repairCode = url.searchParams.get('repairCode');
+      const workId = url.searchParams.get('workId');
+      if (repairId) loginUrl.searchParams.set('repairId', repairId);
+      if (repairCode) loginUrl.searchParams.set('repairCode', repairCode);
+      if (workId) loginUrl.searchParams.set('workId', workId);
+      return NextResponse.redirect(loginUrl);
+    }
+    return NextResponse.next();
+  }
   
   // ตรวจสอบเส้นทาง login
   if (pathname.startsWith('/login')) {
