@@ -136,7 +136,8 @@ export async function POST(request: NextRequest) {
     const repairId = String(body?.repairId || "").trim();
     const repairCode = String(body?.repairCode || "").trim();
     const workId = String(body?.workId || "").trim() || undefined;
-    const isPtgEmployee = body?.isPtgEmployee === true;
+    // const isPtgEmployee = body?.isPtgEmployee === true;
+    const isPtgEmployee = false; // ปิดการใช้งานการ Login AD ของพนักงาน PTG ชั่วคราว
     const username = String(body?.username || "").trim();
     const password = String(body?.password || "");
 
@@ -158,9 +159,7 @@ export async function POST(request: NextRequest) {
         ),
       },
     );
-    console.log("loginResponse:", loginResponse);
     const loginResult = await readUpstream(loginResponse);
-    console.log("loginResult:", loginResult);
     if (!loginResult.ok) {
       throw new MobileSessionError(
         "ชื่อผู้ใช้งานหรือรหัสผ่านไม่ถูกต้อง",
