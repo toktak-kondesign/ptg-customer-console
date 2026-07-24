@@ -158,7 +158,9 @@ export async function POST(request: NextRequest) {
         ),
       },
     );
+    console.log("loginResponse:", loginResponse);
     const loginResult = await readUpstream(loginResponse);
+    console.log("loginResult:", loginResult);
     if (!loginResult.ok) {
       throw new MobileSessionError(
         "ชื่อผู้ใช้งานหรือรหัสผ่านไม่ถูกต้อง",
