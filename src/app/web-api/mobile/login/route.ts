@@ -67,15 +67,32 @@ async function requestUpstream(
   if (accessToken) headers.set("Authorization", `Bearer ${accessToken}`);
 
   try {
-    const response = await fetch(url, { ...init, headers, cache: "no-store" });
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 15_000);
+    let response: Response;
+    try {
+      response = await fetch(url, {
+        ...init,
+        headers,
+        signal: init.signal || controller.signal,
+        cache: "no-store",
+      });
+    } finally {
+      clearTimeout(timeoutId);
+    }
     return { response, url };
   } catch (error) {
     const message = error instanceof Error ? error.message : "Network error";
+    const timedOut = error instanceof Error && (
+      error.name === "AbortError" || /aborted/i.test(error.message)
+    );
     logFailure(method, url, undefined, message);
     throw new MobileLoginError(
-      "ไม่สามารถเชื่อมต่อระบบ API ได้",
-      502,
-      "UPSTREAM_UNAVAILABLE",
+      timedOut
+        ? "Backend ใช้เวลาตอบกลับนานเกินกำหนด"
+        : "ไม่สามารถเชื่อมต่อระบบ API ได้",
+      timedOut ? 504 : 502,
+      timedOut ? "UPSTREAM_TIMEOUT" : "UPSTREAM_UNAVAILABLE",
       url,
     );
   }

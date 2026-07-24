@@ -181,9 +181,12 @@ export function getMobileUpstreamBaseUrl(_hostname?: string) {
 
   if (configuredDomain) {
     const hasProtocol = /^https?:\/\//i.test(configuredDomain);
-    const domain = configuredDomain
+    let domain = configuredDomain
       .replace(/^https?:\/\//i, "")
       .replace(/\/$/, "");
+    if (domain.toLowerCase() === "ptgpms.com") {
+      domain = "www.ptgpms.com";
+    }
     const protocol = hasProtocol
       ? configuredDomain.match(/^https?:/i)?.[0].toLowerCase().replace(":", "")
       : /(^|\.)ptgpms\.com(?::\d+)?$/i.test(domain)
@@ -218,11 +221,18 @@ export async function fetchMobileUpstream(
   headers.set("Authorization", `Bearer ${accessToken}`);
   headers.set("Accept", "application/json");
 
-  return fetch(`${getMobileUpstreamBaseUrl(hostname)}${path.replace(/^\//, "")}`, {
-    ...init,
-    headers,
-    cache: "no-store",
-  });
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), 15_000);
+  try {
+    return await fetch(`${getMobileUpstreamBaseUrl(hostname)}${path.replace(/^\//, "")}`, {
+      ...init,
+      headers,
+      signal: init.signal || controller.signal,
+      cache: "no-store",
+    });
+  } finally {
+    clearTimeout(timeoutId);
+  }
 }
 
 export async function upstreamResponse(response: Response) {
