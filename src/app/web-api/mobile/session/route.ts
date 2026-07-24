@@ -30,6 +30,7 @@ class MobileSessionError extends Error {
     message: string,
     readonly status: number,
     readonly code: string,
+    readonly upstreamUrl?: string,
   ) {
     super(message);
   }
@@ -86,6 +87,7 @@ async function requestUpstream(
       "ไม่สามารถเชื่อมต่อระบบ API ได้",
       502,
       "UPSTREAM_UNAVAILABLE",
+      url,
     );
   }
 }
@@ -139,6 +141,7 @@ async function verifyRepair(
       "ไม่สามารถตรวจสอบใบแจ้งซ่อมได้",
       result.status === 401 || result.status === 403 ? result.status : 502,
       result.status === 401 || result.status === 403 ? "UNAUTHORIZED" : "UPSTREAM_UNAVAILABLE",
+      response.url,
     );
   }
   const candidates = getRecords(result.body).filter((item) =>
@@ -167,7 +170,12 @@ async function verifyRepair(
 function errorResponse(error: unknown) {
   if (error instanceof MobileSessionError) {
     return NextResponse.json(
-      { success: false, code: error.code, message: error.message },
+      {
+        success: false,
+        code: error.code,
+        message: error.message,
+        upstreamUrl: error.upstreamUrl,
+      },
       { status: error.status },
     );
   }
@@ -223,6 +231,7 @@ export async function POST(request: NextRequest) {
         "ชื่อผู้ใช้งานหรือรหัสผ่านไม่ถูกต้อง",
         loginResult.status === 401 ? 401 : 502,
         loginResult.status === 401 ? "UNAUTHORIZED" : "UPSTREAM_UNAVAILABLE",
+        loginResponse.url,
       );
     }
 
@@ -238,6 +247,7 @@ export async function POST(request: NextRequest) {
         "ระบบ Login ไม่ส่ง access token กลับมา",
         502,
         "UPSTREAM_UNAVAILABLE",
+        loginResponse.url,
       );
     }
 
@@ -256,6 +266,7 @@ export async function POST(request: NextRequest) {
         "ไม่สามารถตรวจสอบผู้ใช้งานได้",
         verifyResult.status === 401 ? 401 : 502,
         verifyResult.status === 401 ? "UNAUTHORIZED" : "UPSTREAM_UNAVAILABLE",
+        verifyResponse.url,
       );
     }
 

@@ -70,6 +70,12 @@ function MobileLoginForm() {
       });
       const sessionResult = await sessionResponse.json();
       if (!sessionResponse.ok) {
+        console.error("[mobile-login] session request failed", {
+          status: sessionResponse.status,
+          code: sessionResult.code,
+          message: sessionResult.message,
+          upstreamUrl: sessionResult.upstreamUrl,
+        });
         throw new Error(sessionResult.message || "ไม่สามารถสร้าง Mobile Session ได้");
       }
       router.replace("/mobile/daily-work-record");
