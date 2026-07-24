@@ -35,6 +35,13 @@ class MobileSessionError extends Error {
   }
 }
 
+function logMobileSessionFailure(
+  stage: string,
+  details: Record<string, unknown> = {},
+) {
+  console.error("[mobile-session] failed", { stage, ...details });
+}
+
 function sameId(left: unknown, right: unknown) {
   return String(left ?? "").trim() === String(right ?? "").trim();
 }
@@ -93,13 +100,18 @@ async function verifyRepair(
   );
   const result = await readUpstream(response);
   if (!result.ok) {
+    logMobileSessionFailure("verify-repair-upstream", {
+      status: result.status,
+      repairId,
+      repairCode,
+      workId,
+    });
     throw new MobileSessionError(
       "ไม่สามารถตรวจสอบใบแจ้งซ่อมได้",
       result.status === 401 || result.status === 403 ? result.status : 502,
       result.status === 401 || result.status === 403 ? "UNAUTHORIZED" : "UPSTREAM_UNAVAILABLE",
     );
   }
-console.log("verifyRepair result.body:", result.body);
   const candidates = getRecords(result.body).filter((item) =>
     sameId(item.PjserviceReq_id ?? item.serviceReq_id, repairId) &&
     String(item.Pj_ticket_no ?? item.ticket_no ?? "").trim() === repairCode,
@@ -108,6 +120,12 @@ console.log("verifyRepair result.body:", result.body);
     ? candidates.find((item) => sameId(item.work_id, workId))
     : candidates[0];
   if (!selected) {
+    logMobileSessionFailure("verify-repair-not-found", {
+      repairId,
+      repairCode,
+      workId,
+      candidateCount: candidates.length,
+    });
     throw new MobileSessionError(
       "ไม่พบใบแจ้งซ่อมจากข้อมูลระบบปัจจุบัน",
       404,
@@ -142,6 +160,12 @@ export async function POST(request: NextRequest) {
     const password = String(body?.password || "");
 
     if (!repairId || !repairCode || !username || !password) {
+      logMobileSessionFailure("validation", {
+        hasRepairId: Boolean(repairId),
+        hasRepairCode: Boolean(repairCode),
+        hasUsername: Boolean(username),
+        hasPassword: Boolean(password),
+      });
       throw new MobileSessionError(
         "ข้อมูลเข้าสู่ระบบ Mobile ไม่ครบถ้วน",
         422,
@@ -161,6 +185,11 @@ export async function POST(request: NextRequest) {
     );
     const loginResult = await readUpstream(loginResponse);
     if (!loginResult.ok) {
+      logMobileSessionFailure("login-upstream", {
+        status: loginResult.status,
+        username,
+        isPtgEmployee,
+      });
       throw new MobileSessionError(
         "ชื่อผู้ใช้งานหรือรหัสผ่านไม่ถูกต้อง",
         loginResult.status === 401 ? 401 : 502,
@@ -171,6 +200,11 @@ export async function POST(request: NextRequest) {
     const loginBody = loginResult.body as { access_token?: string; refresh_token?: string };
     const accessToken = String(loginBody?.access_token || "").trim();
     if (!accessToken) {
+      logMobileSessionFailure("login-token-missing", {
+        username,
+        responseStatus: loginResult.status,
+        responseBodyType: typeof loginResult.body,
+      });
       throw new MobileSessionError(
         "ระบบ Login ไม่ส่ง access token กลับมา",
         502,
@@ -185,6 +219,10 @@ export async function POST(request: NextRequest) {
     );
     const verifyResult = await readUpstream(verifyResponse);
     if (!verifyResult.ok) {
+      logMobileSessionFailure("verify-user-upstream", {
+        status: verifyResult.status,
+        username,
+      });
       throw new MobileSessionError(
         "ไม่สามารถตรวจสอบผู้ใช้งานได้",
         verifyResult.status === 401 ? 401 : 502,
@@ -196,6 +234,12 @@ export async function POST(request: NextRequest) {
     const user = verifyBody?.user;
     const userId = user?.user_id ?? user?.username;
     if (!verifyBody?.valid || userId == null || !String(userId).trim()) {
+      logMobileSessionFailure("verify-user-invalid", {
+        username,
+        valid: verifyBody?.valid,
+        hasUser: Boolean(user),
+        hasUserId: userId != null && Boolean(String(userId).trim()),
+      });
       throw new MobileSessionError("ไม่สามารถยืนยันผู้ใช้งานได้", 401, "UNAUTHORIZED");
     }
 
@@ -232,6 +276,11 @@ export async function POST(request: NextRequest) {
     });
     return response;
   } catch (error) {
+    console.error("[mobile-session] unexpected failure", {
+      message: error instanceof Error ? error.message : String(error),
+      name: error instanceof Error ? error.name : undefined,
+      stack: error instanceof Error ? error.stack : undefined,
+    });
     return errorResponse(error);
   }
 }
