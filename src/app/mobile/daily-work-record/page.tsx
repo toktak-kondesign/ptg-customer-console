@@ -40,7 +40,7 @@ export default function MobileDailyWorkRecordPage() {
   };
 
   const logout = async () => {
-    await fetch("/web-api/mobile/session/", { method: "DELETE", credentials: "include" });
+    await fetch("/web-api/mobile/logout/", { method: "DELETE", credentials: "include" });
     router.replace("/mobile/login");
   };
 
@@ -74,7 +74,7 @@ export default function MobileDailyWorkRecordPage() {
         </div>
         <header className="rounded-2xl bg-[#132047] p-5 text-white shadow-sm">
           <p className="text-xs font-medium text-blue-200">Mobile Daily Work</p>
-          <h1 className="mt-2 text-2xl font-bold">{data.repair.ticket_no || data.context.repairRequestNo}</h1>
+          <h1 className="mt-2 text-2xl font-bold">{data.repair.ticket_no || data.context.repairCode}</h1>
           <p className="mt-2 text-sm leading-6 text-slate-200">{title}</p>
           {(data.context.projectName || data.repair.project_id) && <p className="mt-3 text-xs text-slate-300">โครงการ: {data.context.projectName || data.repair.project_id}</p>}
           {(data.context.fullAddress || data.repair.fullAddress) && <p className="mt-1 text-xs text-slate-300">สถานที่: {data.context.fullAddress || data.repair.fullAddress}</p>}
@@ -135,10 +135,10 @@ export default function MobileDailyWorkRecordPage() {
                   <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md border-2 border-slate-300 text-slate-400">{isClosed ? "✓" : ""}</span>
                   <span className="min-w-0 flex-1">
                     <span className="flex flex-wrap items-center gap-2">
-                      <span className="text-sm font-bold text-[#132047]">{record.ticket_no || record.Pj_ticket_no || data.context.repairRequestNo}</span>
+                      <span className="text-sm font-bold text-[#132047]">{record.ticket_no || record.Pj_ticket_no || data.context.repairCode}</span>
                       <span className={`rounded-full px-2 py-1 text-[10px] font-bold ${isClosed ? "bg-emerald-100 text-emerald-700" : "bg-amber-100 text-amber-700"}`}>{record.work_statusName || "-"}</span>
                     </span>
-                    {record.ticket_no && <span className="mt-1 block text-[11px] text-slate-400">ใบแจ้งซ่อม {record.Pj_ticket_no || data.context.repairRequestNo}</span>}
+                    {record.ticket_no && <span className="mt-1 block text-[11px] text-slate-400">ใบแจ้งซ่อม {record.Pj_ticket_no || data.context.repairCode}</span>}
                     <span className="mt-2 block line-clamp-2 text-sm font-semibold leading-5 text-slate-700">{record.problem_detail || title}</span>
                     {(record.fullAddress || data.context.fullAddress) && <span className="mt-1 block truncate text-xs text-slate-500">{record.fullAddress || data.context.fullAddress}</span>}
                     <span className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-500"><span>วันที่ {record.work_date || "-"}</span><span>เวลา {record.estimate_start_time || "-"}</span></span>

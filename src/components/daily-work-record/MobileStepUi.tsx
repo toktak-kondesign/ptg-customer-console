@@ -32,7 +32,7 @@ export function MobilePageShell({
   const router = useRouter();
 
   const logout = async () => {
-    await fetch("/web-api/mobile/session/", { method: "DELETE", credentials: "include" });
+    await fetch("/web-api/mobile/logout/", { method: "DELETE", credentials: "include" });
     router.replace("/mobile/login");
   };
 

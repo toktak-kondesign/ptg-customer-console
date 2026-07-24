@@ -37,7 +37,7 @@ export default function MobileDailyWorkViewPage() {
   const title = data.repair.problem_detail || data.context.workTitle || "-";
 
   return (
-    <MobilePageShell title="รายละเอียดบันทึกงาน" subtitle={data.repair.ticket_no || data.context.repairRequestNo} onBack={() => router.back()}>
+    <MobilePageShell title="รายละเอียดบันทึกงาน" subtitle={data.repair.ticket_no || data.context.repairCode} onBack={() => router.back()}>
       <div className="mb-4 flex justify-end print:hidden">
         <button type="button" onClick={() => window.print()} className="flex items-center gap-2 rounded-xl bg-[#0769d9] px-4 py-3 text-sm font-bold text-white shadow-sm hover:bg-[#055bbc]"><FiPrinter /> พิมพ์ข้อมูล</button>
       </div>
@@ -47,7 +47,7 @@ export default function MobileDailyWorkViewPage() {
       <div className="space-y-4 text-[#111c3b]">
         <section className="rounded-2xl bg-[#132047] p-5 text-white shadow-sm">
           <p className="text-xs text-blue-200">Mobile Daily Work</p>
-          <h2 className="mt-2 text-2xl font-bold">{data.repair.ticket_no || data.context.repairRequestNo}</h2>
+          <h2 className="mt-2 text-2xl font-bold">{data.repair.ticket_no || data.context.repairCode}</h2>
           <p className="mt-3 text-sm leading-6 text-slate-200">{title}</p>
           {(data.context.projectName || data.context.fullAddress) && <p className="mt-3 text-xs text-slate-300">{data.context.projectName || ""}{data.context.fullAddress ? ` · ${data.context.fullAddress}` : ""}</p>}
         </section>

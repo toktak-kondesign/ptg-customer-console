@@ -69,7 +69,7 @@ export default function MobileInspectPage() {
   if (!data) return <ErrorPage message={error} onBack={() => router.back()} />;
 
   return (
-    <MobilePageShell title="ตรวจงานผู้รับเหมา" subtitle={data.repair.ticket_no || data.context.repairRequestNo} onBack={() => router.back()}>
+    <MobilePageShell title="ตรวจงานผู้รับเหมา" subtitle={data.repair.ticket_no || data.context.repairCode} onBack={() => router.back()}>
       <PageError message={error} />
       <form className="space-y-4" onSubmit={submit}>
         <section className="rounded-2xl bg-white p-4 shadow-sm">

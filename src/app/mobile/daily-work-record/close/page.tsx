@@ -217,7 +217,7 @@ export default function MobileClosePage() {
   return (
     <MobilePageShell
       title={step === 1 ? "สภาพอากาศ" : step === 2 ? "ผู้ปฏิบัติงาน" : "รายการปิดงาน"}
-      subtitle={data.repair.ticket_no || data.context.repairRequestNo}
+      subtitle={data.repair.ticket_no || data.context.repairCode}
       currentStep={step}
       stepLabels={closeStepLabels}
       onBack={() => step === 1 ? router.back() : setStep((current) => (current - 1) as CloseStep)}

@@ -9,7 +9,11 @@ export async function GET(request: NextRequest) {
   }
 
   return NextResponse.json({
-    payload: { repairRequestId: repairId, repairRequestNo: repairCode },
+    payload: {
+      repairId,
+      repairCode,
+      workId: request.nextUrl.searchParams.get("workId")?.trim() || undefined,
+    },
   });
 }
 

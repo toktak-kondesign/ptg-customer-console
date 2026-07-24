@@ -133,7 +133,7 @@ export default function MobileDailyWorkRecordPage() {
   if (!data) return <ErrorPage message={error} onBack={() => router.back()} />;
 
   const workers = data.technicians || [];
-  const subtitle = data.repair.ticket_no || data.context.repairRequestNo || "ใบแจ้งซ่อม";
+  const subtitle = data.repair.ticket_no || data.context.repairCode || "ใบแจ้งซ่อม";
 
   return (
     <MobilePageShell title={step === 1 ? "สภาพอากาศ" : step === 2 ? "ผู้ปฏิบัติงานและเวลาเริ่ม" : "รูปก่อนปฏิบัติงาน"} subtitle={subtitle} currentStep={step} onBack={() => step === 1 ? router.back() : setStep((current) => (current - 1) as Step)}>
