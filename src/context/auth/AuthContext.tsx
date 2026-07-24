@@ -245,6 +245,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       "/lineExternalApprove",
       "/CustomerlineConfirm",
       "/CustomerService",
+      "/weight-monitoring",
     ];
     const currentPath = window.location.pathname;
     const isPublicPath = publicPaths.some((path) =>
@@ -602,6 +603,10 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
   // เพิ่มการเรียกใช้ใน useEffect
   useEffect(() => {
+    if (typeof window === "undefined") return;
+    const currentPath = window.location.pathname;
+    if (currentPath.startsWith("/weight-monitoring")) return;
+
     // เช็คทุก 5 นาที
     const intervalId = setInterval(() => {
       const accessToken = getAccessToken();

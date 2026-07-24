@@ -37,6 +37,7 @@ const publicPaths = [
   '/images',
   '/favicon.ico',
   '/home',
+  '/weight-monitoring/home',
   '/lineApprove',
   '/lineExternalApprove',
   '/auth-bridge',
@@ -49,6 +50,14 @@ const publicPaths = [
   '/CustomerService/vehicle-receipt/view',
   '/CustomerlineConfirm',
 ];
+
+function getPtgLoginUrl(request: NextRequest): string {
+  const hostname = request.nextUrl.hostname;
+  if (hostname.includes('www.ptg.co.th')) {
+    return 'https://www.ptg.co.th/Site/Authentication/login';
+  }
+  return process.env.NEXT_PUBLIC_PTG_LOGIN_URL || 'https://depwn2021.ptg.co.th/Site/Authentication/login';
+}
 
 export function middleware(request: NextRequest) {
   const url = request.nextUrl.clone();
@@ -85,6 +94,20 @@ export function middleware(request: NextRequest) {
       console.log('[Middleware] Public path, allowing...');
       return NextResponse.next();
     }
+  }
+
+  // ตรวจสอบเส้นทาง weight-monitoring ด้วย token แยก
+  if (pathname.startsWith('/weight-monitoring') && !pathname.startsWith('/weight-monitoring/home')) {
+    const weightMonitoringToken = request.cookies.get('weightMonitoringToken');
+    if (!weightMonitoringToken?.value || weightMonitoringToken.value === 'undefined' || isTokenExpired(weightMonitoringToken.value)) {
+      console.log('[Middleware] Weight monitoring token missing or expired');
+      const response = NextResponse.redirect(new URL(getPtgLoginUrl(request)));
+      response.cookies.delete('weightMonitoringToken');
+      response.cookies.delete('weightMonitoringUser');
+      return response;
+    }
+    console.log('[Middleware] Weight monitoring token valid');
+    return NextResponse.next();
   }
 
   // ตรวจสอบการล็อกอิน

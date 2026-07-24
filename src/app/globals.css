@@ -406,6 +406,57 @@ table tr td:last-child.forceLastThBg {
     right: 5px !important;
   }
 
+  .container-header {
+    max-width: 1140px;
+  }
+
+/* Custom Spinner Styles */
+.spinner-container {
+  position: relative;
+  width: 100px;
+  height: 100px;
+}
+
+.spinner {
+  border: 8px solid #dfe3e5;
+  /* Light gray */
+  border-top: 8px solid #1168a3;
+  /* Blue */
+  border-radius: 50%;
+  width: 100px;
+  height: 100px;
+  animation: spin 1s linear infinite;
+}
+
+.spinner-text {
+  position: absolute;
+  top: 1%;
+  left: 100%;
+  transform: translate(-50%, -50%);
+  font-family: 'PT Sans', sans-serif;
+  font-weight: bold;
+  font-size: 20px;
+}
+
+.spinner-logo {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 60px;
+  height: auto;
+}
+
+@keyframes spin {
+  0% {
+    transform: rotate(0deg);
+  }
+
+  100% {
+    transform: rotate(360deg);
+  }
+}
+
   /* Mobile-specific styles for login page */
   @media screen and (max-width: 768px) {
     body.loginPage {

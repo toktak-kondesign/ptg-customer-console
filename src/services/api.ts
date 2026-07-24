@@ -125,6 +125,29 @@ const getPtgPmsToken = () => {
       : process.env.NEXT_PUBLIC_API_TOKEN_PTGPMSAPI_PROD;
   }
 };
+const getPTGSiteURL = () => {
+ // ตรวจสอบว่าอยู่ใน client-side หรือไม่
+  if (typeof window !== "undefined") {
+    const hostname = window.location.hostname;
+
+    if (hostname === "localhost" || hostname.includes("127.0.0.1")) {
+      return process.env.NEXT_PUBLIC_API_PTGPMSAPI_DEV?.replace(/\/ptgpmsapi$/, "");
+    } else if (hostname.includes(DOMAIN_DEV)) {
+      return process.env.NEXT_PUBLIC_API_PTGPMSAPI_DEV?.replace(/\/ptgpmsapi$/, "");
+    } else {
+      return process.env.NEXT_PUBLIC_API_PTGPMSAPI_PROD?.replace(/\/ptgpmsapi$/, "");
+    }
+  } else {
+    // กรณีอยู่ใน server-side
+
+    // ใช้งาน
+    logger.log("is dev", process.env.NEXT_PUBLIC_API_PTGPMSAPI_DEV);
+
+    return process.env.NEXT_PUBLIC_ENV === "development"
+      ? process.env.NEXT_PUBLIC_API_PTGPMSAPI_DEV?.replace(/\/ptgpmsapi$/, "")
+      : process.env.NEXT_PUBLIC_API_PTGPMSAPI_PROD?.replace(/\/ptgpmsapi$/, "")
+  }
+};
 
 export const API_PTG_PMS_API_TOKEN: string | undefined = getPtgPmsToken();
 
@@ -133,6 +156,9 @@ export const API_PTG_PMS_API_BASE_URL: string | undefined =
 
 // ใช้งาน
 
+const PTG_SITE_URL: string = getPTGSiteURL() ?? "";
+export { PTG_SITE_URL };
+  
 const API_BASE_URL: string = getApiBaseUrl();
 export { API_BASE_URL };
 
