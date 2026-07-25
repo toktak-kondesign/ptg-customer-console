@@ -258,6 +258,8 @@ export default function UserGroupFormPage() {
   const [selectedTime, setSelectedTime] = useState<string>('');
   const [usedHour, setUsedHour] = useState<string>('00');
   const [usedMinute, setUsedMinute] = useState<string>('00');
+  const [isDeductBreak, setIsDeductBreak] = useState<boolean>(false);
+  const [breakHour, setBreakHour] = useState<string>('00');
   const [startHour, setStartHour] = useState<string>('00');
   const [startMinute, setStartMinute] = useState<string>('00');
   const [options, setOptions] = useState<UnderTakerOption[]>([]);
@@ -605,11 +607,13 @@ export default function UserGroupFormPage() {
         )
           .add(Number(usedHour) || 0, 'hour')
           .add(Number(usedMinute) || 0, 'minute')
+          .add(isDeductBreak ? Number(breakHour) || 0 : 0, 'hour')
           .format('YYYY-MM-DD HH:mm'),
         assigned_date: dayjs(
           `${selectedDate} ${startHour.padStart(2, '0')}:${startMinute.padStart(2, '0')}`,
         ).format('YYYY-MM-DD HH:mm'),
         is_retroact: isBackdate ? 1 : 0,
+        have_lunch: isDeductBreak ? Number(breakHour) || 0 : 0,
       } : {
         ...basePayload,
         // สำหรับส่งซ่อมภายนอก ให้ส่งข้อมูลเวลาแบบเดียวกับหน้าเดิม
@@ -643,6 +647,8 @@ export default function UserGroupFormPage() {
             setStartMinute(defaultStartMinute);
             setIsTimeManuallySet(false);
             setIsBackdate(false);
+            setIsDeductBreak(false);
+            setBreakHour('00');
           }
         });
       } else {
@@ -1434,58 +1440,113 @@ export default function UserGroupFormPage() {
                       </div>
                       <div className="grid grid-cols-1 md:grid-cols-2 relative ">
                         <div className="mb-2 md:col-span-2 relative ">
-                          <label className="mb-1 block text-sm font-medium">
-                            เวลาที่ใช้ <span className="text-red-500">*</span>
-                          </label>
-                          <div className="flex gap-2 items-center">
-                            <input
-                              type="text"
-                              inputMode="numeric"
-                              maxLength={2}
-                              value={usedHour}
-                              onKeyDown={(e) => {
-                                if (
-                                  ['e', 'E', '+', '-', '.', ','].includes(e.key) ||
-                                  (e.key.length === 1 && !/[0-9]/.test(e.key))
-                                ) {
-                                  e.preventDefault();
-                                }
-                              }}
-                              onChange={(e) => {
-                                const raw = e.target.value.replace(/\D/g, '').slice(0, 2);
-                                setUsedHour(raw);
-                              }}
-                              onBlur={() => {
-                                const padded = usedHour.padStart(2, '0');
-                                setUsedHour(padded);
-                              }}
-                              className="w-20 rounded-md border border-gray-300 px-3 py-2 text-sm text-center"
-                            />
-                            <span>ชั่วโมง</span>
-                            <input
-                              type="text"
-                              inputMode="numeric"
-                              maxLength={2}
-                              value={usedMinute}
-                              onKeyDown={(e) => {
-                                if (
-                                  ['e', 'E', '+', '-', '.', ','].includes(e.key) ||
-                                  (e.key.length === 1 && !/[0-9]/.test(e.key))
-                                ) {
-                                  e.preventDefault();
-                                }
-                              }}
-                              onChange={(e) => {
-                                const raw = e.target.value.replace(/\D/g, '').slice(0, 2);
-                                setUsedMinute(raw);
-                              }}
-                              onBlur={() => {
-                                const padded = usedMinute.padStart(2, '0');
-                                setUsedMinute(padded);
-                              }}
-                              className="w-20 rounded-md border border-gray-300 px-3 py-2 text-sm text-center"
-                            />
-                            <span>นาที</span>
+                          <div className="flex flex-wrap items-start gap-x-6 gap-y-2">
+                            <div>
+                              <label className="mb-1 block text-sm font-medium">
+                                เวลาที่ใช้ทั้งหมด <span className="text-red-500">*</span>
+                              </label>
+                              <div className="flex gap-2 items-center">
+                              <input
+                                type="text"
+                                inputMode="numeric"
+                                maxLength={2}
+                                value={usedHour}
+                                onKeyDown={(e) => {
+                                  if (
+                                    ['e', 'E', '+', '-', '.', ','].includes(e.key) ||
+                                    (e.key.length === 1 && !/[0-9]/.test(e.key))
+                                  ) {
+                                    e.preventDefault();
+                                  }
+                                }}
+                                onChange={(e) => {
+                                  const raw = e.target.value.replace(/\D/g, '').slice(0, 2);
+                                  setUsedHour(raw);
+                                }}
+                                onBlur={() => {
+                                  const padded = usedHour.padStart(2, '0');
+                                  setUsedHour(padded);
+                                }}
+                                className="w-20 rounded-md border border-gray-300 px-3 py-2 text-sm text-center"
+                              />
+                              <span>ชั่วโมง</span>
+                              <input
+                                type="text"
+                                inputMode="numeric"
+                                maxLength={2}
+                                value={usedMinute}
+                                onKeyDown={(e) => {
+                                  if (
+                                    ['e', 'E', '+', '-', '.', ','].includes(e.key) ||
+                                    (e.key.length === 1 && !/[0-9]/.test(e.key))
+                                  ) {
+                                    e.preventDefault();
+                                  }
+                                }}
+                                onChange={(e) => {
+                                  const raw = e.target.value.replace(/\D/g, '').slice(0, 2);
+                                  setUsedMinute(raw);
+                                }}
+                                onBlur={() => {
+                                  const padded = usedMinute.padStart(2, '0');
+                                  setUsedMinute(padded);
+                                }}
+                                className="w-20 rounded-md border border-gray-300 px-3 py-2 text-sm text-center"
+                              />
+                                <span>นาที</span>
+                              </div>
+                            </div>
+                            <div>
+                              <div className="mb-1 text-sm text-red-500">
+                                กรณีติดช่วงเวลาพักกรุณาระบุจำนวน ชม. ที่พัก
+                              </div>
+                              <div className="flex gap-2 items-center h-[42px]">
+                              <label
+                                className="inline-flex items-center font-medium"
+                                style={{ cursor: 'pointer' }}
+                              >
+                                <input
+                                  type="checkbox"
+                                  checked={isDeductBreak}
+                                  onChange={(e) => {
+                                    setIsDeductBreak(e.target.checked);
+                                    setBreakHour('00');
+                                  }}
+                                  className="mr-2"
+                                  style={{ cursor: 'pointer' }}
+                                />
+                                หักเวลาพักออก
+                              </label>
+                              {isDeductBreak && (
+                                <>
+                                    <input
+                                      type="text"
+                                      inputMode="numeric"
+                                      maxLength={2}
+                                      value={breakHour}
+                                      onKeyDown={(e) => {
+                                        if (
+                                          ['e', 'E', '+', '-', '.', ','].includes(e.key) ||
+                                          (e.key.length === 1 && !/[0-9]/.test(e.key))
+                                        ) {
+                                          e.preventDefault();
+                                        }
+                                      }}
+                                      onChange={(e) => {
+                                        const raw = e.target.value.replace(/\D/g, '').slice(0, 2);
+                                        setBreakHour(raw);
+                                      }}
+                                      onBlur={() => {
+                                        const padded = breakHour.padStart(2, '0');
+                                        setBreakHour(padded);
+                                      }}
+                                      className="w-20 rounded-md border border-gray-300 px-3 py-2 text-sm text-center"
+                                    />
+                                    <span>ชั่วโมง</span>
+                                  </>
+                                )}
+                              </div>
+                            </div>
                           </div>
                         </div>
                       </div>
@@ -1501,6 +1562,7 @@ export default function UserGroupFormPage() {
                             )
                               .add(Number(usedHour) || 0, 'hour')
                               .add(Number(usedMinute) || 0, 'minute')
+                              .add(isDeductBreak ? Number(breakHour) || 0 : 0, 'hour')
                               .format('DD/MM/YYYY HH:mm')}
                           </div>
                         )}

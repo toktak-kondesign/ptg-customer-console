@@ -258,6 +258,8 @@ export default function UserGroupFormPage() {
   const [selectedTime, setSelectedTime] = useState<string>('');
   const [usedHour, setUsedHour] = useState<string>('00');
   const [usedMinute, setUsedMinute] = useState<string>('00');
+  const [isDeductBreak, setIsDeductBreak] = useState<boolean>(false);
+  const [breakHour, setBreakHour] = useState<string>('00');
   const [startHour, setStartHour] = useState<string>('00');
   const [startMinute, setStartMinute] = useState<string>('00');
   const [options, setOptions] = useState<UnderTakerOption[]>([]);
@@ -570,6 +572,7 @@ export default function UserGroupFormPage() {
       )
         .add(Number(usedHour) || 0, 'hour')
         .add(Number(usedMinute) || 0, 'minute')
+        .add(isDeductBreak ? Number(breakHour) || 0 : 0, 'hour')
         .format('YYYY-MM-DD HH:mm');
       const assigned_date = dayjs(
         `${selectedDate} ${startHour.padStart(2, '0')}:${startMinute.padStart(2, '0')}`,
@@ -610,6 +613,8 @@ export default function UserGroupFormPage() {
           setSelectedOptions([]);
           setIsTimeManuallySet(false);
           setIsBackdate(false);
+          setIsDeductBreak(false);
+          setBreakHour('00');
         });
       } else {
         throw new Error('บันทึกไม่สำเร็จ');
@@ -1364,6 +1369,47 @@ export default function UserGroupFormPage() {
                           className="w-20 rounded-md border border-gray-300 px-3 py-2 text-sm text-center"
                         />
                         <span>นาที</span>
+                        <label
+                          className="inline-flex items-center ml-4 font-medium"
+                          style={{ cursor: 'pointer' }}
+                        >
+                          <input
+                            type="checkbox"
+                            checked={isDeductBreak}
+                            onChange={(e) => setIsDeductBreak(e.target.checked)}
+                            className="mr-2"
+                            style={{ cursor: 'pointer' }}
+                          />
+                          หักเวลาพักออก
+                        </label>
+                        {isDeductBreak && (
+                          <>
+                            <input
+                              type="text"
+                              inputMode="numeric"
+                              maxLength={2}
+                              value={breakHour}
+                              onKeyDown={(e) => {
+                                if (
+                                  ['e', 'E', '+', '-', '.', ','].includes(e.key) ||
+                                  (e.key.length === 1 && !/[0-9]/.test(e.key))
+                                ) {
+                                  e.preventDefault();
+                                }
+                              }}
+                              onChange={(e) => {
+                                const raw = e.target.value.replace(/\D/g, '').slice(0, 2);
+                                setBreakHour(raw);
+                              }}
+                              onBlur={() => {
+                                const padded = breakHour.padStart(2, '0');
+                                setBreakHour(padded);
+                              }}
+                              className="w-20 rounded-md border border-gray-300 px-3 py-2 text-sm text-center"
+                            />
+                            <span>ชั่วโมง</span>
+                          </>
+                        )}
                       </div>
                     </div>
                   </div>
@@ -1379,6 +1425,7 @@ export default function UserGroupFormPage() {
                         )
                           .add(Number(usedHour) || 0, 'hour')
                           .add(Number(usedMinute) || 0, 'minute')
+                          .add(isDeductBreak ? Number(breakHour) || 0 : 0, 'hour')
                           .format('DD/MM/YYYY HH:mm')}
                       </div>
                     )}
