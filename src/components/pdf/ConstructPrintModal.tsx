@@ -9,8 +9,8 @@ import dayjs from "dayjs";
 import html2canvas from "html2canvas";
 import { calculateElapsedTimeWithOverdue } from "@/utils/timeUtils";
 import {
-  getScoreDisplayData,
   getEstimateHourColumnIndex,
+  calculateScoreFromAssignDates,
 } from "@/utils/scoreUtils";
 import customParseFormat from "dayjs/plugin/customParseFormat";
 import constants from "constants";
@@ -137,6 +137,13 @@ export default function ConstructPrintModal({
       
       setAssignList(current);
 
+      // ตารางรายละเอียดการดำเนินการ: ดึงจาก PJ_workRecords (work_type=1) + PJ_workRecordsList
+      fetchDailyWorkDetails(section1?.id);
+
+      // วันที่/เวลา เริ่ม-เสร็จ ของโครงการ (estimate_start_date / estimate_end_date / estimate_times)
+      // ไม่มีใน /v1/repair-building-construct/list จึงต้องดึงเพิ่มจาก endpoint ของโครงการโดยตรง
+      fetchProjectEstimateTimes(section1?.id);
+
       // const materialRes = await callApi<any>(
       //   `${API_BASE_URL}/v1/material/list?page=1&perPage=10&ticket_no_assign=${section1?.ticket_no_assign}&include_list=1&status=2`,
       //   "GET"
@@ -168,6 +175,147 @@ export default function ConstructPrintModal({
       console.error("Error fetching data:", error);
       setAssignList({});
       setSection2Data({});
+    }
+  };
+
+  // ตารางรายละเอียดการดำเนินการ (ว/ด/ป, เวลา(จาก-ถึง), รวมเวลา, รายละเอียดการดำเนินการ)
+  // แหล่งข้อมูล: PJ_workRecords ที่ work_type = 1 (ผู้ปฏิบัติงาน) ร่วมกับ PJ_workRecordsList (work_id)
+  const fetchDailyWorkDetails = async (serviceReqId?: string) => {
+    if (!serviceReqId) return;
+    try {
+      const listRes = await callApi<any>(
+        `/v1/daily-work-record/work-id-by-service-req-id/${serviceReqId}`,
+        "GET"
+      );
+
+      // key "1" = work_type 1 (ผู้ปฏิบัติงาน), ตามโครงสร้าง response ของ API นี้
+      const workType1List: any[] = Array.isArray(listRes?.["1"])
+        ? listRes["1"]
+        : [];
+
+      if (workType1List.length === 0) {
+        setAssignList((prev: any) => ({ ...prev, workDetails: [] }));
+        return;
+      }
+
+      const details = await Promise.all(
+        workType1List.map((item: any) =>
+          callApi<any>(
+            `${API_BASE_URL}/v1/daily-work-record/view/${item.work_id}`,
+            "GET"
+          ).catch((err) => {
+            console.error("Error fetching daily-work-record detail:", err);
+            return null;
+          })
+        )
+      );
+
+      const formattedRows = details
+        .filter((detail: any) => !!detail)
+        .map((detail: any) => {
+          // ── ว/ด/ป (แปลงเป็น พ.ศ.) ───────────────────────────
+          const dObj = dayjs(detail.work_date);
+          const dateBuddhist = dObj.isValid()
+            ? dObj.add(543, "year").format("DD/MM/YYYY")
+            : "";
+
+          // ── เวลา (จาก-ถึง) : ตัดวินาทีออก ให้เหลือ HH:mm ─────────
+          const toHHmm = (t?: string) => {
+            if (!t) return "";
+            const [h = "00", m = "00"] = String(t).split(":");
+            return `${h.padStart(2, "0")}:${m.padStart(2, "0")}`;
+          };
+          const startTime = toHHmm(detail.estimate_start_time);
+          const endTime = toHHmm(detail.estimate_end_time);
+          const timeRange =
+            startTime || endTime ? `${startTime}-${endTime}` : "";
+
+          // ── รวมเวลา : แปลง "H:mm" เป็น "X ชั่วโมง Y นาที" ────────
+          const [workH, workM] = String(detail.estimate_work_time || "")
+            .split(":")
+            .map((v: string) => parseInt(v, 10));
+          const duration =
+            !Number.isNaN(workH) && !Number.isNaN(workM)
+              ? `${workH} ชั่วโมง ${workM} นาที`
+              : "";
+
+          // ── รายละเอียดการดำเนินงาน = description ความคืบหน้า progress% (ถ้ามีค่า) ──
+          const solutionDetail = (
+            Array.isArray(detail.workRecordsList)
+              ? detail.workRecordsList
+              : []
+          )
+            .map((wr: any) => {
+              const desc = wr?.description ?? "";
+              const hasProgress =
+                wr?.progress !== null &&
+                wr?.progress !== undefined &&
+                wr?.progress !== "";
+              return hasProgress
+                ? `${desc} ความคืบหน้า ${wr.progress}%`
+                : desc;
+            })
+            .filter((text: string) => text)
+            .join("\n");
+
+          return {
+            date: dateBuddhist,
+            time_range: timeRange,
+            duration,
+            solution_detail: solutionDetail,
+            remark: "",
+            _dateObj: dObj,
+          };
+        })
+        .sort((a: any, b: any) => a._dateObj.valueOf() - b._dateObj.valueOf())
+        .map(({ _dateObj, ...row }: any) => row);
+
+      /* ฝังเข้าไปใน assignList เพื่อให้ตาราง EstimateWorkTimeCard ใช้ได้เลย */
+      setAssignList((prev: any) => ({ ...prev, workDetails: formattedRows }));
+    } catch (error) {
+      console.error("Error fetching daily work details:", error);
+      setAssignList((prev: any) => ({ ...prev, workDetails: [] }));
+    }
+  };
+
+  // วันที่/เวลา เริ่ม-เสร็จ ของโครงการ (estimate_start_date / estimate_end_date)
+  // ดึงจาก endpoint เดียวกับที่หน้า BOQ-administration-director-check ใช้บันทึกค่านี้ไว้
+  // แล้วคำนวณ estimate_times (HH:mm) เองจากผลต่างของสองวันเวลานี้
+  const fetchProjectEstimateTimes = async (serviceReqId?: string) => {
+    if (!serviceReqId) return;
+    try {
+      const res = await callApi<any>(
+        `/v1/brc/management-list-by-servicereq_id/${serviceReqId}`,
+        "GET"
+      );
+      if (!res) return;
+
+      const estStartRaw = res?.estimate_start_date ?? null;
+      const estEndRaw = res?.estimate_end_date ?? null;
+
+      const estStartDt = parseThaiBuddhistDateTime(estStartRaw);
+      const estEndDt = parseThaiBuddhistDateTime(estEndRaw);
+
+      let estimateTimesValue = "";
+      if (
+        estStartDt.isValid() &&
+        estEndDt.isValid() &&
+        estEndDt.diff(estStartDt, "minute") >= 0
+      ) {
+        const diffMin = estEndDt.diff(estStartDt, "minute");
+        const hh = Math.floor(diffMin / 60).toString().padStart(2, "0");
+        const mm = (diffMin % 60).toString().padStart(2, "0");
+        estimateTimesValue = `${hh}:${mm}`;
+      }
+
+      setAssignList((prev: any) => ({
+        ...prev,
+        estimate_start_date: estStartRaw ?? prev?.estimate_start_date,
+        estimate_end_date: estEndRaw ?? prev?.estimate_end_date,
+        estimate_times: estimateTimesValue || prev?.estimate_times,
+      }));
+    } catch (error) {
+      console.error("Error fetching project estimate times:", error);
     }
   };
 
@@ -378,6 +526,7 @@ export default function ConstructPrintModal({
         {children}
       </div>
     );
+    console.log("EstimateWorkTimeCard assignList:", assignList);
     const workDetails = assignList?.workDetails ?? [];
     const suspensionDetails = suspensionList ?? [];
 
@@ -387,21 +536,34 @@ export default function ConstructPrintModal({
 
     const HRow = pdf ? 42 : 32; // ปรับความสูงตามต้องการ (เช่น 60px สำหรับ pdf, 48px สำหรับจอปกติ)
 
-    // ใช้ utility function สำหรับการคำนวณคะแนน
-    const scoreData = getScoreDisplayData(assignList);
-    const {
-      hourLabels,
-      pointLabels,
-      isFinished,
-      showHourMark,
-      showPointMark,
-      selIdx0,
-      earnedPoint,
-    } = scoreData;
-  
+    // ใช้ฟังก์ชันกลางเดียวกับหน้า close-work เพื่อให้คะแนนตรงกัน (คำนวณจาก assigned_date → estimate_date)
+    const scoreStartDt = parseThaiBuddhistDateTime(assignList?.assigned_date);
+    const scoreEndDt = parseThaiBuddhistDateTime(assignList?.estimate_date);
+    const hasValidScoreRange =
+      scoreStartDt.isValid() && scoreEndDt.isValid() && scoreEndDt.diff(scoreStartDt, "minute") >= 0;
+    const earnedPointV2 = hasValidScoreRange
+      ? calculateScoreFromAssignDates(assignList?.assigned_date, assignList?.estimate_date)
+      : "";
 
+    // วันที่/เวลา เริ่ม-เสร็จ และ ใช้เวลา (ชม.) แสดงจากค่าประมาณการที่บันทึกไว้
+    const estimateStartDateLabel = assignList?.estimate_start_date ?? "";
+    const estimateEndDateLabel = assignList?.estimate_end_date ?? "";
+    const reqCloseDateLabel = assignList?.reqClose_date ?? "";
 
-    console.log('PrintModal - EstimateWorkTimeCard:', { assignList });
+    // ใช้เวลา (ชม.) : แปลง "HH:mm" (เช่น "24:00" = รวม 24 ชม.) เป็น "X วัน XX ชม. XX นาที"
+    const [estTimesH, estTimesM] = String(assignList?.estimate_times || "")
+      .split(":")
+      .map((v: string) => parseInt(v, 10));
+    let estimateTimesLabel = "";
+    if (!Number.isNaN(estTimesH) && !Number.isNaN(estTimesM)) {
+      const totalMinutes = estTimesH * 60 + estTimesM;
+      const days = Math.floor(totalMinutes / 1440);
+      const hours = Math.floor((totalMinutes % 1440) / 60);
+      const minutes = totalMinutes % 60;
+      estimateTimesLabel = `${days} วัน ${hours.toString().padStart(2, "0")} ชม. ${minutes
+        .toString()
+        .padStart(2, "0")} นาที`;
+    }
 
     return (
       <div
@@ -422,7 +584,10 @@ export default function ConstructPrintModal({
             h={50}
             style={{ background: headerBg, padding: "8px" }}
           >
-            ประมาณการเวลาการซ่อม [ ทำเครื่องหมาย ○ ระยะเวลาประมาณการ ]
+            ประมาณการเวลาการซ่อม{" "}
+            <span style={{ color: "#888", fontWeight: "normal" }}>
+              [ ครึ่งชั่วโมงขึ้นไปนับเป็น 1 คะแนน ]
+            </span>
           </Cell>
           <Cell
             w="24%"
@@ -435,123 +600,38 @@ export default function ConstructPrintModal({
           </Cell>
         </div>
 
-        {/* แถวเวลา (ชั่วโมง) */}
+        {/* แถวที่ 1: วันที่/เวลา เริ่ม | ใช้เวลา (ชม.) | เวลา (ชม.) */}
         <div style={{ display: "flex" }}>
-          <Cell w="20%" center h={H36} style={FZ12}>
-            เวลา (ชั่วโมง)
+          <Cell w="50%" h={H36} style={{ ...FZ12, paddingLeft: 8 }}>
+            วันที่/เวลา เริ่ม : {estimateStartDateLabel ? `${estimateStartDateLabel} น.` : "-"}
           </Cell>
-          {hourLabels.map((lab, i) => (
-            <Cell key={lab} w="8%" center style={FZ12}>
-              {showHourMark && selIdx0 === i ? (
-                <span
-                  style={{
-                    position: "relative",
-                    display: "inline-block",
-                    width: 24,
-                    height: 24,
-                  }}
-                >
-                  <span
-                    style={{
-                      position: "absolute",
-                      top: "50%",
-                      left: "50%",
-                      transform: "translate(-50%, -50%)",
-                      fontSize: pdf ? 12 : undefined,
-                      lineHeight: 1,
-                      margin: 0,
-                    }}
-                  >
-                    {lab}
-                  </span>
-                  <span
-                    style={{
-                      position: "absolute",
-                      top: `calc(50% + ${pdf ? 5 : 0}px)`,
-                      left: "50%",
-                      width: "100%",
-                      height: "100%",
-                      transform: "translate(-50%, -50%)",
-                      border: "2px solid #333",
-                      borderRadius: "50%",
-                      boxSizing: "border-box",
-                      pointerEvents: "none",
-                    }}
-                  />
-                </span>
-              ) : (
-                lab
-              )}
-            </Cell>
-          ))}
-          <Cell w="12%" center style={FZ12}>
+          <Cell w="26%" h={H36} style={{ ...FZ12, paddingLeft: 8 }}>
+            ใช้เวลา (ชม.) : {estimateTimesLabel}
+          </Cell>
+          <Cell w="12%" center h={H36} style={FZ12}>
             เวลา (ชม.)
           </Cell>
-          <Cell w="12%" center style={{ fontSize: "12px" }}>
-            {(() => {
-              if (!assignList?.finish_date) return "";
-              const { label } = calculateElapsedTimeWithOverdue(assignList);
+          <Cell w="12%" center h={H36} style={{ ...FZ12, fontSize: pdf ? 10 : 12 }}>
+            {reqCloseDateLabel ? (() => {
+              const { label } = calculateElapsedTimeWithOverdue({ ...assignList, finish_date: assignList.reqClose_date });
               return label || "";
-            })()}
+            })() : ""}
           </Cell>
         </div>
 
-        {/* แถวระดับคะแนน */}
+        {/* แถวที่ 2: วันที่/เวลา เสร็จ | คะแนน | คะแนนที่ได้ */}
         <div style={{ display: "flex" }}>
-          <Cell w="20%" center h={H36} style={FZ12}>
-            ระดับคะแนน
+          <Cell w="50%" h={H36} style={{ ...FZ12, paddingLeft: 8 }}>
+            วันที่/เวลา เสร็จ : {estimateEndDateLabel ? `${estimateEndDateLabel} น.` : "-"}
           </Cell>
-
-          {pointLabels.map((pt, i) => (
-            <Cell key={pt} w="8%" center style={FZ12}>
-              {showPointMark && selIdx0 === i ? (
-                <span
-                  style={{
-                    position: "relative",
-                    display: "inline-block",
-                    width: 24,
-                    height: 24,
-                  }}
-                >
-                  <span
-                    style={{
-                      position: "absolute",
-                      top: "50%",
-                      left: "50%",
-                      transform: "translate(-50%, -50%)",
-                      fontSize: pdf ? 12 : undefined,
-                      lineHeight: 1,
-                      margin: 0,
-                    }}
-                  >
-                    {pt}
-                  </span>
-                  <span
-                    style={{
-                      position: "absolute",
-                      top: `calc(50% + ${pdf ? 5 : 0}px)`,
-                      left: "50%",
-                      width: "100%",
-                      height: "100%",
-                      transform: "translate(-50%, -50%)",
-                      border: "2px solid #333",
-                      borderRadius: "50%",
-                      boxSizing: "border-box",
-                      pointerEvents: "none",
-                    }}
-                  />
-                </span>
-              ) : (
-                pt
-              )}
-            </Cell>
-          ))}
-
-          <Cell w="12%" center style={FZ12}>
+          <Cell w="26%" h={H36} style={{ ...FZ12, paddingLeft: 8 }}>
+            คะแนน : {hasValidScoreRange ? earnedPointV2 : ""}
+          </Cell>
+          <Cell w="12%" center h={H36} style={FZ12}>
             คะแนนที่ได้
           </Cell>
-          <Cell w="12%" center style={FZ12}>
-            {earnedPoint}
+          <Cell w="12%" center h={H36} style={FZ12}>
+            {hasValidScoreRange ? earnedPointV2 : ""}
           </Cell>
         </div>
 
