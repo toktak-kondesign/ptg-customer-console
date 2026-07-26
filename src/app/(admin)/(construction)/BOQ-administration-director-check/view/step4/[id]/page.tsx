@@ -3036,7 +3036,14 @@ export default function BuildingNConstructionFormPage() {
                                             <label className="text-sm font-medium text-gray-700">จำนวน (ชม.)</label>
                                             <input
                                                 type="text"
-                                                value={estimateTimes}
+                                                value={(() => {
+                                                    if (!estimateTimes) return '';
+                                                    const [hStr, mStr] = estimateTimes.split(':');
+                                                    const h = parseInt(hStr, 10);
+                                                    const m = parseInt(mStr, 10);
+                                                    if (Number.isNaN(h) || Number.isNaN(m)) return '';
+                                                    return `${h} ชม. ${m} นาที`;
+                                                })()}
                                                 readOnly
                                                 disabled={true}
                                                 placeholder="--:--"

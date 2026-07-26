@@ -2602,6 +2602,16 @@ export default function BuildingNConstructionFormPage() {
         setEstimateTimes(`${hh}:${mm}`);
     }, [estimateStartTime, estimateEndTime, startDateObj, endDateObj]);
 
+    // ข้อความแสดงผล "จำนวน (ชม.)" ในรูปแบบ "73 ชม. 40 นาที" (ค่าจริงที่ส่งไป backend ยังเป็น HH:mm เดิม)
+    const estimateTimesDisplay = (() => {
+        if (!estimateTimes) return '';
+        const [hStr, mStr] = estimateTimes.split(':');
+        const h = parseInt(hStr, 10);
+        const m = parseInt(mStr, 10);
+        if (Number.isNaN(h) || Number.isNaN(m)) return '';
+        return `${h} ชม. ${m} นาที`;
+    })();
+
     // Position the calendar popup relative to input
     useEffect(() => {
         if (!calendarOpen || !activeCalendar) {
@@ -3431,7 +3441,7 @@ export default function BuildingNConstructionFormPage() {
                                             <label className="text-sm font-medium text-gray-700">จำนวน (ชม.)</label>
                                             <input
                                                 type="text"
-                                                value={estimateTimes}
+                                                value={estimateTimesDisplay}
                                                 readOnly
                                                 disabled
                                                 className="mt-1 w-full rounded-md border border-gray-300 px-3 py-2 text-sm bg-gray-50 cursor-not-allowed"
