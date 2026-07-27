@@ -36,6 +36,7 @@ const publicPaths = [
   '/nextapi/weight-monitoring/auth',
   '/nextapi/emp',
   '/nextapi/scale-check',
+  '/nextapi/active-drivers',
   '/web-api/mobile',
   '/images',
   '/icons',
