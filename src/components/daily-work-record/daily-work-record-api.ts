@@ -1,4 +1,5 @@
 import { MobileData } from "./mobile-types";
+import callApi, { API_BASE_URL } from "@/services/api";
 
 class MobileApiError extends Error {
   constructor(
@@ -57,6 +58,34 @@ export async function readMobileData(include?: string, params?: Record<string, s
 }
 
 export function writeMobileData(form: FormData) {
+  const hostname = typeof window === "undefined" ? "" : window.location.hostname;
+  const isLocal = hostname === "localhost" || hostname === "127.0.0.1" || hostname === "::1";
+
+  // Local development already works through the Next.js proxy. On a deployed
+  // host, submit multipart data exactly like the existing Daily Work Record
+  // pages so files and nested form fields reach the API unchanged.
+  if (!isLocal) {
+    const action = String(form.get("action") || "");
+    const workId = String(form.get("work_id") || "");
+    const endpoints: Record<string, string> = {
+      insert: "v1/daily-work-record/insert",
+      inspect: "v1/daily-work-record/insertSuppliers",
+      close: `v1/daily-work-record/closingwork/${encodeURIComponent(workId)}`,
+    };
+    const endpoint = endpoints[action];
+
+    if (!endpoint || (action === "close" && !workId)) {
+      return Promise.reject(new Error("ข้อมูลสำหรับบันทึกไม่ครบถ้วน"));
+    }
+
+    form.delete("action");
+    form.delete("work_id");
+    return callApi<unknown>(`${API_BASE_URL}${endpoint}`, "POST", form).catch((error) => {
+      const message = error?.response?.data?.message;
+      throw new Error(message || error?.message || "ไม่สามารถบันทึกข้อมูลได้");
+    });
+  }
+
   return fetchMobileApi<unknown>("/web-api/mobile/daily-work-record/", {
     method: "POST",
     body: form,

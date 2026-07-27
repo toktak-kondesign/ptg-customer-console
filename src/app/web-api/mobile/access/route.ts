@@ -1,20 +1,24 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getWebAuthenticatedAccessToken } from "@/lib/mobile-daily-work-context";
+import {
+  createMobileAccessToken,
+  getWebAuthenticatedAccessToken,
+  verifyMobileAccessToken,
+} from "@/lib/mobile-daily-work-context";
 
 export async function GET(request: NextRequest) {
-  const repairId = request.nextUrl.searchParams.get("repairId")?.trim();
-  const repairCode = request.nextUrl.searchParams.get("repairCode")?.trim();
-  if (!repairId || !repairCode) {
+  const access = request.nextUrl.searchParams.get("access")?.trim();
+  if (!access) {
     return NextResponse.json({ message: "ไม่พบ QR Code สำหรับเข้าใช้งาน" }, { status: 400 });
   }
 
-  return NextResponse.json({
-    payload: {
-      repairId,
-      repairCode,
-      workId: request.nextUrl.searchParams.get("workId")?.trim() || undefined,
-    },
-  });
+  try {
+    return NextResponse.json({ payload: verifyMobileAccessToken(access) });
+  } catch {
+    return NextResponse.json(
+      { message: "QR Code ไม่ถูกต้องหรือหมดอายุแล้ว" },
+      { status: 401 },
+    );
+  }
 }
 
 export async function POST(request: NextRequest) {
@@ -36,7 +40,7 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    return NextResponse.json({
+    const access = createMobileAccessToken({
       repairId: String(body.repairRequestId),
       repairCode: String(body.repairRequestNo),
       workId: String(body.workId),
@@ -44,6 +48,7 @@ export async function POST(request: NextRequest) {
       workTitle: body.workTitle ? String(body.workTitle) : undefined,
       fullAddress: body.fullAddress ? String(body.fullAddress) : undefined,
     });
+    return NextResponse.json({ access });
   } catch (error) {
     console.error("[Mobile access] Failed to create token", error);
     return NextResponse.json(

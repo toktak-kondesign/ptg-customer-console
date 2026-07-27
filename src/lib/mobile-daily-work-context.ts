@@ -167,11 +167,6 @@ export function getMobileContext(request: NextRequest) {
 
 export function getMobileUpstreamBaseUrl(_hostname?: string) {
   void _hostname;
-  // Route Handlers run on the application server. The incoming Host can be
-  // localhost, an ingress name, or an internal container name, so it must not
-  // decide which CI4 server to call. Use the same environment-domain split as
-  // the deployment configuration: DEV -> NEXT_PUBLIC_DOMAIN_DEV and PROD ->
-  // NEXT_PUBLIC_DOMAIN_PROD.
   const isDevelopment = process.env.NEXT_PUBLIC_ENV === "development";
   const configuredDomain = (
     isDevelopment
@@ -179,37 +174,29 @@ export function getMobileUpstreamBaseUrl(_hostname?: string) {
       : process.env.NEXT_PUBLIC_DOMAIN_PROD
   )?.trim();
 
-  if (configuredDomain) {
-    const hasProtocol = /^https?:\/\//i.test(configuredDomain);
-    let domain = configuredDomain
-      .replace(/^https?:\/\//i, "")
-      .replace(/\/$/, "");
-    if (domain.toLowerCase() === "ptgpms.com") {
-      domain = "www.ptgpms.com";
-    }
-    const isPmsDomain = /(^|\.)ptgpms\.com(?::\d+)?$/i.test(domain);
-    const protocol = isPmsDomain
-      ? "https"
-      : hasProtocol
-        ? configuredDomain.match(/^https?:/i)?.[0].toLowerCase().replace(":", "")
-        : "http";
-    const apiPath = isPmsDomain ? "api/" : "";
-    return `${protocol}://${domain}/${apiPath}`;
+  if (!configuredDomain) {
+    throw new Error(
+      isDevelopment
+        ? "NEXT_PUBLIC_DOMAIN_DEV is not configured"
+        : "NEXT_PUBLIC_DOMAIN_PROD is not configured",
+    );
   }
 
-  // Fallback only for environments that have not defined the domain pair.
-  // This keeps existing local setups working without introducing a new env.
-  const configuredUrl = (
-    process.env.API_URL ||
-    process.env.BACKEND_URL ||
-    process.env.NEXT_PUBLIC_API_URL ||
-    ""
-  ).trim();
-  if (configuredUrl) {
-    return configuredUrl.endsWith("/") ? configuredUrl : `${configuredUrl}/`;
+  const hasProtocol = /^https?:\/\//i.test(configuredDomain);
+  let domain = configuredDomain
+    .replace(/^https?:\/\//i, "")
+    .replace(/\/$/, "");
+  if (domain.toLowerCase() === "ptgpms.com") {
+    domain = "www.ptgpms.com";
   }
-
-  return "http://ptms-service-api:8888/";
+  const isPmsDomain = /(^|\.)ptgpms\.com(?::\d+)?$/i.test(domain);
+  const protocol = isPmsDomain
+    ? "https"
+    : hasProtocol
+      ? configuredDomain.match(/^https?:/i)?.[0].toLowerCase().replace(":", "")
+      : "http";
+  const apiPath = isPmsDomain ? "api/" : "";
+  return `${protocol}://${domain}/${apiPath}`;
 }
 
 export async function fetchMobileUpstream(
