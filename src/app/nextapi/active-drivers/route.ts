@@ -1,9 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 
-const isProd = process.env.NEXT_PUBLIC_ENV === "production";
-const PMS_API_BASE = isProd
-  ? "https://www.ptgpms.com/api/v1"
-  : "https://kdsdev.ptgpms.com/api/v1";
+// kdsdev.ptgpms.com is only reachable from local dev machines, not from
+// deployed server environments, so always use the production domain here.
+const PMS_API_BASE = "https://www.ptgpms.com/api/v1";
 const PMS_API_TOKEN =
   "Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJUb2siLCJqdGkiOiJmNDU2NDc0Ny1lODA3LTQxOGUtOWY1My0xZDRkMTkxOWQyYWMiLCJTeXN0ZW1OYW1lIjoiUFRHUE8iLCJUb2tlbkdyb3VwIjoiUE9TWVNURU0iLCJleHAiOjIwNzAxMjc1MjUsImlzcyI6Imh0dHBzOi8vd3d3LnB0Zy5jby50aCIsImF1ZCI6IlRPS0Nvbm5lY3QifQ.Hh6GOL58yvF1LzQ4TgfWp4olcMZl0_ATVZGjc5cMetU";
 
