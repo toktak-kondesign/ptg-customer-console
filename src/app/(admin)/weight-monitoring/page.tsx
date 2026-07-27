@@ -812,7 +812,7 @@ export default function WeightMonitoringPage() {
               },
             }}
             scroll={{ x: TABLE_SCROLL_X }}
-            pagination={{ showTotal: (total) => `ทั้งหมด ${total} รายการ` }}
+            pagination={{pageSize: records.length, showTotal: (total) => `ทั้งหมด ${total} รายการ` }}
             locale={{
               emptyText: `ไม่มีรายการตรวจสอบน้ำหนักในเดือน ${currentMonth.format("MMMM")} ${currentMonth.year() + 543}`,
             }}
