@@ -59,7 +59,7 @@ export default function WeightRecordModal({
       const fetchDrivers = async () => {
         setDriversLoading(true);
         try {
-          const response = await fetch("/nextapi/active-drivers", {
+          const response = await fetch("/nextapi/active-drivers/", {
             method: "POST",
             headers: {
               Accept: "application/json",
