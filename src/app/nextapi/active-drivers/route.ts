@@ -1,7 +1,13 @@
 import { NextRequest, NextResponse } from "next/server";
-import { SCALE_CHECK } from "@/services/weightMonitoringApiConfig";
 
-const ACTIVE_DRIVERS_API = `${SCALE_CHECK.BASE_URL}/v1/select/activeDrivers`;
+const isProd = process.env.NEXT_PUBLIC_ENV === "production";
+const PMS_API_BASE = isProd
+  ? "https://www.ptg.co.th/PTGPmsApi/v1"
+  : "https://kdsdev.ptgpms.com/api/v1";
+const PMS_API_TOKEN =
+  "Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJUb2siLCJqdGkiOiJmNDU2NDc0Ny1lODA3LTQxOGUtOWY1My0xZDRkMTkxOWQyYWMiLCJTeXN0ZW1OYW1lIjoiUFRHUE8iLCJUb2tlbkdyb3VwIjoiUE9TWVNURU0iLCJleHAiOjIwNzAxMjc1MjUsImlzcyI6Imh0dHBzOi8vd3d3LnB0Zy5jby50aCIsImF1ZCI6IlRPS0Nvbm5lY3QifQ.Hh6GOL58yvF1LzQ4TgfWp4olcMZl0_ATVZGjc5cMetU";
+
+const ACTIVE_DRIVERS_API = `${PMS_API_BASE}/select/activeDrivers`;
 
 export async function POST(request: NextRequest) {
   try {
@@ -12,7 +18,7 @@ export async function POST(request: NextRequest) {
       headers: {
         Accept: "application/json",
         "Content-Type": "application/json",
-        Authorization: SCALE_CHECK.TOKEN,
+        Authorization: PMS_API_TOKEN,
       },
       body: JSON.stringify(body),
     });
