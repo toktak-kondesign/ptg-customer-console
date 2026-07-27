@@ -59,34 +59,25 @@ export default function WeightRecordModal({
       const fetchDrivers = async () => {
         setDriversLoading(true);
         try {
-          const response = await fetch("/nextapi/emp/employees", {
+          const response = await fetch("/nextapi/active-drivers", {
             method: "POST",
             headers: {
               Accept: "application/json",
               "Content-Type": "application/json",
             },
             body: JSON.stringify({
-              page: 1,
-              pageSize: 2000,
-              searchText: driverSearch,
-              dateStart: "",
-              dateEnd: "",
+              search: driverSearch,
             }),
           });
           if (!response.ok) throw new Error("Failed to fetch drivers");
-          const json = (await response.json()) as {
-            results?: {
-              empList?: Array<{
-                personCode?: string;
-                personFullName?: string;
-              }>;
-            };
-          };
-          const items = json.results?.empList ?? [];
-          const drivers = items
+          const items = (await response.json()) as Array<{
+            empCode?: string;
+            emFullname?: string;
+          }>;
+          const drivers = (items ?? [])
             .map((item) => ({
-              id: String(item.personCode ?? ""),
-              name: String(item.personFullName ?? ""),
+              id: String(item.empCode ?? ""),
+              name: String(item.emFullname ?? ""),
             }))
             .filter((d) => d.id);
           setFetchedDrivers(drivers);
