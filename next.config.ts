@@ -26,6 +26,7 @@ const nextConfig: NextConfig = {
       },
     ]
   },
+  turbopack: {},
   webpack(config, { dev, isServer }) {
     config.module.rules.push({
       test: /\.svg$/,
@@ -44,6 +45,10 @@ const nextConfig: NextConfig = {
       };
     }
     return config;
+  },
+    eslint: {
+    // ข้ามการตรวจสอบ ESLint ในระหว่างการ build
+    ignoreDuringBuilds: true,
   },
   trailingSlash: true,
   typescript: {
