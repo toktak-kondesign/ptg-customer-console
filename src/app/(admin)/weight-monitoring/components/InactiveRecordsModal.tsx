@@ -5,7 +5,6 @@ import { Modal } from "@/components/ui/modal";
 import { Table } from "antd";
 import type { TableColumnsType } from "antd";
 import Swal from "sweetalert2";
-import { SCALE_CHECK } from "@/services/weightMonitoringApiConfig";
 import { getWeightMonitoringUser } from "@/services/weightMonitoringAuth";
 import type { ApiScaleCheckRecord, WeightCheckRecord } from "../types";
 
@@ -24,9 +23,7 @@ export default function InactiveRecordsModal({ isOpen, onClose }: InactiveRecord
     const fetchInactive = async () => {
       setLoading(true);
       try {
-        const response = await fetch(`${SCALE_CHECK.BASE_URL}/scale-check/inactive`, {
-          headers: { Authorization: SCALE_CHECK.TOKEN },
-        });
+        const response = await fetch("/nextapi/scale-check/inactive");
         if (!response.ok) throw new Error("Failed to fetch inactive records");
         const json = await response.json() as { data: ApiScaleCheckRecord[] };
         const apiRecords = json.data ?? [];
@@ -86,10 +83,9 @@ export default function InactiveRecordsModal({ isOpen, onClose }: InactiveRecord
 
     try {
       const user = getWeightMonitoringUser();
-      const response = await fetch(`${SCALE_CHECK.BASE_URL}/scale-check`, {
+      const response = await fetch("/nextapi/scale-check", {
         method: "PUT",
         headers: {
-          Authorization: SCALE_CHECK.TOKEN,
           "Content-Type": "application/json",
         },
         body: JSON.stringify({

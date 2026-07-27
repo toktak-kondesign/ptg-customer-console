@@ -24,7 +24,6 @@ import type { ApiScaleCheckRecord, WeightCheckRecord } from "./types";
 import WeightRecordModal, { RecordEdit } from "./components/WeightRecordModal";
 import InactiveRecordsModal from "./components/InactiveRecordsModal";
 import { checkWeightMonitoringSession, getWeightMonitoringUser } from "@/services/weightMonitoringAuth";
-import { SCALE_CHECK } from "@/services/weightMonitoringApiConfig";
 
 dayjs.extend(buddhistEra);
 dayjs.locale("th");
@@ -74,15 +73,11 @@ export default function WeightMonitoringPage() {
     const fetchRecords = async () => {
       setLoading(true);
       const month = currentMonth.format("YYYY-MM");
-      const url = `${SCALE_CHECK.BASE_URL}/scale-check?keyword=${encodeURIComponent(
+      const url = `/nextapi/scale-check?keyword=${encodeURIComponent(
         keyword
       )}&month=${month}`;
       try {
-        const response = await fetch(url, {
-          headers: {
-            Authorization: SCALE_CHECK.TOKEN,
-          },
-        });
+        const response = await fetch(url);
         if (!response.ok) throw new Error("Failed to fetch scale-check data");
         const json = await response.json() as { data: ApiScaleCheckRecord[] };
         const apiRecords = json.data ?? [];
@@ -286,10 +281,9 @@ export default function WeightMonitoringPage() {
         Object.entries(edits).map(async ([checkId, edit]) => {
           const record = fetchedRecords.find((r) => r.checkId === checkId);
           if (!record) return;
-          const response = await fetch(`${SCALE_CHECK.BASE_URL}/scale-check`, {
+          const response = await fetch("/nextapi/scale-check", {
             method: "PUT",
             headers: {
-              Authorization: SCALE_CHECK.TOKEN,
               "Content-Type": "application/json",
             },
             body: JSON.stringify({
@@ -347,10 +341,9 @@ export default function WeightMonitoringPage() {
 
     try {
       const user = getWeightMonitoringUser();
-      const response = await fetch(`${SCALE_CHECK.BASE_URL}/scale-check`, {
+      const response = await fetch("/nextapi/scale-check", {
         method: "PUT",
         headers: {
-          Authorization: SCALE_CHECK.TOKEN,
           "Content-Type": "application/json",
         },
         body: JSON.stringify({

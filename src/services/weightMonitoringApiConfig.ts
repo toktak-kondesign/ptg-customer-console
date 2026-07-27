@@ -1,13 +1,43 @@
+const env = process.env.NEXT_PUBLIC_ENV;
+const isProd = env === "production";
+
+const getPtgPmsBaseUrl = () => {
+  if (process.env.PTGPMS_API_BASE_URL) return process.env.PTGPMS_API_BASE_URL;
+  return isProd
+    ? process.env.NEXT_PUBLIC_API_PTGPMSAPI_PROD || "https://www.ptg.co.th/ptgpmsapi"
+    : process.env.NEXT_PUBLIC_API_PTGPMSAPI_DEV || "https://depwn2021.ptg.co.th/ptgpmsapi";
+};
+
+const getPtgPmsToken = () => {
+  if (process.env.PTGPMS_AUTH_TOKEN) return process.env.PTGPMS_AUTH_TOKEN;
+  return isProd
+    ? process.env.NEXT_PUBLIC_API_TOKEN_PTGPMSAPI_PROD || ""
+    : process.env.NEXT_PUBLIC_API_TOKEN_PTGPMSAPI_DEV || "";
+};
+
+const getApprovalBaseUrl = () => {
+  if (process.env.PTG_APPROVAL_API_BASE) return process.env.PTG_APPROVAL_API_BASE;
+  return isProd
+    ? process.env.NEXT_PUBLIC_API_APPROVALAPIEX_PROD || "https://www.ptg.co.th/approvalapiex"
+    : process.env.NEXT_PUBLIC_API_APPROVALAPIEX || "https://depwn2021.ptg.co.th/approvalapiex";
+};
+
+const getPtgLoginUrl = () => {
+  if (process.env.NEXT_PUBLIC_PTG_LOGIN_URL) return process.env.NEXT_PUBLIC_PTG_LOGIN_URL;
+  return isProd
+    ? "https://www.ptg.co.th/Site/Authentication/login"
+    : "https://depwn2021.ptg.co.th/Site/Authentication/login";
+};
+
 export const API_CONFIG = {
   PTGPMS: {
-    BASE_URL: process.env.PTGPMS_API_BASE_URL || "https://depwn2021.ptg.co.th/ptgpmsapi",
-    AUTH_TOKEN: process.env.PTGPMS_AUTH_TOKEN || process.env.NEXT_PUBLIC_PTGPMS_AUTH_TOKEN || "",
+    BASE_URL: getPtgPmsBaseUrl(),
+    AUTH_TOKEN: getPtgPmsToken(),
   },
   APPROVAL: {
-    BASE_URL: process.env.PTG_APPROVAL_API_BASE || "https://depwn2021.ptg.co.th/approvalapiex",
+    BASE_URL: getApprovalBaseUrl(),
   },
-  PTG_LOGIN_URL:
-    process.env.NEXT_PUBLIC_PTG_LOGIN_URL || "https://depwn2021.ptg.co.th/Site/Authentication/login",
+  PTG_LOGIN_URL: getPtgLoginUrl(),
 };
 
 const getScaleCheckBaseUrl = () => {
