@@ -1,9 +1,9 @@
 "use client";
 
-import { ReactNode, useCallback, useEffect, useState } from "react";
+import { FormEvent, ReactNode, useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Image from "next/image";
-import { FiArrowRight, FiCheckCircle, FiClipboard, FiLogOut, FiRefreshCw } from "react-icons/fi";
+import { FiArrowRight, FiCheckCircle, FiClipboard, FiLogOut, FiSearch } from "react-icons/fi";
 import { readMobileData } from "@/components/daily-work-record/daily-work-record-api";
 import { MobileData } from "@/components/daily-work-record/mobile-types";
 
@@ -13,9 +13,15 @@ export default function MobileDailyWorkRecordPage() {
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
+  const [startDate, setStartDate] = useState("");
+  const [endDate, setEndDate] = useState("");
 
-  const refresh = useCallback(async () => {
-    const latest = await readMobileData(undefined, { listOnly: "true" });
+  const refresh = useCallback(async (dates: { startDate?: string; endDate?: string } = {}) => {
+    const latest = await readMobileData(undefined, {
+      listOnly: "true",
+      startDate: dates.startDate || "",
+      endDate: dates.endDate || "",
+    });
     setData(latest);
     return latest;
   }, []);
@@ -34,6 +40,25 @@ export default function MobileDailyWorkRecordPage() {
       router.push(path);
     } catch (openError: unknown) {
       setError(openError instanceof Error ? openError.message : "ไม่สามารถเปิดหน้านี้ได้");
+    } finally {
+      setRefreshing(false);
+    }
+  };
+
+  const searchByDate = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    setError("");
+
+    if (startDate && endDate && startDate > endDate) {
+      setError("วันที่ปฏิบัติงานต้องไม่เกินวันที่สิ้นสุด");
+      return;
+    }
+
+    setRefreshing(true);
+    try {
+      await refresh({ startDate, endDate });
+    } catch (searchError: unknown) {
+      setError(searchError instanceof Error ? searchError.message : "ไม่สามารถค้นหารายการได้");
     } finally {
       setRefreshing(false);
     }
@@ -60,7 +85,6 @@ export default function MobileDailyWorkRecordPage() {
   }
 
   const title = data.repair.problem_detail || data.context.workTitle || "-";
-  const canClose = Boolean(data.record);
   const records = data.records?.length ? data.records : data.record ? [data.record] : [];
 
   return (
@@ -73,8 +97,7 @@ export default function MobileDailyWorkRecordPage() {
           </button>
         </div>
         <header className="rounded-2xl bg-[#132047] p-5 text-white shadow-sm">
-          <p className="text-xs font-medium text-blue-200">Mobile Daily Work</p>
-          <h1 className="mt-2 text-2xl font-bold">{data.repair.ticket_no || data.context.repairCode}</h1>
+          <h1 className="text-2xl font-bold">{data.repair.ticket_no || data.context.repairCode}</h1>
           <p className="mt-2 text-sm leading-6 text-slate-200">{title}</p>
           {(data.context.projectName || data.repair.project_id) && <p className="mt-3 text-xs text-slate-300">โครงการ: {data.context.projectName || data.repair.project_id}</p>}
           {(data.context.fullAddress || data.repair.fullAddress) && <p className="mt-1 text-xs text-slate-300">สถานที่: {data.context.fullAddress || data.repair.fullAddress}</p>}
@@ -82,35 +105,9 @@ export default function MobileDailyWorkRecordPage() {
 
         {error && <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700" role="alert">{error}</div>}
 
-        <section className="rounded-2xl bg-white p-4 shadow-sm">
-          <div className="flex items-start justify-between gap-3">
-            <div>
-              <h2 className="text-lg font-bold">สถานะงานปัจจุบัน</h2>
-              <p className="mt-1 text-xs text-slate-500">อ่านข้อมูลจาก Backend ล่าสุดก่อนทำรายการ</p>
-            </div>
-            <button
-              type="button"
-              aria-label="รีเฟรชข้อมูล"
-              disabled={refreshing}
-              className="flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 text-[#0b67d8] disabled:opacity-50"
-              onClick={() => {
-                setRefreshing(true);
-                refresh().catch((refreshError: unknown) => setError(refreshError instanceof Error ? refreshError.message : "ไม่สามารถรีเฟรชข้อมูลได้")).finally(() => setRefreshing(false));
-              }}
-            >
-              <FiRefreshCw className={refreshing ? "animate-spin" : ""} />
-            </button>
-          </div>
-          <div className="mt-4 grid grid-cols-2 gap-3">
-            <div className="rounded-xl bg-[#f7f9fc] p-3"><p className="text-xs text-slate-500">วันที่</p><p className="mt-1 text-sm font-bold">{data.record?.work_date || "ยังไม่มีบันทึก"}</p></div>
-            <div className="rounded-xl bg-[#f7f9fc] p-3"><p className="text-xs text-slate-500">สถานะ</p><p className="mt-1 text-sm font-bold">{data.record?.work_statusName || "ยังไม่มีบันทึก"}</p></div>
-          </div>
-        </section>
-
         <section className="space-y-3">
           <ActionButton icon={<FiClipboard />} title="เพิ่มใบบันทึกการปฏิบัติงาน" subtitle="ทำรายการเป็นขั้นตอน" disabled={refreshing} onClick={() => openPage("/mobile/daily-work-record/record")} />
           <ActionButton icon={<FiCheckCircle />} title="ตรวจงานผู้รับเหมา" subtitle="บันทึกผลตรวจและความคืบหน้า" disabled={refreshing} onClick={() => openPage("/mobile/daily-work-record/inspect")} />
-          <ActionButton icon={<FiCheckCircle />} title="ปิดงาน" subtitle="บันทึกปิดงานตามระบบเดิม หรือเพิ่มรายการปฏิบัติงานเอง" disabled={!canClose || refreshing} onClick={() => openPage("/mobile/daily-work-record/close")} />
         </section>
 
         <section>
@@ -121,6 +118,36 @@ export default function MobileDailyWorkRecordPage() {
             </div>
             <span className="rounded-full bg-[#eaf2ff] px-3 py-1 text-xs font-bold text-[#0b67d8]">{records.length} งาน</span>
           </div>
+          <form onSubmit={searchByDate} className="mb-4 rounded-2xl bg-white p-4 shadow-sm">
+            <div className="grid grid-cols-2 gap-3">
+              <label className="block text-xs font-semibold text-slate-600">
+                วันที่ปฏิบัติงาน
+                <input
+                  type="date"
+                  value={startDate}
+                  onChange={(event) => setStartDate(event.target.value)}
+                  className="mt-2 block w-full rounded-xl border border-slate-200 bg-[#f7f9fc] px-3 py-2.5 text-sm text-[#111c3b] outline-none focus:border-[#0b67d8] focus:ring-2 focus:ring-blue-100"
+                />
+              </label>
+              <label className="block text-xs font-semibold text-slate-600">
+                ถึงวันที่
+                <input
+                  type="date"
+                  value={endDate}
+                  min={startDate || undefined}
+                  onChange={(event) => setEndDate(event.target.value)}
+                  className="mt-2 block w-full rounded-xl border border-slate-200 bg-[#f7f9fc] px-3 py-2.5 text-sm text-[#111c3b] outline-none focus:border-[#0b67d8] focus:ring-2 focus:ring-blue-100"
+                />
+              </label>
+            </div>
+            <button
+              type="submit"
+              disabled={refreshing}
+              className="mt-3 flex w-full items-center justify-center gap-2 rounded-xl bg-[#0b67d8] px-4 py-2.5 text-sm font-bold text-white disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              <FiSearch /> {refreshing ? "กำลังค้นหา..." : "ค้นหา"}
+            </button>
+          </form>
           <div className="space-y-3">
             {records.map((record) => {
               const isClosed = record.work_statusName === "ส่งงานแล้ว";
@@ -147,7 +174,7 @@ export default function MobileDailyWorkRecordPage() {
                 </button>
               );
             })}
-            {records.length === 0 && <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-6 text-center text-sm text-slate-500">ยังไม่มีรายการบันทึก</div>}
+            {records.length === 0 && <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-6 text-center text-sm text-slate-500">{startDate || endDate ? "ไม่พบรายการในช่วงวันที่ที่เลือก" : "ยังไม่มีรายการบันทึก"}</div>}
           </div>
           {records.some((record) => record.work_statusName !== "ส่งงานแล้ว") && <div className="mt-3 rounded-xl bg-[#eaf2ff] px-4 py-3 text-xs text-[#0b67d8]">เลือกงานที่ต้องการเพื่อไปยังหน้าบันทึกปิดงาน</div>}
         </section>
