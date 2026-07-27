@@ -97,6 +97,7 @@ export default function MobileDailyWorkRecordPage() {
 
       const form = new FormData();
       appendValue(form, "action", "insert");
+      appendValue(form, "serviceReq_id", latest.repair.serviceReq_id);
       appendValue(form, "work_date", workDate);
       appendValue(form, "weather", weather);
       appendValue(form, "estimate_start_time", estimateStart);

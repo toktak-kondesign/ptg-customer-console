@@ -4,7 +4,7 @@ import Image from "next/image";
 import { useSearchParams, useRouter } from "next/navigation";
 import { FormEvent, Suspense, useEffect, useState } from "react";
 import { FiEye, FiEyeOff, FiLock, FiUser } from "react-icons/fi";
-import { setAccessToken, setRefreshToken } from "@/services/authStorage";
+import { useAuth } from "@/context/auth/AuthContext";
 
 type AccessPayload = {
   repairId: string;
@@ -15,24 +15,11 @@ type AccessPayload = {
   fullAddress?: string;
 };
 
-type LoginResult = {
-  accessToken?: string;
-  refreshToken?: string;
-  user?: Record<string, unknown>;
-};
-
-function rememberExistingAuth(result: LoginResult) {
-  if (result.accessToken) setAccessToken(result.accessToken);
-  if (result.refreshToken) setRefreshToken(result.refreshToken);
-  if (result.user) localStorage.setItem("user", JSON.stringify(result.user));
-}
-
 function MobileLoginForm() {
   const searchParams = useSearchParams();
   const router = useRouter();
-  const repairId = searchParams?.get("repairId")?.trim() || "";
-  const repairCode = searchParams?.get("repairCode")?.trim() || "";
-  const workId = searchParams?.get("workId")?.trim() || "";
+  const { login, loginAD } = useAuth();
+  const access = searchParams?.get("access")?.trim() || "";
   const [payload, setPayload] = useState<AccessPayload | null>(null);
   const [pageError, setPageError] = useState("");
   const [showPassword, setShowPassword] = useState(false);
@@ -45,37 +32,19 @@ function MobileLoginForm() {
     let cancelled = false;
 
     const load = async () => {
-      if (!repairId || !repairCode) {
+      if (!access) {
         setPageError("ไม่พบ QR Code สำหรับเข้าใช้งาน");
         return;
       }
 
       try {
-        const accessQuery = new URLSearchParams({ repairId, repairCode });
-        if (workId) accessQuery.set("workId", workId);
-        const accessResponse = await fetch(`/web-api/mobile/access?${accessQuery.toString()}`, {
+        const accessResponse = await fetch(`/web-api/mobile/access/?access=${encodeURIComponent(access)}`, {
           credentials: "include",
           cache: "no-store",
         });
         const accessResult = await accessResponse.json().catch(() => null);
         if (!accessResponse.ok) throw new Error(accessResult?.message || "QR Code ไม่ถูกต้อง");
         if (!cancelled) setPayload(accessResult.payload);
-
-        // Reuse the existing access/refresh-cookie session when the user is
-        // already logged in; the route refreshes it using the original flow.
-        const existingResponse = await fetch(`/web-api/mobile/login?${accessQuery.toString()}`, {
-          credentials: "include",
-          cache: "no-store",
-        });
-        const existingResult = await existingResponse.json().catch(() => null);
-        if (existingResponse.ok) {
-          rememberExistingAuth(existingResult);
-          router.replace("/mobile/daily-work-record");
-          return;
-        }
-        if (existingResult?.code === "REPAIR_NOT_FOUND") {
-          throw new Error(existingResult.message || "ไม่พบใบแจ้งซ่อมจากข้อมูลระบบปัจจุบัน");
-        }
       } catch (error: unknown) {
         if (!cancelled) setPageError(error instanceof Error ? error.message : "QR Code ไม่ถูกต้อง");
       }
@@ -85,7 +54,7 @@ function MobileLoginForm() {
     return () => {
       cancelled = true;
     };
-  }, [repairCode, repairId, router, workId]);
+  }, [access]);
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -97,24 +66,24 @@ function MobileLoginForm() {
     setIsLoading(true);
 
     try {
-      const loginResponse = await fetch("/web-api/mobile/login", {
+      const authenticated = isPtgEmployee
+        ? await loginAD({ username, password })
+        : await login({ email: username, password });
+      if (!authenticated) {
+        setPageError("ชื่อผู้ใช้งานหรือรหัสผ่านไม่ถูกต้อง");
+        return;
+      }
+
+      const contextResponse = await fetch("/web-api/mobile/context/", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         credentials: "include",
-        body: JSON.stringify({
-          repairId,
-          repairCode,
-          workId: workId || undefined,
-          username,
-          password,
-          isPtgEmployee,
-        }),
+        body: JSON.stringify({ access }),
       });
-      const loginResult = await loginResponse.json().catch(() => null);
-      if (!loginResponse.ok) {
-        throw new Error(loginResult?.message || "ไม่สามารถเข้าสู่ระบบได้");
+      const contextResult = await contextResponse.json().catch(() => null);
+      if (!contextResponse.ok) {
+        throw new Error(contextResult?.message || "ไม่สามารถสร้างบริบท Mobile ได้");
       }
-      rememberExistingAuth(loginResult);
       router.replace("/mobile/daily-work-record");
     } catch (error: unknown) {
       setPageError(error instanceof Error ? error.message : "เกิดข้อผิดพลาดในการเข้าสู่ระบบ");

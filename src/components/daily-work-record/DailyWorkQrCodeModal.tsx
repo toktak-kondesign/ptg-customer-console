@@ -84,15 +84,11 @@ export default function DailyWorkQrCodeModal({
         }),
       });
       const result = await response.json();
-      if (!response.ok || !result.repairId || !result.repairCode) {
+      if (!response.ok || !result.access) {
         throw new Error(result.message || "ไม่สามารถสร้าง QR Code ได้");
       }
 
-      const query = new URLSearchParams({
-        repairId: result.repairId,
-        repairCode: result.repairCode,
-        workId: result.workId,
-      });
+      const query = new URLSearchParams({ access: result.access });
       const url = `${window.location.origin}/mobile/login?${query.toString()}`;
       setValidationMessage("");
       setQrValue(url);

@@ -1,4 +1,5 @@
-import { MobileData } from "./mobile-types";
+import { DailyWorkRow, MobileData, Technician, WorkDetail } from "./mobile-types";
+import callApi, { API_BASE_URL } from "@/services/api";
 
 class MobileApiError extends Error {
   constructor(
@@ -42,7 +43,220 @@ function localDate() {
   return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
 }
 
+type UpstreamListResponse = {
+  data?: UpstreamListRow[];
+};
+
+type UpstreamListRow = Partial<DailyWorkRow> & {
+  serviceReq_id?: string | number;
+  PjserviceReq_id?: string | number;
+  work_id?: string | number;
+};
+
+type UpstreamWorkDetail = WorkDetail & {
+  work_id?: string | number;
+  serviceReq_id?: string | number;
+  ticket_no?: string;
+  work_status?: string | number;
+  problem_detail?: string;
+  Projectinformation?: {
+    project_id?: string | number | null;
+    project_name?: string;
+    address?: string;
+  } | null;
+};
+
+function apiUrl(path: string) {
+  return `${API_BASE_URL}${path.replace(/^\//, "")}`;
+}
+
+function sameId(left: unknown, right: unknown) {
+  return String(left ?? "") === String(right ?? "");
+}
+
+function workStatusName(status: unknown) {
+  return String(status) === "2"
+    ? "ส่งงานแล้ว"
+    : String(status) === "1"
+      ? "เข้าทำงานแล้ว"
+      : "-";
+}
+
+function apiError(error: unknown, fallback: string) {
+  const responseMessage = (error as { response?: { data?: { message?: string } } })
+    ?.response?.data?.message;
+  return new Error(
+    responseMessage || (error instanceof Error ? error.message : fallback),
+  );
+}
+
+async function loadContext() {
+  const result = await fetchMobileApi<{ payload: MobileData["context"] }>(
+    "/web-api/mobile/context/",
+    { method: "GET", cache: "no-store" },
+  );
+  return result.payload;
+}
+
+async function loadRecords(search: string) {
+  const query = new URLSearchParams({
+    page: "1",
+    perPage: "100",
+    order: "id",
+    sort: "desc",
+    search,
+    project_id: "",
+    status: "",
+    start_date: "",
+    end_date: "",
+    engineer_id: "",
+    foreman_id: "",
+    contractor_id: "",
+  });
+  const body = await callApi<UpstreamListResponse | UpstreamListRow[]>(
+    apiUrl(`v1/daily-work-record/list?${query.toString()}`),
+  );
+  const rows = Array.isArray(body) ? body : body?.data || [];
+
+  return rows
+    .filter((item) => item.work_id != null)
+    .map((item): DailyWorkRow => ({
+      ...item,
+      work_id: String(item.work_id),
+      ticket_no: item.ticket_no,
+      PjserviceReq_id: String(item.PjserviceReq_id || item.serviceReq_id || ""),
+      Pj_ticket_no: item.Pj_ticket_no || "",
+      work_statusName: item.work_statusName || workStatusName(item.work_status),
+    }));
+}
+
+async function resolveWorkId(context: MobileData["context"]) {
+  if (context.workId) return context.workId;
+  const grouped = await callApi<Record<string, Array<{ work_id?: string; serviceReq_id?: string }>>>(
+    apiUrl(`v1/daily-work-record/work-id-by-service-req-id/${encodeURIComponent(context.repairId)}`),
+  );
+  return Object.values(grouped || {})
+    .flat()
+    .find((item) => sameId(item.serviceReq_id, context.repairId))?.work_id;
+}
+
+function normalizeDetail(detail: UpstreamWorkDetail): UpstreamWorkDetail {
+  return {
+    ...detail,
+    technicians: Array.isArray(detail?.technicians)
+      ? detail.technicians.map((technician) => {
+          const item = technician as Technician & {
+            staff_id?: number;
+            staff_name?: string;
+            action_name?: string;
+          };
+          return {
+            ...item,
+            running_no: Number(item.running_no ?? item.staff_id),
+            full_name: String(item.full_name ?? item.staff_name ?? item.action_name ?? ""),
+          };
+        })
+      : [],
+  };
+}
+
+async function readMobileDataDirect(include?: string, params?: Record<string, string>) {
+  try {
+    const context = await loadContext();
+    const records = await loadRecords(context.repairCode || "");
+    const listOnly = params?.listOnly === "true";
+    const requestedWorkId = params?.workId;
+    const baseRepair: MobileData["repair"] = {
+      serviceReq_id: String(context.repairId),
+      ticket_no: context.repairCode,
+      problem_detail: context.workTitle,
+      fullAddress: context.fullAddress,
+    };
+
+    if (listOnly && !requestedWorkId && !include) {
+      return {
+        context,
+        repair: baseRepair,
+        record: null,
+        recordDetail: null,
+        records,
+      } satisfies MobileData;
+    }
+
+    const workId = requestedWorkId || await resolveWorkId(context);
+    if (!workId) throw new Error("ไม่พบรายการปฏิบัติงานของใบแจ้งซ่อมนี้");
+    const selectedListRecord = requestedWorkId
+      ? records.find((item) => sameId(item.work_id, requestedWorkId))
+      : undefined;
+    if (requestedWorkId && !selectedListRecord) {
+      throw new Error("รายการปฏิบัติงานไม่อยู่ในข้อมูลระบบปัจจุบัน");
+    }
+
+    const detail = normalizeDetail(await callApi<UpstreamWorkDetail>(
+      apiUrl(`v1/daily-work-record/view/${encodeURIComponent(workId)}`),
+    ));
+    if (!requestedWorkId && !sameId(detail.serviceReq_id, context.repairId)) {
+      throw new Error("รายการปฏิบัติงานไม่ตรงกับใบแจ้งซ่อมนี้");
+    }
+
+    const project = detail.Projectinformation;
+    const repair: MobileData["repair"] = {
+      serviceReq_id: String(detail.serviceReq_id || context.repairId),
+      ticket_no: selectedListRecord?.Pj_ticket_no || context.repairCode,
+      problem_detail: detail.problem_detail || selectedListRecord?.problem_detail || context.workTitle,
+      project_id: project?.project_id ?? null,
+      fullAddress: context.fullAddress || project?.address,
+    };
+    const record: DailyWorkRow = {
+      work_id: String(detail.work_id || workId),
+      ticket_no: detail.ticket_no,
+      PjserviceReq_id: String(detail.serviceReq_id || context.repairId),
+      Pj_ticket_no: selectedListRecord?.Pj_ticket_no || context.repairCode,
+      work_date: selectedListRecord?.work_date || detail.work_date,
+      estimate_start_time: selectedListRecord?.estimate_start_time || detail.estimate_start_time,
+      work_status: detail.work_status,
+      work_statusName: selectedListRecord?.work_statusName || workStatusName(detail.work_status),
+      project_name: selectedListRecord?.project_name || context.projectName,
+      problem_detail: detail.problem_detail || selectedListRecord?.problem_detail || context.workTitle,
+      fullAddress: context.fullAddress || project?.address,
+    };
+    const result: MobileData = {
+      context,
+      repair,
+      record,
+      recordDetail: detail,
+      records,
+    };
+
+    if (include === "technicians") {
+      result.technicians = await callApi<Technician[]>(
+        apiUrl(`v1/daily-work-record/technician-list/${encodeURIComponent(params?.date || localDate())}`),
+      );
+    } else if (include === "suppliers") {
+      result.suppliers = await callApi<MobileData["suppliers"]>(
+        apiUrl("v1/select/suppliers"),
+        "POST",
+        { search: "" },
+      );
+    } else if (include === "categories") {
+      result.categories = await callApi<MobileData["categories"]>(
+        apiUrl("v1/select/PJserviceReqBOQL2"),
+        "POST",
+        { search: "", serviceReq_id: repair.serviceReq_id },
+      );
+    }
+
+    return result;
+  } catch (error) {
+    throw apiError(error, "ไม่สามารถอ่านข้อมูลจากระบบหลักได้ กรุณาลองใหม่อีกครั้ง");
+  }
+}
+
 export async function readMobileData(include?: string, params?: Record<string, string>) {
+  const hostname = typeof window === "undefined" ? "" : window.location.hostname;
+  const isLocal = hostname === "localhost" || hostname === "127.0.0.1" || hostname === "::1";
+  if (!isLocal) return readMobileDataDirect(include, params);
+
   const searchParams = new URLSearchParams();
   if (include) {
     searchParams.set("include", include);
@@ -57,6 +271,34 @@ export async function readMobileData(include?: string, params?: Record<string, s
 }
 
 export function writeMobileData(form: FormData) {
+  const hostname = typeof window === "undefined" ? "" : window.location.hostname;
+  const isLocal = hostname === "localhost" || hostname === "127.0.0.1" || hostname === "::1";
+
+  // Local development already works through the Next.js proxy. On a deployed
+  // host, submit multipart data exactly like the existing Daily Work Record
+  // pages so files and nested form fields reach the API unchanged.
+  if (!isLocal) {
+    const action = String(form.get("action") || "");
+    const workId = String(form.get("work_id") || "");
+    const endpoints: Record<string, string> = {
+      insert: "v1/daily-work-record/insert",
+      inspect: "v1/daily-work-record/insertSuppliers",
+      close: `v1/daily-work-record/closingwork/${encodeURIComponent(workId)}`,
+    };
+    const endpoint = endpoints[action];
+
+    if (!endpoint || (action === "close" && !workId)) {
+      return Promise.reject(new Error("ข้อมูลสำหรับบันทึกไม่ครบถ้วน"));
+    }
+
+    form.delete("action");
+    form.delete("work_id");
+    return callApi<unknown>(`${API_BASE_URL}${endpoint}`, "POST", form).catch((error) => {
+      const message = error?.response?.data?.message;
+      throw new Error(message || error?.message || "ไม่สามารถบันทึกข้อมูลได้");
+    });
+  }
+
   return fetchMobileApi<unknown>("/web-api/mobile/daily-work-record/", {
     method: "POST",
     body: form,

@@ -196,7 +196,7 @@ export default function MobileClosePage() {
         appendValue(form, `${prefix}[description]`, item.description);
         appendValue(form, `${prefix}[units]`, item.units);
         appendValue(form, `${prefix}[work_qty]`, item.work_qty);
-        item.images.forEach((file) => form.append(`file-${index}`, file));
+        item.images.forEach((file, imageIndex) => form.append(`file-${index}[${imageIndex}]`, file));
       });
 
       await writeMobileData(form);

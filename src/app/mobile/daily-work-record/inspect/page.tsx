@@ -45,6 +45,7 @@ export default function MobileInspectPage() {
       if (!supplierId || !categoryId) throw new Error("กรุณาเลือกบริษัทผู้รับเหมาและหมวดงาน");
       const form = new FormData();
       appendValue(form, "action", "inspect");
+      appendValue(form, "project_id", latest.repair.project_id);
       appendValue(form, "work_date", localMobileDate());
       appendValue(form, "work_time", new Date().toLocaleTimeString("th-TH", { hour: "2-digit", minute: "2-digit", hour12: false }));
       appendValue(form, "weather", weather);
