@@ -1,6 +1,5 @@
 "use client";
 
-import Image from "next/image";
 import { QRCode } from "antd";
 import html2canvas from "html2canvas";
 import { useEffect, useRef, useState } from "react";
@@ -106,6 +105,21 @@ export default function DailyWorkQrCodeModal({
     setIsGeneratingImage(true);
 
     try {
+      if (document.fonts?.ready) {
+        await document.fonts.ready;
+      }
+      const images = Array.from(qrCardRef.current.querySelectorAll("img"));
+      await Promise.all(images.map(async (image) => {
+        if (!image.complete) {
+          await new Promise<void>((resolve) => {
+            image.addEventListener("load", () => resolve(), { once: true });
+            image.addEventListener("error", () => resolve(), { once: true });
+          });
+        }
+        await image.decode?.().catch(() => undefined);
+      }));
+      await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
+
       const canvas = await html2canvas(qrCardRef.current, {
         backgroundColor: "#ffffff",
         scale: 3,
@@ -216,14 +230,16 @@ export default function DailyWorkQrCodeModal({
             ref={qrCardRef}
             className="mx-auto w-full max-w-[380px] rounded-3xl bg-white px-5 py-7 text-center shadow-[0_12px_32px_rgba(15,23,42,0.12)]"
           >
-            <Image
-              src="/images/logo/logo.svg"
-              alt="PMS Services"
-              width={190}
-              height={47}
-              className="mx-auto h-auto w-[170px]"
-              unoptimized
-            />
+            <div className="mx-auto flex h-[42px] w-[170px] items-center justify-center">
+              <img
+                src="/images/logo/logo.png"
+                alt="PMS Services"
+                width="170"
+                height="42"
+                className="block h-[42px] w-[170px] object-contain"
+                crossOrigin="anonymous"
+              />
+            </div>
             <p className="mt-5 text-base font-medium text-gray-700">
               สแกนเพื่อเข้าสู่หน้าปฏิบัติงาน
             </p>
