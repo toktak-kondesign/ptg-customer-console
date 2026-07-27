@@ -187,12 +187,13 @@ export function getMobileUpstreamBaseUrl(_hostname?: string) {
     if (domain.toLowerCase() === "ptgpms.com") {
       domain = "www.ptgpms.com";
     }
-    const protocol = hasProtocol
-      ? configuredDomain.match(/^https?:/i)?.[0].toLowerCase().replace(":", "")
-      : /(^|\.)ptgpms\.com(?::\d+)?$/i.test(domain)
-        ? "https"
+    const isPmsDomain = /(^|\.)ptgpms\.com(?::\d+)?$/i.test(domain);
+    const protocol = isPmsDomain
+      ? "https"
+      : hasProtocol
+        ? configuredDomain.match(/^https?:/i)?.[0].toLowerCase().replace(":", "")
         : "http";
-    const apiPath = /(^|\.)ptgpms\.com(?::\d+)?$/i.test(domain) ? "api/" : "";
+    const apiPath = isPmsDomain ? "api/" : "";
     return `${protocol}://${domain}/${apiPath}`;
   }
 

@@ -25,6 +25,8 @@ import Checkbox from '@/components/form/input/Checkbox';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faPlus, faTrash, faRotate } from '@fortawesome/free-solid-svg-icons';
 import TextArea from 'antd/es/input/TextArea';
+import { TimePicker, ConfigProvider } from 'antd';
+import enUS from 'antd/locale/en_US';
 import { getServiceStatusByRunningNo, REPAIR_TYPE_PJ } from '@/components/pj/constant';
 import { formatThaiDateWithAbbreviation, formatThaiDateWithFullMonth } from '@/utils/dateTimeFormatUtils';
 import { encrypt } from '@/lib/encryption';
@@ -437,6 +439,41 @@ interface RepairRequestDetailResponse {
     class_description?: string;
 }
 
+
+// Time picker แบบ 2 คอลัมน์ (ชั่วโมง/นาที) พร้อมปุ่ม Now/OK ของ antd
+// ใช้แทน native <input type="time"> เพราะ globals.css ซ่อนไอคอน picker ของ browser ไว้
+const HourMinuteSelect = ({
+    value,
+    onChange,
+    disabled = false,
+}: {
+    value: string; // "HH:mm"
+    onChange: (value: string) => void;
+    disabled?: boolean;
+}) => {
+    // แปลง "HH:mm" -> dayjs โดยไม่พึ่ง plugin customParseFormat
+    const toDayjs = (time: string) => {
+        if (!time) return null;
+        const [h, m] = time.split(':').map((v) => parseInt(v, 10));
+        if (Number.isNaN(h) || Number.isNaN(m)) return null;
+        return dayjs().hour(h).minute(m).second(0).millisecond(0);
+    };
+
+    return (
+        <ConfigProvider locale={enUS}>
+            <TimePicker
+                value={toDayjs(value)}
+                onChange={(d) => onChange(d ? d.format('HH:mm') : '00:00')}
+                format="HH:mm"
+                minuteStep={1}
+                disabled={disabled}
+                placeholder="เลือกเวลา"
+                allowClear={false}
+                className="w-full"
+            />
+        </ConfigProvider>
+    );
+};
 
 export default function BuildingNConstructionFormPage() {
     const router = useRouter();
@@ -1854,6 +1891,9 @@ export default function BuildingNConstructionFormPage() {
     const [actualEndDate, setActualEndDate] = useState<string>('');
     const [workDays, setWorkDays] = useState<string>('');
     const [actualWorkDays, setActualWorkDays] = useState<string>('');
+    const [estimateStartTime, setEstimateStartTime] = useState<string>('');
+    const [estimateEndTime, setEstimateEndTime] = useState<string>('');
+    const [estimateTimes, setEstimateTimes] = useState<string>('');
     const [calendarOpen, setCalendarOpen] = useState<boolean>(false);
     const [activeCalendar, setActiveCalendar] = useState<'start' | 'end' | 'actual-start' | 'actual-end' | 'work' | null>(null);
     const [selectedEquipment, setSelectedEquipment] = useState<string>('');
@@ -2219,6 +2259,16 @@ export default function BuildingNConstructionFormPage() {
             setWorkDays('');
         }
 
+        // ดึงเวลาเริ่ม/สิ้นสุด (HH:mm) จาก estimate_start_date / estimate_end_date ถ้ามี
+        const extractTime = (dateTimeStr: string | null): string => {
+            if (!dateTimeStr) return '';
+            const parts = dateTimeStr.split(' ');
+            const timePart = parts[1];
+            return timePart && /^\d{2}:\d{2}/.test(timePart) ? timePart.slice(0, 5) : '';
+        };
+        setEstimateStartTime(extractTime(repairRequestData.estimate_start_date));
+        setEstimateEndTime(extractTime(repairRequestData.estimate_end_date));
+
         // Actual dates
         const actStart = parseThaiDateTimeToDayjs(repairRequestData.actual_start_date);
         if (actStart) {
@@ -2513,6 +2563,55 @@ export default function BuildingNConstructionFormPage() {
         }
     }, [actualStartDateObj, actualEndDateObj]);
 
+    // Calculate estimate_times (ชั่วโมง) จาก เวลาเริ่ม/เวลาสิ้นสุด โดยอ้างอิงวันที่ประมาณการด้านบน
+    useEffect(() => {
+        if (!estimateStartTime || !estimateEndTime || !startDateObj || !endDateObj) {
+            setEstimateTimes('');
+            return;
+        }
+        if (!startDateObj.isValid() || !endDateObj.isValid()) {
+            setEstimateTimes('');
+            return;
+        }
+
+        const isSameDay = startDateObj.isSame(endDateObj, 'day');
+        const startDT = dayjs(`${startDateObj.format('YYYY-MM-DD')}T${estimateStartTime}`);
+        let endDT = dayjs(`${endDateObj.format('YYYY-MM-DD')}T${estimateEndTime}`);
+
+        if (!startDT.isValid() || !endDT.isValid()) {
+            setEstimateTimes('');
+            return;
+        }
+
+        // ถ้าเป็นวันเดียวกัน และเวลาเริ่มมากกว่าเวลาสิ้นสุด ให้สลับเวลากันอัตโนมัติ
+        if (isSameDay && endDT.isBefore(startDT)) {
+            const temp = estimateStartTime;
+            setEstimateStartTime(estimateEndTime);
+            setEstimateEndTime(temp);
+            return; // useEffect จะรันใหม่อีกครั้งด้วยค่าที่สลับแล้ว
+        }
+
+        const diffMinutes = endDT.diff(startDT, 'minute');
+        if (diffMinutes < 0) {
+            setEstimateTimes('');
+            return;
+        }
+        // แสดงเป็นรูปแบบ HH:mm (เช่น 72:30 = 72 ชม. 30 นาที)
+        const hh = Math.floor(diffMinutes / 60).toString().padStart(2, '0');
+        const mm = (diffMinutes % 60).toString().padStart(2, '0');
+        setEstimateTimes(`${hh}:${mm}`);
+    }, [estimateStartTime, estimateEndTime, startDateObj, endDateObj]);
+
+    // ข้อความแสดงผล "จำนวน (ชม.)" ในรูปแบบ "73 ชม. 40 นาที" (ค่าจริงที่ส่งไป backend ยังเป็น HH:mm เดิม)
+    const estimateTimesDisplay = (() => {
+        if (!estimateTimes) return '';
+        const [hStr, mStr] = estimateTimes.split(':');
+        const h = parseInt(hStr, 10);
+        const m = parseInt(mStr, 10);
+        if (Number.isNaN(h) || Number.isNaN(m)) return '';
+        return `${h} ชม. ${m} นาที`;
+    })();
+
     // Position the calendar popup relative to input
     useEffect(() => {
         if (!calendarOpen || !activeCalendar) {
@@ -2789,6 +2888,14 @@ export default function BuildingNConstructionFormPage() {
             // Case 3: Send for approval (ส่งอนุมัติ BOQ) หรือ บันทึกข้อมูลเฉยๆ
             const actualStartDateFormatted = actualStartDateObj && actualStartDateObj.format('YYYY-MM-DD');
             const actualEndDateFormatted = actualEndDateObj && actualEndDateObj.format('YYYY-MM-DD');
+            const estimateStartDateTimeFormatted =
+                startDateObj && estimateStartTime
+                    ? `${startDateObj.format('YYYY-MM-DD')} ${estimateStartTime}`
+                    : '';
+            const estimateEndDateTimeFormatted =
+                endDateObj && estimateEndTime
+                    ? `${endDateObj.format('YYYY-MM-DD')} ${estimateEndTime}`
+                    : '';
 
             // Prepare payload with problem_detail
             let reqBoyApprove: any = {
@@ -2800,6 +2907,9 @@ export default function BuildingNConstructionFormPage() {
                 actual_start_date: actualStartDateFormatted || '',
                 actual_end_date: actualEndDateFormatted || '',
                 actual_days: Number(actualWorkDays),
+                estimate_start_date: estimateStartDateTimeFormatted,
+                estimate_end_date: estimateEndDateTimeFormatted,
+                estimate_times: estimateTimes,
                 reason_code: selectedReasonCode?.value || '',
                 reason_code_description: selectedReasonCode?.description || selectedReasonCode?.label || '',
                 class_id: selectedPartClass?.value || '',
@@ -3302,6 +3412,39 @@ export default function BuildingNConstructionFormPage() {
                                                 disabled={true}
                                                 onChange={(e) => setWorkDays(e.target.value)}
                                                 className="mt-1 w-full rounded-md border border-gray-300 px-3 py-2 text-sm bg-gray-50"
+                                            />
+                                        </div>
+                                    </div>
+
+                                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 mt-2">
+                                        <div>
+                                            <label className="text-sm font-medium text-gray-700">เวลาเริ่ม</label>
+                                            <div className="mt-1">
+                                                <HourMinuteSelect
+                                                    value={estimateStartTime}
+                                                    onChange={setEstimateStartTime}
+                                                    disabled={isViewMode}
+                                                />
+                                            </div>
+                                        </div>
+                                        <div>
+                                            <label className="text-sm font-medium text-gray-700">สิ้นสุด</label>
+                                            <div className="mt-1">
+                                                <HourMinuteSelect
+                                                    value={estimateEndTime}
+                                                    onChange={setEstimateEndTime}
+                                                    disabled={isViewMode}
+                                                />
+                                            </div>
+                                        </div>
+                                        <div>
+                                            <label className="text-sm font-medium text-gray-700">จำนวน (ชม.)</label>
+                                            <input
+                                                type="text"
+                                                value={estimateTimesDisplay}
+                                                readOnly
+                                                disabled
+                                                className="mt-1 w-full rounded-md border border-gray-300 px-3 py-2 text-sm bg-gray-50 cursor-not-allowed"
                                             />
                                         </div>
                                     </div>
