@@ -227,7 +227,7 @@ export default function MobileClosePage() {
       <form onSubmit={submit}>
         {step === 1 && (
           <section>
-            <p className="mb-4 text-sm text-slate-500">เลือกสภาพอากาศตามแบบฟอร์มเดิม</p>
+            <p className="mb-4 text-sm text-slate-500">เลือกสภาพอากาศ</p>
             <WeatherPicker value={weather} onChange={setWeather} />
             <div className="mt-6"><StepButton onClick={() => setStep(2)}>ถัดไป</StepButton></div>
           </section>
@@ -266,7 +266,7 @@ export default function MobileClosePage() {
 
         {step === 3 && (
           <section>
-            <p className="mb-4 text-sm text-slate-500">รายการปฏิบัติงานและความคืบหน้าจากบันทึกเดิม</p>
+            <p className="mb-4 text-sm text-slate-500">รายการปฏิบัติงานและความคืบหน้า</p>
             <div className="space-y-3">
               {workItems.map((item, index) => (
                 <div key={item.workList_id || index} className="rounded-xl bg-white p-4 shadow-sm">
@@ -286,7 +286,6 @@ export default function MobileClosePage() {
                   </div>
                 </div>
               ))}
-              {workItems.length === 0 && newWorkItems.length === 0 && <div className="rounded-xl border border-dashed border-slate-300 bg-white p-5 text-center text-sm text-slate-500">ยังไม่มีรายการย่อย สามารถเพิ่มเองได้ หรือบันทึกปิดงานตามระบบเดิม</div>}
             </div>
 
             <div className="mt-5 rounded-xl border-2 border-dashed border-blue-200 bg-blue-50 p-4">

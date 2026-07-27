@@ -142,7 +142,7 @@ export default function MobileDailyWorkRecordPage() {
       <form onSubmit={submit}>
         {step === 1 && (
           <section>
-            <p className="mb-4 text-sm text-slate-500">เลือกสภาพอากาศขณะเริ่มปฏิบัติงาน</p>
+            <p className="mb-4 text-sm text-slate-500">เลือกสภาพอากาศ</p>
             <WeatherPicker value={weather} onChange={setWeather} />
             <div className="mt-6">
               <StepButton onClick={nextStep}>ถัดไป</StepButton>
