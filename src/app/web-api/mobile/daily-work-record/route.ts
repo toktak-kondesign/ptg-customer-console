@@ -40,6 +40,7 @@ type MobileWorkDetail = {
   ticket_no?: string;
   work_date?: string;
   estimate_start_time?: string;
+  estimate_end_time?: string;
   work_status?: number | string;
   problem_detail?: string;
   project_id?: string | number | null;
@@ -148,7 +149,7 @@ async function upstreamJson(
   return result.body;
 }
 
-async function loadCurrentScope(request: NextRequest, requestedWorkId?: string) {
+async function loadCurrentScope(request: NextRequest, requestedWorkId?: string, editMode = false) {
   const accessToken = getAuthenticatedAccessToken(request);
   const context = getMobileContext(request);
   const repairRequestNo = context.repairCode;
@@ -178,7 +179,7 @@ async function loadCurrentScope(request: NextRequest, requestedWorkId?: string) 
 
   const detailResponse = await fetchMobileUpstream(
     accessToken,
-    `/v1/daily-work-record/view/${encodeURIComponent(workId)}`,
+    `/v1/daily-work-record/${editMode ? "dataEdit" : "view"}/${encodeURIComponent(workId)}`,
     { method: "GET" },
     request.nextUrl.hostname,
   );
@@ -235,13 +236,14 @@ export async function GET(request: NextRequest) {
     const requestedWorkId = request.nextUrl.searchParams.get("workId") || undefined;
     const include = request.nextUrl.searchParams.get("include");
     const listOnly = request.nextUrl.searchParams.get("listOnly") === "true";
+    const editMode = request.nextUrl.searchParams.get("editMode") === "true";
     const startDate = request.nextUrl.searchParams.get("startDate") || "";
     const endDate = request.nextUrl.searchParams.get("endDate") || "";
     const accessToken = getAuthenticatedAccessToken(request);
     const context = getMobileContext(request);
     const scope = listOnly && !requestedWorkId && !include
       ? null
-      : await loadCurrentScope(request, requestedWorkId);
+      : await loadCurrentScope(request, requestedWorkId, editMode);
     const result: Record<string, unknown> = {
       context,
       repair: scope?.repair || {

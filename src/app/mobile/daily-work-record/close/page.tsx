@@ -56,7 +56,7 @@ export default function MobileClosePage() {
   const [workImages, setWorkImages] = useState<File[]>([]);
 
   const load = useCallback(async (workId?: string) => {
-    const params = workId ? { workId } : undefined;
+    const params = { editMode: "true", ...(workId ? { workId } : {}) };
     const [latest, categoryData] = await Promise.all([
       readMobileData(undefined, params),
       readMobileData("categories", params),
@@ -66,13 +66,18 @@ export default function MobileClosePage() {
     setCategories(merged.categories || []);
     setWeather(String(latest.recordDetail?.weather || "1"));
     const technicians = latest.recordDetail?.technicians || [];
+    const defaultStartTime = normalizeTime(latest.recordDetail?.estimate_start_time || "");
     const defaultEndTime = normalizeTime(latest.recordDetail?.estimate_end_time || "");
-    setSelectedWorkers(technicians.filter((worker) => worker.selected !== false).map((worker) => worker.running_no));
+    setSelectedWorkers(technicians.filter((worker) => Boolean(worker.selected)).map((worker) => worker.running_no));
     setWorkerValues(Object.fromEntries(technicians.map((worker) => [
       worker.running_no,
       {
-        start_time: normalizeTime(worker.start_time || ""),
-        end_time: defaultEndTime || normalizeTime(worker.end_time || ""),
+        start_time: timeWithinRange(normalizeTime(worker.start_time || ""), defaultStartTime, defaultEndTime)
+          ? normalizeTime(worker.start_time || "")
+          : defaultStartTime,
+        end_time: timeWithinRange(defaultEndTime || normalizeTime(worker.end_time || ""), defaultStartTime, defaultEndTime)
+          ? defaultEndTime || normalizeTime(worker.end_time || "")
+          : defaultEndTime,
         start_ot_time: normalizeTime(worker.start_ot_time || ""),
         end_ot_time: normalizeTime(worker.end_ot_time || ""),
       },
@@ -143,6 +148,8 @@ export default function MobileClosePage() {
   const nextToCloseItems = () => {
     setError("");
     const technicians = data?.recordDetail?.technicians || [];
+    const rangeStart = normalizeTime(data?.recordDetail?.estimate_start_time || "");
+    const rangeEnd = normalizeTime(data?.recordDetail?.estimate_end_time || "");
     if (selectedWorkers.length === 0) {
       setError("กรุณาเลือกผู้ปฏิบัติงานอย่างน้อย 1 คน");
       return;
@@ -150,10 +157,10 @@ export default function MobileClosePage() {
     const missingWorker = technicians.find((worker) => {
       if (!selectedWorkers.includes(worker.running_no)) return false;
       const values = workerValues[worker.running_no];
-      return !isValidTime(values?.start_time || worker.start_time) || !isValidTime(values?.end_time || worker.end_time);
+      return !validWorkerTimeRange(values?.start_time || worker.start_time, values?.end_time || worker.end_time, rangeStart, rangeEnd);
     });
     if (missingWorker) {
-      setError(`กรุณาลงเวลาเริ่มและเวลาสิ้นสุดของ ${missingWorker.full_name || "ผู้ปฏิบัติงาน"} ให้ครบถ้วน`);
+      setError(`กรุณากำหนดเวลาของ ${missingWorker.full_name || "ผู้ปฏิบัติงาน"} ให้อยู่ในช่วง ${rangeStart || "-"} - ${rangeEnd || "-"}`);
       return;
     }
     setStep(3);
@@ -165,14 +172,20 @@ export default function MobileClosePage() {
       setError("ไม่พบเลขที่บันทึกประจำวันที่ต้องการปิดงาน");
       return;
     }
+    if (newWorkItems.length === 0) {
+      setError("กรุณาเพิ่มรายการปฏิบัติงานอย่างน้อย 1 รายการก่อนบันทึกปิดงาน");
+      return;
+    }
 
+    const rangeStart = normalizeTime(data.recordDetail?.estimate_start_time || "");
+    const rangeEnd = normalizeTime(data.recordDetail?.estimate_end_time || "");
     const missingWorker = (data.recordDetail?.technicians || []).find((worker) => {
       if (!selectedWorkers.includes(worker.running_no)) return false;
       const values = workerValues[worker.running_no];
-      return !isValidTime(values?.start_time || worker.start_time) || !isValidTime(values?.end_time || worker.end_time);
+      return !validWorkerTimeRange(values?.start_time || worker.start_time, values?.end_time || worker.end_time, rangeStart, rangeEnd);
     });
     if (missingWorker) {
-      setError(`กรุณาลงเวลาเริ่มและเวลาสิ้นสุดของ ${missingWorker.full_name || "ผู้ปฏิบัติงาน"} ให้ครบถ้วน`);
+      setError(`กรุณากำหนดเวลาของ ${missingWorker.full_name || "ผู้ปฏิบัติงาน"} ให้อยู่ในช่วง ${rangeStart || "-"} - ${rangeEnd || "-"}`);
       setStep(2);
       return;
     }
@@ -214,6 +227,8 @@ export default function MobileClosePage() {
 
   const technicians = data.recordDetail?.technicians || [];
   const workItems = data.recordDetail?.workRecordsList || [];
+  const workStartTime = normalizeTime(data.recordDetail?.estimate_start_time || "");
+  const workEndTime = normalizeTime(data.recordDetail?.estimate_end_time || "");
 
   return (
     <MobilePageShell
@@ -251,8 +266,8 @@ export default function MobileClosePage() {
                     </label>
                     {selectedWorkers.includes(worker.running_no) && (
                       <div className="mt-3 grid grid-cols-2 gap-3 border-t border-slate-100 pt-3">
-                        <label className="text-xs font-semibold text-slate-500">เวลาเริ่ม<input type="time" value={values.start_time} onChange={(event) => updateWorkerValue(worker.running_no, "start_time", event.target.value)} className="mt-1 w-full rounded-lg border border-slate-200 px-2 py-2 text-sm font-bold text-[#111c3b]" /></label>
-                        <label className="text-xs font-semibold text-slate-500">เวลาสิ้นสุด<input type="time" value={values.end_time} onChange={(event) => updateWorkerValue(worker.running_no, "end_time", event.target.value)} className="mt-1 w-full rounded-lg border border-slate-200 px-2 py-2 text-sm font-bold text-[#111c3b]" /></label>
+                        <label className="text-xs font-semibold text-slate-500">เวลาเริ่ม<input type="time" min={workStartTime || undefined} max={values.end_time || workEndTime || undefined} value={values.start_time} onChange={(event) => updateWorkerValue(worker.running_no, "start_time", event.target.value)} className="mt-1 w-full rounded-lg border border-slate-200 px-2 py-2 text-sm font-bold text-[#111c3b]" /></label>
+                        <label className="text-xs font-semibold text-slate-500">เวลาสิ้นสุด<input type="time" min={values.start_time || workStartTime || undefined} max={workEndTime || undefined} value={values.end_time} onChange={(event) => updateWorkerValue(worker.running_no, "end_time", event.target.value)} className="mt-1 w-full rounded-lg border border-slate-200 px-2 py-2 text-sm font-bold text-[#111c3b]" /></label>
                       </div>
                     )}
                   </div>
@@ -320,6 +335,7 @@ export default function MobileClosePage() {
 function appendTechnician(form: FormData, worker: Technician, values: WorkerCloseValues | undefined, index: number) {
   const prefix = `technicians[${index}]`;
   const current = values || { start_time: normalizeTime(worker.start_time || ""), end_time: normalizeTime(worker.end_time || ""), start_ot_time: normalizeTime(worker.start_ot_time || ""), end_ot_time: normalizeTime(worker.end_ot_time || "") };
+  const metrics = calculateWorkerMetrics(worker, current.start_time, current.end_time);
   appendValue(form, `${prefix}[user_id]`, worker.running_no);
   appendValue(form, `${prefix}[laborWork_id]`, worker.laborWork_id);
   appendValue(form, `${prefix}[labor_costs]`, worker.labor_costs || "0");
@@ -327,8 +343,8 @@ function appendTechnician(form: FormData, worker: Technician, values: WorkerClos
   appendValue(form, `${prefix}[end_time]`, current.end_time);
   appendValue(form, `${prefix}[start_ot_time]`, current.start_ot_time);
   appendValue(form, `${prefix}[end_ot_time]`, current.end_ot_time);
-  appendValue(form, `${prefix}[working_hours]`, worker.working_hours || "0");
-  appendValue(form, `${prefix}[labor_costs_day]`, worker.labor_costs_day);
+  appendValue(form, `${prefix}[working_hours]`, metrics.actualWorkHours || "0");
+  appendValue(form, `${prefix}[labor_costs_day]`, metrics.laborCostsDay);
   appendValue(form, `${prefix}[salary]`, worker.salary);
   appendValue(form, `${prefix}[start_card_time]`, worker.start_card_time);
   appendValue(form, `${prefix}[end_card_time]`, worker.end_card_time);
@@ -337,12 +353,71 @@ function appendTechnician(form: FormData, worker: Technician, values: WorkerClos
   appendValue(form, `${prefix}[minOutBefor]`, worker.minOutBefor);
 }
 
+function calculateWorkerMetrics(worker: Technician, startTime: string, endTime: string) {
+  const standardStartMinutes = timeToMinutes(worker.shiftTimeIn || "08:00") ?? 480;
+  const standardEndMinutes = timeToMinutes(worker.shiftTimeOut || "17:00") ?? 1020;
+  const standardHours = Math.max(0, (standardEndMinutes - standardStartMinutes) / 60 - 1) || 0;
+  const startMinutes = timeToMinutes(startTime);
+  const endMinutes = timeToMinutes(endTime);
+  const dailyWage = Number.parseFloat(worker.labor_costs || "0") || 0;
+  const hourlyRate = standardHours > 0 ? dailyWage / standardHours : 0;
+  const lunchStartMinutes = 12 * 60;
+  const lunchEndMinutes = 13 * 60;
+  let totalWorkedHours = 0;
+  let actualWorkHours = 0;
+
+  if (startMinutes !== null && endMinutes !== null && endTime.trim()) {
+    let netMinutes = Math.max(0, endMinutes - startMinutes);
+    if (startMinutes < lunchStartMinutes && endMinutes > lunchEndMinutes) {
+      netMinutes -= 60;
+    } else if (startMinutes < lunchStartMinutes && endMinutes > lunchStartMinutes && endMinutes <= lunchEndMinutes) {
+      netMinutes -= endMinutes - lunchStartMinutes;
+    } else if (startMinutes >= lunchStartMinutes && startMinutes < lunchEndMinutes && endMinutes > lunchEndMinutes) {
+      netMinutes -= lunchEndMinutes - startMinutes;
+    }
+
+    if (netMinutes > 0) {
+      if (netMinutes < 30) {
+        actualWorkHours = netMinutes / 100;
+      } else {
+        const hours = Math.floor(netMinutes / 60);
+        const minutes = netMinutes % 60;
+        totalWorkedHours = Math.min(standardHours, minutes >= 30 ? hours + 1 : hours);
+        actualWorkHours = totalWorkedHours;
+      }
+    }
+  }
+
+  const laborCostsDay = Math.min(dailyWage, totalWorkedHours * hourlyRate);
+  return { actualWorkHours, laborCostsDay: (laborCostsDay || 0).toFixed(2) };
+}
+
+function timeToMinutes(value: string) {
+  if (!/^\d{2}:\d{2}$/.test(value)) return null;
+  const [hours, minutes] = value.split(":").map(Number);
+  if (hours > 23 || minutes > 59) return null;
+  return hours * 60 + minutes;
+}
+
 function normalizeTime(value: string) {
   return value.length >= 5 ? value.slice(0, 5) : value;
 }
 
 function isValidTime(value: string | undefined) {
   return /^(?:[01]\d|2[0-3]):[0-5]\d$/.test(normalizeTime(String(value || "")));
+}
+
+function timeWithinRange(value: string | undefined, rangeStart: string, rangeEnd: string) {
+  if (!isValidTime(value)) return false;
+  const valueMinutes = timeToMinutes(normalizeTime(String(value)))!;
+  const startMinutes = timeToMinutes(rangeStart);
+  const endMinutes = timeToMinutes(rangeEnd);
+  return (startMinutes === null || valueMinutes >= startMinutes) && (endMinutes === null || valueMinutes <= endMinutes);
+}
+
+function validWorkerTimeRange(startTime: string | undefined, endTime: string | undefined, rangeStart: string, rangeEnd: string) {
+  if (!timeWithinRange(startTime, rangeStart, rangeEnd) || !timeWithinRange(endTime, rangeStart, rangeEnd)) return false;
+  return timeToMinutes(normalizeTime(String(startTime)))! <= timeToMinutes(normalizeTime(String(endTime)))!;
 }
 
 function LoadingPage() {

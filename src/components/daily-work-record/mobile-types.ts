@@ -41,6 +41,8 @@ export type Technician = {
   moneyLevel?: string;
   minInLate?: string;
   minOutBefor?: string;
+  shiftTimeIn?: string;
+  shiftTimeOut?: string;
 };
 
 export type WorkItem = {
