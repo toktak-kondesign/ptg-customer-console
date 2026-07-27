@@ -28,6 +28,12 @@ import { checkWeightMonitoringSession, getWeightMonitoringUser } from "@/service
 dayjs.extend(buddhistEra);
 dayjs.locale("th");
 
+function useMounted() {
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => setMounted(true), []);
+  return mounted;
+}
+
 const TABLE_SCROLL_X = "max-content";
 
 const THAI_MONTHS_SHORT = [
@@ -47,6 +53,7 @@ const THAI_MONTHS_SHORT = [
 
 export default function WeightMonitoringPage() {
   const { theme: appTheme } = useTheme();
+  const mounted = useMounted();
   const [currentMonth, setCurrentMonth] = useState<Dayjs>(dayjs());
   const [selectedKeys, setSelectedKeys] = useState<Key[]>([]);
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -217,8 +224,8 @@ export default function WeightMonitoringPage() {
   );
 
   const isCurrentMonth = useMemo(
-    () => currentMonth.isSame(dayjs(), "month"),
-    [currentMonth],
+    () => mounted && currentMonth.isSame(dayjs(), "month"),
+    [currentMonth, mounted],
   );
 
   const selectableRecords = useMemo(
@@ -653,7 +660,7 @@ export default function WeightMonitoringPage() {
             />
             <div>
               <p className="text-sm text-gray-500 dark:text-gray-400">
-                รายการบันทึกการตรวจสอบประจำเดือน
+                รายการบันทึกตรวจสอบน้ำหนัก
               </p>
               <DatePicker
                 picker="month"
