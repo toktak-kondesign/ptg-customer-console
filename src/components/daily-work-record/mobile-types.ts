@@ -57,6 +57,7 @@ export type WorkItem = {
 export type WorkDetail = {
   work_date?: string;
   estimate_start_time?: string;
+  estimate_end_time?: string;
   weather?: number | string;
   preOperation_image_array?: string[];
   technicians?: Technician[];

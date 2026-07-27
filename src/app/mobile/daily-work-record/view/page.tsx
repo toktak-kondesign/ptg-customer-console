@@ -35,6 +35,8 @@ export default function MobileDailyWorkViewPage() {
 
   const detail = data.recordDetail;
   const title = data.repair.problem_detail || data.context.workTitle || "-";
+  const beforeImages = detail?.preOperation_image_array || [];
+  const afterImages = (detail?.workRecordsList || []).flatMap((item) => item.afterWork_image_array || []);
 
   return (
     <MobilePageShell title="รายละเอียดบันทึกงาน" subtitle={data.repair.ticket_no || data.context.repairCode} onBack={() => router.back()}>
@@ -79,7 +81,22 @@ export default function MobileDailyWorkViewPage() {
           </div>
         </section>
 
-        {(detail?.preOperation_image_array?.length || detail?.workRecordsList?.some((item) => item.afterWork_image_array?.length)) && <section className="rounded-2xl bg-white p-5 shadow-sm print:break-inside-avoid"><h2 className="text-lg font-bold">รูปภาพประกอบ</h2><div className="mt-3 grid grid-cols-2 gap-3">{(detail.preOperation_image_array || []).map((src) => <img key={src} src={src} alt="ก่อนปฏิบัติงาน" className="aspect-square w-full rounded-xl object-cover" />)}{(detail.workRecordsList || []).flatMap((item) => item.afterWork_image_array || []).map((src) => <img key={src} src={src} alt="หลังปฏิบัติงาน" className="aspect-square w-full rounded-xl object-cover" />)}</div></section>}
+        {(beforeImages.length > 0 || afterImages.length > 0) && (
+          <>
+            <ImageSection
+              title="รูปภาพก่อนปฏิบัติงาน"
+              subtitle="รูปภาพที่บันทึกตอนเข้างาน"
+              images={beforeImages}
+              emptyMessage="ไม่มีรูปภาพก่อนปฏิบัติงาน"
+            />
+            <ImageSection
+              title="รูปภาพหลังปฏิบัติงาน"
+              subtitle="รูปภาพที่บันทึกตอนปิดงาน"
+              images={afterImages}
+              emptyMessage="ไม่มีรูปภาพหลังปฏิบัติงาน"
+            />
+          </>
+        )}
       </div>
     </MobilePageShell>
   );
@@ -87,6 +104,22 @@ export default function MobileDailyWorkViewPage() {
 
 function Info({ label, value }: { label: string; value: string }) {
   return <div className="rounded-xl bg-[#f7f9fc] p-3"><p className="text-xs text-slate-500">{label}</p><p className="mt-1 font-bold">{value}</p></div>;
+}
+
+function ImageSection({ title, subtitle, images, emptyMessage }: { title: string; subtitle: string; images: string[]; emptyMessage: string }) {
+  return (
+    <section className="rounded-2xl bg-white p-5 shadow-sm print:break-inside-avoid">
+      <h2 className="text-lg font-bold">{title}</h2>
+      <p className="mt-1 text-xs text-slate-500">{subtitle}</p>
+      {images.length > 0 ? (
+        <div className="mt-4 grid grid-cols-2 gap-3">
+          {images.map((src, index) => <img key={`${src}-${index}`} src={src} alt={`${title} ${index + 1}`} className="aspect-square w-full rounded-xl object-cover" />)}
+        </div>
+      ) : (
+        <div className="mt-4 rounded-xl border border-dashed border-slate-300 bg-[#f7f9fc] p-5 text-center text-sm text-slate-500">{emptyMessage}</div>
+      )}
+    </section>
+  );
 }
 
 function LoadingPage() {

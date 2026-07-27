@@ -119,24 +119,24 @@ export default function MobileDailyWorkRecordPage() {
             <span className="rounded-full bg-[#eaf2ff] px-3 py-1 text-xs font-bold text-[#0b67d8]">{records.length} งาน</span>
           </div>
           <form onSubmit={searchByDate} className="mb-4 rounded-2xl bg-white p-4 shadow-sm">
-            <div className="grid grid-cols-2 gap-3">
-              <label className="block text-xs font-semibold text-slate-600">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <label className="block min-w-0 text-xs font-semibold text-slate-600">
                 วันที่ปฏิบัติงาน
                 <input
                   type="date"
                   value={startDate}
                   onChange={(event) => setStartDate(event.target.value)}
-                  className="mt-2 block w-full rounded-xl border border-slate-200 bg-[#f7f9fc] px-3 py-2.5 text-sm text-[#111c3b] outline-none focus:border-[#0b67d8] focus:ring-2 focus:ring-blue-100"
+                  className="mt-2 block w-full min-w-0 max-w-full rounded-xl border border-slate-200 bg-[#f7f9fc] px-3 py-2.5 text-sm text-[#111c3b] outline-none focus:border-[#0b67d8] focus:ring-2 focus:ring-blue-100"
                 />
               </label>
-              <label className="block text-xs font-semibold text-slate-600">
+              <label className="block min-w-0 text-xs font-semibold text-slate-600">
                 ถึงวันที่
                 <input
                   type="date"
                   value={endDate}
                   min={startDate || undefined}
                   onChange={(event) => setEndDate(event.target.value)}
-                  className="mt-2 block w-full rounded-xl border border-slate-200 bg-[#f7f9fc] px-3 py-2.5 text-sm text-[#111c3b] outline-none focus:border-[#0b67d8] focus:ring-2 focus:ring-blue-100"
+                  className="mt-2 block w-full min-w-0 max-w-full rounded-xl border border-slate-200 bg-[#f7f9fc] px-3 py-2.5 text-sm text-[#111c3b] outline-none focus:border-[#0b67d8] focus:ring-2 focus:ring-blue-100"
                 />
               </label>
             </div>

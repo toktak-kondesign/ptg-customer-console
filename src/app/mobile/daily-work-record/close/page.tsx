@@ -66,12 +66,13 @@ export default function MobileClosePage() {
     setCategories(merged.categories || []);
     setWeather(String(latest.recordDetail?.weather || "1"));
     const technicians = latest.recordDetail?.technicians || [];
+    const defaultEndTime = normalizeTime(latest.recordDetail?.estimate_end_time || "");
     setSelectedWorkers(technicians.filter((worker) => worker.selected !== false).map((worker) => worker.running_no));
     setWorkerValues(Object.fromEntries(technicians.map((worker) => [
       worker.running_no,
       {
         start_time: normalizeTime(worker.start_time || ""),
-        end_time: normalizeTime(worker.end_time || ""),
+        end_time: defaultEndTime || normalizeTime(worker.end_time || ""),
         start_ot_time: normalizeTime(worker.start_ot_time || ""),
         end_ot_time: normalizeTime(worker.end_ot_time || ""),
       },
@@ -234,7 +235,10 @@ export default function MobileClosePage() {
 
         {step === 2 && (
           <section>
-            <p className="mb-3 text-sm text-slate-500">ตรวจสอบผู้ปฏิบัติงานและเวลาเหมือนระบบเดิม</p>
+            <div className="mb-4">
+              <h2 className="text-lg font-bold text-[#111c3b]">ผู้ปฏิบัติงานและเวลาสิ้นสุด</h2>
+              <p className="mt-1 text-sm text-slate-500">กรุณาบันทึกเวลาเลิกงานของผู้ปฏิบัติงาน</p>
+            </div>
             <div className="space-y-3">
               {technicians.map((worker) => {
                 const values = workerValues[worker.running_no] || { start_time: "", end_time: "", start_ot_time: "", end_ot_time: "" };
@@ -303,7 +307,7 @@ export default function MobileClosePage() {
                 <div className="mt-2 flex items-center gap-3"><input type="range" min="0" max="100" value={progress} onChange={(event) => setProgress(event.target.value)} className="w-full accent-[#0b67d8]" /><span className="w-12 text-right text-sm font-bold text-[#0b67d8]">{progress}%</span></div>
                 <div className="mt-2 flex gap-1">{[0, 25, 50, 75, 100].map((value) => <button key={value} type="button" onClick={() => setProgress(String(value))} className={`flex-1 rounded-md px-1 py-2 text-xs font-semibold ${progress === String(value) ? "bg-[#0b67d8] text-white" : "bg-white text-slate-600"}`}>{value}%</button>)}</div>
               </div>
-              <div className="mt-3"><PhotoPicker label="รูปภาพประกอบการปฏิบัติงาน" files={workImages} onChange={setWorkImages} /></div>
+              <div className="mt-3"><PhotoPicker label="รูปภาพหลังปฏิบัติงาน" files={workImages} onChange={setWorkImages} /></div>
               <button type="button" onClick={addWorkItem} className="mt-4 flex w-full items-center justify-center gap-2 rounded-lg bg-[#0b67d8] px-4 py-3 text-sm font-bold text-white"><FiPlus />เพิ่มรายการปฏิบัติงาน</button>
             </div>
             <div className="mt-6"><StepButton type="submit" disabled={saving}>{saving ? "กำลังบันทึกปิดงาน..." : "บันทึกปิดงาน"}</StepButton></div>
