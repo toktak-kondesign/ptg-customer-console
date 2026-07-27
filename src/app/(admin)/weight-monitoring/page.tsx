@@ -426,7 +426,7 @@ export default function WeightMonitoringPage() {
         </div>
       ),
     },
-    { title: "ทะเบียนรถ", dataIndex: "carRegister", key: "carRegister", minWidth: 100, fixed: "left" },
+    { title: "ทะเบียนรถ", dataIndex: "carRegister", key: "carRegister", minWidth: 100, fixed: "left"},
 
     {
       title: "พนักงานขับรถ",
@@ -804,8 +804,15 @@ export default function WeightMonitoringPage() {
               return isDriverChanged || isWeightChanged ? "bg-green-50" : "";
             }}
 
+            components={{
+              header: {
+                cell: (props) => (
+                  <th {...props} style={{ ...props.style, backgroundColor: "#e4e7ec" }} />
+                ),
+              },
+            }}
             scroll={{ x: TABLE_SCROLL_X }}
-            pagination={{ pageSize: 30, showTotal: (total) => `ทั้งหมด ${total} รายการ` }}
+            pagination={{ showTotal: (total) => `ทั้งหมด ${total} รายการ` }}
             locale={{
               emptyText: `ไม่มีรายการตรวจสอบน้ำหนักในเดือน ${currentMonth.format("MMMM")} ${currentMonth.year() + 543}`,
             }}
@@ -836,16 +843,16 @@ export default function WeightMonitoringPage() {
             >
               <thead>
                 <tr>
-                  <th style={{ border: "1px solid #000", padding: 4 }}>เลขที่ตรวจสอบ</th>
-                  <th style={{ border: "1px solid #000", padding: 4 }}>ทะเบียนรถ</th>
-                  <th style={{ border: "1px solid #000", padding: 4 }}>พนักงานขับรถ</th>
-                  <th style={{ border: "1px solid #000", padding: 4 }}>จำนวนคิว</th>
-                  <th style={{ border: "1px solid #000", padding: 4 }}>จำนวนตัน (PTG)</th>
-                  <th style={{ border: "1px solid #000", padding: 4 }}>จำนวนตัน (SCG)</th>
-                  <th style={{ border: "1px solid #000", padding: 4 }}>น้ำหนักเข้า</th>
-                  <th style={{ border: "1px solid #000", padding: 4 }}>น้ำหนักออก</th>
-                  <th style={{ border: "1px solid #000", padding: 4 }}>วันที่บันทึก</th>
-                  <th style={{ border: "1px solid #000", padding: 4 }}>หมายเหตุ</th>
+                  <th style={{ border: "1px solid #000", padding: 4, backgroundColor: "#e4e7ec" }}>เลขที่ตรวจสอบ</th>
+                  <th style={{ border: "1px solid #000", padding: 4, backgroundColor: "#e4e7ec" }}>ทะเบียนรถ</th>
+                  <th style={{ border: "1px solid #000", padding: 4, backgroundColor: "#e4e7ec" }}>พนักงานขับรถ</th>
+                  <th style={{ border: "1px solid #000", padding: 4, backgroundColor: "#e4e7ec" }}>จำนวนคิว</th>
+                  <th style={{ border: "1px solid #000", padding: 4, backgroundColor: "#e4e7ec" }}>จำนวนตัน (PTG)</th>
+                  <th style={{ border: "1px solid #000", padding: 4, backgroundColor: "#e4e7ec" }}>จำนวนตัน (SCG)</th>
+                  <th style={{ border: "1px solid #000", padding: 4, backgroundColor: "#e4e7ec" }}>น้ำหนักเข้า</th>
+                  <th style={{ border: "1px solid #000", padding: 4, backgroundColor: "#e4e7ec" }}>น้ำหนักออก</th>
+                  <th style={{ border: "1px solid #000", padding: 4, backgroundColor: "#e4e7ec" }}>วันที่บันทึก</th>
+                  <th style={{ border: "1px solid #000", padding: 4, backgroundColor: "#e4e7ec" }}>หมายเหตุ</th>
                 </tr>
               </thead>
               <tbody>
