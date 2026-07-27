@@ -26,29 +26,13 @@ const nextConfig: NextConfig = {
       },
     ]
   },
-  turbopack: {},
-  webpack(config, { dev, isServer }) {
-    config.module.rules.push({
-      test: /\.svg$/,
-      use: ["@svgr/webpack"],
-    });
-    // Reduce memory usage in development
-    if (dev && !isServer) {
-      config.optimization = {
-        ...config.optimization,
-        splitChunks: {
-          chunks: "async",
-          minSize: 20000,
-          maxSize: 0,
-          minChunks: 1,
-        },
-      };
-    }
-    return config;
-  },
-    eslint: {
-    // ข้ามการตรวจสอบ ESLint ในระหว่างการ build
-    ignoreDuringBuilds: true,
+  turbopack: {
+    rules: {
+      '*.svg': {
+        loaders: ['@svgr/webpack'],
+        as: '*.js',
+      },
+    },
   },
   trailingSlash: true,
   typescript: {

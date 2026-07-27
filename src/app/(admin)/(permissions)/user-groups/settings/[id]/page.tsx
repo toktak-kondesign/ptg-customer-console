@@ -10,7 +10,6 @@ import { Tooltip } from '@/components/ui/tooltip/Tooltip';
 import { FaPlus } from 'react-icons/fa';
 import callApi, { API_BASE_URL } from '@/services/api';
 import { useAuth } from '@/context/auth/AuthContext';
-import { headers } from 'next/headers';
 
 export interface PermissionList {
   group: Group;
