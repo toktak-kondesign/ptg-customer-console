@@ -30,8 +30,8 @@ export default function MobileDailyWorkRecordPage() {
   const [workerStartTimes, setWorkerStartTimes] = useState<Record<number, string>>({});
   const [uploadedImages, setUploadedImages] = useState<File[]>([]);
 
-  const refresh = useCallback(async (include?: string) => {
-    const latest = await readMobileData(include);
+  const refresh = useCallback(async (include?: string, params?: Record<string, string>) => {
+    const latest = await readMobileData(include, params);
     setData((current) => ({ ...current, ...latest }));
     if (latest.technicians) {
       setWorkerStartTimes((current) => {
@@ -48,7 +48,7 @@ export default function MobileDailyWorkRecordPage() {
   }, []);
 
   useEffect(() => {
-    refresh("technicians")
+    refresh("technicians", { date: localMobileDate() })
       .catch((loadError: unknown) => setError(loadError instanceof Error ? loadError.message : "ไม่สามารถอ่านข้อมูลได้"))
       .finally(() => setLoading(false));
   }, [refresh]);
@@ -86,8 +86,7 @@ export default function MobileDailyWorkRecordPage() {
     setSaving(true);
     setError("");
     try {
-      const latest = await refresh("technicians");
-      if (!latest.repair.serviceReq_id || selectedWorkers.length === 0 || !estimateStart || !estimateEnd) {
+      if (!data.context.repairId || selectedWorkers.length === 0 || !estimateStart || !estimateEnd) {
         throw new Error("ข้อมูลสำหรับบันทึกไม่ครบถ้วน กรุณาตรวจสอบอีกครั้ง");
       }
       const estimateWorkTime = calculateEstimateWorkTime(estimateStart, estimateEnd);
@@ -97,15 +96,19 @@ export default function MobileDailyWorkRecordPage() {
 
       const form = new FormData();
       appendValue(form, "action", "insert");
-      appendValue(form, "serviceReq_id", latest.repair.serviceReq_id);
+      appendValue(form, "serviceReq_id", data.context.repairId);
       appendValue(form, "work_date", workDate);
       appendValue(form, "weather", weather);
       appendValue(form, "estimate_start_time", estimateStart);
       appendValue(form, "estimate_end_time", estimateEnd);
       appendValue(form, "estimate_work_time", estimateWorkTime);
 
-      selectedWorkers.forEach((id, index) => {
-        const worker = (latest.technicians || []).find((item) => item.running_no === id);
+      const selectedWorkerData = selectedWorkers.map((id) => (data.technicians || []).find((item) => item.running_no === id));
+      if (selectedWorkerData.some((worker) => !worker)) {
+        throw new Error("ข้อมูลผู้ปฏิบัติงานมีการเปลี่ยนแปลง กรุณากลับไปเลือกผู้ปฏิบัติงานใหม่");
+      }
+
+      selectedWorkerData.forEach((worker, index) => {
         if (!worker) return;
         const prefix = `technicians[${index}]`;
         const fields = [
@@ -119,7 +122,8 @@ export default function MobileDailyWorkRecordPage() {
             field === "user_id" ? worker.running_no : field === "labor_costs" ? worker.labor_costs || "0" : field === "start_time" ? workerStartTimes[worker.running_no] : worker[field],
           ));
       });
-      uploadedImages.forEach((file) => form.append("file[]", file));
+      const preparedImages = await Promise.all(uploadedImages.map(prepareImageForUpload));
+      preparedImages.forEach((file) => form.append("file[]", file));
 
       await writeMobileData(form);
       router.replace("/mobile/daily-work-record");
@@ -156,7 +160,13 @@ export default function MobileDailyWorkRecordPage() {
               <label className="min-w-0 text-xs font-semibold text-slate-600">เวลาเริ่ม<input type="time" value={estimateStart} onChange={(event) => setEstimateStart(event.target.value)} className="mt-2 block w-full min-w-0 max-w-full rounded-xl border border-slate-200 bg-white px-3 py-3 text-base font-bold text-[#111c3b] outline-none focus:border-[#0b67d8]" /></label>
               <label className="min-w-0 text-xs font-semibold text-slate-600">เวลาสิ้นสุด<input type="time" value={estimateEnd} onChange={(event) => setEstimateEnd(event.target.value)} className="mt-2 block w-full min-w-0 max-w-full rounded-xl border border-slate-200 bg-white px-3 py-3 text-base font-bold text-[#111c3b] outline-none focus:border-[#0b67d8]" /></label>
             </div>
-            <label className="mb-4 block min-w-0 text-xs font-semibold text-slate-600">วันที่ปฏิบัติงาน<input type="date" value={workDate} onChange={(event) => setWorkDate(event.target.value)} className="mt-2 block w-full min-w-0 max-w-full rounded-xl border border-slate-200 bg-white px-3 py-3 text-base font-bold text-[#111c3b] outline-none focus:border-[#0b67d8]" /></label>
+            <label className="mb-4 block min-w-0 text-xs font-semibold text-slate-600">วันที่ปฏิบัติงาน<input type="date" value={workDate} onChange={(event) => {
+              const date = event.target.value;
+              setWorkDate(date);
+              setSelectedWorkers([]);
+              setWorkerStartTimes({});
+              refresh("technicians", { date }).catch((loadError: unknown) => setError(loadError instanceof Error ? loadError.message : "ไม่สามารถอ่านรายชื่อผู้ปฏิบัติงานได้"));
+            }} className="mt-2 block w-full min-w-0 max-w-full rounded-xl border border-slate-200 bg-white px-3 py-3 text-base font-bold text-[#111c3b] outline-none focus:border-[#0b67d8]" /></label>
             <p className="mb-3 text-sm font-bold">เลือกผู้ปฏิบัติงาน</p>
             <div className="space-y-2">
               {workers.map((worker) => <WorkerRow key={worker.running_no} worker={worker} checked={selectedWorkers.includes(worker.running_no)} startTime={workerStartTimes[worker.running_no] || ""} onChange={() => toggleWorker(worker.running_no)} onStartTimeChange={(value) => setWorkerStartTimes((current) => ({ ...current, [worker.running_no]: value }))} />)}
@@ -214,6 +224,42 @@ function calculateEstimateWorkTime(startTime: string, endTime: string) {
 
   totalMinutes = Math.max(0, totalMinutes);
   return `${Math.floor(totalMinutes / 60)}:${String(totalMinutes % 60).padStart(2, "0")}`;
+}
+
+async function prepareImageForUpload(file: File) {
+  const compatibleType = ["image/jpeg", "image/png", "image/webp"].includes(file.type.toLowerCase());
+  const maxFileSize = 2.5 * 1024 * 1024;
+  if (compatibleType && file.size <= maxFileSize) return file;
+
+  const objectUrl = URL.createObjectURL(file);
+  try {
+    const image = await loadImage(objectUrl);
+    const maxDimension = 1920;
+    const scale = Math.min(1, maxDimension / Math.max(image.naturalWidth, image.naturalHeight));
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.max(1, Math.round(image.naturalWidth * scale));
+    canvas.height = Math.max(1, Math.round(image.naturalHeight * scale));
+    const context = canvas.getContext("2d");
+    if (!context) throw new Error("ไม่สามารถเตรียมรูปภาพได้");
+    context.drawImage(image, 0, 0, canvas.width, canvas.height);
+    const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/jpeg", 0.85));
+    if (!blob) throw new Error("ไม่สามารถแปลงรูปภาพได้");
+    const name = file.name.replace(/\.[^.]+$/, "") || `daily-work-${Date.now()}`;
+    return new File([blob], `${name}.jpg`, { type: "image/jpeg", lastModified: file.lastModified });
+  } catch {
+    throw new Error(`รูปภาพ ${file.name || "ที่เลือก"} ไม่รองรับ กรุณาเลือกไฟล์ JPG หรือ PNG`);
+  } finally {
+    URL.revokeObjectURL(objectUrl);
+  }
+}
+
+function loadImage(src: string) {
+  return new Promise<HTMLImageElement>((resolve, reject) => {
+    const image = new window.Image();
+    image.onload = () => resolve(image);
+    image.onerror = () => reject(new Error("ไม่สามารถอ่านรูปภาพได้"));
+    image.src = src;
+  });
 }
 
 function LoadingPage() {

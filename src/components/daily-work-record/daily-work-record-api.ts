@@ -299,7 +299,11 @@ export function writeMobileData(form: FormData) {
     form.delete("action");
     form.delete("work_id");
     return callApi<unknown>(`${API_BASE_URL}${endpoint}`, "POST", form).catch((error) => {
-      const message = error?.response?.data?.message;
+      const responseData = error?.response?.data;
+      const validationErrors = responseData?.errors && typeof responseData.errors === "object"
+        ? Object.values(responseData.errors).flat().join(" ")
+        : "";
+      const message = responseData?.message || responseData?.error || validationErrors || (typeof responseData === "string" ? responseData : "");
       throw new Error(message || error?.message || "ไม่สามารถบันทึกข้อมูลได้");
     });
   }
