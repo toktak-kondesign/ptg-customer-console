@@ -15,6 +15,17 @@ type AccessPayload = {
   fullAddress?: string;
 };
 
+async function createMobileContext(access: string) {
+  const response = await fetch("/web-api/mobile/context/", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    credentials: "include",
+    body: JSON.stringify({ access }),
+  });
+  const result = await response.json().catch(() => null);
+  return { response, result };
+}
+
 function MobileLoginForm() {
   const searchParams = useSearchParams();
   const router = useRouter();
@@ -27,6 +38,7 @@ function MobileLoginForm() {
   const [password, setPassword] = useState("");
   const [isPtgEmployee, setIsPtgEmployee] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
+  const [isCheckingSession, setIsCheckingSession] = useState(true);
 
   useEffect(() => {
     let cancelled = false;
@@ -34,6 +46,7 @@ function MobileLoginForm() {
     const load = async () => {
       if (!access) {
         setPageError("ไม่พบ QR Code สำหรับเข้าใช้งาน");
+        setIsCheckingSession(false);
         return;
       }
 
@@ -44,9 +57,22 @@ function MobileLoginForm() {
         });
         const accessResult = await accessResponse.json().catch(() => null);
         if (!accessResponse.ok) throw new Error(accessResult?.message || "QR Code ไม่ถูกต้อง");
-        if (!cancelled) setPayload(accessResult.payload);
+
+        const { response } = await createMobileContext(access);
+        if (response.ok) {
+          router.replace("/mobile/daily-work-record");
+          return;
+        }
+
+        if (!cancelled) {
+          setPayload(accessResult.payload);
+          setIsCheckingSession(false);
+        }
       } catch (error: unknown) {
-        if (!cancelled) setPageError(error instanceof Error ? error.message : "QR Code ไม่ถูกต้อง");
+        if (!cancelled) {
+          setPageError(error instanceof Error ? error.message : "QR Code ไม่ถูกต้อง");
+          setIsCheckingSession(false);
+        }
       }
     };
 
@@ -54,7 +80,7 @@ function MobileLoginForm() {
     return () => {
       cancelled = true;
     };
-  }, [access]);
+  }, [access, router]);
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -74,15 +100,9 @@ function MobileLoginForm() {
         return;
       }
 
-      const contextResponse = await fetch("/web-api/mobile/context/", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        credentials: "include",
-        body: JSON.stringify({ access }),
-      });
-      const contextResult = await contextResponse.json().catch(() => null);
-      if (!contextResponse.ok) {
-        throw new Error(contextResult?.message || "ไม่สามารถสร้างบริบท Mobile ได้");
+      const { response, result } = await createMobileContext(access);
+      if (!response.ok) {
+        throw new Error(result?.message || "ไม่สามารถสร้างบริบท Mobile ได้");
       }
       router.replace("/mobile/daily-work-record");
     } catch (error: unknown) {
@@ -112,7 +132,9 @@ function MobileLoginForm() {
 
         {pageError && <div className="mb-5 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700" role="alert">{pageError}</div>}
 
-        {payload && (
+        {isCheckingSession && <p className="text-center text-sm text-slate-500">กำลังตรวจสอบการเข้าสู่ระบบ...</p>}
+
+        {payload && !isCheckingSession && (
           <form className="space-y-5" onSubmit={handleSubmit}>
             <div>
               <label htmlFor="mobile-username" className="mb-2 block text-sm font-medium text-slate-700">ชื่อผู้ใช้งาน</label>

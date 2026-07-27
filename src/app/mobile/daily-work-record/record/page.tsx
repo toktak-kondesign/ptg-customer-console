@@ -152,11 +152,11 @@ export default function MobileDailyWorkRecordPage() {
 
         {step === 2 && (
           <section>
-            <div className="mb-5 grid grid-cols-2 gap-3">
-              <label className="text-xs font-semibold text-slate-600">เวลาเริ่ม<input type="time" value={estimateStart} onChange={(event) => setEstimateStart(event.target.value)} className="mt-2 w-full rounded-xl border border-slate-200 bg-white px-3 py-3 text-base font-bold text-[#111c3b] outline-none focus:border-[#0b67d8]" /></label>
-              <label className="text-xs font-semibold text-slate-600">เวลาสิ้นสุด<input type="time" value={estimateEnd} onChange={(event) => setEstimateEnd(event.target.value)} className="mt-2 w-full rounded-xl border border-slate-200 bg-white px-3 py-3 text-base font-bold text-[#111c3b] outline-none focus:border-[#0b67d8]" /></label>
+            <div className="mb-5 grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <label className="min-w-0 text-xs font-semibold text-slate-600">เวลาเริ่ม<input type="time" value={estimateStart} onChange={(event) => setEstimateStart(event.target.value)} className="mt-2 block w-full min-w-0 max-w-full rounded-xl border border-slate-200 bg-white px-3 py-3 text-base font-bold text-[#111c3b] outline-none focus:border-[#0b67d8]" /></label>
+              <label className="min-w-0 text-xs font-semibold text-slate-600">เวลาสิ้นสุด<input type="time" value={estimateEnd} onChange={(event) => setEstimateEnd(event.target.value)} className="mt-2 block w-full min-w-0 max-w-full rounded-xl border border-slate-200 bg-white px-3 py-3 text-base font-bold text-[#111c3b] outline-none focus:border-[#0b67d8]" /></label>
             </div>
-            <label className="mb-4 block text-xs font-semibold text-slate-600">วันที่ปฏิบัติงาน<input type="date" value={workDate} onChange={(event) => setWorkDate(event.target.value)} className="mt-2 w-full rounded-xl border border-slate-200 bg-white px-3 py-3 text-base font-bold text-[#111c3b] outline-none focus:border-[#0b67d8]" /></label>
+            <label className="mb-4 block min-w-0 text-xs font-semibold text-slate-600">วันที่ปฏิบัติงาน<input type="date" value={workDate} onChange={(event) => setWorkDate(event.target.value)} className="mt-2 block w-full min-w-0 max-w-full rounded-xl border border-slate-200 bg-white px-3 py-3 text-base font-bold text-[#111c3b] outline-none focus:border-[#0b67d8]" /></label>
             <p className="mb-3 text-sm font-bold">เลือกผู้ปฏิบัติงาน</p>
             <div className="space-y-2">
               {workers.map((worker) => <WorkerRow key={worker.running_no} worker={worker} checked={selectedWorkers.includes(worker.running_no)} startTime={workerStartTimes[worker.running_no] || ""} onChange={() => toggleWorker(worker.running_no)} onStartTimeChange={(value) => setWorkerStartTimes((current) => ({ ...current, [worker.running_no]: value }))} />)}

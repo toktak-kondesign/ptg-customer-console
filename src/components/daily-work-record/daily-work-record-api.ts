@@ -98,7 +98,7 @@ async function loadContext() {
   return result.payload;
 }
 
-async function loadRecords(search: string) {
+async function loadRecords(search: string, startDate = "", endDate = "") {
   const query = new URLSearchParams({
     page: "1",
     perPage: "100",
@@ -107,8 +107,8 @@ async function loadRecords(search: string) {
     search,
     project_id: "",
     status: "",
-    start_date: "",
-    end_date: "",
+    start_date: startDate,
+    end_date: endDate,
     engineer_id: "",
     foreman_id: "",
     contractor_id: "",
@@ -163,7 +163,11 @@ function normalizeDetail(detail: UpstreamWorkDetail): UpstreamWorkDetail {
 async function readMobileDataDirect(include?: string, params?: Record<string, string>) {
   try {
     const context = await loadContext();
-    const records = await loadRecords(context.repairCode || "");
+    const records = await loadRecords(
+      context.repairCode || "",
+      params?.startDate || "",
+      params?.endDate || "",
+    );
     const listOnly = params?.listOnly === "true";
     const requestedWorkId = params?.workId;
     const baseRepair: MobileData["repair"] = {

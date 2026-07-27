@@ -83,7 +83,13 @@ type UpstreamDailyWorkRecord = {
   work_statusName?: string;
 };
 
-async function loadSystemRecords(accessToken: string, search: string, hostname: string) {
+async function loadSystemRecords(
+  accessToken: string,
+  search: string,
+  hostname: string,
+  startDate = "",
+  endDate = "",
+) {
   const query = new URLSearchParams({
     page: "1",
     perPage: "100",
@@ -92,8 +98,8 @@ async function loadSystemRecords(accessToken: string, search: string, hostname: 
     search,
     project_id: "",
     status: "",
-    start_date: "",
-    end_date: "",
+    start_date: startDate,
+    end_date: endDate,
     engineer_id: "",
     foreman_id: "",
     contractor_id: "",
@@ -229,6 +235,8 @@ export async function GET(request: NextRequest) {
     const requestedWorkId = request.nextUrl.searchParams.get("workId") || undefined;
     const include = request.nextUrl.searchParams.get("include");
     const listOnly = request.nextUrl.searchParams.get("listOnly") === "true";
+    const startDate = request.nextUrl.searchParams.get("startDate") || "";
+    const endDate = request.nextUrl.searchParams.get("endDate") || "";
     const accessToken = getAuthenticatedAccessToken(request);
     const context = getMobileContext(request);
     const scope = listOnly && !requestedWorkId && !include
@@ -244,7 +252,13 @@ export async function GET(request: NextRequest) {
       },
       record: scope?.record || null,
       recordDetail: scope?.recordDetail || null,
-      records: await loadSystemRecords(accessToken, String(context.repairCode || ""), request.nextUrl.hostname),
+      records: await loadSystemRecords(
+        accessToken,
+        String(context.repairCode || ""),
+        request.nextUrl.hostname,
+        startDate,
+        endDate,
+      ),
     };
 
     if (include === "technicians") {
