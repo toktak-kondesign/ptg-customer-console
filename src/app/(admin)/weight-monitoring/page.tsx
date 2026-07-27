@@ -645,7 +645,7 @@ export default function WeightMonitoringPage() {
           </Link>
           <span className="mx-1.5 text-gray-300 dark:text-gray-600">|</span>
           <span className="text-gray-700 dark:text-gray-300">
-            รายการบันทึกตรวจสอบประจำเดือน
+            รายการบันทึกตรวจสอบน้ำหนัก
           </span>
         </nav>
 
