@@ -59,7 +59,7 @@ export default function WeightRecordModal({
       const fetchDrivers = async () => {
         setDriversLoading(true);
         try {
-          const response = await fetch("/api/emp/employees", {
+          const response = await fetch("/nextapi/emp/employees", {
             method: "POST",
             headers: {
               Accept: "application/json",
@@ -126,7 +126,7 @@ export default function WeightRecordModal({
     }));
     if (!driverId) return;
     try {
-      const response = await fetch(`/api/emp/person/${encodeURIComponent(driverId)}`);
+      const response = await fetch(`/nextapi/emp/person/${encodeURIComponent(driverId)}`);
       if (!response.ok) return;
       const json = (await response.json()) as {
         results?: { personFullName?: string };

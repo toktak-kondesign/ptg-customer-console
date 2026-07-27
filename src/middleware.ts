@@ -33,6 +33,8 @@ const publicPaths = [
   '/login',
   '/_next',
   '/api',
+  '/nextapi/weight-monitoring/auth',
+  '/nextapi/emp',
   '/web-api/mobile',
   '/images',
   '/icons',

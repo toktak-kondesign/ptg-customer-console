@@ -144,7 +144,7 @@ export default function WeightMonitoringPage() {
     Promise.all(
       codes.map(async (code) => {
         try {
-          const response = await fetch(`/api/emp/person/${encodeURIComponent(code)}`);
+          const response = await fetch(`/nextapi/emp/person/${encodeURIComponent(code)}`);
           if (!response.ok) return null;
           const json = (await response.json()) as {
             results?: { personFullName?: string };

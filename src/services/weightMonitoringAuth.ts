@@ -109,7 +109,7 @@ export function checkWeightMonitoringSession(): void {
 }
 
 export async function validateLogin(username: string): Promise<void> {
-  const response = await fetch("/api/weight-monitoring/auth/validate-login", {
+  const response = await fetch("/nextapi/weight-monitoring/auth/validate-login", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ username, timestamp: Date.now() }),
@@ -135,7 +135,7 @@ export async function employeeLogin(
   encryptedUsername: string,
   skip: boolean
 ): Promise<EmployeeLoginResponse> {
-  const response = await fetch("/api/weight-monitoring/auth/employee-login", {
+  const response = await fetch("/nextapi/weight-monitoring/auth/employee-login", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ encryptedUsername, skip }),
