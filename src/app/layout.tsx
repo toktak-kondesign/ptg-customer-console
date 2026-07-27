@@ -7,6 +7,7 @@ import { AuthProvider } from "@/context/auth/AuthContext";
 import { TooltipProvider } from "@radix-ui/react-tooltip";
 import { PermissionProvider } from "@/context/PermissionContext";
 import { AppDataProvider } from "@/context/AppDataContext";
+import "@ant-design/v5-patch-for-react-19";
 
 const sarabun = Sarabun({
   subsets: ["latin"],

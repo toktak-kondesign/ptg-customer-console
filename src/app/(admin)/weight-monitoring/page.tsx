@@ -1,11 +1,12 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { Key } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { ConfigProvider, DatePicker, Popover, Table, theme as antdTheme } from "antd";
+import { Checkbox, ConfigProvider, DatePicker, Input, Popover, Table, theme as antdTheme, Tooltip } from "antd";
 import type { TableColumnsType } from "antd";
+import { MinusCircleOutlined,ReloadOutlined } from "@ant-design/icons";
 import dayjs, { Dayjs } from "dayjs";
 import buddhistEra from "dayjs/plugin/buddhistEra";
 import "dayjs/locale/th";
@@ -14,15 +15,21 @@ import { useTheme } from "@/context/ThemeContext";
 import Badge from "@/components/ui/badge/Badge";
 import { formatNumThousand } from "@/utils/numberUtils";
 import { formatDateTimeThai } from "@/utils/dateTimeFormatUtils";
-import { getRecordsByMonth, MOCK_DRIVERS } from "./mockData";
-import type { WeightCheckRecord } from "./types";
+import * as XLSX from "xlsx";
+import { saveAs } from "file-saver";
+import html2canvas from "html2canvas";
+import { jsPDF } from "jspdf";
+import { MOCK_DRIVERS } from "./mockData";
+import type { ApiScaleCheckRecord, WeightCheckRecord } from "./types";
 import WeightRecordModal, { RecordEdit } from "./components/WeightRecordModal";
-import { checkWeightMonitoringSession } from "@/services/weightMonitoringAuth";
+import InactiveRecordsModal from "./components/InactiveRecordsModal";
+import { checkWeightMonitoringSession, getWeightMonitoringUser } from "@/services/weightMonitoringAuth";
+import { SCALE_CHECK } from "@/services/weightMonitoringApiConfig";
 
 dayjs.extend(buddhistEra);
 dayjs.locale("th");
 
-const TABLE_SCROLL_X = 2600;
+const TABLE_SCROLL_X = "max-content";
 
 const THAI_MONTHS_SHORT = [
   "ม.ค.",
@@ -47,6 +54,14 @@ export default function WeightMonitoringPage() {
   const [isMonthPickerOpen, setIsMonthPickerOpen] = useState(false);
   const [pickerYear, setPickerYear] = useState<number>(currentMonth.year());
   const [recordEdits, setRecordEdits] = useState<Record<string, RecordEdit>>({});
+  const [fetchedRecords, setFetchedRecords] = useState<WeightCheckRecord[]>([]);
+  const [loading, setLoading] = useState(false);
+  const [keyword, setKeyword] = useState("");
+  const [showInactive, setShowInactive] = useState(false);
+  const [refresh, setRefresh] = useState(0);
+  const [pdfExportData, setPdfExportData] = useState<WeightCheckRecord[] | null>(null);
+  const pdfRef = useRef<HTMLDivElement>(null);
+  const [empNameMap, setEmpNameMap] = useState<Record<string, string>>({});
 
   useEffect(() => {
     checkWeightMonitoringSession();
@@ -54,19 +69,152 @@ export default function WeightMonitoringPage() {
     return () => clearInterval(interval);
   }, []);
 
+  useEffect(() => {
+    let cancelled = false;
+    const fetchRecords = async () => {
+      setLoading(true);
+      const month = currentMonth.format("YYYY-MM");
+      const url = `${SCALE_CHECK.BASE_URL}/scale-check?keyword=${encodeURIComponent(
+        keyword
+      )}&month=${month}`;
+      try {
+        const response = await fetch(url, {
+          headers: {
+            Authorization: SCALE_CHECK.TOKEN,
+          },
+        });
+        if (!response.ok) throw new Error("Failed to fetch scale-check data");
+        const json = await response.json() as { data: ApiScaleCheckRecord[] };
+        const apiRecords = json.data ?? [];
+        if (!cancelled) {
+          setFetchedRecords(
+            apiRecords.map((record) => ({
+              numQ: record.NumQ,
+              numT: record.NumT,
+              WeightSupplier: record.WeightSupplier ?? 0,
+              runId: record.RunID,
+              checkId: record.CheckID,
+              carRegister: record.CarRegister,
+              cardId: record.CardID,
+              driverId: record.DriverID,
+              driverName: record.DriverName.trim(),
+              empCode: record.Empcode ?? "",
+              weightIn: record.WeightIn,
+              dateIn: record.DateIn,
+              gateIn: record.GateIn,
+              weightOut: record.WeightOut,
+              dateOut: record.DateOut ?? "",
+              gateOut: record.GateOut,
+              recordDate: record.RecordDate,
+              remark: record.Remark,
+              isInActive: record.IsInActive,
+              printCount: record.PrintCount,
+              isPay: Number(record.IsPay) || 0,
+              payDate: String(record.PayDate ?? ""),
+              originalNumQ: record.NumQ,
+              originalNumT: record.NumT,
+              originalDriverName: record.DriverName.trim(),
+            }))
+          );
+        }
+      } catch (error) {
+        console.error("[WeightMonitoring] fetch error:", error);
+        if (!cancelled) setFetchedRecords([]);
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    };
+
+    const timer = setTimeout(fetchRecords, 300);
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [currentMonth, keyword, refresh]);
+
+  useEffect(() => {
+    const codes = Array.from(
+      new Set(
+        fetchedRecords
+          .map((r) => r.empCode)
+          .filter((code): code is string => !!code)
+      )
+    ).filter((code) => !empNameMap[code]);
+    if (codes.length === 0) return;
+    Promise.all(
+      codes.map(async (code) => {
+        try {
+          const response = await fetch(`/api/emp/person/${encodeURIComponent(code)}`);
+          if (!response.ok) return null;
+          const json = (await response.json()) as {
+            results?: { personFullName?: string };
+          };
+          return { code, name: json.results?.personFullName };
+        } catch (error) {
+          console.error("[WeightMonitoring] fetch emp name error:", error);
+          return null;
+        }
+      })
+    ).then((results) => {
+      setEmpNameMap((prev) => {
+        const next = { ...prev };
+        results.forEach((item) => {
+          if (item?.name) next[item.code] = item.name;
+        });
+        return next;
+      });
+    });
+  }, [fetchedRecords, empNameMap]);
+
+  useEffect(() => {
+    if (!pdfExportData || !pdfRef.current) return;
+    const timer = setTimeout(async () => {
+      try {
+        const canvas = await html2canvas(pdfRef.current!);
+        const imgData = canvas.toDataURL("image/png");
+        const doc = new jsPDF({ orientation: "landscape", unit: "mm", format: "a4" });
+        const pageWidth = doc.internal.pageSize.getWidth();
+        const pageHeight = doc.internal.pageSize.getHeight();
+        const imgWidth = pageWidth;
+        const imgHeight = (canvas.height * imgWidth) / canvas.width;
+        let heightLeft = imgHeight;
+        let position = 0;
+        doc.addImage(imgData, "PNG", 0, position, imgWidth, imgHeight);
+        heightLeft -= pageHeight;
+        while (heightLeft > 0) {
+          position = heightLeft - imgHeight;
+          doc.addPage();
+          doc.addImage(imgData, "PNG", 0, position, imgWidth, imgHeight);
+          heightLeft -= pageHeight;
+        }
+        doc.save(`weight-scg-${dayjs().format("YYYYMMDD-HHmmss")}.pdf`);
+      } catch (error) {
+        console.error("[WeightMonitoring] PDF export error:", error);
+      } finally {
+        setPdfExportData(null);
+      }
+    }, 100);
+    return () => clearTimeout(timer);
+  }, [pdfExportData]);
+
   const records = useMemo(() => {
-    const baseRecords = getRecordsByMonth(currentMonth.year(), currentMonth.month() + 1);
-    return baseRecords.map((record) => {
+    return fetchedRecords.map((record) => {
       const edit = recordEdits[record.checkId];
-      if (!edit) return record;
-      return {
+      const resolvedName =
+        (record.empCode && empNameMap[record.empCode]) || record.driverName;
+      const base = {
         ...record,
+        driverName: resolvedName,
+      };
+      if (!edit) return base;
+      return {
+        ...base,
         numT: edit.numT,
         driverId: edit.driverId,
-        driverName: edit.driverName,
+        driverName: edit.driverName || resolvedName,
       };
     });
-  }, [currentMonth, recordEdits]);
+  }, [fetchedRecords, recordEdits, empNameMap]);
 
   const selectedRecords = useMemo(
     () => records.filter((record) => selectedKeys.includes(record.checkId)),
@@ -76,6 +224,21 @@ export default function WeightMonitoringPage() {
   const isCurrentMonth = useMemo(
     () => currentMonth.isSame(dayjs(), "month"),
     [currentMonth],
+  );
+
+  const selectableRecords = useMemo(
+    () => records.filter((record) => record.isPay !== 1),
+    [records]
+  );
+
+  const allSelected = useMemo(
+    () => selectedKeys.length > 0 && selectedKeys.length === selectableRecords.length,
+    [selectedKeys, selectableRecords]
+  );
+
+  const indeterminate = useMemo(
+    () => selectedKeys.length > 0 && selectedKeys.length < selectableRecords.length,
+    [selectedKeys, selectableRecords]
   );
 
   const handleChangeMonth = (offset: number) => {
@@ -116,34 +279,185 @@ export default function WeightMonitoringPage() {
     setIsModalOpen(false);
   };
 
-  const handleSaveModal = (edits: Record<string, RecordEdit>) => {
-    setRecordEdits((prev) => {
-      const next = { ...prev };
-      Object.entries(edits).forEach(([checkId, edit]) => {
-        next[checkId] = { ...edit };
+  const handleSaveModal = async (edits: Record<string, RecordEdit>) => {
+    try {
+      const user = getWeightMonitoringUser();
+      await Promise.all(
+        Object.entries(edits).map(async ([checkId, edit]) => {
+          const record = fetchedRecords.find((r) => r.checkId === checkId);
+          if (!record) return;
+          const response = await fetch(`${SCALE_CHECK.BASE_URL}/scale-check`, {
+            method: "PUT",
+            headers: {
+              Authorization: SCALE_CHECK.TOKEN,
+              "Content-Type": "application/json",
+            },
+            body: JSON.stringify({
+              RunID: record.runId,
+              Empcode: edit.driverId,
+              WeightSupplier: edit.numT,
+              LastUpdateBy: user?.personCode || user?.username || "PMS",
+              ActionName: "UPDATE_PAYMEN",
+              ChangeDetail: "อัปเดตข้อมูลการจ่ายเงินและน้ำหนักผู้ผลิต",
+            }),
+          });
+          if (!response.ok) throw new Error(`Failed to update record ${record.checkId}`);
+        })
+      );
+      setRecordEdits((prev) => {
+        const next = { ...prev };
+        Object.entries(edits).forEach(([checkId, edit]) => {
+          next[checkId] = { ...edit };
+        });
+        return next;
       });
-      return next;
+      setIsModalOpen(false);
+      setSelectedKeys([]);
+      setRefresh((prev) => prev + 1);
+      Swal.fire({
+        title: "สำเร็จ!",
+        text: "บันทึกตรวจสอบน้ำหนักเรียบร้อยแล้ว",
+        icon: "success",
+        showConfirmButton: false,
+        timer: 1500,
+        timerProgressBar: true,
+      });
+    } catch (error) {
+      console.error("[WeightMonitoring] save error:", error);
+      Swal.fire({
+        title: "ผิดพลาด!",
+        text: "ไม่สามารถบันทึกข้อมูลได้",
+        icon: "error",
+        showConfirmButton: true,
+      });
+    }
+  };
+
+  const handleRemove = async (record: WeightCheckRecord) => {
+    const confirm = await Swal.fire({
+      title: "ยืนยันการนำรายการออก",
+      text: "คุณต้องการนำรายการนี้ออกใช่หรือไม่?",
+      icon: "warning",
+      showCancelButton: true,
+      confirmButtonText: "ใช่, นำออก",
+      cancelButtonText: "ยกเลิก",
+      confirmButtonColor: "#d33",
     });
-    setIsModalOpen(false);
-    setSelectedKeys([]);
-    Swal.fire({
-      title: "สำเร็จ!",
-      text: "บันทึกตรวจสอบน้ำหนักเรียบร้อยแล้ว",
-      icon: "success",
-      showConfirmButton: false,
-      timer: 1500,
-      timerProgressBar: true,
-    });
+    if (!confirm.isConfirmed) return;
+
+    try {
+      const user = getWeightMonitoringUser();
+      const response = await fetch(`${SCALE_CHECK.BASE_URL}/scale-check`, {
+        method: "PUT",
+        headers: {
+          Authorization: SCALE_CHECK.TOKEN,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          RunID: record.runId,
+          IsInActive: 1,
+          LastUpdateBy: user?.personCode || user?.username || "PMS",
+          ActionName: "UPDATE_INACTIVE",
+          ChangeDetail: "นำรายการออก",
+        }),
+      });
+      if (!response.ok) throw new Error("Failed to remove record");
+      setFetchedRecords((prev) => prev.filter((r) => r.checkId !== record.checkId));
+      Swal.fire({
+        title: "สำเร็จ!",
+        text: "นำรายการออกแล้ว",
+        icon: "success",
+        showConfirmButton: false,
+        timer: 1500,
+        timerProgressBar: true,
+      });
+    } catch (error) {
+      console.error("[WeightMonitoring] remove error:", error);
+      Swal.fire({
+        title: "ผิดพลาด!",
+        text: "ไม่สามารถนำรายการออกได้",
+        icon: "error",
+        showConfirmButton: true,
+      });
+    }
+  };
+
+  const getExportRows = () =>
+    records.filter(
+      (r) =>
+        (r.WeightSupplier ?? 0) > 0 &&
+        (r.WeightSupplier ?? 0) !== (r.originalNumT ?? 0)
+    );
+
+  const handleExportExcel = () => {
+    const rows = getExportRows();
+    if (rows.length === 0) return;
+    const data = rows.map((r) => ({
+      "เลขที่ตรวจสอบ": r.checkId,
+      "ทะเบียนรถ": r.carRegister,
+      "พนักงานขับรถ": r.driverName,
+      "จำนวนคิว": r.numQ,
+      "จำนวนตัน (PTG)": r.numT,
+      "จำนวนตัน (SCG)": r.WeightSupplier,
+      "น้ำหนักเข้า (กก.)": r.weightIn,
+      "น้ำหนักออก (กก.)": r.weightOut,
+      "วันที่บันทึก": formatDateTimeThai(r.recordDate),
+      "หมายเหตุ": r.remark,
+    }));
+    const worksheet = XLSX.utils.json_to_sheet(data);
+    const workbook = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(workbook, worksheet, "SCG");
+    const output = XLSX.write(workbook, { bookType: "xlsx", type: "array" });
+    const blob = new Blob([output], { type: "application/octet-stream" });
+    saveAs(blob, `weight-scg-${dayjs().format("YYYYMMDD-HHmmss")}.xlsx`);
+  };
+
+  const handleExportPdf = () => {
+    const rows = getExportRows();
+    if (rows.length === 0) return;
+    setPdfExportData(rows);
   };
 
   const columns: TableColumnsType<WeightCheckRecord> = [
-    { title: "เลขที่ตรวจสอบ (CheckID)", dataIndex: "checkId", key: "checkId", width: 150, fixed: "left" },
-    { title: "ทะเบียนรถ", dataIndex: "carRegister", key: "carRegister", width: 120, fixed: "left" },
     {
-      title: "ปริมาณ Q (NumQ)",
+      title: "เลขที่ตรวจสอบ (CheckID)", dataIndex: "checkId", key: "checkId", minWidth: 120, fixed: "left",
+      render: (value: string, record: WeightCheckRecord) => (
+        <div className="flex items-center justify-between">
+          <span className="font-medium text-gray-900 dark:text-white">{value}</span>
+          <Tooltip title="นำรายการออก">
+            <MinusCircleOutlined
+              className="cursor-pointer text-lg !text-red-500 hover:text-red-700"
+              onClick={() => handleRemove(record)}
+            />
+          </Tooltip>
+        </div>
+      ),
+    },
+    { title: "ทะเบียนรถ", dataIndex: "carRegister", key: "carRegister", minWidth: 100, fixed: "left" },
+
+    {
+      title: "พนักงานขับรถ",
+      dataIndex: "driverName",
+      key: "driverName",
+      minWidth: 150,
+      render: (value: string, record: WeightCheckRecord) => {
+        const originalDriverName = record.originalDriverName ?? value;
+        const hasChanged = originalDriverName !== value;
+        if (!hasChanged) return value;
+        return (
+          <div className="whitespace-nowrap">
+            <span className="text-gray-400 line-through">{originalDriverName}</span>
+            <span className="mx-1 text-gray-300">|</span>
+            <span className="font-medium text-gray-900 dark:text-white">{value}</span>
+          </div>
+        );
+      },
+    },
+     {
+      title: "จำนวนคิว",
       dataIndex: "numQ",
       key: "numQ",
-      width: 140,
+      minWidth: 70,
       align: "right",
       render: (value: number, record: WeightCheckRecord) => {
         const originalNumQ = record.originalNumQ ?? value;
@@ -169,10 +483,10 @@ export default function WeightMonitoringPage() {
       },
     },
     {
-      title: "ปริมาณตัน (NumT)",
+      title: "จำนวนตัน (PTG)",
       dataIndex: "numT",
       key: "numT",
-      width: 140,
+      minWidth: 70,
       align: "right",
       render: (value: number, record: WeightCheckRecord) => {
         const originalNumT = record.originalNumT ?? value;
@@ -197,23 +511,32 @@ export default function WeightMonitoringPage() {
         );
       },
     },
-    { title: "เลขที่วิ่ง (RunID)", dataIndex: "runId", key: "runId", width: 100, align: "right" },
-    { title: "รหัสบัตร (CardID)", dataIndex: "cardId", key: "cardId", width: 130 },
-    { title: "รหัสพนักงานขับรถ", dataIndex: "driverId", key: "driverId", width: 110 },
+    
     {
-      title: "พนักงานขับรถ",
-      dataIndex: "driverName",
-      key: "driverName",
-      width: 240,
-      render: (value: string, record: WeightCheckRecord) => {
-        const originalDriverName = record.originalDriverName ?? value;
-        const hasChanged = originalDriverName !== value;
-        if (!hasChanged) return value;
+      title: "จำนวนตัน (SCG)",
+      dataIndex: "WeightSupplier",
+      key: "WeightSupplier",
+      minWidth: 70,
+      align: "right",
+      render: (value: number, record: WeightCheckRecord) => {
+        const originalNumT = record.originalNumT ?? value;
+        const hasChanged = originalNumT !== value;
+        if (!hasChanged) {
+          return (
+            <span className={value < 0 ? "font-medium text-error-500" : ""}>
+              {formatNumThousand(value, 2, true)}
+            </span>
+          );
+        }
         return (
-          <div className="whitespace-nowrap">
-            <span className="text-gray-400 line-through">{originalDriverName}</span>
-            <span className="mx-1 text-gray-300">|</span>
-            <span className="font-medium text-gray-900 dark:text-white">{value}</span>
+          <div className="whitespace-nowrap text-right">
+            <span className={`${hasChanged && value > 0 ? "text-gray-400 line-through" : ""}`}>
+           {formatNumThousand(originalNumT, 2, true)}
+            </span>
+            <span className="mx-1 text-gray-300">{hasChanged && value > 0 ? "|" : ""}</span>
+            <span className={value < 0 ? "font-medium text-error-500" : "font-medium text-green-600 dark:text-white"}>
+              {value > 0 ? formatNumThousand(value, 2, true):""}
+            </span>
           </div>
         );
       },
@@ -222,56 +545,26 @@ export default function WeightMonitoringPage() {
       title: "น้ำหนักเข้า (กก.)",
       dataIndex: "weightIn",
       key: "weightIn",
-      width: 130,
+      minWidth: 80,
       align: "right",
       render: (value: number) => formatNumThousand(value, 0),
     },
-    {
-      title: "เวลาเข้า",
-      dataIndex: "dateIn",
-      key: "dateIn",
-      width: 160,
-      render: (value: string) => formatDateTimeThai(value),
-    },
-    { title: "ช่องเข้า", dataIndex: "gateIn", key: "gateIn", width: 90, align: "center" },
     {
       title: "น้ำหนักออก (กก.)",
       dataIndex: "weightOut",
       key: "weightOut",
-      width: 135,
+      minWidth: 80,
       align: "right",
       render: (value: number) => formatNumThousand(value, 0),
     },
     {
-      title: "เวลาออก",
-      dataIndex: "dateOut",
-      key: "dateOut",
-      width: 160,
-      render: (value: string) => formatDateTimeThai(value),
-    },
-    { title: "ช่องออก", dataIndex: "gateOut", key: "gateOut", width: 90, align: "center" },
-    {
       title: "วันที่บันทึก",
       dataIndex: "recordDate",
       key: "recordDate",
-      width: 160,
+      minWidth: 130,
       render: (value: string) => formatDateTimeThai(value),
-    },
-    { title: "หมายเหตุ", dataIndex: "remark", key: "remark", width: 180 },
-    {
-      title: "สถานะ",
-      dataIndex: "isInActive",
-      key: "isInActive",
-      width: 100,
-      align: "center",
-      render: (value: number) =>
-        value === 1 ? (
-          <Badge size="sm" color="error">ยกเลิก</Badge>
-        ) : (
-          <Badge size="sm" color="success">ปกติ</Badge>
-        ),
-    },
-    { title: "จำนวนพิมพ์", dataIndex: "printCount", key: "printCount", width: 100, align: "center", className:"forceLastThBg"},
+    }, 
+    { title: "หมายเหตุ", dataIndex: "remark", key: "remark", minWidth: 130 },
   ];
 
   const monthPickerContent = (
@@ -356,7 +649,7 @@ export default function WeightMonitoringPage() {
           </span>
         </nav>
 
-        <div className="flex flex-col gap-4 rounded-2xl border border-gray-200 bg-white p-5 shadow-theme-xs dark:border-gray-800 dark:bg-white/[0.03] sm:flex-row sm:items-start sm:justify-between">
+        <div className="flex flex-col gap-4 rounded-2xl sticky top-0 z-10 border border-gray-200 bg-white p-5 shadow-theme-xs dark:border-gray-800 dark:bg-white/[0.03] sm:flex-row sm:items-start sm:justify-between">
           <div className="flex items-start gap-3">
             <Image
               src="/icons/triangleIcon.svg"
@@ -430,13 +723,15 @@ export default function WeightMonitoringPage() {
             )}
             <button
               type="button"
-              className="flex gap-2 rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white shadow-theme-xs transition hover:bg-blue-700"
+              onClick={handleExportExcel}
+              className="flex gap-2 rounded-lg bg-[#018235] px-4 py-2 text-sm font-medium text-white shadow-theme-xs transition hover:bg-[#10b352]"
             >
               <img src="/icons/excel-file.png" alt="Excel" className="h-6 w-6" />
               Excel
             </button>
             <button
               type="button"
+              onClick={handleExportPdf}
               className="flex gap-2 rounded-lg bg-red-600 px-4 py-2 text-sm font-medium text-white shadow-theme-xs transition hover:bg-red-700"
             >
               <img src="/icons/pdf.png" alt="PDF" className="h-6 w-6" />
@@ -445,27 +740,152 @@ export default function WeightMonitoringPage() {
           </div>
         </div>
 
+       
+
         <div className="mt-6 rounded-2xl border border-gray-200 bg-white p-4 shadow-theme-xs dark:border-gray-800 dark:bg-white/[0.03] notFixedColumn">
+         <div className="flex justify-between items-center">
+          <button
+            type="button"
+            onClick={() => setShowInactive(true)}
+            className="flex gap-2 rounded-lg bg-gray-700 px-4 py-2 text-sm font-medium text-white shadow-theme-xs transition hover:bg-gray-800"
+          >
+          <img src="/icons/customer-retention.png" alt="แสดงรายการที่เคยนำออก" className="h-6 w-6" /> แสดงรายการที่เคยนำออก
+          </button>
+          <div className="mt-4 justify-end flex flex-1 items-center gap-2 mb-2">
+            <span>คำค้น</span>
+            <Input
+              placeholder="ค้นหา (CheckID, DriverID, DriverName, Empcode)"
+              value={keyword}
+              onChange={(e) => setKeyword(e.target.value)}
+              allowClear
+              className="max-w-sm"
+            />
+          </div>
+        </div>    
           <Table<WeightCheckRecord>
+            tableLayout="auto"
+            loading={loading}
             rowKey="checkId"
             columns={columns}
             dataSource={records}
             rowSelection={
-              isCurrentMonth
+              selectableRecords.length > 0
                 ? {
                     selectedRowKeys: selectedKeys,
                     onChange: (keys) => setSelectedKeys(keys),
                     fixed: true,
+                    columnWidth: 48,
+                    getCheckboxProps: (record) => ({ disabled: record.isPay === 1 }),
+                    renderCell: (checked, record, index, originNode) =>
+                      record.isPay === 1 ? null : originNode,
+                    columnTitle: (
+                      <Tooltip title="เลือกทั้งหมดเพื่อบันทึกตรวจสอบน้ำหนัก">
+                        <Checkbox
+                          checked={allSelected}
+                          indeterminate={indeterminate}
+                          onChange={(e) =>
+                            setSelectedKeys(
+                              e.target.checked ? (selectableRecords.map((r) => r.checkId) as Key[]) : []
+                            )
+                          }
+                        />
+                      </Tooltip>
+                    ),
                   }
                 : undefined
             }
+            rowClassName={(record) => {
+                const driverId = String(record.driverId ?? '').trim();
+                const empCode = String(record.empCode ?? '').trim();
+                const weightSupplier = String(record.WeightSupplier ?? '').trim();
+                const numT = String(record.numT ?? '').trim();
+
+              // เงื่อนไขชุดที่ 1: driverId และ empCode ไม่ว่าง และไม่เท่ากัน
+              const isDriverChanged = driverId !== "" && empCode !== "" && driverId !== empCode;
+              
+              // เงื่อนไขชุดที่ 2: WeightSupplier และ numT ไม่ว่าง และไม่เท่ากัน
+              const isWeightChanged = weightSupplier !== "" && parseFloat(weightSupplier) > 0 && numT !== "" && weightSupplier !== numT;
+              console.log('weightSupplier:'+weightSupplier);
+              console.log('numT:'+numT);
+              console.log('isWeightChanged:'+isWeightChanged);
+              return isDriverChanged || isWeightChanged ? "bg-green-50" : "";
+            }}
+
             scroll={{ x: TABLE_SCROLL_X }}
-            pagination={{ pageSize: 10, showTotal: (total) => `ทั้งหมด ${total} รายการ` }}
+            pagination={{ pageSize: 30, showTotal: (total) => `ทั้งหมด ${total} รายการ` }}
             locale={{
               emptyText: `ไม่มีรายการตรวจสอบน้ำหนักในเดือน ${currentMonth.format("MMMM")} ${currentMonth.year() + 543}`,
             }}
           />
         </div>
+
+        {pdfExportData && (
+          <div
+            ref={pdfRef}
+            style={{
+              position: "absolute",
+              left: -9999,
+              top: -9999,
+              background: "#fff",
+              padding: 24,
+              width: 1200,
+            }}
+          >
+            <h3 style={{ fontSize: 18, marginBottom: 16 }}>
+              รายงานน้ำหนัก SCG ที่มีการเปลี่ยนแปลง
+            </h3>
+            <table
+              style={{
+                borderCollapse: "collapse",
+                width: "100%",
+                fontSize: 12,
+              }}
+            >
+              <thead>
+                <tr>
+                  <th style={{ border: "1px solid #000", padding: 4 }}>เลขที่ตรวจสอบ</th>
+                  <th style={{ border: "1px solid #000", padding: 4 }}>ทะเบียนรถ</th>
+                  <th style={{ border: "1px solid #000", padding: 4 }}>พนักงานขับรถ</th>
+                  <th style={{ border: "1px solid #000", padding: 4 }}>จำนวนคิว</th>
+                  <th style={{ border: "1px solid #000", padding: 4 }}>จำนวนตัน (PTG)</th>
+                  <th style={{ border: "1px solid #000", padding: 4 }}>จำนวนตัน (SCG)</th>
+                  <th style={{ border: "1px solid #000", padding: 4 }}>น้ำหนักเข้า</th>
+                  <th style={{ border: "1px solid #000", padding: 4 }}>น้ำหนักออก</th>
+                  <th style={{ border: "1px solid #000", padding: 4 }}>วันที่บันทึก</th>
+                  <th style={{ border: "1px solid #000", padding: 4 }}>หมายเหตุ</th>
+                </tr>
+              </thead>
+              <tbody>
+                {pdfExportData.map((r) => (
+                  <tr key={r.checkId}>
+                    <td style={{ border: "1px solid #000", padding: 4 }}>{r.checkId}</td>
+                    <td style={{ border: "1px solid #000", padding: 4 }}>{r.carRegister}</td>
+                    <td style={{ border: "1px solid #000", padding: 4 }}>{r.driverName}</td>
+                    <td style={{ border: "1px solid #000", padding: 4, textAlign: "right" }}>
+                      {formatNumThousand(r.numQ, 2, true)}
+                    </td>
+                    <td style={{ border: "1px solid #000", padding: 4, textAlign: "right" }}>
+                      {formatNumThousand(r.numT, 2, true)}
+                    </td>
+                    <td style={{ border: "1px solid #000", padding: 4, textAlign: "right" }}>
+                      {formatNumThousand(r.WeightSupplier ?? 0, 2, true)}
+                    </td>
+                    <td style={{ border: "1px solid #000", padding: 4, textAlign: "right" }}>
+                      {formatNumThousand(r.weightIn, 0)}
+                    </td>
+                    <td style={{ border: "1px solid #000", padding: 4, textAlign: "right" }}>
+                      {formatNumThousand(r.weightOut, 0)}
+                    </td>
+                    <td style={{ border: "1px solid #000", padding: 4 }}>
+                      {formatDateTimeThai(r.recordDate)}
+                    </td>
+                    <td style={{ border: "1px solid #000", padding: 4 }}>{r.remark}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
 
         <WeightRecordModal
           isOpen={isModalOpen}
@@ -474,6 +894,7 @@ export default function WeightMonitoringPage() {
           onClose={handleCloseModal}
           onSave={handleSaveModal}
         />
+        <InactiveRecordsModal isOpen={showInactive} onClose={() => setShowInactive(false)} />
         <style jsx global>{`
           .weight-monitoring-page .ant-checkbox-inner {
             width: 20px !important;

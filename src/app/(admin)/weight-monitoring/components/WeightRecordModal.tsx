@@ -27,35 +27,95 @@ interface WeightRecordModalProps {
 export default function WeightRecordModal({
   isOpen,
   records,
-  drivers,
   onClose,
   onSave,
 }: WeightRecordModalProps) {
   const [edits, setEdits] = useState<Record<string, RecordEdit>>({});
+  const [rawNumT, setRawNumT] = useState<Record<string, string>>({});
+  const [fetchedDrivers, setFetchedDrivers] = useState<WeightDriver[]>([]);
+  const [driverSearch, setDriverSearch] = useState("");
+  const [driversLoading, setDriversLoading] = useState(false);
 
   useEffect(() => {
     if (!isOpen) return;
     const initial: Record<string, RecordEdit> = {};
+    const initialRaw: Record<string, string> = {};
     records.forEach((record) => {
+      const initialNumT = record.WeightSupplier || record.numT;
       initial[record.checkId] = {
-        numT: record.numT,
-        driverId: record.driverId,
+        numT: initialNumT,
+        driverId: record.empCode || record.driverId,
         driverName: record.driverName,
       };
+      initialRaw[record.checkId] = String(initialNumT);
     });
     setEdits(initial);
+    setRawNumT(initialRaw);
   }, [isOpen, records]);
 
+  useEffect(() => {
+    if (!isOpen) return;
+    const timer = setTimeout(() => {
+      const fetchDrivers = async () => {
+        setDriversLoading(true);
+        try {
+          const response = await fetch("/api/emp/employees", {
+            method: "POST",
+            headers: {
+              Accept: "application/json",
+              "Content-Type": "application/json",
+            },
+            body: JSON.stringify({
+              page: 1,
+              pageSize: 2000,
+              searchText: driverSearch,
+              dateStart: "",
+              dateEnd: "",
+            }),
+          });
+          if (!response.ok) throw new Error("Failed to fetch drivers");
+          const json = (await response.json()) as {
+            results?: {
+              empList?: Array<{
+                personCode?: string;
+                personFullName?: string;
+              }>;
+            };
+          };
+          const items = json.results?.empList ?? [];
+          const drivers = items
+            .map((item) => ({
+              id: String(item.personCode ?? ""),
+              name: String(item.personFullName ?? ""),
+            }))
+            .filter((d) => d.id);
+          setFetchedDrivers(drivers);
+        } catch (error) {
+          console.error("[WeightRecordModal] fetch drivers error:", error);
+          setFetchedDrivers([]);
+        } finally {
+          setDriversLoading(false);
+        }
+      };
+      fetchDrivers();
+    }, 300);
+    return () => clearTimeout(timer);
+  }, [isOpen, driverSearch]);
+
   const handleNumTChange = (checkId: string, value: string) => {
-    const parsed = parseFloat(value);
+    const filtered = value.replace(/[^0-9.]/g, "");
+    const parts = filtered.split(".");
+    const sanitized = parts.length > 2 ? `${parts[0]}.${parts.slice(1).join("")}` : filtered;
+    setRawNumT((prev) => ({ ...prev, [checkId]: sanitized }));
+    const parsed = sanitized === "" || sanitized === "." ? 0 : parseFloat(sanitized);
     setEdits((prev) => ({
       ...prev,
       [checkId]: { ...prev[checkId], numT: isNaN(parsed) ? 0 : parsed },
     }));
   };
 
-  const handleDriverChange = (checkId: string, driverId: string) => {
-    const driver = drivers.find((candidate) => candidate.id === driverId);
+  const handleDriverChange = async (checkId: string, driverId: string) => {
+    const driver = fetchedDrivers.find((candidate) => candidate.id === driverId);
     setEdits((prev) => ({
       ...prev,
       [checkId]: {
@@ -64,11 +124,28 @@ export default function WeightRecordModal({
         driverName: driver?.name ?? "",
       },
     }));
+    if (!driverId) return;
+    try {
+      const response = await fetch(`/api/emp/person/${encodeURIComponent(driverId)}`);
+      if (!response.ok) return;
+      const json = (await response.json()) as {
+        results?: { personFullName?: string };
+      };
+      const personFullName = json.results?.personFullName;
+      if (personFullName) {
+        setEdits((prev) => ({
+          ...prev,
+          [checkId]: { ...prev[checkId], driverName: personFullName },
+        }));
+      }
+    } catch (error) {
+      console.error("[WeightRecordModal] fetch person error:", error);
+    }
   };
 
-  const driverOptions = drivers.map((driver) => ({
+  const driverOptions = fetchedDrivers.map((driver) => ({
     value: driver.id,
-    label: driver.name,
+    label: `${driver.id} | ${driver.name}`,
   }));
 
   const hasMissingDriver = records.some((record) => !edits[record.checkId]?.driverId);
@@ -99,7 +176,7 @@ export default function WeightRecordModal({
                 {formatNumThousand(record.numQ, 2, true)}
               </div>
               <div>
-                <span className="block text-theme-xs text-gray-400">จำนวนตัน (เดิม)</span>
+                <span className="block text-theme-xs text-gray-400">จำนวนตัน (เดิม / PTG)</span>
                 {formatNumThousand(record.originalNumT ?? record.numT, 2, true)}
               </div>
               <div>
@@ -112,10 +189,9 @@ export default function WeightRecordModal({
               <div>
                 <Label>ปริมาณตัน (NumT)</Label>
                 <Input
-                  type="number"
+                  type="text"
                   className="!text-2xl"
-                  step={0.01}
-                  value={edits[record.checkId]?.numT ?? record.numT}
+                  value={rawNumT[record.checkId] ?? String(edits[record.checkId]?.numT ?? record.numT)}
                   onChange={(e) => handleNumTChange(record.checkId, e.target.value)}
                 />
               </div>
@@ -128,11 +204,12 @@ export default function WeightRecordModal({
                   className="w-full"
                   size="large"
                   options={driverOptions}
-                  filterOption={(input, option) =>
-                    (option?.label ?? "").toLowerCase().includes(input.toLowerCase())
-                  }
+                  filterOption={false}
+                  onSearch={(value) => setDriverSearch(value)}
                   onChange={(value) => handleDriverChange(record.checkId, value)}
-                  getPopupContainer={(trigger) => trigger.parentElement ?? document.body}
+                  loading={driversLoading}
+                  getPopupContainer={() => document.body}
+                  classNames={{ popup: { root: "driver-select-dropdown" } }}
                 />
               </div>
             </div>
@@ -154,6 +231,11 @@ export default function WeightRecordModal({
           บันทึก
         </Button>
       </div>
+      <style jsx global>{`
+        .driver-select-dropdown {
+          z-index: 9999999 !important;
+        }
+      `}</style>
     </Modal>
   );
 }

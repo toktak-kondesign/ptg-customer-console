@@ -1108,6 +1108,11 @@ input[type=checkbox]:disabled{
   z-index: 999999 !important;
 }
 
+/* Ensure SweetAlert2 is above custom modals */
+.swal2-container {
+  z-index: 9999999 !important;
+}
+
 /* Prevent body scroll when modal is open */
 body.modal-open {
   overflow: hidden !important;

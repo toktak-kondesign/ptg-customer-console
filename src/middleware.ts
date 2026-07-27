@@ -35,6 +35,7 @@ const publicPaths = [
   '/api',
   '/web-api/mobile',
   '/images',
+  '/icons',
   '/favicon.ico',
   '/home',
   '/weight-monitoring/home',
