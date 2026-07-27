@@ -7,9 +7,9 @@ import { FiArrowLeft, FiCamera, FiCheck, FiCloud, FiCloudRain, FiLogOut, FiSun }
 
 export const weatherOptions = [
   { value: "1", label: "แจ่มใส", Icon: FiSun },
-  { value: "2", label: "มีเมฆ", Icon: FiCloud },
-  { value: "3", label: "ฝนตก", Icon: FiCloudRain },
-  { value: "4", label: "ฝนหนัก", Icon: FiCloudRain },
+  { value: "2", label: "มีเมฆเล็กน้อย", Icon: FiCloud },
+  { value: "3", label: "ฝนตกน้อย", Icon: FiCloudRain },
+  { value: "4", label: "ฝนตกหนัก", Icon: FiCloudRain },
 ] as const;
 
 type MobilePageShellProps = {
