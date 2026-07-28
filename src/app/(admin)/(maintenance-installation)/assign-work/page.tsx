@@ -922,7 +922,11 @@ export default function ExternalRepairListPage() {
                             : undefined
                       }
                       onPrint={(id) => handlePrint(row.serviceReq_id)}
-                      requestSparePartsHref="/assign-work/spare-parts"
+                      // requestSparePartsHref="/assign-work/spare-parts"
+                      onRequestSpareParts={() => {
+                        // กำหนด URL และค่าที่จะส่งไปได้อย่างอิสระตรงนี้เลยครับ
+                        router.push(`/assign-work/spare-parts/${row.ticket_no_assign}`)
+                      }}
                       isShowRequestSparePart={row.serviceStatus_id === 3 && user?.group_level === 5}
                     />
                   )

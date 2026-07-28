@@ -187,7 +187,7 @@ export default function SparePartsPage() {
       ticket_no_assign: ticket_no_assign,
     })
     const response = await callApi<{ data: any[] }>(`${API_BASE_URL}/v1/repair-service-assign-records/list?${query}&is_assign_work=1`)
-
+    console.log(" response response : ", response)
     if (response.data.length > 0) {
       setRepairDetail(response.data[0])
       setEquipmentDetails(response.data[0])
@@ -388,6 +388,7 @@ export default function SparePartsPage() {
           IUM: item.IUM,
         }
       })
+      console.log("repairDetail : ", repairDetail)
       let dataBody = {
         serviceReqAssign_id: repairDetail.serviceReqAssign_id,
         EquipID: selectedEquipmentCode,
@@ -398,15 +399,16 @@ export default function SparePartsPage() {
         ticket_no_assign: id,
       }
       const response = await callApi(`${API_BASE_URL}/v1/material/create`, 'POST', dataBody)
-      if (response) {
-        Swal.fire('บันทึกสำเร็จ!', 'คำขอเบิกอะไหล่เรียบร้อยแล้ว', 'success');
-        clearForm();
-        setTimeout(() => {
-          fetchData(filterDefault)
-        }, 500)
-      }
+      // if (response) {
+      //   Swal.fire('บันทึกสำเร็จ!', 'คำขอเบิกอะไหล่เรียบร้อยแล้ว', 'success');
+      //   clearForm();
+      //   setTimeout(() => {
+      //     fetchData(filterDefault)
+      //   }, 500)
+      // }
     } catch (error) {
       Swal.fire('บันทึกไม่สำเร็จ!', 'เกิดข้อผิดพลาดในการบันทึก', 'error');
+      console.error('Error:', error);
     }
   }
 
@@ -691,6 +693,7 @@ export default function SparePartsPage() {
                   <Select2Api
                     value={selectedCompanyId}
                     onChange={(value) => {
+                      if (value === selectedCompanyId) return;
                       setSelectedCompanyId(value)
                       setCompanyCode('')
                       setSelectedWarehouseCode('')
