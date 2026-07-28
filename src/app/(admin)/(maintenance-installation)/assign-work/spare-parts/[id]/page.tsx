@@ -389,6 +389,7 @@ export default function SparePartsPage() {
         }
       })
       console.log("repairDetail : ", repairDetail)
+      // SelectedReasonCode
       let dataBody = {
         serviceReqAssign_id: repairDetail.serviceReqAssign_id,
         EquipID: selectedEquipmentCode,
@@ -397,6 +398,12 @@ export default function SparePartsPage() {
         ObjectiveDesc: objectiveDesc,
         MaterialList: materialList,
         ticket_no_assign: id,
+
+        selectedCompanyId: selectedCompanyId,
+        companyCode: companyCode,
+        selectedWarehouseCode: selectedWarehouseCode,
+        selectedWarehouseBinCode: selectedWarehouseBinCode,
+
       }
       const response = await callApi<any>(`${API_BASE_URL}/v1/material/create`, 'POST', dataBody)
       if (response?.status === 201) {
