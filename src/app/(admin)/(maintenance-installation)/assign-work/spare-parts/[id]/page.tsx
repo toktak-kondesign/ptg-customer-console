@@ -14,6 +14,7 @@ import Swal from 'sweetalert2';
 import TableActions from '@/components/ui/table/TableActions';
 import { encryptId, decryptId } from '@/utils/idEncryption';
 import StatusServiceBadge from '@/components/ui/badges/StatusServiceBadge';
+import Item from 'antd/es/list/Item';
 
 interface PageProps {
   params: Promise<{ id: string }>
@@ -386,6 +387,8 @@ export default function SparePartsPage() {
           PartDescription: item.PartDescription,
           Qty: parseInt(item.quantity),
           IUM: item.IUM,
+          cost: item.UnitCost,
+          units: item.UOMDesc,
         }
       })
       console.log("repairDetail : ", repairDetail)
@@ -808,7 +811,7 @@ export default function SparePartsPage() {
                           return;
                         }
 
-                        const { PartNum, PartDescription, OnHandQty, IUM, UOMDesc } = detail.detail
+                        const { PartNum, PartDescription, OnHandQty, IUM, UOMDesc, UnitCost } = detail.detail
                         setDataSpareParts([...dataSpareParts, {
                           id: dataSpareParts.length + 1,
                           PartNum: PartNum,
@@ -818,6 +821,8 @@ export default function SparePartsPage() {
                           treasury: `${IUM}/${UOMDesc}`,
                           IUM: IUM,
                           remaining: OnHandQty,
+                          UnitCost: UnitCost,
+                          UOMDesc: UOMDesc,
                         }])
                       }
                     }}
