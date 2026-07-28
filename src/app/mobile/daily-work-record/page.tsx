@@ -99,8 +99,8 @@ export default function MobileDailyWorkRecordPage() {
         <header className="rounded-2xl bg-[#132047] p-5 text-white shadow-sm">
           <h1 className="text-2xl font-bold">{data.repair.ticket_no || data.context.repairCode}</h1>
           <p className="mt-2 text-sm leading-6 text-slate-200">{title}</p>
-          {(data.context.projectName || data.repair.project_id) && <p className="mt-3 text-xs text-slate-300">โครงการ: {data.context.projectName || data.repair.project_id}</p>}
-          {(data.context.fullAddress || data.repair.fullAddress) && <p className="mt-1 text-xs text-slate-300">สถานที่: {data.context.fullAddress || data.repair.fullAddress}</p>}
+          {/* {(data.context.projectName || data.repair.project_id) && <p className="mt-3 text-xs text-slate-300">โครงการ: {data.context.projectName || data.repair.project_id}</p>}
+          {(data.context.fullAddress || data.repair.fullAddress) && <p className="mt-1 text-xs text-slate-300">สถานที่: {data.context.fullAddress || data.repair.fullAddress}</p>} */}
         </header>
 
         {error && <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700" role="alert">{error}</div>}
@@ -113,13 +113,34 @@ export default function MobileDailyWorkRecordPage() {
         <section>
           <div className="mb-3 flex items-end justify-between gap-3">
             <div>
-              <h2 className="text-xl font-bold">รายการบันทึกประจำวัน</h2>
-              <p className="mt-1 text-xs text-slate-500">รายการจากระบบเดิม</p>
+              <h2 className="text-xl font-bold">รายการปฏิบัติงานประจำวัน</h2>
             </div>
             <span className="rounded-full bg-[#eaf2ff] px-3 py-1 text-xs font-bold text-[#0b67d8]">{records.length} งาน</span>
           </div>
           <form onSubmit={searchByDate} className="mb-4 rounded-2xl bg-white p-4 shadow-sm">
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div className="flex gap-3">
+              <label className="flex-1 min-w-0 text-xs font-semibold text-slate-600">
+                วันที่ปฏิบัติงาน
+                <input
+                  type="date"
+                  value={startDate}
+                  onChange={(event) => setStartDate(event.target.value)}
+                  className="mt-2 w-full rounded-xl border border-slate-200 bg-[#f7f9fc] px-3 py-2.5 text-sm text-[#111c3b] outline-none focus:border-[#0b67d8] focus:ring-2 focus:ring-blue-100"
+                />
+              </label>
+
+              <label className="flex-1 min-w-0 text-xs font-semibold text-slate-600">
+                ถึงวันที่
+                <input
+                  type="date"
+                  value={endDate}
+                  min={startDate || undefined}
+                  onChange={(event) => setEndDate(event.target.value)}
+                  className="mt-2 w-full rounded-xl border border-slate-200 bg-[#f7f9fc] px-3 py-2.5 text-sm text-[#111c3b] outline-none focus:border-[#0b67d8] focus:ring-2 focus:ring-blue-100"
+                />
+              </label>
+            </div>
+            {/* <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <label className="block min-w-0 text-xs font-semibold text-slate-600">
                 วันที่ปฏิบัติงาน
                 <input
@@ -139,7 +160,7 @@ export default function MobileDailyWorkRecordPage() {
                   className="mt-2 block w-full min-w-0 max-w-full rounded-xl border border-slate-200 bg-[#f7f9fc] px-3 py-2.5 text-sm text-[#111c3b] outline-none focus:border-[#0b67d8] focus:ring-2 focus:ring-blue-100"
                 />
               </label>
-            </div>
+            </div> */}
             <button
               type="submit"
               disabled={refreshing}
