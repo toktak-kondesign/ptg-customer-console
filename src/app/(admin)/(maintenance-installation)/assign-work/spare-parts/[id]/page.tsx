@@ -5,6 +5,7 @@ import PageBreadCrumb from '@/components/common/PageBreadCrumb'
 import callApi, { API_BASE_URL } from '@/services/api';
 import { useParams } from 'next/navigation';
 import Select2 from '@/components/ui/select/Select2';
+import Select2Api from '@/components/ui/select/Select2Api';
 import { depwn2021Service, ReasonCodeRequest } from '@/services/depwn2021Service'
 import { useAuth } from '@/context/auth/AuthContext';
 import { getCompanyCode } from '@/utils/getCompanyCode';
@@ -27,8 +28,14 @@ export default function SparePartsPage() {
   const [repairDetail, setRepairDetail] = useState<any>();
   const [selectedReasonCode, setSelectedReasonCode] = useState<string>('');
   const [selectedReasonCodeName, setSelectedReasonCodeName] = useState<string>('');
+  const [objectiveDesc, setObjectiveDesc] = useState<string>('');
   const [reasonCodeOptions, setReasonCodeOptions] = useState<Array<{ value: string; label: string }>>([]);
   const [companyCode, setCompanyCode] = useState<string>('');
+  const [selectedCompanyId, setSelectedCompanyId] = useState<string>('');
+  const [warehouseOptions, setWarehouseOptions] = useState<Array<{ value: string; label: string }>>([]);
+  const [selectedWarehouseCode, setSelectedWarehouseCode] = useState<string>('');
+  const [warehouseBinOptions, setWarehouseBinOptions] = useState<Array<{ value: string; label: string }>>([]);
+  const [selectedWarehouseBinCode, setSelectedWarehouseBinCode] = useState<string>('');
 
   const [projectOptions, setProjectOptions] = useState<Array<{ value: string; label: string; detail?: any }>>([]);
   const [selectedProject, setSelectedProject] = useState<string>('');
@@ -57,32 +64,121 @@ export default function SparePartsPage() {
         ticket_no_assign: id,
       })
     }
-    getCompany();
   }, [id]);
 
   useEffect(() => {
-    if (companyCode === '') {
-      getCompany()
+    if (user?.company_id && !selectedCompanyId) {
+      setSelectedCompanyId(user.company_id);
     }
   }, [user?.company_id])
 
   useEffect(() => {
+    if (selectedCompanyId) {
+      getCompany(selectedCompanyId)
+    }
+  }, [selectedCompanyId])
+
+  useEffect(() => {
     if (companyCode !== '') {
       handleGetByQuery()
-      handleGetPart()
-
+      handleGetWarehouse()
     }
   }, [companyCode])
 
-  const getCompany = async () => {
-    if (user?.company_id) {
+  useEffect(() => {
+    setSelectedWarehouseBinCode('')
+    setWarehouseBinOptions([])
+    setProjectOptions([])
+    if (companyCode !== '' && selectedWarehouseCode !== '') {
+      handleGetWarehouseBin(selectedWarehouseCode)
+    }
+  }, [selectedWarehouseCode])
+
+  useEffect(() => {
+    if (companyCode !== '' && selectedWarehouseCode !== '' && selectedWarehouseBinCode !== '') {
+      handleGetPart()
+    } else {
+      setProjectOptions([])
+    }
+  }, [selectedWarehouseBinCode])
+
+  const getCompany = async (companyId: string) => {
+    try {
       const response = await callApi<any>(
-        `${API_BASE_URL}/v1/companys/view/${user?.company_id}`,
+        `${API_BASE_URL}/v1/companys/view/${companyId}`,
         'GET',
       );
 
-      const companyCode = getCompanyCode(response.company_code2) || ''
-      setCompanyCode(companyCode || '')
+      const code = getCompanyCode(response.company_code2) || ''
+      console.log('[getCompany]', { companyId, company_code2: response?.company_code2, mappedCode: code })
+      if (!code) {
+        console.warn('[getCompany] getCompanyCode() ไม่รู้จัก company_code2 นี้ - ต้องเพิ่ม mapping ใน getCompanyCode.ts:', response?.company_code2)
+      }
+      setCompanyCode(code)
+    } catch (error) {
+      console.error('[getCompany] error:', error)
+      setCompanyCode('')
+    }
+  }
+
+  const fetchCompaniesData = useCallback(async (query: string): Promise<Array<{ value: string; label: string }>> => {
+    try {
+      const res = await callApi<Array<{ id: string; text: string }>>(
+        `${API_BASE_URL}/v1/select/${user?.is_admin ? 'company' : 'companysByLogin'}`,
+        'POST',
+        { length: '-1', search: query }
+      );
+
+      if (!Array.isArray(res)) {
+        return [];
+      }
+
+      return res.map((item) => ({
+        value: item.id,
+        label: item.text,
+      }));
+    } catch (error) {
+      return [];
+    }
+  }, [user?.is_admin])
+
+  const handleGetWarehouse = async () => {
+    try {
+      const result = await depwn2021Service.GetWarehouse({
+        company: companyCode,
+        filter: '',
+      })
+      console.log('[GetWarehouse] request:', { companyCode }, 'response:', result)
+      const { data, status } = result
+      if (status) {
+        const filtered = (data || []).filter((item: any) => item.Company === companyCode)
+        setWarehouseOptions(filtered.map((item: any) => ({ value: item.WarehouseCode, label: item.WarehouseName })))
+      } else {
+        setWarehouseOptions([])
+      }
+    } catch (error) {
+      console.error('[GetWarehouse] error:', error)
+      setWarehouseOptions([])
+    }
+  }
+
+  const handleGetWarehouseBin = async (warehouseCode: string) => {
+    try {
+      const result = await depwn2021Service.GetWarehouseBin({
+        company: companyCode,
+        warehouseCode: warehouseCode,
+        filter: '',
+      })
+      console.log('[GetWarehouseBin] request:', { companyCode, warehouseCode }, 'response:', result)
+      const { data, status } = result
+      if (status) {
+        setWarehouseBinOptions((data || []).map((item: any) => ({ value: item.BinNum, label: item.BinName })))
+      } else {
+        setWarehouseBinOptions([])
+      }
+    } catch (error) {
+      console.error('[GetWarehouseBin] error:', error)
+      setWarehouseBinOptions([])
     }
   }
 
@@ -114,7 +210,7 @@ export default function SparePartsPage() {
       const { data, status } = result
       if (status) {
         // setDataReasonCode(result.data)
-        setReasonCodeOptions(result.data.map((item: any) => ({ value: item.ReasonCode, label: item.Description })))
+        setReasonCodeOptions(result.data.map((item: any) => ({ value: item.ReasonCode, label: item.xFullName_c })))
 
       }
     } catch (err: any) {
@@ -125,18 +221,24 @@ export default function SparePartsPage() {
   }
 
   const handleGetPart = async () => {
-    const result = await depwn2021Service.GetPart({
-      company: companyCode,
-      warehouseCode: "WH01",
-      binNum: "WH01-01",
-      filter: "",
-    })
-    const { data, status } = result
-    if (status) {
-      setProjectOptions(data.map((item: any) => ({ detail: item, value: item.PartNum, label: `${item.PartNum}:${item.PartDescription}` })))
+    try {
+      const result = await depwn2021Service.GetPart({
+        company: companyCode,
+        warehouseCode: selectedWarehouseCode,
+        binNum: selectedWarehouseBinCode,
+        filter: "",
+      })
+      console.log('[GetPart] request:', { companyCode, selectedWarehouseCode, selectedWarehouseBinCode }, 'response:', result)
+      const { data, status } = result
+      if (status) {
+        setProjectOptions((data || []).map((item: any) => ({ detail: item, value: item.PartNum, label: `${item.PartNum}:${item.PartDescription}` })))
+      } else {
+        setProjectOptions([])
+      }
+    } catch (error) {
+      console.error('[GetPart] error:', error)
+      setProjectOptions([])
     }
-    // { value: 'M01-0001', label: 'M01-0001:xxxxxxxxxxxxxx' },
-    // setProjectOptions(result.data.map((item: any) => ({ value: item.ReasonCode, label: item.Description })))
   }
 
   const handleAddNewProject = (projectData: { name: string; code: string }) => {
@@ -233,6 +335,7 @@ export default function SparePartsPage() {
   const clearForm = () => {
     setSelectedReasonCode('');
     setSelectedReasonCodeName('');
+    setObjectiveDesc('');
     setSelectedProject('');
     setDataSpareParts([]);
     // setSelectedEquipment('');
@@ -290,6 +393,7 @@ export default function SparePartsPage() {
         EquipID: selectedEquipmentCode,
         ReasonCode: selectedReasonCode,
         PersonName: selectedReasonCodeName,
+        ObjectiveDesc: objectiveDesc,
         MaterialList: materialList,
         ticket_no_assign: id,
       }
@@ -579,10 +683,61 @@ export default function SparePartsPage() {
                 </div>
               </div>
 
+              <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+                <div className="">
+                  <label className="mb-1 block text-sm font-medium">
+                    เลือกบริษัท <span className="text-error-500">*</span>
+                  </label>
+                  <Select2Api
+                    value={selectedCompanyId}
+                    onChange={(value) => {
+                      setSelectedCompanyId(value)
+                      setCompanyCode('')
+                      setSelectedWarehouseCode('')
+                      setWarehouseOptions([])
+                      setSelectedWarehouseBinCode('')
+                      setWarehouseBinOptions([])
+                    }}
+                    placeholder="เลือกบริษัท"
+                    className="flex-1"
+                    fetchOptions={fetchCompaniesData}
+                    isSearchable={true}
+                  />
+                </div>
+                <div className="">
+                  <label className="mb-1 block text-sm font-medium">
+                    คลังหลัก <span className="text-error-500">*</span>
+                  </label>
+                  <Select2
+                    options={warehouseOptions}
+                    value={selectedWarehouseCode}
+                    onChange={(value) => setSelectedWarehouseCode(value)}
+                    placeholder="เลือกคลังหลัก"
+                    className="flex-1"
+                    isSearchable={true}
+                    disabled={!companyCode}
+                  />
+                </div>
+                <div className="">
+                  <label className="mb-1 block text-sm font-medium">
+                    คลังย่อย <span className="text-error-500">*</span>
+                  </label>
+                  <Select2
+                    options={warehouseBinOptions}
+                    value={selectedWarehouseBinCode}
+                    onChange={(value) => setSelectedWarehouseBinCode(value)}
+                    placeholder="เลือกคลังย่อย"
+                    className="flex-1"
+                    isSearchable={true}
+                    disabled={!selectedWarehouseCode}
+                  />
+                </div>
+              </div>
+
               <div className="grid grid-cols-1 gap-4 md:grid-cols-1">
                 <div className="">
                   <label className="mb-1 block text-sm font-medium">
-                    เหตุผลการเบิก
+                    เหตุผลการเบิก <span className="text-error-500">*</span>
                   </label>
                   <Select2
                     options={reasonCodeOptions}
@@ -600,19 +755,35 @@ export default function SparePartsPage() {
 
               <div className="grid grid-cols-1 gap-4 md:grid-cols-1">
                 <div className="">
+                  <label className="mb-1 block text-sm font-medium">
+                    วัตถุประสงค์การใช้ <span className="text-error-500">*</span>
+                  </label>
+                  <textarea
+                    value={objectiveDesc}
+                    onChange={(e) => setObjectiveDesc(e.target.value)}
+                    placeholder="ระบุวัตถุประสงค์การใช้"
+                    rows={3}
+                    className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm bg-white text-black focus:border-brand-500 focus:outline-none disabled:cursor-not-allowed disabled:bg-gray-100 disabled:text-gray-400"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 gap-4 md:grid-cols-1">
+                <div className="">
                   <label className="block text-sm font-semibold text-gray-700 mb-2">
-                    ต้องการเบิกสินค้าดังต่อไปนี้
+                    รายการสินค้า <span className="text-error-500">*</span>
                   </label>
                   <Select2
                     options={projectOptions}
                     value={selectedProject}
+                    disabled={!companyCode || !selectedWarehouseCode || !selectedWarehouseBinCode}
                     onChange={(value) => {
                       let detail = projectOptions.find((item: any) => item.value === value)
 
                       if (detail) {
                         // ตรวจสอบว่ารายการนี้ถูกเลือกไปแล้วหรือไม่
                         const isAlreadySelected = dataSpareParts.some(item =>
-                          item.name.includes(detail.detail.PartNum)
+                          String(item.name ?? '').includes(detail.detail.PartNum)
                         );
 
                         if (isAlreadySelected) {
@@ -671,13 +842,13 @@ export default function SparePartsPage() {
                         <input
                           type="number"
                           min="0"
-                          max={row.remaining || 0}
-                          value={row.quantity || ''}
+                          max={String(row.remaining || 0)}
+                          value={String(row.quantity || '')}
                           onChange={(e) => {
                             const value = parseInt(e.target.value) || 0;
-                            const maxValue = parseInt(row.remaining) || 0;
+                            const maxValue = parseInt(String(row.remaining)) || 0;
                             const finalValue = Math.min(value, maxValue);
-                            handleChangeEqu(row.id.toString(), finalValue.toString());
+                            handleChangeEqu(String(row.id), finalValue.toString());
                           }}
                           className="w-20 px-2 py-1 border border-gray-300 rounded bg-white text-black"
                         />

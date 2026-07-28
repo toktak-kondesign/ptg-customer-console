@@ -31,5 +31,34 @@ export const depwn2021Service = {
       body: JSON.stringify(body)
     })
     return result.json()
+  },
+  GetWarehouse: async (body: any = {}) => {
+    let result = await fetch('/b-api/depwn2021/get-warehouse', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      } as Record<string, string>,
+      body: JSON.stringify({
+        company: body.company || 'PTG',
+        filter: body.filter || '',
+        userID: body.userID || 'sereephapd'
+      })
+    })
+    return result.json()
+  },
+  GetWarehouseBin: async (body: any = {}) => {
+    let result = await fetch('/b-api/depwn2021/get-warehouse-bin', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      } as Record<string, string>,
+      body: JSON.stringify({
+        company: body.company || 'PTG',
+        warehouseCode: body.warehouseCode || '',
+        filter: body.filter || '',
+        userID: body.userID || 'sereephapd'
+      })
+    })
+    return result.json()
   }
 }
