@@ -398,14 +398,16 @@ export default function SparePartsPage() {
         MaterialList: materialList,
         ticket_no_assign: id,
       }
-      const response = await callApi(`${API_BASE_URL}/v1/material/create`, 'POST', dataBody)
-      // if (response) {
-      //   Swal.fire('บันทึกสำเร็จ!', 'คำขอเบิกอะไหล่เรียบร้อยแล้ว', 'success');
-      //   clearForm();
-      //   setTimeout(() => {
-      //     fetchData(filterDefault)
-      //   }, 500)
-      // }
+      const response = await callApi<any>(`${API_BASE_URL}/v1/material/create`, 'POST', dataBody)
+      if (response?.status === 201) {
+        Swal.fire('บันทึกสำเร็จ!', 'คำขอเบิกอะไหล่เรียบร้อยแล้ว', 'success');
+        clearForm();
+        setTimeout(() => {
+          fetchData(filterDefault)
+        }, 500)
+      } else {
+        Swal.fire('บันทึกไม่สำเร็จ!', 'เกิดข้อผิดพลาดในการบันทึก', 'error');
+      }
     } catch (error) {
       Swal.fire('บันทึกไม่สำเร็จ!', 'เกิดข้อผิดพลาดในการบันทึก', 'error');
       console.error('Error:', error);
