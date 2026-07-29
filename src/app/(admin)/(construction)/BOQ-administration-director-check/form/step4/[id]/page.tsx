@@ -1725,7 +1725,9 @@ export default function BuildingNConstructionFormPage() {
     };
 
     // Fetch companies data for Select2 component
-    const fetchCompaniesData = async (query: string): Promise<SelectOption[]> => {
+    // ต้อง memo ไว้ เพราะ Select2Api ใช้ fetchOptions เป็น dependency ของ useEffect
+    // ถ้าสร้างใหม่ทุก render จะยิง API ซ้ำทุกครั้งที่ component re-render
+    const fetchCompaniesData = useCallback(async (query: string): Promise<SelectOption[]> => {
         try {
             const res = await callApi<CompanyApiResponseItem[]>(
                 `${API_BASE_URL}/v1/select/${user?.is_admin ? 'company' : 'companysByLogin'}`,
@@ -1760,10 +1762,10 @@ export default function BuildingNConstructionFormPage() {
             }
             return [];
         }
-    };
+    }, [user?.is_admin]);
 
     // Fetch projects data for Select2 component (รายการแรก: ไม่ระบุโครงการหลัก)
-    const fetchProjectsData = async (query: string): Promise<SelectOption[]> => {
+    const fetchProjectsData = useCallback(async (query: string): Promise<SelectOption[]> => {
         try {
             const res = await callApi<any[]>(
                 `${API_BASE_URL}/v1/select/project-information`,
@@ -1785,7 +1787,7 @@ export default function BuildingNConstructionFormPage() {
             console.error('Failed to fetch projects:', error);
             return [{ value: '', label: 'ไม่ระบุโครงการหลัก' }];
         }
-    };
+    }, []);
 
     useEffect(() => {
         const now = new Date();
@@ -1813,21 +1815,28 @@ export default function BuildingNConstructionFormPage() {
     }, []);
 
     // Clean up invalid query parameters
+    // NOTE: Next.js (app router) patch window.history.replaceState ไว้ ทำให้ทุกครั้งที่เรียก
+    // จะ dispatch router update → useSearchParams() คืน object ใหม่ → effect ที่ dep [searchParams]
+    // จะรันซ้ำ → เรียก replaceState อีก → วน loop ไม่รู้จบจนหน้าค้าง
+    // จึงต้อง (1) ใช้ string เป็น dep แทน object และ (2) เรียก replaceState เฉพาะตอน URL เปลี่ยนจริง
+    const searchParamsString = searchParams?.toString() ?? '';
     useEffect(() => {
-        const typeParam = searchParams?.get('type');
-        const noParam = searchParams?.get('no');
+        const newUrl = new URL(window.location.href);
+        const typeParam = newUrl.searchParams.get('type');
+        const noParam = newUrl.searchParams.get('no');
 
-        if (typeParam === 'undefined' || typeParam === 'null' || noParam === '' || noParam === null) {
-            const newUrl = new URL(window.location.href);
-            if (typeParam === 'undefined' || typeParam === 'null') {
-                newUrl.searchParams.delete('type');
-            }
-            if (noParam === '' || noParam === null) {
-                newUrl.searchParams.delete('no');
-            }
+        if (typeParam === 'undefined' || typeParam === 'null') {
+            newUrl.searchParams.delete('type');
+        }
+        // ลบเฉพาะกรณีมี key แต่ค่าว่าง (ถ้าไม่มี key อยู่แล้วไม่ต้องทำอะไร)
+        if (noParam === '') {
+            newUrl.searchParams.delete('no');
+        }
+
+        if (newUrl.toString() !== window.location.href) {
             window.history.replaceState({}, '', newUrl.toString());
         }
-    }, [searchParams]);
+    }, [searchParamsString]);
 
     // Fetch undertaker list when user is available
     useEffect(() => {

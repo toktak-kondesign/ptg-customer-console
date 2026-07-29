@@ -286,6 +286,7 @@ interface RepairRequestDetailResponse {
     estimate_start_date: string | null;
     estimate_end_date: string | null;
     estimate_days?: number | null;
+    estimate_times?: string | number | null;
     actual_start_date: string | null;
     actual_end_date: string | null;
     actual_days?: number | null;
@@ -687,6 +688,54 @@ export default function BuildingNConstructionFormPage() {
                 // Set work days from estimate_days
                 if (typeof response.estimate_days === 'number') {
                     setWorkDays(response.estimate_days.toString());
+                }
+
+                // ดึงเวลาเริ่ม/สิ้นสุด (HH:mm) จาก estimate_start_date / estimate_end_date ถ้ามี
+                const extractTime = (dateTimeStr: string | null | undefined): string => {
+                    if (!dateTimeStr) return '';
+                    const parts = dateTimeStr.split(' ');
+                    const timePart = parts[1];
+                    return timePart && /^\d{2}:\d{2}/.test(timePart) ? timePart.slice(0, 5) : '';
+                };
+                const parseEstimateDateOnly = (dateTimeStr: string | null | undefined): dayjs.Dayjs | null => {
+                    if (!dateTimeStr) return null;
+                    const dateParts = dateTimeStr.split(' ')[0]?.split('/');
+                    if (!dateParts || dateParts.length !== 3) return null;
+                    const day = parseInt(dateParts[0]);
+                    const month = parseInt(dateParts[1]);
+                    const yearAD = parseInt(dateParts[2]) - 543;
+                    const d = dayjs(`${yearAD}-${month}-${day}`);
+                    return d.isValid() ? d : null;
+                };
+                const estStartTime = extractTime(response.estimate_start_date);
+                const estEndTime = extractTime(response.estimate_end_date);
+                setEstimateStartTime(estStartTime);
+                setEstimateEndTime(estEndTime);
+
+                // จำนวน (ชม.) แบบ HH:mm : ใช้ค่าจาก API ถ้ามี ไม่งั้นคำนวณจากวันที่ + เวลาที่ดึงได้
+                if (response.estimate_times !== undefined && response.estimate_times !== null && response.estimate_times !== '') {
+                    setEstimateTimes(String(response.estimate_times));
+                } else {
+                    const estStartD = parseEstimateDateOnly(response.estimate_start_date);
+                    const estEndD = parseEstimateDateOnly(response.estimate_end_date);
+                    if (estStartD && estEndD && estStartTime && estEndTime) {
+                        const startDT = dayjs(`${estStartD.format('YYYY-MM-DD')}T${estStartTime}`);
+                        const endDT = dayjs(`${estEndD.format('YYYY-MM-DD')}T${estEndTime}`);
+                        if (startDT.isValid() && endDT.isValid()) {
+                            const diffMinutes = endDT.diff(startDT, 'minute');
+                            if (diffMinutes >= 0) {
+                                const hh = Math.floor(diffMinutes / 60).toString().padStart(2, '0');
+                                const mm = (diffMinutes % 60).toString().padStart(2, '0');
+                                setEstimateTimes(`${hh}:${mm}`);
+                            } else {
+                                setEstimateTimes('');
+                            }
+                        } else {
+                            setEstimateTimes('');
+                        }
+                    } else {
+                        setEstimateTimes('');
+                    }
                 }
 
                 // Set default actual start date and end date from API
@@ -1526,6 +1575,9 @@ export default function BuildingNConstructionFormPage() {
     const [startDate, setStartDate] = useState<string>('');
     const [endDate, setEndDate] = useState<string>('');
     const [workDays, setWorkDays] = useState<string>('');
+    const [estimateStartTime, setEstimateStartTime] = useState<string>(''); // ประมาณการ - เวลาเริ่ม (HH:mm)
+    const [estimateEndTime, setEstimateEndTime] = useState<string>(''); // ประมาณการ - เวลาสิ้นสุด (HH:mm)
+    const [estimateTimes, setEstimateTimes] = useState<string>(''); // ประมาณการ - จำนวน (ชม.) รูปแบบ HH:mm
     const [actualStartDate, setActualStartDate] = useState<string>('');
     const [actualEndDate, setActualEndDate] = useState<string>('');
     const [actualWorkDays, setActualWorkDays] = useState<string>('');
@@ -2727,6 +2779,49 @@ export default function BuildingNConstructionFormPage() {
                                                 readOnly
                                                 disabled={true}
                                                 className="mt-1 w-full rounded-md border border-gray-300 px-3 py-2 text-sm bg-gray-50"
+                                            />
+                                        </div>
+                                    </div>
+
+                                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 mt-2">
+                                        <div>
+                                            <label className="text-sm font-medium text-gray-700">เวลาเริ่ม</label>
+                                            <input
+                                                type="text"
+                                                value={estimateStartTime}
+                                                readOnly
+                                                disabled={true}
+                                                placeholder="--:--"
+                                                className="mt-1 w-full rounded-md border border-gray-300 px-3 py-2 text-sm bg-gray-100 cursor-not-allowed"
+                                            />
+                                        </div>
+                                        <div>
+                                            <label className="text-sm font-medium text-gray-700">สิ้นสุด</label>
+                                            <input
+                                                type="text"
+                                                value={estimateEndTime}
+                                                readOnly
+                                                disabled={true}
+                                                placeholder="--:--"
+                                                className="mt-1 w-full rounded-md border border-gray-300 px-3 py-2 text-sm bg-gray-100 cursor-not-allowed"
+                                            />
+                                        </div>
+                                        <div>
+                                            <label className="text-sm font-medium text-gray-700">จำนวน (ชม.)</label>
+                                            <input
+                                                type="text"
+                                                value={(() => {
+                                                    if (!estimateTimes) return '';
+                                                    const [hStr, mStr] = estimateTimes.split(':');
+                                                    const h = parseInt(hStr, 10);
+                                                    const m = parseInt(mStr, 10);
+                                                    if (Number.isNaN(h) || Number.isNaN(m)) return '';
+                                                    return `${h} ชม. ${m} นาที`;
+                                                })()}
+                                                readOnly
+                                                disabled={true}
+                                                placeholder="--:--"
+                                                className="mt-1 w-full rounded-md border border-gray-300 px-3 py-2 text-sm bg-gray-50 cursor-not-allowed"
                                             />
                                         </div>
                                     </div>
