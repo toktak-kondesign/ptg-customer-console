@@ -30,7 +30,7 @@ export default function SparePartsPage() {
   const [selectedReasonCode, setSelectedReasonCode] = useState<string>('');
   const [selectedReasonCodeName, setSelectedReasonCodeName] = useState<string>('');
   const [objectiveDesc, setObjectiveDesc] = useState<string>('');
-  const [reasonCodeOptions, setReasonCodeOptions] = useState<Array<{ value: string; label: string }>>([]);
+  const [reasonCodeOptions, setReasonCodeOptions] = useState<Array<{ value: string; label: string; description: string }>>([]);
   const [companyCode, setCompanyCode] = useState<string>('');
   const [selectedCompanyId, setSelectedCompanyId] = useState<string>('');
   const [warehouseOptions, setWarehouseOptions] = useState<Array<{ value: string; label: string }>>([]);
@@ -211,7 +211,7 @@ export default function SparePartsPage() {
       const { data, status } = result
       if (status) {
         // setDataReasonCode(result.data)
-        setReasonCodeOptions(result.data.map((item: any) => ({ value: item.ReasonCode, label: item.xFullName_c })))
+        setReasonCodeOptions(result.data.map((item: any) => ({ value: item.ReasonCode, label: `${item.ReasonCode} - ${item.xFullName_c}`, description: item.xFullName_c })))
 
       }
     } catch (err: any) {
@@ -656,9 +656,6 @@ export default function SparePartsPage() {
         <div className="rounded-lg bg-white p-8 shadow dark:bg-gray-800 text-sm">
           <form onSubmit={handleSubmit}>
             <div className="space-y-6">
-              <div className="rounded-md border p-4">
-                <label className="mb-1 block text-sm font-medium"><span style={{ fontWeight: 'bold' }}>ใบแจ้งซ่อมเลขที่:</span> {repairDetail?.ticket_no_assign ? repairDetail?.ticket_no_assign : repairDetail?.ticket_no} {repairDetail?.is_retroact === 1 ? '[แจ้งซ่อมย้อนหลัง]' : ''}</label>
-              </div>
               <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
                 <div className="flex items-center gap-2">
                   <label className="text-sm font-medium">เลขที่แจ้งซ่อม : </label>
@@ -759,7 +756,9 @@ export default function SparePartsPage() {
                     value={selectedReasonCode}
                     onChange={(value) => {
                       setSelectedReasonCode(value)
-                      setSelectedReasonCodeName(reasonCodeOptions.find((item: any) => item.value === value)?.label || '')
+                      // เก็บเฉพาะคำอธิบาย (ไม่รวมรหัส ReasonCode) ไว้ส่งเป็น PersonName เหมือนเดิม
+                      // ส่วนใน dropdown จะโชว์ "รหัส - คำอธิบาย" ผ่าน label
+                      setSelectedReasonCodeName(reasonCodeOptions.find((item: any) => item.value === value)?.description || '')
                     }}
                     placeholder="ค้นหา"
                     className="flex-1"
