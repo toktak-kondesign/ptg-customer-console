@@ -35,6 +35,10 @@ export default function MobileDailyWorkViewPage() {
 
   const detail = data.recordDetail;
   const beforeImages = detail?.preOperation_image_array || [];
+  const workTimeRange = formatWorkTimeRange(
+    detail?.estimate_start_time || data.record?.estimate_start_time,
+    detail?.estimate_end_time || data.record?.estimate_end_time,
+  );
 
   return (
     <MobilePageShell title="รายละเอียดการปฏิบัติงาน" onBack={() => router.back()}>
@@ -52,14 +56,14 @@ export default function MobileDailyWorkViewPage() {
           </div>
           <div className="mt-4 grid grid-cols-2 gap-3 text-sm">
             <Info label="วันที่ปฏิบัติงาน" value={data.record?.work_date || detail?.work_date || "-"} />
-            <Info label="เวลาเริ่มงาน" value={data.record?.estimate_start_time || detail?.estimate_start_time || "-"} />
+            <Info label="เวลา" value={workTimeRange} />
           </div>
         </section>
 
         <section className="rounded-2xl bg-white p-5 shadow-sm">
           <h2 className="text-lg font-bold">ผู้ปฏิบัติงาน</h2>
           <div className="mt-3 divide-y divide-slate-100">
-            {(detail?.technicians || []).map((worker, index) => <div key={`${worker.running_no}-${index}`} className="flex items-center justify-between gap-3 py-3 text-sm"><span className="font-semibold">{worker.full_name || `ผู้ปฏิบัติงาน ${index + 1}`}</span><span className="text-slate-500">เริ่ม {worker.start_time || "-"}</span></div>)}
+            {(detail?.technicians || []).map((worker, index) => <div key={`${worker.running_no}-${index}`} className="flex items-center justify-between gap-3 py-3 text-sm"><span className="font-semibold">{worker.full_name || `ผู้ปฏิบัติงาน ${index + 1}`}</span><span className="text-right text-xs text-slate-500"><span className="block whitespace-nowrap">เวลา {workTimeRange}</span><span className="mt-1 block">จำนวน (ชม.) {formatWorkHours(worker.working_hours || detail?.estimate_work_time)}</span></span></div>)}
             {!detail?.technicians?.length && <p className="py-3 text-sm text-slate-500">ไม่พบข้อมูลผู้ปฏิบัติงาน</p>}
           </div>
         </section>
@@ -103,7 +107,26 @@ export default function MobileDailyWorkViewPage() {
 }
 
 function Info({ label, value }: { label: string; value: string }) {
-  return <div className="rounded-xl bg-[#f7f9fc] p-3"><p className="text-xs text-slate-500">{label}</p><p className="mt-1 font-bold">{value}</p></div>;
+  return <div className="rounded-xl bg-[#f7f9fc] p-3"><p className="text-xs text-slate-500">{label}</p><p className="mt-1 whitespace-nowrap font-bold">{value}</p></div>;
+}
+
+function formatWorkTimeRange(start?: string, end?: string) {
+  const startTime = formatTime(start);
+  const endTime = formatTime(end);
+  return startTime && endTime ? `${startTime} - ${endTime}` : startTime || endTime || "-";
+}
+
+function formatTime(value?: string) {
+  const time = String(value || "").trim();
+  return /^\d{1,2}:\d{2}:\d{2}$/.test(time) ? time.slice(0, 5) : time;
+}
+
+function formatWorkHours(value?: string | number) {
+  const hours = String(value ?? "").trim();
+  if (!hours) return "-";
+  const wholeHours = hours.match(/^(\d+):00$/);
+  if (wholeHours) return wholeHours[1];
+  return hours.replace(/^0+(?=\d)/, "").replace(/\.0+$/, "") || "0";
 }
 
 function ImageSection({ title, subtitle, images, emptyMessage, compact = false }: { title: string; subtitle: string; images: string[]; emptyMessage: string; compact?: boolean }) {

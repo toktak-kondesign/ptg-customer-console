@@ -33,7 +33,7 @@ type NewWorkItem = {
   images: File[];
 };
 
-const closeStepLabels = ["สภาพอากาศ", "ผู้ปฏิบัติงาน", "รายการปิดงาน"];
+const closeStepLabels = ["สภาพอากาศ", "ผู้ปฏิบัติงาน", "รายการปฏิบัติงาน"];
 
 export default function MobileClosePage() {
   const router = useRouter();
@@ -232,7 +232,7 @@ export default function MobileClosePage() {
 
   return (
     <MobilePageShell
-      title={step === 1 ? "สภาพอากาศ" : step === 2 ? "ผู้ปฏิบัติงาน" : "รายการปิดงาน"}
+      title={step === 1 ? "สภาพอากาศ" : step === 2 ? "ผู้ปฏิบัติงาน" : "รายการปฏิบัติงาน"}
       subtitle={data.repair.ticket_no || data.context.repairCode}
       currentStep={step}
       stepLabels={closeStepLabels}
@@ -265,7 +265,7 @@ export default function MobileClosePage() {
                       <span className="text-sm font-semibold">{worker.full_name}</span>
                     </label>
                     {selectedWorkers.includes(worker.running_no) && (
-                      <div className="mt-3 grid grid-cols-2 gap-3 border-t border-slate-100 pt-3">
+                      <div className="mt-3 grid grid-cols-1 gap-3 border-t border-slate-100 pt-3 sm:grid-cols-2">
                         <label className="text-xs font-semibold text-slate-500">เวลาเริ่ม<input type="time" min={workStartTime || undefined} max={values.end_time || workEndTime || undefined} value={values.start_time} onChange={(event) => updateWorkerValue(worker.running_no, "start_time", event.target.value)} className="mt-1 w-full rounded-lg border border-slate-200 px-2 py-2 text-sm font-bold text-[#111c3b]" /></label>
                         <label className="text-xs font-semibold text-slate-500">เวลาสิ้นสุด<input type="time" min={values.start_time || workStartTime || undefined} max={workEndTime || undefined} value={values.end_time} onChange={(event) => updateWorkerValue(worker.running_no, "end_time", event.target.value)} className="mt-1 w-full rounded-lg border border-slate-200 px-2 py-2 text-sm font-bold text-[#111c3b]" /></label>
                       </div>

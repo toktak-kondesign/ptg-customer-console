@@ -28,6 +28,7 @@ type DailyWorkRow = {
   create_date?: string;
   estimate_start_time?: string;
   estimate_end_time?: string;
+  estimate_work_time?: string | number;
   work_time?: string;
   work_status?: number | string;
   work_statusName?: string;
@@ -46,6 +47,7 @@ type MobileWorkDetail = {
   create_date?: string;
   estimate_start_time?: string;
   estimate_end_time?: string;
+  estimate_work_time?: string | number;
   work_time?: string;
   work_type?: number | string;
   work_status?: number | string;
