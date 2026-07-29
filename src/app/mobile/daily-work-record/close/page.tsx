@@ -286,7 +286,7 @@ export default function MobileClosePage() {
               {workItems.map((item, index) => (
                 <div key={item.workList_id || index} className="rounded-xl bg-white p-4 shadow-sm">
                   <p className="font-semibold">{item.description || "รายการปฏิบัติงาน"}</p>
-                  <p className="mt-1 text-xs text-slate-500">ความคืบหน้า {item.progress}%{item.units ? ` · ${item.units}` : ""}{item.work_qty != null ? ` · จำนวน ${item.work_qty}` : ""}</p>
+                  <p className="mt-1 text-xs text-slate-500">ความคืบหน้า {item.progress}%{item.work_qty != null ? ` · ปริมาณงาน ${item.work_qty}${item.units ? ` ${item.units}` : ""}` : ""}</p>
                 </div>
               ))}
               {newWorkItems.map((item) => (
@@ -295,10 +295,11 @@ export default function MobileClosePage() {
                     <div>
                       <p className="text-xs font-bold text-blue-700">รายการใหม่{item.categoryName ? ` · ${item.categoryName}` : ""}</p>
                       <p className="mt-1 font-semibold">{item.description}</p>
-                      <p className="mt-1 text-xs text-slate-500">ความคืบหน้า {item.progress}%{item.units ? ` · ${item.units}` : ""}{item.work_qty ? ` · จำนวน ${item.work_qty}` : ""}</p>
+                      <p className="mt-1 text-xs text-slate-500">ความคืบหน้า {item.progress}%{item.work_qty !== "" ? ` · ปริมาณงาน ${item.work_qty}${item.units ? ` ${item.units}` : ""}` : ""}</p>
                     </div>
                     <button type="button" onClick={() => removeWorkItem(item.id)} aria-label="ลบรายการใหม่" className="rounded-lg p-2 text-red-500 hover:bg-red-100"><FiTrash2 /></button>
                   </div>
+                  <WorkItemImagePreviews files={item.images} />
                 </div>
               ))}
             </div>
@@ -329,6 +330,27 @@ export default function MobileClosePage() {
         )}
       </form>
     </MobilePageShell>
+  );
+}
+
+function WorkItemImagePreviews({ files }: { files: File[] }) {
+  const [imageUrls, setImageUrls] = useState<string[]>([]);
+
+  useEffect(() => {
+    const urls = files.map((file) => URL.createObjectURL(file));
+    setImageUrls(urls);
+    return () => urls.forEach((url) => URL.revokeObjectURL(url));
+  }, [files]);
+
+  if (imageUrls.length === 0) return null;
+
+  return (
+    <div className="mt-4 border-t border-blue-100 pt-3">
+      <p className="mb-2 text-xs font-semibold text-slate-600">รูปภาพที่แนบ ({imageUrls.length})</p>
+      <div className="grid grid-cols-3 gap-2">
+        {imageUrls.map((url, index) => <img key={url} src={url} alt={`รูปภาพรายการใหม่ ${index + 1}`} className="aspect-square w-full rounded-lg border border-blue-100 object-cover" />)}
+      </div>
+    </div>
   );
 }
 
