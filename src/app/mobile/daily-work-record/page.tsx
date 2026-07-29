@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import Image from "next/image";
 import { FiArrowRight, FiCheckCircle, FiClipboard, FiLogOut, FiSearch } from "react-icons/fi";
 import { readMobileData } from "@/components/daily-work-record/daily-work-record-api";
-import { MobileData } from "@/components/daily-work-record/mobile-types";
+import { DailyWorkRow, MobileData } from "@/components/daily-work-record/mobile-types";
 
 export default function MobileDailyWorkRecordPage() {
   const router = useRouter();
@@ -172,6 +172,7 @@ export default function MobileDailyWorkRecordPage() {
           <div className="space-y-3">
             {records.map((record) => {
               const isClosed = record.work_statusName === "ส่งงานแล้ว";
+              const workTime = displayWorkTime(record);
               return (
                 <button
                   key={record.work_id}
@@ -189,7 +190,7 @@ export default function MobileDailyWorkRecordPage() {
                     {record.ticket_no && <span className="mt-1 block text-[11px] text-slate-400">ใบแจ้งซ่อม {record.Pj_ticket_no || data.context.repairCode}</span>}
                     <span className="mt-2 block line-clamp-2 text-sm font-semibold leading-5 text-slate-700">{record.problem_detail || title}</span>
                     {(record.fullAddress || data.context.fullAddress) && <span className="mt-1 block truncate text-xs text-slate-500">{record.fullAddress || data.context.fullAddress}</span>}
-                    <span className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-500"><span>วันที่ {record.work_date || "-"}</span><span>เวลา {record.estimate_start_time || "-"}</span></span>
+                    <span className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-500"><span>วันที่ {record.work_date || "-"}</span><span>เวลา {workTime}</span></span>
                   </span>
                   <FiArrowRight className="shrink-0 text-xl text-[#132047]" />
                 </button>
@@ -202,6 +203,32 @@ export default function MobileDailyWorkRecordPage() {
       </div>
     </main>
   );
+}
+
+function displayWorkTime(record: DailyWorkRow) {
+  // work_type 1 is the technician daily-work record. Contractor inspections
+  // store one inspection timestamp in work_time instead.
+  const isTechnicianWork = String(record.work_type) === "1" || Boolean(
+    record.estimate_start_time || record.estimate_end_time,
+  );
+  if (!isTechnicianWork) {
+    return formatTime(record.work_time) || formatCreatedTime(record.create_date) || "-";
+  }
+
+  const start = formatTime(record.estimate_start_time);
+  const end = formatTime(record.estimate_end_time);
+  return start && end ? `${start} - ${end}` : start || end || formatCreatedTime(record.create_date) || "-";
+}
+
+function formatTime(value?: string) {
+  const time = String(value || "").trim();
+  if (!time) return "";
+  return time.match(/^\d{1,2}:\d{2}:\d{2}$/) ? time.slice(0, 5) : time;
+}
+
+function formatCreatedTime(value?: string) {
+  const match = String(value || "").match(/(?:T|\s)(\d{1,2}:\d{2})(?::\d{2})?/);
+  return match?.[1] || "";
 }
 
 function ActionButton({ icon, title, subtitle, disabled, onClick }: { icon: ReactNode; title: string; subtitle: string; disabled?: boolean; onClick: () => void }) {

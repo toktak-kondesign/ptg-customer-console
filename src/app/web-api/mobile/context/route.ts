@@ -60,7 +60,7 @@ export async function GET(request: NextRequest) {
     const code = getMobileAuthErrorCode(error);
     return NextResponse.json(
       {
-        message: "Mobile Daily Work Context หมดอายุหรือไม่ถูกต้อง",
+        message: "Mobile Daily Work Context ไม่ถูกต้อง",
         ...(code ? { code } : {}),
       },
       { status: 401 },

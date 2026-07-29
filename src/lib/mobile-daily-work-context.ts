@@ -12,7 +12,6 @@ export type MobileAccessPayload = {
   workTitle?: string;
   fullAddress?: string;
   boundUserId?: string;
-  expiresAt: number;
 };
 
 type MobileUserCookie = {
@@ -76,12 +75,11 @@ function verifySignedPayload<T>(token: string): T {
 }
 
 export function createMobileAccessToken(
-  input: Omit<MobileAccessPayload, "purpose" | "expiresAt">,
+  input: Omit<MobileAccessPayload, "purpose">,
 ) {
   const payload: MobileAccessPayload = {
     ...input,
     purpose: "mobile-daily-work",
-    expiresAt: Math.floor(Date.now() / 1000) + 24 * 60 * 60,
   };
   return createSignedPayload(payload);
 }
@@ -94,10 +92,6 @@ export function verifyMobileAccessToken(token: string): MobileAccessPayload {
     !String(payload.repairCode || "").trim()
   ) {
     throw new Error("Invalid mobile context");
-  }
-
-  if (Math.floor(Date.now() / 1000) >= payload.expiresAt) {
-    throw new Error("Mobile context expired");
   }
 
   return payload;
@@ -139,7 +133,6 @@ export function getMobileAuthErrorCode(error: unknown) {
     return "CONTEXT_USER_MISMATCH";
   }
   if (
-    message === "Mobile context expired" ||
     message.startsWith("Invalid mobile context")
   ) {
     return "CONTEXT_INVALID";

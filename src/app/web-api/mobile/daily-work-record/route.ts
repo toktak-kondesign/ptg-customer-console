@@ -25,12 +25,16 @@ type DailyWorkRow = {
   PjserviceReq_id: string;
   Pj_ticket_no: string;
   work_date?: string;
+  create_date?: string;
   estimate_start_time?: string;
+  estimate_end_time?: string;
+  work_time?: string;
   work_status?: number | string;
   work_statusName?: string;
   project_name?: string;
   problem_detail?: string;
   fullAddress?: string;
+  work_type?: number | string;
   [key: string]: unknown;
 };
 
@@ -39,8 +43,11 @@ type MobileWorkDetail = {
   serviceReq_id: string;
   ticket_no?: string;
   work_date?: string;
+  create_date?: string;
   estimate_start_time?: string;
   estimate_end_time?: string;
+  work_time?: string;
+  work_type?: number | string;
   work_status?: number | string;
   problem_detail?: string;
   project_id?: string | number | null;
@@ -74,7 +81,10 @@ type UpstreamDailyWorkRecord = {
   serviceReq_id?: string | number;
   ticket_no?: string;
   work_date?: string;
+  create_date?: string;
   estimate_start_time?: string;
+  estimate_end_time?: string;
+  work_time?: string;
   work_status?: number | string;
   work_type?: number | string;
   Pj_ticket_no?: string;
@@ -90,6 +100,7 @@ async function loadSystemRecords(
   hostname: string,
   startDate = "",
   endDate = "",
+  includeTimes = false,
 ) {
   const query = new URLSearchParams({
     page: "1",
@@ -117,20 +128,71 @@ async function loadSystemRecords(
   const body = result.body as { data?: UpstreamDailyWorkRecord[] } | UpstreamDailyWorkRecord[];
   const candidates = Array.isArray(body) ? body : body?.data || [];
 
-  return candidates
+  const records = candidates
     .map((item) => ({
       work_id: String(item.work_id),
       ticket_no: item.ticket_no,
       PjserviceReq_id: String(item.PjserviceReq_id || item.serviceReq_id || ""),
       Pj_ticket_no: item.Pj_ticket_no || "",
       work_date: item.work_date,
+      create_date: item.create_date,
       estimate_start_time: item.estimate_start_time,
+      estimate_end_time: item.estimate_end_time,
+      work_time: item.work_time,
       work_status: item.work_status,
       work_statusName: item.work_statusName || workStatusName(item.work_status),
       work_type: item.work_type,
       project_name: item.project_name,
       problem_detail: item.problem_detail,
     }));
+
+  if (!includeTimes) return records;
+  return enrichSystemRecordsWithTime(records, accessToken, hostname);
+}
+
+async function enrichSystemRecordsWithTime(
+  records: DailyWorkRow[],
+  accessToken: string,
+  hostname: string,
+) {
+  const recordsToEnrich = records.filter((record) =>
+    record.work_type == null || record.work_type === "" ||
+    (!record.estimate_start_time && !record.estimate_end_time && !record.work_time),
+  );
+  const details = new Map<string, MobileWorkDetail>();
+  const concurrency = 5;
+  let nextIndex = 0;
+
+  await Promise.all(Array.from({ length: Math.min(concurrency, recordsToEnrich.length) }, async () => {
+    while (nextIndex < recordsToEnrich.length) {
+      const record = recordsToEnrich[nextIndex++];
+      try {
+        const response = await fetchMobileUpstream(
+          accessToken,
+          `/v1/daily-work-record/dataEdit/${encodeURIComponent(record.work_id)}`,
+          { method: "GET" },
+          hostname,
+        );
+        const result = await upstreamResponse(response);
+        if (result.ok) details.set(record.work_id, result.body as MobileWorkDetail);
+      } catch {
+        // Keep the original row when its detail endpoint cannot be read.
+      }
+    }
+  }));
+
+  return records.map((record) => {
+    const detail = details.get(record.work_id);
+    if (!detail) return record;
+    return {
+      ...record,
+      create_date: record.create_date || detail.create_date,
+      estimate_start_time: record.estimate_start_time || detail.estimate_start_time,
+      estimate_end_time: record.estimate_end_time || detail.estimate_end_time,
+      work_time: record.work_time || detail.work_time,
+      work_type: record.work_type || detail.work_type,
+    };
+  });
 }
 
 async function upstreamJson(
@@ -220,12 +282,16 @@ async function loadCurrentScope(request: NextRequest, requestedWorkId?: string, 
     PjserviceReq_id: String(recordDetail.serviceReq_id),
     Pj_ticket_no: selectedListRecord?.Pj_ticket_no || repairRequestNo,
     work_date: selectedListRecord?.work_date || recordDetail.work_date,
+    create_date: selectedListRecord?.create_date || recordDetail.create_date,
     estimate_start_time: selectedListRecord?.estimate_start_time || recordDetail.estimate_start_time,
+    estimate_end_time: selectedListRecord?.estimate_end_time || recordDetail.estimate_end_time,
+    work_time: selectedListRecord?.work_time || recordDetail.work_time,
     work_status: recordDetail.work_status,
     work_statusName: selectedListRecord?.work_statusName || workStatusName(recordDetail.work_status),
     project_name: selectedListRecord?.project_name || context.projectName,
     problem_detail: recordDetail.problem_detail || selectedListRecord?.problem_detail || context.workTitle,
     fullAddress: context.fullAddress || projectInformation?.address,
+    work_type: selectedListRecord?.work_type || recordDetail.work_type,
   };
 
   return { accessToken, context, repair, record, recordDetail };
@@ -260,6 +326,7 @@ export async function GET(request: NextRequest) {
         request.nextUrl.hostname,
         startDate,
         endDate,
+        listOnly,
       ),
     };
 

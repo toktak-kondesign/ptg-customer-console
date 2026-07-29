@@ -14,7 +14,10 @@ export type DailyWorkRow = {
   Pj_ticket_no: string;
   PjserviceReq_id?: string;
   work_date?: string;
+  create_date?: string;
   estimate_start_time?: string;
+  estimate_end_time?: string;
+  work_time?: string;
   work_status?: number | string;
   work_statusName?: string;
   project_name?: string;
@@ -58,8 +61,11 @@ export type WorkItem = {
 
 export type WorkDetail = {
   work_date?: string;
+  create_date?: string;
   estimate_start_time?: string;
   estimate_end_time?: string;
+  work_time?: string;
+  work_type?: string | number;
   weather?: number | string;
   preOperation_image_array?: string[];
   technicians?: Technician[];

@@ -57,6 +57,8 @@ type UpstreamWorkDetail = WorkDetail & {
   work_id?: string | number;
   serviceReq_id?: string | number;
   ticket_no?: string;
+  work_time?: string;
+  work_type?: string | number;
   work_status?: string | number;
   problem_detail?: string;
   Projectinformation?: {
@@ -126,8 +128,46 @@ async function loadRecords(search: string, startDate = "", endDate = "") {
       ticket_no: item.ticket_no,
       PjserviceReq_id: String(item.PjserviceReq_id || item.serviceReq_id || ""),
       Pj_ticket_no: item.Pj_ticket_no || "",
+      create_date: item.create_date,
       work_statusName: item.work_statusName || workStatusName(item.work_status),
     }));
+}
+
+async function enrichRecordsWithTime(records: DailyWorkRow[]) {
+  const recordsToEnrich = records.filter((record) =>
+    record.work_type == null || record.work_type === "" ||
+    (!record.estimate_start_time && !record.estimate_end_time && !record.work_time),
+  );
+  const details = new Map<string, UpstreamWorkDetail>();
+  const concurrency = 5;
+  let nextIndex = 0;
+
+  await Promise.all(Array.from({ length: Math.min(concurrency, recordsToEnrich.length) }, async () => {
+    while (nextIndex < recordsToEnrich.length) {
+      const record = recordsToEnrich[nextIndex++];
+      try {
+        const detail = await callApi<UpstreamWorkDetail>(
+          apiUrl(`v1/daily-work-record/dataEdit/${encodeURIComponent(record.work_id)}`),
+        );
+        details.set(record.work_id, detail);
+      } catch {
+        // Preserve the list data if an individual record can no longer be read.
+      }
+    }
+  }));
+
+  return records.map((record) => {
+    const detail = details.get(record.work_id);
+    if (!detail) return record;
+    return {
+      ...record,
+      create_date: record.create_date || detail.create_date,
+      estimate_start_time: record.estimate_start_time || detail.estimate_start_time,
+      estimate_end_time: record.estimate_end_time || detail.estimate_end_time,
+      work_time: record.work_time || detail.work_time,
+      work_type: record.work_type || detail.work_type,
+    };
+  });
 }
 
 async function resolveWorkId(context: MobileData["context"]) {
@@ -163,12 +203,13 @@ function normalizeDetail(detail: UpstreamWorkDetail): UpstreamWorkDetail {
 async function readMobileDataDirect(include?: string, params?: Record<string, string>) {
   try {
     const context = await loadContext();
-    const records = await loadRecords(
+    const listedRecords = await loadRecords(
       context.repairCode || "",
       params?.startDate || "",
       params?.endDate || "",
     );
     const listOnly = params?.listOnly === "true";
+    const records = listOnly ? await enrichRecordsWithTime(listedRecords) : listedRecords;
     const requestedWorkId = params?.workId;
     const baseRepair: MobileData["repair"] = {
       serviceReq_id: String(context.repairId),
@@ -218,12 +259,16 @@ async function readMobileDataDirect(include?: string, params?: Record<string, st
       PjserviceReq_id: String(detail.serviceReq_id || context.repairId),
       Pj_ticket_no: selectedListRecord?.Pj_ticket_no || context.repairCode,
       work_date: selectedListRecord?.work_date || detail.work_date,
+      create_date: selectedListRecord?.create_date || detail.create_date,
       estimate_start_time: selectedListRecord?.estimate_start_time || detail.estimate_start_time,
+      estimate_end_time: selectedListRecord?.estimate_end_time || detail.estimate_end_time,
+      work_time: selectedListRecord?.work_time || detail.work_time,
       work_status: detail.work_status,
       work_statusName: selectedListRecord?.work_statusName || workStatusName(detail.work_status),
       project_name: selectedListRecord?.project_name || context.projectName,
       problem_detail: detail.problem_detail || selectedListRecord?.problem_detail || context.workTitle,
       fullAddress: context.fullAddress || project?.address,
+      work_type: selectedListRecord?.work_type || detail.work_type,
     };
     const result: MobileData = {
       context,

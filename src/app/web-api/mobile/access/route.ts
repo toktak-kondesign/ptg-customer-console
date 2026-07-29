@@ -15,7 +15,7 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ payload: verifyMobileAccessToken(access) });
   } catch {
     return NextResponse.json(
-      { message: "QR Code ไม่ถูกต้องหรือหมดอายุแล้ว" },
+      { message: "QR Code ไม่ถูกต้อง" },
       { status: 401 },
     );
   }
