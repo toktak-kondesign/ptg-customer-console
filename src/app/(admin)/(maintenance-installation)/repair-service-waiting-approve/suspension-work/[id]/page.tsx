@@ -823,42 +823,72 @@ export default function UserGroupFormPage() {
 
                 <div className="mt-4">
                   <div className="w-full">
-                    <p>วันที่เริ่มงาน : {assignList?.assigned_date ? `${assignList.assigned_date} น.` : '-'}</p>
-                    <p>เสร็จสิ้นภายในวันที่ : {assignList?.estimate_date ? `${assignList.estimate_date} น.` : '-'}</p>
-                    <p>
-                      ระยะเวลาซ่อม : {
-                        assignList?.assigned_date ? (
-                          (() => {
-                            const { label, isOverdue } = calculateElapsedTimeWithOverdue(assignList);
-                            return (
-                              <span style={{ color: '#0070f3' }}>
-                                {label}
-                                {isOverdue && <span style={{ color: 'red', marginLeft: 4 }}>⏰</span>}
-                              </span>
-                            );
-                          })()
-                        ) : '-'
-                      }
-                    </p>
-                    <p>สถานะ : {assignList?.status ? `${assignList.status}` : '-'}</p>
+                    <table className="text-sm border-collapse">
+                      <tbody>
+                        <tr>
+                          <td className="border px-3 py-1.5 font-medium bg-gray-50 w-56">วันที่เริ่มงาน</td>
+                          <td className="border px-3 py-1.5">
+                            {assignList?.assigned_date ? `${assignList.assigned_date} น.` : '-'}
+                          </td>
+                        </tr>
+                        <tr>
+                          <td className="border px-3 py-1.5 font-medium bg-gray-50">เสร็จสิ้นภายในวันที่</td>
+                          <td className="border px-3 py-1.5">
+                            {assignList?.estimate_date ? `${assignList.estimate_date} น.` : '-'}
+                          </td>
+                        </tr>
+                        <tr>
+                          <td className="border px-3 py-1.5 font-medium bg-gray-50">เวลาพัก (ชม.)</td>
+                          <td className="border px-3 py-1.5">
+                            {assignList?.have_lunch ? (
+                              <span className="text-red-600 font-medium">{assignList.have_lunch}</span>
+                            ) : (
+                              '-'
+                            )}
+                          </td>
+                        </tr>
+                        <tr>
+                          <td className="border px-3 py-1.5 font-medium bg-gray-50">ระยะเวลาซ่อม</td>
+                          <td className="border px-3 py-1.5">
+                            {assignList?.assigned_date ? (
+                              (() => {
+                                const { label, isOverdue } = calculateElapsedTimeWithOverdue(assignList);
+                                return (
+                                  <span style={{ color: '#0070f3' }}>
+                                    {label}
+                                    {isOverdue && <span style={{ color: 'red', marginLeft: 4 }}>⏰</span>}
+                                  </span>
+                                );
+                              })()
+                            ) : '-'}
+                          </td>
+                        </tr>
+                        <tr>
+                          <td className="border px-3 py-1.5 font-medium bg-gray-50">สถานะ</td>
+                          <td className="border px-3 py-1.5">{assignList?.status ? `${assignList.status}` : '-'}</td>
+                        </tr>
+                        <tr>
+                          <td className="border px-3 py-1.5 font-medium bg-gray-50">เหตุผลที่ขอพักใบงาน</td>
+                          <td className="border px-3 py-1.5">
+                            {(() => {
+                              const remarkText = assignList?.suspend_remark || '';
+                              const remarkIdText = assignList?.suspend_remark_id === 1 ? 'เบิกอะไหล่' :
+                                assignList?.suspend_remark_id === 2 ? 'อื่นๆ' : '';
 
-                    <p>เหตุผลที่ขอพักใบงาน : {
-                      (() => {
-                        const remarkText = assignList?.suspend_remark || '';
-                        const remarkIdText = assignList?.suspend_remark_id === 1 ? 'เบิกอะไหล่' :
-                          assignList?.suspend_remark_id === 2 ? 'อื่นๆ' : '';
-
-                        if (remarkIdText && remarkText) {
-                          return `${remarkIdText} | ${remarkText}`;
-                        } else if (remarkIdText) {
-                          return remarkIdText;
-                        } else if (remarkText) {
-                          return remarkText;
-                        } else {
-                          return '-';
-                        }
-                      })()
-                    }</p>
+                              if (remarkIdText && remarkText) {
+                                return `${remarkIdText} | ${remarkText}`;
+                              } else if (remarkIdText) {
+                                return remarkIdText;
+                              } else if (remarkText) {
+                                return remarkText;
+                              } else {
+                                return '-';
+                              }
+                            })()}
+                          </td>
+                        </tr>
+                      </tbody>
+                    </table>
                   </div>
                 </div>
               </div>

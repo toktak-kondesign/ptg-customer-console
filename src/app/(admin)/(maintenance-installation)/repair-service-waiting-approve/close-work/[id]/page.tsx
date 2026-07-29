@@ -1308,44 +1308,74 @@ export default function UserGroupFormPage() {
 
                 <div className="mt-4">
                   <div className="w-full">
-                    <p>วันที่เริ่ม : {assignList?.assigned_date ? `${assignList.assigned_date} น.` : '-'}</p>
-                    <p>
-                      วันที่คาดการณ์ว่าจะเสร็จ&nbsp;: {(assignList?.estimate_date
-                        ? `${assignList.estimate_date} น.`
-                        : '-')}
-                    </p>
-                    <p>
-                      วัน/เวลา ขอปิดงาน&nbsp;:{
-                        (assignList?.reqClose_date
-                          ? `${assignList.reqClose_date} น.`
-                          : '-')
-                      }
-                    </p>
-                    <p>
-                      ระยะเวลาซ่อม : {
-                        assignList?.assigned_date ? (
-                          (() => {
-                            const { label, isOverdue } = calculateElapsedTimeWithOverdue(assignList);
-                            return (
-                              <span style={{ color: '#0070f3' }}>
-                                {label}
-                                {isOverdue && <span style={{ color: 'red', marginLeft: 4 }}>⏰</span>}
-                              </span>
-                            );
-                          })()
-                        ) : '-'
-                      }
-                    </p>
-                    <p>สถานะ : {assignList?.status ? `${assignList.status}` : '-'}</p>
-                    <p>
-                      ประเภทบริการ : {
-                        assignList?.serviceType_id
-                          ? typeOptions.find(option => option.value === String(assignList.serviceType_id))?.label || '-'
-                          : '-'
-                      }
-                    </p>
-                    <p>คะแนนที่ได้ : {calculateScore() > 0 ? calculateScore() : '-'}</p>
-                    <p>รายละเอียดการดำเนินงาน : {assignList?.solution_detail ? `${assignList.solution_detail}` : '-'}</p>
+                    <table className="text-sm border-collapse">
+                      <tbody>
+                        <tr>
+                          <td className="border px-3 py-1.5 font-medium bg-gray-50 w-56">วันที่เริ่ม</td>
+                          <td className="border px-3 py-1.5">
+                            {assignList?.assigned_date ? `${assignList.assigned_date} น.` : '-'}
+                          </td>
+                        </tr>
+                        <tr>
+                          <td className="border px-3 py-1.5 font-medium bg-gray-50">วันที่คาดการณ์ว่าจะเสร็จ</td>
+                          <td className="border px-3 py-1.5">
+                            {assignList?.estimate_date ? `${assignList.estimate_date} น.` : '-'}
+                          </td>
+                        </tr>
+                        <tr>
+                          <td className="border px-3 py-1.5 font-medium bg-gray-50">วัน/เวลา ขอปิดงาน</td>
+                          <td className="border px-3 py-1.5">
+                            {assignList?.reqClose_date ? `${assignList.reqClose_date} น.` : '-'}
+                          </td>
+                        </tr>
+                        <tr>
+                          <td className="border px-3 py-1.5 font-medium bg-gray-50">เวลาพัก (ชม.)</td>
+                          <td className="border px-3 py-1.5">
+                            {assignList?.have_lunch ? (
+                              <span className="text-red-600 font-medium">{assignList.have_lunch}</span>
+                            ) : (
+                              '-'
+                            )}
+                          </td>
+                        </tr>
+                        <tr>
+                          <td className="border px-3 py-1.5 font-medium bg-gray-50">ระยะเวลาซ่อม</td>
+                          <td className="border px-3 py-1.5">
+                            {assignList?.assigned_date ? (
+                              (() => {
+                                const { label, isOverdue } = calculateElapsedTimeWithOverdue(assignList);
+                                return (
+                                  <span style={{ color: '#0070f3' }}>
+                                    {label}
+                                    {isOverdue && <span style={{ color: 'red', marginLeft: 4 }}>⏰</span>}
+                                  </span>
+                                );
+                              })()
+                            ) : '-'}
+                          </td>
+                        </tr>
+                        <tr>
+                          <td className="border px-3 py-1.5 font-medium bg-gray-50">สถานะ</td>
+                          <td className="border px-3 py-1.5">{assignList?.status ? `${assignList.status}` : '-'}</td>
+                        </tr>
+                        <tr>
+                          <td className="border px-3 py-1.5 font-medium bg-gray-50">ประเภทบริการ</td>
+                          <td className="border px-3 py-1.5">
+                            {assignList?.serviceType_id
+                              ? typeOptions.find(option => option.value === String(assignList.serviceType_id))?.label || '-'
+                              : '-'}
+                          </td>
+                        </tr>
+                        <tr>
+                          <td className="border px-3 py-1.5 font-medium bg-gray-50">คะแนนที่ได้</td>
+                          <td className="border px-3 py-1.5">{calculateScore() > 0 ? calculateScore() : '-'}</td>
+                        </tr>
+                        <tr>
+                          <td className="border px-3 py-1.5 font-medium bg-gray-50">รายละเอียดการดำเนินงาน</td>
+                          <td className="border px-3 py-1.5">{assignList?.solution_detail ? `${assignList.solution_detail}` : '-'}</td>
+                        </tr>
+                      </tbody>
+                    </table>
                   </div>
                 </div>
               </div>

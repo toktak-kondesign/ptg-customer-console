@@ -1077,27 +1077,48 @@ export default function UserGroupFormPage() {
                   </div>
                 </div>
 
-                <p>
-                  วันที่เริ่มงาน :{' '}
-                  {assignList?.assigned_date ? `${assignList.assigned_date} น.` : '-'}
-                </p>
-                <p>
-                  ระยะเวลาซ่อม :{' '}
-                  {assignList?.assigned_date
-                    ? (() => {
-                      const { label, isOverdue } = calculateElapsedTimeWithOverdue(assignList);
-                      return (
-                        <span style={{ color: '#0070f3' }}>
-                          {label}
-                          {isOverdue && <span style={{ color: 'red', marginLeft: 4 }}>⏰</span>}
-                        </span>
-                      );
-                    })()
-                    : '-'}
-                </p>
-                <p>สถานะ : {assignList?.status ? `${assignList.status}` : '-'}</p>
+                <table className="text-sm border-collapse">
+                  <tbody>
+                    <tr>
+                      <td className="border px-3 py-1.5 font-medium bg-gray-50 w-56">วันที่เริ่มงาน</td>
+                      <td className="border px-3 py-1.5">
+                        {assignList?.assigned_date ? `${assignList.assigned_date} น.` : '-'}
+                      </td>
+                    </tr>
+                    <tr>
+                      <td className="border px-3 py-1.5 font-medium bg-gray-50">เวลาพัก (ชม.)</td>
+                      <td className="border px-3 py-1.5">
+                        {assignList?.have_lunch ? (
+                          <span className="text-red-600 font-medium">{assignList.have_lunch}</span>
+                        ) : (
+                          '-'
+                        )}
+                      </td>
+                    </tr>
+                    <tr>
+                      <td className="border px-3 py-1.5 font-medium bg-gray-50">ระยะเวลาซ่อม</td>
+                      <td className="border px-3 py-1.5">
+                        {assignList?.assigned_date
+                          ? (() => {
+                            const { label, isOverdue } = calculateElapsedTimeWithOverdue(assignList);
+                            return (
+                              <span style={{ color: '#0070f3' }}>
+                                {label}
+                                {isOverdue && <span style={{ color: 'red', marginLeft: 4 }}>⏰</span>}
+                              </span>
+                            );
+                          })()
+                          : '-'}
+                      </td>
+                    </tr>
+                    <tr>
+                      <td className="border px-3 py-1.5 font-medium bg-gray-50">สถานะ</td>
+                      <td className="border px-3 py-1.5">{assignList?.status ? `${assignList.status}` : '-'}</td>
+                    </tr>
+                  </tbody>
+                </table>
                 {assignList?.status === 'รออนุมัติพักใบงาน' ? (
-                  <p>
+                  <p className="mt-2">
                     เหตุผลที่ขอพักใบงาน :{' '}
                     {(() => {
                       const remarkText = assignList?.suspend_remark || '';
@@ -1116,7 +1137,7 @@ export default function UserGroupFormPage() {
                     })()}
                   </p>
                 ) : assignList?.status === 'รออนุมัติคืนงาน' ? (
-                  <p>
+                  <p className="mt-2">
                     เหตุผลที่ขอคืนงาน :{' '}
                     {assignList?.reject_reson ? `${assignList.reject_reson}` : '-'}
                   </p>
