@@ -165,8 +165,21 @@ export function getMobileContext(request: NextRequest) {
   return payload;
 }
 
-export function getMobileUpstreamBaseUrl(_hostname?: string) {
-  void _hostname;
+export function getMobileUpstreamBaseUrl(hostname?: string) {
+  const normalizedHostname = String(hostname || "")
+    .trim()
+    .toLowerCase()
+    .replace(/^\[/, "")
+    .replace(/\]$/, "");
+  const isLocalhost =
+    normalizedHostname === "localhost" ||
+    normalizedHostname === "127.0.0.1" ||
+    normalizedHostname === "::1";
+
+  if (isLocalhost) {
+    return "http://ptms-service-api:8888/";
+  }
+
   const isDevelopment = process.env.NEXT_PUBLIC_ENV === "development";
   const configuredDomain = (
     isDevelopment

@@ -34,12 +34,10 @@ export default function MobileDailyWorkViewPage() {
   if (!data) return <ErrorPage message={error} onBack={() => router.back()} />;
 
   const detail = data.recordDetail;
-  const title = data.repair.problem_detail || data.context.workTitle || "-";
   const beforeImages = detail?.preOperation_image_array || [];
-  const afterImages = (detail?.workRecordsList || []).flatMap((item) => item.afterWork_image_array || []);
 
   return (
-    <MobilePageShell title="รายละเอียดบันทึกงาน" subtitle={data.repair.ticket_no || data.context.repairCode} onBack={() => router.back()}>
+    <MobilePageShell title="รายละเอียดการปฏิบัติงาน" onBack={() => router.back()}>
       <div className="mb-4 flex justify-end print:hidden">
         <button type="button" onClick={() => window.print()} className="flex items-center gap-2 rounded-xl bg-[#0769d9] px-4 py-3 text-sm font-bold text-white shadow-sm hover:bg-[#055bbc]"><FiPrinter /> พิมพ์ข้อมูล</button>
       </div>
@@ -47,13 +45,6 @@ export default function MobileDailyWorkViewPage() {
       <PageError message={error} />
 
       <div className="space-y-4 text-[#111c3b]">
-        <section className="rounded-2xl bg-[#132047] p-5 text-white shadow-sm">
-          <p className="text-xs text-blue-200">Mobile Daily Work</p>
-          <h2 className="mt-2 text-2xl font-bold">{data.repair.ticket_no || data.context.repairCode}</h2>
-          <p className="mt-3 text-sm leading-6 text-slate-200">{title}</p>
-          {(data.context.projectName || data.context.fullAddress) && <p className="mt-3 text-xs text-slate-300">{data.context.projectName || ""}{data.context.fullAddress ? ` · ${data.context.fullAddress}` : ""}</p>}
-        </section>
-
         <section className="rounded-2xl bg-white p-5 shadow-sm">
           <div className="flex items-center justify-between gap-3">
             <h2 className="text-lg font-bold">สถานะงาน</h2>
@@ -73,30 +64,39 @@ export default function MobileDailyWorkViewPage() {
           </div>
         </section>
 
+        <ImageSection
+          title="รูปภาพก่อนปฏิบัติงาน"
+          subtitle="รูปภาพที่บันทึกตอนเข้างาน"
+          images={beforeImages}
+          emptyMessage="ไม่มีรูปภาพก่อนปฏิบัติงาน"
+        />
+
         <section className="rounded-2xl bg-white p-5 shadow-sm">
           <h2 className="text-lg font-bold">รายการปฏิบัติงาน</h2>
-          <div className="mt-3 space-y-3">
-            {(detail?.workRecordsList || []).map((item, index) => <div key={item.workList_id || index} className="rounded-xl bg-[#f7f9fc] p-3 text-sm"><p className="font-semibold">{item.description || "รายการปฏิบัติงาน"}</p><p className="mt-1 text-xs text-slate-500">ความคืบหน้า {item.progress}%{item.units ? ` · ${item.units}` : ""}{item.work_qty != null ? ` · จำนวน ${item.work_qty}` : ""}</p></div>)}
+          <div className="mt-3 space-y-5">
+            {(detail?.workRecordsList || []).map((item, index) => (
+              <article key={item.workList_id || index} className="overflow-hidden rounded-xl border border-slate-200">
+                <div className="bg-[#eaf2ff] px-4 py-3">
+                  <p className="text-sm font-bold text-[#132047]">รายการที่ {index + 1}</p>
+                  <p className="mt-1 text-xs text-slate-500">ความคืบหน้า {item.progress}%{item.units ? ` · ${item.units}` : ""}{item.work_qty != null ? ` · จำนวน ${item.work_qty}` : ""}</p>
+                </div>
+                <div className="p-4">
+                  <p className="whitespace-pre-line text-sm leading-6 text-slate-700">{item.description || "ไม่มีรายละเอียดรายการปฏิบัติงาน"}</p>
+                  <div className="mt-4 border-t border-slate-100 pt-4">
+                    <ImageSection
+                      compact
+                      title="รูปภาพหลังปฏิบัติงาน"
+                      subtitle="รูปภาพของรายการนี้"
+                      images={item.afterWork_image_array || []}
+                      emptyMessage="ไม่มีรูปภาพหลังปฏิบัติงาน"
+                    />
+                  </div>
+                </div>
+              </article>
+            ))}
             {!detail?.workRecordsList?.length && <p className="py-3 text-sm text-slate-500">ไม่พบรายการปฏิบัติงาน</p>}
           </div>
         </section>
-
-        {(beforeImages.length > 0 || afterImages.length > 0) && (
-          <>
-            <ImageSection
-              title="รูปภาพก่อนปฏิบัติงาน"
-              subtitle="รูปภาพที่บันทึกตอนเข้างาน"
-              images={beforeImages}
-              emptyMessage="ไม่มีรูปภาพก่อนปฏิบัติงาน"
-            />
-            <ImageSection
-              title="รูปภาพหลังปฏิบัติงาน"
-              subtitle="รูปภาพที่บันทึกตอนปิดงาน"
-              images={afterImages}
-              emptyMessage="ไม่มีรูปภาพหลังปฏิบัติงาน"
-            />
-          </>
-        )}
       </div>
     </MobilePageShell>
   );
@@ -106,9 +106,9 @@ function Info({ label, value }: { label: string; value: string }) {
   return <div className="rounded-xl bg-[#f7f9fc] p-3"><p className="text-xs text-slate-500">{label}</p><p className="mt-1 font-bold">{value}</p></div>;
 }
 
-function ImageSection({ title, subtitle, images, emptyMessage }: { title: string; subtitle: string; images: string[]; emptyMessage: string }) {
+function ImageSection({ title, subtitle, images, emptyMessage, compact = false }: { title: string; subtitle: string; images: string[]; emptyMessage: string; compact?: boolean }) {
   return (
-    <section className="rounded-2xl bg-white p-5 shadow-sm print:break-inside-avoid">
+    <section className={compact ? "print:break-inside-avoid" : "rounded-2xl bg-white p-5 shadow-sm print:break-inside-avoid"}>
       <h2 className="text-lg font-bold">{title}</h2>
       <p className="mt-1 text-xs text-slate-500">{subtitle}</p>
       {images.length > 0 ? (
