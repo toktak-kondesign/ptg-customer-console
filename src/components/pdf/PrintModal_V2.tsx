@@ -46,7 +46,7 @@ export default function PrintModal_V2({ isOpen, onClose, data = {} }: PrintModal
   useEffect(() => {
     console.log('section1 changed:', section1);
     fetchData();
-  }, [section1?.id]);
+  }, [section1?.id, section1?.ticket_no_assign]);
 
   useEffect(() => {
     const toResizedBase64 = (url: string, targetH = 96): Promise<string> =>
@@ -101,7 +101,7 @@ export default function PrintModal_V2({ isOpen, onClose, data = {} }: PrintModal
         );
       } else {
         res = await callApi<any>(
-          `${API_BASE_URL}/v1/repair-service-assign-records/list?serviceReq_id=${section1.id}&is_assign_work=1`,
+          `${API_BASE_URL}/v1/repair-service-assign-records/list?serviceReq_id=${section1.id}&is_assign_work=1&include_material=true`,
           'GET',
         );
       }
@@ -110,33 +110,30 @@ export default function PrintModal_V2({ isOpen, onClose, data = {} }: PrintModal
       const matchedRow = section1?.ticket_no_assign
         ? list.find((item: any) => item.ticket_no_assign === section1?.ticket_no_assign)
         : null;
-      setAssignList(matchedRow || list[0] || {});
+      const current = matchedRow || list[0] || {};
+      setAssignList(current);
 
-      const materialRes = await callApi<any>(
-        `${API_BASE_URL}/v1/material/list?page=1&perPage=10&ticket_no_assign=${section1?.ticket_no_assign}&include_list=1&status=2`,
-        'GET',
-      );
       type MaterialRow = {
-        create_date: string; // 09/07/2568 22:55
+        create_date: string; // 16/06/2569
         PartDescription: string; // จารบีทาก้าน TEX-76
         Qty: number; // 1
         approver_name: string;
         requester_name: string;
       };
 
-      const flattened: MaterialRow[] = (materialRes?.data ?? []).flatMap((m: any) =>
-        (m.MaterialList ?? []).map((item: any) => ({
-          create_date: m.create_date,
+      const flattened: MaterialRow[] = (current?.serviceReq_Material ?? []).flatMap((m: any) => {
+        const d = dayjs(m.create_date);
+        const createDateThai = d.isValid() ? d.add(543, 'year').format('DD/MM/YYYY') : '';
+        return (m.material_list ?? []).map((item: any) => ({
+          create_date: createDateThai,
           PartDescription: item.PartDescription,
           Qty: item.Qty,
           approver_name: m.approver_name ? m.approver_name : '',
           requester_name: m.create_by_name ? m.create_by_name : '',
-        })),
-      );
+        }));
+      });
 
       setSection2Data(flattened);
-      const current = matchedRow || list[0] || {};
-      setAssignList(current);
       fetchWorkNotes(current?.serviceReqAssign_id);
       fetchSuspensionList(current?.serviceReqAssign_id);
     } catch (error) {

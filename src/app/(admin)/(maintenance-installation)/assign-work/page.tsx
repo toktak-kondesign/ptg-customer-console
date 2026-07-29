@@ -288,11 +288,9 @@ export default function ExternalRepairListPage() {
   const externalRepairList: RowData[] = originalData;
 
   // Handler for print
-  const handlePrint = (id: string | number) => {
-    const found = data.find((item) => item.serviceReq_id === id);
-    setSelectedRecord(found || null);
+  const handlePrint = (row: RowData) => {
+    setSelectedRecord(row);
     setIsOpenPrint(true);
-    console.log('HANDLE PRINT CLICKED :::', id);
   };
 
   const onView = (id: string | number) => {
@@ -921,7 +919,7 @@ export default function ExternalRepairListPage() {
                             }
                             : undefined
                       }
-                      onPrint={(id) => handlePrint(row.serviceReq_id)}
+                      onPrint={() => handlePrint(row)}
                       // requestSparePartsHref="/assign-work/spare-parts"
                       onRequestSpareParts={() => {
                         // กำหนด URL และค่าที่จะส่งไปได้อย่างอิสระตรงนี้เลยครับ
