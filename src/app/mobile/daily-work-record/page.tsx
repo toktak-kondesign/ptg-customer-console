@@ -124,7 +124,7 @@ export default function MobileDailyWorkRecordPage() {
                 <input
                   type="date"
                   value={startDate}
-                  placeholder="เลือกวันที่ วว/ดด/ปปปป"
+                  placeholder="วว/ดด/ปปปป"
                   onChange={(event) => setStartDate(event.target.value)}
                   className="mt-2 w-full rounded-xl border border-slate-200 bg-[#f7f9fc] px-3 py-2.5 text-sm text-[#111c3b] outline-none focus:border-[#0b67d8] focus:ring-2 focus:ring-blue-100"
                 />
@@ -136,7 +136,7 @@ export default function MobileDailyWorkRecordPage() {
                   type="date"
                   value={endDate}
                   min={startDate || undefined}
-                  placeholder="เลือกวันที่ วว/ดด/ปปปป"
+                  placeholder="วว/ดด/ปปปป"
                   onChange={(event) => setEndDate(event.target.value)}
                   className="mt-2 w-full rounded-xl border border-slate-200 bg-[#f7f9fc] px-3 py-2.5 text-sm text-[#111c3b] outline-none focus:border-[#0b67d8] focus:ring-2 focus:ring-blue-100"
                 />
