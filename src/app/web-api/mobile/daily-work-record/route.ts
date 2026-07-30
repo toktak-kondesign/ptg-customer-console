@@ -224,7 +224,6 @@ async function loadCurrentScope(request: NextRequest, requestedWorkId?: string, 
   if (requestedWorkId) {
     const systemRecords = await loadSystemRecords(accessToken, repairRequestNo, request.nextUrl.hostname);
     selectedListRecord = systemRecords.find((item) => sameId(item.work_id, requestedWorkId));
-    if (!selectedListRecord) throw new Error("รายการปฏิบัติงานไม่อยู่ในข้อมูลระบบปัจจุบัน");
   }
   if (!workId) {
     const workIdResponse = await fetchMobileUpstream(
@@ -266,8 +265,8 @@ async function loadCurrentScope(request: NextRequest, requestedWorkId?: string, 
         })
       : [],
   };
-  if (!recordDetail || (requestedWorkId == null && !sameId(recordDetail.serviceReq_id, context.repairId))) {
-    throw new Error("Repair request is not available for this context");
+  if (!recordDetail || !sameId(recordDetail.serviceReq_id, context.repairId)) {
+    throw new Error("รายการปฏิบัติงานไม่ตรงกับใบแจ้งซ่อมนี้");
   }
 
   const projectInformation = recordDetail.Projectinformation;

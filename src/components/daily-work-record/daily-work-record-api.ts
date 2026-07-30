@@ -264,15 +264,12 @@ async function readMobileDataDirect(include?: string, params?: Record<string, st
     const selectedListRecord = requestedWorkId
       ? records.find((item) => sameId(item.work_id, requestedWorkId))
       : undefined;
-    if (requestedWorkId && !selectedListRecord) {
-      throw new Error("รายการปฏิบัติงานไม่อยู่ในข้อมูลระบบปัจจุบัน");
-    }
 
     const detailEndpoint = params?.editMode === "true" ? "dataEdit" : "view";
     const detail = normalizeDetail(await callApi<UpstreamWorkDetail>(
       apiUrl(`v1/daily-work-record/${detailEndpoint}/${encodeURIComponent(workId)}`),
     ));
-    if (!requestedWorkId && !sameId(detail.serviceReq_id, context.repairId)) {
+    if (!sameId(detail.serviceReq_id, context.repairId)) {
       throw new Error("รายการปฏิบัติงานไม่ตรงกับใบแจ้งซ่อมนี้");
     }
 
