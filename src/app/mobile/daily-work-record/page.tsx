@@ -118,8 +118,8 @@ export default function MobileDailyWorkRecordPage() {
             <span className="rounded-full bg-[#eaf2ff] px-3 py-1 text-xs font-bold text-[#0b67d8]">{records.length} งาน</span>
           </div>
           <form onSubmit={searchByDate} className="mb-4 rounded-2xl bg-white p-4 shadow-sm">
-            <div className="flex gap-3">
-              <label className="flex flex-col min-w-0 text-xs font-semibold text-slate-600">
+            <div className="flex gap-3 justify-between">
+              <label className="w-full flex-col min-w-0 text-xs font-semibold text-slate-600">
                 วันที่ปฏิบัติงาน
                 <input
                   type="date"
@@ -130,7 +130,7 @@ export default function MobileDailyWorkRecordPage() {
                 />
               </label>
 
-              <label className="flex flex-col min-w-0 text-xs font-semibold text-slate-600">
+              <label className="w-full flex-col min-w-0 text-xs font-semibold text-slate-600">
                 ถึงวันที่
                 <input
                   type="date"
