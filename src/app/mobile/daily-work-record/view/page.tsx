@@ -61,7 +61,7 @@ export default function MobileDailyWorkViewPage() {
           <section className="rounded-2xl bg-white p-5 shadow-sm">
             <h2 className="text-lg font-bold">ผู้ปฏิบัติงาน</h2>
             <div className="mt-3 divide-y divide-slate-100">
-              {(detail?.technicians || []).map((worker, index) => <div key={`${worker.running_no}-${index}`} className="flex items-center justify-between gap-3 py-3 text-sm"><span className="font-semibold">{worker.full_name || `ผู้ปฏิบัติงาน ${index + 1}`}</span><span className="text-right text-xs text-slate-500"><span className="block whitespace-nowrap">เวลา {formatTimeWithUnit(workTimeRange)}</span><span className="mt-1 block">จำนวน (ชม.) {formatWorkHoursWithUnit(worker.working_hours || detail?.estimate_work_time)}</span></span></div>)}
+              {(detail?.technicians || []).map((worker, index) => <div key={`${worker.running_no}-${index}`} className="flex items-center justify-between gap-3 py-3 text-sm"><span className="font-semibold">{worker.full_name || `ผู้ปฏิบัติงาน ${index + 1}`}</span><span className="text-right text-xs text-slate-500"><span className="block whitespace-nowrap">เวลา {formatTimeWithUnit(workTimeRange)}</span><span className="mt-1 block">จำนวน {formatWorkHoursWithUnit(worker.working_hours || detail?.estimate_work_time)} (ชม.) </span></span></div>)}
               {!detail?.technicians?.length && <p className="py-3 text-sm text-slate-500">ไม่พบข้อมูลผู้ปฏิบัติงาน</p>}
             </div>
           </section>
@@ -172,7 +172,7 @@ function formatTimeWithUnit(value: string) {
 function formatWorkHoursWithUnit(value?: string | number) {
   const hours = formatWorkHours(value);
   if (!hours || hours === "-") return "-";
-  return `${hours} ช.`;
+  return `${hours} `;
 }
 
 function ImageSection({ title, subtitle, images, emptyMessage, compact = false, onImageClick }: { title: string; subtitle: string; images: string[]; emptyMessage: string; compact?: boolean; onImageClick?: (index: number) => void }) {
