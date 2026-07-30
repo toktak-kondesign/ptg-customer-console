@@ -125,8 +125,8 @@ function MobileLoginForm() {
             <p className="font-semibold text-blue-900">เลขที่ใบแจ้งซ่อม</p>
             <p className="mt-1 text-lg font-bold text-blue-950">{payload.repairCode}</p>
             {payload.workTitle && <p className="mt-2 text-blue-900">{payload.workTitle}</p>}
-            {payload.projectName && <p className="mt-1 text-blue-800">โครงการ: {payload.projectName}</p>}
-            {payload.fullAddress && <p className="mt-1 text-blue-800">สถานที่: {payload.fullAddress}</p>}
+            {/* {payload.projectName && <p className="mt-1 text-blue-800">โครงการ: {payload.projectName}</p>}
+            {payload.fullAddress && <p className="mt-1 text-blue-800">สถานที่: {payload.fullAddress}</p>} */}
           </div>
         )}
 
