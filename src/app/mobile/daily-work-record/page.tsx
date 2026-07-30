@@ -225,12 +225,28 @@ function displayWorkTime(record: DailyWorkRow) {
 function formatTime(value?: string) {
   const time = String(value || "").trim();
   if (!time) return "";
-  return time.match(/^\d{1,2}:\d{2}:\d{2}$/) ? time.slice(0, 5) : time;
+
+  const directMatch = time.match(/^(\d{1,2}):(\d{2})(?::(\d{2}))?/);
+  if (directMatch) {
+    const hh = directMatch[1].padStart(2, "0");
+    const mm = directMatch[2];
+    const ss = (directMatch[3] || "00").padStart(2, "0");
+    return `${hh}:${mm}:${ss}`;
+  }
+
+  const dateTimeMatch = time.match(/(?:T|\s)(\d{1,2}):(\d{2})(?::(\d{2}))?/);
+  if (dateTimeMatch) {
+    const hh = dateTimeMatch[1].padStart(2, "0");
+    const mm = dateTimeMatch[2];
+    const ss = (dateTimeMatch[3] || "00").padStart(2, "0");
+    return `${hh}:${mm}:${ss}`;
+  }
+
+  return time;
 }
 
 function formatCreatedTime(value?: string) {
-  const match = String(value || "").match(/(?:T|\s)(\d{1,2}:\d{2})(?::\d{2})?/);
-  return match?.[1] || "";
+  return formatTime(value);
 }
 
 function ActionButton({ icon, title, subtitle, disabled, onClick }: { icon: ReactNode; title: string; subtitle: string; disabled?: boolean; onClick: () => void }) {

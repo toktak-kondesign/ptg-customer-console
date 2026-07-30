@@ -47,7 +47,7 @@ export default function MobileInspectPage() {
       appendValue(form, "action", "inspect");
       appendValue(form, "project_id", latest.repair.project_id);
       appendValue(form, "work_date", localMobileDate());
-      appendValue(form, "work_time", new Date().toLocaleTimeString("th-TH", { hour: "2-digit", minute: "2-digit", hour12: false }));
+      appendValue(form, "work_time", new Date().toLocaleTimeString("th-TH", { hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false }));
       appendValue(form, "weather", weather);
       appendValue(form, "supplier_id", supplierId);
       appendValue(form, "cate_id", categoryId);
