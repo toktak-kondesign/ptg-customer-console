@@ -119,7 +119,7 @@ export default function MobileDailyWorkRecordPage() {
           </div>
           <form onSubmit={searchByDate} className="mb-4 rounded-2xl bg-white p-4 shadow-sm">
             <div className="flex gap-3">
-              <label className="flex ดสำปขแนส min-w-0 text-xs font-semibold text-slate-600">
+              <label className="flex flex-col min-w-0 text-xs font-semibold text-slate-600">
                 วันที่ปฏิบัติงาน
                 <input
                   type="date"
