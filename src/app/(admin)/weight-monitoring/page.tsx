@@ -68,6 +68,7 @@ export default function WeightMonitoringPage() {
   const [pdfExportData, setPdfExportData] = useState<WeightCheckRecord[] | null>(null);
   const pdfRef = useRef<HTMLDivElement>(null);
   const [empNameMap, setEmpNameMap] = useState<Record<string, string>>({});
+  const [fetchedEmpCodes, setFetchedEmpCodes] = useState<Set<string>>(new Set());
 
   useEffect(() => {
     checkWeightMonitoringSession();
@@ -141,8 +142,14 @@ export default function WeightMonitoringPage() {
           .map((r) => r.empCode)
           .filter((code): code is string => !!code)
       )
-    ).filter((code) => !empNameMap[code]);
+    ).filter((code) => !fetchedEmpCodes.has(code));
     if (codes.length === 0) return;
+    const codesToFetch = new Set(codes);
+    setFetchedEmpCodes((prev) => {
+      const next = new Set(prev);
+      codesToFetch.forEach((code) => next.add(code));
+      return next;
+    });
     Promise.all(
       codes.map(async (code) => {
         try {
@@ -166,7 +173,7 @@ export default function WeightMonitoringPage() {
         return next;
       });
     });
-  }, [fetchedRecords, empNameMap]);
+  }, [fetchedRecords, fetchedEmpCodes]);
 
   useEffect(() => {
     if (!pdfExportData || !pdfRef.current) return;
@@ -274,6 +281,12 @@ export default function WeightMonitoringPage() {
 
   const handleOpenSaveModal = () => {
     if (selectedRecords.length === 0) return;
+    setIsModalOpen(true);
+  };
+
+  const handleRowDoubleClick = (record: WeightCheckRecord) => {
+    if (record.isPay === 1) return;
+    setSelectedKeys([record.checkId]);
     setIsModalOpen(true);
   };
 
@@ -386,7 +399,8 @@ export default function WeightMonitoringPage() {
     records.filter(
       (r) =>
         (r.WeightSupplier ?? 0) > 0 &&
-        (r.WeightSupplier ?? 0) !== (r.originalNumT ?? 0)
+        (r.WeightSupplier ?? 0)
+        // (r.WeightSupplier ?? 0) !== (r.originalNumT ?? 0)
     );
 
   const handleExportExcel = () => {
@@ -395,7 +409,7 @@ export default function WeightMonitoringPage() {
     const data = rows.map((r) => ({
       "เลขที่ตรวจสอบ": r.checkId,
       "ทะเบียนรถ": r.carRegister,
-      "พนักงานขับรถ": r.driverName,
+      "พนักงานขับรถ": r.empCode ? `${r.driverName} *` : r.driverName,
       "จำนวนคิว": r.numQ,
       "จำนวนตัน (PTG)": r.numT,
       "จำนวนตัน (SCG)": r.WeightSupplier,
@@ -433,13 +447,14 @@ export default function WeightMonitoringPage() {
         </div>
       ),
     },
-    { title: "ทะเบียนรถ", dataIndex: "carRegister", key: "carRegister", minWidth: 100, fixed: "left"},
+    { title: "ทะเบียนรถ", dataIndex: "carRegister", key: "carRegister", minWidth: 100, fixed: "left", sorter: (a, b) => a.carRegister.localeCompare(b.carRegister)},
 
     {
       title: "พนักงานขับรถ",
       dataIndex: "driverName",
       key: "driverName",
       minWidth: 150,
+      sorter: (a, b) => a.driverName.localeCompare(b.driverName),
       render: (value: string, record: WeightCheckRecord) => {
         const originalDriverName = record.originalDriverName ?? value;
         const hasChanged = originalDriverName !== value;
@@ -562,6 +577,7 @@ export default function WeightMonitoringPage() {
       dataIndex: "recordDate",
       key: "recordDate",
       minWidth: 130,
+      sorter: (a, b) => new Date(a.recordDate).getTime() - new Date(b.recordDate).getTime(),
       render: (value: string) => formatDateTimeThai(value),
     }, 
     { title: "หมายเหตุ", dataIndex: "remark", key: "remark", minWidth: 130 },
@@ -768,6 +784,9 @@ export default function WeightMonitoringPage() {
             rowKey="checkId"
             columns={columns}
             dataSource={records}
+            onRow={(record) => ({
+              onDoubleClick: () => handleRowDoubleClick(record),
+            })}
             rowSelection={
               selectableRecords.length > 0
                 ? {
@@ -867,7 +886,7 @@ export default function WeightMonitoringPage() {
                   <tr key={r.checkId}>
                     <td style={{ border: "1px solid #000", padding: 4 }}>{r.checkId}</td>
                     <td style={{ border: "1px solid #000", padding: 4 }}>{r.carRegister}</td>
-                    <td style={{ border: "1px solid #000", padding: 4 }}>{r.driverName}</td>
+                    <td style={{ border: "1px solid #000", padding: 4 }}>{r.driverName}{r.empCode ? " *" : ""}</td>
                     <td style={{ border: "1px solid #000", padding: 4, textAlign: "right" }}>
                       {formatNumThousand(r.numQ, 2, true)}
                     </td>
@@ -891,6 +910,11 @@ export default function WeightMonitoringPage() {
                 ))}
               </tbody>
             </table>
+            {pdfExportData.some((r) => r.empCode) && (
+              <div style={{ textAlign: "right", marginTop: 8, fontSize: 10, color: "#666" }}>
+                * มีการเปลี่ยนแปลงข้อมูลพนักงานขับรถ
+              </div>
+            )}
           </div>
         )}
 
@@ -923,6 +947,21 @@ export default function WeightMonitoringPage() {
             height: 10px !important;
           }
         `}</style>
+
+        <Tooltip title="ดูประวัติการทำรายการ" placement="left">
+          <a
+            href="/weight-monitoring/logs"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="fixed bottom-6 right-6 z-50 flex h-12 w-12 items-center justify-center rounded-full bg-white shadow-lg ring-1 ring-gray-200 transition hover:scale-110 hover:shadow-xl dark:bg-gray-800 dark:ring-gray-700"
+          >
+            <img
+              src="/icons/logs_icon.png"
+              alt="Logs"
+              className="h-7 w-7"
+            />
+          </a>
+        </Tooltip>
       </div>
     </ConfigProvider>
   );
