@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { FiPrinter } from "react-icons/fi";
+import { FiPrinter, FiX, FiChevronLeft, FiChevronRight } from "react-icons/fi";
 import { MobilePageShell, PageError } from "@/components/daily-work-record/MobileStepUi";
 import { readMobileData } from "@/components/daily-work-record/daily-work-record-api";
 import { MobileData } from "@/components/daily-work-record/mobile-types";
@@ -12,6 +12,7 @@ export default function MobileDailyWorkViewPage() {
   const [data, setData] = useState<MobileData | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [lightboxIndex, setLightboxIndex] = useState<{ images: string[]; index: number } | null>(null);
 
   const load = useCallback(async (workId: string) => {
     const latest = await readMobileData(undefined, { workId });
@@ -41,6 +42,7 @@ export default function MobileDailyWorkViewPage() {
   );
 
   return (
+    <>
     <MobilePageShell title="รายละเอียดการปฏิบัติงาน" onBack={() => router.back()}>
       <div className="mb-4 flex justify-end print:hidden">
         <button type="button" onClick={() => window.print()} className="flex items-center gap-2 rounded-xl bg-[#0769d9] px-4 py-3 text-sm font-bold text-white shadow-sm hover:bg-[#055bbc]"><FiPrinter /> พิมพ์ข้อมูล</button>
@@ -73,6 +75,7 @@ export default function MobileDailyWorkViewPage() {
           subtitle="รูปภาพที่บันทึกตอนเข้างาน"
           images={beforeImages}
           emptyMessage="ไม่มีรูปภาพก่อนปฏิบัติงาน"
+          onImageClick={(index) => setLightboxIndex({ images: beforeImages, index })}
         />
 
         <section className="rounded-2xl bg-white p-5 shadow-sm">
@@ -93,6 +96,7 @@ export default function MobileDailyWorkViewPage() {
                       subtitle="รูปภาพของรายการนี้"
                       images={item.afterWork_image_array || []}
                       emptyMessage="ไม่มีรูปภาพหลังปฏิบัติงาน"
+                      onImageClick={(index) => setLightboxIndex({ images: item.afterWork_image_array || [], index })}
                     />
                   </div>
                 </div>
@@ -103,6 +107,16 @@ export default function MobileDailyWorkViewPage() {
         </section>
       </div>
     </MobilePageShell>
+    {lightboxIndex && (
+      <Lightbox
+        images={lightboxIndex.images}
+        index={lightboxIndex.index}
+        onClose={() => setLightboxIndex(null)}
+        onPrev={() => setLightboxIndex((prev) => prev ? { ...prev, index: (prev.index - 1 + prev.images.length) % prev.images.length } : null)}
+        onNext={() => setLightboxIndex((prev) => prev ? { ...prev, index: (prev.index + 1) % prev.images.length } : null)}
+      />
+    )}
+    </>
   );
 }
 
@@ -129,19 +143,88 @@ function formatWorkHours(value?: string | number) {
   return hours.replace(/^0+(?=\d)/, "").replace(/\.0+$/, "") || "0";
 }
 
-function ImageSection({ title, subtitle, images, emptyMessage, compact = false }: { title: string; subtitle: string; images: string[]; emptyMessage: string; compact?: boolean }) {
+function ImageSection({ title, subtitle, images, emptyMessage, compact = false, onImageClick }: { title: string; subtitle: string; images: string[]; emptyMessage: string; compact?: boolean; onImageClick?: (index: number) => void }) {
   return (
     <section className={compact ? "print:break-inside-avoid" : "rounded-2xl bg-white p-5 shadow-sm print:break-inside-avoid"}>
       <h2 className="text-lg font-bold">{title}</h2>
       <p className="mt-1 text-xs text-slate-500">{subtitle}</p>
       {images.length > 0 ? (
         <div className="mt-4 grid grid-cols-2 gap-3">
-          {images.map((src, index) => <img key={`${src}-${index}`} src={src} alt={`${title} ${index + 1}`} className="aspect-square w-full rounded-xl object-cover" />)}
+          {images.map((src, index) => (
+            <button
+              key={`${src}-${index}`}
+              type="button"
+              onClick={() => onImageClick?.(index)}
+              className="aspect-square w-full overflow-hidden rounded-xl"
+            >
+              <img src={src} alt={`${title} ${index + 1}`} className="aspect-square w-full rounded-xl object-cover transition hover:opacity-80" />
+            </button>
+          ))}
         </div>
       ) : (
         <div className="mt-4 rounded-xl border border-dashed border-slate-300 bg-[#f7f9fc] p-5 text-center text-sm text-slate-500">{emptyMessage}</div>
       )}
     </section>
+  );
+}
+
+function Lightbox({ images, index, onClose, onPrev, onNext }: { images: string[]; index: number; onClose: () => void; onPrev: () => void; onNext: () => void }) {
+  useEffect(() => {
+    const handleKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+      if (e.key === "ArrowLeft") onPrev();
+      if (e.key === "ArrowRight") onNext();
+    };
+    window.addEventListener("keydown", handleKey);
+    document.body.style.overflow = "hidden";
+    return () => {
+      window.removeEventListener("keydown", handleKey);
+      document.body.style.overflow = "";
+    };
+  }, [onClose, onPrev, onNext]);
+
+  return (
+    <div
+      className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/90"
+      onClick={onClose}
+    >
+      <button
+        type="button"
+        className="absolute right-4 top-4 flex h-10 w-10 items-center justify-center rounded-full bg-white/10 text-white transition hover:bg-white/20"
+        onClick={(e) => { e.stopPropagation(); onClose(); }}
+      >
+        <FiX size={24} />
+      </button>
+      {images.length > 1 && (
+        <>
+          <button
+            type="button"
+            className="absolute left-4 flex h-12 w-12 items-center justify-center rounded-full bg-white/10 text-white transition hover:bg-white/20"
+            onClick={(e) => { e.stopPropagation(); onPrev(); }}
+          >
+            <FiChevronLeft size={28} />
+          </button>
+          <button
+            type="button"
+            className="absolute right-4 flex h-12 w-12 items-center justify-center rounded-full bg-white/10 text-white transition hover:bg-white/20"
+            onClick={(e) => { e.stopPropagation(); onNext(); }}
+          >
+            <FiChevronRight size={28} />
+          </button>
+        </>
+      )}
+      <img
+        src={images[index]}
+        alt={`Image ${index + 1}`}
+        className="max-h-[90vh] max-w-[90vw] rounded-lg object-contain"
+        onClick={(e) => e.stopPropagation()}
+      />
+      {images.length > 1 && (
+        <span className="absolute bottom-4 left-1/2 -translate-x-1/2 rounded-full bg-white/10 px-4 py-1.5 text-sm text-white">
+          {index + 1} / {images.length}
+        </span>
+      )}
+    </div>
   );
 }
 
