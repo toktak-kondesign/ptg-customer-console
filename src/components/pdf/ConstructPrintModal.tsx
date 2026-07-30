@@ -308,11 +308,19 @@ export default function ConstructPrintModal({
         estimateTimesValue = `${hh}:${mm}`;
       }
 
+      // จำนวน (วัน) ที่บันทึกไว้ — ใช้แสดงแทน ชม./นาที ในเคสที่ยังไม่เคยตั้งเวลาจริง
+      // (เวลาเริ่ม-สิ้นสุด เป็น 00:00-00:00 หรือ 00:00-23:59)
+      const estDaysRaw =
+        typeof res?.estimate_days === "number" || typeof res?.estimate_days === "string"
+          ? res.estimate_days
+          : null;
+
       setAssignList((prev: any) => ({
         ...prev,
         estimate_start_date: estStartRaw ?? prev?.estimate_start_date,
         estimate_end_date: estEndRaw ?? prev?.estimate_end_date,
         estimate_times: estimateTimesValue || prev?.estimate_times,
+        estimate_days: estDaysRaw ?? prev?.estimate_days,
       }));
     } catch (error) {
       console.error("Error fetching project estimate times:", error);
@@ -550,19 +558,39 @@ export default function ConstructPrintModal({
     const estimateEndDateLabel = assignList?.estimate_end_date ?? "";
     const reqCloseDateLabel = assignList?.reqClose_date ?? "";
 
+    // เคสพิเศษ: เวลาเริ่ม 00:00 และเวลาสิ้นสุดเป็น 00:00 หรือ 23:59
+    // (ถือว่ายังไม่เคยตั้งเวลาจริง) ให้แสดง "ใช้เวลา (ชม.)" เป็นจำนวนวันแทน
+    // ไม่ใช่ ชม./นาที ตามเวลาจริงที่คำนวณได้ — นอกเหนือจากนี้แสดงตามเดิม
+    const extractTimePart = (label: string): string => {
+      const parts = String(label || "").trim().split(" ");
+      return parts[1] || "";
+    };
+    const estStartTimePart = extractTimePart(estimateStartDateLabel);
+    const estEndTimePart = extractTimePart(estimateEndDateLabel);
+    const isUnsetTimeRange =
+      estStartTimePart === "00:00" &&
+      (estEndTimePart === "00:00" || estEndTimePart === "23:59");
+
     // ใช้เวลา (ชม.) : แปลง "HH:mm" (เช่น "24:00" = รวม 24 ชม.) เป็น "X วัน XX ชม. XX นาที"
-    const [estTimesH, estTimesM] = String(assignList?.estimate_times || "")
-      .split(":")
-      .map((v: string) => parseInt(v, 10));
     let estimateTimesLabel = "";
-    if (!Number.isNaN(estTimesH) && !Number.isNaN(estTimesM)) {
-      const totalMinutes = estTimesH * 60 + estTimesM;
-      const days = Math.floor(totalMinutes / 1440);
-      const hours = Math.floor((totalMinutes % 1440) / 60);
-      const minutes = totalMinutes % 60;
-      estimateTimesLabel = `${days} วัน ${hours.toString().padStart(2, "0")} ชม. ${minutes
-        .toString()
-        .padStart(2, "0")} นาที`;
+    if (isUnsetTimeRange) {
+      const days = assignList?.estimate_days;
+      if (days !== null && days !== undefined && days !== "") {
+        estimateTimesLabel = `${days} วัน`;
+      }
+    } else {
+      const [estTimesH, estTimesM] = String(assignList?.estimate_times || "")
+        .split(":")
+        .map((v: string) => parseInt(v, 10));
+      if (!Number.isNaN(estTimesH) && !Number.isNaN(estTimesM)) {
+        const totalMinutes = estTimesH * 60 + estTimesM;
+        const days = Math.floor(totalMinutes / 1440);
+        const hours = Math.floor((totalMinutes % 1440) / 60);
+        const minutes = totalMinutes % 60;
+        estimateTimesLabel = `${days} วัน ${hours.toString().padStart(2, "0")} ชม. ${minutes
+          .toString()
+          .padStart(2, "0")} นาที`;
+      }
     }
 
     return (
@@ -606,7 +634,7 @@ export default function ConstructPrintModal({
             วันที่/เวลา เริ่ม : {estimateStartDateLabel ? `${estimateStartDateLabel} น.` : "-"}
           </Cell>
           <Cell w="26%" h={H36} style={{ ...FZ12, paddingLeft: 8 }}>
-            ใช้เวลา (ชม.) : {estimateTimesLabel}
+            {isUnsetTimeRange ? "ใช้เวลา" : "ใช้เวลา (ชม.)"} : {estimateTimesLabel}
           </Cell>
           <Cell w="12%" center h={H36} style={FZ12}>
             เวลา (ชม.)

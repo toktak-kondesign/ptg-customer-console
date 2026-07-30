@@ -711,8 +711,17 @@ export default function BuildingNConstructionFormPage() {
                 setEstimateStartTime(estStartTime);
                 setEstimateEndTime(estEndTime);
 
+                // เคสพิเศษ: 00:00-23:59 (ค่า default ที่ระบบเติมให้ตอนยังไม่เคยตั้งเวลาจริง)
+                // หรือ 00:00-00:00 (ยังไม่ตั้งเวลาอะไรเลย) ถือว่ายังไม่มีการระบุเวลาจริง
+                // จึงไม่ต้องแสดง จำนวน (ชม.) ให้ ไม่ว่า API จะมีค่า estimate_times มาหรือไม่ก็ตาม
+                const isUnsetTimeRange =
+                    estStartTime === '00:00' &&
+                    (estEndTime === '23:59' || estEndTime === '00:00');
+
                 // จำนวน (ชม.) แบบ HH:mm : ใช้ค่าจาก API ถ้ามี ไม่งั้นคำนวณจากวันที่ + เวลาที่ดึงได้
-                if (response.estimate_times !== undefined && response.estimate_times !== null && response.estimate_times !== '') {
+                if (isUnsetTimeRange) {
+                    setEstimateTimes('');
+                } else if (response.estimate_times !== undefined && response.estimate_times !== null && response.estimate_times !== '') {
                     setEstimateTimes(String(response.estimate_times));
                 } else {
                     const estStartD = parseEstimateDateOnly(response.estimate_start_date);

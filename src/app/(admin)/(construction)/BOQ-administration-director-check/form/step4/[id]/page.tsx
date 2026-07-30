@@ -2583,6 +2583,17 @@ export default function BuildingNConstructionFormPage() {
             return;
         }
 
+        // เคสพิเศษ: 00:00-23:59 (ค่า default ที่ระบบเติมให้ตอนยังไม่เคยตั้งเวลาจริง)
+        // หรือ 00:00-00:00 (ยังไม่ตั้งเวลาอะไรเลย) ถือว่ายังไม่มีการระบุเวลาจริง
+        // จึงไม่ต้องคำนวณ จำนวน (ชม.) ให้
+        const isUnsetTimeRange =
+            estimateStartTime === '00:00' &&
+            (estimateEndTime === '23:59' || estimateEndTime === '00:00');
+        if (isUnsetTimeRange) {
+            setEstimateTimes('');
+            return;
+        }
+
         const isSameDay = startDateObj.isSame(endDateObj, 'day');
         const startDT = dayjs(`${startDateObj.format('YYYY-MM-DD')}T${estimateStartTime}`);
         let endDT = dayjs(`${endDateObj.format('YYYY-MM-DD')}T${estimateEndTime}`);
