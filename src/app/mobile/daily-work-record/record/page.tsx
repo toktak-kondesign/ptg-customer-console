@@ -116,14 +116,17 @@ export default function MobileDailyWorkRecordPage() {
           "end_ot_time", "working_hours", "labor_costs_day", "salary", "start_card_time",
           "end_card_time", "moneyLevel", "minInLate", "minOutBefor",
         ] as const;
-          fields.forEach((field) => appendValue(
-            form,
-            `${prefix}[${field}]`,
-            field === "user_id" ? worker.running_no : field === "labor_costs" ? worker.labor_costs || "0" : field === "start_time" ? workerStartTimes[worker.running_no] : worker[field],
-          ));
+        fields.forEach((field) => appendValue(
+          form,
+          `${prefix}[${field}]`,
+          field === "user_id" ? worker.running_no : field === "labor_costs" ? worker.labor_costs || "0" : field === "start_time" ? workerStartTimes[worker.running_no] : worker[field],
+        ));
       });
-      const preparedImages = await Promise.all(uploadedImages.map(prepareImageForUpload));
-      preparedImages.forEach((file) => form.append("file[]", file));
+      uploadedImages.forEach((file) => {
+        if (file instanceof File) {
+          form.append("file[]", file);
+        }
+      });
 
       await writeMobileData(form);
       router.replace("/mobile/daily-work-record");
