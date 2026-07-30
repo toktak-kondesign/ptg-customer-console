@@ -81,7 +81,14 @@ export default function MobileDailyWorkViewPage() {
                 <article key={item.workList_id || index} className="overflow-hidden rounded-xl border border-slate-200">
                   <div className="bg-[#eaf2ff] px-4 py-3">
                     <p className="text-sm font-bold text-[#132047]">รายการที่ {index + 1}</p>
-                    <p className="mt-1 text-xs text-slate-500">ความคืบหน้า {item.progress}%{item.units ? ` · ${item.units}` : ""}{item.work_qty != null ? ` · จำนวน ${item.work_qty}` : ""}</p>
+                    <p className="mt-1 text-xs text-slate-500">
+                      ความคืบหน้า {item.progress}%
+                      {item.work_qty != null
+                        ? ` · จำนวน ${item.work_qty}${item.units ? ` ${item.units}` : ""}`
+                        : item.units
+                          ? ` · ${item.units}`
+                          : ""}
+                    </p>
                   </div>
                   <div className="p-4">
                     <p className="whitespace-pre-line text-sm leading-6 text-slate-700">{item.description || "ไม่มีรายละเอียดรายการปฏิบัติงาน"}</p>
