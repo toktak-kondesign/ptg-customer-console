@@ -33,7 +33,7 @@ export async function POST(request: NextRequest) {
 
   try {
     const body = await request.json();
-    if (!body?.repairRequestId || !body?.repairRequestNo || !body?.workId) {
+    if (!body?.repairRequestId || !body?.repairRequestNo) {
       return NextResponse.json(
         { message: "ข้อมูลใบแจ้งซ่อมไม่ครบถ้วน" },
         { status: 400 },
@@ -43,7 +43,7 @@ export async function POST(request: NextRequest) {
     const access = createMobileAccessToken({
       repairId: String(body.repairRequestId),
       repairCode: String(body.repairRequestNo),
-      workId: String(body.workId),
+      ...(body.workId ? { workId: String(body.workId) } : {}),
       projectName: body.projectName ? String(body.projectName) : undefined,
       workTitle: body.workTitle ? String(body.workTitle) : undefined,
       fullAddress: body.fullAddress ? String(body.fullAddress) : undefined,

@@ -211,6 +211,7 @@ async function readMobileDataDirect(include?: string, params?: Record<string, st
     const listOnly = params?.listOnly === "true";
     const records = listOnly ? await enrichRecordsWithTime(listedRecords) : listedRecords;
     const requestedWorkId = params?.workId;
+    const requiresDetailScope = Boolean(requestedWorkId || params?.editMode === "true");
     const baseRepair: MobileData["repair"] = {
       serviceReq_id: String(context.repairId),
       ticket_no: context.repairCode,
@@ -226,6 +227,36 @@ async function readMobileDataDirect(include?: string, params?: Record<string, st
         recordDetail: null,
         records,
       } satisfies MobileData;
+    }
+
+    if (!requiresDetailScope) {
+      const result: MobileData = {
+        context,
+        repair: baseRepair,
+        record: null,
+        recordDetail: null,
+        records,
+      };
+
+      if (include === "technicians") {
+        result.technicians = await callApi<Technician[]>(
+          apiUrl(`v1/daily-work-record/technician-list/${encodeURIComponent(params?.date || localDate())}`),
+        );
+      } else if (include === "suppliers") {
+        result.suppliers = await callApi<MobileData["suppliers"]>(
+          apiUrl("v1/select/suppliers"),
+          "POST",
+          { search: "" },
+        );
+      } else if (include === "categories") {
+        result.categories = await callApi<MobileData["categories"]>(
+          apiUrl("v1/select/PJserviceReqBOQL2"),
+          "POST",
+          { search: "", serviceReq_id: String(context.repairId) },
+        );
+      }
+
+      return result;
     }
 
     const workId = requestedWorkId || await resolveWorkId(context);
