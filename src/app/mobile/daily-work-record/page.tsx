@@ -119,22 +119,24 @@ export default function MobileDailyWorkRecordPage() {
           </div>
           <form onSubmit={searchByDate} className="mb-4 rounded-2xl bg-white p-4 shadow-sm">
             <div className="flex gap-3">
-              <label className="flex-1 min-w-0 text-xs font-semibold text-slate-600">
+              <label className="flex ดสำปขแนส min-w-0 text-xs font-semibold text-slate-600">
                 วันที่ปฏิบัติงาน
                 <input
                   type="date"
                   value={startDate}
+                  placeholder="เลือกวันที่ วว/ดด/ปปปป"
                   onChange={(event) => setStartDate(event.target.value)}
                   className="mt-2 w-full rounded-xl border border-slate-200 bg-[#f7f9fc] px-3 py-2.5 text-sm text-[#111c3b] outline-none focus:border-[#0b67d8] focus:ring-2 focus:ring-blue-100"
                 />
               </label>
 
-              <label className="flex-1 min-w-0 text-xs font-semibold text-slate-600">
+              <label className="flex flex-col min-w-0 text-xs font-semibold text-slate-600">
                 ถึงวันที่
                 <input
                   type="date"
                   value={endDate}
                   min={startDate || undefined}
+                  placeholder="เลือกวันที่ วว/ดด/ปปปป"
                   onChange={(event) => setEndDate(event.target.value)}
                   className="mt-2 w-full rounded-xl border border-slate-200 bg-[#f7f9fc] px-3 py-2.5 text-sm text-[#111c3b] outline-none focus:border-[#0b67d8] focus:ring-2 focus:ring-blue-100"
                 />

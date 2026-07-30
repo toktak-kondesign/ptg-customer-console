@@ -446,6 +446,14 @@ table tr td:last-child.forceLastThBg {
   width: 60px;
   height: auto;
 }
+input[type="date"] {
+  -webkit-appearance: none;
+  appearance: none;
+  min-width: 95%;
+  /* Prevents text truncation or shrinking */
+  align-items: center;
+  display: inline-flex;
+}
 
 @keyframes spin {
   0% {
