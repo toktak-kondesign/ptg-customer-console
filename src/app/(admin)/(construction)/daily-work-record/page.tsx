@@ -18,9 +18,7 @@ import { showApiErrorAlert } from "@/utils/errorHandler";
 import DailyWorkPrintModal from "@/components/pdf/DailyWorkPrintModal";
 import dayjs from "dayjs";
 import { usePermissions } from "@/context/PermissionContext";
-import DailyWorkQrCodeModal, {
-  RepairRequestOption,
-} from "@/components/daily-work-record/DailyWorkQrCodeModal";
+import DailyWorkQrCodeModal from "@/components/daily-work-record/DailyWorkQrCodeModal";
 import { BsQrCode } from "react-icons/bs";
 
 type DynamicSelectProps = {
@@ -200,46 +198,6 @@ export default function RepairBuildingConstructPage() {
     foreman_id: "",
     contractor_id: "",
   });
-
-  const dailyWorkRepairRequests = React.useMemo<RepairRequestOption[]>(() => {
-    const seenRepairRequestNumbers = new Set<string>();
-
-    return data.reduce<RepairRequestOption[]>((options, row) => {
-      const repairRequestNo =
-        typeof row.Pj_ticket_no === "string" || typeof row.Pj_ticket_no === "number"
-          ? String(row.Pj_ticket_no)
-          : "";
-      const repairRequestId =
-        typeof row.PjserviceReq_id === "string" || typeof row.PjserviceReq_id === "number"
-          ? String(row.PjserviceReq_id)
-          : "";
-
-      if (!repairRequestNo || !repairRequestId || seenRepairRequestNumbers.has(repairRequestNo)) {
-        return options;
-      }
-
-      seenRepairRequestNumbers.add(repairRequestNo);
-      const projectName =
-        typeof row.project_name === "string" ? row.project_name : undefined;
-      const workTitle =
-        typeof row.problem_detail === "string" ? row.problem_detail : undefined;
-      const description = workTitle || projectName;
-
-      options.push({
-        value: repairRequestNo,
-        label: description ? `${repairRequestNo} - ${description}` : repairRequestNo,
-        repairRequestId,
-        repairRequestNo,
-        workId: String(row.work_id),
-        projectName,
-        workTitle,
-        fullAddress:
-          typeof row.fullAddress === "string" ? row.fullAddress : undefined,
-      });
-
-      return options;
-    }, []);
-  }, [data]);
 
   useEffect(() => {
     setIsMounted(true);
@@ -1105,7 +1063,6 @@ export default function RepairBuildingConstructPage() {
       />
       <DailyWorkQrCodeModal
         open={isQrModalOpen}
-        repairRequests={dailyWorkRepairRequests}
         onClose={() => setIsQrModalOpen(false)}
       />
       {/* Add Work Record Modal */}

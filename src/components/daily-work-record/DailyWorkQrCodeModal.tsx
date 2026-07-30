@@ -3,18 +3,20 @@
 import { QRCode } from "antd";
 import html2canvas from "html2canvas";
 import { useEffect, useRef, useState } from "react";
-import Select, { SingleValue } from "react-select";
+import AsyncSelect from "react-select/async";
+import { SingleValue } from "react-select";
 import { FiArrowLeft, FiDownload, FiX } from "react-icons/fi";
 import { BsQrCode } from "react-icons/bs";
 import Swal from "sweetalert2";
 import { Modal } from "@/components/ui/modal";
+import callApi, { API_BASE_URL } from "@/services/api";
 
 export type RepairRequestOption = {
   value: string;
   label: string;
   repairRequestId: string;
   repairRequestNo: string;
-  workId: string;
+  workId?: string;
   projectName?: string;
   workTitle?: string;
   fullAddress?: string;
@@ -22,8 +24,17 @@ export type RepairRequestOption = {
 
 type DailyWorkQrCodeModalProps = {
   open: boolean;
-  repairRequests: RepairRequestOption[];
   onClose: () => void;
+};
+
+type ServiceReq = {
+  serviceReq_id: string;
+  ticket_no: string;
+  problem_detail: string;
+  fullAddress?: string;
+  project_name?: string;
+  projectName?: string;
+  work_id?: string | number;
 };
 
 type QrModalStep = "select" | "preview";
@@ -33,7 +44,6 @@ const buttonBaseClass =
 
 export default function DailyWorkQrCodeModal({
   open,
-  repairRequests,
   onClose,
 }: DailyWorkQrCodeModalProps) {
   const [step, setStep] = useState<QrModalStep>("select");
@@ -43,6 +53,8 @@ export default function DailyWorkQrCodeModal({
   const [qrValue, setQrValue] = useState("");
   const [isGeneratingImage, setIsGeneratingImage] = useState(false);
   const qrCardRef = useRef<HTMLDivElement>(null);
+  const serviceOptionsTimeoutRef =
+    useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
     if (!open) return;
@@ -53,6 +65,49 @@ export default function DailyWorkQrCodeModal({
     setQrValue("");
     setIsGeneratingImage(false);
   }, [open]);
+
+  useEffect(() => {
+    return () => {
+      if (serviceOptionsTimeoutRef.current) {
+        clearTimeout(serviceOptionsTimeoutRef.current);
+      }
+    };
+  }, []);
+
+  const mapServiceToRepairOption = (item: ServiceReq): RepairRequestOption => ({
+    value: item.serviceReq_id,
+    label: `${item.ticket_no} | ${item.problem_detail}`,
+    repairRequestId: item.serviceReq_id,
+    repairRequestNo: item.ticket_no,
+    workId: item.work_id ? String(item.work_id) : undefined,
+    projectName: item.project_name || item.projectName,
+    workTitle: item.problem_detail,
+    fullAddress: item.fullAddress,
+  });
+
+  const loadRepairRequestOptions = (
+    inputValue: string,
+    callback: (options: RepairRequestOption[]) => void,
+  ) => {
+    if (serviceOptionsTimeoutRef.current) {
+      clearTimeout(serviceOptionsTimeoutRef.current);
+    }
+
+    serviceOptionsTimeoutRef.current = setTimeout(() => {
+      callApi<ServiceReq[]>(`${API_BASE_URL}v1/select/serviceReq-daily-work`, "POST", {
+        search: inputValue,
+        length: "-1",
+      })
+        .then((data) => {
+          const options = (data || []).map((item) => mapServiceToRepairOption(item));
+          callback(options);
+        })
+        .catch((error) => {
+          console.error("API Error:", error);
+          callback([]);
+        });
+    }, 300);
+  };
 
   const handleClose = () => {
     setStep("select");
@@ -76,7 +131,9 @@ export default function DailyWorkQrCodeModal({
         body: JSON.stringify({
           repairRequestId: selectedRepairRequest.repairRequestId,
           repairRequestNo: selectedRepairRequest.repairRequestNo,
-          workId: selectedRepairRequest.workId,
+          ...(selectedRepairRequest.workId
+            ? { workId: selectedRepairRequest.workId }
+            : {}),
           projectName: selectedRepairRequest.projectName,
           workTitle: selectedRepairRequest.workTitle,
           fullAddress: selectedRepairRequest.fullAddress,
@@ -169,9 +226,11 @@ export default function DailyWorkQrCodeModal({
           <label className="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300">
             เลขที่ใบแจ้งซ่อม <span className="text-red-500">*</span>
           </label>
-          <Select<RepairRequestOption, false>
+          <AsyncSelect<RepairRequestOption, false>
             instanceId="daily-work-qr-repair-request"
-            options={repairRequests}
+            cacheOptions
+            defaultOptions
+            loadOptions={loadRepairRequestOptions}
             value={selectedRepairRequest}
             onChange={(option) => {
               setSelectedRepairRequest(option);

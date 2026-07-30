@@ -309,9 +309,10 @@ export async function GET(request: NextRequest) {
     const endDate = request.nextUrl.searchParams.get("endDate") || "";
     const accessToken = getAuthenticatedAccessToken(request);
     const context = getMobileContext(request);
-    const scope = listOnly && !requestedWorkId && !include
-      ? null
-      : await loadCurrentScope(request, requestedWorkId, editMode);
+    const requiresDetailScope = Boolean(requestedWorkId || editMode);
+    const scope = requiresDetailScope
+      ? await loadCurrentScope(request, requestedWorkId, editMode)
+      : null;
     const result: Record<string, unknown> = {
       context,
       repair: scope?.repair || {
@@ -333,11 +334,10 @@ export async function GET(request: NextRequest) {
     };
 
     if (include === "technicians") {
-      if (!scope) throw new Error("Mobile work context is required");
       const date = request.nextUrl.searchParams.get("date");
       if (!date) throw new Error("Work date is required");
       const techniciansResponse = await fetchMobileUpstream(
-        scope.accessToken,
+        accessToken,
         `/v1/daily-work-record/technician-list/${encodeURIComponent(date)}`,
         { method: "GET" },
         request.nextUrl.hostname,
@@ -348,9 +348,8 @@ export async function GET(request: NextRequest) {
     }
 
     if (include === "suppliers") {
-      if (!scope) throw new Error("Mobile work context is required");
       result.suppliers = await upstreamJson(
-        scope.accessToken,
+        accessToken,
         "/v1/select/suppliers",
         { search: "" },
         request.nextUrl.hostname,
@@ -358,11 +357,11 @@ export async function GET(request: NextRequest) {
     }
 
     if (include === "categories") {
-      if (!scope) throw new Error("Mobile work context is required");
+      const serviceReqId = scope?.repair.serviceReq_id || String(context.repairId);
       result.categories = await upstreamJson(
-        scope.accessToken,
+        accessToken,
         "/v1/select/PJserviceReqBOQL2",
-        { search: "", serviceReq_id: String(scope.repair.serviceReq_id) },
+        { search: "", serviceReq_id: serviceReqId },
         request.nextUrl.hostname,
       );
     }
@@ -408,8 +407,13 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const scope = await loadCurrentScope(request, requestedWorkId);
-    if (isClosedRecord(scope.record)) {
+    const accessToken = getAuthenticatedAccessToken(request);
+    const context = getMobileContext(request);
+    const requiresExistingWork = action === "close" || action === "inspect";
+    const scope = requiresExistingWork
+      ? await loadCurrentScope(request, requestedWorkId)
+      : null;
+    if (scope && isClosedRecord(scope.record)) {
       return NextResponse.json(
         {
           success: false,
@@ -434,8 +438,11 @@ export async function POST(request: NextRequest) {
 
     let endpoint = "/v1/daily-work-record/insert";
     if (action === "insert") {
-      forwarded.append("serviceReq_id", String(scope.context.repairId));
+      forwarded.append("serviceReq_id", String(context.repairId));
     } else if (action === "inspect") {
+      if (!scope) {
+        throw new Error("Mobile work context is required");
+      }
       if (scope.repair.project_id == null || scope.repair.project_id === "") {
         return NextResponse.json(
           { message: "ไม่พบข้อมูลโครงการของใบแจ้งซ่อม" },
@@ -444,12 +451,14 @@ export async function POST(request: NextRequest) {
       }
       endpoint = "/v1/daily-work-record/insertSuppliers";
       forwarded.append("project_id", String(scope.repair.project_id));
-      forwarded.append("serviceReq_id", String(scope.context.repairId));
+      forwarded.append("serviceReq_id", String(context.repairId));
     } else if (action === "close") {
+      if (!scope) {
+        throw new Error("Mobile work context is required");
+      }
       endpoint = `/v1/daily-work-record/closingwork/${encodeURIComponent(scope.record.work_id)}`;
     }
 
-    const accessToken = scope?.accessToken || getAuthenticatedAccessToken(request);
     const response = await fetchMobileUpstream(accessToken, endpoint, {
       method: "POST",
       body: forwarded,
