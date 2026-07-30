@@ -122,11 +122,10 @@ export default function MobileDailyWorkRecordPage() {
           field === "user_id" ? worker.running_no : field === "labor_costs" ? worker.labor_costs || "0" : field === "start_time" ? workerStartTimes[worker.running_no] : worker[field],
         ));
       });
-      uploadedImages.forEach((file) => {
-        if (file instanceof File) {
-          form.append("file[]", file);
-        }
-      });
+      // Mobile camera images are commonly HEIC or too large for the Daily
+      // Work API. Convert and resize them before adding them to the request.
+      const preparedImages = await Promise.all(uploadedImages.map(prepareImageForUpload));
+      preparedImages.forEach((file) => form.append("file[]", file));
 
       await writeMobileData(form);
       router.replace("/mobile/daily-work-record");
