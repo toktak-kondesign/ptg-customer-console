@@ -45,7 +45,7 @@ export default function MobileDailyWorkViewPage() {
     <>
     <MobilePageShell title="รายละเอียดการปฏิบัติงาน" onBack={() => router.back()}>
       <div className="mb-4 flex justify-end print:hidden">
-        <button type="button" onClick={() => window.print()} className="flex items-center gap-2 rounded-xl bg-[#0769d9] px-4 py-3 text-sm font-bold text-white shadow-sm hover:bg-[#055bbc]"><FiPrinter /> พิมพ์ข้อมูล</button>
+        <button type="button" onClick={() => window.print()} className="hidden items-center gap-2 rounded-xl bg-[#0769d9] px-4 py-3 text-sm font-bold text-white shadow-sm hover:bg-[#055bbc] sm:flex print:hidden"><FiPrinter /> พิมพ์ข้อมูล</button>
       </div>
 
       <PageError message={error} />
