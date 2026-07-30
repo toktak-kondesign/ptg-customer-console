@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { FiPrinter, FiX, FiChevronLeft, FiChevronRight } from "react-icons/fi";
+import { FiX, FiChevronLeft, FiChevronRight } from "react-icons/fi";
 import { MobilePageShell, PageError } from "@/components/daily-work-record/MobileStepUi";
 import { readMobileData } from "@/components/daily-work-record/daily-work-record-api";
 import { MobileData } from "@/components/daily-work-record/mobile-types";
@@ -43,79 +43,75 @@ export default function MobileDailyWorkViewPage() {
 
   return (
     <>
-    <MobilePageShell title="รายละเอียดการปฏิบัติงาน" onBack={() => router.back()}>
-      <div className="mb-4 flex justify-end print:hidden">
-        <button type="button" onClick={() => window.print()} className="hidden items-center gap-2 rounded-xl bg-[#0769d9] px-4 py-3 text-sm font-bold text-white shadow-sm hover:bg-[#055bbc] sm:flex print:hidden"><FiPrinter /> พิมพ์ข้อมูล</button>
-      </div>
+      <MobilePageShell title="รายละเอียดการปฏิบัติงาน" onBack={() => router.back()}>
+        <PageError message={error} />
 
-      <PageError message={error} />
+        <div className="space-y-4 text-[#111c3b]">
+          <section className="rounded-2xl bg-white p-5 shadow-sm">
+            <div className="flex items-center justify-between gap-3">
+              <h2 className="text-lg font-bold">สถานะงาน</h2>
+              <span className="rounded-full bg-emerald-100 px-3 py-1 text-xs font-bold text-emerald-700">{data.record?.work_statusName || "-"}</span>
+            </div>
+            <div className="mt-4 grid grid-cols-2 gap-3 text-sm">
+              <Info label="วันที่ปฏิบัติงาน" value={data.record?.work_date || detail?.work_date || "-"} />
+              <Info label="เวลา" value={workTimeRange} />
+            </div>
+          </section>
 
-      <div className="space-y-4 text-[#111c3b]">
-        <section className="rounded-2xl bg-white p-5 shadow-sm">
-          <div className="flex items-center justify-between gap-3">
-            <h2 className="text-lg font-bold">สถานะงาน</h2>
-            <span className="rounded-full bg-emerald-100 px-3 py-1 text-xs font-bold text-emerald-700">{data.record?.work_statusName || "-"}</span>
-          </div>
-          <div className="mt-4 grid grid-cols-2 gap-3 text-sm">
-            <Info label="วันที่ปฏิบัติงาน" value={data.record?.work_date || detail?.work_date || "-"} />
-            <Info label="เวลา" value={workTimeRange} />
-          </div>
-        </section>
+          <section className="rounded-2xl bg-white p-5 shadow-sm">
+            <h2 className="text-lg font-bold">ผู้ปฏิบัติงาน</h2>
+            <div className="mt-3 divide-y divide-slate-100">
+              {(detail?.technicians || []).map((worker, index) => <div key={`${worker.running_no}-${index}`} className="flex items-center justify-between gap-3 py-3 text-sm"><span className="font-semibold">{worker.full_name || `ผู้ปฏิบัติงาน ${index + 1}`}</span><span className="text-right text-xs text-slate-500"><span className="block whitespace-nowrap">เวลา {formatTimeWithUnit(workTimeRange)}</span><span className="mt-1 block">จำนวน (ชม.) {formatWorkHoursWithUnit(worker.working_hours || detail?.estimate_work_time)}</span></span></div>)}
+              {!detail?.technicians?.length && <p className="py-3 text-sm text-slate-500">ไม่พบข้อมูลผู้ปฏิบัติงาน</p>}
+            </div>
+          </section>
 
-        <section className="rounded-2xl bg-white p-5 shadow-sm">
-          <h2 className="text-lg font-bold">ผู้ปฏิบัติงาน</h2>
-          <div className="mt-3 divide-y divide-slate-100">
-            {(detail?.technicians || []).map((worker, index) => <div key={`${worker.running_no}-${index}`} className="flex items-center justify-between gap-3 py-3 text-sm"><span className="font-semibold">{worker.full_name || `ผู้ปฏิบัติงาน ${index + 1}`}</span><span className="text-right text-xs text-slate-500"><span className="block whitespace-nowrap">เวลา {workTimeRange}</span><span className="mt-1 block">จำนวน (ชม.) {formatWorkHours(worker.working_hours || detail?.estimate_work_time)}</span></span></div>)}
-            {!detail?.technicians?.length && <p className="py-3 text-sm text-slate-500">ไม่พบข้อมูลผู้ปฏิบัติงาน</p>}
-          </div>
-        </section>
+          <ImageSection
+            title="รูปภาพก่อนปฏิบัติงาน"
+            subtitle="รูปภาพที่บันทึกตอนเข้างาน"
+            images={beforeImages}
+            emptyMessage="ไม่มีรูปภาพก่อนปฏิบัติงาน"
+            onImageClick={(index) => setLightboxIndex({ images: beforeImages, index })}
+          />
 
-        <ImageSection
-          title="รูปภาพก่อนปฏิบัติงาน"
-          subtitle="รูปภาพที่บันทึกตอนเข้างาน"
-          images={beforeImages}
-          emptyMessage="ไม่มีรูปภาพก่อนปฏิบัติงาน"
-          onImageClick={(index) => setLightboxIndex({ images: beforeImages, index })}
-        />
-
-        <section className="rounded-2xl bg-white p-5 shadow-sm">
-          <h2 className="text-lg font-bold">รายการปฏิบัติงาน</h2>
-          <div className="mt-3 space-y-5">
-            {(detail?.workRecordsList || []).map((item, index) => (
-              <article key={item.workList_id || index} className="overflow-hidden rounded-xl border border-slate-200">
-                <div className="bg-[#eaf2ff] px-4 py-3">
-                  <p className="text-sm font-bold text-[#132047]">รายการที่ {index + 1}</p>
-                  <p className="mt-1 text-xs text-slate-500">ความคืบหน้า {item.progress}%{item.units ? ` · ${item.units}` : ""}{item.work_qty != null ? ` · จำนวน ${item.work_qty}` : ""}</p>
-                </div>
-                <div className="p-4">
-                  <p className="whitespace-pre-line text-sm leading-6 text-slate-700">{item.description || "ไม่มีรายละเอียดรายการปฏิบัติงาน"}</p>
-                  <div className="mt-4 border-t border-slate-100 pt-4">
-                    <ImageSection
-                      compact
-                      title="รูปภาพหลังปฏิบัติงาน"
-                      subtitle="รูปภาพของรายการนี้"
-                      images={item.afterWork_image_array || []}
-                      emptyMessage="ไม่มีรูปภาพหลังปฏิบัติงาน"
-                      onImageClick={(index) => setLightboxIndex({ images: item.afterWork_image_array || [], index })}
-                    />
+          <section className="rounded-2xl bg-white p-5 shadow-sm">
+            <h2 className="text-lg font-bold">รายการปฏิบัติงาน</h2>
+            <div className="mt-3 space-y-5">
+              {(detail?.workRecordsList || []).map((item, index) => (
+                <article key={item.workList_id || index} className="overflow-hidden rounded-xl border border-slate-200">
+                  <div className="bg-[#eaf2ff] px-4 py-3">
+                    <p className="text-sm font-bold text-[#132047]">รายการที่ {index + 1}</p>
+                    <p className="mt-1 text-xs text-slate-500">ความคืบหน้า {item.progress}%{item.units ? ` · ${item.units}` : ""}{item.work_qty != null ? ` · จำนวน ${item.work_qty}` : ""}</p>
                   </div>
-                </div>
-              </article>
-            ))}
-            {!detail?.workRecordsList?.length && <p className="py-3 text-sm text-slate-500">ไม่พบรายการปฏิบัติงาน</p>}
-          </div>
-        </section>
-      </div>
-    </MobilePageShell>
-    {lightboxIndex && (
-      <Lightbox
-        images={lightboxIndex.images}
-        index={lightboxIndex.index}
-        onClose={() => setLightboxIndex(null)}
-        onPrev={() => setLightboxIndex((prev) => prev ? { ...prev, index: (prev.index - 1 + prev.images.length) % prev.images.length } : null)}
-        onNext={() => setLightboxIndex((prev) => prev ? { ...prev, index: (prev.index + 1) % prev.images.length } : null)}
-      />
-    )}
+                  <div className="p-4">
+                    <p className="whitespace-pre-line text-sm leading-6 text-slate-700">{item.description || "ไม่มีรายละเอียดรายการปฏิบัติงาน"}</p>
+                    <div className="mt-4 border-t border-slate-100 pt-4">
+                      <ImageSection
+                        compact
+                        title="รูปภาพหลังปฏิบัติงาน"
+                        subtitle="รูปภาพของรายการนี้"
+                        images={item.afterWork_image_array || []}
+                        emptyMessage="ไม่มีรูปภาพหลังปฏิบัติงาน"
+                        onImageClick={(index) => setLightboxIndex({ images: item.afterWork_image_array || [], index })}
+                      />
+                    </div>
+                  </div>
+                </article>
+              ))}
+              {!detail?.workRecordsList?.length && <p className="py-3 text-sm text-slate-500">ไม่พบรายการปฏิบัติงาน</p>}
+            </div>
+          </section>
+        </div>
+      </MobilePageShell>
+      {lightboxIndex && (
+        <Lightbox
+          images={lightboxIndex.images}
+          index={lightboxIndex.index}
+          onClose={() => setLightboxIndex(null)}
+          onPrev={() => setLightboxIndex((prev) => prev ? { ...prev, index: (prev.index - 1 + prev.images.length) % prev.images.length } : null)}
+          onNext={() => setLightboxIndex((prev) => prev ? { ...prev, index: (prev.index + 1) % prev.images.length } : null)}
+        />
+      )}
     </>
   );
 }
@@ -132,7 +128,25 @@ function formatWorkTimeRange(start?: string, end?: string) {
 
 function formatTime(value?: string) {
   const time = String(value || "").trim();
-  return /^\d{1,2}:\d{2}:\d{2}$/.test(time) ? time.slice(0, 5) : time;
+  if (!time) return "";
+
+  const directMatch = time.match(/^(\d{1,2}):(\d{2})(?::(\d{2}))?/);
+  if (directMatch) {
+    const hh = directMatch[1].padStart(2, "0");
+    const mm = directMatch[2];
+    const ss = (directMatch[3] || "00").padStart(2, "0");
+    return `${hh}:${mm}:${ss}`;
+  }
+
+  const dateTimeMatch = time.match(/(?:T|\s)(\d{1,2}):(\d{2})(?::(\d{2}))?/);
+  if (dateTimeMatch) {
+    const hh = dateTimeMatch[1].padStart(2, "0");
+    const mm = dateTimeMatch[2];
+    const ss = (dateTimeMatch[3] || "00").padStart(2, "0");
+    return `${hh}:${mm}:${ss}`;
+  }
+
+  return time;
 }
 
 function formatWorkHours(value?: string | number) {
@@ -141,6 +155,17 @@ function formatWorkHours(value?: string | number) {
   const wholeHours = hours.match(/^(\d+):00$/);
   if (wholeHours) return wholeHours[1];
   return hours.replace(/^0+(?=\d)/, "").replace(/\.0+$/, "") || "0";
+}
+
+function formatTimeWithUnit(value: string) {
+  if (!value || value === "-") return "-";
+  return `${value} น.`;
+}
+
+function formatWorkHoursWithUnit(value?: string | number) {
+  const hours = formatWorkHours(value);
+  if (!hours || hours === "-") return "-";
+  return `${hours} ช.`;
 }
 
 function ImageSection({ title, subtitle, images, emptyMessage, compact = false, onImageClick }: { title: string; subtitle: string; images: string[]; emptyMessage: string; compact?: boolean; onImageClick?: (index: number) => void }) {
