@@ -47,6 +47,12 @@ interface DataTableProps {
   summaryFields?: string | string[]; // e.g. "request_count" หรือ ["request_count","other"]
   summaryLabelPage?: string; // default: "รวมหน้านี้"
   summaryLabelAll?: string; // default: "รวมทั้งหมด"
+  // ถ้าระบุ id คอลัมน์นี้ ป้ายข้อความ (เช่น "รวม") จะไปอยู่ใน "คอลัมน์นั้นคอลัมน์เดียว"
+  // แทนที่จะ colSpan คร่อมทุกคอลัมน์ที่ไม่ใช่ summaryFields เหมือนพฤติกรรมเดิม
+  // (ไม่ระบุ = พฤติกรรมเดิมทุกประการ ไม่กระทบตารางอื่นที่ใช้ showSummary อยู่)
+  summaryLabelColumnId?: string;
+  // เพิ่มเส้นขั้น (border) และพื้นหลังให้แถวสรุปเห็นชัดขึ้น (ค่าเริ่มต้น: false = ไม่กระทบตารางเดิม)
+  emphasizeSummaryDivider?: boolean;
 
   // ถ้า true ให้เลื่อน scroll แนวนอนของตารางไปด้านขวาสุดตอน mount
   scrollToRightOnMount?: boolean;
@@ -73,6 +79,8 @@ const DataTable: React.FC<DataTableProps> = ({
   summaryFields = "request_count",
   summaryLabelPage = "รวมหน้านี้",
   summaryLabelAll = "รวมทั้งหมด",
+  summaryLabelColumnId,
+  emphasizeSummaryDivider = false,
 }) => {
   // Normalize summaryFields to array & set for quick lookup
   const summaryFieldList = React.useMemo<string[]>(
@@ -388,41 +396,101 @@ const DataTable: React.FC<DataTableProps> = ({
             <>
               {/* แสดง "รวมหน้านี้" เฉพาะเมื่อเปิด pagination เท่านั้น */}
               {hasPagination && (
-                <tr className="font-semibold bg-gray-100 dark:bg-gray-800">
-                  {nonSummaryCount > 0 && (
-                    <td
-                      className="text-center p-2"
-                      colSpan={nonSummaryCount}
-                    >
-                      {summaryLabelPage}
-                    </td>
+                <tr
+                  className={`font-semibold bg-gray-100 dark:bg-gray-800${
+                    emphasizeSummaryDivider
+                      ? " border-t-2 border-gray-300 dark:border-gray-600"
+                      : ""
+                  }`}
+                >
+                  {summaryLabelColumnId ? (
+                    columns.map((column) =>
+                      summaryFieldSet.has(column.id) ? (
+                        <td
+                          key={`page-${column.id}`}
+                          className={`text-${column.align || "center"} p-2`}
+                        >
+                          {sumByField(pageData, column.id)}
+                        </td>
+                      ) : (
+                        <td
+                          key={`page-label-${column.id}`}
+                          className={`text-${column.align || "center"} p-2`}
+                        >
+                          {column.id === summaryLabelColumnId
+                            ? summaryLabelPage
+                            : ""}
+                        </td>
+                      )
+                    )
+                  ) : (
+                    <>
+                      {nonSummaryCount > 0 && (
+                        <td
+                          className="text-center p-2"
+                          colSpan={nonSummaryCount}
+                        >
+                          {summaryLabelPage}
+                        </td>
+                      )}
+                      {summaryColumns.map((col) => (
+                        <td
+                          key={`page-${col.id}`}
+                          className="text-center p-2"
+                        >
+                          {sumByField(pageData, col.id)}
+                        </td>
+                      ))}
+                    </>
                   )}
-                  {summaryColumns.map((col) => (
-                    <td
-                      key={`page-${col.id}`}
-                      className="text-center p-2"
-                    >
-                      {sumByField(pageData, col.id)}
-                    </td>
-                  ))}
                 </tr>
               )}
 
               {/* รวมทั้งหมด */}
-              <tr className="font-semibold">
-                {nonSummaryCount > 0 && (
-                  <td
-                    className="text-center p-2"
-                    colSpan={nonSummaryCount}
-                  >
-                    {summaryLabelAll}
-                  </td>
+              <tr
+                className={`font-semibold${
+                  emphasizeSummaryDivider
+                    ? " bg-gray-50 dark:bg-gray-800 border-t-2 border-gray-300 dark:border-gray-600"
+                    : ""
+                }`}
+              >
+                {summaryLabelColumnId ? (
+                  columns.map((column) =>
+                    summaryFieldSet.has(column.id) ? (
+                      <td
+                        key={`all-${column.id}`}
+                        className={`text-${column.align || "center"} p-2`}
+                      >
+                        {sumByField(sortedData, column.id)}
+                      </td>
+                    ) : (
+                      <td
+                        key={`all-label-${column.id}`}
+                        className={`text-${column.align || "center"} p-2`}
+                      >
+                        {column.id === summaryLabelColumnId
+                          ? summaryLabelAll
+                          : ""}
+                      </td>
+                    )
+                  )
+                ) : (
+                  <>
+                    {nonSummaryCount > 0 && (
+                      <td
+                        className="text-center p-2"
+                        colSpan={nonSummaryCount}
+                      >
+                        {summaryLabelAll}
+                      </td>
+                    )}
+                    {summaryColumns.map((col) => (
+                      <td key={`all-${col.id}`} className="text-center p-2">
+                        {sumByField(sortedData, col.id)}
+                      </td>
+                    ))}
+                  </>
                 )}
-                {summaryColumns.map((col) => (
-                  <td key={`all-${col.id}`} className="text-center p-2">
-                    {sumByField(sortedData, col.id)}
-                  </td>
-                ))}
               </tr>
             </>
           )}

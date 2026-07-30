@@ -6,6 +6,8 @@ import {
   faHourglassHalf,
   faRetweet,
   faTimes,
+  faPen,
+  faFileLines,
 } from "@fortawesome/free-solid-svg-icons";
 
 type StatusType = "active" | "inactive" | "pending" | "banned";
@@ -13,11 +15,17 @@ type StatusType = "active" | "inactive" | "pending" | "banned";
 interface StatusBadgeProps {
   status: StatusType | string;
   className?: string;
+  /** แสดงไอคอนหน้าข้อความหรือไม่ (ค่าเริ่มต้น: แสดง) */
+  showIcon?: boolean;
+  /** Tailwind class สำหรับขนาดตัวหนังสือ (ค่าเริ่มต้น: text-xs) */
+  textSizeClassName?: string;
 }
 
 const StatusServiceBadge: React.FC<StatusBadgeProps> = ({
   status,
   className = "",
+  showIcon = true,
+  textSizeClassName = "text-xs",
 }) => {
   // Map status to styling
   const getStatusStyles = (status: string) => {
@@ -91,6 +99,17 @@ const StatusServiceBadge: React.FC<StatusBadgeProps> = ({
         return "bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-300";
       case "ส่งกลับ":
         return "bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-300";
+      // สถานะคำขอเบิกอะไหล่ (รหัสจากฝั่ง SAP: A / N / W / W1 / W1Y)
+      case "อนุมัติแล้ว":
+        return "bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-300 ";
+      case "บันทึกร่าง":
+        return "bg-gray-100 text-gray-800 dark:bg-gray-700 dark:text-gray-300";
+      case "สร้างเอกสาร":
+        return "bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-300";
+      case "บันทึกพร้อมขออนุมัติ":
+        return "bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-300";
+      case "ผจก.แผนก/ฝ่าย อนุมัติแล้ว":
+        return "bg-teal-100 text-teal-800 dark:bg-teal-900 dark:text-teal-300";
     }
   };
 
@@ -151,6 +170,17 @@ const StatusServiceBadge: React.FC<StatusBadgeProps> = ({
         return faRetweet;
       case "ส่งกลับ":
         return faRetweet;
+      // สถานะคำขอเบิกอะไหล่ (รหัสจากฝั่ง SAP: A / N / W / W1 / W1Y)
+      case "อนุมัติแล้ว":
+        return faCheck;
+      case "บันทึกร่าง":
+        return faPen;
+      case "สร้างเอกสาร":
+        return faFileLines;
+      case "บันทึกพร้อมขออนุมัติ":
+        return faHourglassHalf;
+      case "ผจก.แผนก/ฝ่าย อนุมัติแล้ว":
+        return faCheck;
       default:
         return faCheck;
     }
@@ -160,12 +190,14 @@ const StatusServiceBadge: React.FC<StatusBadgeProps> = ({
 
   return (
     <span
-      className={`mb-1 inline-block rounded-full px-5 py-1 text-xs font-medium whitespace-nowrap ${statusStyles} ${className}`}
+      className={`mb-1 inline-block rounded-full px-5 py-1 ${textSizeClassName} font-medium whitespace-nowrap ${statusStyles} ${className}`}
     >
-      <FontAwesomeIcon
-        icon={getIconStyles(status)}
-        className={`pr-2.5 w-5 h-5`}
-      />
+      {showIcon && (
+        <FontAwesomeIcon
+          icon={getIconStyles(status)}
+          className={`pr-2.5 w-5 h-5`}
+        />
+      )}
       {status}
     </span>
   );

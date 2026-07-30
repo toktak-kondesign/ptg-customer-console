@@ -474,15 +474,18 @@ export default function SparePartsPage() {
               equ = `${equList?.xVehicleID_c} |<br/>${equList?.Description} <br /><a href="#"><span style="color:#0000FF">${item?.ticket_no_assign}</span></a>`
             }
             let status = '';
-            if (item?.status_id === 1) {
-              status = 'รออนุมัติ'
-            } else if (item?.status_id === 2) {
-              status = 'ได้รับการอนุมัติแล้ว'
-            } else if (item?.status_id === 3) {
-              status = 'ไม่อนุมัติ'
-            } else if (item?.status_id === 4) {
-              status = 'ยกเลิก'
-            }
+            // status_id ของคำขอเบิกอะไหล่ เป็นรหัสสถานะจากฝั่ง SAP (ไม่ใช่ตัวเลข 1-4)
+            // ยกเว้น '4' ที่ระบบนี้เซ็ตเองตอนกดยกเลิก (updateStatusCancel)
+            const statusIdRaw = String(item?.status_id ?? '').trim();
+            const MATERIAL_STATUS_LABELS: Record<string, string> = {
+              'A': 'อนุมัติแล้ว',
+              'N': 'บันทึกร่าง',
+              'W': 'สร้างเอกสาร',
+              'W1': 'บันทึกพร้อมขออนุมัติ',
+              'W1Y': 'ผจก.แผนก/ฝ่าย อนุมัติแล้ว',
+              '4': 'ยกเลิก',
+            };
+            status = MATERIAL_STATUS_LABELS[statusIdRaw] ?? statusIdRaw;
             return {
               ...item,
               id: (page - 1) * (pageSize || 10) + idx + 1,
@@ -530,12 +533,18 @@ export default function SparePartsPage() {
   const CardMaterial = (item: any) => {
 
     const viewData = item.data
-    // สร้างข้อมูลใหม่ที่มี order และ unique id
-    const materialListWithOrder = viewData.MaterialList?.map((item: any, index: number) => ({
-      ...item,
-      order: index + 1,
-      uniqueId: `${viewData.serviceReqMaterial_id}-${index}`
-    })) || []
+    // สร้างข้อมูลใหม่ที่มี order, unique id และคำนวณ "รวม" (ราคา/หน่วย x จำนวน) ต่อรายการ
+    const materialListWithOrder = viewData.MaterialList?.map((item: any, index: number) => {
+      const unitCost = Number(item.cost) || 0;
+      const qty = Number(item.Qty) || 0;
+      return {
+        ...item,
+        order: index + 1,
+        uniqueId: `${viewData.serviceReqMaterial_id}-${index}`,
+        cost: unitCost,
+        total: unitCost * qty,
+      };
+    }) || []
     return (
 
       <div style={{
@@ -552,17 +561,24 @@ export default function SparePartsPage() {
           <h2 className="text-xl font-semibold text-gray-900 dark:text-white">
             รายละเอียดคำขอเบิกอะไหล่ [เลขที่แจ้งซ่อม : {viewData?.ticket_no_assign}]
           </h2>
-          {viewData.status_id === 1 && (
-            <button
-              onClick={() => handlerCancel(viewData.serviceReqMaterial_id)}
-              type="button"
-              className="rounded-lg p-2 text-gray-400 hover:bg-gray-100 hover:text-gray-600 dark:hover:bg-gray-700"
-            >
-              <svg className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-              </svg>
-            </button>
-          )}
+          <div className="flex items-center gap-2">
+            <StatusServiceBadge
+              status={viewData.status as string}
+              showIcon={false}
+              textSizeClassName="text-sm"
+            />
+            {viewData.status_id === 1 && (
+              <button
+                onClick={() => handlerCancel(viewData.serviceReqMaterial_id)}
+                type="button"
+                className="rounded-lg p-2 text-gray-400 hover:bg-gray-100 hover:text-gray-600 dark:hover:bg-gray-700"
+              >
+                <svg className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                </svg>
+              </button>
+            )}
+          </div>
         </div>
 
         <div className='flex flex-row gap-4 mt-4'>
@@ -577,7 +593,6 @@ export default function SparePartsPage() {
             <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">เพื่อ : {viewData.ObjectiveDesc}</label>
             <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">ผู้บันทึก : {viewData.create_by_name}</label>
             <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">วันที่บันทึก : {viewData.create_date}</label>
-            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">สถานะ : <StatusServiceBadge status={viewData.status as string} /></label>
 
           </div>
           <div className="flex flex-row gap-4">
@@ -630,6 +645,22 @@ export default function SparePartsPage() {
                 label: 'หน่วยนับ',
                 align: 'left',
                 sortable: true,
+                renderCell: (value, row) =>
+                  row.units ? `${value}/${row.units}` : value,
+              },
+              {
+                id: 'cost',
+                label: 'ราคา/หน่วย',
+                align: 'right',
+                sortable: true,
+                renderCell: (value) => Number(value || 0).toLocaleString(),
+              },
+              {
+                id: 'total',
+                label: 'รวม',
+                align: 'right',
+                sortable: true,
+                renderCell: (value) => Number(value || 0).toLocaleString(),
               },
             ]}
             data={materialListWithOrder}
@@ -638,6 +669,11 @@ export default function SparePartsPage() {
             pageSizeOptions={[10, 25, 50, 100]}
             stateSave={true}
             stateDuration={0}
+            showSummary={true}
+            summaryFields="total"
+            summaryLabelAll="รวม"
+            summaryLabelColumnId="cost"
+            emphasizeSummaryDivider={true}
           />
         </div>
       </div>
@@ -714,6 +750,9 @@ export default function SparePartsPage() {
                     className="flex-1"
                     fetchOptions={fetchCompaniesData}
                     isSearchable={true}
+                    // ล็อกไว้ไม่ให้เปลี่ยนบริษัท/คลัง ถ้ามีการเลือกรายการสินค้าไว้แล้ว
+                    // (ป้องกันข้อมูล คลัง/บริษัท กับรายการสินค้าที่เลือกไว้ไม่ตรงกัน)
+                    disabled={dataSpareParts.length > 0}
                   />
                 </div>
                 <div className="">
@@ -727,7 +766,7 @@ export default function SparePartsPage() {
                     placeholder="เลือกคลังหลัก"
                     className="flex-1"
                     isSearchable={true}
-                    disabled={!companyCode}
+                    disabled={!companyCode || dataSpareParts.length > 0}
                   />
                 </div>
                 <div className="">
@@ -741,7 +780,7 @@ export default function SparePartsPage() {
                     placeholder="เลือกคลังย่อย"
                     className="flex-1"
                     isSearchable={true}
-                    disabled={!selectedWarehouseCode}
+                    disabled={!selectedWarehouseCode || dataSpareParts.length > 0}
                   />
                 </div>
               </div>
@@ -831,6 +870,10 @@ export default function SparePartsPage() {
                   />
                 </div>
               </div>
+
+              <p className="text-sm font-medium text-error-500">
+                หมายเหตุ : กรณีต้องการเบิกสินค้ามากกว่า 1 รายการ สามารถค้นและเพิ่มรายการได้มากกว่า 1
+              </p>
 
               <div className="grid grid-cols-1 gap-4 md:grid-cols-1">
                 <DataTable
