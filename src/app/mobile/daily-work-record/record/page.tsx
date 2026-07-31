@@ -2,16 +2,15 @@
 
 import { FormEvent, useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { FiUser } from "react-icons/fi";
+import { FiChevronRight, FiMapPin, FiSearch, FiUser } from "react-icons/fi";
 import {
   MobilePageShell,
   PageError,
   PhotoPicker,
   StepButton,
-  WeatherPicker,
 } from "@/components/daily-work-record/MobileStepUi";
 import { appendValue, localMobileDate, readMobileData, writeMobileData } from "@/components/daily-work-record/daily-work-record-api";
-import { MobileData, Technician } from "@/components/daily-work-record/mobile-types";
+import { MobileData, MobileRepairOption, Technician } from "@/components/daily-work-record/mobile-types";
 
 type Step = 1 | 2 | 3;
 
@@ -23,7 +22,8 @@ export default function MobileDailyWorkRecordPage() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [workDate, setWorkDate] = useState(localMobileDate());
-  const [weather, setWeather] = useState("1");
+  const [selectedRepair, setSelectedRepair] = useState<MobileRepairOption | null>(null);
+  const [repairSearch, setRepairSearch] = useState("");
   const [estimateStart, setEstimateStart] = useState("");
   const [estimateEnd, setEstimateEnd] = useState("");
   const [selectedWorkers, setSelectedWorkers] = useState<number[]>([]);
@@ -48,7 +48,7 @@ export default function MobileDailyWorkRecordPage() {
   }, []);
 
   useEffect(() => {
-    refresh("technicians", { date: localMobileDate() })
+    refresh("repairOptions")
       .catch((loadError: unknown) => setError(loadError instanceof Error ? loadError.message : "ไม่สามารถอ่านข้อมูลได้"))
       .finally(() => setLoading(false));
   }, [refresh]);
@@ -56,6 +56,16 @@ export default function MobileDailyWorkRecordPage() {
   const nextStep = async () => {
     setError("");
     if (step === 1) {
+      if (!selectedRepair) {
+        setError("กรุณาเลือกใบแจ้งซ่อม");
+        return;
+      }
+      try {
+        await refresh("technicians", { date: workDate });
+      } catch (loadError: unknown) {
+        setError(loadError instanceof Error ? loadError.message : "ไม่สามารถอ่านรายชื่อผู้ปฏิบัติงานได้");
+        return;
+      }
       setStep(2);
       return;
     }
@@ -86,7 +96,7 @@ export default function MobileDailyWorkRecordPage() {
     setSaving(true);
     setError("");
     try {
-      if (!data.context.repairId || selectedWorkers.length === 0 || !estimateStart || !estimateEnd) {
+      if (!selectedRepair || selectedWorkers.length === 0 || !estimateStart || !estimateEnd) {
         throw new Error("ข้อมูลสำหรับบันทึกไม่ครบถ้วน กรุณาตรวจสอบอีกครั้ง");
       }
       const estimateWorkTime = calculateEstimateWorkTime(estimateStart, estimateEnd);
@@ -96,9 +106,9 @@ export default function MobileDailyWorkRecordPage() {
 
       const form = new FormData();
       appendValue(form, "action", "insert");
-      appendValue(form, "serviceReq_id", data.context.repairId);
+      appendValue(form, "serviceReq_id", selectedRepair.serviceReq_id);
       appendValue(form, "work_date", workDate);
-      appendValue(form, "weather", weather);
+      appendValue(form, "weather", "0");
       appendValue(form, "estimate_start_time", estimateStart);
       appendValue(form, "estimate_end_time", estimateEnd);
       appendValue(form, "estimate_work_time", estimateWorkTime);
@@ -140,16 +150,51 @@ export default function MobileDailyWorkRecordPage() {
   if (!data) return <ErrorPage message={error} onBack={() => router.back()} />;
 
   const workers = data.technicians || [];
-  const subtitle = data.repair.ticket_no || data.context.repairCode || "ใบแจ้งซ่อม";
+  const repairOptions = data.repairOptions || [];
+  const normalizedSearch = repairSearch.trim().toLocaleLowerCase();
+  const visibleRepairOptions = repairOptions.filter((repair) =>
+    [repair.ticket_no, repair.problem_detail, repair.fullAddress, repair.project_name, repair.projectName]
+      .some((value) => String(value || "").toLocaleLowerCase().includes(normalizedSearch)),
+  );
+  const subtitle = selectedRepair?.ticket_no || "";
 
   return (
-    <MobilePageShell title={step === 1 ? "สภาพอากาศ" : step === 2 ? "ผู้ปฏิบัติงานและเวลาเริ่ม" : "รูปก่อนปฏิบัติงาน"} subtitle={subtitle} currentStep={step} onBack={() => step === 1 ? router.back() : setStep((current) => (current - 1) as Step)}>
+    <MobilePageShell title={step === 1 ? "งานของฉัน" : step === 2 ? "ผู้ปฏิบัติงานและเวลาเริ่ม" : "รูปก่อนปฏิบัติงาน"} subtitle={subtitle} currentStep={step} stepLabels={["งานของฉัน", "ผู้ปฏิบัติงาน", "รูปก่อนปฏิบัติงาน"]} onBack={() => step === 1 ? router.back() : setStep((current) => (current - 1) as Step)}>
       <PageError message={error} />
       <form onSubmit={submit}>
         {step === 1 && (
           <section>
-            <p className="mb-4 text-sm text-slate-500">เลือกสภาพอากาศ</p>
-            <WeatherPicker value={weather} onChange={setWeather} />
+            <label className="relative mb-4 block">
+              <FiSearch aria-hidden="true" className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-slate-400" />
+              <input
+                type="search"
+                value={repairSearch}
+                onChange={(event) => setRepairSearch(event.target.value)}
+                placeholder="ค้นหา..."
+                className="w-full rounded-xl border border-slate-200 bg-white py-3 pl-11 pr-4 text-sm outline-none focus:border-[#0b67d8] focus:ring-2 focus:ring-blue-100"
+              />
+            </label>
+            <div className="space-y-3">
+              {visibleRepairOptions.map((repair) => {
+                const isSelected = selectedRepair?.serviceReq_id === repair.serviceReq_id;
+                return (
+                  <button
+                    key={repair.serviceReq_id}
+                    type="button"
+                    onClick={() => setSelectedRepair(repair)}
+                    className={`flex w-full items-center gap-3 rounded-xl border bg-white p-4 text-left shadow-sm transition ${isSelected ? "border-[#0b67d8] ring-2 ring-blue-100" : "border-slate-200 hover:border-[#0b67d8]"}`}
+                  >
+                    <span className="min-w-0 flex-1">
+                      <span className="block text-base font-bold text-[#132047]">{repair.ticket_no}</span>
+                      <span className="mt-1 block line-clamp-2 text-sm font-semibold text-slate-700">{repair.problem_detail || "-"}</span>
+                      {(repair.fullAddress || repair.project_name || repair.projectName) && <span className="mt-2 flex items-center gap-1 truncate text-xs text-slate-500"><FiMapPin aria-hidden="true" />{repair.fullAddress || repair.project_name || repair.projectName}</span>}
+                    </span>
+                    <FiChevronRight aria-hidden="true" className="shrink-0 text-xl text-slate-400" />
+                  </button>
+                );
+              })}
+              {visibleRepairOptions.length === 0 && <div className="rounded-xl border border-dashed border-slate-300 bg-white p-6 text-center text-sm text-slate-500">ไม่พบใบแจ้งซ่อมที่ค้นหา</div>}
+            </div>
             <div className="mt-6">
               <StepButton onClick={nextStep}>ถัดไป</StepButton>
             </div>

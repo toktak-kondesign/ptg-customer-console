@@ -1,4 +1,4 @@
-import { DailyWorkRow, MobileData, Technician, WorkDetail } from "./mobile-types";
+import { DailyWorkRow, MobileData, MobileRepairOption, Technician, WorkDetail } from "./mobile-types";
 import callApi, { API_BASE_URL } from "@/services/api";
 
 class MobileApiError extends Error {
@@ -204,7 +204,7 @@ async function readMobileDataDirect(include?: string, params?: Record<string, st
   try {
     const context = await loadContext();
     const listedRecords = await loadRecords(
-      context.repairCode || "",
+      context.scope === "all" ? "" : context.repairCode || "",
       params?.startDate || "",
       params?.endDate || "",
     );
@@ -242,6 +242,12 @@ async function readMobileDataDirect(include?: string, params?: Record<string, st
         result.technicians = await callApi<Technician[]>(
           apiUrl(`v1/daily-work-record/technician-list/${encodeURIComponent(params?.date || localDate())}`),
         );
+      } else if (include === "repairOptions") {
+        result.repairOptions = await callApi<MobileRepairOption[]>(
+          apiUrl("v1/select/serviceReq-daily-work"),
+          "POST",
+          { search: "", length: "-1" },
+        );
       } else if (include === "suppliers") {
         result.suppliers = await callApi<MobileData["suppliers"]>(
           apiUrl("v1/select/suppliers"),
@@ -249,17 +255,19 @@ async function readMobileDataDirect(include?: string, params?: Record<string, st
           { search: "" },
         );
       } else if (include === "categories") {
+        const repairId = params?.repairId || String(context.repairId);
+        if (!repairId) throw new Error("กรุณาเลือกใบแจ้งซ่อม");
         result.categories = await callApi<MobileData["categories"]>(
           apiUrl("v1/select/PJserviceReqBOQL2"),
           "POST",
-          { search: "", serviceReq_id: String(context.repairId) },
+          { search: "", serviceReq_id: repairId },
         );
       }
 
       return result;
     }
 
-    const workId = requestedWorkId || await resolveWorkId(context);
+    const workId = requestedWorkId || (context.scope === "all" ? undefined : await resolveWorkId(context));
     if (!workId) throw new Error("ไม่พบรายการปฏิบัติงานของใบแจ้งซ่อมนี้");
     const selectedListRecord = requestedWorkId
       ? records.find((item) => sameId(item.work_id, requestedWorkId))
@@ -269,14 +277,14 @@ async function readMobileDataDirect(include?: string, params?: Record<string, st
     const detail = normalizeDetail(await callApi<UpstreamWorkDetail>(
       apiUrl(`v1/daily-work-record/${detailEndpoint}/${encodeURIComponent(workId)}`),
     ));
-    if (!sameId(detail.serviceReq_id, context.repairId)) {
+    if (context.scope !== "all" && !sameId(detail.serviceReq_id, context.repairId)) {
       throw new Error("รายการปฏิบัติงานไม่ตรงกับใบแจ้งซ่อมนี้");
     }
 
     const project = detail.Projectinformation;
     const repair: MobileData["repair"] = {
       serviceReq_id: String(detail.serviceReq_id || context.repairId),
-      ticket_no: selectedListRecord?.Pj_ticket_no || context.repairCode,
+      ticket_no: selectedListRecord?.Pj_ticket_no || context.repairCode || detail.ticket_no || "",
       problem_detail: detail.problem_detail || selectedListRecord?.problem_detail || context.workTitle,
       project_id: project?.project_id ?? null,
       fullAddress: context.fullAddress || project?.address,
@@ -285,7 +293,7 @@ async function readMobileDataDirect(include?: string, params?: Record<string, st
       work_id: String(detail.work_id || workId),
       ticket_no: detail.ticket_no,
       PjserviceReq_id: String(detail.serviceReq_id || context.repairId),
-      Pj_ticket_no: selectedListRecord?.Pj_ticket_no || context.repairCode,
+      Pj_ticket_no: selectedListRecord?.Pj_ticket_no || context.repairCode || detail.ticket_no || "",
       work_date: selectedListRecord?.work_date || detail.work_date,
       create_date: selectedListRecord?.create_date || detail.create_date,
       estimate_start_time: selectedListRecord?.estimate_start_time || detail.estimate_start_time,

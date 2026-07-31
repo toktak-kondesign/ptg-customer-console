@@ -19,6 +19,16 @@ type RepairRequest = {
   fullAddress?: string;
 };
 
+type MobileRepairOption = {
+  serviceReq_id: string;
+  ticket_no: string;
+  project_id?: string | number | null;
+  problem_detail?: string;
+  fullAddress?: string;
+  project_name?: string;
+  projectName?: string;
+};
+
 type DailyWorkRow = {
   work_id: string;
   ticket_no?: string;
@@ -217,12 +227,11 @@ async function loadCurrentScope(request: NextRequest, requestedWorkId?: string, 
   const accessToken = getAuthenticatedAccessToken(request);
   const context = getMobileContext(request);
   const repairRequestNo = context.repairCode;
-  if (!repairRequestNo) throw new Error("Repair request number is missing");
 
   let workId = requestedWorkId || context.workId;
   let selectedListRecord: DailyWorkRow | undefined;
   if (requestedWorkId) {
-    const systemRecords = await loadSystemRecords(accessToken, repairRequestNo, request.nextUrl.hostname);
+    const systemRecords = await loadSystemRecords(accessToken, repairRequestNo || "", request.nextUrl.hostname);
     selectedListRecord = systemRecords.find((item) => sameId(item.work_id, requestedWorkId));
   }
   if (!workId) {
@@ -265,14 +274,14 @@ async function loadCurrentScope(request: NextRequest, requestedWorkId?: string, 
         })
       : [],
   };
-  if (!recordDetail || !sameId(recordDetail.serviceReq_id, context.repairId)) {
+  if (!recordDetail || (context.scope !== "all" && !sameId(recordDetail.serviceReq_id, context.repairId))) {
     throw new Error("รายการปฏิบัติงานไม่ตรงกับใบแจ้งซ่อมนี้");
   }
 
   const projectInformation = recordDetail.Projectinformation;
   const repair: RepairRequest = {
     serviceReq_id: String(recordDetail.serviceReq_id),
-    ticket_no: selectedListRecord?.Pj_ticket_no || repairRequestNo,
+    ticket_no: selectedListRecord?.Pj_ticket_no || repairRequestNo || recordDetail.ticket_no || "",
     problem_detail: recordDetail.problem_detail || selectedListRecord?.problem_detail || context.workTitle,
     project_id: projectInformation?.project_id ?? null,
     fullAddress: context.fullAddress || projectInformation?.address,
@@ -281,7 +290,7 @@ async function loadCurrentScope(request: NextRequest, requestedWorkId?: string, 
     work_id: String(recordDetail.work_id),
     ticket_no: recordDetail.ticket_no,
     PjserviceReq_id: String(recordDetail.serviceReq_id),
-    Pj_ticket_no: selectedListRecord?.Pj_ticket_no || repairRequestNo,
+    Pj_ticket_no: selectedListRecord?.Pj_ticket_no || repairRequestNo || recordDetail.ticket_no || "",
     work_date: selectedListRecord?.work_date || recordDetail.work_date,
     create_date: selectedListRecord?.create_date || recordDetail.create_date,
     estimate_start_time: selectedListRecord?.estimate_start_time || recordDetail.estimate_start_time,
@@ -306,6 +315,7 @@ export async function GET(request: NextRequest) {
     const editMode = request.nextUrl.searchParams.get("editMode") === "true";
     const startDate = request.nextUrl.searchParams.get("startDate") || "";
     const endDate = request.nextUrl.searchParams.get("endDate") || "";
+    const requestedRepairId = request.nextUrl.searchParams.get("repairId") || "";
     const accessToken = getAuthenticatedAccessToken(request);
     const context = getMobileContext(request);
     const requiresDetailScope = Boolean(requestedWorkId || editMode);
@@ -346,6 +356,15 @@ export async function GET(request: NextRequest) {
       result.technicians = techniciansResult.body;
     }
 
+    if (include === "repairOptions") {
+      result.repairOptions = await upstreamJson(
+        accessToken,
+        "/v1/select/serviceReq-daily-work",
+        { search: "", length: "-1" },
+        request.nextUrl.hostname,
+      ) as MobileRepairOption[];
+    }
+
     if (include === "suppliers") {
       result.suppliers = await upstreamJson(
         accessToken,
@@ -356,7 +375,8 @@ export async function GET(request: NextRequest) {
     }
 
     if (include === "categories") {
-      const serviceReqId = scope?.repair.serviceReq_id || String(context.repairId);
+      const serviceReqId = requestedRepairId || scope?.repair.serviceReq_id || String(context.repairId);
+      if (!serviceReqId) throw new Error("Repair request is required");
       result.categories = await upstreamJson(
         accessToken,
         "/v1/select/PJserviceReqBOQL2",
@@ -437,20 +457,26 @@ export async function POST(request: NextRequest) {
 
     let endpoint = "/v1/daily-work-record/insert";
     if (action === "insert") {
-      forwarded.append("serviceReq_id", String(context.repairId));
-    } else if (action === "inspect") {
-      if (!scope) {
-        throw new Error("Mobile work context is required");
+      const repairId = String(incoming.get("serviceReq_id") || context.repairId || "");
+      if (!repairId) {
+        return NextResponse.json(
+          { message: "กรุณาเลือกใบแจ้งซ่อม" },
+          { status: 400 },
+        );
       }
-      if (scope.repair.project_id == null || scope.repair.project_id === "") {
+      forwarded.append("serviceReq_id", repairId);
+    } else if (action === "inspect") {
+      const repairId = String(incoming.get("serviceReq_id") || scope?.repair.serviceReq_id || context.repairId || "");
+      const projectId = incoming.get("project_id") || scope?.repair.project_id;
+      if (!repairId || projectId == null || projectId === "") {
         return NextResponse.json(
           { message: "ไม่พบข้อมูลโครงการของใบแจ้งซ่อม" },
           { status: 409 },
         );
       }
       endpoint = "/v1/daily-work-record/insertSuppliers";
-      forwarded.append("project_id", String(scope.repair.project_id));
-      forwarded.append("serviceReq_id", String(context.repairId));
+      forwarded.append("project_id", String(projectId));
+      forwarded.append("serviceReq_id", repairId);
     } else if (action === "close") {
       if (!scope) {
         throw new Error("Mobile work context is required");
