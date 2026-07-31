@@ -7,6 +7,7 @@ export type MobileAccessPayload = {
   purpose: "mobile-daily-work";
   repairId: string;
   repairCode: string;
+  scope?: "all";
   workId?: string;
   projectName?: string;
   workTitle?: string;
@@ -88,8 +89,11 @@ export function verifyMobileAccessToken(token: string): MobileAccessPayload {
   const payload = verifySignedPayload<MobileAccessPayload>(token);
   if (
     payload.purpose !== "mobile-daily-work" ||
-    !String(payload.repairId || "").trim() ||
-    !String(payload.repairCode || "").trim()
+    (payload.scope !== undefined && payload.scope !== "all") ||
+    (payload.scope !== "all" && (
+      !String(payload.repairId || "").trim() ||
+      !String(payload.repairCode || "").trim()
+    ))
   ) {
     throw new Error("Invalid mobile context");
   }

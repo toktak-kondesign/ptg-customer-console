@@ -12,7 +12,15 @@ export async function POST(request: NextRequest) {
   try {
     getAuthenticatedAccessToken(request);
     const body = await request.json();
-    const payload = verifyMobileAccessToken(String(body?.access || ""));
+    const access = String(body?.access || "").trim();
+    const payload = access
+      ? verifyMobileAccessToken(access)
+      : {
+          purpose: "mobile-daily-work" as const,
+          repairId: "",
+          repairCode: "",
+          scope: "all" as const,
+        };
     let boundUserId: string | undefined;
     try {
       const userCookie = request.cookies.get("user")?.value;

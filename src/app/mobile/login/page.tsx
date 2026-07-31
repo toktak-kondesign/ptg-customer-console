@@ -45,7 +45,6 @@ function MobileLoginForm() {
 
     const load = async () => {
       if (!access) {
-        setPageError("ไม่พบ QR Code สำหรับเข้าใช้งาน");
         setIsCheckingSession(false);
         return;
       }
@@ -117,7 +116,7 @@ function MobileLoginForm() {
       <section className="w-full max-w-[440px] rounded-3xl border border-slate-200 bg-white p-5 shadow-[0_20px_60px_rgba(15,23,42,0.08)] sm:p-8">
         <div className="mb-6 flex flex-col items-center text-center">
           <Image src="/images/logo/logo.svg" alt="PMS Services" width={198} height={49} className="h-auto w-[168px] sm:w-[198px]" priority />
-          <p className="mt-4 text-sm text-slate-500">เข้าสู่หน้าปฏิบัติงานผ่าน QR Code</p>
+          <p className="mt-4 text-sm text-slate-500">{access ? "เข้าสู่หน้าปฏิบัติงานผ่าน QR Code" : "เข้าสู่ระบบ Mobile"}</p>
         </div>
 
         {payload && (
@@ -134,7 +133,7 @@ function MobileLoginForm() {
 
         {isCheckingSession && <p className="text-center text-sm text-slate-500">กำลังตรวจสอบการเข้าสู่ระบบ...</p>}
 
-        {payload && !isCheckingSession && (
+        {!isCheckingSession && (!access || payload) && (
           <form className="space-y-5" onSubmit={handleSubmit}>
             <div>
               <label htmlFor="mobile-username" className="mb-2 block text-sm font-medium text-slate-700">ชื่อผู้ใช้งาน</label>
