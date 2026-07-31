@@ -114,6 +114,9 @@ type UpstreamDailyWorkRecord = {
   work_statusName?: string;
 };
 
+const workSummaryCache = new Map<string, { expiresAt: number; detail: MobileWorkDetail }>();
+const workSummaryCacheTtl = 5 * 60 * 1000;
+
 async function loadSystemRecords(
   accessToken: string,
   search: string,
@@ -176,10 +179,8 @@ async function enrichSystemRecordsWithTime(
   hostname: string,
 ) {
   const recordsToEnrich = records.filter((record) =>
-    !isClosedRecord(record) && (
-      record.work_type == null || record.work_type === "" ||
-      (!record.estimate_start_time && !record.estimate_end_time && !record.work_time)
-    ),
+    record.work_type == null || record.work_type === "" ||
+    (!record.estimate_start_time && !record.estimate_end_time && !record.work_time && !record.create_date),
   );
   const details = new Map<string, MobileWorkDetail>();
   const concurrency = 10;
@@ -188,15 +189,28 @@ async function enrichSystemRecordsWithTime(
   await Promise.all(Array.from({ length: Math.min(concurrency, recordsToEnrich.length) }, async () => {
     while (nextIndex < recordsToEnrich.length) {
       const record = recordsToEnrich[nextIndex++];
+      const cached = workSummaryCache.get(record.work_id);
+      if (cached && cached.expiresAt > Date.now()) {
+        details.set(record.work_id, cached.detail);
+        continue;
+      }
       try {
         const response = await fetchMobileUpstream(
           accessToken,
-          `/v1/daily-work-record/dataEdit/${encodeURIComponent(record.work_id)}`,
+          `/v1/daily-work-record/view/${encodeURIComponent(record.work_id)}`,
           { method: "GET" },
           hostname,
         );
         const result = await upstreamResponse(response);
-        if (result.ok) details.set(record.work_id, result.body as MobileWorkDetail);
+        if (result.ok) {
+          const detail = result.body as MobileWorkDetail;
+          details.set(record.work_id, detail);
+          workSummaryCache.set(record.work_id, { expiresAt: Date.now() + workSummaryCacheTtl, detail });
+          if (workSummaryCache.size > 500) {
+            const oldestKey = workSummaryCache.keys().next().value;
+            if (oldestKey) workSummaryCache.delete(oldestKey);
+          }
+        }
       } catch {
         // Keep the original row when its detail endpoint cannot be read.
       }

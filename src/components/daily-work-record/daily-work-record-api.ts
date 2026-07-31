@@ -76,6 +76,9 @@ type UpstreamWorkDetail = WorkDetail & {
   } | null;
 };
 
+const workSummaryCache = new Map<string, { expiresAt: number; detail: UpstreamWorkDetail }>();
+const workSummaryCacheTtl = 5 * 60 * 1000;
+
 function apiUrl(path: string) {
   return `${API_BASE_URL}${path.replace(/^\//, "")}`;
 }
@@ -101,10 +104,6 @@ function workStatusName(status: unknown) {
     : String(status) === "1"
       ? "เข้าทำงานแล้ว"
       : "-";
-}
-
-function isClosedRecord(record: DailyWorkRow) {
-  return String(record.work_status) === "2" || record.work_statusName === "ส่งงานแล้ว";
 }
 
 function apiError(error: unknown, fallback: string) {
@@ -158,10 +157,8 @@ async function loadRecords(search: string, startDate = "", endDate = "") {
 
 async function enrichRecordsWithTime(records: DailyWorkRow[]) {
   const recordsToEnrich = records.filter((record) =>
-    !isClosedRecord(record) && (
-      record.work_type == null || record.work_type === "" ||
-      (!record.estimate_start_time && !record.estimate_end_time && !record.work_time)
-    ),
+    record.work_type == null || record.work_type === "" ||
+    (!record.estimate_start_time && !record.estimate_end_time && !record.work_time && !record.create_date),
   );
   const details = new Map<string, UpstreamWorkDetail>();
   const concurrency = 10;
@@ -170,11 +167,21 @@ async function enrichRecordsWithTime(records: DailyWorkRow[]) {
   await Promise.all(Array.from({ length: Math.min(concurrency, recordsToEnrich.length) }, async () => {
     while (nextIndex < recordsToEnrich.length) {
       const record = recordsToEnrich[nextIndex++];
+      const cached = workSummaryCache.get(record.work_id);
+      if (cached && cached.expiresAt > Date.now()) {
+        details.set(record.work_id, cached.detail);
+        continue;
+      }
       try {
         const detail = await callApi<UpstreamWorkDetail>(
-          apiUrl(`v1/daily-work-record/dataEdit/${encodeURIComponent(record.work_id)}`),
+          apiUrl(`v1/daily-work-record/view/${encodeURIComponent(record.work_id)}`),
         );
         details.set(record.work_id, detail);
+        workSummaryCache.set(record.work_id, { expiresAt: Date.now() + workSummaryCacheTtl, detail });
+        if (workSummaryCache.size > 500) {
+          const oldestKey = workSummaryCache.keys().next().value;
+          if (oldestKey) workSummaryCache.delete(oldestKey);
+        }
       } catch {
         // Preserve the list data if an individual record can no longer be read.
       }
