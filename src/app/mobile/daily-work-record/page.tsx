@@ -15,14 +15,16 @@ export default function MobileDailyWorkRecordPage() {
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
+  const [repairSearch, setRepairSearch] = useState("");
   const [startDate, setStartDate] = useState("");
   const [endDate, setEndDate] = useState("");
 
-  const refresh = useCallback(async (dates: { startDate?: string; endDate?: string } = {}) => {
+  const refresh = useCallback(async (filters: { search?: string; startDate?: string; endDate?: string } = {}) => {
     const latest = await readMobileData(undefined, {
       listOnly: "true",
-      startDate: dates.startDate || "",
-      endDate: dates.endDate || "",
+      search: filters.search || "",
+      startDate: filters.startDate || "",
+      endDate: filters.endDate || "",
     });
     setData(latest);
     return latest;
@@ -58,7 +60,7 @@ export default function MobileDailyWorkRecordPage() {
 
     setRefreshing(true);
     try {
-      await refresh({ startDate, endDate });
+      await refresh({ search: repairSearch, startDate, endDate });
     } catch (searchError: unknown) {
       setError(searchError instanceof Error ? searchError.message : "ไม่สามารถค้นหารายการได้");
     } finally {
@@ -86,9 +88,8 @@ export default function MobileDailyWorkRecordPage() {
     );
   }
 
-  const title = data.repair.problem_detail || data.context.workTitle || "-";
   const records = data.records?.length ? data.records : data.record ? [data.record] : [];
-  const userName = user?.full_name || user?.name || user?.user_name || user?.username || "ผู้ใช้";
+  const userName = user?.name || user?.user_name || user?.username || "ผู้ใช้";
 
   return (
     <main className="min-h-screen bg-[#f7f9fc] px-4 py-5 text-[#111c3b] sm:px-6 sm:py-8">
@@ -103,13 +104,6 @@ export default function MobileDailyWorkRecordPage() {
             </button>
           </div>
         </div>
-        <header className="rounded-2xl bg-[#132047] p-5 text-white shadow-sm">
-          <h1 className="text-2xl font-bold">{data.repair.ticket_no || data.context.repairCode}</h1>
-          <p className="mt-2 text-sm leading-6 text-slate-200">{title}</p>
-          {/* {(data.context.projectName || data.repair.project_id) && <p className="mt-3 text-xs text-slate-300">โครงการ: {data.context.projectName || data.repair.project_id}</p>}
-          {(data.context.fullAddress || data.repair.fullAddress) && <p className="mt-1 text-xs text-slate-300">สถานที่: {data.context.fullAddress || data.repair.fullAddress}</p>} */}
-        </header>
-
         {error && <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700" role="alert">{error}</div>}
 
         <section className="space-y-3">
@@ -125,7 +119,17 @@ export default function MobileDailyWorkRecordPage() {
             <span className="rounded-full bg-[#eaf2ff] px-3 py-1 text-xs font-bold text-[#0b67d8]">{records.length} งาน</span>
           </div>
           <form onSubmit={searchByDate} className="mb-4 rounded-2xl bg-white p-4 shadow-sm">
-            <div className="flex gap-3 justify-between">
+            <label className="block min-w-0 text-xs font-semibold text-slate-600">
+              เลขที่ใบแจ้งซ่อม
+              <input
+                type="search"
+                value={repairSearch}
+                onChange={(event) => setRepairSearch(event.target.value)}
+                placeholder="ค้นหาเลขที่ใบแจ้งซ่อม"
+                className="mt-2 w-full rounded-xl border border-slate-200 bg-[#f7f9fc] px-3 py-2.5 text-sm text-[#111c3b] outline-none focus:border-[#0b67d8] focus:ring-2 focus:ring-blue-100"
+              />
+            </label>
+            <div className="mt-4 flex justify-between gap-3">
               <label className="w-full flex-col min-w-0 text-xs font-semibold text-slate-600">
                 วันที่ปฏิบัติงาน
                 <input
@@ -197,7 +201,7 @@ export default function MobileDailyWorkRecordPage() {
                       <span className={`rounded-full px-2 py-1 text-[10px] font-bold ${isClosed ? "bg-emerald-100 text-emerald-700" : "bg-amber-100 text-amber-700"}`}>{record.work_statusName || "-"}</span>
                     </span>
                     {record.ticket_no && <span className="mt-1 block text-[11px] text-slate-400">ใบแจ้งซ่อม {record.Pj_ticket_no || data.context.repairCode}</span>}
-                    <span className="mt-2 block line-clamp-2 text-sm font-semibold leading-5 text-slate-700">{record.problem_detail || title}</span>
+                    <span className="mt-2 block line-clamp-2 text-sm font-semibold leading-5 text-slate-700">{record.problem_detail || "-"}</span>
                     {(record.fullAddress || data.context.fullAddress) && <span className="mt-1 block truncate text-xs text-slate-500">{record.fullAddress || data.context.fullAddress}</span>}
                     <span className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-500"><span>วันที่ {record.work_date || "-"}</span><span>เวลา {workTime}</span></span>
                   </span>

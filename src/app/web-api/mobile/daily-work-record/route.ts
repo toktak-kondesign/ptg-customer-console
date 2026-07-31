@@ -342,6 +342,7 @@ export async function GET(request: NextRequest) {
     const include = request.nextUrl.searchParams.get("include");
     const listOnly = request.nextUrl.searchParams.get("listOnly") === "true";
     const editMode = request.nextUrl.searchParams.get("editMode") === "true";
+    const search = request.nextUrl.searchParams.get("search") || "";
     const startDate = request.nextUrl.searchParams.get("startDate") || "";
     const endDate = request.nextUrl.searchParams.get("endDate") || "";
     const requestedRepairId = request.nextUrl.searchParams.get("repairId") || "";
@@ -363,7 +364,7 @@ export async function GET(request: NextRequest) {
       recordDetail: scope?.recordDetail || null,
       records: await loadSystemRecords(
         accessToken,
-        String(context.repairCode || ""),
+        search || (context.scope === "all" ? "" : String(context.repairCode || "")),
         request.nextUrl.hostname,
         startDate,
         endDate,

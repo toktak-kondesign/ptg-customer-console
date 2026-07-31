@@ -223,7 +223,7 @@ async function readMobileDataDirect(include?: string, params?: Record<string, st
   try {
     const context = await loadContext();
     const listedRecords = await loadRecords(
-      context.scope === "all" ? "" : context.repairCode || "",
+      params?.search || (context.scope === "all" ? "" : context.repairCode || ""),
       params?.startDate || "",
       params?.endDate || "",
     );
