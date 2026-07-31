@@ -4,6 +4,7 @@ import { ReactNode } from "react";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { FiArrowLeft, FiCamera, FiCheck, FiCloud, FiCloudRain, FiLogOut, FiSun } from "react-icons/fi";
+import { useAuth } from "@/context/auth/AuthContext";
 
 export const weatherOptions = [
   { value: "1", label: "แจ่มใส", Icon: FiSun },
@@ -30,6 +31,8 @@ export function MobilePageShell({
   onBack,
 }: MobilePageShellProps) {
   const router = useRouter();
+  const { user } = useAuth();
+  const userName = user?.name || user?.user_name || user?.username || "ผู้ใช้";
 
   const logout = async () => {
     await fetch("/web-api/mobile/logout/", { method: "DELETE", credentials: "include" });
@@ -55,9 +58,13 @@ export function MobilePageShell({
             <h1 className="truncate text-xl font-bold tracking-tight">{title}</h1>
             {subtitle && <p className="mt-1 truncate text-xs text-slate-500">{subtitle}</p>}
           </div>
-          <button type="button" onClick={logout} className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-slate-500 transition hover:bg-white" aria-label="ออกจากระบบ Mobile">
-            <FiLogOut />
-          </button>
+          <div className="flex max-w-[42%] shrink-0 flex-col items-end">
+            <p className="w-full truncate text-right text-xs font-semibold text-[#132047]">{userName}</p>
+            <button type="button" onClick={logout} className="mt-0.5 inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-semibold text-slate-500 transition hover:bg-white" aria-label={`ออกจากระบบ ${userName}`}>
+              <FiLogOut aria-hidden="true" />
+              <span>ออกจากระบบ</span>
+            </button>
+          </div>
         </header>
         {currentStep && <StepIndicator currentStep={currentStep} stepLabels={stepLabels} />}
         {children}
@@ -78,9 +85,8 @@ export function StepIndicator({ currentStep, stepLabels }: { currentStep: number
           <div key={step} className="flex min-w-0 flex-1 items-start">
             <div className="flex min-w-0 flex-1 flex-col items-center">
               <div
-                className={`flex h-8 w-8 items-center justify-center rounded-full text-sm font-bold ${
-                  active ? "bg-[#0b67d8] text-white" : "bg-white text-slate-400 ring-1 ring-slate-200"
-                }`}
+                className={`flex h-8 w-8 items-center justify-center rounded-full text-sm font-bold ${active ? "bg-[#0b67d8] text-white" : "bg-white text-slate-400 ring-1 ring-slate-200"
+                  }`}
               >
                 {stepNumber < currentStep ? <FiCheck /> : stepNumber}
               </div>
@@ -106,9 +112,8 @@ export function WeatherPicker({ value, onChange }: { value: string; onChange: (v
         return (
           <label
             key={optionValue}
-            className={`flex min-h-[68px] cursor-pointer items-center gap-4 rounded-xl border bg-white px-4 transition ${
-              selected ? "border-[#0b67d8] shadow-[0_0_0_2px_rgba(11,103,216,0.08)]" : "border-slate-200"
-            }`}
+            className={`flex min-h-[68px] cursor-pointer items-center gap-4 rounded-xl border bg-white px-4 transition ${selected ? "border-[#0b67d8] shadow-[0_0_0_2px_rgba(11,103,216,0.08)]" : "border-slate-200"
+              }`}
           >
             <Icon className={`text-3xl ${selected ? "text-[#0b67d8]" : "text-slate-400"}`} />
             <span className="flex-1 text-sm font-semibold">{label}</span>

@@ -88,7 +88,7 @@ export default function MobileDailyWorkRecordPage() {
 
   const title = data.repair.problem_detail || data.context.workTitle || "-";
   const records = data.records?.length ? data.records : data.record ? [data.record] : [];
-  const userName = user?.name || user?.user_name || user?.username || "ผู้ใช้";
+  const userName = user?.full_name || user?.name || user?.user_name || user?.username || "ผู้ใช้";
 
   return (
     <main className="min-h-screen bg-[#f7f9fc] px-4 py-5 text-[#111c3b] sm:px-6 sm:py-8">
@@ -96,9 +96,10 @@ export default function MobileDailyWorkRecordPage() {
         <div className="flex items-center justify-between rounded-2xl bg-white px-5 py-3 shadow-sm">
           <Image src="/images/logo/logo.svg" alt="PTG logo" width={150} height={37} priority className="h-auto w-[150px]" />
           <div className="min-w-0 text-right">
-            <p className="truncate text-sm font-semibold text-[#132047]">{userName}</p>
-            <button type="button" onClick={logout} className="mt-0.5 inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-semibold text-slate-500 hover:bg-slate-100" aria-label="ออกจากระบบ Mobile">
-              <FiLogOut /> ออกจากระบบ
+            <button type="button" onClick={logout} className="inline-flex max-w-full items-center gap-1 rounded-lg px-2 py-1 text-xs font-semibold text-slate-500 hover:bg-slate-100" aria-label={`ออกจากระบบ ${userName}`}>
+              <span className="truncate">{userName}</span>
+              <FiLogOut aria-hidden="true" />
+              <span className="shrink-0">ออกจากระบบ</span>
             </button>
           </div>
         </div>
