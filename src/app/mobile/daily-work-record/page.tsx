@@ -1,6 +1,6 @@
 "use client";
 
-import { FormEvent, ReactNode, useCallback, useEffect, useState } from "react";
+import { FormEvent, ReactNode, useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import Image from "next/image";
 import { FiArrowRight, FiCheckCircle, FiClipboard, FiLogOut, FiSearch } from "react-icons/fi";
@@ -18,35 +18,40 @@ export default function MobileDailyWorkRecordPage() {
   const [repairSearch, setRepairSearch] = useState("");
   const [startDate, setStartDate] = useState("");
   const [endDate, setEndDate] = useState("");
+  const refreshSequence = useRef(0);
 
-  const refresh = useCallback(async (filters: { search?: string; startDate?: string; endDate?: string } = {}) => {
+  const refresh = useCallback(async (
+    filters: { search?: string; startDate?: string; endDate?: string } = {},
+    enrichDetails = true,
+    requestId = ++refreshSequence.current,
+  ) => {
     const latest = await readMobileData(undefined, {
       listOnly: "true",
+      enrichDetails: String(enrichDetails),
       search: filters.search || "",
       startDate: filters.startDate || "",
       endDate: filters.endDate || "",
     });
-    setData(latest);
+    if (requestId === refreshSequence.current) setData(latest);
     return latest;
   }, []);
 
   useEffect(() => {
-    refresh()
+    const requestId = ++refreshSequence.current;
+    refresh({}, false, requestId)
+      .then(() => {
+        setLoading(false);
+        void refresh({}, true, requestId).catch(() => {
+          // Keep the fast list visible if optional detail enrichment fails.
+        });
+      })
       .catch((loadError: unknown) => setError(loadError instanceof Error ? loadError.message : "ไม่สามารถอ่านข้อมูลได้"))
       .finally(() => setLoading(false));
   }, [refresh]);
 
-  const openPage = async (path: string) => {
+  const openPage = (path: string) => {
     setError("");
-    setRefreshing(true);
-    try {
-      await refresh();
-      router.push(path);
-    } catch (openError: unknown) {
-      setError(openError instanceof Error ? openError.message : "ไม่สามารถเปิดหน้านี้ได้");
-    } finally {
-      setRefreshing(false);
-    }
+    router.push(path);
   };
 
   const searchByDate = async (event: FormEvent<HTMLFormElement>) => {
@@ -59,8 +64,13 @@ export default function MobileDailyWorkRecordPage() {
     }
 
     setRefreshing(true);
+    const requestId = ++refreshSequence.current;
     try {
-      await refresh({ search: repairSearch, startDate, endDate });
+      const filters = { search: repairSearch, startDate, endDate };
+      await refresh(filters, false, requestId);
+      void refresh(filters, true, requestId).catch(() => {
+        // Search results remain usable without the optional detail fields.
+      });
     } catch (searchError: unknown) {
       setError(searchError instanceof Error ? searchError.message : "ไม่สามารถค้นหารายการได้");
     } finally {
@@ -204,7 +214,7 @@ export default function MobileDailyWorkRecordPage() {
                     {record.ticket_no && <span className="mt-1 block text-[11px] text-slate-400">ใบแจ้งซ่อม {record.Pj_ticket_no || data.context.repairCode}</span>}
                     <span className="mt-2 block line-clamp-2 text-sm font-semibold leading-5 text-slate-700">{record.problem_detail || "-"}</span>
                     {(record.fullAddress || data.context.fullAddress) && <span className="mt-1 block truncate text-xs text-slate-500">{record.fullAddress || data.context.fullAddress}</span>}
-                    <span className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-500"><span>วันที่ {record.work_date || "-"}</span><span>เวลา {workTime}</span></span>
+                    <span className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-500"><span>วันที่ {record.work_date || "-"}</span><span>เวลา {workTime}{workTime !== "-" ? " น." : ""}</span></span>
                   </span>
                   <FiArrowRight className="shrink-0 text-xl text-[#132047]" />
                 </button>

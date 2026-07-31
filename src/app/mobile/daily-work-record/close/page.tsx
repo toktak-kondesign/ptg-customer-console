@@ -57,12 +57,28 @@ export default function MobileClosePage() {
   const [workImages, setWorkImages] = useState<File[]>([]);
 
   const load = useCallback(async (workId?: string) => {
-    const params = { editMode: "true", ...(workId ? { workId } : {}) };
-    const [latest, categoryData] = await Promise.all([
-      readMobileData(undefined, params),
-      readMobileData("categories", params),
-    ]);
-    const merged = { ...latest, categories: categoryData.categories || [] };
+    const params = { ...(workId ? { workId } : {}) };
+    const latest = await readMobileData("closeData", params);
+    const existingWorkers = latest.recordDetail?.technicians || [];
+    const existingWorkersById = new Map(existingWorkers.map((worker) => [worker.running_no, worker]));
+    const availableWorkers = latest.technicians || [];
+    const availableWorkerIds = new Set(availableWorkers.map((worker) => worker.running_no));
+    const mergedTechnicians = [
+      ...availableWorkers.map((worker) => {
+        const existing = existingWorkersById.get(worker.running_no);
+        return existing
+          ? { ...worker, ...existing, running_no: worker.running_no, full_name: existing.full_name || worker.full_name, selected: true }
+          : { ...worker, selected: false };
+      }),
+      ...existingWorkers
+        .filter((worker) => !availableWorkerIds.has(worker.running_no))
+        .map((worker) => ({ ...worker, selected: true })),
+    ];
+    const merged = {
+      ...latest,
+      categories: latest.categories || [],
+      recordDetail: latest.recordDetail ? { ...latest.recordDetail, technicians: mergedTechnicians } : latest.recordDetail,
+    };
     if (String(latest.recordDetail?.work_type) !== "1") {
       const selectedWorkId = latest.record?.work_id || workId;
       if (selectedWorkId) {
@@ -72,10 +88,10 @@ export default function MobileClosePage() {
     }
     setData(merged);
     setCategories(merged.categories || []);
-    setWeather(String(latest.recordDetail?.weather || "1"));
-    const technicians = latest.recordDetail?.technicians || [];
-    const defaultStartTime = normalizeTime(latest.recordDetail?.estimate_start_time || "");
-    const defaultEndTime = normalizeTime(latest.recordDetail?.estimate_end_time || "");
+    setWeather(String(merged.recordDetail?.weather || "1"));
+    const technicians = merged.recordDetail?.technicians || [];
+    const defaultStartTime = normalizeTime(merged.recordDetail?.estimate_start_time || "");
+    const defaultEndTime = normalizeTime(merged.recordDetail?.estimate_end_time || "");
     setSelectedWorkers(technicians.filter((worker) => Boolean(worker.selected)).map((worker) => worker.running_no));
     setWorkerValues(Object.fromEntries(technicians.map((worker) => [
       worker.running_no,

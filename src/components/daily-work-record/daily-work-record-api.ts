@@ -103,6 +103,10 @@ function workStatusName(status: unknown) {
       : "-";
 }
 
+function isClosedRecord(record: DailyWorkRow) {
+  return String(record.work_status) === "2" || record.work_statusName === "ส่งงานแล้ว";
+}
+
 function apiError(error: unknown, fallback: string) {
   const responseMessage = (error as { response?: { data?: { message?: string } } })
     ?.response?.data?.message;
@@ -154,11 +158,13 @@ async function loadRecords(search: string, startDate = "", endDate = "") {
 
 async function enrichRecordsWithTime(records: DailyWorkRow[]) {
   const recordsToEnrich = records.filter((record) =>
-    record.work_type == null || record.work_type === "" ||
-    (!record.estimate_start_time && !record.estimate_end_time && !record.work_time),
+    !isClosedRecord(record) && (
+      record.work_type == null || record.work_type === "" ||
+      (!record.estimate_start_time && !record.estimate_end_time && !record.work_time)
+    ),
   );
   const details = new Map<string, UpstreamWorkDetail>();
-  const concurrency = 5;
+  const concurrency = 10;
   let nextIndex = 0;
 
   await Promise.all(Array.from({ length: Math.min(concurrency, recordsToEnrich.length) }, async () => {
@@ -199,7 +205,7 @@ async function resolveWorkId(context: MobileData["context"]) {
     .find((item) => sameId(item.serviceReq_id, context.repairId))?.work_id;
 }
 
-function normalizeDetail(detail: UpstreamWorkDetail): UpstreamWorkDetail {
+function normalizeDetail(detail: UpstreamWorkDetail, editMode: boolean): UpstreamWorkDetail {
   return {
     ...detail,
     technicians: Array.isArray(detail?.technicians)
@@ -211,8 +217,9 @@ function normalizeDetail(detail: UpstreamWorkDetail): UpstreamWorkDetail {
           };
           return {
             ...item,
-            running_no: Number(item.running_no ?? item.staff_id),
+            running_no: Number(editMode ? item.running_no ?? item.staff_id : item.staff_id ?? item.running_no),
             full_name: String(item.full_name ?? item.staff_name ?? item.action_name ?? ""),
+            selected: item.selected ?? !editMode,
           };
         })
       : [],
@@ -222,13 +229,7 @@ function normalizeDetail(detail: UpstreamWorkDetail): UpstreamWorkDetail {
 async function readMobileDataDirect(include?: string, params?: Record<string, string>) {
   try {
     const context = await loadContext();
-    const listedRecords = await loadRecords(
-      params?.search || (context.scope === "all" ? "" : context.repairCode || ""),
-      params?.startDate || "",
-      params?.endDate || "",
-    );
     const listOnly = params?.listOnly === "true";
-    const records = listOnly ? await enrichRecordsWithTime(listedRecords) : listedRecords;
     const requestedWorkId = params?.workId;
     const requiresDetailScope = Boolean(requestedWorkId || params?.editMode === "true");
     const baseRepair: MobileData["repair"] = {
@@ -239,23 +240,12 @@ async function readMobileDataDirect(include?: string, params?: Record<string, st
       fullAddress: context.fullAddress,
     };
 
-    if (listOnly && !requestedWorkId && !include) {
-      return {
-        context,
-        repair: baseRepair,
-        record: null,
-        recordDetail: null,
-        records,
-      } satisfies MobileData;
-    }
-
-    if (!requiresDetailScope) {
+    if (!requiresDetailScope && include) {
       const result: MobileData = {
         context,
         repair: baseRepair,
         record: null,
         recordDetail: null,
-        records,
       };
 
       if (include === "technicians") {
@@ -267,11 +257,10 @@ async function readMobileDataDirect(include?: string, params?: Record<string, st
           callApi<MobileRepairOption[]>(apiUrl("v1/select/serviceReq-daily-work"), "POST", { search: "", length: "-1" }),
           callApi<ProjectInformationResponse>(apiUrl("v1/select/project-information"), "POST", { search: "", length: "-1", include_PJserviceReq: true }),
         ]);
-        const enrichedRepairOptions = repairOptions.map((repair) => ({
+        result.repairOptions = repairOptions.map((repair) => ({
           ...repair,
           project_id: repair.project_id ?? findProjectId(projectRecords(projects), repair.serviceReq_id) ?? null,
         }));
-        result.repairOptions = enrichedRepairOptions;
       } else if (include === "suppliers") {
         result.suppliers = await callApi<MobileData["suppliers"]>(
           apiUrl("v1/select/suppliers"),
@@ -291,16 +280,45 @@ async function readMobileDataDirect(include?: string, params?: Record<string, st
       return result;
     }
 
+    const listedRecords = await loadRecords(
+      params?.search || (context.scope === "all" ? "" : context.repairCode || ""),
+      params?.startDate || "",
+      params?.endDate || "",
+    );
+    const enrichDetails = params?.enrichDetails !== "false";
+    const records = listOnly && enrichDetails ? await enrichRecordsWithTime(listedRecords) : listedRecords;
+
+    if (listOnly && !requestedWorkId && !include) {
+      return {
+        context,
+        repair: baseRepair,
+        record: null,
+        recordDetail: null,
+        records,
+      } satisfies MobileData;
+    }
+
+    if (!requiresDetailScope) {
+      return {
+        context,
+        repair: baseRepair,
+        record: null,
+        recordDetail: null,
+        records,
+      } satisfies MobileData;
+    }
+
     const workId = requestedWorkId || (context.scope === "all" ? undefined : await resolveWorkId(context));
     if (!workId) throw new Error("ไม่พบรายการปฏิบัติงานของใบแจ้งซ่อมนี้");
     const selectedListRecord = requestedWorkId
       ? records.find((item) => sameId(item.work_id, requestedWorkId))
       : undefined;
 
-    const detailEndpoint = params?.editMode === "true" ? "dataEdit" : "view";
+    const isEditMode = params?.editMode === "true";
+    const detailEndpoint = isEditMode ? "dataEdit" : "view";
     const detail = normalizeDetail(await callApi<UpstreamWorkDetail>(
       apiUrl(`v1/daily-work-record/${detailEndpoint}/${encodeURIComponent(workId)}`),
-    ));
+    ), isEditMode);
     if (context.scope !== "all" && !sameId(detail.serviceReq_id, context.repairId)) {
       throw new Error("รายการปฏิบัติงานไม่ตรงกับใบแจ้งซ่อมนี้");
     }
@@ -338,7 +356,22 @@ async function readMobileDataDirect(include?: string, params?: Record<string, st
       records,
     };
 
-    if (include === "technicians") {
+    if (include === "closeData") {
+      const workDate = detail.work_date || record.work_date;
+      if (!workDate) throw new Error("ไม่พบวันที่ปฏิบัติงาน");
+      const [categories, technicians] = await Promise.all([
+        callApi<MobileData["categories"]>(
+          apiUrl("v1/select/PJserviceReqBOQL2"),
+          "POST",
+          { search: "", serviceReq_id: repair.serviceReq_id },
+        ),
+        callApi<Technician[]>(
+          apiUrl(`v1/daily-work-record/technician-list/${encodeURIComponent(workDate)}`),
+        ),
+      ]);
+      result.categories = categories;
+      result.technicians = technicians;
+    } else if (include === "technicians") {
       result.technicians = await callApi<Technician[]>(
         apiUrl(`v1/daily-work-record/technician-list/${encodeURIComponent(params?.date || localDate())}`),
       );

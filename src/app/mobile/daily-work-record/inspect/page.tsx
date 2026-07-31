@@ -31,12 +31,11 @@ export default function MobileInspectPage() {
   const [afterImages, setAfterImages] = useState<File[]>([]);
 
   const load = useCallback(async () => {
-    const [base, suppliers, repairOptions] = await Promise.all([
-      readMobileData(),
+    const [suppliers, repairOptions] = await Promise.all([
       readMobileData("suppliers"),
       readMobileData("repairOptions"),
     ]);
-    const latest = { ...base, suppliers: suppliers.suppliers, repairOptions: repairOptions.repairOptions };
+    const latest = { ...repairOptions, suppliers: suppliers.suppliers };
     setData(latest);
     return latest;
   }, []);

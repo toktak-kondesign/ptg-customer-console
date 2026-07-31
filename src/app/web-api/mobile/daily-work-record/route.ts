@@ -176,11 +176,13 @@ async function enrichSystemRecordsWithTime(
   hostname: string,
 ) {
   const recordsToEnrich = records.filter((record) =>
-    record.work_type == null || record.work_type === "" ||
-    (!record.estimate_start_time && !record.estimate_end_time && !record.work_time),
+    !isClosedRecord(record) && (
+      record.work_type == null || record.work_type === "" ||
+      (!record.estimate_start_time && !record.estimate_end_time && !record.work_time)
+    ),
   );
   const details = new Map<string, MobileWorkDetail>();
-  const concurrency = 5;
+  const concurrency = 10;
   let nextIndex = 0;
 
   await Promise.all(Array.from({ length: Math.min(concurrency, recordsToEnrich.length) }, async () => {
@@ -274,9 +276,9 @@ async function loadCurrentScope(request: NextRequest, requestedWorkId?: string, 
 
   let workId = requestedWorkId || context.workId;
   let selectedListRecord: DailyWorkRow | undefined;
+  let selectedListRecordsPromise: Promise<DailyWorkRow[]> | undefined;
   if (requestedWorkId) {
-    const systemRecords = await loadSystemRecords(accessToken, repairRequestNo || "", request.nextUrl.hostname);
-    selectedListRecord = systemRecords.find((item) => sameId(item.work_id, requestedWorkId));
+    selectedListRecordsPromise = loadSystemRecords(accessToken, repairRequestNo || "", request.nextUrl.hostname);
   }
   if (!workId) {
     const workIdResponse = await fetchMobileUpstream(
@@ -303,6 +305,10 @@ async function loadCurrentScope(request: NextRequest, requestedWorkId?: string, 
   if (!detailResult.ok) throw new Error(`Upstream request failed: ${detailResult.status}`);
 
   const rawRecordDetail = detailResult.body as MobileWorkDetail;
+  if (selectedListRecordsPromise) {
+    const systemRecords = await selectedListRecordsPromise;
+    selectedListRecord = systemRecords.find((item) => sameId(item.work_id, requestedWorkId));
+  }
   const recordDetail: MobileWorkDetail = {
     ...rawRecordDetail,
     technicians: Array.isArray(rawRecordDetail?.technicians)
@@ -312,8 +318,9 @@ async function loadCurrentScope(request: NextRequest, requestedWorkId?: string, 
             ...item,
             // The old view endpoint calls these fields staff_id/staff_name.
             // Mobile components use the same normalized shape as technician-list.
-            running_no: Number(item.running_no ?? item.staff_id),
+            running_no: Number(editMode ? item.running_no ?? item.staff_id : item.staff_id ?? item.running_no),
             full_name: String(item.full_name ?? item.staff_name ?? item.action_name ?? ""),
+            selected: item.selected ?? !editMode,
           };
         })
       : [],
@@ -356,6 +363,7 @@ export async function GET(request: NextRequest) {
     const requestedWorkId = request.nextUrl.searchParams.get("workId") || undefined;
     const include = request.nextUrl.searchParams.get("include");
     const listOnly = request.nextUrl.searchParams.get("listOnly") === "true";
+    const enrichDetails = request.nextUrl.searchParams.get("enrichDetails") !== "false";
     const editMode = request.nextUrl.searchParams.get("editMode") === "true";
     const search = request.nextUrl.searchParams.get("search") || "";
     const startDate = request.nextUrl.searchParams.get("startDate") || "";
@@ -364,29 +372,122 @@ export async function GET(request: NextRequest) {
     const accessToken = getAuthenticatedAccessToken(request);
     const context = getMobileContext(request);
     const requiresDetailScope = Boolean(requestedWorkId || editMode);
+    const baseRepair = {
+      serviceReq_id: String(context.repairId),
+      ticket_no: context.repairCode,
+      problem_detail: context.workTitle,
+      project_id: null,
+      fullAddress: context.fullAddress,
+    };
+
+    // Selection pages only need one lookup. Avoid loading the complete Daily
+    // Work list before every technician, repair, supplier, or category request.
+    if (!requiresDetailScope && include) {
+      const fastResult: Record<string, unknown> = {
+        context,
+        repair: baseRepair,
+        record: null,
+        recordDetail: null,
+      };
+
+      if (include === "technicians") {
+        const date = request.nextUrl.searchParams.get("date");
+        if (!date) throw new Error("Work date is required");
+        const response = await fetchMobileUpstream(
+          accessToken,
+          `/v1/daily-work-record/technician-list/${encodeURIComponent(date)}`,
+          { method: "GET" },
+          request.nextUrl.hostname,
+        );
+        const responseResult = await upstreamResponse(response);
+        if (!responseResult.ok) throw new Error(`Upstream request failed: ${responseResult.status}`);
+        fastResult.technicians = responseResult.body;
+        return NextResponse.json(fastResult);
+      }
+
+      if (include === "repairOptions") {
+        const [repairOptions, projects] = await Promise.all([
+          upstreamJson(accessToken, "/v1/select/serviceReq-daily-work", { search: "", length: "-1" }, request.nextUrl.hostname) as Promise<MobileRepairOption[]>,
+          upstreamJson(accessToken, "/v1/select/project-information", { search: "", length: "-1", include_PJserviceReq: true }, request.nextUrl.hostname) as Promise<ProjectInformationResponse>,
+        ]);
+        fastResult.repairOptions = repairOptions.map((repair) => ({
+          ...repair,
+          project_id: repair.project_id ?? findProjectId(projectRecords(projects), repair.serviceReq_id) ?? null,
+        }));
+        return NextResponse.json(fastResult);
+      }
+
+      if (include === "suppliers") {
+        fastResult.suppliers = await upstreamJson(
+          accessToken,
+          "/v1/select/suppliers",
+          { search: "" },
+          request.nextUrl.hostname,
+        );
+        return NextResponse.json(fastResult);
+      }
+
+      if (include === "categories") {
+        const serviceReqId = requestedRepairId || String(context.repairId || "");
+        if (!serviceReqId) throw new Error("Repair request is required");
+        fastResult.categories = await upstreamJson(
+          accessToken,
+          "/v1/select/PJserviceReqBOQL2",
+          { search: "", serviceReq_id: serviceReqId },
+          request.nextUrl.hostname,
+        );
+        return NextResponse.json(fastResult);
+      }
+    }
+
     const scope = requiresDetailScope
       ? await loadCurrentScope(request, requestedWorkId, editMode)
       : null;
     const result: Record<string, unknown> = {
       context,
-      repair: scope?.repair || {
-        serviceReq_id: String(context.repairId),
-        ticket_no: context.repairCode,
-        problem_detail: context.workTitle,
-        project_id: null,
-        fullAddress: context.fullAddress,
-      },
+      repair: scope?.repair || baseRepair,
       record: scope?.record || null,
       recordDetail: scope?.recordDetail || null,
-      records: await loadSystemRecords(
-        accessToken,
-        search || (context.scope === "all" ? "" : String(context.repairCode || "")),
-        request.nextUrl.hostname,
-        startDate,
-        endDate,
-        listOnly,
-      ),
+      records: requiresDetailScope
+        ? scope?.record ? [scope.record] : []
+        : await loadSystemRecords(
+            accessToken,
+            search || (context.scope === "all" ? "" : String(context.repairCode || "")),
+            request.nextUrl.hostname,
+            startDate,
+            endDate,
+            listOnly && enrichDetails,
+          ),
     };
+
+    if (include === "closeData") {
+      const serviceReqId = scope?.repair.serviceReq_id || String(context.repairId);
+      const workDate = scope?.recordDetail.work_date || scope?.record.work_date;
+      if (!serviceReqId) throw new Error("Repair request is required");
+      if (!workDate) throw new Error("Work date is required");
+
+      const [categories, technicians] = await Promise.all([
+        upstreamJson(
+          accessToken,
+          "/v1/select/PJserviceReqBOQL2",
+          { search: "", serviceReq_id: serviceReqId },
+          request.nextUrl.hostname,
+        ),
+        (async () => {
+          const response = await fetchMobileUpstream(
+            accessToken,
+            `/v1/daily-work-record/technician-list/${encodeURIComponent(workDate)}`,
+            { method: "GET" },
+            request.nextUrl.hostname,
+          );
+          const responseResult = await upstreamResponse(response);
+          if (!responseResult.ok) throw new Error(`Upstream request failed: ${responseResult.status}`);
+          return responseResult.body;
+        })(),
+      ]);
+      result.categories = categories;
+      result.technicians = technicians;
+    }
 
     if (include === "technicians") {
       const date = request.nextUrl.searchParams.get("date");
