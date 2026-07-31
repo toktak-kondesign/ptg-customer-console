@@ -1225,7 +1225,7 @@ export default function BuildingNConstructionFormPage() {
           setFormattedRequestDate(response.create_date);
         }
         handleSelectResult(response.ticket_no);
-        
+
         // Initialize payment terms from API node PJ_serviceReq_payments
         if (Array.isArray(response.PJ_serviceReq_payments) && response.PJ_serviceReq_payments.length > 0) {
           const initialPaymentTerms: PaymentTermsMap = {};
@@ -2699,7 +2699,7 @@ export default function BuildingNConstructionFormPage() {
           dropdown.style.top = `${rect.bottom + 6}px`;
           dropdown.style.left = `${rect.left}px`;
           dropdown.style.width = `${rect.width}px`;
-          dropdown.style.zIndex = '20000';
+          dropdown.style.zIndex = '999999999';
         };
         const attachDropdownToBody = () => {
           if (dropdown.parentElement !== document.body) {
@@ -3059,7 +3059,7 @@ export default function BuildingNConstructionFormPage() {
             supplierDropdown.style.top = `${rect.bottom + 6}px`;
             supplierDropdown.style.left = `${rect.left}px`;
             supplierDropdown.style.width = `${rect.width}px`;
-            supplierDropdown.style.zIndex = '20000';
+            supplierDropdown.style.zIndex = '999999999';
           };
 
           const supplierAttachDropdownToBody = () => {
@@ -3302,7 +3302,7 @@ export default function BuildingNConstructionFormPage() {
             companyDropdown.style.top = `${rect.bottom + 6}px`;
             companyDropdown.style.left = `${rect.left}px`;
             companyDropdown.style.width = `${rect.width}px`;
-            companyDropdown.style.zIndex = '20000';
+            companyDropdown.style.zIndex = '999999999';
           };
 
           const companyAttachDropdownToBody = () => {
@@ -3805,7 +3805,7 @@ export default function BuildingNConstructionFormPage() {
                 : `${rect.bottom + 6}px`;
               laborUnitDropdown.style.left = `${rect.left}px`;
               laborUnitDropdown.style.width = `${rect.width}px`;
-              laborUnitDropdown.style.zIndex = '20000';
+              laborUnitDropdown.style.zIndex = '999999999';
               laborUnitDropdown.style.maxHeight = shouldOpenUpward
                 ? `${Math.max(180, rect.top - 16)}px`
                 : `${Math.max(180, window.innerHeight - rect.bottom - 16)}px`;
@@ -4088,7 +4088,7 @@ export default function BuildingNConstructionFormPage() {
           orderedQty,
           remainingQty,
           unit,
-          units: isOther ? unitDesc : (unit || ''), 
+          units: isOther ? unitDesc : (unit || ''),
           ium: isOther ? unitDesc : (iumCode && iumCode !== unit ? iumCode : (iumCode || '')),
           pricePerUnit,
           laborPricePerUnit,
@@ -4988,7 +4988,7 @@ export default function BuildingNConstructionFormPage() {
           dropdown.style.top = `${rect.bottom + 6}px`;
           dropdown.style.left = `${rect.left}px`;
           dropdown.style.width = `${rect.width}px`;
-          dropdown.style.zIndex = '20000';
+          dropdown.style.zIndex = '999999999';
         };
         const attachDropdownToBody = () => {
           if (dropdown.parentElement !== document.body) document.body.appendChild(dropdown);
@@ -5340,7 +5340,7 @@ export default function BuildingNConstructionFormPage() {
             supplierDropdown.style.top = `${rect.bottom + 6}px`;
             supplierDropdown.style.left = `${rect.left}px`;
             supplierDropdown.style.width = `${rect.width}px`;
-            supplierDropdown.style.zIndex = '20000';
+            supplierDropdown.style.zIndex = '999999999';
           };
 
           const supplierAttachDropdownToBody = () => {
@@ -5604,7 +5604,7 @@ export default function BuildingNConstructionFormPage() {
             companyDropdown.style.top = `${rect.bottom + 6}px`;
             companyDropdown.style.left = `${rect.left}px`;
             companyDropdown.style.width = `${rect.width}px`;
-            companyDropdown.style.zIndex = '20000';
+            companyDropdown.style.zIndex = '999999999';
           };
 
           const companyAttachDropdownToBody = () => {
@@ -6146,7 +6146,7 @@ export default function BuildingNConstructionFormPage() {
               : `${rect.bottom + 6}px`;
             laborUnitDropdown.style.left = `${rect.left}px`;
             laborUnitDropdown.style.width = `${rect.width}px`;
-            laborUnitDropdown.style.zIndex = '20000';
+            laborUnitDropdown.style.zIndex = '999999999';
             laborUnitDropdown.style.maxHeight = shouldOpenUpward
               ? `${Math.max(180, rect.top - 16)}px`
               : `${Math.max(180, window.innerHeight - rect.bottom - 16)}px`;
@@ -6414,7 +6414,7 @@ export default function BuildingNConstructionFormPage() {
           orderedQty,
           remainingQty,
           unit,
-          units: isOther ? unitDesc : (unit || ''), 
+          units: isOther ? unitDesc : (unit || ''),
           ium: isOther ? unitDesc : (iumCode && iumCode !== unit ? iumCode : (iumCode || '')),
           pricePerUnit,
           laborPricePerUnit,

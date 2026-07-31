@@ -2071,7 +2071,7 @@ export default function BuildingNConstructionFormPage() {
           dropdown.style.top = `${rect.bottom + 6}px`;
           dropdown.style.left = `${rect.left}px`;
           dropdown.style.width = `${rect.width}px`;
-          dropdown.style.zIndex = '20000';
+          dropdown.style.zIndex = '999999999';
         };
         const attachDropdownToBody = () => {
           if (dropdown.parentElement !== document.body) {
@@ -2426,7 +2426,7 @@ export default function BuildingNConstructionFormPage() {
             supplierDropdown.style.top = `${rect.bottom + 6}px`;
             supplierDropdown.style.left = `${rect.left}px`;
             supplierDropdown.style.width = `${rect.width}px`;
-            supplierDropdown.style.zIndex = '20000';
+            supplierDropdown.style.zIndex = '999999999';
           };
 
           const supplierAttachDropdownToBody = () => {
@@ -2669,7 +2669,7 @@ export default function BuildingNConstructionFormPage() {
             companyDropdown.style.top = `${rect.bottom + 6}px`;
             companyDropdown.style.left = `${rect.left}px`;
             companyDropdown.style.width = `${rect.width}px`;
-            companyDropdown.style.zIndex = '20000';
+            companyDropdown.style.zIndex = '999999999';
           };
 
           const companyAttachDropdownToBody = () => {
@@ -3976,7 +3976,7 @@ export default function BuildingNConstructionFormPage() {
           dropdown.style.top = `${rect.bottom + 6}px`;
           dropdown.style.left = `${rect.left}px`;
           dropdown.style.width = `${rect.width}px`;
-          dropdown.style.zIndex = '20000';
+          dropdown.style.zIndex = '999999999';
         };
         const attachDropdownToBody = () => {
           if (dropdown.parentElement !== document.body) document.body.appendChild(dropdown);
@@ -4323,7 +4323,7 @@ export default function BuildingNConstructionFormPage() {
             supplierDropdown.style.top = `${rect.bottom + 6}px`;
             supplierDropdown.style.left = `${rect.left}px`;
             supplierDropdown.style.width = `${rect.width}px`;
-            supplierDropdown.style.zIndex = '20000';
+            supplierDropdown.style.zIndex = '999999999';
           };
 
           const supplierAttachDropdownToBody = () => {
@@ -4586,7 +4586,7 @@ export default function BuildingNConstructionFormPage() {
             companyDropdown.style.top = `${rect.bottom + 6}px`;
             companyDropdown.style.left = `${rect.left}px`;
             companyDropdown.style.width = `${rect.width}px`;
-            companyDropdown.style.zIndex = '20000';
+            companyDropdown.style.zIndex = '999999999';
           };
 
           const companyAttachDropdownToBody = () => {
@@ -7143,7 +7143,7 @@ export default function BuildingNConstructionFormPage() {
                     <span className="text-sm font-bold text-gray-700">อุปกรณ์:</span>
                     <span className="ml-2 text-sm text-gray-900">
                       {repairRequestData?.serviceReqList?.[0]?.EquipID &&
-                      repairRequestData?.serviceReqList?.[0]?.EquipDescription
+                        repairRequestData?.serviceReqList?.[0]?.EquipDescription
                         ? `${repairRequestData.serviceReqList[0].EquipID} | ${repairRequestData.serviceReqList[0].EquipDescription}`
                         : '-'}
                     </span>
