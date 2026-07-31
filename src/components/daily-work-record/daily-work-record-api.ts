@@ -235,6 +235,7 @@ async function readMobileDataDirect(include?: string, params?: Record<string, st
       serviceReq_id: String(context.repairId),
       ticket_no: context.repairCode,
       problem_detail: context.workTitle,
+      project_id: null,
       fullAddress: context.fullAddress,
     };
 
@@ -266,10 +267,11 @@ async function readMobileDataDirect(include?: string, params?: Record<string, st
           callApi<MobileRepairOption[]>(apiUrl("v1/select/serviceReq-daily-work"), "POST", { search: "", length: "-1" }),
           callApi<ProjectInformationResponse>(apiUrl("v1/select/project-information"), "POST", { search: "", length: "-1", include_PJserviceReq: true }),
         ]);
-        result.repairOptions = repairOptions.map((repair) => ({
+        const enrichedRepairOptions = repairOptions.map((repair) => ({
           ...repair,
           project_id: repair.project_id ?? findProjectId(projectRecords(projects), repair.serviceReq_id) ?? null,
         }));
+        result.repairOptions = enrichedRepairOptions;
       } else if (include === "suppliers") {
         result.suppliers = await callApi<MobileData["suppliers"]>(
           apiUrl("v1/select/suppliers"),

@@ -11,6 +11,7 @@ import {
   WeatherPicker,
 } from "@/components/daily-work-record/MobileStepUi";
 import { appendValue, readMobileData, writeMobileData } from "@/components/daily-work-record/daily-work-record-api";
+import { prepareImageForUpload } from "@/components/daily-work-record/mobile-image-upload";
 import { MobileData, SelectOption, Technician } from "@/components/daily-work-record/mobile-types";
 
 type CloseStep = 1 | 2 | 3;
@@ -62,6 +63,13 @@ export default function MobileClosePage() {
       readMobileData("categories", params),
     ]);
     const merged = { ...latest, categories: categoryData.categories || [] };
+    if (String(latest.recordDetail?.work_type) !== "1") {
+      const selectedWorkId = latest.record?.work_id || workId;
+      if (selectedWorkId) {
+        router.replace(`/mobile/daily-work-record/view?workId=${encodeURIComponent(selectedWorkId)}`);
+      }
+      return merged;
+    }
     setData(merged);
     setCategories(merged.categories || []);
     setWeather(String(latest.recordDetail?.weather || "1"));
@@ -83,7 +91,7 @@ export default function MobileClosePage() {
       },
     ])));
     return merged;
-  }, []);
+  }, [router]);
 
   useEffect(() => {
     const workId = new URLSearchParams(window.location.search).get("workId") || undefined;
@@ -203,7 +211,11 @@ export default function MobileClosePage() {
         .filter((worker) => selectedWorkers.includes(worker.running_no))
         .forEach((worker, index) => appendTechnician(form, worker, workerValues[worker.running_no], index));
 
-      newWorkItems.forEach((item, index) => {
+      const preparedWorkItems = await Promise.all(newWorkItems.map(async (item) => ({
+        ...item,
+        images: await Promise.all(item.images.map(prepareImageForUpload)),
+      })));
+      preparedWorkItems.forEach((item, index) => {
         const prefix = `workRecordsList[${index}]`;
         appendValue(form, `${prefix}[cate_id]`, item.cate_id);
         appendValue(form, `${prefix}[progress]`, item.progress);

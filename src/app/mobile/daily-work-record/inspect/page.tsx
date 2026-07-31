@@ -5,11 +5,12 @@ import { useRouter } from "next/navigation";
 import { FiChevronRight, FiMapPin, FiSearch } from "react-icons/fi";
 import { MobilePageShell, PageError, PhotoPicker, StepButton, WeatherPicker } from "@/components/daily-work-record/MobileStepUi";
 import { appendValue, localMobileDate, readMobileData, writeMobileData } from "@/components/daily-work-record/daily-work-record-api";
+import { prepareImageForUpload } from "@/components/daily-work-record/mobile-image-upload";
 import { MobileData, MobileRepairOption } from "@/components/daily-work-record/mobile-types";
 
-type InspectStep = 1 | 2 | 3 | 4 | 5 | 6;
+type InspectStep = 1 | 2 | 3 | 4;
 
-const stepLabels = ["งานของฉัน", "สภาพอากาศ", "บริษัทผู้รับเหมา", "หมวดงาน", "หมายเหตุ", "รูปภาพ"];
+const stepLabels = ["งานของฉัน", "สภาพอากาศ", "รายละเอียดตรวจงาน", "รูปภาพ"];
 
 export default function MobileInspectPage() {
   const router = useRouter();
@@ -23,9 +24,7 @@ export default function MobileInspectPage() {
   const [repairSearch, setRepairSearch] = useState("");
   const [categoriesLoading, setCategoriesLoading] = useState(false);
   const [supplierId, setSupplierId] = useState("");
-  const [supplierSearch, setSupplierSearch] = useState("");
   const [categoryId, setCategoryId] = useState("");
-  const [categorySearch, setCategorySearch] = useState("");
   const [description, setDescription] = useState("");
   const [progress, setProgress] = useState("0");
   const [preImages, setPreImages] = useState<File[]>([]);
@@ -43,6 +42,7 @@ export default function MobileInspectPage() {
   }, []);
 
   const selectRepair = async (repair: MobileRepairOption | null) => {
+    setError("");
     setSelectedRepair(repair);
     setCategoryId("");
     setData((current) => current ? { ...current, categories: [] } : current);
@@ -52,6 +52,7 @@ export default function MobileInspectPage() {
     try {
       const latest = await readMobileData("categories", { repairId: repair.serviceReq_id });
       setData((current) => current ? { ...current, categories: latest.categories || [] } : current);
+      setStep(2);
     } catch (loadError: unknown) {
       setError(loadError instanceof Error ? loadError.message : "ไม่สามารถอ่านหมวดงานได้");
     } finally {
@@ -65,16 +66,8 @@ export default function MobileInspectPage() {
 
   const nextStep = () => {
     setError("");
-    if (step === 1 && !selectedRepair) {
-      setError("กรุณาเลือกใบแจ้งซ่อม");
-      return;
-    }
-    if (step === 3 && !supplierId) {
-      setError("กรุณาเลือกบริษัทผู้รับเหมา");
-      return;
-    }
-    if (step === 4 && !categoryId) {
-      setError("กรุณาเลือกหมวดงานที่ปฏิบัติ");
+    if (step === 3 && (!supplierId || !categoryId)) {
+      setError(!supplierId ? "กรุณาเลือกบริษัทผู้รับเหมา" : "กรุณาเลือกหมวดงานที่ปฏิบัติ");
       return;
     }
     setStep((current) => (current + 1) as InspectStep);
@@ -86,21 +79,24 @@ export default function MobileInspectPage() {
     setSaving(true);
     setError("");
     try {
-      await load();
       if (!selectedRepair || !supplierId || !categoryId) throw new Error("กรุณาเลือกใบแจ้งซ่อม บริษัทผู้รับเหมา และหมวดงาน");
       const form = new FormData();
       appendValue(form, "action", "inspect");
       appendValue(form, "project_id", selectedRepair.project_id);
       appendValue(form, "work_date", localMobileDate());
-      appendValue(form, "work_time", new Date().toLocaleTimeString("th-TH", { hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false }));
+      appendValue(form, "work_time", new Date().toLocaleTimeString("th-TH", { hour: "2-digit", minute: "2-digit", hour12: false }));
       appendValue(form, "weather", weather);
       appendValue(form, "supplier_id", supplierId);
       appendValue(form, "cate_id", categoryId);
       appendValue(form, "description", description);
       appendValue(form, "progress", progress);
       appendValue(form, "serviceReq_id", selectedRepair.serviceReq_id);
-      preImages.forEach((file) => form.append("preOperation_image[]", file));
-      afterImages.forEach((file) => form.append("afterWork_image[]", file));
+      const [preparedPreImages, preparedAfterImages] = await Promise.all([
+        Promise.all(preImages.map(prepareImageForUpload)),
+        Promise.all(afterImages.map(prepareImageForUpload)),
+      ]);
+      preparedPreImages.forEach((file) => form.append("preOperation_image[]", file));
+      preparedAfterImages.forEach((file) => form.append("afterWork_image[]", file));
 
       await writeMobileData(form);
       router.replace("/mobile/daily-work-record");
@@ -119,17 +115,7 @@ export default function MobileInspectPage() {
     [repair.ticket_no, repair.problem_detail, repair.fullAddress, repair.project_name, repair.projectName]
       .some((value) => String(value || "").toLocaleLowerCase().includes(normalizedRepairSearch)),
   );
-  const normalizedSupplierSearch = supplierSearch.trim().toLocaleLowerCase();
-  const visibleSuppliers = (data.suppliers || []).filter((supplier) =>
-    supplier.text.toLocaleLowerCase().includes(normalizedSupplierSearch),
-  );
-  const normalizedCategorySearch = categorySearch.trim().toLocaleLowerCase();
-  const visibleCategories = (data.categories || []).filter((category) =>
-    category.text.toLocaleLowerCase().includes(normalizedCategorySearch),
-  );
   const displayedRepairOptions = visibleRepairOptions.slice(0, 10);
-  const displayedSuppliers = visibleSuppliers.slice(0, 10);
-  const displayedCategories = visibleCategories.slice(0, 10);
 
   return (
     <MobilePageShell
@@ -150,11 +136,11 @@ export default function MobileInspectPage() {
             <div className="space-y-3">
               {displayedRepairOptions.map((repair) => {
                 const isSelected = selectedRepair?.serviceReq_id === repair.serviceReq_id;
-                return <button key={repair.serviceReq_id} type="button" onClick={() => selectRepair(repair)} className={`flex w-full items-center gap-3 rounded-xl border bg-white p-4 text-left shadow-sm transition ${isSelected ? "border-[#0b67d8] ring-2 ring-blue-100" : "border-slate-200 hover:border-[#0b67d8]"}`}><span className="min-w-0 flex-1"><span className="block text-base font-bold text-[#132047]">{repair.ticket_no}</span><span className="mt-1 block line-clamp-2 text-sm font-semibold text-slate-700">{repair.problem_detail || "-"}</span>{(repair.fullAddress || repair.project_name || repair.projectName) && <span className="mt-2 flex items-center gap-1 truncate text-xs text-slate-500"><FiMapPin aria-hidden="true" />{repair.fullAddress || repair.project_name || repair.projectName}</span>}</span><FiChevronRight aria-hidden="true" className="shrink-0 text-xl text-slate-400" /></button>;
+                return <button key={repair.serviceReq_id} type="button" disabled={categoriesLoading} onClick={() => void selectRepair(repair)} className={`flex w-full items-center gap-3 rounded-xl border bg-white p-4 text-left shadow-sm transition disabled:cursor-wait disabled:opacity-60 ${isSelected ? "border-[#0b67d8] ring-2 ring-blue-100" : "border-slate-200 hover:border-[#0b67d8]"}`}><span className="min-w-0 flex-1"><span className="block text-base font-bold text-[#132047]">{repair.ticket_no}</span><span className="mt-1 block line-clamp-2 text-sm font-semibold text-slate-700">{repair.problem_detail || "-"}</span>{(repair.fullAddress || repair.project_name || repair.projectName) && <span className="mt-2 flex items-center gap-1 truncate text-xs text-slate-500"><FiMapPin aria-hidden="true" />{repair.fullAddress || repair.project_name || repair.projectName}</span>}</span><FiChevronRight aria-hidden="true" className="shrink-0 text-xl text-slate-400" /></button>;
               })}
               {visibleRepairOptions.length === 0 && <EmptySelection text="ไม่พบใบแจ้งซ่อมที่ค้นหา" />}
             </div>
-            <div className="mt-6"><StepButton onClick={nextStep} disabled={categoriesLoading}>{categoriesLoading ? "กำลังโหลดหมวดงาน..." : "ถัดไป"}</StepButton></div>
+            {categoriesLoading && <p className="mt-4 text-center text-sm text-slate-500">กำลังโหลดหมวดงาน...</p>}
           </section>
         )}
 
@@ -168,29 +154,25 @@ export default function MobileInspectPage() {
 
         {step === 3 && (
           <section>
-            <SearchInput value={supplierSearch} onChange={setSupplierSearch} />
-            <div className="space-y-3">{displayedSuppliers.map((supplier) => <SelectionCard key={supplier.id} selected={supplierId === supplier.id} onClick={() => setSupplierId(supplier.id)}>{supplier.text}</SelectionCard>)}{visibleSuppliers.length === 0 && <EmptySelection text="ไม่พบบริษัทผู้รับเหมาที่ค้นหา" />}</div>
-            <div className="mt-6"><StepButton onClick={nextStep}>ถัดไป</StepButton></div>
-          </section>
-        )}
-
-        {step === 4 && (
-          <section>
-            <SearchInput value={categorySearch} onChange={setCategorySearch} />
-            <div className="space-y-3">{displayedCategories.map((category) => <SelectionCard key={category.id} selected={categoryId === category.id} onClick={() => setCategoryId(category.id)}>{category.text}</SelectionCard>)}{categoriesLoading ? <EmptySelection text="กำลังโหลดหมวดงาน..." /> : visibleCategories.length === 0 && <EmptySelection text="ไม่พบหมวดงานที่ค้นหา" />}</div>
-            <div className="mt-6"><StepButton onClick={nextStep}>ถัดไป</StepButton></div>
-          </section>
-        )}
-
-        {step === 5 && (
-          <section>
-            <label className="block text-sm font-semibold">หมายเหตุ / ผลการตรวจงาน<textarea value={description} onChange={(event) => setDescription(event.target.value)} rows={5} className="mt-2 w-full rounded-xl border border-slate-200 bg-white px-3 py-3 outline-none focus:border-[#0b67d8]" /></label>
+            <label className="block text-sm font-semibold">บริษัทผู้รับเหมา
+              <select value={supplierId} onChange={(event) => setSupplierId(event.target.value)} className="mt-2 w-full rounded-xl border border-slate-200 bg-white px-3 py-3 text-sm outline-none focus:border-[#0b67d8] focus:ring-2 focus:ring-blue-100">
+                <option value="">เลือกบริษัทผู้รับเหมา</option>
+                {(data.suppliers || []).map((supplier) => <option key={supplier.id} value={supplier.id}>{supplier.text}</option>)}
+              </select>
+            </label>
+            <label className="mt-5 block text-sm font-semibold">หมวดงานที่ปฏิบัติ
+              <select value={categoryId} onChange={(event) => setCategoryId(event.target.value)} disabled={categoriesLoading || !selectedRepair} className="mt-2 w-full rounded-xl border border-slate-200 bg-white px-3 py-3 text-sm outline-none focus:border-[#0b67d8] focus:ring-2 focus:ring-blue-100 disabled:cursor-not-allowed disabled:bg-slate-100">
+                <option value="">{categoriesLoading ? "กำลังโหลดหมวดงาน..." : "เลือกหมวดงานที่ปฏิบัติ"}</option>
+                {(data.categories || []).map((category) => <option key={category.id} value={category.id}>{category.text}</option>)}
+              </select>
+            </label>
+            <label className="mt-5 block text-sm font-semibold">หมายเหตุ / ผลการตรวจงาน<textarea value={description} onChange={(event) => setDescription(event.target.value)} rows={5} className="mt-2 w-full rounded-xl border border-slate-200 bg-white px-3 py-3 outline-none focus:border-[#0b67d8]" /></label>
             <label className="mt-5 block text-sm font-semibold">ความคืบหน้า <span className="text-[#0b67d8]">{progress}%</span><input type="range" min="0" max="100" value={progress} onChange={(event) => setProgress(event.target.value)} className="mt-3 w-full accent-[#0b67d8]" /></label>
             <div className="mt-6"><StepButton onClick={nextStep}>ถัดไป</StepButton></div>
           </section>
         )}
 
-        {step === 6 && (
+        {step === 4 && (
           <section className="space-y-4">
             <PhotoPicker label="รูปก่อนปฏิบัติงาน" files={preImages} onChange={setPreImages} />
             <PhotoPicker label="รูปหลังปฏิบัติงาน" files={afterImages} onChange={setAfterImages} />
@@ -200,14 +182,6 @@ export default function MobileInspectPage() {
       </form>
     </MobilePageShell>
   );
-}
-
-function SearchInput({ value, onChange }: { value: string; onChange: (value: string) => void }) {
-  return <label className="relative mb-4 block"><FiSearch aria-hidden="true" className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-slate-400" /><input type="search" value={value} onChange={(event) => onChange(event.target.value)} placeholder="ค้นหา..." className="w-full rounded-xl border border-slate-200 bg-white py-3 pl-11 pr-4 text-sm outline-none focus:border-[#0b67d8] focus:ring-2 focus:ring-blue-100" /></label>;
-}
-
-function SelectionCard({ selected, onClick, children }: { selected: boolean; onClick: () => void; children: string }) {
-  return <button type="button" onClick={onClick} className={`flex w-full items-center gap-3 rounded-xl border bg-white p-4 text-left text-sm font-semibold text-[#132047] shadow-sm transition ${selected ? "border-[#0b67d8] ring-2 ring-blue-100" : "border-slate-200 hover:border-[#0b67d8]"}`}><span className="min-w-0 flex-1">{children}</span><FiChevronRight aria-hidden="true" className="shrink-0 text-xl text-slate-400" /></button>;
 }
 
 function EmptySelection({ text }: { text: string }) {

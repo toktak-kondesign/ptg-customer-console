@@ -252,6 +252,21 @@ async function loadProjectId(accessToken: string, repairId: string, hostname: st
   return findProjectId(projectRecords(projects), repairId);
 }
 
+function upstreamErrorMessage(body: unknown) {
+  if (typeof body === "string") return body.trim();
+  if (!body || typeof body !== "object" || Array.isArray(body)) return "";
+  const response = body as { message?: unknown; error?: unknown; errors?: unknown };
+  if (typeof response.message === "string") return response.message;
+  if (typeof response.error === "string") return response.error;
+  if (response.errors && typeof response.errors === "object") {
+    return Object.values(response.errors)
+      .flatMap((value) => Array.isArray(value) ? value : [value])
+      .filter((value): value is string => typeof value === "string")
+      .join(" ");
+  }
+  return "";
+}
+
 async function loadCurrentScope(request: NextRequest, requestedWorkId?: string, editMode = false) {
   const accessToken = getAuthenticatedAccessToken(request);
   const context = getMobileContext(request);
@@ -358,6 +373,7 @@ export async function GET(request: NextRequest) {
         serviceReq_id: String(context.repairId),
         ticket_no: context.repairCode,
         problem_detail: context.workTitle,
+        project_id: null,
         fullAddress: context.fullAddress,
       },
       record: scope?.record || null,
@@ -399,10 +415,11 @@ export async function GET(request: NextRequest) {
         { search: "", length: "-1", include_PJserviceReq: true },
         request.nextUrl.hostname,
       ) as ProjectInformationResponse;
-      result.repairOptions = repairOptions.map((repair) => ({
+      const enrichedRepairOptions = repairOptions.map((repair) => ({
         ...repair,
         project_id: repair.project_id ?? findProjectId(projectRecords(projects), repair.serviceReq_id) ?? null,
       }));
+      result.repairOptions = enrichedRepairOptions;
     }
 
     if (include === "suppliers") {
@@ -482,6 +499,16 @@ export async function POST(request: NextRequest) {
         { status: 409 },
       );
     }
+    if (action === "close" && scope && String(scope.recordDetail.work_type) !== "1") {
+      return NextResponse.json(
+        {
+          success: false,
+          code: "INVALID_WORK_TYPE",
+          message: "รายการตรวจงานผู้รับเหมาไม่ต้องบันทึกปิดงาน",
+        },
+        { status: 409 },
+      );
+    }
     const forwarded = new FormData();
 
     for (const [key, value] of incoming.entries()) {
@@ -516,7 +543,7 @@ export async function POST(request: NextRequest) {
         );
       }
       endpoint = "/v1/daily-work-record/insertSuppliers";
-      forwarded.append("project_id", projectId == null || projectId === "" ? "null" : String(projectId));
+      forwarded.append("project_id", projectId == null || projectId === "" ? "" : String(projectId));
       forwarded.append("serviceReq_id", repairId);
     } else if (action === "close") {
       if (!scope) {
@@ -530,6 +557,13 @@ export async function POST(request: NextRequest) {
       body: forwarded,
     }, request.nextUrl.hostname);
     const result = await upstreamResponse(response);
+    if (!result.ok) {
+      const message = upstreamErrorMessage(result.body) || "ไม่สามารถบันทึกข้อมูลจากระบบหลักได้";
+      const body = result.body && typeof result.body === "object" && !Array.isArray(result.body)
+        ? { ...result.body as Record<string, unknown>, message }
+        : { message };
+      return NextResponse.json(body, { status: result.status });
+    }
     return NextResponse.json(result.body, { status: result.status });
   } catch (error) {
     console.error("[Mobile daily work] Write failed", error);

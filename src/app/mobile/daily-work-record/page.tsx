@@ -185,13 +185,14 @@ export default function MobileDailyWorkRecordPage() {
           <div className="space-y-3">
             {records.map((record) => {
               const isClosed = record.work_statusName === "ส่งงานแล้ว";
+              const canClose = !isClosed && String(record.work_type) === "1";
               const workTime = displayWorkTime(record);
               return (
                 <button
                   key={record.work_id}
                   type="button"
                   disabled={refreshing}
-                  onClick={() => router.push(`${isClosed ? "/mobile/daily-work-record/view" : "/mobile/daily-work-record/close"}?workId=${encodeURIComponent(record.work_id)}`)}
+                  onClick={() => router.push(`${canClose ? "/mobile/daily-work-record/close" : "/mobile/daily-work-record/view"}?workId=${encodeURIComponent(record.work_id)}`)}
                   className="flex w-full items-center gap-3 rounded-2xl border border-slate-200 bg-white p-4 text-left shadow-sm transition hover:border-[#0b67d8] hover:shadow-md disabled:cursor-not-allowed disabled:opacity-70"
                 >
                   <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md border-2 border-slate-300 text-slate-400">{isClosed ? "✓" : ""}</span>
@@ -211,7 +212,7 @@ export default function MobileDailyWorkRecordPage() {
             })}
             {records.length === 0 && <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-6 text-center text-sm text-slate-500">{startDate || endDate ? "ไม่พบรายการในช่วงวันที่ที่เลือก" : "ยังไม่มีรายการบันทึก"}</div>}
           </div>
-          {records.some((record) => record.work_statusName !== "ส่งงานแล้ว") && <div className="mt-3 rounded-xl bg-[#eaf2ff] px-4 py-3 text-xs text-[#0b67d8]">เลือกงานที่ต้องการเพื่อไปยังหน้าบันทึกปิดงาน</div>}
+          {records.some((record) => record.work_statusName !== "ส่งงานแล้ว" && String(record.work_type) === "1") && <div className="mt-3 rounded-xl bg-[#eaf2ff] px-4 py-3 text-xs text-[#0b67d8]">เลือกงานที่ต้องการเพื่อไปยังหน้าบันทึกปิดงาน</div>}
         </section>
       </div>
     </main>
