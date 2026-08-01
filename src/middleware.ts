@@ -48,6 +48,7 @@ const publicPaths = [
   '/auth-bridge',
   '/line-login',
   '/mobile/login',
+  '/mobile/unsupported-device',
   '/CustomerService',
   '/CustomerService/CS_historys',
   '/CustomerService/vehicle-receipt/',
@@ -64,11 +65,25 @@ function getPtgLoginUrl(request: NextRequest): string {
   return process.env.NEXT_PUBLIC_PTG_LOGIN_URL || 'https://depwn2021.ptg.co.th/Site/Authentication/login';
 }
 
+function isMobileOrTablet(request: NextRequest) {
+  const userAgent = request.headers.get('user-agent') || '';
+  // iPadOS Safari identifies itself as Macintosh but retains `Mobile` in its
+  // user agent. Android tablets include `Android` even without `Mobile`.
+  return /Android|iPhone|iPad|iPod|Mobile|Tablet|Kindle|Silk|PlayBook|webOS|BlackBerry|Opera Mini|IEMobile/i.test(userAgent);
+}
+
 export function middleware(request: NextRequest) {
   const url = request.nextUrl.clone();
   const { pathname } = url;
   
   console.log('[Middleware] Processing request:', pathname);
+
+  if (
+    (pathname.startsWith('/mobile/login') || pathname.startsWith('/mobile/daily-work-record')) &&
+    !isMobileOrTablet(request)
+  ) {
+    return NextResponse.redirect(new URL('/mobile/unsupported-device', url.origin));
+  }
 
   if (pathname.startsWith('/mobile/daily-work-record')) {
     if (
