@@ -107,10 +107,22 @@ export default function MobileDailyWorkRecordPage() {
         <div className="flex items-center justify-between rounded-2xl bg-white px-5 py-3 shadow-sm">
           <Image src="/images/logo/logo.svg" alt="PTG logo" width={150} height={37} priority className="h-auto w-[150px]" />
           <div className="min-w-0 text-right">
-            <button type="button" onClick={logout} className="inline-flex max-w-full items-center gap-1 rounded-lg px-2 py-1 text-xs font-semibold text-slate-500 hover:bg-slate-100" aria-label={`ออกจากระบบ ${userName}`}>
-              <span className="truncate">{userName}</span>
-              <FiLogOut aria-hidden="true" />
-              <span className="shrink-0">ออกจากระบบ</span>
+            <button
+              type="button"
+              onClick={logout}
+              className="group inline-flex max-w-full items-center gap-2 rounded-lg px-2 py-1 text-right hover:bg-slate-100"
+              aria-label={`ออกจากระบบ ${userName}`}
+            >
+              <div className="flex min-w-0 flex-col items-end">
+                <span className="max-w-full truncate text-xs font-semibold text-[#132047]">
+                  {userName}
+                </span>
+
+                <span className="inline-flex items-center gap-1 text-xs font-medium text-slate-500 group-hover:text-slate-700">
+                  <FiLogOut aria-hidden="true" />
+                  ออกจากระบบ
+                </span>
+              </div>
             </button>
           </div>
         </div>
@@ -253,7 +265,8 @@ function formatTime(value?: string) {
     const hh = directMatch[1].padStart(2, "0");
     const mm = directMatch[2];
     const ss = (directMatch[3] || "00").padStart(2, "0");
-    return `${hh}:${mm}:${ss}`;
+    return `${hh}:${mm}`;
+    // return `${hh}:${mm}:${ss}`;
   }
 
   const dateTimeMatch = time.match(/(?:T|\s)(\d{1,2}):(\d{2})(?::(\d{2}))?/);
@@ -261,7 +274,8 @@ function formatTime(value?: string) {
     const hh = dateTimeMatch[1].padStart(2, "0");
     const mm = dateTimeMatch[2];
     const ss = (dateTimeMatch[3] || "00").padStart(2, "0");
-    return `${hh}:${mm}:${ss}`;
+    // return `${hh}:${mm}:${ss}`;
+    return `${hh}:${mm}`;
   }
 
   return time;
