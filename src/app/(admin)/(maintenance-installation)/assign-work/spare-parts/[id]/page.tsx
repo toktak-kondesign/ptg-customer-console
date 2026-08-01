@@ -393,6 +393,10 @@ export default function SparePartsPage() {
         }
       })
       console.log("repairDetail : ", repairDetail)
+
+      const equipmentDetailsData = equipmentDetails?.serviceReq_assignList?.find((item: any) => item.EquipID === selectedEquipmentCode)
+      const equip_desc = equipmentDetailsData ? `${equipmentDetailsData.xVehicleID_c}|${equipmentDetailsData.EquipDescription}` : ''
+
       // SelectedReasonCode
       let dataBody = {
         serviceReqAssign_id: repairDetail.serviceReqAssign_id,
@@ -402,6 +406,7 @@ export default function SparePartsPage() {
         ObjectiveDesc: objectiveDesc,
         MaterialList: materialList,
         ticket_no_assign: id,
+        equip_desc: equip_desc,
 
         selectedCompanyId: selectedCompanyId,
         companyCode: companyCode,
@@ -409,7 +414,13 @@ export default function SparePartsPage() {
         selectedWarehouseBinCode: selectedWarehouseBinCode,
 
       }
-      const response = await callApi<any>(`${API_BASE_URL}/v1/material/create`, 'POST', dataBody)
+      const response = await callApi<any>(`${API_BASE_URL}/v1/material/create`, 'POST', dataBody).then((response) => {
+        console.log("response : ", response)
+        return response
+      }).catch((error) => {
+        console.log("error : ", error)
+        return error
+      })
       if (response?.status === 201) {
         Swal.fire('บันทึกสำเร็จ!', 'คำขอเบิกอะไหล่เรียบร้อยแล้ว', 'success');
         clearForm();
@@ -417,11 +428,15 @@ export default function SparePartsPage() {
           fetchData(filterDefault)
         }, 500)
       } else {
-        Swal.fire('บันทึกไม่สำเร็จ!', 'เกิดข้อผิดพลาดในการบันทึก', 'error');
+        // response ในที่นี้คือ AxiosError object ที่ .catch() return กลับมา
+        const errorMsg = response?.response?.data?.error || response?.response?.data?.message || response?.message || 'เกิดข้อผิดพลาดในการบันทึก';
+        Swal.fire('บันทึกไม่สำเร็จ!', errorMsg, 'error');
       }
-    } catch (error) {
-      Swal.fire('บันทึกไม่สำเร็จ!', 'เกิดข้อผิดพลาดในการบันทึก', 'error');
-      console.error('Error:', error);
+    } catch (error: any) {
+      const errorMsg = error?.response?.data?.message || error?.response?.data?.error || error?.message || 'เกิดข้อผิดพลาดในการบันทึก';
+      console.log('Error Response Data:', error?.response?.data);
+      Swal.fire('บันทึกไม่สำเร็จ!', errorMsg, 'error');
+      console.error('Full Error:', error);
     }
   }
 
