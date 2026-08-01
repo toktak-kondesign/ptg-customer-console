@@ -1,7 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
 import { SCALE_CHECK } from "@/services/weightMonitoringApiConfig";
+import { fetchWithLoopback } from "@/utils/loopbackFetch";
 
 const SCALE_CHECK_API = `${SCALE_CHECK.BASE_URL}/scale-check`;
+const LOOPBACK_IP = process.env.PMS_API_LOOPBACK_IP;
 
 export async function GET(request: NextRequest) {
   try {
@@ -13,13 +15,13 @@ export async function GET(request: NextRequest) {
       keyword
     )}&month=${encodeURIComponent(month)}`;
 
-    const response = await fetch(url, {
+    const response = await fetchWithLoopback(url, {
       method: "GET",
       headers: {
         Accept: "application/json",
         Authorization: SCALE_CHECK.TOKEN,
       },
-    });
+    }, LOOPBACK_IP);
 
     const data = await response.json().catch(() => ({}));
 
@@ -44,7 +46,7 @@ export async function PUT(request: NextRequest) {
   try {
     const body = await request.json();
 
-    const response = await fetch(SCALE_CHECK_API, {
+    const response = await fetchWithLoopback(SCALE_CHECK_API, {
       method: "PUT",
       headers: {
         Accept: "application/json",
@@ -52,7 +54,7 @@ export async function PUT(request: NextRequest) {
         Authorization: SCALE_CHECK.TOKEN,
       },
       body: JSON.stringify(body),
-    });
+    }, LOOPBACK_IP);
 
     const data = await response.json().catch(() => ({}));
 
