@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { SCALE_CHECK } from "@/services/weightMonitoringApiConfig";
+import { fetchInsecure } from "@/utils/loopbackFetch";
 
 const ACTIVE_DRIVERS_API = `${SCALE_CHECK.BASE_URL}/scale-check/active-driver`;
 
@@ -11,7 +12,7 @@ export async function GET(request: NextRequest) {
 
     const url = `${ACTIVE_DRIVERS_API}?personName=${encodeURIComponent(personName)}&personCode=${encodeURIComponent(personCode)}`;
 
-    const response = await fetch(url, {
+    const response = await fetchInsecure(url, {
       method: "GET",
       headers: {
         Accept: "application/json",

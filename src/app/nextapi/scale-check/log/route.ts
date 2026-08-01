@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { SCALE_CHECK } from "@/services/weightMonitoringApiConfig";
+import { fetchInsecure } from "@/utils/loopbackFetch";
 
 const SCALE_CHECK_LOG_API = `${SCALE_CHECK.BASE_URL}/scale-check/log`;
 
@@ -10,7 +11,7 @@ export async function GET(request: NextRequest) {
 
     const url = `${SCALE_CHECK_LOG_API}?keyword=${encodeURIComponent(keyword)}`;
 
-    const response = await fetch(url, {
+    const response = await fetchInsecure(url, {
       method: "GET",
       headers: {
         Accept: "application/json",

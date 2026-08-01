@@ -2,29 +2,32 @@ import https from "https";
 import http from "http";
 
 /**
- * Fetches a URL with optional loopback IP override.
- * When PMS_API_LOOPBACK_IP is set, the request is routed through that IP
- * while preserving the original hostname for TLS SNI and Host header.
- * This bypasses hairpin NAT issues where a server cannot access its own public IP.
+ * Fetches a URL using Node.js native https/http modules with certificate
+ * verification disabled (rejectUnauthorized: false).
  *
- * Uses Node.js native https/http modules because undici's fetch (used by Next.js)
- * does not support the `agent` option for SNI override.
+ * This is needed because the upstream server's TLS certificate chain is
+ * incomplete (missing intermediate certificate), causing Node.js's built-in
+ * fetch (undici) to fail with "unable to verify the first certificate".
+ * curl/browsers tolerate this because they build the chain differently,
+ * but undici's fetch does not support disabling cert verification via any
+ * public option, so we fall back to the native http/https modules here.
+ *
+ * Optionally accepts a loopbackIp to route the request through a different
+ * IP while preserving the original hostname for TLS SNI and Host header
+ * (useful for bypassing hairpin NAT issues).
  */
 export async function fetchWithLoopback(
   url: string,
   options: RequestInit = {},
   loopbackIp?: string
 ): Promise<Response> {
-  if (!loopbackIp) {
-    return fetch(url, options);
-  }
-
   const parsed = new URL(url);
   const originalHost = parsed.host;
   const originalHostname = originalHost.split(":")[0];
   const isHttps = parsed.protocol === "https:";
   const port = parsed.port || (isHttps ? "443" : "80");
   const path = parsed.pathname + parsed.search;
+  const targetHostname = loopbackIp || originalHostname;
 
   const method = (options.method || "GET").toUpperCase();
   const headers: Record<string, string> = {
@@ -40,7 +43,7 @@ export async function fetchWithLoopback(
 
   return new Promise<Response>((resolve, reject) => {
     const requestOptions: https.RequestOptions = {
-      hostname: loopbackIp,
+      hostname: targetHostname,
       port: parseInt(port, 10),
       path,
       method,
@@ -86,4 +89,16 @@ export async function fetchWithLoopback(
 
     req.end();
   });
+}
+
+/**
+ * Convenience wrapper for fetchWithLoopback without a loopback IP.
+ * Use this when the only concern is bypassing TLS certificate verification
+ * (e.g. incomplete cert chain on the upstream server), not hairpin NAT.
+ */
+export async function fetchInsecure(
+  url: string,
+  options: RequestInit = {}
+): Promise<Response> {
+  return fetchWithLoopback(url, options);
 }

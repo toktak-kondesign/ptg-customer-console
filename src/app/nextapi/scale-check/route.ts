@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { SCALE_CHECK } from "@/services/weightMonitoringApiConfig";
+import { fetchInsecure } from "@/utils/loopbackFetch";
 
 const SCALE_CHECK_API = `${SCALE_CHECK.BASE_URL}/scale-check`;
 
@@ -13,7 +14,7 @@ export async function GET(request: NextRequest) {
       keyword
     )}&month=${encodeURIComponent(month)}`;
 
-    const response = await fetch(url, {
+    const response = await fetchInsecure(url, {
       method: "GET",
       headers: {
         Accept: "application/json",
@@ -34,11 +35,7 @@ export async function GET(request: NextRequest) {
   } catch (error) {
     console.error("[Scale Check GET] Exception:", error);
     return NextResponse.json(
-      {
-        error: "Internal server error",
-        debugMessage: error instanceof Error ? error.message : String(error),
-        debugCause: error instanceof Error && error.cause ? String(error.cause) : undefined,
-      },
+      { error: "Internal server error" },
       { status: 500 }
     );
   }
@@ -48,7 +45,7 @@ export async function PUT(request: NextRequest) {
   try {
     const body = await request.json();
 
-    const response = await fetch(SCALE_CHECK_API, {
+    const response = await fetchInsecure(SCALE_CHECK_API, {
       method: "PUT",
       headers: {
         Accept: "application/json",
