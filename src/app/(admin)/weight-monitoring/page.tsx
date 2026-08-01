@@ -281,6 +281,7 @@ export default function WeightMonitoringPage() {
 
   const handleOpenSaveModal = () => {
     if (selectedRecords.length === 0) return;
+    if (selectedRecords.some((r) => r.isPay === 1)) return;
     setIsModalOpen(true);
   };
 
@@ -726,11 +727,11 @@ export default function WeightMonitoringPage() {
           </div>
 
           <div className="flex flex-wrap items-center justify-end gap-2">
-            {isCurrentMonth && (
+            {(
               <button
                 type="button"
                 onClick={handleOpenSaveModal}
-                disabled={selectedRecords.length === 0}
+                disabled={selectedRecords.length === 0 || selectedRecords.some((r) => r.isPay === 1)}
                 className="rounded-lg bg-amber-500 px-4 py-2.5 text-sm font-medium text-white shadow-theme-xs transition hover:bg-amber-600 disabled:cursor-not-allowed disabled:bg-gray-300 disabled:text-gray-500 dark:disabled:bg-gray-700 dark:disabled:text-gray-400"
               >
                 บันทึกตรวจสอบน้ำหนัก
