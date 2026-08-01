@@ -1840,7 +1840,7 @@ export default function BuildingNConstructionFormPage() {
                                     border: 1px solid #e5e7eb;
                                     border-radius: 0.75rem;
                                     box-shadow: 0 12px 28px rgba(0,0,0,0.12);
-                                    z-index: 1000;
+                                    z-index: 999999999;
                                     display: none;
                                     overflow: hidden;
                                 "
@@ -3782,7 +3782,7 @@ export default function BuildingNConstructionFormPage() {
                                     border: 1px solid #e5e7eb;
                                     border-radius: 0.75rem;
                                     box-shadow: 0 12px 28px rgba(0,0,0,0.12);
-                                    z-index: 1000;
+                                    z-index: 999999999;
                                     display: none;
                                     overflow: hidden;
                                 "

@@ -499,7 +499,7 @@ export default function SparePartsPage() {
               'W': 'สร้างเอกสาร',
               'W1': 'บันทึกพร้อมขออนุมัติ',
               'W1Y': 'ผจก.แผนก/ฝ่าย อนุมัติแล้ว',
-              '4': 'ยกเลิก',
+              'C': 'ยกเลิก',
             };
             status = MATERIAL_STATUS_LABELS[statusIdRaw] ?? statusIdRaw;
             return {
@@ -525,7 +525,6 @@ export default function SparePartsPage() {
     );
 
   const handlerCancel = async (id: string) => {
-
     Swal.fire({
       title: 'คุณแน่ใจหรือไม่?',
       text: 'คุณต้องการยกเลิกคำขอเบิกอะไหล่นี้ใช่หรือไม่?',
@@ -534,21 +533,55 @@ export default function SparePartsPage() {
       confirmButtonText: 'ใช่, ยกเลิก!',
     }).then(async (result) => {
       if (result.isConfirmed) {
-        // material/update-status-cancel
         const response = await callApi(`${API_BASE_URL}/v1/material/update-status-cancel/${id}`, 'PUT', {
           status_id: 4,
         })
         if (response) {
-          // Swal.fire('ยกเลิกคำขอเบิกอะไหล่นี้ใช่หรือไม่?', 'ยกเลิกคำขอเบิกอะไหล่นี้ใช่หรือไม่?', 'success')
           fetchData(filterDefault)
         }
       }
     })
   }
 
+  const handlerCancelWithReason = async (serviceReqMaterial_id: string, viewData: any) => {
+    console.log("viewDataviewDataviewData : ", viewData)
+    const { request_no } = viewData
+    const { value: cancelReason, isConfirmed } = await Swal.fire({
+      title: 'ยกเลิกรายการเบิก',
+      html: `<p class="text-sm text-gray-500 mb-3">เลขที่คำขอ: <strong>${request_no}</strong></p>`,
+      input: 'textarea',
+      inputLabel: 'เหตุผลที่ยกเลิก',
+      inputPlaceholder: 'กรุณาระบุเหตุผลที่ยกเลิก...',
+      inputAttributes: { rows: '3' },
+      inputValidator: (value) => {
+        if (!value || value.trim() === '') {
+          return 'กรุณาระบุเหตุผลที่ยกเลิก'
+        }
+      },
+      icon: 'warning',
+      showCancelButton: true,
+      confirmButtonColor: '#d33',
+      cancelButtonColor: '#6b7280',
+      confirmButtonText: 'ยืนยันยกเลิก',
+      cancelButtonText: 'ปิด',
+    })
+
+    if (isConfirmed && cancelReason) {
+      const response = await callApi(`${API_BASE_URL}/v1/material/update-status-cancel/${serviceReqMaterial_id}`, 'PUT', {
+        status_id: "C",
+        cancel_reason: cancelReason.trim(),
+      })
+      if (response) {
+        Swal.fire('ยกเลิกสำเร็จ!', 'ยกเลิกคำขอเบิกอะไหล่เรียบร้อยแล้ว', 'success')
+        fetchData(filterDefault)
+      }
+    }
+  }
+
   const CardMaterial = (item: any) => {
 
     const viewData = item.data
+    console.log(viewData.status_id, (viewData.status_id.trim() == "W1"))
     // สร้างข้อมูลใหม่ที่มี order, unique id และคำนวณ "รวม" (ราคา/หน่วย x จำนวน) ต่อรายการ
     const materialListWithOrder = viewData.MaterialList?.map((item: any, index: number) => {
       const unitCost = Number(item.cost) || 0;
@@ -583,15 +616,17 @@ export default function SparePartsPage() {
               showIcon={false}
               textSizeClassName="text-sm"
             />
-            {viewData.status_id === 1 && (
+            {viewData?.status_id && viewData?.status_id.trim() == "W1" && (
               <button
-                onClick={() => handlerCancel(viewData.serviceReqMaterial_id)}
+                onClick={() => handlerCancelWithReason(viewData.serviceReqMaterial_id, viewData)}
                 type="button"
-                className="rounded-lg p-2 text-gray-400 hover:bg-gray-100 hover:text-gray-600 dark:hover:bg-gray-700"
+                title="ยกเลิกรายการเบิก"
+                className="flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-medium text-red-600 border border-red-300 bg-red-50 hover:bg-red-100 hover:border-red-400 transition-colors"
               >
-                <svg className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M18.364 18.364A9 9 0 005.636 5.636m12.728 12.728A9 9 0 015.636 5.636m12.728 12.728L5.636 5.636" />
                 </svg>
+                ยกเลิก
               </button>
             )}
           </div>
@@ -609,6 +644,7 @@ export default function SparePartsPage() {
             <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">วัตถุประสงค์การใช้ : {viewData.ObjectiveDesc}</label>
             <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">ผู้บันทึก : {viewData.create_by_name}</label>
             <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">วันที่บันทึก : {viewData.create_date}</label>
+            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">{viewData.cancel_reason ? `เหตุผลที่ยกเลิก : ${viewData.cancel_reason}` : ''}</label>
 
           </div>
           <div className="flex flex-row gap-4">
@@ -997,9 +1033,15 @@ export default function SparePartsPage() {
               </div>
 
               <div className="grid grid-cols-1 gap-4 md:grid-cols-1">
-                {dataMaterial && dataMaterial.map((item: any, index: number) => (
-                  <CardMaterial key={index} data={item} />
-                ))}
+                {dataMaterial && [...dataMaterial]
+                  .sort((a: any, b: any) => {
+                    const aCancel = a.status_id?.trim() === 'C' ? 1 : 0;
+                    const bCancel = b.status_id?.trim() === 'C' ? 1 : 0;
+                    return aCancel - bCancel;
+                  })
+                  .map((item: any, index: number) => (
+                    <CardMaterial key={index} data={item} />
+                  ))}
               </div>
 
             </div>
