@@ -1,9 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { SCALE_CHECK } from "@/services/weightMonitoringApiConfig";
-import { fetchWithLoopback } from "@/utils/loopbackFetch";
 
 const SCALE_CHECK_API = `${SCALE_CHECK.BASE_URL}/scale-check`;
-const LOOPBACK_IP = process.env.PMS_API_LOOPBACK_IP;
 
 export async function GET(request: NextRequest) {
   try {
@@ -15,13 +13,34 @@ export async function GET(request: NextRequest) {
       keyword
     )}&month=${encodeURIComponent(month)}`;
 
-    const response = await fetchWithLoopback(url, {
+    const response = await fetch(url, {
       method: "GET",
       headers: {
         Accept: "application/json",
         Authorization: SCALE_CHECK.TOKEN,
       },
-    }, LOOPBACK_IP);
+      redirect: "manual",
+    });
+
+    // If redirected (301/302), follow manually preserving auth header
+    if (response.status >= 300 && response.status < 400 && response.headers.get("location")) {
+      const redirectUrl = response.headers.get("location")!;
+      const redirectResponse = await fetch(redirectUrl, {
+        method: "GET",
+        headers: {
+          Accept: "application/json",
+          Authorization: SCALE_CHECK.TOKEN,
+        },
+      });
+      const redirectData = await redirectResponse.json().catch(() => ({}));
+      if (!redirectResponse.ok) {
+        return NextResponse.json(
+          { error: redirectData?.message || "Failed to fetch scale-check data" },
+          { status: redirectResponse.status }
+        );
+      }
+      return NextResponse.json(redirectData);
+    }
 
     const data = await response.json().catch(() => ({}));
 
@@ -46,7 +65,7 @@ export async function PUT(request: NextRequest) {
   try {
     const body = await request.json();
 
-    const response = await fetchWithLoopback(SCALE_CHECK_API, {
+    const response = await fetch(SCALE_CHECK_API, {
       method: "PUT",
       headers: {
         Accept: "application/json",
@@ -54,7 +73,7 @@ export async function PUT(request: NextRequest) {
         Authorization: SCALE_CHECK.TOKEN,
       },
       body: JSON.stringify(body),
-    }, LOOPBACK_IP);
+    });
 
     const data = await response.json().catch(() => ({}));
 
