@@ -17,28 +17,7 @@ export async function GET(request: NextRequest) {
         Accept: "application/json",
         Authorization: SCALE_CHECK.TOKEN,
       },
-      redirect: "manual",
     });
-
-    // If redirected (301/302), follow manually preserving auth header
-    if (response.status >= 300 && response.status < 400 && response.headers.get("location")) {
-      const redirectUrl = response.headers.get("location")!;
-      const redirectResponse = await fetch(redirectUrl, {
-        method: "GET",
-        headers: {
-          Accept: "application/json",
-          Authorization: SCALE_CHECK.TOKEN,
-        },
-      });
-      const redirectData = await redirectResponse.json().catch(() => ({}));
-      if (!redirectResponse.ok) {
-        return NextResponse.json(
-          { error: redirectData?.message || "Failed to fetch active drivers" },
-          { status: redirectResponse.status }
-        );
-      }
-      return NextResponse.json(redirectData);
-    }
 
     const data = await response.json().catch(() => ({}));
 
