@@ -138,11 +138,19 @@ export function parseThaiBuddhistOrIsoDateTime(input?: string) {
  * คำนวณคะแนนจากช่วงวันที่ (assigned_date → endDate)
  * - ใช้ตรรกะเดียวกับ PrintModal_V2 เพื่อให้ค่าตรงกันทุกหน้า
  * - endDate ปกติคือ estimate_date ของงาน (สามารถ override ได้ถ้าต้องการ)
+ * - lunchHours: เวลาพักเที่ยง (ชั่วโมง) จาก assignList.have_lunch ถ้ามีค่า จะถูกหักออกจาก
+ *   เวลาที่ใช้คำนวณคะแนนด้วย (ไม่นับเวลาพักเที่ยงเป็นเวลาทำงาน) ไม่ระบุ = ไม่หัก (พฤติกรรมเดิม)
  */
-export function calculateScoreFromAssignDates(startStr?: string, endStr?: string): number {
+export function calculateScoreFromAssignDates(
+    startStr?: string,
+    endStr?: string,
+    lunchHours?: number | string | null,
+): number {
     const startDt = parseThaiBuddhistOrIsoDateTime(startStr);
     const endDt = parseThaiBuddhistOrIsoDateTime(endStr);
     const hasValidRange = startDt.isValid() && endDt.isValid() && endDt.diff(startDt, 'minute') >= 0;
     const totalMinutes = hasValidRange ? endDt.diff(startDt, 'minute') : 0;
-    return calculateEarnedPointFromTotalMinutes(totalMinutes);
+    const lunchMinutes = lunchHours ? Number(lunchHours) * 60 : 0;
+    const netMinutes = Math.max(0, totalMinutes - lunchMinutes);
+    return calculateEarnedPointFromTotalMinutes(netMinutes);
 }
