@@ -19,6 +19,7 @@ export interface Column {
     row: RowData,
     rowNumber?: number
   ) => React.ReactNode;
+  renderSummary?: (value: number) => React.ReactNode;
 }
 
 // Define row data type
@@ -410,7 +411,7 @@ const DataTable: React.FC<DataTableProps> = ({
                           key={`page-${column.id}`}
                           className={`text-${column.align || "center"} p-2`}
                         >
-                          {sumByField(pageData, column.id)}
+                          {column.renderSummary ? column.renderSummary(sumByField(pageData, column.id)) : sumByField(pageData, column.id)}
                         </td>
                       ) : (
                         <td
@@ -438,7 +439,7 @@ const DataTable: React.FC<DataTableProps> = ({
                           key={`page-${col.id}`}
                           className="text-center p-2"
                         >
-                          {sumByField(pageData, col.id)}
+                          {col.renderSummary ? col.renderSummary(sumByField(pageData, col.id)) : sumByField(pageData, col.id)}
                         </td>
                       ))}
                     </>
@@ -461,7 +462,7 @@ const DataTable: React.FC<DataTableProps> = ({
                         key={`all-${column.id}`}
                         className={`text-${column.align || "center"} p-2`}
                       >
-                        {sumByField(sortedData, column.id)}
+                        {column.renderSummary ? column.renderSummary(sumByField(sortedData, column.id)) : sumByField(sortedData, column.id)}
                       </td>
                     ) : (
                       <td
@@ -486,7 +487,7 @@ const DataTable: React.FC<DataTableProps> = ({
                     )}
                     {summaryColumns.map((col) => (
                       <td key={`all-${col.id}`} className="text-center p-2">
-                        {sumByField(sortedData, col.id)}
+                        {col.renderSummary ? col.renderSummary(sumByField(sortedData, col.id)) : sumByField(sortedData, col.id)}
                       </td>
                     ))}
                   </>

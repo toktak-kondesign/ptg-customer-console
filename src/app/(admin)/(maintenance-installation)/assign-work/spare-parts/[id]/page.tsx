@@ -590,8 +590,8 @@ export default function SparePartsPage() {
             <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">Equipment :
               {viewData?.Equipments?.xVehicleID_c} | {viewData?.Equipments?.Description} <a href="#"><span style={{ color: '#0000FF' }}></span></a>
             </label>
-            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">เหตุผลการเบิก : {viewData.xFullName_c}</label>
-            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">เพื่อ : {viewData.ObjectiveDesc}</label>
+            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">เหตุผลการเบิก : {viewData?.ReasonCode ? `[${viewData?.ReasonCode}]` : ''} {viewData.xFullName_c}</label>
+            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">วัตถุประสงค์การใช้ : {viewData.ObjectiveDesc}</label>
             <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">ผู้บันทึก : {viewData.create_by_name}</label>
             <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">วันที่บันทึก : {viewData.create_date}</label>
 
@@ -654,14 +654,27 @@ export default function SparePartsPage() {
                 label: 'ราคา/หน่วย',
                 align: 'right',
                 sortable: true,
-                renderCell: (value) => Number(value || 0).toLocaleString(),
+                // renderCell: (value) => Number(value || 0).toLocaleString(),
+                renderCell: (value) => Number(value || 0).toLocaleString('en-US', {
+                  minimumFractionDigits: 2,
+                  maximumFractionDigits: 2
+                })
+
               },
               {
                 id: 'total',
                 label: 'รวม',
                 align: 'right',
                 sortable: true,
-                renderCell: (value) => Number(value || 0).toLocaleString(),
+                // renderCell: (value) => Number(value || 0).toLocaleString(),
+                renderCell: (value) => Number(value || 0).toLocaleString('en-US', {
+                  minimumFractionDigits: 2,
+                  maximumFractionDigits: 2
+                }),
+                renderSummary: (value) => Number(value || 0).toLocaleString('en-US', {
+                  minimumFractionDigits: 2,
+                  maximumFractionDigits: 2
+                })
               },
             ]}
             data={materialListWithOrder}
