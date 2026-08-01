@@ -125,7 +125,8 @@ export default function SparePartsPage() {
   const fetchCompaniesData = useCallback(async (query: string): Promise<Array<{ value: string; label: string }>> => {
     try {
       const res = await callApi<Array<{ id: string; text: string }>>(
-        `${API_BASE_URL}/v1/select/${user?.is_admin ? 'company' : 'companysByLogin'}`,
+        `${API_BASE_URL}/v1/select/companysByLogin`,
+        // `${API_BASE_URL}/v1/select/${user?.is_admin ? 'company' : 'companysByLogin'}`,
         'POST',
         { length: '-1', search: query }
       );
@@ -589,7 +590,7 @@ export default function SparePartsPage() {
             <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">Equipment :
               {viewData?.Equipments?.xVehicleID_c} | {viewData?.Equipments?.Description} <a href="#"><span style={{ color: '#0000FF' }}></span></a>
             </label>
-            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">เหตุผลการเบิก : {viewData.PersonName}</label>
+            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">เหตุผลการเบิก : {viewData.xFullName_c}</label>
             <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">เพื่อ : {viewData.ObjectiveDesc}</label>
             <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">ผู้บันทึก : {viewData.create_by_name}</label>
             <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">วันที่บันทึก : {viewData.create_date}</label>
