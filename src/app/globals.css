@@ -1066,6 +1066,17 @@ input[type=checkbox][disabled],
 input[type=checkbox]:disabled{
   @apply bg-gray-400 cursor-not-allowed;
 }
+
+/* iOS Safari automatically zooms into editable controls with text smaller
+   than 16px. Keep the fix limited to the Mobile Daily Work Record screens. */
+@media (max-width: 639px) {
+  .mobile-daily-work-record input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]),
+  .mobile-daily-work-record select,
+  .mobile-daily-work-record textarea {
+    font-size: 16px;
+  }
+}
+
 /* Darker background for dark mode */
 .dark input[readonly],
 /* .dark input:read-only, */

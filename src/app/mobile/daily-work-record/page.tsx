@@ -102,7 +102,7 @@ export default function MobileDailyWorkRecordPage() {
   const userName = user?.name || user?.user_name || user?.username || "ผู้ใช้";
 
   return (
-    <main className="min-h-screen bg-[#f7f9fc] px-4 py-5 text-[#111c3b] sm:px-6 sm:py-8">
+    <main className="mobile-daily-work-record min-h-screen bg-[#f7f9fc] px-4 py-5 text-[#111c3b] sm:px-6 sm:py-8">
       <div className="mx-auto max-w-[480px] space-y-4">
         <div className="flex items-center justify-between rounded-2xl bg-white px-5 py-3 shadow-sm">
           <Image src="/images/logo/logo.svg" alt="PTG logo" width={150} height={37} priority className="h-auto w-[150px]" />
