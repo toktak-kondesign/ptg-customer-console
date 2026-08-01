@@ -166,7 +166,16 @@ export default function MobileInspectPage() {
               </select>
             </label>
             <label className="mt-5 block text-sm font-semibold">หมายเหตุ / ผลการตรวจงาน<textarea value={description} onChange={(event) => setDescription(event.target.value)} rows={5} className="mt-2 w-full rounded-xl border border-slate-200 bg-white px-3 py-3 outline-none focus:border-[#0b67d8]" /></label>
-            <label className="mt-5 block text-sm font-semibold">ความคืบหน้า <span className="text-[#0b67d8]">{progress}%</span><input type="range" min="0" max="100" value={progress} onChange={(event) => setProgress(event.target.value)} className="mt-3 w-full accent-[#0b67d8]" /></label>
+            <div className="mt-5">
+              <label className="text-sm font-semibold">ความคืบหน้างาน (%)</label>
+              <div className="mt-2 flex items-center gap-3">
+                <input type="range" min="0" max="100" value={progress} onChange={(event) => setProgress(event.target.value)} className="w-full accent-[#0b67d8]" />
+                <span className="w-12 text-right text-sm font-bold text-[#0b67d8]">{progress}%</span>
+              </div>
+              <div className="mt-2 flex gap-1">
+                {[0, 25, 50, 75, 100].map((value) => <button key={value} type="button" onClick={() => setProgress(String(value))} className={`flex-1 rounded-md px-1 py-2 text-xs font-semibold ${progress === String(value) ? "bg-[#0b67d8] text-white" : "bg-white text-slate-600"}`}>{value}%</button>)}
+              </div>
+            </div>
             <div className="mt-6"><StepButton onClick={nextStep}>ถัดไป</StepButton></div>
           </section>
         )}

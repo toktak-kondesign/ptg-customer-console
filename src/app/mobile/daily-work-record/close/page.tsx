@@ -44,6 +44,8 @@ export default function MobileClosePage() {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [weather, setWeather] = useState("1");
+  const [estimateStart, setEstimateStart] = useState("");
+  const [estimateEnd, setEstimateEnd] = useState("");
   const [selectedWorkers, setSelectedWorkers] = useState<number[]>([]);
   const [workerValues, setWorkerValues] = useState<Record<number, WorkerCloseValues>>({});
   const [newWorkItems, setNewWorkItems] = useState<NewWorkItem[]>([]);
@@ -92,6 +94,8 @@ export default function MobileClosePage() {
     const technicians = merged.recordDetail?.technicians || [];
     const defaultStartTime = normalizeTime(merged.recordDetail?.estimate_start_time || "");
     const defaultEndTime = normalizeTime(merged.recordDetail?.estimate_end_time || "");
+    setEstimateStart(defaultStartTime);
+    setEstimateEnd(defaultEndTime);
     setSelectedWorkers(technicians.filter((worker) => Boolean(worker.selected)).map((worker) => worker.running_no));
     setWorkerValues(Object.fromEntries(technicians.map((worker) => [
       worker.running_no,
@@ -172,8 +176,12 @@ export default function MobileClosePage() {
   const nextToCloseItems = () => {
     setError("");
     const technicians = data?.recordDetail?.technicians || [];
-    const rangeStart = normalizeTime(data?.recordDetail?.estimate_start_time || "");
-    const rangeEnd = normalizeTime(data?.recordDetail?.estimate_end_time || "");
+    const rangeStart = estimateStart;
+    const rangeEnd = estimateEnd;
+    if (!validWorkTimeRange(rangeStart, rangeEnd)) {
+      setError("กรุณาระบุเวลาเริ่มและเวลาสิ้นสุดของงานให้ถูกต้อง");
+      return;
+    }
     if (selectedWorkers.length === 0) {
       setError("กรุณาเลือกผู้ปฏิบัติงานอย่างน้อย 1 คน");
       return;
@@ -201,8 +209,13 @@ export default function MobileClosePage() {
       return;
     }
 
-    const rangeStart = normalizeTime(data.recordDetail?.estimate_start_time || "");
-    const rangeEnd = normalizeTime(data.recordDetail?.estimate_end_time || "");
+    const rangeStart = estimateStart;
+    const rangeEnd = estimateEnd;
+    if (!validWorkTimeRange(rangeStart, rangeEnd)) {
+      setError("กรุณาระบุเวลาเริ่มและเวลาสิ้นสุดของงานให้ถูกต้อง");
+      setStep(2);
+      return;
+    }
     const missingWorker = (data.recordDetail?.technicians || []).find((worker) => {
       if (!selectedWorkers.includes(worker.running_no)) return false;
       const values = workerValues[worker.running_no];
@@ -222,6 +235,9 @@ export default function MobileClosePage() {
       appendValue(form, "action", "close");
       appendValue(form, "work_id", data.record.work_id);
       appendValue(form, "weather", weather);
+      appendValue(form, "estimate_start_time", estimateStart);
+      appendValue(form, "estimate_end_time", estimateEnd);
+      appendValue(form, "estimate_work_time", calculateEstimateWorkTime(estimateStart, estimateEnd) || "");
 
       (detail?.technicians || [])
         .filter((worker) => selectedWorkers.includes(worker.running_no))
@@ -255,8 +271,8 @@ export default function MobileClosePage() {
 
   const technicians = data.recordDetail?.technicians || [];
   const workItems = data.recordDetail?.workRecordsList || [];
-  const workStartTime = normalizeTime(data.recordDetail?.estimate_start_time || "");
-  const workEndTime = normalizeTime(data.recordDetail?.estimate_end_time || "");
+  const workStartTime = estimateStart;
+  const workEndTime = estimateEnd;
 
   return (
     <MobilePageShell
@@ -279,8 +295,16 @@ export default function MobileClosePage() {
         {step === 2 && (
           <section>
             <div className="mb-4">
-              <h2 className="text-lg font-bold text-[#111c3b]">ผู้ปฏิบัติงานและเวลาสิ้นสุด</h2>
-              <p className="mt-1 text-sm text-slate-500">กรุณาบันทึกเวลาเลิกงานของผู้ปฏิบัติงาน</p>
+              <h2 className="text-lg font-bold text-[#111c3b]">ผู้ปฏิบัติงานและเวลาปฏิบัติงาน</h2>
+              <p className="mt-1 text-sm text-slate-500">แก้ไขเวลาเริ่มและเวลาสิ้นสุดของงานได้ แล้วระบุเวลาของผู้ปฏิบัติงาน</p>
+            </div>
+            <div className="mb-4 grid grid-cols-2 gap-3 rounded-xl border border-blue-100 bg-blue-50 p-3">
+              <label className="text-xs font-semibold text-slate-600">เวลาเริ่ม
+                <input type="time" value={estimateStart} onChange={(event) => setEstimateStart(event.target.value)} className="mt-1 w-full rounded-lg border border-slate-200 bg-white px-2 py-2 text-sm font-bold text-[#111c3b] outline-none focus:border-[#0b67d8]" />
+              </label>
+              <label className="text-xs font-semibold text-slate-600">เวลาสิ้นสุด
+                <input type="time" min={estimateStart || undefined} value={estimateEnd} onChange={(event) => setEstimateEnd(event.target.value)} className="mt-1 w-full rounded-lg border border-slate-200 bg-white px-2 py-2 text-sm font-bold text-[#111c3b] outline-none focus:border-[#0b67d8]" />
+              </label>
             </div>
             <div className="space-y-3">
               {technicians.map((worker) => {
@@ -463,6 +487,26 @@ function timeWithinRange(value: string | undefined, rangeStart: string, rangeEnd
   const startMinutes = timeToMinutes(rangeStart);
   const endMinutes = timeToMinutes(rangeEnd);
   return (startMinutes === null || valueMinutes >= startMinutes) && (endMinutes === null || valueMinutes <= endMinutes);
+}
+
+function validWorkTimeRange(startTime: string, endTime: string) {
+  const startMinutes = timeToMinutes(startTime);
+  const endMinutes = timeToMinutes(endTime);
+  return startMinutes !== null && endMinutes !== null && startMinutes <= endMinutes;
+}
+
+function calculateEstimateWorkTime(startTime: string, endTime: string) {
+  const startMinutes = timeToMinutes(startTime);
+  const endMinutes = timeToMinutes(endTime);
+  if (startMinutes === null || endMinutes === null || endMinutes < startMinutes) return null;
+
+  let totalMinutes = endMinutes - startMinutes;
+  const lunchStart = 12 * 60;
+  const lunchEnd = 13 * 60;
+  if (startMinutes <= lunchStart && endMinutes >= lunchEnd) totalMinutes -= 60;
+
+  totalMinutes = Math.max(0, totalMinutes);
+  return `${Math.floor(totalMinutes / 60)}:${String(totalMinutes % 60).padStart(2, "0")}`;
 }
 
 function validWorkerTimeRange(startTime: string | undefined, endTime: string | undefined, rangeStart: string, rangeEnd: string) {
