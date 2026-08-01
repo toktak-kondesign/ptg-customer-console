@@ -34,7 +34,11 @@ export async function GET(request: NextRequest) {
   } catch (error) {
     console.error("[Scale Check GET] Exception:", error);
     return NextResponse.json(
-      { error: "Internal server error" },
+      {
+        error: "Internal server error",
+        debugMessage: error instanceof Error ? error.message : String(error),
+        debugCause: error instanceof Error && error.cause ? String(error.cause) : undefined,
+      },
       { status: 500 }
     );
   }
