@@ -40,7 +40,7 @@ export function MobilePageShell({
   };
 
   return (
-    <main className="min-h-screen bg-[#f7f9fc] px-4 py-4 text-[#111c3b] sm:px-6 sm:py-8">
+    <main className="mobile-daily-work-record min-h-screen bg-[#f7f9fc] px-4 py-4 text-[#111c3b] sm:px-6 sm:py-8">
       <div className="mx-auto max-w-[480px]">
         <div className="mb-3 flex items-center justify-center rounded-2xl bg-white px-5 py-3 shadow-sm">
           <Image src="/images/logo/logo.svg" alt="PTG logo" width={150} height={37} priority className="h-auto w-[150px]" />

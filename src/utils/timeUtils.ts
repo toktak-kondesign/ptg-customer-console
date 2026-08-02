@@ -29,6 +29,7 @@ export interface RepairRow {
     is_use_datenow?: 0 | 1;           // 1 = นับเวลาปัจจุบัน
     diff_time?: number | null;        // นาที หรือ วินาทีสะสม
     estimate_date?: string | null;    // กำหนดเสร็จ
+    have_lunch?: number | string | null; // เวลาพักเที่ยง (ชั่วโมง) — ถ้ามีค่า ให้หักออกจากระยะเวลาซ่อมด้วย
 }
 
 export function calculateElapsedTimeWithOverdue(row: RepairRow): {
@@ -67,7 +68,11 @@ export function calculateElapsedTimeWithOverdue(row: RepairRow): {
         diffMin = diffMin / 60;
     }
 
-    const totalMin = Math.max(0, workedMin - diffMin);
+    // have_lunch เก็บเป็น "ชั่วโมง" (ตรงกับที่ backend หัก work_time_total -= have_lunch * 60)
+    // ถ้ามีค่า ให้หักออกจากระยะเวลาซ่อมด้วยเช่นกัน
+    const lunchMin = row.have_lunch ? Number(row.have_lunch) * 60 : 0;
+
+    const totalMin = Math.max(0, workedMin - diffMin - lunchMin);
     const dur = dayjs.duration(totalMin, 'minute');
 
     const label =

@@ -114,6 +114,31 @@ function apiError(error: unknown, fallback: string) {
   );
 }
 
+function responseErrorMessage(responseData: unknown) {
+  if (typeof responseData === "string") return responseData.trim();
+  if (!responseData || typeof responseData !== "object") return "";
+
+  const response = responseData as { messages?: unknown; errors?: unknown; message?: unknown; error?: unknown };
+  const nestedMessages = flattenErrorMessages(response.messages);
+  if (nestedMessages) return nestedMessages;
+  const validationErrors = flattenErrorMessages(response.errors);
+  if (validationErrors) return validationErrors;
+  if (typeof response.message === "string") return response.message;
+  if (typeof response.error === "string") return response.error;
+  return "";
+}
+
+function flattenErrorMessages(value: unknown): string {
+  if (typeof value === "string") return value.trim();
+  if (!value || typeof value !== "object") return "";
+  return Object.values(value)
+    .flatMap((item) => Array.isArray(item) ? item : [item])
+    .filter((item): item is string => typeof item === "string")
+    .map((item) => item.trim())
+    .filter(Boolean)
+    .join(" ");
+}
+
 async function loadContext() {
   const result = await fetchMobileApi<{ payload: MobileData["context"] }>(
     "/web-api/mobile/context/",
@@ -445,10 +470,7 @@ export function writeMobileData(form: FormData) {
     form.delete("work_id");
     return callApi<unknown>(`${API_BASE_URL}${endpoint}`, "POST", form).catch((error) => {
       const responseData = error?.response?.data;
-      const validationErrors = responseData?.errors && typeof responseData.errors === "object"
-        ? Object.values(responseData.errors).flat().join(" ")
-        : "";
-      const message = responseData?.message || responseData?.error || validationErrors || (typeof responseData === "string" ? responseData : "");
+      const message = responseErrorMessage(responseData);
       throw new Error(message || error?.message || "ไม่สามารถบันทึกข้อมูลได้");
     });
   }

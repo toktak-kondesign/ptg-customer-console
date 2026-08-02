@@ -116,7 +116,7 @@ function MobileLoginForm() {
       <section className="w-full max-w-[440px] rounded-3xl border border-slate-200 bg-white p-5 shadow-[0_20px_60px_rgba(15,23,42,0.08)] sm:p-8">
         <div className="mb-6 flex flex-col items-center text-center">
           <Image src="/images/logo/logo.svg" alt="PMS Services" width={198} height={49} className="h-auto w-[168px] sm:w-[198px]" priority />
-          <p className="mt-4 text-sm text-slate-500">{access ? "เข้าสู่หน้าปฏิบัติงานผ่าน QR Code" : "เข้าสู่ระบบ Mobile"}</p>
+          <p className="mt-4 text-sm text-slate-500">{access ? "เข้าสู่หน้าปฏิบัติงานผ่าน QR Code" : "เข้าสู่ระบบบันทึกปฏิบัติงาน"}</p>
         </div>
 
         {payload && (

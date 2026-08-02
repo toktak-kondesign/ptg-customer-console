@@ -369,7 +369,7 @@ export default function PrintModal_V2({ isOpen, onClose, data = {} }: PrintModal
         : '';
       // ใช้ฟังก์ชันกลางเดียวกับหน้า close-work เพื่อให้คะแนนตรงกัน
       const earnedPointV2 = hasValidRange
-        ? calculateScoreFromAssignDates(assignList?.assigned_date, assignList?.estimate_date)
+        ? calculateScoreFromAssignDates(assignList?.assigned_date, assignList?.estimate_date, assignList?.have_lunch)
         : '';
 
       const assignedDateLabel = assignList?.assigned_date ?? '';

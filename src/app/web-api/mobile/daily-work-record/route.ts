@@ -271,16 +271,27 @@ async function loadProjectId(accessToken: string, repairId: string, hostname: st
 function upstreamErrorMessage(body: unknown) {
   if (typeof body === "string") return body.trim();
   if (!body || typeof body !== "object" || Array.isArray(body)) return "";
-  const response = body as { message?: unknown; error?: unknown; errors?: unknown };
+  const response = body as { message?: unknown; error?: unknown; errors?: unknown; messages?: unknown };
+  // Some API responses retain a generic `message` and put the useful reason
+  // in `messages`, for example: { messages: { error: "..." } }.
+  const nestedMessages = flattenErrorMessages(response.messages);
+  if (nestedMessages) return nestedMessages;
+  const validationErrors = flattenErrorMessages(response.errors);
+  if (validationErrors) return validationErrors;
   if (typeof response.message === "string") return response.message;
   if (typeof response.error === "string") return response.error;
-  if (response.errors && typeof response.errors === "object") {
-    return Object.values(response.errors)
-      .flatMap((value) => Array.isArray(value) ? value : [value])
-      .filter((value): value is string => typeof value === "string")
-      .join(" ");
-  }
   return "";
+}
+
+function flattenErrorMessages(value: unknown): string {
+  if (typeof value === "string") return value.trim();
+  if (!value || typeof value !== "object") return "";
+  return Object.values(value)
+    .flatMap((item) => Array.isArray(item) ? item : [item])
+    .filter((item): item is string => typeof item === "string")
+    .map((item) => item.trim())
+    .filter(Boolean)
+    .join(" ");
 }
 
 async function loadCurrentScope(request: NextRequest, requestedWorkId?: string, editMode = false) {

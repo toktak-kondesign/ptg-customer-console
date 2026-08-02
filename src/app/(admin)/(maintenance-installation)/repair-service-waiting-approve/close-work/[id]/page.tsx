@@ -552,6 +552,7 @@ export default function UserGroupFormPage() {
         score: calculateScoreFromAssignDates(
           assignList?.assigned_date,
           assignList?.estimate_date,
+          assignList?.have_lunch,
         ),
         ...(finish_date && { finish_date }),
       };
@@ -957,6 +958,7 @@ export default function UserGroupFormPage() {
         score: calculateScoreFromAssignDates(
           assignList?.assigned_date,
           assignList?.estimate_date,
+          assignList?.have_lunch,
         ),
         ...(finish_date && { finish_date }),
       };
