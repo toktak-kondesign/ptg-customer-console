@@ -3,7 +3,7 @@ import * as React from 'react';
 import { useState, useEffect, useCallback } from 'react';
 import PageBreadCrumb from '@/components/common/PageBreadCrumb'
 import callApi, { API_BASE_URL } from '@/services/api';
-import { useParams } from 'next/navigation';
+import { useParams, useRouter } from 'next/navigation';
 import Select2 from '@/components/ui/select/Select2';
 import Select2Api from '@/components/ui/select/Select2Api';
 import { depwn2021Service, ReasonCodeRequest } from '@/services/depwn2021Service'
@@ -24,6 +24,7 @@ interface PageProps {
 export default function SparePartsPage() {
   //const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL;
   const params = useParams();
+  const router = useRouter();
   const id = params?.id as string;
   const { user } = useAuth();
   const [repairDetail, setRepairDetail] = useState<any>();
@@ -348,6 +349,10 @@ export default function SparePartsPage() {
     clearForm();
   };
 
+  const handleBack = () => {
+    router.push('/assign-work');
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     // ตรวจสอบว่าต้องเลือกทั้ง 3 select ก่อน
@@ -598,9 +603,6 @@ export default function SparePartsPage() {
 
       <div style={{
         width: '100%',
-        maxWidth: '1024px',
-        maxHeight: '90vh',
-        overflowY: 'auto',
         borderRadius: '8px',
         backgroundColor: 'white',
         padding: '20px 32px',
@@ -1029,6 +1031,14 @@ export default function SparePartsPage() {
                   className="flex items-center rounded-lg border border-gray-300 bg-gray-600 px-3 py-2 text-sm font-medium text-white transition hover:bg-gray-500"
                 >
                   เคลียร์ข้อมูล
+                </button>
+
+                <button
+                  type="button"
+                  onClick={handleBack}
+                  className="flex items-center rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm font-medium text-gray-700 transition hover:bg-gray-100"
+                >
+                  ย้อนกลับ
                 </button>
               </div>
 
