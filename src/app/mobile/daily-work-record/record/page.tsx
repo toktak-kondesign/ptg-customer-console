@@ -23,7 +23,7 @@ export default function MobileDailyWorkRecordPage() {
   const [loading, setLoading] = useState(true);
   const [selectingRepair, setSelectingRepair] = useState(false);
   const [saving, setSaving] = useState(false);
-  const [workDate] = useState(localMobileDate());
+  const [workDate, setWorkDate] = useState(localMobileDate());
   const [selectedRepair, setSelectedRepair] = useState<MobileRepairOption | null>(null);
   const [repairSearch, setRepairSearch] = useState("");
   const [estimateStart, setEstimateStart] = useState("");
@@ -208,7 +208,7 @@ export default function MobileDailyWorkRecordPage() {
               <label className="flex items-center gap-2 text-xs font-semibold text-slate-600"><span className="whitespace-nowrap">เวลาเริ่ม</span><input type="time" value={estimateStart} onChange={(event) => setEstimateStart(event.target.value)} className="w-full min-w-0 rounded-xl border border-slate-200 bg-white px-2 py-2.5 text-sm font-bold text-[#111c3b] outline-none focus:border-[#0b67d8]" /></label>
               <label className="flex items-center gap-2 text-xs font-semibold text-slate-600"><span className="whitespace-nowrap">เวลาสิ้นสุด</span><input type="time" value={estimateEnd} onChange={(event) => setEstimateEnd(event.target.value)} className="w-full min-w-0 rounded-xl border border-slate-200 bg-white px-2 py-2.5 text-sm font-bold text-[#111c3b] outline-none focus:border-[#0b67d8]" /></label>
             </div>
-            <label className="mb-4 block min-w-0 text-xs font-semibold text-slate-600">วันที่ปฏิบัติงาน<input type="date" value={workDate} disabled aria-readonly="true" className="mt-2 block w-full min-w-0 max-w-full cursor-not-allowed rounded-xl border border-slate-200 bg-slate-100 px-3 py-3 text-base font-bold text-[#111c3b] opacity-100" /></label>
+            <label className="mb-4 block min-w-0 text-xs font-semibold text-slate-600">วันที่ปฏิบัติงาน<input type="date" value={workDate} onChange={(event) => setWorkDate(event.target.value)} className="mt-2 block w-full min-w-0 max-w-full rounded-xl border border-slate-200 bg-white px-3 py-3 text-base font-bold text-[#111c3b] outline-none focus:border-[#0b67d8] focus:ring-2 focus:ring-blue-100" /></label>
             <p className="mb-3 text-sm font-bold">เลือกผู้ปฏิบัติงาน</p>
             <div className="space-y-2">
               {workers.map((worker) => <WorkerRow key={worker.running_no} worker={worker} checked={selectedWorkers.includes(worker.running_no)} startTime={workerStartTimes[worker.running_no] || ""} onChange={() => toggleWorker(worker.running_no)} onStartTimeChange={(value) => setWorkerStartTimes((current) => ({ ...current, [worker.running_no]: value }))} />)}
