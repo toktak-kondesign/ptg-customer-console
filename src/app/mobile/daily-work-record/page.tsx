@@ -3,7 +3,7 @@
 import { FormEvent, ReactNode, useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import Image from "next/image";
-import { FiArrowRight, FiCheckCircle, FiClipboard, FiLogOut, FiSearch } from "react-icons/fi";
+import { FiArrowRight, FiCheckCircle, FiClipboard, FiLogOut, FiSearch, FiTool } from "react-icons/fi";
 import { readMobileData } from "@/components/daily-work-record/daily-work-record-api";
 import { DailyWorkRow, MobileData } from "@/components/daily-work-record/mobile-types";
 import { useAuth } from "@/context/auth/AuthContext";
@@ -208,6 +208,7 @@ export default function MobileDailyWorkRecordPage() {
             {records.map((record) => {
               const isClosed = record.work_statusName === "ส่งงานแล้ว";
               const canClose = !isClosed && String(record.work_type) === "1";
+              const isContractorInspection = String(record.work_type) === "2";
               const workTime = displayWorkTime(record);
               return (
                 <button
@@ -222,6 +223,10 @@ export default function MobileDailyWorkRecordPage() {
                     <span className="flex flex-wrap items-center gap-2">
                       <span className="text-sm font-bold text-[#132047]">{record.ticket_no || record.Pj_ticket_no || data.context.repairCode}</span>
                       <span className={`rounded-full px-2 py-1 text-[10px] font-bold ${isClosed ? "bg-emerald-100 text-emerald-700" : "bg-amber-100 text-amber-700"}`}>{record.work_statusName || "-"}</span>
+                      <span className={`inline-flex items-center gap-1 rounded-full px-2 py-1 text-[10px] font-bold ${isContractorInspection ? "bg-violet-100 text-violet-700" : "bg-blue-100 text-blue-700"}`}>
+                        {isContractorInspection ? <FiCheckCircle aria-hidden="true" /> : <FiTool aria-hidden="true" />}
+                        {isContractorInspection ? "ตรวจงานผู้รับเหมา" : "ปฏิบัติงานช่าง"}
+                      </span>
                     </span>
                     {record.ticket_no && <span className="mt-1 block text-[11px] text-slate-400">ใบแจ้งซ่อม {record.Pj_ticket_no || data.context.repairCode}</span>}
                     <span className="mt-2 block line-clamp-2 text-sm font-semibold leading-5 text-slate-700">{record.problem_detail || "-"}</span>
