@@ -36,10 +36,13 @@ export default function MobileDailyWorkViewPage() {
 
   const detail = data.recordDetail;
   const beforeImages = detail?.preOperation_image_array || [];
-  const workTimeRange = formatWorkTimeRange(
-    detail?.estimate_start_time || data.record?.estimate_start_time,
-    detail?.estimate_end_time || data.record?.estimate_end_time,
-  );
+  const isInspection = Number(data.record?.work_type ?? detail?.work_type) === 2;
+  const workTimeRange = isInspection
+    ? formatTime(detail?.create_date || data.record?.create_date)
+    : formatWorkTimeRange(
+        detail?.estimate_start_time || data.record?.estimate_start_time,
+        detail?.estimate_end_time || data.record?.estimate_end_time,
+      );
 
   return (
     <>
@@ -49,23 +52,56 @@ export default function MobileDailyWorkViewPage() {
         <div className="space-y-4 text-[#111c3b]">
           <section className="rounded-2xl bg-white p-5 shadow-sm">
             <div className="flex items-center justify-between gap-3">
-              <h2 className="text-lg font-bold">สถานะงาน</h2>
+              <h2 className="text-lg font-bold">{isInspection ? "วันที่ตรวจงาน" : "สถานะงาน"}</h2>
               <span className="rounded-full bg-emerald-100 px-3 py-1 text-xs font-bold text-emerald-700">{data.record?.work_statusName || "-"}</span>
             </div>
             <div className="mt-4 grid grid-cols-2 gap-3 text-sm">
               <Info label="วันที่ปฏิบัติงาน" value={data.record?.work_date || detail?.work_date || "-"} />
-              <Info label="เวลา" value={workTimeRange} />
+              <Info label="เวลา" value={workTimeRange ? workTimeRange + " น." : "-"} />
             </div>
           </section>
+          {!isInspection ? (
+            <section className="rounded-2xl bg-white p-5 shadow-sm">
+              <h2 className="text-lg font-bold">ผู้ปฏิบัติงาน</h2>
 
-          <section className="rounded-2xl bg-white p-5 shadow-sm">
-            <h2 className="text-lg font-bold">ผู้ปฏิบัติงาน</h2>
-            <div className="mt-3 divide-y divide-slate-100">
-              {(detail?.technicians || []).map((worker, index) => <div key={`${worker.running_no}-${index}`} className="flex items-center justify-between gap-3 py-3 text-sm"><span className="font-semibold">{worker.full_name || `ผู้ปฏิบัติงาน ${index + 1}`}</span><span className="text-right text-xs text-slate-500"><span className="block whitespace-nowrap">เวลา {formatTimeWithUnit(workTimeRange)}</span><span className="mt-1 block">จำนวน {formatWorkHoursWithUnit(worker.working_hours || detail?.estimate_work_time)} (ชม.) </span></span></div>)}
-              {!detail?.technicians?.length && <p className="py-3 text-sm text-slate-500">ไม่พบข้อมูลผู้ปฏิบัติงาน</p>}
-            </div>
-          </section>
+              <div className="mt-3 divide-y divide-slate-100">
+                {(detail?.technicians ?? []).map((worker, index) => (
+                  <div
+                    key={worker.running_no ?? `technician-${index}`}
+                    className="flex items-center justify-between gap-3 py-3 text-sm"
+                  >
+                    <span className="font-semibold">
+                      {worker.full_name || `ผู้ปฏิบัติงาน ${index + 1}`}
+                    </span>
 
+                    <span className="text-right text-xs text-slate-500">
+                      <span className="block whitespace-nowrap">
+                        เวลา {formatTimeWithUnit(workTimeRange)}
+                      </span>
+
+                      <span className="mt-1 block">
+                        จำนวน{' '}
+                        {formatWorkHoursWithUnit(
+                          worker.working_hours ?? detail?.estimate_work_time
+                        )}{' '}
+                        (ชม.)
+                      </span>
+                    </span>
+                  </div>
+                ))}
+
+                {!detail?.technicians?.length && (
+                  <p className="py-3 text-sm text-slate-500">
+                    ไม่พบข้อมูลผู้ปฏิบัติงาน
+                  </p>
+                )}
+              </div>
+            </section>
+          ) : (
+            <section className="rounded-2xl bg-white p-5 shadow-sm">
+              <h2 className="text-lg font-bold">ผลการตรวจงาน</h2>
+            </section>
+          )}
           <ImageSection
             title="รูปภาพก่อนปฏิบัติงาน"
             subtitle="รูปภาพที่บันทึกตอนเข้างาน"
@@ -142,7 +178,8 @@ function formatTime(value?: string) {
     const hh = directMatch[1].padStart(2, "0");
     const mm = directMatch[2];
     const ss = (directMatch[3] || "00").padStart(2, "0");
-    return `${hh}:${mm}:${ss}`;
+    return `${hh}:${mm}`;
+    // return `${hh}:${mm}:${ss}`;
   }
 
   const dateTimeMatch = time.match(/(?:T|\s)(\d{1,2}):(\d{2})(?::(\d{2}))?/);
@@ -150,7 +187,8 @@ function formatTime(value?: string) {
     const hh = dateTimeMatch[1].padStart(2, "0");
     const mm = dateTimeMatch[2];
     const ss = (dateTimeMatch[3] || "00").padStart(2, "0");
-    return `${hh}:${mm}:${ss}`;
+    return `${hh}:${mm}`;
+    // return `${hh}:${mm}:${ss}`;
   }
 
   return time;
