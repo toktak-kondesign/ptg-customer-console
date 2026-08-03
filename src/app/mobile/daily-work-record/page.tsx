@@ -16,8 +16,12 @@ export default function MobileDailyWorkRecordPage() {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [repairSearch, setRepairSearch] = useState("");
-  const [startDate, setStartDate] = useState("");
-  const [endDate, setEndDate] = useState("");
+  const initialDateFilters = useRef({
+    startDate: currentDateInputValue(),
+    endDate: currentDateInputValue(),
+  });
+  const [startDate, setStartDate] = useState(initialDateFilters.current.startDate);
+  const [endDate, setEndDate] = useState(initialDateFilters.current.endDate);
   const refreshSequence = useRef(0);
 
   const refresh = useCallback(async (
@@ -38,10 +42,11 @@ export default function MobileDailyWorkRecordPage() {
 
   useEffect(() => {
     const requestId = ++refreshSequence.current;
-    refresh({}, false, requestId)
+    const initialFilters = initialDateFilters.current;
+    refresh(initialFilters, false, requestId)
       .then(() => {
         setLoading(false);
-        void refresh({}, true, requestId).catch(() => {
+        void refresh(initialFilters, true, requestId).catch(() => {
           // Keep the fast list visible if optional detail enrichment fails.
         });
       })
@@ -244,6 +249,11 @@ export default function MobileDailyWorkRecordPage() {
       </div>
     </main>
   );
+}
+
+function currentDateInputValue() {
+  const date = new Date();
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
 }
 
 function displayWorkTime(record: DailyWorkRow) {
