@@ -637,7 +637,7 @@ export default function SparePartsPage() {
         <div className='flex flex-row gap-4 mt-4'>
           <div className="flex flex-col gap-1">
             <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">
-              เลขที่ขอเบิก : {viewData?.serviceReqMaterial_no}
+              เลขที่ขอเบิก : {viewData?.docID || "-"}
             </label>
             <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">Equipment :
               {viewData?.Equipments?.xVehicleID_c} | {viewData?.Equipments?.Description} <a href="#"><span style={{ color: '#0000FF' }}></span></a>
