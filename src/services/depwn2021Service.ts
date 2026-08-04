@@ -15,9 +15,10 @@ export const depwn2021Service = {
         'Content-Type': 'application/json',
       } as Record<string, string>,
       body: JSON.stringify({
-      company: params.company || 'PTG',
-      filter: params.filter || '',
-      userID: params.userID || 'sereephapd'
+        company: params.company || 'PTG',
+        filter: params.filter || '',
+        userID: params.userID || 'sereephapd',
+        ...params
       })
     })
     return result.json()

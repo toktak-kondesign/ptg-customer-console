@@ -32,6 +32,7 @@ export default function SparePartsPage() {
   const [selectedReasonCodeName, setSelectedReasonCodeName] = useState<string>('');
   const [objectiveDesc, setObjectiveDesc] = useState<string>('');
   const [reasonCodeOptions, setReasonCodeOptions] = useState<Array<{ value: string; label: string; description: string }>>([]);
+  const [reasonCodeSearch, setReasonCodeSearch] = useState<string>('');
   const [companyCode, setCompanyCode] = useState<string>('');
   const [selectedCompanyId, setSelectedCompanyId] = useState<string>('');
   const [warehouseOptions, setWarehouseOptions] = useState<Array<{ value: string; label: string }>>([]);
@@ -198,23 +199,21 @@ export default function SparePartsPage() {
     }
   }
 
-  const handleGetByQuery = async () => {
+  const handleGetByQuery = async (searchKeyword = reasonCodeSearch) => {
     // setLoading(true)
     // setError(null)
 
     try {
       let formData = {
         company: companyCode,
-        filter: '',
+        filter: searchKeyword,
         userID: 'sereephapd'
       }
       const result = await depwn2021Service.getReasonCodeByQuery(formData)
       // const response = await result.json()
       const { data, status } = result
       if (status) {
-        // setDataReasonCode(result.data)
-        setReasonCodeOptions(result.data.map((item: any) => ({ value: item.ReasonCode, label: `${item.ReasonCode} - ${item.xFullName_c}`, description: item.xFullName_c })))
-
+        setReasonCodeOptions(result.data.map((item: any) => ({ value: item.ReasonCode, label: `${item.ReasonCode} - ${item.xFullName_c}`, description: item.xFullName_c })));
       }
     } catch (err: any) {
       // setError(err.message || 'เกิดข้อผิดพลาดในการเรียก API')
@@ -869,6 +868,10 @@ export default function SparePartsPage() {
                     placeholder="ค้นหา"
                     className="flex-1"
                     isSearchable={true}
+                    onInputChange={(value) => {
+                      setReasonCodeSearch(value);
+                      handleGetByQuery(value);
+                    }}
                   />
                 </div>
               </div>

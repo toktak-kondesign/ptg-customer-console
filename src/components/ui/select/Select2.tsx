@@ -160,6 +160,8 @@ interface Select2Props {
   isClearable?: boolean; // Optional clear button
   instanceId?: string; // Optional for hydration
   'aria-activedescendant'?: string; // Optional for hydration
+  onMenuScrollToBottom?: () => void; // Added for infinite scroll
+  onInputChange?: (value: string) => void; // Added for server-side search
 }
 
 const Select2: React.FC<Select2Props> = ({
@@ -175,10 +177,13 @@ const Select2: React.FC<Select2Props> = ({
   isClearable = false,
   instanceId,
   'aria-activedescendant': ariaActiveDescendant,
+  onMenuScrollToBottom,
+  onInputChange,
 }) => {
   const [isOpen, setIsOpen] = useState(false);
   const [searchValue, setSearchValue] = useState('');
   const [touched, setTouched] = useState(false);
+  const [visibleCount, setVisibleCount] = useState(20);
 
   const selectRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -188,8 +193,22 @@ const Select2: React.FC<Select2Props> = ({
   const filteredOptions = isSearchable
     ? options.filter((option) => option.label.toLowerCase().includes(searchValue.toLowerCase()))
     : options;
+  const displayedOptions = filteredOptions.slice(0, visibleCount);
 
   const showRequiredError = required && touched && !value;
+
+  // Reset visible count when search value changes
+  useEffect(() => {
+    setVisibleCount(20);
+  }, [searchValue, isOpen]);
+
+  const handleSearchChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const val = e.target.value;
+    setSearchValue(val);
+    if (onInputChange) {
+      onInputChange(val);
+    }
+  };
 
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
@@ -231,6 +250,16 @@ const Select2: React.FC<Select2Props> = ({
     onChange('');
     setSearchValue('');
     setTouched(true);
+  };
+
+  const handleScroll = (e: React.UIEvent<HTMLUListElement>) => {
+    const target = e.currentTarget;
+    if (target.scrollHeight - target.scrollTop - target.clientHeight < 1) {
+      setVisibleCount(prev => prev + 20); // Load 20 more on scroll
+      if (onMenuScrollToBottom) {
+        onMenuScrollToBottom();
+      }
+    }
   };
 
   return (
@@ -283,16 +312,16 @@ const Select2: React.FC<Select2Props> = ({
                 ref={inputRef}
                 type="text"
                 value={searchValue}
-                onChange={(e) => setSearchValue(e.target.value)}
+                onChange={handleSearchChange}
                 className="w-full border border-gray-300 rounded-md px-2 py-1 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
                 placeholder="ค้นหา..."
                 onClick={(e) => e.stopPropagation()}
               />
             </div>
           )}
-          <ul className="max-h-60 overflow-y-auto py-1">
-            {filteredOptions.length > 0 ? (
-              filteredOptions.map((option) => (
+          <ul className="max-h-60 overflow-y-auto py-1" onScroll={handleScroll}>
+            {displayedOptions.length > 0 ? (
+              displayedOptions.map((option) => (
                 <li
                   key={option.value}
                   className={`px-3 py-2 text-sm cursor-pointer hover:bg-gray-100 ${option.value === value ? 'bg-blue-50 text-blue-700' : ''
