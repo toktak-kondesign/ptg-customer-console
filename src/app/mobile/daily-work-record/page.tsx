@@ -3,8 +3,8 @@
 import { FormEvent, ReactNode, useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import Image from "next/image";
-import { FiArrowRight, FiCheckCircle, FiClipboard, FiLogOut, FiSearch, FiTool } from "react-icons/fi";
-import { readMobileData } from "@/components/daily-work-record/daily-work-record-api";
+import { FiArrowRight, FiCheckCircle, FiClipboard, FiLogOut, FiSearch, FiTool, FiTrash2 } from "react-icons/fi";
+import { deleteMobileWork, readMobileData } from "@/components/daily-work-record/daily-work-record-api";
 import { DailyWorkRow, MobileData } from "@/components/daily-work-record/mobile-types";
 import { useAuth } from "@/context/auth/AuthContext";
 
@@ -22,6 +22,7 @@ export default function MobileDailyWorkRecordPage() {
   });
   const [startDate, setStartDate] = useState(initialDateFilters.current.startDate);
   const [endDate, setEndDate] = useState(initialDateFilters.current.endDate);
+  const [deletingWorkId, setDeletingWorkId] = useState("");
   const refreshSequence = useRef(0);
 
   const refresh = useCallback(async (
@@ -86,6 +87,26 @@ export default function MobileDailyWorkRecordPage() {
   const logout = async () => {
     await fetch("/web-api/mobile/logout/", { method: "DELETE", credentials: "include" });
     router.replace("/mobile/login");
+  };
+
+  const deleteRecord = async (record: DailyWorkRow) => {
+    const isStarted = String(record.work_status) === "1" || record.work_statusName === "เข้าทำงานแล้ว";
+    if (!isStarted || deletingWorkId) return;
+
+    if (!window.confirm(`ยืนยันการลบรายการ ${record.ticket_no || record.Pj_ticket_no || "นี้"} หรือไม่?`)) {
+      return;
+    }
+
+    setError("");
+    setDeletingWorkId(record.work_id);
+    try {
+      await deleteMobileWork(record.work_id);
+      await refresh({ search: repairSearch, startDate, endDate }, false);
+    } catch (deleteError: unknown) {
+      setError(deleteError instanceof Error ? deleteError.message : "ไม่สามารถลบรายการได้");
+    } finally {
+      setDeletingWorkId("");
+    }
   };
 
   if (loading) {
@@ -212,34 +233,52 @@ export default function MobileDailyWorkRecordPage() {
           <div className="space-y-3">
             {records.map((record) => {
               const isClosed = record.work_statusName === "ส่งงานแล้ว";
+              const isStarted = String(record.work_status) === "1" || record.work_statusName === "เข้าทำงานแล้ว";
               const canClose = !isClosed && String(record.work_type) === "1";
               const isContractorInspection = String(record.work_type) === "2";
               const workTime = displayWorkTime(record);
               return (
-                <button
+                <div
                   key={record.work_id}
-                  type="button"
-                  disabled={refreshing}
-                  onClick={() => router.push(`${canClose ? "/mobile/daily-work-record/close" : "/mobile/daily-work-record/view"}?workId=${encodeURIComponent(record.work_id)}`)}
-                  className="flex w-full items-center gap-3 rounded-2xl border border-slate-200 bg-white p-4 text-left shadow-sm transition hover:border-[#0b67d8] hover:shadow-md disabled:cursor-not-allowed disabled:opacity-70"
+                  className="rounded-2xl border border-slate-200 bg-white shadow-sm transition hover:border-[#0b67d8] hover:shadow-md"
                 >
-                  <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md border-2 border-slate-300 text-slate-400">{isClosed ? "✓" : ""}</span>
-                  <span className="min-w-0 flex-1">
-                    <span className="flex flex-wrap items-center gap-2">
-                      <span className="text-sm font-bold text-[#132047]">{record.ticket_no || record.Pj_ticket_no || data.context.repairCode}</span>
-                      <span className={`rounded-full px-2 py-1 text-[10px] font-bold ${isClosed ? "bg-emerald-100 text-emerald-700" : "bg-amber-100 text-amber-700"}`}>{record.work_statusName || "-"}</span>
-                      <span className={`inline-flex items-center gap-1 rounded-full px-2 py-1 text-[10px] font-bold ${isContractorInspection ? "bg-violet-100 text-violet-700" : "bg-blue-100 text-blue-700"}`}>
-                        {isContractorInspection ? <FiCheckCircle aria-hidden="true" /> : <FiTool aria-hidden="true" />}
-                        {isContractorInspection ? "ตรวจงานผู้รับเหมา" : "ปฏิบัติงานช่าง"}
+                  <button
+                    type="button"
+                    disabled={refreshing || Boolean(deletingWorkId)}
+                    onClick={() => router.push(`${canClose ? "/mobile/daily-work-record/close" : "/mobile/daily-work-record/view"}?workId=${encodeURIComponent(record.work_id)}`)}
+                    className="flex w-full items-center gap-3 p-4 text-left disabled:cursor-not-allowed disabled:opacity-70"
+                  >
+                    <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md border-2 border-slate-300 text-slate-400">{isClosed ? "✓" : ""}</span>
+                    <span className="min-w-0 flex-1">
+                      <span className="flex flex-wrap items-center gap-2">
+                        <span className="text-sm font-bold text-[#132047]">{record.ticket_no || record.Pj_ticket_no || data.context.repairCode}</span>
+                        <span className={`rounded-full px-2 py-1 text-[10px] font-bold ${isClosed ? "bg-emerald-100 text-emerald-700" : "bg-amber-100 text-amber-700"}`}>{record.work_statusName || "-"}</span>
+                        <span className={`inline-flex items-center gap-1 rounded-full px-2 py-1 text-[10px] font-bold ${isContractorInspection ? "bg-violet-100 text-violet-700" : "bg-blue-100 text-blue-700"}`}>
+                          {isContractorInspection ? <FiCheckCircle aria-hidden="true" /> : <FiTool aria-hidden="true" />}
+                          {isContractorInspection ? "ตรวจงานผู้รับเหมา" : "ปฏิบัติงานช่าง"}
+                        </span>
                       </span>
+                      {record.ticket_no && <span className="mt-1 block text-[11px] text-slate-400">ใบแจ้งซ่อม {record.Pj_ticket_no || data.context.repairCode}</span>}
+                      <span className="mt-2 block line-clamp-2 text-sm font-semibold leading-5 text-slate-700">{record.problem_detail || "-"}</span>
+                      {(record.fullAddress || data.context.fullAddress) && <span className="mt-1 block truncate text-xs text-slate-500">{record.fullAddress || data.context.fullAddress}</span>}
+                      <span className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-500"><span>วันที่ {record.work_date || "-"}</span><span>เวลา {workTime}{workTime !== "-" ? " น." : ""}</span></span>
                     </span>
-                    {record.ticket_no && <span className="mt-1 block text-[11px] text-slate-400">ใบแจ้งซ่อม {record.Pj_ticket_no || data.context.repairCode}</span>}
-                    <span className="mt-2 block line-clamp-2 text-sm font-semibold leading-5 text-slate-700">{record.problem_detail || "-"}</span>
-                    {(record.fullAddress || data.context.fullAddress) && <span className="mt-1 block truncate text-xs text-slate-500">{record.fullAddress || data.context.fullAddress}</span>}
-                    <span className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-500"><span>วันที่ {record.work_date || "-"}</span><span>เวลา {workTime}{workTime !== "-" ? " น." : ""}</span></span>
-                  </span>
-                  <FiArrowRight className="shrink-0 text-xl text-[#132047]" />
-                </button>
+                    <FiArrowRight className="shrink-0 text-xl text-[#132047]" />
+                  </button>
+                  {isStarted && (
+                    <div className="border-t border-slate-100 px-4 pb-4 pt-3">
+                      <button
+                        type="button"
+                        disabled={refreshing || deletingWorkId === record.work_id}
+                        onClick={() => void deleteRecord(record)}
+                        className="inline-flex w-full items-center justify-center gap-2 rounded-xl border border-red-200 px-4 py-2.5 text-sm font-bold text-red-600 transition hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-50"
+                      >
+                        <FiTrash2 aria-hidden="true" />
+                        {deletingWorkId === record.work_id ? "กำลังลบ..." : "ลบรายการ"}
+                      </button>
+                    </div>
+                  )}
+                </div>
               );
             })}
             {records.length === 0 && <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-6 text-center text-sm text-slate-500">{startDate || endDate ? "ไม่พบรายการในช่วงวันที่ที่เลือก" : "ยังไม่มีรายการบันทึก"}</div>}

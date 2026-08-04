@@ -37,13 +37,16 @@ export default function MobileDailyWorkViewPage() {
   const detail = data.recordDetail;
   const beforeImages = detail?.preOperation_image_array || [];
   const isInspection = Number(data.record?.work_type ?? detail?.work_type) === 2;
+  const inspectionDescription = (detail?.workRecordsList || [])
+    .map((item) => item.description?.trim())
+    .filter(Boolean)
+    .join("\n");
   const workTimeRange = isInspection
     ? formatTime(detail?.create_date || data.record?.create_date)
     : formatWorkTimeRange(
-        detail?.estimate_start_time || data.record?.estimate_start_time,
-        detail?.estimate_end_time || data.record?.estimate_end_time,
-      );
-
+      detail?.estimate_start_time || data.record?.estimate_start_time,
+      detail?.estimate_end_time || data.record?.estimate_end_time,
+    );;
   return (
     <>
       <MobilePageShell title="รายละเอียดการปฏิบัติงาน" onBack={() => router.back()}>
@@ -100,6 +103,9 @@ export default function MobileDailyWorkViewPage() {
           ) : (
             <section className="rounded-2xl bg-white p-5 shadow-sm">
               <h2 className="text-lg font-bold">ผลการตรวจงาน</h2>
+              <p className="mt-3 whitespace-pre-line text-sm text-slate-500">
+                {inspectionDescription || "ไม่พบผลการตรวจงาน"}
+              </p>
             </section>
           )}
           <ImageSection

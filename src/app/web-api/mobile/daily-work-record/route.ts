@@ -96,6 +96,10 @@ function isClosedRecord(record: DailyWorkRow) {
   return String(record.work_status) === "2" || record.work_statusName === "ส่งงานแล้ว";
 }
 
+function isStartedRecord(record: DailyWorkRow) {
+  return String(record.work_status) === "1" || record.work_statusName === "เข้าทำงานแล้ว";
+}
+
 type UpstreamDailyWorkRecord = {
   work_id?: string | number;
   serviceReq_id?: string | number;
@@ -330,6 +334,7 @@ async function loadCurrentScope(request: NextRequest, requestedWorkId?: string, 
   if (!detailResult.ok) throw new Error(`Upstream request failed: ${detailResult.status}`);
 
   const rawRecordDetail = detailResult.body as MobileWorkDetail;
+  console.log("[Mobile daily work] workRecordsList:", rawRecordDetail.workRecordsList);
   if (selectedListRecordsPromise) {
     const systemRecords = await selectedListRecordsPromise;
     selectedListRecord = systemRecords.find((item) => sameId(item.work_id, requestedWorkId));
@@ -675,7 +680,7 @@ export async function POST(request: NextRequest) {
       if (!scope) {
         throw new Error("Mobile work context is required");
       }
-      endpoint = `/v1/daily-work-record/closingwork/${encodeURIComponent(scope.record.work_id)}`;
+      endpoint = `/v1/daily-work-record/closingworkMobile/${encodeURIComponent(scope.record.work_id)}`;
     }
 
     const response = await fetchMobileUpstream(accessToken, endpoint, {
@@ -708,6 +713,61 @@ export async function POST(request: NextRequest) {
         message: authCode
           ? "กรุณาเข้าสู่ระบบ Mobile ใหม่อีกครั้ง"
           : "ไม่สามารถบันทึกข้อมูลปัจจุบันได้ กรุณารีเฟรชแล้วลองใหม่",
+      },
+      { status },
+    );
+  }
+}
+
+export async function DELETE(request: NextRequest) {
+  try {
+    const workId = request.nextUrl.searchParams.get("workId")?.trim();
+    if (!workId) {
+      return NextResponse.json({ message: "ไม่พบรายการปฏิบัติงานที่ต้องการลบ" }, { status: 400 });
+    }
+
+    const accessToken = getAuthenticatedAccessToken(request);
+    const scope = await loadCurrentScope(request, workId);
+    if (!isStartedRecord(scope.record)) {
+      return NextResponse.json(
+        { message: "ลบได้เฉพาะรายการที่มีสถานะเข้าทำงานแล้วเท่านั้น" },
+        { status: 409 },
+      );
+    }
+
+    const response = await fetchMobileUpstream(
+      accessToken,
+      `/v1/daily-work-record/delete/${encodeURIComponent(workId)}`,
+      { method: "DELETE" },
+      request.nextUrl.hostname,
+    );
+    const result = await upstreamResponse(response);
+    if (!result.ok) {
+      const message = upstreamErrorMessage(result.body) || "ไม่สามารถลบข้อมูลจากระบบหลักได้";
+      const body = result.body && typeof result.body === "object" && !Array.isArray(result.body)
+        ? { ...result.body as Record<string, unknown>, message }
+        : { message };
+      return NextResponse.json(body, { status: result.status });
+    }
+
+    return NextResponse.json(result.body, { status: result.status });
+  } catch (error) {
+    console.error("[Mobile daily work] Delete failed", error);
+    const message = error instanceof Error ? error.message : "";
+    const authCode = getMobileAuthErrorCode(error);
+    const upstreamStatus = message.match(/^Upstream request failed: (\d+)$/)?.[1];
+    const status = authCode
+      ? 401
+      : upstreamStatus && [401, 403, 404, 409, 422].includes(Number(upstreamStatus))
+        ? Number(upstreamStatus)
+        : 409;
+    return NextResponse.json(
+      {
+        success: false,
+        code: authCode || (upstreamStatus ? "UPSTREAM_ERROR" : "DELETE_FAILED"),
+        message: authCode
+          ? "กรุณาเข้าสู่ระบบ Mobile ใหม่อีกครั้ง"
+          : message || "ไม่สามารถลบข้อมูลได้ กรุณารีเฟรชแล้วลองใหม่",
       },
       { status },
     );

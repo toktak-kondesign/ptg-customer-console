@@ -1,6 +1,6 @@
 "use client";
 
-import { FormEvent, useCallback, useEffect, useState } from "react";
+import { FormEvent, useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { FiPlus, FiTrash2, FiUser } from "react-icons/fi";
 import {
@@ -57,6 +57,9 @@ export default function MobileClosePage() {
   const [units, setUnits] = useState("");
   const [workQty, setWorkQty] = useState("");
   const [workImages, setWorkImages] = useState<File[]>([]);
+  const [beforeImageUrls, setBeforeImageUrls] = useState<string[]>([]);
+  const [newBeforeImages, setNewBeforeImages] = useState<File[]>([]);
+  const initialBeforeImageUrls = useRef<string[]>([]);
 
   const load = useCallback(async (workId?: string) => {
     const params = { ...(workId ? { workId } : {}) };
@@ -90,6 +93,10 @@ export default function MobileClosePage() {
     }
     setData(merged);
     setCategories(merged.categories || []);
+    const existingBeforeImages = merged.recordDetail?.preOperation_image_array || [];
+    setBeforeImageUrls(existingBeforeImages);
+    setNewBeforeImages([]);
+    initialBeforeImageUrls.current = existingBeforeImages;
     setWeather(String(merged.recordDetail?.weather || "1"));
     const technicians = merged.recordDetail?.technicians || [];
     const defaultStartTime = normalizeTime(merged.recordDetail?.estimate_start_time || "");
@@ -247,6 +254,12 @@ export default function MobileClosePage() {
         ...item,
         images: await Promise.all(item.images.map(prepareImageForUpload)),
       })));
+      const preparedBeforeImages = await Promise.all(newBeforeImages.map(prepareImageForUpload));
+      beforeImageUrls.forEach((url) => form.append("preOperation_image_existing[]", url));
+      initialBeforeImageUrls.current
+        .filter((url) => !beforeImageUrls.includes(url))
+        .forEach((url) => form.append("preOperation_image_deleted[]", url));
+      preparedBeforeImages.forEach((file) => form.append("preOperation_image[]", file));
       preparedWorkItems.forEach((item, index) => {
         const prefix = `workRecordsList[${index}]`;
         appendValue(form, `${prefix}[cate_id]`, item.cate_id);
@@ -334,6 +347,13 @@ export default function MobileClosePage() {
         {step === 3 && (
           <section>
             <p className="mb-4 text-sm text-slate-500">รายการปฏิบัติงานและความคืบหน้า</p>
+            <BeforeImageEditor
+              existingImages={beforeImageUrls}
+              newFiles={newBeforeImages}
+              onRemoveExisting={(index) => setBeforeImageUrls((current) => current.filter((_, imageIndex) => imageIndex !== index))}
+              onRemoveNew={(index) => setNewBeforeImages((current) => current.filter((_, imageIndex) => imageIndex !== index))}
+              onAddFiles={(files) => setNewBeforeImages((current) => [...current, ...files])}
+            />
             <div className="space-y-3">
               {workItems.map((item, index) => (
                 <div key={item.workList_id || index} className="rounded-xl bg-white p-4 shadow-sm">
@@ -403,6 +423,69 @@ function WorkItemImagePreviews({ files }: { files: File[] }) {
         {imageUrls.map((url, index) => <img key={url} src={url} alt={`รูปภาพรายการใหม่ ${index + 1}`} className="aspect-square w-full rounded-lg border border-blue-100 object-cover" />)}
       </div>
     </div>
+  );
+}
+
+function BeforeImageEditor({
+  existingImages,
+  newFiles,
+  onRemoveExisting,
+  onRemoveNew,
+  onAddFiles,
+}: {
+  existingImages: string[];
+  newFiles: File[];
+  onRemoveExisting: (index: number) => void;
+  onRemoveNew: (index: number) => void;
+  onAddFiles: (files: File[]) => void;
+}) {
+  const [newImageUrls, setNewImageUrls] = useState<string[]>([]);
+
+  useEffect(() => {
+    const urls = newFiles.map((file) => URL.createObjectURL(file));
+    setNewImageUrls(urls);
+    return () => urls.forEach((url) => URL.revokeObjectURL(url));
+  }, [newFiles]);
+
+  return (
+    <section className="mb-5 rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
+      <div className="flex items-center justify-between gap-3">
+        <div>
+          <h2 className="text-base font-bold text-[#111c3b]">รูปภาพก่อนปฏิบัติงาน</h2>
+          <p className="mt-1 text-xs text-slate-500">ลบรูปเดิม หรือเพิ่มรูปใหม่ก่อนบันทึกปิดงาน</p>
+        </div>
+        <span className="text-xs font-semibold text-slate-500">{existingImages.length + newFiles.length} รูป</span>
+      </div>
+      {(existingImages.length > 0 || newImageUrls.length > 0) && (
+        <div className="mt-4 grid grid-cols-3 gap-2">
+          {existingImages.map((url, index) => (
+            <div key={`existing-${url}-${index}`} className="relative">
+              <img src={url} alt={`รูปก่อนปฏิบัติงานเดิม ${index + 1}`} className="aspect-square w-full rounded-lg border border-slate-200 object-cover" />
+              <button type="button" onClick={() => onRemoveExisting(index)} aria-label={`ลบรูปก่อนปฏิบัติงานเดิม ${index + 1}`} className="absolute right-1 top-1 rounded-full bg-red-500 p-1.5 text-white shadow hover:bg-red-600"><FiTrash2 className="text-xs" /></button>
+            </div>
+          ))}
+          {newImageUrls.map((url, index) => (
+            <div key={url} className="relative">
+              <img src={url} alt={`รูปก่อนปฏิบัติงานใหม่ ${index + 1}`} className="aspect-square w-full rounded-lg border border-blue-200 object-cover" />
+              <button type="button" onClick={() => onRemoveNew(index)} aria-label={`ลบรูปก่อนปฏิบัติงานใหม่ ${index + 1}`} className="absolute right-1 top-1 rounded-full bg-red-500 p-1.5 text-white shadow hover:bg-red-600"><FiTrash2 className="text-xs" /></button>
+            </div>
+          ))}
+        </div>
+      )}
+      <label className="mt-4 flex cursor-pointer items-center justify-center gap-2 rounded-lg border border-dashed border-blue-300 bg-blue-50 px-3 py-3 text-sm font-semibold text-[#0b67d8] hover:bg-blue-100">
+        <FiPlus /> เพิ่มรูปภาพก่อนปฏิบัติงาน
+        <input
+          type="file"
+          accept="image/*"
+          multiple
+          className="sr-only"
+          onChange={(event) => {
+            onAddFiles(Array.from(event.target.files || []));
+            event.currentTarget.value = "";
+          }}
+        />
+      </label>
+    </section>
   );
 }
 

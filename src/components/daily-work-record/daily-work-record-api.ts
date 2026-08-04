@@ -458,7 +458,7 @@ export function writeMobileData(form: FormData) {
     const endpoints: Record<string, string> = {
       insert: "v1/daily-work-record/insert",
       inspect: "v1/daily-work-record/insertSuppliers",
-      close: `v1/daily-work-record/closingwork/${encodeURIComponent(workId)}`,
+      close: `v1/daily-work-record/closingworkMobile/${encodeURIComponent(workId)}`,
     };
     const endpoint = endpoints[action];
 
@@ -478,6 +478,27 @@ export function writeMobileData(form: FormData) {
   return fetchMobileApi<unknown>("/web-api/mobile/daily-work-record/", {
     method: "POST",
     body: form,
+  });
+}
+
+export function deleteMobileWork(workId: string) {
+  const hostname = typeof window === "undefined" ? "" : window.location.hostname;
+  const isLocal = hostname === "localhost" || hostname === "127.0.0.1" || hostname === "::1";
+
+  if (!isLocal) {
+    return callApi<unknown>(
+      `${API_BASE_URL}v1/daily-work-record/delete/${encodeURIComponent(workId)}`,
+      "DELETE",
+    ).catch((error) => {
+      const responseData = error?.response?.data;
+      const message = responseErrorMessage(responseData);
+      throw new Error(message || error?.message || "ไม่สามารถลบข้อมูลได้");
+    });
+  }
+
+  const query = new URLSearchParams({ workId });
+  return fetchMobileApi<unknown>(`/web-api/mobile/daily-work-record/?${query.toString()}`, {
+    method: "DELETE",
   });
 }
 
