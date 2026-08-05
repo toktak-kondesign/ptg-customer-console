@@ -502,7 +502,7 @@ export default function WeightMonitoringPage() {
       title: "จำนวนตัน (PTG)",
       dataIndex: "numT",
       key: "numT",
-      minWidth: 110,
+      minWidth: 115,
       align: "right",
       render: (value: number, record: WeightCheckRecord) => {
         const originalNumT = record.originalNumT ?? value;
@@ -532,7 +532,7 @@ export default function WeightMonitoringPage() {
       title: "จำนวนตัน (SCG)",
       dataIndex: "WeightSupplier",
       key: "WeightSupplier",
-      minWidth: 110,
+      minWidth: 115,
       align: "right",
       render: (value: number, record: WeightCheckRecord) => {
         const originalNumT = record.originalNumT ?? value;
