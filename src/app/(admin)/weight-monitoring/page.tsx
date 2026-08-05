@@ -834,7 +834,7 @@ export default function WeightMonitoringPage() {
             components={{
               header: {
                 cell: (props) => (
-                  <th {...props} style={{ ...props.style, backgroundColor: "#e4e7ec" }} />
+                  <th {...props} style={{ ...props.style, backgroundColor: "#e4e7ec", whiteSpace: "nowrap" }} />
                 ),
               },
             }}
