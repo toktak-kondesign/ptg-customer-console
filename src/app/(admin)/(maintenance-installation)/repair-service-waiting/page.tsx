@@ -1,7 +1,8 @@
 'use client';
 import * as React from 'react';
-import { useState, useEffect,useCallback } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
+import { SingleValue } from 'react-select';
 import Label from '@/components/form/Label';
 import Input from '@/components/form/input/InputField';
 import PageBreadCrumb from '@/components/common/PageBreadCrumb';
@@ -10,6 +11,7 @@ import DataTable, { RowData } from '@/components/ui/table/DataTableApi';
 import Select2 from '@/components/ui/select/Select2Api';
 import callApi, { API_BASE_URL } from '@/services/api';
 import { formatNumThousand } from '@/utils/numberUtils';
+import RepairServiceFormModal from './RepairServiceFormModal';
 
 interface CategoryOption {
   company_id: string;
@@ -30,6 +32,7 @@ export default function RepairServiceWaitingPage() {
   const [totalCount, setTotalCount] = useState<number>(0);
   const [loading, setLoading] = useState(false);
   const [dataList, setdataList] = useState<[]>([]);
+  const [selectedEventId, setSelectedEventId] = useState<string | null>(null);
 
   // State for search filters
   const [searchTerm, setSearchTerm] = useState<string>('');
@@ -399,9 +402,7 @@ export default function RepairServiceWaitingPage() {
                   <Button
                     size="sm"
                     className="primary-root text-xs font-medium"
-                    onClick={() =>
-                      router.push(`/repair-service-records/formPM/${row.event_id_hash}/`)
-                    }
+                    onClick={() => setSelectedEventId(String(row.event_id_hash))}
                   >
                     เปิดใบแจ้งซ่อม
                   </Button>
@@ -419,6 +420,18 @@ export default function RepairServiceWaitingPage() {
           />
         </div>
       </div>
+      {selectedEventId && (
+        <RepairServiceFormModal
+          key={selectedEventId}
+          eventId={selectedEventId}
+          isOpen={true}
+          onClose={() => setSelectedEventId(null)}
+          onSuccess={() => {
+            setSelectedEventId(null);
+            setRefetchTrigger((current) => current + 1);
+          }}
+        />
+      )}
     </div>
   );
 }
