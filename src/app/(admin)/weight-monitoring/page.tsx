@@ -14,7 +14,7 @@ import Swal from "sweetalert2";
 import { useTheme } from "@/context/ThemeContext";
 import Badge from "@/components/ui/badge/Badge";
 import { formatNumThousand } from "@/utils/numberUtils";
-import { formatDateTimeThai } from "@/utils/dateTimeFormatUtils";
+import { formatDateTimeThai, formatDateTimeThaiUTC } from "@/utils/dateTimeFormatUtils";
 import * as XLSX from "xlsx";
 import { saveAs } from "file-saver";
 import html2canvas from "html2canvas";
@@ -547,7 +547,7 @@ export default function WeightMonitoringPage() {
         return (
           <div className="whitespace-nowrap text-right">
             <span className={`${hasChanged && value > 0 ? "text-gray-400 line-through" : ""}`}>
-           {formatNumThousand(originalNumT, 2, true)}
+              {formatNumThousand(0, 2, true)}
             </span>
             <span className="mx-1 text-gray-300">{hasChanged && value > 0 ? "|" : ""}</span>
             <span className={value < 0 ? "font-medium text-error-500" : "font-medium text-green-600 dark:text-white"}>
@@ -579,7 +579,7 @@ export default function WeightMonitoringPage() {
       key: "recordDate",
       minWidth: 130,
       sorter: (a, b) => new Date(a.recordDate).getTime() - new Date(b.recordDate).getTime(),
-      render: (value: string) => formatDateTimeThai(value),
+      render: (value: string) => formatDateTimeThaiUTC(value),
     }, 
     { title: "หมายเหตุ", dataIndex: "remark", key: "remark", minWidth: 130 },
   ];

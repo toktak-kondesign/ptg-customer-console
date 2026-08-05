@@ -89,6 +89,18 @@ export const formatDateTimeThai = (dateString: string): string => {
     return `${day}/${month}/${year} ${hours}:${minutes} น.`;
 };
 
+export const formatDateTimeThaiUTC = (dateString: string): string => {
+    if (!dateString) return '';
+
+    const match = dateString.match(/^(\d{4})-(\d{2})-(\d{2})[T\s](\d{2}):(\d{2}):(\d{2})(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})?/);
+    if (!match) return formatDateTimeThai(dateString);
+
+    const [, year, month, day, hours, minutes] = match;
+    const buddhistYear = parseInt(year, 10) + 543;
+
+    return `${day}/${month}/${buddhistYear} ${hours}:${minutes} น.`;
+};
+
 // Function to format date to Thai format with abbreviated month
 export const formatThaiDateWithAbbreviation = (dateString: string | null | undefined): string | undefined => {
     if (!dateString) return undefined;
