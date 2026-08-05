@@ -2247,7 +2247,7 @@ export default function RepairBuildingConstructPage() {
         <div className="mt-3 pt-5">
           {add_p === 1 && (
             <div className="flex flex-wrap justify-end gap-2">
-              <Button
+              {/* <Button
                 size="sm"
                 variant="secondary"
                 disabled={isLoading}
@@ -2256,7 +2256,7 @@ export default function RepairBuildingConstructPage() {
               >
                 <BsQrCode aria-hidden="true" className="text-xl" />
                 สร้าง QR Code
-              </Button>
+              </Button> */}
               <Button
                 size="sm"
                 variant="secondary"
