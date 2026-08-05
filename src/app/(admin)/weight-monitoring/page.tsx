@@ -435,7 +435,7 @@ export default function WeightMonitoringPage() {
 
   const columns: TableColumnsType<WeightCheckRecord> = [
     {
-      title: "เลขที่ตรวจสอบ (CheckID)", dataIndex: "checkId", key: "checkId", minWidth: 120, fixed: "left",
+      title: "เลขที่ตรวจสอบ (CheckID)", dataIndex: "checkId", key: "checkId", minWidth: 150, fixed: "left",
       render: (value: string, record: WeightCheckRecord) => (
         <div className="flex items-center justify-between">
           <span className="font-medium text-gray-900 dark:text-white">{value}</span>
@@ -473,7 +473,7 @@ export default function WeightMonitoringPage() {
       title: "จำนวนคิว",
       dataIndex: "numQ",
       key: "numQ",
-      minWidth: 70,
+      minWidth: 80,
       align: "right",
       render: (value: number, record: WeightCheckRecord) => {
         const originalNumQ = record.originalNumQ ?? value;
@@ -502,7 +502,7 @@ export default function WeightMonitoringPage() {
       title: "จำนวนตัน (PTG)",
       dataIndex: "numT",
       key: "numT",
-      minWidth: 70,
+      minWidth: 80,
       align: "right",
       render: (value: number, record: WeightCheckRecord) => {
         const originalNumT = record.originalNumT ?? value;
@@ -532,7 +532,7 @@ export default function WeightMonitoringPage() {
       title: "จำนวนตัน (SCG)",
       dataIndex: "WeightSupplier",
       key: "WeightSupplier",
-      minWidth: 70,
+      minWidth: 80,
       align: "right",
       render: (value: number, record: WeightCheckRecord) => {
         const originalNumT = record.originalNumT ?? value;
@@ -561,7 +561,7 @@ export default function WeightMonitoringPage() {
       title: "น้ำหนักเข้า (กก.)",
       dataIndex: "weightIn",
       key: "weightIn",
-      minWidth: 80,
+      minWidth: 100,
       align: "right",
       render: (value: number) => formatNumThousand(value, 0),
     },
@@ -569,7 +569,7 @@ export default function WeightMonitoringPage() {
       title: "น้ำหนักออก (กก.)",
       dataIndex: "weightOut",
       key: "weightOut",
-      minWidth: 80,
+      minWidth: 100,
       align: "right",
       render: (value: number) => formatNumThousand(value, 0),
     },
