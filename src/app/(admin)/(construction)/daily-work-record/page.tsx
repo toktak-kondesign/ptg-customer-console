@@ -2247,16 +2247,20 @@ export default function RepairBuildingConstructPage() {
         <div className="mt-3 pt-5">
           {add_p === 1 && (
             <div className="flex flex-wrap justify-end gap-2">
-              {/* <Button
-                size="sm"
-                variant="secondary"
-                disabled={isLoading}
-                className="mt-0 mb-4 !border-[#333333] !bg-[#d9c2ff] !font-bold hover:!bg-[#b895ff]"
-                onClick={() => setIsQrModalOpen(true)}
-              >
-                <BsQrCode aria-hidden="true" className="text-xl" />
-                สร้าง QR Code
-              </Button> */}
+              {(typeof window !== "undefined" &&
+                (window.location.hostname === "localhost" ||
+                  window.location.hostname === "kdsdev.ptgpms.com")) && (
+                <Button
+                  size="sm"
+                  variant="secondary"
+                  disabled={isLoading}
+                  className="mt-0 mb-4 !border-[#333333] !bg-[#d9c2ff] !font-bold hover:!bg-[#b895ff]"
+                  onClick={() => setIsQrModalOpen(true)}
+                >
+                  <BsQrCode aria-hidden="true" className="text-xl" />
+                  สร้าง QR Code
+                </Button>
+              )}
               <Button
                 size="sm"
                 variant="secondary"
