@@ -3046,7 +3046,15 @@ export default function BuildingNConstructionFormPage() {
                                             <input
                                                 type="text"
                                                 value={(() => {
-                                                    if (!estimateTimes) return '';
+                                                    if (!estimateTimes) {
+                                                        if (buildingType === 3 && (repairRequestData as any)?.work_time_total !== null && (repairRequestData as any)?.work_time_total !== undefined) {
+                                                            const totalMin = Number((repairRequestData as any).work_time_total);
+                                                            if (!Number.isNaN(totalMin)) {
+                                                                return `${Math.floor(totalMin / 60)} ชม. ${totalMin % 60} นาที`;
+                                                            }
+                                                        }
+                                                        return '';
+                                                    }
                                                     const [hStr, mStr] = estimateTimes.split(':');
                                                     const h = parseInt(hStr, 10);
                                                     const m = parseInt(mStr, 10);
@@ -3060,6 +3068,39 @@ export default function BuildingNConstructionFormPage() {
                                             />
                                         </div>
                                     </div>
+
+                                    {(repairRequestData as any)?.have_lunch !== null && (repairRequestData as any)?.have_lunch !== undefined && (repairRequestData as any)?.have_lunch !== '' && (
+                                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 mt-2">
+                                            <div>
+                                                <label className="text-sm font-medium text-gray-700">หักเวลาพัก</label>
+                                                <input
+                                                    type="text"
+                                                    value={`${(repairRequestData as any).have_lunch} ชม.`}
+                                                    readOnly
+                                                    disabled={true}
+                                                    className="mt-1 w-full rounded-md border border-gray-300 px-3 py-2 text-sm bg-gray-50 cursor-not-allowed"
+                                                />
+                                            </div>
+                                            <div>
+                                                <label className="text-sm font-medium text-gray-700">จำนวน (ชม.) ทำงาน</label>
+                                                <input
+                                                    type="text"
+                                                    value={(() => {
+                                                        if (!estimateTimes) return '';
+                                                        const [hStr, mStr] = estimateTimes.split(':');
+                                                        const totalMin = parseInt(hStr, 10) * 60 + parseInt(mStr, 10);
+                                                        if (Number.isNaN(totalMin)) return '';
+                                                        const lunchMin = Math.round(Number((repairRequestData as any).have_lunch) * 60);
+                                                        const netMin = Math.max(0, totalMin - lunchMin);
+                                                        return `${Math.floor(netMin / 60)} ชม. ${netMin % 60} นาที`;
+                                                    })()}
+                                                    readOnly
+                                                    disabled={true}
+                                                    className="mt-1 w-full rounded-md border border-gray-300 px-3 py-2 text-sm bg-gray-50 cursor-not-allowed"
+                                                />
+                                            </div>
+                                        </div>
+                                    )}
 
                                     {/* ระยะเวลาการทำงานจริง */}
                                     <div className="py-2 px-2 mt-4 bg-[#f0efed] rounded-sm">
@@ -3104,6 +3145,19 @@ export default function BuildingNConstructionFormPage() {
                                                 />
                                             </div>
                                         </div>
+                                        {buildingType === 3 && (
+                                            <div className="mt-2">
+                                                <label className="text-sm font-medium text-gray-700 mr-2">ปฏิบัติงานจริง จำนวน</label>
+                                                <input
+                                                    type="text"
+                                                    value={(repairRequestData as any)?.actual_work_hours_total !== null && (repairRequestData as any)?.actual_work_hours_total !== undefined ? String((repairRequestData as any).actual_work_hours_total) : ''}
+                                                    readOnly
+                                                    disabled={true}
+                                                    className="inline-block w-24 rounded-md border border-gray-300 px-3 py-2 text-sm bg-gray-50 cursor-not-allowed"
+                                                />
+                                                <span className="text-sm text-gray-700 ml-2">ชม.</span>
+                                            </div>
+                                        )}
                                         {/* ระยะเวลาการทำงานจริง */}
                                     </div>
 

@@ -2637,11 +2637,15 @@ export default function BuildingNConstructionFormPage() {
 
     // ถ้า "จำนวน (ชม.)" กลายเป็นค่าว่าง (เช่น เข้าเงื่อนไข 00:00-23:59 / 00:00-00:00) ระหว่างที่ติ๊ก
     // "หักเวลาพัก" ไว้อยู่ก่อนแล้ว ให้ยกเลิกติ๊กและเคลียร์ค่าที่กรอกทิ้ง ป้องกันค่าค้าง
+    // หมายเหตุ: เช็คเฉพาะตอนที่ estimateTimes "เปลี่ยนจากมีค่า -> ไม่มีค่า" จริงๆ เท่านั้น (ไม่เช็คตอนโหลดข้อมูลครั้งแรก
+    // ที่ estimateTimes ยังคำนวณไม่เสร็จ ซึ่งจะมาไล่ล้างค่า hasBreakTime/breakTimeHours ที่เพิ่งดึงมาจาก API ทิ้งไปโดยไม่ตั้งใจ)
+    const prevEstimateTimesRef = useRef<string>('');
     useEffect(() => {
-        if (!estimateTimes && hasBreakTime) {
+        if (prevEstimateTimesRef.current && !estimateTimes && hasBreakTime) {
             setHasBreakTime(false);
             setBreakTimeHours('');
         }
+        prevEstimateTimesRef.current = estimateTimes;
     }, [estimateTimes, hasBreakTime]);
 
     // ข้อความแสดงผล "จำนวน (ชม.)" ในรูปแบบ "73 ชม. 40 นาที" (ค่าจริงที่ส่งไป backend ยังเป็น HH:mm เดิม)

@@ -1025,6 +1025,13 @@ export default function BOQAdministrationDirectorCheckPage() {
                   const isApproved = (row as any).status === 'อนุมัติ';
                   const start = (row as any).estimate_start_date;
                   const end = (row as any).estimate_end_date;
+                  // แสดง จำนวน ชม. เฉพาะรายการที่สถานะโครงการเป็น "ดำเนินการแล้วเสร็จ" (projectStatus_id = 3)
+                  const isProjectDone = Number((row as any).projectStatus_id) === 3;
+                  const planHours = (row as any).work_time_total_hours;
+                  const planHoursNode =
+                    isProjectDone && planHours !== null && planHours !== undefined && planHours !== ''
+                      ? <div className="text-xs text-gray-500">({planHours} ชม.)</div>
+                      : null;
 
                   if (isApproved && start && end) {
                     return (
@@ -1033,10 +1040,16 @@ export default function BOQAdministrationDirectorCheckPage() {
                         <div className="text-xs text-gray-500">
                           ({formatDateTimeThai(start).split(' ')[0]} - {formatDateTimeThai(end).split(' ')[0]})
                         </div>
+                        {planHoursNode}
                       </div>
                     );
                   }
-                  return <div dangerouslySetInnerHTML={{ __html: String(value ?? 0) + " วัน" }} />;
+                  return (
+                    <div className="text-center">
+                      <div>{value ?? 0} วัน</div>
+                      {planHoursNode}
+                    </div>
+                  );
                 },
               },
               {
@@ -1049,6 +1062,13 @@ export default function BOQAdministrationDirectorCheckPage() {
                   const isApproved = (row as any).status === 'อนุมัติ';
                   const start = (row as any).actual_start_date;
                   const end = (row as any).actual_end_date;
+                  // แสดง จำนวน ชม. เฉพาะรายการที่สถานะโครงการเป็น "ดำเนินการแล้วเสร็จ" (projectStatus_id = 3)
+                  const isProjectDone = Number((row as any).projectStatus_id) === 3;
+                  const actualHours = (row as any).actual_work_hours_total;
+                  const actualHoursNode =
+                    isProjectDone && actualHours !== null && actualHours !== undefined && actualHours !== ''
+                      ? <div className="text-xs text-gray-500">({actualHours} ชม.)</div>
+                      : null;
 
                   if (isApproved && start && end) {
                     return (
@@ -1057,10 +1077,16 @@ export default function BOQAdministrationDirectorCheckPage() {
                         <div className="text-xs text-gray-500">
                           ({formatDateTimeThai(start).split(' ')[0]} - {formatDateTimeThai(end).split(' ')[0]})
                         </div>
+                        {actualHoursNode}
                       </div>
                     );
                   }
-                  return <div>{value || '-'} {value && value !== '-' ? 'วัน' : ''}</div>;
+                  return (
+                    <div className="text-center">
+                      <div>{value || '-'} {value && value !== '-' ? 'วัน' : ''}</div>
+                      {actualHoursNode}
+                    </div>
+                  );
                 },
               },
               {

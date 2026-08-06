@@ -20,6 +20,8 @@ import Star from '@/components/ui/badges/StarDisplay';
 import dayjs from 'dayjs';
 import buddhistEra from 'dayjs/plugin/buddhistEra';
 import 'dayjs/locale/th';
+import { TimePicker, ConfigProvider } from 'antd';
+import enUS from 'antd/locale/en_US';
 import { useAuth } from '@/context/auth/AuthContext';
 import Checkbox from '@/components/form/input/Checkbox';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
@@ -49,6 +51,40 @@ dayjs.locale('th');
 
 // API Base URL for approvalapiex
 const APPROVAL_API_BASE_URL = API_APPROVE_APIX_URL;
+
+// ตัวเลือกเวลา (ชั่วโมง:นาที) สำหรับ เวลาเริ่ม / สิ้นสุด ของประมาณการระยะเวลาทำงาน
+const HourMinuteSelect = ({
+  value,
+  onChange,
+  disabled = false,
+}: {
+  value: string; // "HH:mm"
+  onChange: (value: string) => void;
+  disabled?: boolean;
+}) => {
+  // แปลง "HH:mm" -> dayjs โดยไม่พึ่ง plugin customParseFormat
+  const toDayjs = (time: string) => {
+    if (!time) return null;
+    const [h, m] = time.split(':').map((v) => parseInt(v, 10));
+    if (Number.isNaN(h) || Number.isNaN(m)) return null;
+    return dayjs().hour(h).minute(m).second(0).millisecond(0);
+  };
+
+  return (
+    <ConfigProvider locale={enUS}>
+      <TimePicker
+        value={toDayjs(value)}
+        onChange={(d) => onChange(d ? d.format('HH:mm') : '00:00')}
+        format="HH:mm"
+        minuteStep={1}
+        disabled={disabled}
+        placeholder="เลือกเวลา"
+        allowClear={false}
+        className="w-full"
+      />
+    </ConfigProvider>
+  );
+};
 
 interface EmployeeInfo {
   name: string;
@@ -1161,6 +1197,16 @@ export default function BuildingNConstructionFormPage() {
         setRepairRequestData(response);
         // รายละเอียดเพิ่มเติม (backend: project_note)
         setProjectNote((response as any)?.project_note ?? '');
+
+        // หักเวลาพัก (ชม.) — เติมค่าจาก API (have_lunch เก็บเป็นนาทีใน DB, backend แปลงเป็นชั่วโมงให้แล้ว)
+        const haveLunchHours = (response as any)?.have_lunch;
+        if (haveLunchHours !== null && haveLunchHours !== undefined && haveLunchHours !== '' && Number(haveLunchHours) > 0) {
+          setHasBreakTime(true);
+          setBreakTimeHours(String(haveLunchHours));
+        } else {
+          setHasBreakTime(false);
+          setBreakTimeHours('');
+        }
 
         // เอกสารแนบ (เดิมจาก backend) + รวมกับไฟล์ใหม่ที่อาจเลือกค้างไว้
         const apiFiles: ExistingFile[] = (
@@ -7482,6 +7528,13 @@ export default function BuildingNConstructionFormPage() {
   const [startDate, setStartDate] = useState<string>('');
   const [endDate, setEndDate] = useState<string>('');
   const [workDays, setWorkDays] = useState<string>('');
+  // เวลาเริ่ม / สิ้นสุด / จำนวน (ชม.) ของประมาณการระยะเวลาทำงาน
+  const [estimateStartTime, setEstimateStartTime] = useState<string>('');
+  const [estimateEndTime, setEstimateEndTime] = useState<string>('');
+  const [estimateTimes, setEstimateTimes] = useState<string>('');
+  // หักเวลาพัก (ชม.) — ให้ผู้ใช้ระบุเวลาพักที่ต้องการหักออกจาก "จำนวน (ชม.)" ประมาณการ
+  const [hasBreakTime, setHasBreakTime] = useState<boolean>(false);
+  const [breakTimeHours, setBreakTimeHours] = useState<string>('');
   const [calendarOpen, setCalendarOpen] = useState<boolean>(false);
   const [activeCalendar, setActiveCalendar] = useState<'start' | 'end' | null>(null);
   const [selectedEquipment, setSelectedEquipment] = useState<string>('');
@@ -8174,6 +8227,16 @@ export default function BuildingNConstructionFormPage() {
         setWorkDays(repairRequestData.estimate_days.toString());
       }
 
+      // ดึงเวลาเริ่ม/สิ้นสุด (HH:mm) จาก estimate_start_date / estimate_end_date ถ้ามี
+      const extractTime = (dateTimeStr: string | null | undefined): string => {
+        if (!dateTimeStr) return '';
+        const parts = String(dateTimeStr).split(' ');
+        const timePart = parts[1];
+        return timePart && /^\d{2}:\d{2}/.test(timePart) ? timePart.slice(0, 5) : '';
+      };
+      setEstimateStartTime(extractTime(repairRequestData.estimate_start_date));
+      setEstimateEndTime(extractTime(repairRequestData.estimate_end_date));
+
       // Populate Construction Documents from PJ_serviceReq_doc
       if (repairRequestData.PJ_serviceReq_doc && repairRequestData.PJ_serviceReq_doc.length > 0) {
         const docs = repairRequestData.PJ_serviceReq_doc;
@@ -8509,6 +8572,96 @@ export default function BuildingNConstructionFormPage() {
       // console.log('Missing dates:', { startDateObj: !!startDateObj, endDateObj: !!endDateObj });
     }
   }, [startDateObj, endDateObj]);
+
+  // Calculate estimate_times (ชั่วโมง) จาก เวลาเริ่ม/เวลาสิ้นสุด โดยอ้างอิงวันที่ประมาณการด้านบน
+  useEffect(() => {
+    if (!estimateStartTime || !estimateEndTime || !startDateObj || !endDateObj) {
+      setEstimateTimes('');
+      return;
+    }
+    if (!startDateObj.isValid() || !endDateObj.isValid()) {
+      setEstimateTimes('');
+      return;
+    }
+
+    // เคสพิเศษ: 00:00-23:59 (ค่า default ที่ระบบเติมให้ตอนยังไม่เคยตั้งเวลาจริง)
+    // หรือ 00:00-00:00 (ยังไม่ตั้งเวลาอะไรเลย) ถือว่ายังไม่มีการระบุเวลาจริง จึงไม่ต้องคำนวณ จำนวน (ชม.) ให้
+    const isUnsetTimeRange =
+      estimateStartTime === '00:00' &&
+      (estimateEndTime === '23:59' || estimateEndTime === '00:00');
+    if (isUnsetTimeRange) {
+      setEstimateTimes('');
+      return;
+    }
+
+    const isSameDay = startDateObj.isSame(endDateObj, 'day');
+    const startDT = dayjs(`${startDateObj.format('YYYY-MM-DD')}T${estimateStartTime}`);
+    const endDT = dayjs(`${endDateObj.format('YYYY-MM-DD')}T${estimateEndTime}`);
+
+    if (!startDT.isValid() || !endDT.isValid()) {
+      setEstimateTimes('');
+      return;
+    }
+
+    // ถ้าเป็นวันเดียวกัน และเวลาเริ่มมากกว่าเวลาสิ้นสุด ให้สลับเวลากันอัตโนมัติ
+    if (isSameDay && endDT.isBefore(startDT)) {
+      const temp = estimateStartTime;
+      setEstimateStartTime(estimateEndTime);
+      setEstimateEndTime(temp);
+      return; // useEffect จะรันใหม่อีกครั้งด้วยค่าที่สลับแล้ว
+    }
+
+    const diffMinutes = endDT.diff(startDT, 'minute');
+    if (diffMinutes < 0) {
+      setEstimateTimes('');
+      return;
+    }
+    // แสดงเป็นรูปแบบ HH:mm (เช่น 72:30 = 72 ชม. 30 นาที)
+    const hh = Math.floor(diffMinutes / 60).toString().padStart(2, '0');
+    const mm = (diffMinutes % 60).toString().padStart(2, '0');
+    setEstimateTimes(`${hh}:${mm}`);
+  }, [estimateStartTime, estimateEndTime, startDateObj, endDateObj]);
+
+  // ถ้า "จำนวน (ชม.)" กลายเป็นค่าว่าง (เช่น เข้าเงื่อนไข 00:00-23:59 / 00:00-00:00) ระหว่างที่ติ๊ก
+  // "หักเวลาพัก" ไว้อยู่ก่อนแล้ว ให้ยกเลิกติ๊กและเคลียร์ค่าที่กรอกทิ้ง ป้องกันค่าค้าง
+  // หมายเหตุ: เช็คเฉพาะตอนที่ estimateTimes "เปลี่ยนจากมีค่า -> ไม่มีค่า" จริงๆ เท่านั้น
+  const prevEstimateTimesRef = useRef<string>('');
+  useEffect(() => {
+    if (prevEstimateTimesRef.current && !estimateTimes && hasBreakTime) {
+      setHasBreakTime(false);
+      setBreakTimeHours('');
+    }
+    prevEstimateTimesRef.current = estimateTimes;
+  }, [estimateTimes, hasBreakTime]);
+
+  // ข้อความแสดงผล "จำนวน (ชม.)" ในรูปแบบ "73 ชม. 40 นาที" (ค่าจริงที่ส่งไป backend ยังเป็น HH:mm เดิม)
+  const estimateTimesDisplay = (() => {
+    if (!estimateTimes) return '';
+    const [hStr, mStr] = estimateTimes.split(':');
+    const h = parseInt(hStr, 10);
+    const m = parseInt(mStr, 10);
+    if (Number.isNaN(h) || Number.isNaN(m)) return '';
+    return `${h} ชม. ${m} นาที`;
+  })();
+
+  // "จำนวน (ชม.) ทำงาน" = จำนวน (ชม.) ประมาณการ หักด้วยเวลาพัก (ถ้าติ๊ก "หักเวลาพัก" และระบุจำนวนไว้)
+  const workingHoursAfterBreakDisplay = (() => {
+    if (!hasBreakTime) return '';
+    if (!estimateTimes) return '';
+    const [hStr, mStr] = estimateTimes.split(':');
+    const h = parseInt(hStr, 10);
+    const m = parseInt(mStr, 10);
+    if (Number.isNaN(h) || Number.isNaN(m)) return '';
+    const totalMinutes = h * 60 + m;
+
+    const breakHoursNum = parseFloat(breakTimeHours);
+    const breakMinutes = Number.isNaN(breakHoursNum) ? 0 : Math.round(breakHoursNum * 60);
+
+    const netMinutes = Math.max(0, totalMinutes - breakMinutes);
+    const netH = Math.floor(netMinutes / 60);
+    const netM = netMinutes % 60;
+    return `${netH} ชม. ${netM} นาที`;
+  })();
 
   // Position the calendar popup relative to input
   useEffect(() => {
@@ -8886,8 +9039,17 @@ export default function BuildingNConstructionFormPage() {
         }
       }
 
-      const estimateStartDate = startDateObj && startDateObj.format('YYYY-MM-DD');
-      const estimateEndDate = endDateObj && endDateObj.format('YYYY-MM-DD');
+      // ถ้ามีการระบุ เวลาเริ่ม/สิ้นสุด ให้ต่อท้ายวันที่เป็น "YYYY-MM-DD HH:mm"
+      const estimateStartDate = startDateObj
+        ? (estimateStartTime
+          ? `${startDateObj.format('YYYY-MM-DD')} ${estimateStartTime}`
+          : startDateObj.format('YYYY-MM-DD'))
+        : '';
+      const estimateEndDate = endDateObj
+        ? (estimateEndTime
+          ? `${endDateObj.format('YYYY-MM-DD')} ${estimateEndTime}`
+          : endDateObj.format('YYYY-MM-DD'))
+        : '';
       const foreman = selectedOptions[0]?.running_no;
       const headTechnician = selectedHeadTechnicianOptions[0]?.running_no;
 
@@ -8898,6 +9060,21 @@ export default function BuildingNConstructionFormPage() {
       formData.append('estimate_start_date', estimateStartDate || '');
       formData.append('estimate_end_date', estimateEndDate || '');
       formData.append('estimate_days', workDays);
+      // จำนวน (ชม.) + หักเวลาพัก: ส่ง estimate_times ("HH:mm"), have_lunch (นาที) และ work_time_total (นาที หลังหักเวลาพัก)
+      formData.append('estimate_times', estimateTimes || '');
+      if (estimateTimes) {
+        const [estHStr, estMStr] = estimateTimes.split(':');
+        const estH = parseInt(estHStr, 10);
+        const estM = parseInt(estMStr, 10);
+        if (!Number.isNaN(estH) && !Number.isNaN(estM)) {
+          const totalMinutes = estH * 60 + estM;
+          const breakHoursNum = hasBreakTime ? parseFloat(breakTimeHours) : 0;
+          const breakMinutes = Number.isNaN(breakHoursNum) ? 0 : Math.round(breakHoursNum * 60);
+          const netMinutes = Math.max(0, totalMinutes - breakMinutes);
+          formData.append('have_lunch', hasBreakTime && breakMinutes > 0 ? String(breakMinutes) : '');
+          formData.append('work_time_total', String(netMinutes));
+        }
+      }
       formData.append('repair_list_id', '');
       formData.append('problem_detail', '');
       formData.append('foreman', foreman?.toString() || '');
@@ -9517,6 +9694,86 @@ export default function BuildingNConstructionFormPage() {
                         disabled={isViewMode}
                         onChange={(e) => setWorkDays(e.target.value)}
                         className="mt-1 w-full rounded-md border border-gray-300 px-3 py-2 text-sm bg-gray-50"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 mt-2">
+                    <div>
+                      <label className="text-sm font-medium text-gray-700">เวลาเริ่ม</label>
+                      <div className="mt-1">
+                        <HourMinuteSelect
+                          value={estimateStartTime}
+                          onChange={setEstimateStartTime}
+                          disabled={isViewMode}
+                        />
+                      </div>
+                    </div>
+                    <div>
+                      <label className="text-sm font-medium text-gray-700">สิ้นสุด</label>
+                      <div className="mt-1">
+                        <HourMinuteSelect
+                          value={estimateEndTime}
+                          onChange={setEstimateEndTime}
+                          disabled={isViewMode}
+                        />
+                      </div>
+                    </div>
+                    <div>
+                      <label className="text-sm font-medium text-gray-700">จำนวน (ชม.)</label>
+                      <input
+                        type="text"
+                        value={estimateTimesDisplay}
+                        readOnly
+                        disabled
+                        className="mt-1 w-full rounded-md border border-gray-300 px-3 py-2 text-sm bg-gray-50 cursor-not-allowed"
+                      />
+                    </div>
+                  </div>
+
+                  {/* หักเวลาพัก */}
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 mt-2">
+                    <div>
+                      <label htmlFor="hasBreakTime" className="flex items-center gap-2 text-sm font-medium text-gray-700">
+                        <input
+                          type="checkbox"
+                          id="hasBreakTime"
+                          checked={hasBreakTime}
+                          onChange={(e) => {
+                            const checked = e.target.checked;
+                            setHasBreakTime(checked);
+                            // ยกเลิกติ๊กแล้ว ให้เคลียร์จำนวนชั่วโมงที่กรอกไว้ด้วย
+                            if (!checked) {
+                              setBreakTimeHours('');
+                            }
+                          }}
+                          disabled={isViewMode || !estimateTimes}
+                          className="h-4 w-4 rounded border-gray-300 text-brand-500 focus:ring-brand-500 disabled:cursor-not-allowed"
+                        />
+                        หักเวลาพัก
+                      </label>
+                      <div className="mt-1 flex items-center gap-2">
+                        <input
+                          type="number"
+                          min="0"
+                          step="0.5"
+                          value={breakTimeHours}
+                          onChange={(e) => setBreakTimeHours(e.target.value)}
+                          disabled={isViewMode || !hasBreakTime || !estimateTimes}
+                          placeholder="0"
+                          className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm disabled:bg-gray-100 disabled:cursor-not-allowed"
+                        />
+                        <span className="text-sm text-gray-700 whitespace-nowrap">ชม.</span>
+                      </div>
+                    </div>
+                    <div>
+                      <label className="text-sm font-medium text-gray-700">จำนวน (ชม.) ทำงาน</label>
+                      <input
+                        type="text"
+                        value={workingHoursAfterBreakDisplay}
+                        readOnly
+                        disabled
+                        className="mt-1 w-full rounded-md border border-gray-300 px-3 py-2 text-sm bg-gray-50 cursor-not-allowed"
                       />
                     </div>
                   </div>
