@@ -1903,6 +1903,9 @@ export default function BuildingNConstructionFormPage() {
     const [estimateStartTime, setEstimateStartTime] = useState<string>('');
     const [estimateEndTime, setEstimateEndTime] = useState<string>('');
     const [estimateTimes, setEstimateTimes] = useState<string>('');
+    // หักเวลาพัก (ชม.) — ให้ผู้ใช้ระบุเวลาพักที่ต้องการหักออกจาก "จำนวน (ชม.)" ประมาณการ
+    const [hasBreakTime, setHasBreakTime] = useState<boolean>(false);
+    const [breakTimeHours, setBreakTimeHours] = useState<string>('');
     const [calendarOpen, setCalendarOpen] = useState<boolean>(false);
     const [activeCalendar, setActiveCalendar] = useState<'start' | 'end' | 'actual-start' | 'actual-end' | 'work' | null>(null);
     const [selectedEquipment, setSelectedEquipment] = useState<string>('');
@@ -2622,6 +2625,15 @@ export default function BuildingNConstructionFormPage() {
         setEstimateTimes(`${hh}:${mm}`);
     }, [estimateStartTime, estimateEndTime, startDateObj, endDateObj]);
 
+    // ถ้า "จำนวน (ชม.)" กลายเป็นค่าว่าง (เช่น เข้าเงื่อนไข 00:00-23:59 / 00:00-00:00) ระหว่างที่ติ๊ก
+    // "หักเวลาพัก" ไว้อยู่ก่อนแล้ว ให้ยกเลิกติ๊กและเคลียร์ค่าที่กรอกทิ้ง ป้องกันค่าค้าง
+    useEffect(() => {
+        if (!estimateTimes && hasBreakTime) {
+            setHasBreakTime(false);
+            setBreakTimeHours('');
+        }
+    }, [estimateTimes, hasBreakTime]);
+
     // ข้อความแสดงผล "จำนวน (ชม.)" ในรูปแบบ "73 ชม. 40 นาที" (ค่าจริงที่ส่งไป backend ยังเป็น HH:mm เดิม)
     const estimateTimesDisplay = (() => {
         if (!estimateTimes) return '';
@@ -2630,6 +2642,25 @@ export default function BuildingNConstructionFormPage() {
         const m = parseInt(mStr, 10);
         if (Number.isNaN(h) || Number.isNaN(m)) return '';
         return `${h} ชม. ${m} นาที`;
+    })();
+
+    // "จำนวน (ชม.) ทำงาน" = จำนวน (ชม.) ประมาณการ หักด้วยเวลาพัก (ถ้าติ๊ก "หักเวลาพัก" และระบุจำนวนไว้)
+    const workingHoursAfterBreakDisplay = (() => {
+        if (!hasBreakTime) return '';
+        if (!estimateTimes) return '';
+        const [hStr, mStr] = estimateTimes.split(':');
+        const h = parseInt(hStr, 10);
+        const m = parseInt(mStr, 10);
+        if (Number.isNaN(h) || Number.isNaN(m)) return '';
+        const totalMinutes = h * 60 + m;
+
+        const breakHoursNum = parseFloat(breakTimeHours);
+        const breakMinutes = Number.isNaN(breakHoursNum) ? 0 : Math.round(breakHoursNum * 60);
+
+        const netMinutes = Math.max(0, totalMinutes - breakMinutes);
+        const netH = Math.floor(netMinutes / 60);
+        const netM = netMinutes % 60;
+        return `${netH} ชม. ${netM} นาที`;
     })();
 
     // Position the calendar popup relative to input
@@ -3462,6 +3493,53 @@ export default function BuildingNConstructionFormPage() {
                                             <input
                                                 type="text"
                                                 value={estimateTimesDisplay}
+                                                readOnly
+                                                disabled
+                                                className="mt-1 w-full rounded-md border border-gray-300 px-3 py-2 text-sm bg-gray-50 cursor-not-allowed"
+                                            />
+                                        </div>
+                                    </div>
+
+                                    {/* หักเวลาพัก */}
+                                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 mt-2">
+                                        <div>
+                                            <label htmlFor="hasBreakTime" className="flex items-center gap-2 text-sm font-medium text-gray-700">
+                                                <input
+                                                    type="checkbox"
+                                                    id="hasBreakTime"
+                                                    checked={hasBreakTime}
+                                                    onChange={(e) => {
+                                                        const checked = e.target.checked;
+                                                        setHasBreakTime(checked);
+                                                        // ยกเลิกติ๊กแล้ว ให้เคลียร์จำนวนชั่วโมงที่กรอกไว้ด้วย
+                                                        if (!checked) {
+                                                            setBreakTimeHours('');
+                                                        }
+                                                    }}
+                                                    disabled={isViewMode || !estimateTimes}
+                                                    className="h-4 w-4 rounded border-gray-300 text-brand-500 focus:ring-brand-500 disabled:cursor-not-allowed"
+                                                />
+                                                หักเวลาพัก
+                                            </label>
+                                            <div className="mt-1 flex items-center gap-2">
+                                                <input
+                                                    type="number"
+                                                    min="0"
+                                                    step="0.5"
+                                                    value={breakTimeHours}
+                                                    onChange={(e) => setBreakTimeHours(e.target.value)}
+                                                    disabled={isViewMode || !hasBreakTime || !estimateTimes}
+                                                    placeholder="0"
+                                                    className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm disabled:bg-gray-100 disabled:cursor-not-allowed"
+                                                />
+                                                <span className="text-sm text-gray-700 whitespace-nowrap">ชม.</span>
+                                            </div>
+                                        </div>
+                                        <div>
+                                            <label className="text-sm font-medium text-gray-700">จำนวน (ชม.) ทำงาน</label>
+                                            <input
+                                                type="text"
+                                                value={workingHoursAfterBreakDisplay}
                                                 readOnly
                                                 disabled
                                                 className="mt-1 w-full rounded-md border border-gray-300 px-3 py-2 text-sm bg-gray-50 cursor-not-allowed"
