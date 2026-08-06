@@ -897,6 +897,16 @@ export default function BuildingNConstructionFormPage() {
             if (response && response) {
                 setRepairRequestData(response);
 
+                // หักเวลาพัก (ชม.) — เติมค่าจาก API (have_lunch เก็บเป็นนาทีใน DB, backend แปลงเป็นชั่วโมงให้แล้ว)
+                const haveLunchHours = (response as any)?.have_lunch;
+                if (haveLunchHours !== null && haveLunchHours !== undefined && haveLunchHours !== '' && Number(haveLunchHours) > 0) {
+                    setHasBreakTime(true);
+                    setBreakTimeHours(String(haveLunchHours));
+                } else {
+                    setHasBreakTime(false);
+                    setBreakTimeHours('');
+                }
+
                 // Update employee info with API data
                 // Set company_id from bill_company_id for the บริษัท dropdown
                 const companyId = response.bill_company_id ?? response.company_id ?? '';
@@ -2969,6 +2979,21 @@ export default function BuildingNConstructionFormPage() {
                 head_technician: selectedHeadTechnicianOptions[0]?.running_no || null,
                 project_note: projectNote.trim(),
             };
+
+            // หักเวลาพัก: ส่ง have_lunch (นาที) และ work_time_total (นาที หลังหักเวลาพัก) ไปบันทึกด้วย
+            if (estimateTimes) {
+                const [estHStr, estMStr] = estimateTimes.split(':');
+                const estH = parseInt(estHStr, 10);
+                const estM = parseInt(estMStr, 10);
+                if (!Number.isNaN(estH) && !Number.isNaN(estM)) {
+                    const totalMinutes = estH * 60 + estM;
+                    const breakHoursNum = hasBreakTime ? parseFloat(breakTimeHours) : 0;
+                    const breakMinutes = Number.isNaN(breakHoursNum) ? 0 : Math.round(breakHoursNum * 60);
+                    const netMinutes = Math.max(0, totalMinutes - breakMinutes);
+                    reqBoyApprove.have_lunch = hasBreakTime && breakMinutes > 0 ? breakMinutes : null;
+                    reqBoyApprove.work_time_total = netMinutes;
+                }
+            }
 
             // Add repair_list_id to payload
             const currentRepairListId = repairItems.map(item => item.id).join(',');
