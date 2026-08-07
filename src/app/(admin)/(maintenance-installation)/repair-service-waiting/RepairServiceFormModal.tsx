@@ -14,6 +14,7 @@ import { formatDateTime } from '@/utils/dateUtils';
 
 interface RepairServiceFormModalProps {
   eventId: string;
+  source?: 'waiting' | 'plan';
   isOpen: boolean;
   onClose: () => void;
   onSuccess: () => void;
@@ -45,9 +46,11 @@ interface Equipment {
 
 interface WaitingDetail {
   Id: string | number;
-  event_id: string | number;
+  event_id?: string | number;
   details?: string | null;
+  remark?: string | null;
   latest_mileage?: string | number | null;
+  current_mileage?: string | number | null;
   repair_items?: RepairItem | RepairItem[] | null;
   ServiceType: {
     id: string;
@@ -97,8 +100,12 @@ const normalizeRepairItems = (items?: RepairItem | RepairItem[] | null): RepairI
   return (Array.isArray(items) ? items : [items]).filter((item) => Boolean(item?.id));
 };
 
-const loadModalData = (eventId: string, userId?: string): Promise<LoadedFormData> => {
-  const requestKey = `${eventId}:${userId ?? ''}`;
+const loadModalData = (
+  eventId: string,
+  source: 'waiting' | 'plan',
+  userId?: string,
+): Promise<LoadedFormData> => {
+  const requestKey = `${source}:${eventId}:${userId ?? ''}`;
   const existingRequest = inFlightLoads.get(requestKey);
   if (existingRequest) return existingRequest;
 
@@ -109,10 +116,17 @@ const loadModalData = (eventId: string, userId?: string): Promise<LoadedFormData
         return null;
       })
       : Promise.resolve(null);
-    const waitingDetail = await callApi<WaitingDetail>(
-      `${API_BASE_URL}/v1/repair-service-waiting/view/${eventId}`,
+    const response = await callApi<WaitingDetail>(
+      source === 'plan'
+        ? `${API_BASE_URL}/v1/maintenance-plan/viewPlan/${eventId}`
+        : `${API_BASE_URL}/v1/repair-service-waiting/view/${eventId}`,
       'GET',
     );
+    const waitingDetail: WaitingDetail = {
+      ...response,
+      details: response.details ?? response.remark,
+      latest_mileage: response.latest_mileage ?? response.current_mileage,
+    };
     if (!waitingDetail?.ServiceType?.id || !waitingDetail?.equipment?.option?.EquipID) {
       throw new Error('ข้อมูลรายการรอเปิดใบแจ้งซ่อมไม่ครบถ้วน');
     }
@@ -179,6 +193,7 @@ const CompactField = ({ label, value }: { label: string; value?: React.ReactNode
 
 export default function RepairServiceFormModal({
   eventId,
+  source = 'waiting',
   isOpen,
   onClose,
   onSuccess,
@@ -247,6 +262,7 @@ export default function RepairServiceFormModal({
       try {
         const { waitingDetail, loadedUserDetail, meterInput } = await loadModalData(
           eventId,
+          source,
           user?.user_id,
         );
 
@@ -269,7 +285,7 @@ export default function RepairServiceFormModal({
     return () => {
       isActive = false;
     };
-  }, [eventId, isOpen, reloadKey, user?.user_id]);
+  }, [eventId, isOpen, reloadKey, source, user?.user_id]);
 
   const requestClose = async () => {
     if (isSubmitting) return;
@@ -356,8 +372,12 @@ export default function RepairServiceFormModal({
     formData.append('isMutipleService', '0');
     formData.append('serviceReqList_delete_id', '');
     formData.append('serviceReq_date', requestDate);
-    formData.append('event_id', String(detail.event_id ?? ''));
-    formData.append('setting_id', String(detail.Id ?? ''));
+    if (source === 'plan') {
+      formData.append('plan_id', eventId);
+    } else {
+      formData.append('event_id', String(detail.event_id ?? ''));
+      formData.append('setting_id', String(detail.Id ?? ''));
+    }
 
     problemDetails.forEach((problem, index) => {
       formData.append(`list[${index}][problem_detail]`, problem.problem_detail);

@@ -1,7 +1,7 @@
 'use client';
 import * as React from 'react';
 import { useState, useRef, useEffect, useCallback } from 'react';
-import { useRouter, usePathname } from 'next/navigation';
+import { usePathname } from 'next/navigation';
 import { createPortal } from 'react-dom';
 import Image from 'next/image';
 import PageBreadCrumb from '@/components/common/PageBreadCrumb';
@@ -16,6 +16,7 @@ import buddhistEra from 'dayjs/plugin/buddhistEra';
 import 'dayjs/locale/th';
 import callApi from '@/services/api';
 import { FaPaperclip } from 'react-icons/fa';
+import RepairServiceFormModal from '@/app/(admin)/(maintenance-installation)/repair-service-waiting/RepairServiceFormModal';
 
 // Configure dayjs
 dayjs.extend(buddhistEra);
@@ -86,7 +87,6 @@ interface CheckupHistoryData extends RowData {
 }
 
 export default function PMPCheckupHistory() {
-  const router = useRouter();
   const pathname = usePathname();
   // State for search form
   const [searchParams, setSearchParams] = useState({
@@ -115,6 +115,7 @@ export default function PMPCheckupHistory() {
   const [totalCount, setTotalCount] = useState<number>(0);
   const [perPage, setPerPage] = useState<number>(10);
   const [page, setPage] = useState<number>(1);
+  const [selectedPlanId, setSelectedPlanId] = useState<string | null>(null);
 
   // Equipment type options
   const [equipmentTypeOptions, setEquipmentTypeOptions] = useState<
@@ -741,7 +742,8 @@ export default function PMPCheckupHistory() {
               {row.equipType_id != '' && (
                 <button
                   // onClick={() => handleOpenRepairRequest(Number(row.id))}
-                  onClick={() => router.push(`/repair-service-records/formPlan/${row.planId}`)}
+                  // onClick={() => router.push(`/repair-service-records/formPlan/${row.planId}`)}
+                  onClick={() => setSelectedPlanId(String(row.planId))}
                   className="px-3 py-1.5 text-xs font-medium text-white primary-root rounded-md transition-colors"
                 >
                   เปิดใบแจ้งซ่อม
@@ -945,6 +947,20 @@ export default function PMPCheckupHistory() {
           />
         </div>
       </div>
+
+      {selectedPlanId && (
+        <RepairServiceFormModal
+          key={selectedPlanId}
+          eventId={selectedPlanId}
+          source="plan"
+          isOpen={true}
+          onClose={() => setSelectedPlanId(null)}
+          onSuccess={() => {
+            setSelectedPlanId(null);
+            setTableKey((current) => current + 1);
+          }}
+        />
+      )}
 
       {/* Start Date Calendar Popup */}
       {startCalendarOpen &&
