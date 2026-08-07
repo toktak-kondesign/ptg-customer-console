@@ -72,8 +72,8 @@ export default function DeviceTypePage() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [refetchTrigger, setRefetchTrigger] = useState<number>(0);
+  const [resetPageOnMount, setResetPageOnMount] = useState(false);
   const [statusFilter, setStatusFilter] = useState<string>("");
-  const [resetKey, setResetKey] = useState(0);
   //const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL;
 
   // Fetch deviceType data
@@ -149,7 +149,11 @@ export default function DeviceTypePage() {
       repair_type: "",
     });
 
-    setResetKey((prev) => prev + 1); // บังคับให้ DatepickerSearch re-render
+    refetchData(true);
+  };
+
+  const refetchData = (resetPage = false) => {
+    setResetPageOnMount(resetPage);
     setRefetchTrigger((prev) => prev + 1);
   };
 
@@ -179,7 +183,7 @@ export default function DeviceTypePage() {
             "ข้อมูลประเภทอุปกรณ์ถูกลบเรียบร้อยแล้ว",
             "success"
           );
-          setRefetchTrigger((prev) => prev + 1); // Triggers re-fetch
+          refetchData();
         }
       }
     });
@@ -203,7 +207,7 @@ export default function DeviceTypePage() {
         <form
           onSubmit={(e) => {
             e.preventDefault(); // ป้องกันการ reload หน้า
-            setRefetchTrigger((prev) => prev + 1);
+            refetchData(true);
           }}
         >
           <div className="flex justify-evenly space-y-6 gap-4 px-6 py-2 border bg-gray-50 border-gray-100 rounded-lg dark:bg-gray-800">
@@ -213,6 +217,7 @@ export default function DeviceTypePage() {
                 placeholder="ระบุประเภทอุปกรณ์"
                 type="text"
                 name="search"
+                value={search.search}
                 onChange={handleInputChange}
                 className="!h-auto !py-2"
               />
@@ -253,7 +258,7 @@ export default function DeviceTypePage() {
               <Button
                 size="sm"
                 className="primary-root flex items-center gap-1"
-                onClick={() => setRefetchTrigger((prev) => prev + 1)}
+                onClick={() => refetchData(true)}
               >
                 <svg
                   xmlns="http://www.w3.org/2000/svg"
@@ -400,6 +405,7 @@ export default function DeviceTypePage() {
             defaultSortDirection="desc"
             stateSave={true}
             stateDuration={0}
+            resetPageOnMount={resetPageOnMount}
           />
         </div>
       </div>

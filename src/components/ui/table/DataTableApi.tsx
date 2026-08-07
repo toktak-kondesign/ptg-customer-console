@@ -49,6 +49,8 @@ interface DataTableProps {
   disableStickyColumnIds?: string[];
   stateSave?: boolean;
   stateDuration?: number; // -1 for persistent (localStorage), 0 for session only (sessionStorage), positive number for days
+  /** Start from page 1 when this table instance mounts, while retaining saved sorting and page size. */
+  resetPageOnMount?: boolean;
 }
 
 const DataTable: React.FC<DataTableProps> = ({
@@ -72,6 +74,7 @@ const DataTable: React.FC<DataTableProps> = ({
   disableStickyColumnIds = [],
   stateSave = false,
   stateDuration = 0,
+  resetPageOnMount = false,
 }) => {
   const hasGroups = React.useMemo(
     () => columns.some((c) => (c.children?.length ?? 0) > 0),
@@ -215,7 +218,7 @@ const DataTable: React.FC<DataTableProps> = ({
       if (typeof savedState.sortDirection === "string") {
         setSortDirection(savedState.sortDirection === "desc" ? "desc" : "asc");
       }
-      if (typeof savedState.currentPage === "number") {
+      if (!resetPageOnMount && typeof savedState.currentPage === "number") {
         setCurrentPage(savedState.currentPage);
       }
       if (typeof savedState.pageSize === "number") {
@@ -224,7 +227,7 @@ const DataTable: React.FC<DataTableProps> = ({
     }
 
     setIsStateRestored(true);
-  }, [stateSave, loadSavedState]);
+  }, [stateSave, loadSavedState, resetPageOnMount]);
 
   const totalPages = Math.max(1, Math.ceil((totalCount || data.length) / pageSize));
 
