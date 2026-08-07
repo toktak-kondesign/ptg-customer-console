@@ -3153,20 +3153,21 @@ export default function BuildingNConstructionFormPage() {
                                                 const imageIndex = attachmentImageFiles.findIndex((imgFile: any) => imgFile.file_id === file.file_id);
 
                                                 return (
-                                                    <div
-                                                        key={index}
-                                                        className="relative aspect-square overflow-hidden rounded-lg border-2 border-gray-200 hover:border-blue-500 cursor-pointer transition-all hover:shadow-lg h-24 w-full"
-                                                        onClick={() => openAttachmentLightbox(imageIndex >= 0 ? imageIndex : 0)}
-                                                    >
-                                                        <img
-                                                            src={fileUrl}
-                                                            alt={fileName}
-                                                            className="w-full h-full object-cover hover:scale-110 transition-transform duration-300"
-                                                        />
-                                                        <div className="absolute inset-0 transition-all flex items-center justify-center">
-                                                            <span className="text-white opacity-0 hover:opacity-100 text-2xl">🔍</span>
-                                                        </div>
-                                                    </div>
+                                                    <Tooltip key={index} content={fileName}>
+                                                        <button
+                                                            type="button"
+                                                            onClick={() => openAttachmentLightbox(imageIndex >= 0 ? imageIndex : 0)}
+                                                            className="block w-full"
+                                                        >
+                                                            <div className="bg-white border rounded-lg p-1 shadow-sm flex items-center justify-center h-24 cursor-pointer hover:bg-gray-50 hover:border-blue-300 transition duration-150">
+                                                                <img
+                                                                    src={fileUrl}
+                                                                    alt={fileName}
+                                                                    className="max-h-full max-w-full object-contain"
+                                                                />
+                                                            </div>
+                                                        </button>
+                                                    </Tooltip>
                                                 );
                                             }
 

@@ -2551,6 +2551,104 @@ export default function BuildingNConstructionFormPage() {
         return () => window.removeEventListener('keydown', handleKeyDown);
     }, [isAttachmentLightboxOpen, prevAttachmentImage, nextAttachmentImage]);
 
+    // เอกสารแนบ (เพิ่ม/ลบไฟล์)
+    const attachmentFileInputRef = useRef<HTMLInputElement | null>(null);
+    const [isUploadingAttachments, setIsUploadingAttachments] = useState(false);
+    const [attachmentFileError, setAttachmentFileError] = useState<string | null>(null);
+
+    useEffect(() => {
+        if (!attachmentFileError) return;
+        const timer = setTimeout(() => setAttachmentFileError(null), 5000);
+        return () => clearTimeout(timer);
+    }, [attachmentFileError]);
+
+    const handleAttachmentFileUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
+        const files = event.target.files ? Array.from(event.target.files) : [];
+        if (files.length === 0) return;
+
+        const maxSizeBytes = 10 * 1024 * 1024; // 10MB
+        const allowedTypes = [
+            'application/pdf',
+            'image/jpeg',
+            'image/png',
+            'image/gif',
+            'image/webp',
+            'application/msword',
+            'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+            'application/vnd.ms-excel',
+            'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+        ];
+
+        const next: File[] = [];
+        for (const f of files) {
+            if (f.size > maxSizeBytes) {
+                setAttachmentFileError(`ไฟล์ "${f.name}" มีขนาดเกิน 10MB`);
+                continue;
+            }
+            if (allowedTypes.length > 0 && f.type && !allowedTypes.includes(f.type)) {
+                setAttachmentFileError(`ไฟล์ "${f.name}" ไม่รองรับประเภทไฟล์นี้`);
+                continue;
+            }
+            next.push(f);
+        }
+
+        if (next.length === 0) {
+            if (event.target) event.target.value = '';
+            return;
+        }
+
+        const serviceReqListId = repairRequestData?.serviceReqList?.[0]?.serviceReqList_id;
+        if (!id || id === 'new' || id === 'view' || !serviceReqListId) {
+            setAttachmentFileError('ไม่พบข้อมูลอ้างอิงสำหรับอัปโหลดไฟล์');
+            if (event.target) event.target.value = '';
+            return;
+        }
+
+        try {
+            setIsUploadingAttachments(true);
+            setAttachmentFileError(null);
+
+            const formData = new FormData();
+            next.forEach((f) => formData.append('files[]', f));
+            formData.append('serviceReq_id', id);
+            formData.append('serviceReqList_id', serviceReqListId);
+
+            await callApi('/v1/brc/upload-file', 'POST', formData);
+            await fetchRepairRequestData(id);
+        } catch (err: any) {
+            setAttachmentFileError(err?.message || 'อัปโหลดไฟล์ไม่สำเร็จ');
+        } finally {
+            setIsUploadingAttachments(false);
+            if (event.target) event.target.value = '';
+        }
+    };
+
+    const handleDeleteAttachmentFile = async (fileId: number) => {
+        if (!fileId || !id || id === 'new' || id === 'view') return;
+
+        const confirm = await Swal.fire({
+            title: 'ยืนยันการลบไฟล์?',
+            text: 'เมื่อลบแล้วจะไม่สามารถกู้คืนได้',
+            icon: 'warning',
+            showCancelButton: true,
+            confirmButtonText: 'ลบไฟล์',
+            cancelButtonText: 'ยกเลิก',
+            confirmButtonColor: '#dc2626',
+        });
+
+        if (!confirm.isConfirmed) return;
+
+        try {
+            setIsUploadingAttachments(true);
+            await callApi(`/v1/brc/delete-file/${fileId}/${id}`, 'DELETE');
+            await fetchRepairRequestData(id);
+        } catch (err: any) {
+            setAttachmentFileError(err?.message || 'ลบไฟล์ไม่สำเร็จ');
+        } finally {
+            setIsUploadingAttachments(false);
+        }
+    };
+
     // Calculate work days when both dates are selected
     useEffect(() => {
         if (startDateObj && endDateObj) {
@@ -3726,6 +3824,30 @@ export default function BuildingNConstructionFormPage() {
 
 
                             <h2 className="mb-4 text-lg font-semibold mt-4">เอกสารแนบ</h2>
+                            {!isViewMode && (
+                                <div className="mt-2">
+                                    <div className="flex flex-col gap-1">
+                                        <input
+                                            type="file"
+                                            ref={attachmentFileInputRef}
+                                            accept=".pdf,.xlsx,.docx,.png,.jpg,.jpeg"
+                                            onChange={handleAttachmentFileUpload}
+                                            className="w-full rounded-md border p-2"
+                                            disabled={isUploadingAttachments}
+                                            multiple
+                                        />
+                                        <p className="text-xs text-gray-500">
+                                            ** เอกสารแนบต้องเป็นไฟล์ .PDF .XLSX .DOCX .PNG .JPG/.JPEG ขนาดไม่เกิน 10MB
+                                        </p>
+                                        {isUploadingAttachments && (
+                                            <p className="text-xs text-blue-600 font-medium">กำลังดำเนินการ...</p>
+                                        )}
+                                        {attachmentFileError && (
+                                            <p className="text-xs text-red-600 font-medium">{attachmentFileError}</p>
+                                        )}
+                                    </div>
+                                </div>
+                            )}
                             {(repairRequestData?.serviceReqList?.[0]?.fileData ?? []).length > 0 && (
                                 <div className="mt-4">
                                     <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4 mt-3">
@@ -3828,19 +3950,35 @@ export default function BuildingNConstructionFormPage() {
 
                                                 return (
                                                     <Tooltip key={index} content={fileName}>
-                                                        <button
-                                                            type="button"
-                                                            onClick={() => openAttachmentLightbox(imageIndex)}
-                                                            className="block w-full"
-                                                        >
-                                                            <div className="bg-white border rounded-lg p-1 shadow-sm flex items-center justify-center h-24 cursor-pointer hover:bg-gray-50 hover:border-blue-300 transition duration-150">
-                                                                <img
-                                                                    src={fileUrl}
-                                                                    alt={fileName}
-                                                                    className="max-h-full max-w-full object-contain"
-                                                                />
-                                                            </div>
-                                                        </button>
+                                                        <div className="relative">
+                                                            {!isViewMode && file.file_id && (
+                                                                <button
+                                                                    type="button"
+                                                                    onClick={(e) => {
+                                                                        e.stopPropagation();
+                                                                        handleDeleteAttachmentFile(file.file_id);
+                                                                    }}
+                                                                    className="absolute top-1 right-1 z-10 bg-white text-red-600 border border-gray-200 hover:text-red-800 rounded-full p-1.5 shadow-md hover:shadow-xl transition"
+                                                                    title="ลบไฟล์นี้"
+                                                                    aria-label="ลบไฟล์นี้"
+                                                                >
+                                                                    <FontAwesomeIcon icon={faTrash} className="text-xs" />
+                                                                </button>
+                                                            )}
+                                                            <button
+                                                                type="button"
+                                                                onClick={() => openAttachmentLightbox(imageIndex)}
+                                                                className="block w-full"
+                                                            >
+                                                                <div className="bg-white border rounded-lg p-1 shadow-sm flex items-center justify-center h-24 cursor-pointer hover:bg-gray-50 hover:border-blue-300 transition duration-150">
+                                                                    <img
+                                                                        src={fileUrl}
+                                                                        alt={fileName}
+                                                                        className="max-h-full max-w-full object-contain"
+                                                                    />
+                                                                </div>
+                                                            </button>
+                                                        </div>
                                                     </Tooltip>
                                                 );
                                             }
@@ -3848,7 +3986,21 @@ export default function BuildingNConstructionFormPage() {
                                             // Non-image files -> use icon + name
                                             return (
                                                 <Tooltip key={index} content={fileName}>
-                                                    <div className="bg-white border rounded-lg p-4 shadow-sm flex flex-col items-center justify-center h-24 cursor-default">
+                                                    <div className="relative bg-white border rounded-lg p-4 shadow-sm flex flex-col items-center justify-center h-24 cursor-default">
+                                                        {!isViewMode && file.file_id && (
+                                                            <button
+                                                                type="button"
+                                                                onClick={(e) => {
+                                                                    e.stopPropagation();
+                                                                    handleDeleteAttachmentFile(file.file_id);
+                                                                }}
+                                                                className="absolute top-1 right-1 z-10 bg-white text-red-600 border border-gray-200 hover:text-red-800 rounded-full p-1.5 shadow-md hover:shadow-xl transition"
+                                                                title="ลบไฟล์นี้"
+                                                                aria-label="ลบไฟล์นี้"
+                                                            >
+                                                                <FontAwesomeIcon icon={faTrash} className="text-xs" />
+                                                            </button>
+                                                        )}
                                                         {getFileIcon()}
                                                         <span className="mt-2 text-xs text-gray-500 truncate w-full text-center">
                                                             {fileName.length > 15
