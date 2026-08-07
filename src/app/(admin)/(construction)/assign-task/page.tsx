@@ -136,6 +136,7 @@ export default function AssignTaskPage() {
         if (searchParams.engineer_id) queryParams.append('engineer_id', searchParams.engineer_id);
         // foreman
         if (searchParams.foreman_id) queryParams.append('foreman', searchParams.foreman_id);
+        if (searchParams.head_technician_id) queryParams.append('head_technician', searchParams.head_technician_id);
         // estimated_cost
         if (searchParams.estimated_cost) queryParams.append('estimated_cost', searchParams.estimated_cost);
         // actual_cost

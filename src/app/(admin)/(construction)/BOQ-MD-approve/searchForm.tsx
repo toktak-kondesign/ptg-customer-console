@@ -16,6 +16,8 @@ import SelectEquip from '@/components/select/SelectEquip';
 import SelectCompany from '@/components/select/SelectCompany';
 import SelectEngineer from '@/components/select/SelectEngineer';
 import SelectForeman from '@/components/select/SelectForeman';
+import SelectHeadTechnician from '@/components/select/SelectHeadTechnician';
+import { useAuth } from '@/context/auth/AuthContext';
 import SelectRepairType from '@/components/select/SelectRepairType';
 import SelectPMProjectStatus from '@/components/select/SelectPMProjectStatus';
 
@@ -50,8 +52,14 @@ export default function SearchForm({ onSearch }: SearchFormProps) {
   const [selectedOptionCompany, setSelectedOptionCompany] = useState<SingleValue<ReactSelectOption>>(null);
   const [selectedOptionEngineer, setSelectedOptionEngineer] = useState<SingleValue<ReactSelectOption>>(null);
   const [selectedOptionForeman, setSelectedOptionForeman] = useState<SingleValue<ReactSelectOption>>(null);
+  const [selectedOptionHeadTechnician, setSelectedOptionHeadTechnician] = useState<SingleValue<ReactSelectOption>>(null);
   const [selectedOptionRepairType, setSelectedOptionRepairType] = useState<SingleValue<ReactSelectOption>>(null);
   const [selectedOptionPMProjectStatus, setSelectedOptionPMProjectStatus] = useState<SingleValue<ReactSelectOption>>(null);
+
+  // ใช้บริษัทของผู้ใช้ที่ล็อกอินเป็นค่าเริ่มต้นในการกรองวิศวกร/ผู้ควบคุมงาน
+  // แต่ถ้าผู้ใช้เลือกบริษัทเองจาก dropdown จะใช้ค่านั้นแทน
+  const { user } = useAuth();
+  const effectiveCompanyId = selectedOptionCompany?.value ?? user?.company_id ?? null;
 
   // Refs for calendar positioning
   const startDateRef = useRef<HTMLInputElement>(null);
@@ -177,6 +185,7 @@ export default function SearchForm({ onSearch }: SearchFormProps) {
     searchParams.company_id = selectedOptionCompany?.value ?? null;
     searchParams.engineer_id = selectedOptionEngineer?.value ?? null;
     searchParams.foreman_id = selectedOptionForeman?.value ?? null;
+    searchParams.head_technician_id = selectedOptionHeadTechnician?.value ?? null;
     searchParams.project_status_id = selectedOptionPMProjectStatus?.value ?? null;
     searchParams.repair_type_id = selectedOptionRepairType?.value ?? null;
     if (onSearch) {
@@ -386,7 +395,13 @@ console.log('reset status=8', statusFilter);
             <Label>บริษัท</Label>
             <SelectCompany
               value={selectedOptionCompany}
-              onChange={setSelectedOptionCompany}
+              onChange={(option) => {
+                setSelectedOptionCompany(option);
+                // เปลี่ยนบริษัทใหม่ ล้างค่าวิศวกรและผู้ควบคุมงานที่เคยเลือกไว้
+                setSelectedOptionEngineer(null);
+                setSelectedOptionForeman(null);
+                setSelectedOptionHeadTechnician(null);
+              }}
             />
           </div>
           <div>
@@ -394,7 +409,7 @@ console.log('reset status=8', statusFilter);
             <SelectEngineer
               value={selectedOptionEngineer}
               onChange={setSelectedOptionEngineer}
-              companyId={selectedOptionCompany?.value ?? null}
+              companyId={effectiveCompanyId}
             />
           </div>
           <div>
@@ -402,7 +417,15 @@ console.log('reset status=8', statusFilter);
             <SelectForeman
               value={selectedOptionForeman}
               onChange={setSelectedOptionForeman}
-              companyId={selectedOptionCompany?.value ?? null}
+              companyId={effectiveCompanyId}
+            />
+          </div>
+          <div>
+            <Label>หัวหน้าช่าง</Label>
+            <SelectHeadTechnician
+              value={selectedOptionHeadTechnician}
+              onChange={setSelectedOptionHeadTechnician}
+              companyId={effectiveCompanyId}
             />
           </div>
           <div>
@@ -451,7 +474,7 @@ console.log('reset status=8', statusFilter);
           </div>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 mt-4">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mt-4">
           <div>
             <label
               className="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400"
@@ -533,6 +556,7 @@ console.log('reset status=8', statusFilter);
               <DatePickerCalendar onSelect={handleDateSelect} />
             </div>
           )}
+          <div> </div>
           <div className="flex items-center justify-end pt-4">
             <button
               type="button"

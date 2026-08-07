@@ -105,6 +105,7 @@ export default function BOQMDApprovePage() {
         if (searchParams.engineer_id) queryParams.append('engineer_id', searchParams.engineer_id);
         // foreman
         if (searchParams.foreman_id) queryParams.append('foreman', searchParams.foreman_id);
+        if (searchParams.head_technician_id) queryParams.append('head_technician', searchParams.head_technician_id);
         // estimated_cost
         if (searchParams.estimated_cost) queryParams.append('estimated_cost', searchParams.estimated_cost);
         // actual_cost
@@ -577,11 +578,10 @@ export default function BOQMDApprovePage() {
                   const isApproved = (row as any).status === 'อนุมัติ';
                   const start = (row as any).estimate_start_date;
                   const end = (row as any).estimate_end_date;
-                  // แสดง จำนวน ชม. เฉพาะรายการที่สถานะโครงการเป็น "ดำเนินการแล้วเสร็จ" (projectStatus_id = 3)
-                  const isProjectDone = Number((row as any).projectStatus_id) === 3;
+                  // ระยะเวลาตามแผน: ถ้ามีค่า แสดงได้เลย ไม่ต้องรอสถานะ "ดำเนินการแล้วเสร็จ"
                   const planHours = (row as any).work_time_total_hours;
                   const planHoursNode =
-                    isProjectDone && planHours !== null && planHours !== undefined && planHours !== ''
+                    planHours !== null && planHours !== undefined && planHours !== ''
                       ? <div className="text-xs text-gray-500">({planHours} ชม.)</div>
                       : null;
 

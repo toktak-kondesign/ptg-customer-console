@@ -3056,7 +3056,13 @@ export default function BuildingNConstructionFormPage() {
                                                     const h = parseInt(hStr, 10);
                                                     const m = parseInt(mStr, 10);
                                                     if (Number.isNaN(h) || Number.isNaN(m)) return '';
-                                                    return `${h} ชม. ${m} นาที`;
+                                                    // ถ้ามีการหักเวลาพัก (have_lunch) ให้แสดงเป็นจำนวนชั่วโมงหลังหักแล้ว
+                                                    const lunchHours = (repairRequestData as any)?.have_lunch;
+                                                    const lunchMin = (lunchHours !== null && lunchHours !== undefined && lunchHours !== '')
+                                                        ? Math.round(Number(lunchHours) * 60)
+                                                        : 0;
+                                                    const netMin = Math.max(0, (h * 60 + m) - lunchMin);
+                                                    return `${Math.floor(netMin / 60)} ชม. ${netMin % 60} นาที`;
                                                 })()}
                                                 readOnly
                                                 disabled={true}
@@ -3066,38 +3072,6 @@ export default function BuildingNConstructionFormPage() {
                                         </div>
                                     </div>
 
-                                    {(repairRequestData as any)?.have_lunch !== null && (repairRequestData as any)?.have_lunch !== undefined && (repairRequestData as any)?.have_lunch !== '' && (
-                                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 mt-2">
-                                            <div>
-                                                <label className="text-sm font-medium text-gray-700">หักเวลาพัก</label>
-                                                <input
-                                                    type="text"
-                                                    value={`${(repairRequestData as any).have_lunch} ชม.`}
-                                                    readOnly
-                                                    disabled={true}
-                                                    className="mt-1 w-full rounded-md border border-gray-300 px-3 py-2 text-sm bg-gray-50 cursor-not-allowed"
-                                                />
-                                            </div>
-                                            <div>
-                                                <label className="text-sm font-medium text-gray-700">จำนวน (ชม.) ทำงาน</label>
-                                                <input
-                                                    type="text"
-                                                    value={(() => {
-                                                        if (!estimateTimes) return '';
-                                                        const [hStr, mStr] = estimateTimes.split(':');
-                                                        const totalMin = parseInt(hStr, 10) * 60 + parseInt(mStr, 10);
-                                                        if (Number.isNaN(totalMin)) return '';
-                                                        const lunchMin = Math.round(Number((repairRequestData as any).have_lunch) * 60);
-                                                        const netMin = Math.max(0, totalMin - lunchMin);
-                                                        return `${Math.floor(netMin / 60)} ชม. ${netMin % 60} นาที`;
-                                                    })()}
-                                                    readOnly
-                                                    disabled={true}
-                                                    className="mt-1 w-full rounded-md border border-gray-300 px-3 py-2 text-sm bg-gray-50 cursor-not-allowed"
-                                                />
-                                            </div>
-                                        </div>
-                                    )}
 
                                     {/* ระยะเวลาการทำงานจริง */}
                                     <div className="py-2 px-2 mt-4 bg-[#f0efed] rounded-sm">

@@ -12,6 +12,8 @@ import SelectEquip from '@/components/select/SelectEquip';
 import SelectCompanyByLogin from '@/components/select/SelectCompanyByLogin';
 import SelectEngineer from '@/components/select/SelectEngineer';
 import SelectForeman from '@/components/select/SelectForeman';
+import SelectHeadTechnician from '@/components/select/SelectHeadTechnician';
+import { useAuth } from '@/context/auth/AuthContext';
 import SelectRepairType from '@/components/select/SelectRepairType';
 import SelectPMProjectStatus from '@/components/select/SelectPMProjectStatus';
 import dynamic from 'next/dynamic';
@@ -54,8 +56,14 @@ export default function SearchForm({ onSearch }: SearchFormProps) {
   const [selectedOptionCompany, setSelectedOptionCompany] = useState<SingleValue<ReactSelectOption>>(null);
   const [selectedOptionEngineer, setSelectedOptionEngineer] = useState<SingleValue<ReactSelectOption>>(null);
   const [selectedOptionForeman, setSelectedOptionForeman] = useState<SingleValue<ReactSelectOption>>(null);
+  const [selectedOptionHeadTechnician, setSelectedOptionHeadTechnician] = useState<SingleValue<ReactSelectOption>>(null);
   const [selectedOptionRepairType, setSelectedOptionRepairType] = useState<SingleValue<ReactSelectOption>>(null);
   const [selectedOptionPMProjectStatus, setSelectedOptionPMProjectStatus] = useState<SingleValue<ReactSelectOption>>(null);
+
+  // ใช้บริษัทของผู้ใช้ที่ล็อกอินเป็นค่าเริ่มต้นในการกรองวิศวกร/ผู้ควบคุมงาน
+  // แต่ถ้าผู้ใช้เลือกบริษัทเองจาก dropdown จะใช้ค่านั้นแทน
+  const { user } = useAuth();
+  const effectiveCompanyId = selectedOptionCompany?.value ?? user?.company_id ?? null;
 
   // Refs for calendar positioning
   const startDateRef = useRef<HTMLInputElement>(null);
@@ -184,6 +192,7 @@ export default function SearchForm({ onSearch }: SearchFormProps) {
     searchParams.company_id = selectedOptionCompany?.value ?? null;
     searchParams.engineer_id = selectedOptionEngineer?.value ?? null;
     searchParams.foreman_id = selectedOptionForeman?.value ?? null;
+    searchParams.head_technician_id = selectedOptionHeadTechnician?.value ?? null;
     searchParams.project_status_id = selectedOptionPMProjectStatus?.value ?? null;
     console.log('searchParams', searchParams);
     if (onSearch) {
@@ -288,6 +297,7 @@ export default function SearchForm({ onSearch }: SearchFormProps) {
         company_id: undefined,
         engineer_id: undefined,
         foreman_id: undefined,
+        head_technician_id: undefined,
         project_status_id: undefined
       };
       onSearch(resetParams);
@@ -419,7 +429,13 @@ export default function SearchForm({ onSearch }: SearchFormProps) {
             <Label>บริษัท</Label>
             <SelectCompanyByLogin
               value={selectedOptionCompany}
-              onChange={setSelectedOptionCompany}
+              onChange={(option) => {
+                setSelectedOptionCompany(option);
+                // เปลี่ยนบริษัทใหม่ ล้างค่าวิศวกรและผู้ควบคุมงานที่เคยเลือกไว้
+                setSelectedOptionEngineer(null);
+                setSelectedOptionForeman(null);
+                setSelectedOptionHeadTechnician(null);
+              }}
             />
           </div>
           <div>
@@ -427,7 +443,7 @@ export default function SearchForm({ onSearch }: SearchFormProps) {
             <SelectEngineer
               value={selectedOptionEngineer}
               onChange={setSelectedOptionEngineer}
-              companyId={selectedOptionCompany?.value ?? null}
+              companyId={effectiveCompanyId}
             />
           </div>
           <div>
@@ -435,7 +451,15 @@ export default function SearchForm({ onSearch }: SearchFormProps) {
             <SelectForeman
               value={selectedOptionForeman}
               onChange={setSelectedOptionForeman}
-              companyId={selectedOptionCompany?.value ?? null}
+              companyId={effectiveCompanyId}
+            />
+          </div>
+          <div>
+            <Label>หัวหน้าช่าง</Label>
+            <SelectHeadTechnician
+              value={selectedOptionHeadTechnician}
+              onChange={setSelectedOptionHeadTechnician}
+              companyId={effectiveCompanyId}
             />
           </div>
           <div>
@@ -483,7 +507,6 @@ export default function SearchForm({ onSearch }: SearchFormProps) {
               onChange={setSelectedOptionActualCost}
             />
           </div>
-          <div></div>
           <div>
             <label
               className="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400"

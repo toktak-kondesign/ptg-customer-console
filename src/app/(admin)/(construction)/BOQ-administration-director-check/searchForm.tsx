@@ -17,6 +17,7 @@ import SelectEquip from '@/components/select/SelectEquip';
 import SelectCompany from '@/components/select/SelectCompany';
 import SelectEngineer from '@/components/select/SelectEngineer';
 import SelectForeman from '@/components/select/SelectForeman';
+import SelectHeadTechnician from '@/components/select/SelectHeadTechnician';
 import SelectRepairType from '@/components/select/SelectRepairType';
 import SelectPMProjectStatus from '@/components/select/SelectPMProjectStatus';
 
@@ -70,6 +71,7 @@ export default function SearchForm({
   const [selectedOptionCompany, setSelectedOptionCompany] = useState<SingleValue<ReactSelectOption>>(null);
   const [selectedOptionEngineer, setSelectedOptionEngineer] = useState<SingleValue<ReactSelectOption>>(null);
   const [selectedOptionForeman, setSelectedOptionForeman] = useState<SingleValue<ReactSelectOption>>(null);
+  const [selectedOptionHeadTechnician, setSelectedOptionHeadTechnician] = useState<SingleValue<ReactSelectOption>>(null);
   const [selectedOptionRepairType, setSelectedOptionRepairType] = useState<SingleValue<ReactSelectOption>>(null);
   const [selectedOptionPMProjectStatus, setSelectedOptionPMProjectStatus] = useState<SingleValue<ReactSelectOption>>(null);
 
@@ -342,6 +344,7 @@ export default function SearchForm({
     searchParams.company_id = selectedOptionCompany?.value ?? null;
     searchParams.engineer_id = selectedOptionEngineer?.value ?? null;
     searchParams.foreman_id = selectedOptionForeman?.value ?? null;
+    searchParams.head_technician_id = selectedOptionHeadTechnician?.value ?? null;
     searchParams.project_status_id = selectedOptionPMProjectStatus?.value ?? null;
 
     if (onSearch) {
@@ -435,6 +438,7 @@ export default function SearchForm({
     setSelectedOptionCompany(null);
     setSelectedOptionEngineer(null);
     setSelectedOptionForeman(null);
+    setSelectedOptionHeadTechnician(null);
     setSelectedOptionRepairType(null);
     setSelectedOptionEquip(null);
     setSelectedOptionEstimatedCost(null);
@@ -465,6 +469,7 @@ export default function SearchForm({
         company_id: undefined,
         engineer_id: undefined,
         foreman_id: undefined,
+        head_technician_id: undefined,
         repair_type_id: undefined,
         equip_id: undefined,
         estimated_cost: undefined,
@@ -697,9 +702,10 @@ export default function SearchForm({
               value={selectedOptionCompany}
               onChange={(option) => {
                 setSelectedOptionCompany(option);
-                // เปลี่ยนบริษัทใหม่ ล้างค่าวิศวกรและผู้ควบคุมงานที่เคยเลือกไว้
+                // เปลี่ยนบริษัทใหม่ ล้างค่าวิศวกร/ผู้ควบคุมงาน/หัวหน้าช่างที่เคยเลือกไว้
                 setSelectedOptionEngineer(null);
                 setSelectedOptionForeman(null);
+                setSelectedOptionHeadTechnician(null);
               }}
             />
           </div>
@@ -736,6 +742,14 @@ export default function SearchForm({
                 menu: (base) => ({ ...base, zIndex: 9999 }),
               }}
             /> */}
+          </div>
+          <div>
+            <Label>หัวหน้าช่าง</Label>
+            <SelectHeadTechnician
+              value={selectedOptionHeadTechnician}
+              onChange={setSelectedOptionHeadTechnician}
+              companyId={effectiveCompanyId}
+            />
           </div>
           <div>
             <Label>สถานะ</Label>
