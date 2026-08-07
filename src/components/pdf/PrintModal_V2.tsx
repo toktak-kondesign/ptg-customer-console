@@ -121,17 +121,21 @@ export default function PrintModal_V2({ isOpen, onClose, data = {} }: PrintModal
         requester_name: string;
       };
 
-      const flattened: MaterialRow[] = (current?.serviceReq_Material ?? []).flatMap((m: any) => {
-        const d = dayjs(m.create_date);
-        const createDateThai = d.isValid() ? d.add(543, 'year').format('DD/MM/YYYY') : '';
-        return (m.material_list ?? []).map((item: any) => ({
-          create_date: createDateThai,
-          PartDescription: item.PartDescription,
-          Qty: item.Qty,
-          approver_name: m.approver_name ? m.approver_name : '',
-          requester_name: m.create_by_name ? m.create_by_name : '',
-        }));
-      });
+      // ไม่แสดงคำขอเบิกที่ยังไม่ผ่าน/ถูกยกเลิก: N (บันทึกร่าง), C (ยกเลิก), C0 (ยกเลิกโดยผู้ใช้), W1N (ไม่อนุมัติ), R (ส่งกลับ)
+      const EXCLUDED_MATERIAL_STATUS = ['N', 'C', 'C0', 'W1N', 'R'];
+      const flattened: MaterialRow[] = (current?.serviceReq_Material ?? [])
+        .filter((m: any) => !EXCLUDED_MATERIAL_STATUS.includes(String(m?.status_id ?? '').trim().toUpperCase()))
+        .flatMap((m: any) => {
+          const d = dayjs(m.create_date);
+          const createDateThai = d.isValid() ? d.add(543, 'year').format('DD/MM/YYYY') : '';
+          return (m.material_list ?? []).map((item: any) => ({
+            create_date: createDateThai,
+            PartDescription: item.PartDescription,
+            Qty: item.Qty,
+            approver_name: m.approver_name ? m.approver_name : '',
+            requester_name: m.create_by_name ? m.create_by_name : '',
+          }));
+        });
 
       setSection2Data(flattened);
       fetchWorkNotes(current?.serviceReqAssign_id);

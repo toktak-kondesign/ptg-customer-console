@@ -504,6 +504,8 @@ export default function SparePartsPage() {
               'W1': 'บันทึกพร้อมขออนุมัติ',
               'W1Y': 'ผจก.แผนก/ฝ่าย อนุมัติแล้ว',
               'C': 'ยกเลิก',
+              // C0 = ยกเลิกโดยผู้ใช้ (ยกเลิกก่อนได้รับการอนุมัติ)
+              'C0': 'ยกเลิก',
             };
             status = MATERIAL_STATUS_LABELS[statusIdRaw] ?? statusIdRaw;
             return {
@@ -572,7 +574,7 @@ export default function SparePartsPage() {
 
     if (isConfirmed && cancelReason) {
       const response = await callApi(`${API_BASE_URL}/v1/material/update-status-cancel/${serviceReqMaterial_id}`, 'PUT', {
-        status_id: "C",
+        status_id: "C0",
         cancel_reason: cancelReason.trim(),
       })
       if (response) {
