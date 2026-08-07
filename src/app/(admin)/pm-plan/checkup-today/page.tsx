@@ -13,7 +13,7 @@ const { TextArea } = Input;
 import Image from 'next/image';
 import Swal, { SweetAlertResult } from 'sweetalert2';
 import callApi from '@/services/api';
-import { useRouter } from 'next/navigation';
+import RepairServiceFormModal from '@/app/(admin)/(maintenance-installation)/repair-service-waiting/RepairServiceFormModal';
 // Configure dayjs
 dayjs.extend(buddhistEra);
 dayjs.locale('th');
@@ -88,7 +88,6 @@ export function PMPlanCheckupPage({
   pageTitle = 'งานตรวจเช็ควันนี้',
   pageSlug = 'checkup-today',
 }: PMPlanCheckupPageProps) {
-  const router = useRouter();
   // View mode state
   const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
 
@@ -105,6 +104,7 @@ export function PMPlanCheckupPage({
   const [modalStep, setModalStep] = useState<'inspection' | 'summary'>('inspection');
   const [summaryText, setSummaryText] = useState('');
   const [additionalPdfFile, setAdditionalPdfFile] = useState<File | null>(null);
+  const [selectedRepairPlanId, setSelectedRepairPlanId] = useState<string | null>(null);
 
   // Lightbox state
   const [lightboxOpen, setLightboxOpen] = useState(false);
@@ -1242,6 +1242,8 @@ export function PMPlanCheckupPage({
     // บันทึกข้อมูล (ทั้งกรณีปกติครบ, กรณีที่ยืนยันส่งซ่อม, และกรณีที่เลือกไม่ส่งซ่อม)
     // ไม่ว่าจะเลือกอะไรก็จะบันทึกข้อมูลทั้งคู่
     try {
+      let repairPlanId: string | null = null;
+
       // Show loading
       Swal.fire({
         title: 'กำลังบันทึก...',
@@ -1262,7 +1264,8 @@ export function PMPlanCheckupPage({
             '[บันทึก] รายการที่ผิดปกติ:',
             inspectionItems.filter((item) => item.status === 'fail'),
           );
-          router.push(`/repair-service-records/formPlan/${selectedTask.planId}`);
+          // router.push(`/repair-service-records/formPlan/${selectedTask.planId}`);
+          repairPlanId = selectedTask.planId;
         } else {
           console.log('[บันทึก] ไม่ส่งซ่อม', summary.fail, 'รายการ (บันทึกข้อมูลเท่านั้น)');
         }
@@ -1275,6 +1278,10 @@ export function PMPlanCheckupPage({
 
       // ปิด modal และ reset state หลังบันทึกสำเร็จ
       handleCloseModal();
+
+      if (repairPlanId) {
+        setSelectedRepairPlanId(repairPlanId);
+      }
     } catch (error: any) {
       console.error('[บันทึก] Error:', error);
       Swal.fire({
@@ -2217,6 +2224,17 @@ export function PMPlanCheckupPage({
             ไม่มีงานตรวจเช็คสำหรับวันนี้
           </p>
         </div>
+      )}
+
+      {selectedRepairPlanId && (
+        <RepairServiceFormModal
+          key={selectedRepairPlanId}
+          eventId={selectedRepairPlanId}
+          source="plan"
+          isOpen={true}
+          onClose={() => setSelectedRepairPlanId(null)}
+          onSuccess={() => setSelectedRepairPlanId(null)}
+        />
       )}
 
       {/* Recording Modal */}
