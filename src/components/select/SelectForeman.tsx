@@ -16,6 +16,7 @@ interface SelectForemanProps {
   value: SingleValue<ReactSelectOption>;
   onChange: (option: SingleValue<ReactSelectOption>) => void;
   companyId?: string | null;
+  placeholder?: string;
 }
 
 const loadForemanOptions = (
@@ -83,7 +84,7 @@ const loadForemanOptions = (
   });
 };
 
-const SelectForeman: React.FC<SelectForemanProps> = ({ value, onChange, companyId }) => {
+const SelectForeman: React.FC<SelectForemanProps> = ({ value, onChange, companyId, placeholder }) => {
   
 
   // Reset value when companyId changes
@@ -107,7 +108,7 @@ const SelectForeman: React.FC<SelectForemanProps> = ({ value, onChange, companyI
         onChange(selectedOption);
       }}
       value={value}
-      placeholder="ทั้งหมด"
+      placeholder={placeholder || 'ทั้งหมด'}
       isClearable={true}
       isDisabled={!companyId}
       menuPortalTarget={typeof window !== 'undefined' ? document.body : null}

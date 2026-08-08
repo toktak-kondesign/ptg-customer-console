@@ -21,6 +21,8 @@ import ConstructPrintModal from '@/components/pdf/ConstructPrintModal';
 import ConstructPrintModalApprove from '@/components/pdf/ConstructPrintModalApprove';
 import { AnyMxRecord } from 'node:dns';
 import { formatDateTimeThai } from '@/utils/dateTimeFormatUtils';
+import SelectForeman from '@/components/select/SelectForeman';
+import SelectHeadTechnician from '@/components/select/SelectHeadTechnician';
 
 // Dynamic import react-select with SSR disabled to fix hydration mismatch
 const SelectReact = dynamic(() => import('react-select'), {
@@ -99,8 +101,12 @@ export default function ProjectAssignPage() {
   const [pendingSelectRunningNo, setPendingSelectRunningNo] = useState<number | null>(null);
   const [companyOptions, setCompanyOptions] = useState<SelectOption[]>([]);
   const [selectedCompany, setSelectedCompany] = useState<SingleValue<SelectOption>>(null);
+  const [selectedForeman, setSelectedForeman] = useState<SingleValue<SelectOption>>(null);
+  const [selectedHeadTechnician, setSelectedHeadTechnician] = useState<SingleValue<SelectOption>>(null);
   const serviceStatusTextByIdRef = useRef<Record<number, string>>({});
   const serviceStatusLoadPromiseRef = useRef<Promise<void> | null>(null);
+  // true เฉพาะรอบแรกที่เปิด modal (มอบหมาย/แก้ไข) เพื่อไม่ให้ effect เคลียร์ค่าที่เพิ่ง preselect ไว้ทิ้งไปทันที
+  const isModalInitRef = useRef(false);
 
   // API states
   const [assignTaskData, setAssignTaskData] = useState<RowData[]>([]);
@@ -477,6 +483,9 @@ export default function ProjectAssignPage() {
       setModalMode('assign');
       setSelectedUndertaker(null);
       setPendingSelectRunningNo(null);
+      setSelectedForeman(null);
+      setSelectedHeadTechnician(null);
+      isModalInitRef.current = true;
       const userData = JSON.parse(localStorage.getItem('user') || '{}');
       const defaultCompanyId = String((task as any)?.bill_company_id ?? userData?.company_id ?? '');
       if (defaultCompanyId) setSelectedCompany({ value: defaultCompanyId, label: defaultCompanyId });
@@ -489,8 +498,31 @@ export default function ProjectAssignPage() {
     if (!row?.serviceReq_id) return;
     setSelectedTask(row);
     setModalMode('edit');
-    setSelectedUndertaker(null);
-    setPendingSelectRunningNo(typeof (row as any).engineer_id === 'number' ? (row as any).engineer_id : null);
+    isModalInitRef.current = true;
+    // ตั้งค่าวิศวกรที่มอบหมายไว้เดิมแสดงทันที (ไม่ต้องรอ match จาก undertakerOptions ที่โหลดแบบ async
+    // เพราะบางกรณีคนที่มอบหมายไว้เดิมอาจไม่อยู่ใน list ที่ดึงมาจาก /v1/users/user-in-company-and-parent)
+    const engineerId = typeof (row as any).engineer_id === 'number' ? (row as any).engineer_id : null;
+    const engineerName = (row as any).engineer_name;
+    setSelectedUndertaker(
+      engineerId !== null
+        ? { value: String(engineerId), label: engineerName || String(engineerId), running_no: engineerId }
+        : null
+    );
+    setPendingSelectRunningNo(engineerId);
+    const foremanId = (row as any).foreman;
+    const foremanName = (row as any).foreman_name;
+    setSelectedForeman(
+      foremanId !== null && foremanId !== undefined && foremanId !== ''
+        ? { value: String(foremanId), label: foremanName || String(foremanId) }
+        : null
+    );
+    const headTechnicianId = (row as any).head_technician;
+    const headTechnicianName = (row as any).head_technician_name;
+    setSelectedHeadTechnician(
+      headTechnicianId !== null && headTechnicianId !== undefined && headTechnicianId !== ''
+        ? { value: String(headTechnicianId), label: headTechnicianName || String(headTechnicianId) }
+        : null
+    );
     const userData = JSON.parse(localStorage.getItem('user') || '{}');
     const defaultCompanyId = String((row as any)?.bill_company_id ?? userData?.company_id ?? '');
     if (defaultCompanyId) setSelectedCompany({ value: defaultCompanyId, label: defaultCompanyId });
@@ -520,14 +552,29 @@ export default function ProjectAssignPage() {
 
   useEffect(() => {
     if (!isModalOpen) return;
-    // เปลี่ยนบริษัท -> โหลดรายชื่อผู้รับผิดชอบใหม่ และเคลียร์ผู้รับผิดชอบที่เลือกอยู่
+    // รอบแรกที่เปิด modal (มอบหมาย/แก้ไข) ค่าที่ preselect ไว้แล้วจาก handleAcceptTask/handleOpenEditAssigned
+    // ไม่ต้องเคลียร์ทิ้ง แค่โหลด undertakerOptions ของบริษัทนั้นมาเตรียมไว้เฉยๆ
+    if (isModalInitRef.current) {
+      isModalInitRef.current = false;
+      if (selectedCompany?.value) {
+        fetchUnderTakerList(selectedCompany.value);
+      } else {
+        setUndertakerOptions([]);
+      }
+      return;
+    }
+    // เปลี่ยนบริษัท (โดยผู้ใช้) -> โหลดรายชื่อผู้รับผิดชอบใหม่ และเคลียร์ผู้รับผิดชอบที่เลือกอยู่
     if (!selectedCompany?.value) {
       setUndertakerOptions([]);
       setSelectedUndertaker(null);
+      setSelectedForeman(null);
+      setSelectedHeadTechnician(null);
       return;
     }
     setSelectedUndertaker(null);
     setPendingSelectRunningNo(null);
+    setSelectedForeman(null);
+    setSelectedHeadTechnician(null);
     fetchUnderTakerList(selectedCompany.value);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isModalOpen, selectedCompany?.value]);
@@ -560,13 +607,19 @@ export default function ProjectAssignPage() {
           alert('กรุณาเลือกผู้รับผิดชอบ');
           return;
         }
-        const requestData = {
+        const requestData: Record<string, any> = {
           engineer: picked.running_no, // รหัสคนมอบหมายงานจาก dropdown
           part_id: userData.part_id || '', // สังกัดฝ่ายจาก localStorage
           serviceReq_id: selectedTask.serviceReq_id,
           ticket_no: selectedTask.ticket_no,
           bill_company_id: companyPicked.value,
         };
+        if (selectedForeman?.value) {
+          requestData.foreman = selectedForeman.value;
+        }
+        if (selectedHeadTechnician?.value) {
+          requestData.head_technician = selectedHeadTechnician.value;
+        }
 
         const response = await callApi('/v1/brc/assign-task-engineer', 'POST', requestData);
 
@@ -578,6 +631,8 @@ export default function ProjectAssignPage() {
           setSelectedUndertaker(null);
           setPendingSelectRunningNo(null);
           setSelectedCompany(null);
+          setSelectedForeman(null);
+          setSelectedHeadTechnician(null);
           setModalMode('assign');
           // บันทึกเสร็จอยู่หน้าเดิม แล้วรีเฟรชตาราง
           setRefetchTrigger((prev) => prev + 1);
@@ -600,6 +655,8 @@ export default function ProjectAssignPage() {
     setSelectedUndertaker(null);
     setPendingSelectRunningNo(null);
     setSelectedCompany(null);
+    setSelectedForeman(null);
+    setSelectedHeadTechnician(null);
   };
 
   const handleCancel = (id: string | number) => {
@@ -1128,6 +1185,36 @@ export default function ProjectAssignPage() {
                         />
                       </div>
                     </div>
+                    {modalMode === 'edit' && (
+                    <div className="grid grid-cols-[92px,1fr] items-center gap-2">
+                      <div className="font-semibold text-gray-700 dark:text-gray-300">
+                        ผู้ควบคุมงาน :
+                      </div>
+                      <div className="relative z-[99999]">
+                        <SelectForeman
+                          value={selectedForeman}
+                          onChange={(newValue) => setSelectedForeman(newValue as SingleValue<SelectOption>)}
+                          companyId={selectedCompany?.value ?? null}
+                          placeholder="เลือกผู้ควบคุมงาน..."
+                        />
+                      </div>
+                    </div>
+                    )}
+                    {modalMode === 'edit' && (
+                    <div className="grid grid-cols-[92px,1fr] items-center gap-2">
+                      <div className="font-semibold text-gray-700 dark:text-gray-300">
+                        หัวหน้าช่าง :
+                      </div>
+                      <div className="relative z-[99998]">
+                        <SelectHeadTechnician
+                          value={selectedHeadTechnician}
+                          onChange={(newValue) => setSelectedHeadTechnician(newValue as SingleValue<SelectOption>)}
+                          companyId={selectedCompany?.value ?? null}
+                          placeholder="เลือกหัวหน้าช่าง..."
+                        />
+                      </div>
+                    </div>
+                    )}
                   </div>
                 </div>
               </div>

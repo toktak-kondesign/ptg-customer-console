@@ -16,6 +16,7 @@ interface SelectHeadTechnicianProps {
   value: SingleValue<ReactSelectOption>;
   onChange: (option: SingleValue<ReactSelectOption>) => void;
   companyId?: string | null;
+  placeholder?: string;
 }
 
 const loadHeadTechnicianOptions = (
@@ -72,7 +73,7 @@ const loadHeadTechnicianOptions = (
   });
 };
 
-const SelectHeadTechnician: React.FC<SelectHeadTechnicianProps> = ({ value, onChange, companyId }) => {
+const SelectHeadTechnician: React.FC<SelectHeadTechnicianProps> = ({ value, onChange, companyId, placeholder }) => {
   // Reset value when companyId changes
   useEffect(() => {
     if (!companyId) {
@@ -92,7 +93,7 @@ const SelectHeadTechnician: React.FC<SelectHeadTechnicianProps> = ({ value, onCh
         onChange(selectedOption);
       }}
       value={value}
-      placeholder="ทั้งหมด"
+      placeholder={placeholder || 'ทั้งหมด'}
       isClearable={true}
       isDisabled={!companyId}
       menuPortalTarget={typeof window !== 'undefined' ? document.body : null}
