@@ -4,6 +4,8 @@ import * as React from 'react';
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import dayjs from 'dayjs';
+import AsyncSelect from 'react-select/async';
+import { SingleValue } from 'react-select';
 import Swal from 'sweetalert2';
 import Datepicker from '@/components/form/Datepicker';
 import Input from '@/components/form/input/InputField';
@@ -15,6 +17,8 @@ import { formatDateTime } from '@/utils/dateUtils';
 interface RepairServiceFormModalProps {
   eventId: string;
   source?: 'waiting' | 'plan';
+  planEquipmentId?: string;
+  allowEquipmentSelection?: boolean;
   isOpen: boolean;
   onClose: () => void;
   onSuccess: () => void;
@@ -44,6 +48,12 @@ interface Equipment {
   option: EquipmentOption;
 }
 
+interface RepairTypeOption {
+  value: string;
+  label: string;
+  is_flagtype?: string | number | null;
+}
+
 interface WaitingDetail {
   Id: string | number;
   event_id?: string | number;
@@ -56,8 +66,8 @@ interface WaitingDetail {
     id: string;
     text?: string | null;
     is_flagtype?: string | number | null;
-  };
-  equipment: Equipment;
+  } | null;
+  equipment: Equipment | null;
 }
 
 interface UserDetail {
@@ -71,6 +81,8 @@ interface UserDetail {
 
 interface FormErrors {
   requestDate?: string;
+  repairType?: string;
+  equipment?: string;
   actualMileage?: string;
   workingHours?: string;
   problemDetail?: string;
@@ -95,6 +107,11 @@ const inFlightLoads = new Map<string, Promise<LoadedFormData>>();
 
 const stripHtml = (value?: string | null) => value?.replace(/<[^>]*>/g, '').trim() ?? '';
 
+const normalizeEquipmentId = (value?: string | null) => {
+  const equipmentId = value?.trim() ?? '';
+  return equipmentId === '-' ? '' : equipmentId;
+};
+
 const normalizeRepairItems = (items?: RepairItem | RepairItem[] | null): RepairItem[] => {
   if (!items) return [];
   return (Array.isArray(items) ? items : [items]).filter((item) => Boolean(item?.id));
@@ -104,8 +121,10 @@ const loadModalData = (
   eventId: string,
   source: 'waiting' | 'plan',
   userId?: string,
+  planEquipmentId?: string,
+  allowEquipmentSelection: boolean = false,
 ): Promise<LoadedFormData> => {
-  const requestKey = `${source}:${eventId}:${userId ?? ''}`;
+  const requestKey = `${source}:${eventId}:${userId ?? ''}:${planEquipmentId ?? ''}:${allowEquipmentSelection}`;
   const existingRequest = inFlightLoads.get(requestKey);
   if (existingRequest) return existingRequest;
 
@@ -118,7 +137,7 @@ const loadModalData = (
       : Promise.resolve(null);
     const response = await callApi<WaitingDetail>(
       source === 'plan'
-        ? `${API_BASE_URL}/v1/maintenance-plan/viewPlan/${eventId}`
+        ? `${API_BASE_URL}/v1/maintenance-plan/viewPlan/${eventId}${allowEquipmentSelection ? '?allow_missing_equipment=1' : ''}`
         : `${API_BASE_URL}/v1/repair-service-waiting/view/${eventId}`,
       'GET',
     );
@@ -127,7 +146,12 @@ const loadModalData = (
       details: response.details ?? response.remark,
       latest_mileage: response.latest_mileage ?? response.current_mileage,
     };
-    if (!waitingDetail?.ServiceType?.id || !waitingDetail?.equipment?.option?.EquipID) {
+    const equipmentId =
+      source === 'plan'
+        ? normalizeEquipmentId(planEquipmentId) ||
+          normalizeEquipmentId(waitingDetail?.equipment?.option?.EquipID)
+        : waitingDetail?.equipment?.option?.EquipID;
+    if ((!waitingDetail?.ServiceType?.id || !equipmentId) && !allowEquipmentSelection) {
       throw new Error('ข้อมูลรายการรอเปิดใบแจ้งซ่อมไม่ครบถ้วน');
     }
 
@@ -194,6 +218,8 @@ const CompactField = ({ label, value }: { label: string; value?: React.ReactNode
 export default function RepairServiceFormModal({
   eventId,
   source = 'waiting',
+  planEquipmentId,
+  allowEquipmentSelection = false,
   isOpen,
   onClose,
   onSuccess,
@@ -218,10 +244,69 @@ export default function RepairServiceFormModal({
   const [isDirty, setIsDirty] = useState(false);
   const [reloadKey, setReloadKey] = useState(0);
   const [portalTarget, setPortalTarget] = useState<HTMLElement | null>(null);
+  const [selectedRepairType, setSelectedRepairType] = useState<SingleValue<RepairTypeOption>>(null);
+  const [selectedEquipment, setSelectedEquipment] = useState<SingleValue<Equipment>>(null);
 
   const repairItems = normalizeRepairItems(detail?.repair_items);
-  const flagType = String(detail?.ServiceType?.is_flagtype ?? '');
-  const equipment = detail?.equipment?.option;
+  const serviceTypeId = selectedRepairType?.value || detail?.ServiceType?.id || '';
+  const serviceTypeText = selectedRepairType?.label || detail?.ServiceType?.text || '';
+  const flagType = String(selectedRepairType?.is_flagtype ?? detail?.ServiceType?.is_flagtype ?? '');
+  const equipmentDetail = selectedEquipment || detail?.equipment;
+  const equipment = equipmentDetail?.option;
+  const equipmentId =
+    source === 'plan'
+      ? normalizeEquipmentId(selectedEquipment?.option?.EquipID) ||
+        normalizeEquipmentId(planEquipmentId) ||
+        normalizeEquipmentId(equipment?.EquipID)
+      : equipment?.EquipID ?? '';
+  const needsEquipmentSelection =
+    source === 'plan' && allowEquipmentSelection && (!detail?.ServiceType?.id || !equipment);
+
+  const loadRepairTypeOptions = (
+    inputValue: string,
+    callback: (options: RepairTypeOption[]) => void,
+  ) => {
+    callApi<Array<{ id: string; text: string; is_flagtype?: string | number | null }>>(
+      `${API_BASE_URL}/v1/select/repair_type`,
+      'POST',
+      { search: inputValue },
+    ).then((data) => {
+      callback(
+        data.map((item) => ({
+          value: item.id,
+          label: item.text,
+          is_flagtype: item.is_flagtype,
+        })),
+      );
+    });
+  };
+
+  const loadEquipmentOptions = async (inputValue: string): Promise<Equipment[]> => {
+    if (!serviceTypeId) return [];
+    return callApi<Equipment[]>(
+      `${API_BASE_URL}/v1/select/EquipmentsByRepair_list/${serviceTypeId}`,
+      'POST',
+      { search: inputValue, length: '-1' },
+    );
+  };
+
+  const loadMileageForEquipment = async (selected: SingleValue<Equipment>) => {
+    setActualMileage('');
+    const carRegister = selected?.option?.xVehicleID_c?.trim();
+    if (flagType !== '1' || !carRegister) return;
+
+    try {
+      const meterResponse = await callApi<{
+        status?: string;
+        results?: { meterLogs?: Array<{ meterInput?: string | number | null }> };
+      }>('v1/equip/meterLogs', 'POST', { carRegister });
+      if (meterResponse?.status === 'success') {
+        setActualMileage(String(meterResponse.results?.meterLogs?.[0]?.meterInput ?? ''));
+      }
+    } catch (error) {
+      console.error('Unable to load current mileage:', error);
+    }
+  };
 
   useEffect(() => {
     setPortalTarget(document.body);
@@ -258,12 +343,16 @@ export default function RepairServiceFormModal({
       setFileError('');
       setFormErrors({});
       setIsDirty(false);
+      setSelectedRepairType(null);
+      setSelectedEquipment(null);
 
       try {
         const { waitingDetail, loadedUserDetail, meterInput } = await loadModalData(
           eventId,
           source,
           user?.user_id,
+          planEquipmentId,
+          allowEquipmentSelection,
         );
 
         if (!isActive) return;
@@ -285,7 +374,7 @@ export default function RepairServiceFormModal({
     return () => {
       isActive = false;
     };
-  }, [eventId, isOpen, reloadKey, source, user?.user_id]);
+  }, [allowEquipmentSelection, eventId, isOpen, planEquipmentId, reloadKey, source, user?.user_id]);
 
   const requestClose = async () => {
     if (isSubmitting) return;
@@ -334,6 +423,8 @@ export default function RepairServiceFormModal({
     const errors: FormErrors = {};
 
     if (!requestDate) errors.requestDate = 'กรุณาระบุวันที่ต้องการเข้ารับบริการ';
+    if (!serviceTypeId) errors.repairType = 'กรุณาเลือกประเภท';
+    if (!equipment || !equipmentId) errors.equipment = 'กรุณาเลือกอุปกรณ์';
     if (flagType === '1' && (!actualMileage || Number(actualMileage) <= 0)) {
       errors.actualMileage = 'กรุณาระบุเลขไมล์ปัจจุบันที่มากกว่า 0';
     }
@@ -350,7 +441,7 @@ export default function RepairServiceFormModal({
 
   const handleSubmit = async (event: React.FormEvent) => {
     event.preventDefault();
-    if (isSubmitting || !detail || !equipment || !validate()) return;
+    if (isSubmitting || !detail || !validate() || !equipment) return;
 
     setIsSubmitting(true);
     setSubmitError('');
@@ -361,8 +452,8 @@ export default function RepairServiceFormModal({
         actual_mileage: Number.parseInt(actualMileage, 10) || 0,
         latest_mileage: Number.parseInt(latestMileage, 10) || 0,
         working_hours: Number.parseInt(workingHours, 10) || 0,
-        EquipID: equipment.EquipID,
-        repair_type_id: detail.ServiceType.id,
+        EquipID: equipmentId,
+        repair_type_id: serviceTypeId,
         repair_list: repairItems,
         files: attachedFiles,
       },
@@ -474,7 +565,7 @@ export default function RepairServiceFormModal({
               </button>
             </div>
           </div>
-        ) : detail && equipment ? (
+        ) : detail && (equipment || needsEquipmentSelection) ? (
           <form onSubmit={handleSubmit} className="flex min-h-0 flex-1 flex-col overflow-hidden">
             <div className="min-h-0 flex-1 space-y-4 overflow-y-auto bg-gray-50/50 p-4 pb-6 dark:bg-gray-900/20 sm:p-6 sm:pb-8">
               <section className="rounded-xl border bg-white p-4 dark:border-gray-700 dark:bg-gray-800">
@@ -514,64 +605,133 @@ export default function RepairServiceFormModal({
 
               <section className="rounded-xl border bg-white p-4 dark:border-gray-700 dark:bg-gray-800">
                 <h3 className="mb-3 font-semibold text-gray-900 dark:text-white">ข้อมูลอุปกรณ์</h3>
-                <div className="mb-3 grid grid-cols-1 gap-2 md:grid-cols-2">
-                  <CompactField label="ประเภท" value={detail.ServiceType.text} />
-                  <CompactField label="เลขที่ / ชื่ออุปกรณ์" value={detail.equipment.text || equipment.Description} />
-                </div>
-                <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
-                  <CompactField label="เลขทะเบียน" value={equipment.xVehicleID_c} />
-                  <CompactField label="เลขเครื่องยนต์" value={equipment.Model} />
-                  <CompactField label="ประเภทอุปกรณ์" value={equipment.equipType_name} />
-                  <CompactField label="เบอร์" value={equipment.XEquipTD_c} />
-                  <CompactField label="ยี่ห้อ / รุ่น" value={[equipment.Brand, equipment.xBrand_c].filter(Boolean).join(' / ')} />
-                  <CompactField label="ผู้ครอบครอง" value={equipment.empName} />
-                </div>
-
-                {flagType === '1' && (
-                  <div className="mt-4 grid grid-cols-1 gap-3 md:grid-cols-2">
-                    <CompactField label="เลขไมล์ก่อนหน้า" value={latestMileage} />
+                {needsEquipmentSelection ? (
+                  <div className="mb-4 grid grid-cols-1 gap-3 md:grid-cols-2">
                     <div>
                       <label className="mb-1 block text-sm font-medium">
-                        เลขไมล์ปัจจุบัน <span className="text-red-500">*</span>
+                        ระบุประเภท <span className="text-red-500">*</span>
                       </label>
-                      <Input
-                        type="text"
-                        value={actualMileage}
-                        error={Boolean(formErrors.actualMileage)}
-                        hint={formErrors.actualMileage}
-                        onChange={(event) => {
-                          if (event.target.value === '' || /^\d+$/.test(event.target.value)) {
-                            setActualMileage(event.target.value);
-                            setFormErrors((current) => ({ ...current, actualMileage: undefined }));
-                            setIsDirty(true);
-                          }
+                      <AsyncSelect<RepairTypeOption, false>
+                        instanceId={`repair-type-select-${eventId}`}
+                        cacheOptions
+                        defaultOptions
+                        loadOptions={loadRepairTypeOptions}
+                        value={selectedRepairType}
+                        placeholder="กรุณาพิมพ์คำค้น"
+                        onChange={(option) => {
+                          setSelectedRepairType(option);
+                          setSelectedEquipment(null);
+                          setActualMileage('');
+                          setWorkingHours('');
+                          setFormErrors((current) => ({
+                            ...current,
+                            repairType: undefined,
+                            equipment: undefined,
+                            actualMileage: undefined,
+                            workingHours: undefined,
+                          }));
+                          setIsDirty(true);
                         }}
                       />
+                      {formErrors.repairType && (
+                        <p className="mt-1 text-xs text-red-600">{formErrors.repairType}</p>
+                      )}
                     </div>
+                    <div>
+                      <label className="mb-1 block text-sm font-medium">
+                        เลขที่ / ชื่ออุปกรณ์ <span className="text-red-500">*</span>
+                      </label>
+                      <AsyncSelect<Equipment, false>
+                        key={`repair-equipment-select-${serviceTypeId || 'none'}`}
+                        instanceId={`repair-equipment-select-${eventId}`}
+                        cacheOptions
+                        defaultOptions={Boolean(serviceTypeId)}
+                        loadOptions={loadEquipmentOptions}
+                        getOptionLabel={(option) => option.text}
+                        getOptionValue={(option) => option.id}
+                        value={selectedEquipment}
+                        placeholder={serviceTypeId ? 'กรุณาพิมพ์คำค้น' : 'กรุณาเลือกประเภทก่อน'}
+                        isDisabled={!serviceTypeId}
+                        onChange={(option) => {
+                          setSelectedEquipment(option);
+                          setFormErrors((current) => ({ ...current, equipment: undefined }));
+                          setIsDirty(true);
+                          void loadMileageForEquipment(option);
+                        }}
+                      />
+                      {formErrors.equipment && (
+                        <p className="mt-1 text-xs text-red-600">{formErrors.equipment}</p>
+                      )}
+                    </div>
+                  </div>
+                ) : (
+                  <div className="mb-3 grid grid-cols-1 gap-2 md:grid-cols-2">
+                    <CompactField label="ประเภท" value={serviceTypeText} />
+                    <CompactField
+                      label="เลขที่ / ชื่ออุปกรณ์"
+                      value={equipmentDetail?.text || equipment?.Description}
+                    />
                   </div>
                 )}
 
-                {flagType === '2' && (
-                  <div className="mt-4 grid grid-cols-1 gap-3 md:grid-cols-2">
-                    <div>
-                      <label className="mb-1 block text-sm font-medium">
-                        ชั่วโมงการทำงาน <span className="text-red-500">*</span>
-                      </label>
-                      <Input
-                        type="text"
-                        value={workingHours}
-                        error={Boolean(formErrors.workingHours)}
-                        hint={formErrors.workingHours}
-                        onChange={(event) => {
-                          if (event.target.value === '' || /^\d+$/.test(event.target.value)) {
-                            setWorkingHours(event.target.value);
-                            setFormErrors((current) => ({ ...current, workingHours: undefined }));
-                            setIsDirty(true);
-                          }
-                        }}
-                      />
+                {equipment && (
+                  <>
+                    <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
+                      <CompactField label="เลขทะเบียน" value={equipment.xVehicleID_c} />
+                      <CompactField label="เลขเครื่องยนต์" value={equipment.Model} />
+                      <CompactField label="ประเภทอุปกรณ์" value={equipment.equipType_name} />
+                      <CompactField label="เบอร์" value={equipment.XEquipTD_c} />
+                      <CompactField label="ยี่ห้อ / รุ่น" value={[equipment.Brand, equipment.xBrand_c].filter(Boolean).join(' / ')} />
+                      <CompactField label="ผู้ครอบครอง" value={equipment.empName} />
                     </div>
-                  </div>
+
+                    {flagType === '1' && (
+                      <div className="mt-4 grid grid-cols-1 gap-3 md:grid-cols-2">
+                        <CompactField label="เลขไมล์ก่อนหน้า" value={latestMileage} />
+                        <div>
+                          <label className="mb-1 block text-sm font-medium">
+                            เลขไมล์ปัจจุบัน <span className="text-red-500">*</span>
+                          </label>
+                          <Input
+                            type="text"
+                            value={actualMileage}
+                            error={Boolean(formErrors.actualMileage)}
+                            hint={formErrors.actualMileage}
+                            onChange={(event) => {
+                              if (event.target.value === '' || /^\d+$/.test(event.target.value)) {
+                                setActualMileage(event.target.value);
+                                setFormErrors((current) => ({ ...current, actualMileage: undefined }));
+                                setIsDirty(true);
+                              }
+                            }}
+                          />
+                        </div>
+                      </div>
+                    )}
+
+                    {flagType === '2' && (
+                      <div className="mt-4 grid grid-cols-1 gap-3 md:grid-cols-2">
+                        <div>
+                          <label className="mb-1 block text-sm font-medium">
+                            ชั่วโมงการทำงาน <span className="text-red-500">*</span>
+                          </label>
+                          <Input
+                            type="text"
+                            value={workingHours}
+                            error={Boolean(formErrors.workingHours)}
+                            hint={formErrors.workingHours}
+                            onChange={(event) => {
+                              if (event.target.value === '' || /^\d+$/.test(event.target.value)) {
+                                setWorkingHours(event.target.value);
+                                setFormErrors((current) => ({ ...current, workingHours: undefined }));
+                                setIsDirty(true);
+                              }
+                            }}
+                          />
+                        </div>
+                      </div>
+                    )}
+                  </>
                 )}
               </section>
 
