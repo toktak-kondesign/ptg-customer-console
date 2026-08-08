@@ -1,9 +1,9 @@
 "use client";
 
-import { FormEvent, ReactNode, useCallback, useEffect, useRef, useState } from "react";
+import { FormEvent, useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import Image from "next/image";
-import { FiArrowRight, FiCheckCircle, FiClipboard, FiLogOut, FiSearch, FiTool, FiTrash2 } from "react-icons/fi";
+import { FiArrowRight, FiCheckCircle, FiLogOut, FiSearch, FiTool, FiTrash2 } from "react-icons/fi";
 import { deleteMobileWork, readMobileData } from "@/components/daily-work-record/daily-work-record-api";
 import { DailyWorkRow, MobileData } from "@/components/daily-work-record/mobile-types";
 import { useAuth } from "@/context/auth/AuthContext";
@@ -155,8 +155,9 @@ export default function MobileDailyWorkRecordPage() {
         {error && <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700" role="alert">{error}</div>}
 
         <section className="space-y-3">
-          <ActionButton icon={<FiClipboard />} title="เพิ่มใบบันทึกการปฏิบัติงาน" subtitle="ทำรายการเป็นขั้นตอน" disabled={refreshing} onClick={() => openPage("/mobile/daily-work-record/record")} />
-          <ActionButton icon={<FiCheckCircle />} title="ตรวจงานผู้รับเหมา" subtitle="บันทึกผลตรวจและความคืบหน้า" disabled={refreshing} onClick={() => openPage("/mobile/daily-work-record/inspect")} />
+          <ActionButton imageSrc="/images/mobile/dailyworkrecord/daily-work-record-1.png"
+            title="เพิ่มใบบันทึกการปฏิบัติงาน" disabled={refreshing} onClick={() => openPage("/mobile/daily-work-record/record")} />
+          <ActionButton imageSrc="/images/mobile/dailyworkrecord/daily-work-record-2.png" title="ตรวจงานผู้รับเหมา" disabled={refreshing} onClick={() => openPage("/mobile/daily-work-record/inspect")} />
         </section>
 
         <section>
@@ -339,12 +340,10 @@ function formatCreatedTime(value?: string) {
   return formatTime(value);
 }
 
-function ActionButton({ icon, title, subtitle, disabled, onClick }: { icon: ReactNode; title: string; subtitle: string; disabled?: boolean; onClick: () => void }) {
+function ActionButton({ imageSrc, title, disabled, onClick }: { imageSrc: string; title: string; disabled?: boolean; onClick: () => void }) {
   return (
-    <button type="button" disabled={disabled} onClick={onClick} className="flex w-full items-center gap-4 rounded-2xl bg-white p-4 text-left shadow-sm transition hover:-translate-y-0.5 hover:shadow-md disabled:cursor-not-allowed disabled:opacity-45">
-      <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-[#eaf2ff] text-xl text-[#0b67d8]">{icon}</span>
-      <span className="min-w-0 flex-1"><span className="block text-sm font-bold">{title}</span><span className="mt-1 block text-xs text-slate-500">{subtitle}</span></span>
-      <FiArrowRight className="shrink-0 text-slate-400" />
+    <button type="button" disabled={disabled} onClick={onClick} className="block w-full overflow-hidden rounded-[28px] text-left shadow-sm transition hover:-translate-y-0.5 hover:shadow-md focus:outline-none focus:ring-2 focus:ring-[#0b67d8] focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-45">
+      <Image src={imageSrc} alt={title} width={1448} height={1086} sizes="(max-width: 480px) calc(100vw - 32px), 432px" className="h-auto w-full" />
     </button>
   );
 }
