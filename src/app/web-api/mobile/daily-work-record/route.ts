@@ -23,6 +23,7 @@ type MobileRepairOption = {
   serviceReq_id: string;
   ticket_no: string;
   project_id?: string | number | null;
+  projectStatus_id?: string | number | null;
   problem_detail?: string;
   fullAddress?: string;
   project_name?: string;
@@ -50,6 +51,7 @@ type DailyWorkRow = {
   work_time?: string;
   work_status?: number | string;
   work_statusName?: string;
+  projectStatus_id?: number | string | null;
   project_name?: string;
   problem_detail?: string;
   fullAddress?: string;
@@ -69,6 +71,7 @@ type MobileWorkDetail = {
   work_time?: string;
   work_type?: number | string;
   work_status?: number | string;
+  projectStatus_id?: number | string | null;
   problem_detail?: string;
   project_id?: string | number | null;
   Projectinformation?: {
@@ -96,10 +99,6 @@ function isClosedRecord(record: DailyWorkRow) {
   return String(record.work_status) === "2" || record.work_statusName === "ส่งงานแล้ว";
 }
 
-function isStartedRecord(record: DailyWorkRow) {
-  return String(record.work_status) === "1" || record.work_statusName === "เข้าทำงานแล้ว";
-}
-
 type UpstreamDailyWorkRecord = {
   work_id?: string | number;
   serviceReq_id?: string | number;
@@ -116,6 +115,7 @@ type UpstreamDailyWorkRecord = {
   project_name?: string;
   problem_detail?: string;
   work_statusName?: string;
+  projectStatus_id?: number | string | null;
 };
 
 const workSummaryCache = new Map<string, { expiresAt: number; detail: MobileWorkDetail }>();
@@ -150,6 +150,10 @@ async function loadSystemRecords(
     hostname,
   );
   const result = await upstreamResponse(response);
+  console.log(
+  "Mobile List result:",
+  JSON.stringify(result, null, 2)
+);
   if (!result.ok) throw new Error(`Upstream request failed: ${result.status}`);
 
   const body = result.body as { data?: UpstreamDailyWorkRecord[] } | UpstreamDailyWorkRecord[];
@@ -168,6 +172,7 @@ async function loadSystemRecords(
       work_time: item.work_time,
       work_status: item.work_status,
       work_statusName: item.work_statusName || workStatusName(item.work_status),
+      projectStatus_id: item.projectStatus_id,
       work_type: item.work_type,
       project_name: item.project_name,
       problem_detail: item.problem_detail,
@@ -379,6 +384,7 @@ async function loadCurrentScope(request: NextRequest, requestedWorkId?: string, 
     work_time: selectedListRecord?.work_time || recordDetail.work_time,
     work_status: recordDetail.work_status,
     work_statusName: selectedListRecord?.work_statusName || workStatusName(recordDetail.work_status),
+    projectStatus_id: selectedListRecord?.projectStatus_id ?? recordDetail.projectStatus_id,
     project_name: selectedListRecord?.project_name || context.projectName,
     problem_detail: recordDetail.problem_detail || selectedListRecord?.problem_detail || context.workTitle,
     fullAddress: context.fullAddress || projectInformation?.address,
@@ -440,10 +446,12 @@ export async function GET(request: NextRequest) {
           upstreamJson(accessToken, "/v1/select/serviceReq-daily-work", { search: "", length: "-1" }, request.nextUrl.hostname) as Promise<MobileRepairOption[]>,
           upstreamJson(accessToken, "/v1/select/project-information", { search: "", length: "-1", include_PJserviceReq: true }, request.nextUrl.hostname) as Promise<ProjectInformationResponse>,
         ]);
-        fastResult.repairOptions = repairOptions.map((repair) => ({
-          ...repair,
-          project_id: repair.project_id ?? findProjectId(projectRecords(projects), repair.serviceReq_id) ?? null,
-        }));
+        fastResult.repairOptions = repairOptions
+          .filter((repair) => Number(repair.projectStatus_id) === 2)
+          .map((repair) => ({
+            ...repair,
+            project_id: repair.project_id ?? findProjectId(projectRecords(projects), repair.serviceReq_id) ?? null,
+          }));
         return NextResponse.json(fastResult);
       }
 
@@ -546,10 +554,12 @@ export async function GET(request: NextRequest) {
         { search: "", length: "-1", include_PJserviceReq: true },
         request.nextUrl.hostname,
       ) as ProjectInformationResponse;
-      const enrichedRepairOptions = repairOptions.map((repair) => ({
-        ...repair,
-        project_id: repair.project_id ?? findProjectId(projectRecords(projects), repair.serviceReq_id) ?? null,
-      }));
+      const enrichedRepairOptions = repairOptions
+        .filter((repair) => Number(repair.projectStatus_id) === 2)
+        .map((repair) => ({
+          ...repair,
+          project_id: repair.project_id ?? findProjectId(projectRecords(projects), repair.serviceReq_id) ?? null,
+        }));
       result.repairOptions = enrichedRepairOptions;
     }
 
@@ -728,9 +738,9 @@ export async function DELETE(request: NextRequest) {
 
     const accessToken = getAuthenticatedAccessToken(request);
     const scope = await loadCurrentScope(request, workId);
-    if (!isStartedRecord(scope.record)) {
+    if (Number(scope.record.projectStatus_id) !== 2) {
       return NextResponse.json(
-        { message: "ลบได้เฉพาะรายการที่มีสถานะเข้าทำงานแล้วเท่านั้น" },
+        { message: "ลบได้เฉพาะรายการที่มีสถานะโครงการเป็น 2 เท่านั้น" },
         { status: 409 },
       );
     }

@@ -90,8 +90,8 @@ export default function MobileDailyWorkRecordPage() {
   };
 
   const deleteRecord = async (record: DailyWorkRow) => {
-    const isStarted = String(record.work_status) === "1" || record.work_statusName === "เข้าทำงานแล้ว";
-    if (!isStarted || deletingWorkId) return;
+    const canDelete = Number(record.projectStatus_id) === 2;
+    if (!canDelete || deletingWorkId) return;
 
     if (!window.confirm(`ยืนยันการลบรายการ ${record.ticket_no || record.Pj_ticket_no || "นี้"} หรือไม่?`)) {
       return;
@@ -233,7 +233,7 @@ export default function MobileDailyWorkRecordPage() {
           <div className="space-y-3">
             {records.map((record) => {
               const isClosed = record.work_statusName === "ส่งงานแล้ว";
-              const isStarted = String(record.work_status) === "1" || record.work_statusName === "เข้าทำงานแล้ว";
+              const canDelete = Number(record.projectStatus_id) === 2;
               const canClose = !isClosed && String(record.work_type) === "1";
               const isContractorInspection = String(record.work_type) === "2";
               const workTime = displayWorkTime(record);
@@ -265,7 +265,7 @@ export default function MobileDailyWorkRecordPage() {
                     </span>
                     <FiArrowRight className="shrink-0 text-xl text-[#132047]" />
                   </button>
-                  {isStarted && (
+                  {canDelete && (
                     <div className="border-t border-slate-100 px-4 pb-4 pt-3">
                       <button
                         type="button"

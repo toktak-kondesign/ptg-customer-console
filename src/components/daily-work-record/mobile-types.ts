@@ -21,6 +21,7 @@ export type DailyWorkRow = {
   work_time?: string;
   work_status?: number | string;
   work_statusName?: string;
+  projectStatus_id?: number | string | null;
   project_name?: string;
   problem_detail?: string;
   fullAddress?: string;
@@ -87,6 +88,7 @@ export type MobileRepairOption = {
   serviceReq_id: string;
   ticket_no: string;
   project_id?: string | number | null;
+  projectStatus_id?: string | number | null;
   problem_detail?: string;
   fullAddress?: string;
   project_name?: string;
