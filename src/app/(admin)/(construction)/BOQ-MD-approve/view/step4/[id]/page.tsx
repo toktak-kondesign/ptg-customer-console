@@ -3030,6 +3030,14 @@ export default function BuildingNConstructionFormPage() {
                                                     className="inline-block w-24 rounded-md border border-gray-300 px-3 py-2 text-sm bg-gray-50 cursor-not-allowed"
                                                 />
                                                 <span className="text-sm text-gray-700 ml-2">ชม.</span>
+                                                <input
+                                                    type="text"
+                                                    value={(repairRequestData as any)?.actual_work_hours_total !== null && (repairRequestData as any)?.actual_work_hours_total !== undefined ? String((repairRequestData as any)?.actual_work_days_total ?? '') : ''}
+                                                    readOnly
+                                                    disabled={true}
+                                                    className="inline-block w-16 rounded-md border border-gray-300 px-3 py-2 text-sm bg-gray-50 cursor-not-allowed ml-4"
+                                                />
+                                                <span className="text-sm text-gray-700 ml-2">DR</span>
                                             </div>
                                         )}
                                         {/* ระยะเวลาการทำงานจริง */}
