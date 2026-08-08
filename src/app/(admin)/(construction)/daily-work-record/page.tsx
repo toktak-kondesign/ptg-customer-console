@@ -120,6 +120,7 @@ interface TableRecords {
   work_status: number;
   laborCount: number;
   work_statusName: string;
+  projectStatus_id?: number | string | null;
   supplier: any[];
   action_name: string;
 }
@@ -133,7 +134,7 @@ interface SelectOption {
 
 export default function RepairBuildingConstructPage() {
   console.log("RepairBuildingConstructPage Rendered");
-  const { add_p, update_p } = usePermissions();
+  const { add_p, update_p, delete_p } = usePermissions();
   const router = useRouter();
   const [isOpenAddWork, setIsOpenAddWork] = useState<boolean>(false);
   const [isOpenInspect, setIsOpenInspect] = useState<boolean>(false);
@@ -305,6 +306,31 @@ export default function RepairBuildingConstructPage() {
       router.push(`/daily-work-record/form/${id}`);
     } catch (error) {
       console.error("❌ Error in handleSaved:", error);
+    }
+  };
+
+  const handleDelete = async (id: string | number) => {
+    const confirmation = await Swal.fire({
+      title: "คุณแน่ใจหรือไม่?",
+      text: "คุณต้องการลบรายการบันทึกการปฏิบัติงานนี้ใช่หรือไม่?",
+      icon: "warning",
+      showCancelButton: true,
+      confirmButtonColor: "#3085d6",
+      cancelButtonColor: "#d33",
+      confirmButtonText: "ใช่, ลบเลย!",
+      cancelButtonText: "ยกเลิก",
+    });
+    if (!confirmation.isConfirmed) return;
+
+    setLoading(true);
+    try {
+      await callApi(`${API_BASE_URL}/v1/daily-work-record/delete/${id}`, "DELETE");
+      await Swal.fire("ลบแล้ว!", "ข้อมูลถูกลบเรียบร้อยแล้ว", "success");
+      setRefetchTrigger((previous) => previous + 1);
+    } catch (error: any) {
+      showApiErrorAlert(error);
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -2455,8 +2481,10 @@ export default function RepairBuildingConstructPage() {
                 align: "center",
                 nowrap: true,
                 sortable: false,
-                renderCell: (_, row) =>
-                  row.work_statusName === "ส่งงานแล้ว" ? (
+                renderCell: (_, row) => {
+                  const canDelete = delete_p && Number(row.projectStatus_id) === 2;
+
+                  return row.work_statusName === "ส่งงานแล้ว" ? (
                     <TableActions
                       id={row.work_id} // Encrypt the ID for security in URLs
                       editHref={
@@ -2464,6 +2492,7 @@ export default function RepairBuildingConstructPage() {
                       }
                       viewHref={`/daily-work-record/view`}
                       onPrint={(id) => handlePrint(id)}
+                      onDelete={canDelete ? (id) => handleDelete(id) : undefined}
                     />
                   ) : (
                     <TableActions
@@ -2471,8 +2500,10 @@ export default function RepairBuildingConstructPage() {
                       viewHref={`/daily-work-record/view`}
                       onSaveed={add_p ? (id) => handleSaved(id) : undefined}
                       onPrint={(id) => handlePrint(id)}
+                      onDelete={canDelete ? (id) => handleDelete(id) : undefined}
                     />
-                  ),
+                  );
+                },
               },
             ]}
             data={data}
