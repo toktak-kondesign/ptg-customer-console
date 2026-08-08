@@ -3055,7 +3055,7 @@ export default function BuildingNConstructionFormPage() {
                                             />
                                         </div>
                                         <div>
-                                            <label className="text-sm font-medium text-gray-700">จำนวน (ชม.)</label>
+                                            <label className="text-sm font-medium text-gray-700">จำนวน (ชม.) รวม</label>
                                             <input
                                                 type="text"
                                                 value={(() => {
