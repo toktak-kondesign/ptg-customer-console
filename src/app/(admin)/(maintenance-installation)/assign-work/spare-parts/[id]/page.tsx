@@ -1,6 +1,6 @@
 'use client';
 import * as React from 'react';
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import PageBreadCrumb from '@/components/common/PageBreadCrumb'
 import callApi, { API_BASE_URL } from '@/services/api';
 import { useParams, useRouter } from 'next/navigation';
@@ -15,6 +15,7 @@ import TableActions from '@/components/ui/table/TableActions';
 import { encryptId, decryptId } from '@/utils/idEncryption';
 import StatusServiceBadge from '@/components/ui/badges/StatusServiceBadge';
 import Item from 'antd/es/list/Item';
+import '@/components/ui/tooltip/tooltip.css';
 
 interface PageProps {
   params: Promise<{ id: string }>
@@ -588,6 +589,23 @@ export default function SparePartsPage() {
 
     const viewData = item.data
     console.log(viewData.status_id, (viewData.status_id.trim() == "W1"))
+
+    // Tooltip เหตุผลที่ยกเลิก: เปิดได้ทั้ง hover (ชั่วคราว) และคลิก (ค้างไว้จนกว่าจะคลิกที่อื่น)
+    const [isCancelReasonHovered, setIsCancelReasonHovered] = useState(false);
+    const [isCancelReasonPinned, setIsCancelReasonPinned] = useState(false);
+    const cancelReasonRef = useRef<HTMLDivElement | null>(null);
+    const isCancelReasonTooltipVisible = isCancelReasonHovered || isCancelReasonPinned;
+
+    useEffect(() => {
+      if (!isCancelReasonPinned) return;
+      const handleClickOutside = (e: MouseEvent) => {
+        if (cancelReasonRef.current && !cancelReasonRef.current.contains(e.target as Node)) {
+          setIsCancelReasonPinned(false);
+        }
+      };
+      document.addEventListener('mousedown', handleClickOutside);
+      return () => document.removeEventListener('mousedown', handleClickOutside);
+    }, [isCancelReasonPinned]);
     // สร้างข้อมูลใหม่ที่มี order, unique id และคำนวณ "รวม" (ราคา/หน่วย x จำนวน) ต่อรายการ
     const materialListWithOrder = viewData.MaterialList?.map((item: any, index: number) => {
       const unitCost = Number(item.cost) || 0;
@@ -614,11 +632,45 @@ export default function SparePartsPage() {
             รายละเอียดคำขอเบิกอะไหล่ [เลขที่แจ้งซ่อม : {viewData?.ticket_no_assign}]
           </h2>
           <div className="flex items-center gap-2">
-            <StatusServiceBadge
-              status={viewData.status as string}
-              showIcon={false}
-              textSizeClassName="text-sm"
-            />
+            {viewData?.cancel_reason ? (
+              <div
+                ref={cancelReasonRef}
+                className="relative inline-flex"
+                onMouseEnter={() => setIsCancelReasonHovered(true)}
+                onMouseLeave={() => setIsCancelReasonHovered(false)}
+              >
+                <span
+                  className="inline-flex cursor-pointer"
+                  onClick={() => setIsCancelReasonPinned(true)}
+                >
+                  <StatusServiceBadge
+                    status={viewData.status as string}
+                    showIcon={false}
+                    textSizeClassName="text-sm"
+                  />
+                </span>
+                {isCancelReasonTooltipVisible && (
+                  <div
+                    className="absolute right-0 top-full z-50 mt-2 rounded-lg bg-gray-800/95 px-4 py-3 shadow-xl"
+                    style={{ width: 'max-content', minWidth: 200, maxWidth: 320 }}
+                  >
+                    <div className="mb-1.5 whitespace-nowrap text-xs font-semibold uppercase tracking-wide text-gray-300">
+                      เหตุผลที่ยกเลิก
+                    </div>
+                    <div className="text-sm leading-relaxed text-white break-words whitespace-pre-wrap">
+                      {viewData.cancel_reason}
+                    </div>
+                    <div className="absolute -top-1 right-4 h-2 w-2 rotate-45 bg-gray-800/95" />
+                  </div>
+                )}
+              </div>
+            ) : (
+              <StatusServiceBadge
+                status={viewData.status as string}
+                showIcon={false}
+                textSizeClassName="text-sm"
+              />
+            )}
             {viewData?.status_id && viewData?.status_id.trim() == "W1" && (
               <button
                 onClick={() => handlerCancelWithReason(viewData.serviceReqMaterial_id, viewData)}
