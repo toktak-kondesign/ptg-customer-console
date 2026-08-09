@@ -83,6 +83,7 @@ interface RawL3Item {
   total_all: number;
   ref_productCode?: string | null;
   ref_productDescription?: string | null;
+  po_description?: string | null;
   uuid?: string;
   /** ค่าที่บันทึกไว้ตอนสร้าง/แก้ไข – ใช้กำหนด dropdown ตอนแก้ไข */
   mainCate_id?: number | null;
@@ -158,6 +159,7 @@ function transformSyncPoResponse(rawList: RawSyncPoMainCate[]): SyncPoCategory[]
             supplierName: l3.supplierName ?? null,
             poId: null,
             poStatus: l3.po_status ?? null,
+            poDescription: l3.po_description ?? null,
             mainCate_id: savedMain,
             cateL1_id: savedL1 === 9999999999 ? null : savedL1,
             cate_id: savedCate,
@@ -185,6 +187,7 @@ interface SyncPoItem {
   supplierName: string | null;
   poId: string | null;
   poStatus: string | null;
+  poDescription?: string | null;
   isMrData?: boolean;
   uuid?: string;
   /** หมวดที่รายการนี้อยู่ (จาก tree ตอนโหลด หรือจาก API ถ้า backend ส่งมา) ใช้ตอนเปิดแก้ไข */
@@ -1564,6 +1567,11 @@ const ActualMaterialAndLaborCostReport = ({ id, action, setTotalAll }: ActualMat
 
                               <div className="text-orange-500 text-[10px] leading-tight">
                                 ({item.partNum ?? ''})
+                              </div>
+                            )}
+                            {item.poDescription && (
+                              <div className="text-blue-500 text-[12px] leading-tight mt-1">
+                                {item.poDescription}
                               </div>
                             )}
                           </div>
