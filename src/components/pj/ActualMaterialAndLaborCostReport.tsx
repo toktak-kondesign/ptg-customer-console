@@ -143,6 +143,8 @@ function transformSyncPoResponse(rawList: RawSyncPoMainCate[]): SyncPoCategory[]
           const savedCate = l3.cate_id !== undefined && l3.cate_id !== null
             ? (l3.cate_id === 0 || l3.cate_id === 9999999999 ? null : l3.cate_id)
             : (l2.cate_id === 0 || l2.cate_id === 9999999999 ? null : l2.cate_id);
+
+          console.log("l3", l3);
           return {
             list_id: l3.list_id,
             partNum: l3.ref_productCode ?? '',
@@ -1569,11 +1571,9 @@ const ActualMaterialAndLaborCostReport = ({ id, action, setTotalAll }: ActualMat
                                 ({item.partNum ?? ''})
                               </div>
                             )}
-                            {item.poDescription && (
-                              <div className="text-blue-500 text-[12px] leading-tight mt-1">
-                                {item.poDescription}
-                              </div>
-                            )}
+                            <div className="text-blue-500 text-[12px] leading-tight mt-1">
+                              {item.poDescription}
+                            </div>
                           </div>
                         </td>
                         <td className="border border-gray-300 px-2 py-2 text-center">{formatNum(item.orderQty)}</td>
