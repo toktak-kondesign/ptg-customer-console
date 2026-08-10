@@ -146,7 +146,7 @@ export default function WeightMonitoringHeader() {
                     >
                       <li className="px-4 py-2 hover:bg-gray-100 cursor-pointer whitespace-nowrap">
                         <Link
-                          href={`${PTG_SITE_URL}/PTGWeb/home`}
+                          href={`https://www.ptg.co.th/PTGWeb/home`}
                           className="block text-gray-700"
                         >
                           หน้าพนักงาน

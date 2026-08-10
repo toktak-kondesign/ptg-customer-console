@@ -81,9 +81,7 @@ export default function WeightMonitoringPage() {
     const fetchRecords = async () => {
       setLoading(true);
       const month = currentMonth.format("YYYY-MM");
-      const url = `/nextapi/scale-check?keyword=${encodeURIComponent(
-        keyword
-      )}&month=${month}`;
+      const url = `/nextapi/scale-check?month=${month}`;
       try {
         const response = await fetch(url);
         if (!response.ok) throw new Error("Failed to fetch scale-check data");
@@ -133,7 +131,7 @@ export default function WeightMonitoringPage() {
       cancelled = true;
       clearTimeout(timer);
     };
-  }, [currentMonth, keyword, refresh]);
+  }, [currentMonth, refresh]);
 
   useEffect(() => {
     const codes = Array.from(
@@ -207,7 +205,8 @@ export default function WeightMonitoringPage() {
   }, [pdfExportData]);
 
   const records = useMemo(() => {
-    return fetchedRecords.map((record) => {
+    const search = keyword.trim().toLowerCase();
+    const mapped = fetchedRecords.map((record) => {
       const edit = recordEdits[record.checkId];
       const resolvedName =
         (record.empCode && empNameMap[record.empCode]) || record.driverName;
@@ -223,7 +222,22 @@ export default function WeightMonitoringPage() {
         driverName: edit.driverName || resolvedName,
       };
     });
-  }, [fetchedRecords, recordEdits, empNameMap]);
+
+    const visible = mapped.filter((record) => record.weightOut <= record.weightIn);
+
+    if (!search) return visible;
+
+    return visible.filter((record) => {
+      const fields = [
+        record.checkId,
+        record.carRegister,
+        record.driverId,
+        record.driverName,
+        record.empCode,
+      ].map((value) => String(value ?? "").toLowerCase());
+      return fields.some((value) => value.includes(search));
+    });
+  }, [fetchedRecords, recordEdits, empNameMap, keyword]);
 
   const selectedRecords = useMemo(
     () => records.filter((record) => selectedKeys.includes(record.checkId)),
@@ -771,7 +785,7 @@ export default function WeightMonitoringPage() {
           <div className="mt-4 justify-end flex flex-1 items-center gap-2 mb-2">
             <span>คำค้น</span>
             <Input
-              placeholder="ค้นหา (CheckID, DriverID, DriverName, Empcode)"
+              placeholder="ค้นหา (CheckID, DriverID, DriverName, Empcode, ทะเบียนรถ)"
               value={keyword}
               onChange={(e) => setKeyword(e.target.value)}
               allowClear
