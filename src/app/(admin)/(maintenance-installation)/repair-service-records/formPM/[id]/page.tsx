@@ -16,6 +16,10 @@ import { SingleValue } from 'react-select';
 import TextArea from '@/components/form/input/TextArea';
 import { showApiErrorAlert } from '@/utils/errorHandler';
 import Input from '@/components/form/input/InputField';
+import {
+  submitRepairServiceRecord,
+  validateRepairServiceProblem,
+} from '@/services/repairServiceRecord';
 
 interface ServiceReqData {
   running_no: number;
@@ -262,7 +266,7 @@ export default function UserGroupFormPage() {
             value: pmSettingEvents.ServiceType.id,
             label: pmSettingEvents.ServiceType.text || '',
           };
-          function removeHtmlTags(str) {
+          function removeHtmlTags(str?: string | null) {
             if (!str) return '';
             return str.replace(/<[^>]*>/g, ''); // ลบทุก tag
           }
@@ -387,47 +391,69 @@ export default function UserGroupFormPage() {
   };
 
   const handleAddProblem = () => {
-    if (!selectedOptionRepairType) {
+    const validationErrors = validateRepairServiceProblem({
+      requestDate,
+      repairTypeId: selectedOptionRepairType?.value ?? '',
+      equipmentId: equipmentDetail?.option?.EquipID ?? '',
+      flagType: isFlagtype,
+      actualMileage,
+      workingHours,
+      problemDetail: description ?? '',
+      repairListIds: repairItems
+        .map((item) => item.id)
+        .filter((repairListId): repairListId is string => Boolean(repairListId)),
+    });
+
+    if (validationErrors.requestDate) {
+      Swal.fire({
+        icon: 'warning',
+        title: 'กรุณาระบุวันที่',
+        text: validationErrors.requestDate,
+      });
+      return;
+    }
+
+    if (validationErrors.repairType) {
       Swal.fire({
         icon: 'warning',
         title: 'กรุณาเลือกประเภท',
-        text: 'โปรดเลือกประเภทก่อนเพิ่มรายการ',
+        text: validationErrors.repairType,
       });
       return;
     }
 
-    if (!equipmentDetail) {
+    if (validationErrors.equipment) {
       Swal.fire({
         icon: 'warning',
         title: 'กรุณาเลือกเลขทะเบียน/เลขเครื่องยนต์',
-        text: 'โปรดเลือกอุปกรณ์ก่อนเพิ่มรายการ',
+        text: validationErrors.equipment,
       });
       return;
     }
 
-    if (String(isFlagtype) === '1' && (!actualMileage || parseInt(actualMileage) <= 0)) {
+    if (validationErrors.actualMileage) {
       Swal.fire({
         icon: 'warning',
         title: 'กรุณาระบุเลขไมล์ปัจจุบัน',
-        text: 'โปรดระบุเลขไมล์ปัจจุบันก่อนเพิ่มรายการ',
+        text: validationErrors.actualMileage,
       });
       return;
     }
 
-    if (String(isFlagtype) === '2' && !workingHours) {
+    if (validationErrors.workingHours) {
       Swal.fire({
         icon: 'warning',
         title: 'กรุณาระบุชั่วโมงการทำงาน',
-        text: 'โปรดระบุชั่วโมงการทำงานก่อนเพิ่มรายการ',
+        text: validationErrors.workingHours,
       });
       return;
     }
 
-    if ((!repairItems || repairItems.length === 0) && (!description || description.trim() === '')) {
+    if (validationErrors.problemDetail) {
       Swal.fire({
         icon: 'warning',
         title: 'กรุณาใส่รายละเอียด',
-        text: 'โปรดเลือกรายการหรือกรอกรายละเอียดของปัญหาที่ต้องการแจ้งก่อนเพิ่มรายการ',
+        text: validationErrors.problemDetail,
       });
       return;
     }
@@ -604,46 +630,24 @@ export default function UserGroupFormPage() {
       return;
     }
     setIsLoading(true);
-    const method = 'POST';
-    const url = `${API_BASE_URL}/v1/repair-service-records/insert`;
-
-    const formData = new FormData();
-
-    const repairTypeIds = problemDetails.map((p) => p.repair_type_id);
-    const uniqueRepairTypeIds = new Set(repairTypeIds.filter(Boolean)); // กรองค่าที่ไม่ใช่ null/undefined/"" ก่อน
-
-    if (uniqueRepairTypeIds.size <= 1) {
-      formData.append('isMutipleService', '0'); // ทุกแถวมีประเภทเดียวกัน
-    } else {
-      formData.append('isMutipleService', '1'); // มีหลายประเภท
-    }
-
-    if (isEditMode) {
-      formData.append('serviceReqList_delete_id', deletedProblemIds.join(','));
-    }
-
-    formData.append('serviceReq_date', requestDate.toString());
-    formData.append('event_id', event_id.toString());
-    formData.append('setting_id', setting_id.toString());
-    problemDetails.forEach((problem, index) => {
-      if (problem.serviceReqList_id && problem.serviceReqList_id.length > 0) return;
-      formData.append(`list[${index}][problem_detail]`, problem.problem_detail);
-      formData.append(`list[${index}][actual_mileage]`, String(problem.actual_mileage));
-      formData.append(`list[${index}][latest_mileage]`, String(problem.latest_mileage));
-      formData.append(`list[${index}][working_hours]`, String(problem.working_hours));
-      formData.append(`list[${index}][EquipID]`, problem.EquipID ?? '');
-      formData.append(`list[${index}][repair_type_id]`, problem.repair_type_id ?? '');
-
-      problem.repair_list.forEach((item: RepairList, itemIdx: number) => {
-        formData.append(`list[${index}][repair_list_id][${itemIdx}]`, item.repair_list_id);
-      });
-      problem.FileData?.forEach((file: File) => {
-        formData.append(`file-${problem.EquipID}[]`, file);
-      });
-    });
 
     try {
-      const response = await callApi<any>(url, method, formData);
+      const response = await submitRepairServiceRecord<any>({
+        requestDate,
+        reference: { eventId: event_id, settingId: setting_id },
+        deletedProblemIds,
+        problems: problemDetails.map((problem) => ({
+          problemDetail: problem.problem_detail,
+          actualMileage: problem.actual_mileage,
+          latestMileage: problem.latest_mileage,
+          workingHours: problem.working_hours,
+          equipmentId: problem.EquipID ?? '',
+          repairTypeId: problem.repair_type_id ?? '',
+          repairListIds: problem.repair_list.map((item) => item.repair_list_id),
+          files: problem.FileData,
+          existingServiceRequestListId: problem.serviceReqList_id,
+        })),
+      });
       if (response) {
         Swal.fire({
           title: 'สำเร็จ!',

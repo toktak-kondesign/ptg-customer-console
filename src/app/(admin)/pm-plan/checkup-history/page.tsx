@@ -709,7 +709,7 @@ export default function PMPCheckupHistory() {
       renderCell: (value, row) => <div className="whitespace-nowrap">{value}</div>,
     },
     {
-      id: 'performedBy',
+      id: 'responsibleDepartment',
       label: 'หน่วยงานที่รับผิดชอบ',
       align: 'center',
       nowrap: true,
@@ -738,18 +738,12 @@ export default function PMPCheckupHistory() {
           ) : row.passedItems == row.totalItems ? (
             <div></div>
           ) : (
-            <>
-              {row.equipType_id != '' && (
-                <button
-                  // onClick={() => handleOpenRepairRequest(Number(row.id))}
-                  // onClick={() => router.push(`/repair-service-records/formPlan/${row.planId}`)}
-                  onClick={() => setSelectedPlanId(String(row.planId))}
-                  className="px-3 py-1.5 text-xs font-medium text-white primary-root rounded-md transition-colors"
-                >
-                  เปิดใบแจ้งซ่อม
-                </button>
-              )}
-            </>
+            <button
+              onClick={() => setSelectedPlanId(String(row.planId))}
+              className="px-3 py-1.5 text-xs font-medium text-white primary-root rounded-md transition-colors"
+            >
+              เปิดใบแจ้งซ่อม
+            </button>
           )}
         </div>
       ),
@@ -953,6 +947,7 @@ export default function PMPCheckupHistory() {
           key={selectedPlanId}
           eventId={selectedPlanId}
           source="plan"
+          allowEquipmentSelection
           isOpen={true}
           onClose={() => setSelectedPlanId(null)}
           onSuccess={() => {

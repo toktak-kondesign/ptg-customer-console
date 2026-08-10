@@ -12,6 +12,11 @@ import Input from '@/components/form/input/InputField';
 import TextArea from '@/components/form/input/TextArea';
 import { useAuth } from '@/context/auth/AuthContext';
 import callApi, { API_BASE_URL } from '@/services/api';
+import {
+  submitRepairServiceRecord,
+  validateRepairServiceProblem,
+  type RepairServiceValidationErrors,
+} from '@/services/repairServiceRecord';
 import { formatDateTime } from '@/utils/dateUtils';
 
 interface RepairServiceFormModalProps {
@@ -77,15 +82,6 @@ interface UserDetail {
   part_name?: string | null;
   department_name?: string | null;
   subdepartment_name?: string | null;
-}
-
-interface FormErrors {
-  requestDate?: string;
-  repairType?: string;
-  equipment?: string;
-  actualMileage?: string;
-  workingHours?: string;
-  problemDetail?: string;
 }
 
 interface LoadedFormData {
@@ -236,7 +232,7 @@ export default function RepairServiceFormModal({
   const [workingHours, setWorkingHours] = useState('');
   const [attachedFiles, setAttachedFiles] = useState<File[]>([]);
   const [fileError, setFileError] = useState('');
-  const [formErrors, setFormErrors] = useState<FormErrors>({});
+  const [formErrors, setFormErrors] = useState<RepairServiceValidationErrors>({});
   const [loadError, setLoadError] = useState('');
   const [submitError, setSubmitError] = useState('');
   const [isLoading, setIsLoading] = useState(false);
@@ -256,8 +252,8 @@ export default function RepairServiceFormModal({
   const equipmentId =
     source === 'plan'
       ? normalizeEquipmentId(selectedEquipment?.option?.EquipID) ||
-        normalizeEquipmentId(planEquipmentId) ||
-        normalizeEquipmentId(equipment?.EquipID)
+        normalizeEquipmentId(equipment?.EquipID) ||
+        normalizeEquipmentId(planEquipmentId)
       : equipment?.EquipID ?? '';
   const needsEquipmentSelection =
     source === 'plan' && allowEquipmentSelection && (!detail?.ServiceType?.id || !equipment);
@@ -420,20 +416,16 @@ export default function RepairServiceFormModal({
   };
 
   const validate = () => {
-    const errors: FormErrors = {};
-
-    if (!requestDate) errors.requestDate = 'กรุณาระบุวันที่ต้องการเข้ารับบริการ';
-    if (!serviceTypeId) errors.repairType = 'กรุณาเลือกประเภท';
-    if (!equipment || !equipmentId) errors.equipment = 'กรุณาเลือกอุปกรณ์';
-    if (flagType === '1' && (!actualMileage || Number(actualMileage) <= 0)) {
-      errors.actualMileage = 'กรุณาระบุเลขไมล์ปัจจุบันที่มากกว่า 0';
-    }
-    if (flagType === '2' && !workingHours) {
-      errors.workingHours = 'กรุณาระบุชั่วโมงการทำงาน';
-    }
-    if (repairItems.length === 0 && !description.trim()) {
-      errors.problemDetail = 'กรุณาระบุรายละเอียดของปัญหาที่ต้องการแจ้งซ่อม';
-    }
+    const errors = validateRepairServiceProblem({
+      requestDate,
+      repairTypeId: serviceTypeId,
+      equipmentId: equipment ? equipmentId : '',
+      flagType,
+      actualMileage,
+      workingHours,
+      problemDetail: description,
+      repairListIds: repairItems.map((item) => item.id),
+    });
 
     setFormErrors(errors);
     return Object.keys(errors).length === 0;
@@ -446,47 +438,26 @@ export default function RepairServiceFormModal({
     setIsSubmitting(true);
     setSubmitError('');
 
-    const problemDetails = [
-      {
-        problem_detail: description.trim(),
-        actual_mileage: Number.parseInt(actualMileage, 10) || 0,
-        latest_mileage: Number.parseInt(latestMileage, 10) || 0,
-        working_hours: Number.parseInt(workingHours, 10) || 0,
-        EquipID: equipmentId,
-        repair_type_id: serviceTypeId,
-        repair_list: repairItems,
-        files: attachedFiles,
-      },
-    ];
-
-    const formData = new FormData();
-    formData.append('isMutipleService', '0');
-    formData.append('serviceReqList_delete_id', '');
-    formData.append('serviceReq_date', requestDate);
-    if (source === 'plan') {
-      formData.append('plan_id', eventId);
-    } else {
-      formData.append('event_id', String(detail.event_id ?? ''));
-      formData.append('setting_id', String(detail.Id ?? ''));
-    }
-
-    problemDetails.forEach((problem, index) => {
-      formData.append(`list[${index}][problem_detail]`, problem.problem_detail);
-      formData.append(`list[${index}][actual_mileage]`, String(problem.actual_mileage));
-      formData.append(`list[${index}][latest_mileage]`, String(problem.latest_mileage));
-      formData.append(`list[${index}][working_hours]`, String(problem.working_hours));
-      formData.append(`list[${index}][EquipID]`, problem.EquipID ?? '');
-      formData.append(`list[${index}][repair_type_id]`, problem.repair_type_id ?? '');
-      problem.repair_list.forEach((item, itemIndex) => {
-        formData.append(`list[${index}][repair_list_id][${itemIndex}]`, item.id);
-      });
-      problem.files.forEach((file) => {
-        formData.append(`file-${problem.EquipID}[]`, file);
-      });
-    });
-
     try {
-      await callApi(`${API_BASE_URL}/v1/repair-service-records/insert`, 'POST', formData);
+      await submitRepairServiceRecord({
+        requestDate,
+        reference:
+          source === 'plan'
+            ? { planId: eventId }
+            : { eventId: detail.event_id, settingId: detail.Id },
+        problems: [
+          {
+            problemDetail: description.trim(),
+            actualMileage: Number.parseInt(actualMileage, 10) || 0,
+            latestMileage: Number.parseInt(latestMileage, 10) || 0,
+            workingHours: Number.parseInt(workingHours, 10) || 0,
+            equipmentId,
+            repairTypeId: serviceTypeId,
+            repairListIds: repairItems.map((item) => item.id),
+            files: attachedFiles,
+          },
+        ],
+      });
       await Swal.fire({
         title: 'สำเร็จ!',
         text: 'เพิ่มรายการแจ้งซ่อมเรียบร้อยแล้ว',
