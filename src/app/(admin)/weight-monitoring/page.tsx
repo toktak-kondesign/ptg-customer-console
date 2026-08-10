@@ -223,7 +223,12 @@ export default function WeightMonitoringPage() {
       };
     });
 
-    const visible = mapped.filter((record) => record.weightOut <= record.weightIn);
+    const autoRemarks = ["PCAUTO-01", "PCAUTO-02"];
+    const visible = mapped.filter((record) => {
+      if (record.weightOut > record.weightIn) return false;
+      const remark = String(record.remark ?? "").trim();
+      return !autoRemarks.some((mark) => remark.includes(mark));
+    });
 
     if (!search) return visible;
 
