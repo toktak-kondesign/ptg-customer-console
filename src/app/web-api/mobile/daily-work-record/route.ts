@@ -446,12 +446,10 @@ export async function GET(request: NextRequest) {
           upstreamJson(accessToken, "/v1/select/serviceReq-daily-work", { search: "", length: "-1" }, request.nextUrl.hostname) as Promise<MobileRepairOption[]>,
           upstreamJson(accessToken, "/v1/select/project-information", { search: "", length: "-1", include_PJserviceReq: true }, request.nextUrl.hostname) as Promise<ProjectInformationResponse>,
         ]);
-        fastResult.repairOptions = repairOptions
-          .filter((repair) => Number(repair.projectStatus_id) === 2)
-          .map((repair) => ({
-            ...repair,
-            project_id: repair.project_id ?? findProjectId(projectRecords(projects), repair.serviceReq_id) ?? null,
-          }));
+        fastResult.repairOptions = repairOptions.map((repair) => ({
+          ...repair,
+          project_id: repair.project_id ?? findProjectId(projectRecords(projects), repair.serviceReq_id) ?? null,
+        }));
         return NextResponse.json(fastResult);
       }
 
@@ -554,12 +552,10 @@ export async function GET(request: NextRequest) {
         { search: "", length: "-1", include_PJserviceReq: true },
         request.nextUrl.hostname,
       ) as ProjectInformationResponse;
-      const enrichedRepairOptions = repairOptions
-        .filter((repair) => Number(repair.projectStatus_id) === 2)
-        .map((repair) => ({
-          ...repair,
-          project_id: repair.project_id ?? findProjectId(projectRecords(projects), repair.serviceReq_id) ?? null,
-        }));
+      const enrichedRepairOptions = repairOptions.map((repair) => ({
+        ...repair,
+        project_id: repair.project_id ?? findProjectId(projectRecords(projects), repair.serviceReq_id) ?? null,
+      }));
       result.repairOptions = enrichedRepairOptions;
     }
 
