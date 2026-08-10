@@ -22,6 +22,19 @@ interface PageProps {
   searchParams: Promise<{ ticket_no_assign?: string }>
 }
 
+const MATERIAL_STATUS_LABELS: Record<string, string> = {
+  'A': 'อนุมัติแล้ว',
+  'N': 'บันทึกร่าง',
+  'W': 'สร้างเอกสาร',
+  'W1': 'บันทึกพร้อมขออนุมัติ',
+  'W1Y': 'ผจก.แผนก/ฝ่าย อนุมัติแล้ว',
+  'W1N': 'ผจก.แผนก/ฝ่าย ไม่อนุมัติ',
+  'C': 'ยกเลิก (โดย ผจก.สโตร์)',
+  'C0': 'ยกเลิก',
+  'M': 'เสร็จสมบูรณ์',
+  'R': 'ไม่อนุมัติ',
+};
+
 export default function SparePartsPage() {
   //const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL;
   const params = useParams();
@@ -69,6 +82,20 @@ export default function SparePartsPage() {
       })
     }
   }, [id]);
+
+  // ยิง API เช็คสถานะ 1 ครั้งเมื่อเข้ามาหน้านี้
+  useEffect(() => {
+    const checkStatusOnLoad = async () => {
+      try {
+        // ใช้ callApi แทนการ fetch ตรงๆ เพื่อให้จัดการเรื่อง Token และ Base URL อัตโนมัติ
+        await callApi(`${API_BASE_URL}/job/check-status-material-requisition`, 'GET');
+      } catch (error) {
+        console.error('Error checking status on load:', error);
+      }
+    };
+    checkStatusOnLoad();
+  }, []);
+
 
   useEffect(() => {
     if (user?.company_id && !selectedCompanyId) {
@@ -498,19 +525,6 @@ export default function SparePartsPage() {
             // status_id ของคำขอเบิกอะไหล่ เป็นรหัสสถานะจากฝั่ง SAP (ไม่ใช่ตัวเลข 1-4)
             // ยกเว้น '4' ที่ระบบนี้เซ็ตเองตอนกดยกเลิก (updateStatusCancel)
             const statusIdRaw = String(item?.status_id ?? '').trim();
-            const MATERIAL_STATUS_LABELS: Record<string, string> = {
-              'A': 'อนุมัติแล้ว',
-              'N': 'บันทึกร่าง',
-              'W': 'สร้างเอกสาร',
-              'W1': 'บันทึกพร้อมขออนุมัติ',
-              'W1Y': 'ผจก.แผนก/ฝ่าย อนุมัติแล้ว',
-              'W1N': 'ผจก.แผนก/ฝ่าย ไม่อนุมัติ',
-              'C': 'ยกเลิก (โดย ผจก.สโตร์)',
-              // C0 = ยกเลิกโดยผู้ใช้ (ยกเลิกก่อนได้รับการอนุมัติ)
-              'C0': 'ยกเลิก',
-              'M': 'เสร็จสมบูรณ์',
-              'R': 'ไม่อนุมัติ',
-            };
             status = MATERIAL_STATUS_LABELS[statusIdRaw] ?? statusIdRaw;
             return {
               ...item,
@@ -687,6 +701,44 @@ export default function SparePartsPage() {
                 ยกเลิก
               </button>
             )}
+            {/* เพิ่มปุ่ม เช็คข้อมูล */}
+            <button
+              onClick={async () => {
+                const docId = viewData?.docID || viewData?.request_no || 'PTG2608-00015';
+                try {
+                  const response = await callApi<any>(
+                    `${API_BASE_URL}/v1/material/get-status-material-requisition?doc_id=${docId}`,
+                    'GET'
+                  );
+
+                  console.log('Status result:', response);
+
+                  // หาค่าสถานะจาก response (รองรับหลายรูปแบบกรณีโครงสร้างข้อมูลต่างกัน)
+                  const rawStatus = response?.data?.data?.StatusCode ?? response?.data?.StatusCode ?? response?.StatusCode ?? '';
+                  const mappedStatus = MATERIAL_STATUS_LABELS[String(rawStatus).trim()] || String(rawStatus);
+
+                  Swal.fire({
+                    title: 'ข้อมูลสถานะล่าสุด',
+                    html: `
+                      <div class="text-lg font-semibold text-blue-600 mb-4">สถานะ: ${mappedStatus || '-'}</div>
+                      <!-- <pre class="text-left text-xs bg-gray-100 p-2 rounded overflow-auto max-h-60">${JSON.stringify(response, null, 2)}</pre> -->
+                    `,
+                    icon: 'info',
+                  });
+                } catch (error) {
+                  console.error('Error fetching status:', error);
+                  Swal.fire('ข้อผิดพลาด', 'ไม่สามารถดึงข้อมูลสถานะได้', 'error');
+                }
+              }}
+              type="button"
+              title="เช็คสถานะล่าสุด"
+              className="flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 transition-colors"
+            >
+              <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+              </svg>
+              เช็คข้อมูล
+            </button>
           </div>
         </div>
 
