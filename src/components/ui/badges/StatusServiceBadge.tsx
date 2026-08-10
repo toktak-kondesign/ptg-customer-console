@@ -110,6 +110,12 @@ const StatusServiceBadge: React.FC<StatusBadgeProps> = ({
         return "bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-300";
       case "ผจก.แผนก/ฝ่าย อนุมัติแล้ว":
         return "bg-teal-100 text-teal-800 dark:bg-teal-900 dark:text-teal-300";
+      case "ผจก.แผนก/ฝ่าย ไม่อนุมัติ":
+        return "bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-300";
+      case "เสร็จสมบูรณ์":
+        return "bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-300 ";
+      case "ยกเลิก (โดย ผจก.สโตร์)":
+        return "bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-300";
     }
   };
 
@@ -181,6 +187,12 @@ const StatusServiceBadge: React.FC<StatusBadgeProps> = ({
         return faHourglassHalf;
       case "ผจก.แผนก/ฝ่าย อนุมัติแล้ว":
         return faCheck;
+      case "ผจก.แผนก/ฝ่าย ไม่อนุมัติ":
+        return faTimes;
+      case "เสร็จสมบูรณ์":
+        return faCheck;
+      case "ยกเลิก (โดย ผจก.สโตร์)":
+        return faTimes;
       default:
         return faCheck;
     }
