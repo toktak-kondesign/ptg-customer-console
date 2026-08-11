@@ -650,11 +650,20 @@ export default function ConstructPrintModalApprove({
           const isOther = isOtherRaw === 1 || isOtherRaw === '1' || isOtherRaw === true;
 
           // คำอธิบาย: ใช้ item.description หรือจาก supplierName (รูปแบบ "รหัส | ชื่อผู้จำหน่าย")
+          // รองรับกรณี supplierName เก็บแค่ชื่อบริษัทโดยไม่มี "<id> | " ปะหน้า
           let itemDescription = item?.description ? String(item.description) : '';
           const supplierNameRaw = pick(item, ['supplierName', 'supplier_name']);
-          if (supplierNameRaw && String(supplierNameRaw).includes(' | ')) {
-            const part = String(supplierNameRaw).split(' | ')[1];
-            if (part) itemDescription = part.trim();
+          const supplierIdRaw = pick(item, ['supplierId', 'supplier_id']);
+          const supplierIdStr = supplierIdRaw != null ? String(supplierIdRaw).trim() : '';
+          const hasValidSupplier = supplierIdStr !== '' && supplierIdStr !== '00000000';
+          if (supplierNameRaw && hasValidSupplier) {
+            const raw = String(supplierNameRaw).trim();
+            if (raw.includes(' | ')) {
+              const part = raw.split(' | ')[1]?.trim();
+              if (part && part !== 'ไม่ระบุ') itemDescription = part;
+            } else if (raw && raw !== 'ไม่ระบุ') {
+              itemDescription = raw;
+            }
           }
 
           return {
