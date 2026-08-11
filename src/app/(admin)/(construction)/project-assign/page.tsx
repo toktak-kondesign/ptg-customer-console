@@ -987,6 +987,17 @@ export default function ProjectAssignPage() {
                   }
 
                   // Case 2: Engineer assigned - ชื่อวิศวกรคลิกไปแก้ไขได้
+                  // ยกเว้น projectStatus_id = 4 ให้แสดงเป็นสีเทาและคลิกแก้ไขไม่ได้
+                  const isProjectStatusLocked = Number((row as any).projectStatus_id) === 4;
+                  if (isProjectStatusLocked) {
+                    return (
+                      <span
+                        className="text-gray-600"
+                        dangerouslySetInnerHTML={{ __html: String(value) }}
+                      />
+                    );
+                  }
+
                   return row.serviceReq_id ? (
                     <button
                       type="button"
@@ -1170,7 +1181,7 @@ export default function ProjectAssignPage() {
                     </div>
                     <div className="grid grid-cols-[92px,1fr] items-center gap-2">
                       <div className="font-semibold text-gray-700 dark:text-gray-300">
-                        มอบหมาย<span className="text-red-500">*</span> :
+                        {modalMode === 'edit' ? 'วิศวกร' : 'มอบหมาย'}<span className="text-red-500">*</span> :
                       </div>
                       <div className="relative z-[100000]">
                         <SelectReact
