@@ -24,6 +24,7 @@ interface RepairServiceFormModalProps {
   source?: 'waiting' | 'plan';
   planEquipmentId?: string;
   allowEquipmentSelection?: boolean;
+  useFormPlanFlow?: boolean;
   isOpen: boolean;
   onClose: () => void;
   onSuccess: () => void;
@@ -216,6 +217,7 @@ export default function RepairServiceFormModal({
   source = 'waiting',
   planEquipmentId,
   allowEquipmentSelection = false,
+  useFormPlanFlow = false,
   isOpen,
   onClose,
   onSuccess,
@@ -242,8 +244,12 @@ export default function RepairServiceFormModal({
   const [portalTarget, setPortalTarget] = useState<HTMLElement | null>(null);
   const [selectedRepairType, setSelectedRepairType] = useState<SingleValue<RepairTypeOption>>(null);
   const [selectedEquipment, setSelectedEquipment] = useState<SingleValue<Equipment>>(null);
+  const [repairOptions, setRepairOptions] = useState<RepairItem[]>([]);
+  const [selectedPlanRepairItems, setSelectedPlanRepairItems] = useState<RepairItem[]>([]);
 
-  const repairItems = normalizeRepairItems(detail?.repair_items);
+  const repairItems = useFormPlanFlow
+    ? selectedPlanRepairItems
+    : normalizeRepairItems(detail?.repair_items);
   const serviceTypeId = selectedRepairType?.value || detail?.ServiceType?.id || '';
   const serviceTypeText = selectedRepairType?.label || detail?.ServiceType?.text || '';
   const flagType = String(selectedRepairType?.is_flagtype ?? detail?.ServiceType?.is_flagtype ?? '');
@@ -341,6 +347,8 @@ export default function RepairServiceFormModal({
       setIsDirty(false);
       setSelectedRepairType(null);
       setSelectedEquipment(null);
+      setRepairOptions([]);
+      setSelectedPlanRepairItems([]);
 
       try {
         const { waitingDetail, loadedUserDetail, meterInput } = await loadModalData(
@@ -357,6 +365,18 @@ export default function RepairServiceFormModal({
         setDescription(stripHtml(waitingDetail.details));
         setLatestMileage(String(waitingDetail.latest_mileage ?? ''));
         setActualMileage(meterInput);
+
+        if (useFormPlanFlow && waitingDetail.ServiceType?.id) {
+          try {
+            const options = await callApi<RepairItem[]>(
+              `${API_BASE_URL}/v1/select/repairListByRepairType/${waitingDetail.ServiceType.id}`,
+              'POST',
+            );
+            if (isActive) setRepairOptions(options);
+          } catch (error) {
+            console.error('Unable to load repair list options:', error);
+          }
+        }
       } catch (error) {
         if (!isActive) return;
         console.error('Error loading repair service form:', error);
@@ -370,7 +390,16 @@ export default function RepairServiceFormModal({
     return () => {
       isActive = false;
     };
-  }, [allowEquipmentSelection, eventId, isOpen, planEquipmentId, reloadKey, source, user?.user_id]);
+  }, [
+    allowEquipmentSelection,
+    eventId,
+    isOpen,
+    planEquipmentId,
+    reloadKey,
+    source,
+    useFormPlanFlow,
+    user?.user_id,
+  ]);
 
   const requestClose = async () => {
     if (isSubmitting) return;
@@ -447,7 +476,7 @@ export default function RepairServiceFormModal({
             : { eventId: detail.event_id, settingId: detail.Id },
         problems: [
           {
-            problemDetail: description.trim(),
+            problemDetail: useFormPlanFlow ? description : description.trim(),
             actualMileage: Number.parseInt(actualMileage, 10) || 0,
             latestMileage: Number.parseInt(latestMileage, 10) || 0,
             workingHours: Number.parseInt(workingHours, 10) || 0,
@@ -706,7 +735,56 @@ export default function RepairServiceFormModal({
                 )}
               </section>
 
-              {(repairItems.length > 0 || description) && (
+              {useFormPlanFlow ? (
+                <section className="rounded-xl border bg-white p-4 dark:border-gray-700 dark:bg-gray-800">
+                  <h3 className="mb-3 font-semibold text-gray-900 dark:text-white">
+                    รายละเอียดของปัญหาที่แจ้งซ่อม <span className="text-red-500">*</span>
+                  </h3>
+                  {repairOptions.length > 0 && (
+                    <div className="mb-3 space-y-2">
+                      {repairOptions.map((item) => {
+                        const isChecked = selectedPlanRepairItems.some(
+                          (selectedItem) => selectedItem.id === item.id,
+                        );
+                        return (
+                          <label key={item.id} className="flex items-center gap-2 text-sm">
+                            <input
+                              type="checkbox"
+                              checked={isChecked}
+                              onChange={(event) => {
+                                setSelectedPlanRepairItems((current) =>
+                                  event.target.checked
+                                    ? [...current, item]
+                                    : current.filter((selectedItem) => selectedItem.id !== item.id),
+                                );
+                                setFormErrors((current) => ({
+                                  ...current,
+                                  problemDetail: undefined,
+                                }));
+                                setIsDirty(true);
+                              }}
+                              className="h-4 w-4 rounded border-gray-300"
+                            />
+                            <span>{item.text}</span>
+                          </label>
+                        );
+                      })}
+                    </div>
+                  )}
+                  <TextArea
+                    rows={3}
+                    placeholder="ระบุรายละเอียดเพิ่มเติม"
+                    value={description}
+                    error={Boolean(formErrors.problemDetail)}
+                    hint={formErrors.problemDetail}
+                    onChange={(value) => {
+                      setDescription(value);
+                      setFormErrors((current) => ({ ...current, problemDetail: undefined }));
+                      setIsDirty(true);
+                    }}
+                  />
+                </section>
+              ) : (repairItems.length > 0 || description) && (
                 <section className="rounded-xl border bg-white p-4 dark:border-gray-700 dark:bg-gray-800">
                   <h3 className="mb-3 font-semibold text-gray-900 dark:text-white">รายละเอียดปัญหาที่แจ้งซ่อม</h3>
                   {repairItems.length > 0 && (
@@ -734,7 +812,7 @@ export default function RepairServiceFormModal({
                 </section>
               )}
 
-              {repairItems.length === 0 && !description && (
+              {!useFormPlanFlow && repairItems.length === 0 && !description && (
                 <section className="rounded-xl border bg-white p-4 dark:border-gray-700 dark:bg-gray-800">
                   <h3 className="mb-2 font-semibold text-gray-900 dark:text-white">รายละเอียดปัญหาที่แจ้งซ่อม</h3>
                   <p className="mb-3 text-sm text-gray-500">ไม่มีรายละเอียดเพิ่มเติม</p>

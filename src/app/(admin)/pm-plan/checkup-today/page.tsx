@@ -2230,6 +2230,7 @@ export function PMPlanCheckupPage({
           key={selectedRepairPlanId}
           eventId={selectedRepairPlanId}
           source="plan"
+          useFormPlanFlow
           isOpen={true}
           onClose={() => setSelectedRepairPlanId(null)}
           onSuccess={() => setSelectedRepairPlanId(null)}
