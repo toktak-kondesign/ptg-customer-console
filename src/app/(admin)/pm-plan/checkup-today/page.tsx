@@ -105,7 +105,6 @@ export function PMPlanCheckupPage({
   const [summaryText, setSummaryText] = useState('');
   const [additionalPdfFile, setAdditionalPdfFile] = useState<File | null>(null);
   const [selectedRepairPlanId, setSelectedRepairPlanId] = useState<string | null>(null);
-  const [selectedRepairEquipmentId, setSelectedRepairEquipmentId] = useState<string | null>(null);
 
   // Lightbox state
   const [lightboxOpen, setLightboxOpen] = useState(false);
@@ -1211,10 +1210,12 @@ export function PMPlanCheckupPage({
 
     // ตรวจสอบว่ามีรายการผิดปกติหรือไม่
     const hasAbnormalItems = summary.fail > 0;
+    const equipmentId = String(recordingData?.EquipID ?? selectedTask?.qrCode ?? '').trim();
+    const canSendRepair = equipmentId !== '' && equipmentId !== '-';
     let shouldSendRepair = false; // เก็บสถานะว่าต้องการส่งซ่อมหรือไม่
 
     // ถ้ามีรายการผิดปกติ ให้แสดงแจ้งเตือนเพื่อยืนยันก่อนบันทึก
-    if (hasAbnormalItems) {
+    if (hasAbnormalItems && canSendRepair) {
       const confirmResult = await Swal.fire({
         title: 'พบรายการผิดปกติ',
         text: `มีรายการผิดปกติ ${summary.fail} รายการ ต้องการดำเนินการส่งซ่อมหรือไม่?`,
@@ -1238,13 +1239,19 @@ export function PMPlanCheckupPage({
         shouldSendRepair = false;
         console.log('[บันทึก] ผู้ใช้เลือกไม่ส่งซ่อม - จะบันทึกข้อมูลเท่านั้น');
       }
+    } else if (hasAbnormalItems) {
+      await Swal.fire({
+        title: 'พบรายการผิดปกติ',
+        text: `มีรายการผิดปกติ ${summary.fail} รายการ แต่ไม่สามารถแจ้งซ่อมได้เนื่องจากไม่มีเลขที่อุปกรณ์`,
+        icon: 'warning',
+        confirmButtonText: 'บันทึกผลตรวจ',
+      });
     }
 
     // บันทึกข้อมูล (ทั้งกรณีปกติครบ, กรณีที่ยืนยันส่งซ่อม, และกรณีที่เลือกไม่ส่งซ่อม)
     // ไม่ว่าจะเลือกอะไรก็จะบันทึกข้อมูลทั้งคู่
     try {
       let repairPlanId: string | null = null;
-      let repairEquipmentId: string | null = null;
 
       // Show loading
       Swal.fire({
@@ -1260,15 +1267,13 @@ export function PMPlanCheckupPage({
       await saveToApi();
 
       if (summary.fail > 0) {
-        if (shouldSendRepair) {
+        if (shouldSendRepair && canSendRepair) {
           console.log('[บันทึก] ส่งซ่อม', summary.fail, 'รายการ');
           console.log(
             '[บันทึก] รายการที่ผิดปกติ:',
             inspectionItems.filter((item) => item.status === 'fail'),
           );
-          // router.push(`/repair-service-records/formPlan/${selectedTask.planId}`);
           repairPlanId = selectedTask.planId;
-          repairEquipmentId = selectedTask.qrCode !== '-' ? selectedTask.qrCode.trim() : null;
         } else {
           console.log('[บันทึก] ไม่ส่งซ่อม', summary.fail, 'รายการ (บันทึกข้อมูลเท่านั้น)');
         }
@@ -1283,7 +1288,6 @@ export function PMPlanCheckupPage({
       handleCloseModal();
 
       if (repairPlanId) {
-        setSelectedRepairEquipmentId(repairEquipmentId);
         setSelectedRepairPlanId(repairPlanId);
       }
     } catch (error: any) {
@@ -2235,17 +2239,10 @@ export function PMPlanCheckupPage({
           key={selectedRepairPlanId}
           eventId={selectedRepairPlanId}
           source="plan"
-          planEquipmentId={selectedRepairEquipmentId ?? undefined}
-          allowEquipmentSelection
+          useFormPlanFlow
           isOpen={true}
-          onClose={() => {
-            setSelectedRepairPlanId(null);
-            setSelectedRepairEquipmentId(null);
-          }}
-          onSuccess={() => {
-            setSelectedRepairPlanId(null);
-            setSelectedRepairEquipmentId(null);
-          }}
+          onClose={() => setSelectedRepairPlanId(null)}
+          onSuccess={() => setSelectedRepairPlanId(null)}
         />
       )}
 

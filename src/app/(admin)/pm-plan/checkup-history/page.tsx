@@ -70,6 +70,7 @@ interface CheckupHistoryData extends RowData {
   equipmentCode: string;
   equipmentName: string;
   equipmentType: string;
+  equipType_id: string;
   location: string;
   checksheetName: string;
   remark: string;
@@ -738,12 +739,14 @@ export default function PMPCheckupHistory() {
           ) : row.passedItems == row.totalItems ? (
             <div></div>
           ) : (
-            <button
-              onClick={() => setSelectedPlanId(String(row.planId))}
-              className="px-3 py-1.5 text-xs font-medium text-white primary-root rounded-md transition-colors"
-            >
-              เปิดใบแจ้งซ่อม
-            </button>
+            row.equipType_id != '' && (
+              <button
+                onClick={() => setSelectedPlanId(String(row.planId))}
+                className="px-3 py-1.5 text-xs font-medium text-white primary-root rounded-md transition-colors"
+              >
+                เปิดใบแจ้งซ่อม
+              </button>
+            )
           )}
         </div>
       ),
@@ -947,7 +950,6 @@ export default function PMPCheckupHistory() {
           key={selectedPlanId}
           eventId={selectedPlanId}
           source="plan"
-          allowEquipmentSelection
           isOpen={true}
           onClose={() => setSelectedPlanId(null)}
           onSuccess={() => {
