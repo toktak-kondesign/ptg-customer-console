@@ -138,7 +138,11 @@ export default function InactiveRecordsModal({ isOpen, onClose }: InactiveRecord
   ];
 
   return (
-    <Modal isOpen={isOpen} onClose={onClose} className="max-w-[90%] min-h-[80vh] p-5 lg:p-8">
+    <Modal
+      isOpen={isOpen}
+      onClose={onClose}
+      className="max-w-[90%] max-h-[85vh] overflow-y-auto p-5 lg:p-8"
+    >
       <h4 className="mb-1 text-lg font-semibold text-gray-800 dark:text-white/90">
         รายการที่เคยนำออก
       </h4>
