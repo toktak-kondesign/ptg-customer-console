@@ -2,6 +2,8 @@
 import React, { useRef, useState, useEffect } from 'react';
 import dayjs from 'dayjs';
 import 'dayjs/locale/th';
+import buddhistEra from 'dayjs/plugin/buddhistEra';
+dayjs.extend(buddhistEra);
 import { createPortal } from 'react-dom';
 
 interface DatePickerProps {

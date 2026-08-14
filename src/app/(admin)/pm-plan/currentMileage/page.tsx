@@ -44,12 +44,15 @@ interface MaintenanceRecord {
     latest_working_hours?: number | string;
     // TODO(backend): 3 ฟิลด์ด้านล่างยังไม่ถูกส่งมาจาก /v1/pm-plan-vehicle/list
     // - current_mileage มีอยู่ในตาราง Equipments แล้ว แค่ต้องเพิ่ม select ใน PMSettingModel::Datatable()
-    // - fuel_liters / fuel_date ยังไม่มีที่เก็บในระบบ ต้องออกแบบตาราง+endpoint ใหม่
+    // - amount_of_fuel / dateRefuel ยังไม่มีที่เก็บในระบบ ต้องออกแบบตาราง+endpoint ใหม่
     current_mileage?: number | string;
-    fuel_liters?: number | string;
-    fuel_date?: string;
+    amount_of_fuel?: number | string;
+    dateRefuel?: string;
+    current_working_hours?: number | string;
     equipType_code?: string;
     equipType_name?: string;
+    empCode?: string;
+    Equipments_id?: number | string;
     PMServiceLog?: {
         latest_mileage?: number | string;
         latest_working_hours?: number | string;
@@ -142,6 +145,9 @@ const handleNumericInput = (e: React.KeyboardEvent<HTMLInputElement>) => {
     // Allow numbers
     if (/^[0-9]$/.test(key)) return;
 
+    // Allow comma
+    if (key === ',') return;
+
     // Allow decimal point only once
     if (key === '.' && !(e.currentTarget as HTMLInputElement).value.includes('.')) return;
 
@@ -156,70 +162,31 @@ const handleIntegerInput = (e: React.KeyboardEvent<HTMLInputElement>) => {
     if (allowedKeys.includes(key)) return;
     if ((e.ctrlKey || e.metaKey) && ['a', 'c', 'v', 'x'].includes(key.toLowerCase())) return;
     if (/^[0-9]$/.test(key)) return;
+    if (key === ',') return;
     e.preventDefault();
 };
 
-// ปุ่ม "ยกเลิก" (พื้นแดง) + "บันทึก" (ไอคอนเซฟ พื้นน้ำเงิน) ใช้ร่วมกันทุกช่องกรอกในตาราง
-const CellEditButtons: React.FC<{
-    isSaving: boolean;
-    onCancel: () => void;
-    onSave: () => void;
-}> = ({ isSaving, onCancel, onSave }) => (
-    <>
-        <button
-            type="button"
-            onClick={onCancel}
-            disabled={isSaving}
-            title="ยกเลิก"
-            className="flex items-center justify-center w-7 h-7 rounded-md bg-red-500 text-white hover:bg-red-600 disabled:opacity-50 shrink-0"
-        >
-            <svg xmlns="http://www.w3.org/2000/svg" className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-            </svg>
-        </button>
-        <button
-            type="button"
-            onClick={onSave}
-            disabled={isSaving}
-            title="บันทึก"
-            className="flex items-center justify-center w-7 h-7 rounded-md bg-blue-600 text-white hover:bg-blue-700 disabled:opacity-50 shrink-0"
-        >
-            {isSaving ? (
-                <svg xmlns="http://www.w3.org/2000/svg" className="w-4 h-4 animate-spin" fill="none" viewBox="0 0 24 24">
-                    <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth={4} />
-                    <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z" />
-                </svg>
-            ) : (
-                <svg xmlns="http://www.w3.org/2000/svg" className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17.25 3.75H5.25a1.5 1.5 0 0 0-1.5 1.5v13.5a1.5 1.5 0 0 0 1.5 1.5h13.5a1.5 1.5 0 0 0 1.5-1.5V6.75l-3-3Z" />
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 3.75v4.5H7.5v-4.5" />
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M7.5 20.25v-6h9v6" />
-                </svg>
-            )}
-        </button>
-    </>
-);
-
-// ช่องกรอกในตารางแบบแยกอิสระต่อคอลัมน์ (แต่ละช่องมีปุ่ม ยกเลิก/บันทึก ของตัวเอง)
-// type: 'int' = จำนวนเต็ม | 'float' = ทศนิยม | 'date' = วันที่ (yyyy-mm-dd)
 const EditableUsageCell: React.FC<{
-    row: MaintenanceRecord & RowData;
+    value: string;
+    onChange: (val: string) => void;
     type: 'int' | 'float' | 'date';
     widthClassName?: string;
-    onSave: (row: MaintenanceRecord & RowData, value: string) => Promise<void>;
-}> = ({ row, type, widthClassName = 'w-20', onSave }) => {
-    const [value, setValue] = useState<string>('');
-    const [isSaving, setIsSaving] = useState<boolean>(false);
-    const isEditing = value.trim() !== '';
+    disabled?: boolean;
+}> = ({ value, onChange, type, widthClassName = 'w-20', disabled = false }) => {
+    // Format number with commas
+    const formatNumber = (val: string) => {
+        if (!val) return '';
+        const parts = val.split('.');
+        parts[0] = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+        return parts.join('.');
+    };
 
-    const handleSaveClick = async () => {
-        setIsSaving(true);
-        try {
-            await onSave(row, value);
-            setValue('');
-        } finally {
-            setIsSaving(false);
-        }
+    const formattedValue = type !== 'date' ? formatNumber(value) : value;
+
+    const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+        let raw = e.target.value.replace(/,/g, '');
+        if (type === 'int') raw = raw.replace(/\./g, '');
+        onChange(raw);
     };
 
     return (
@@ -229,27 +196,20 @@ const EditableUsageCell: React.FC<{
                 <div className={widthClassName}>
                     <DatePickerCalendar
                         value={value}
-                        onSelect={(date: string) => setValue(date)}
-                        readonly={isSaving}
+                        onSelect={(date: string) => onChange(date)}
+                        readonly={disabled}
                     />
                 </div>
             ) : (
                 <input
                     type="text"
                     inputMode={type === 'float' ? 'decimal' : 'numeric'}
-                    value={value}
-                    onChange={(e) => setValue(e.target.value)}
+                    value={formattedValue}
+                    onChange={handleChange}
                     onKeyDown={type === 'int' ? handleIntegerInput : handleNumericInput}
-                    disabled={isSaving}
+                    disabled={disabled}
                     placeholder="0"
                     className={`${widthClassName} rounded-md border border-gray-300 px-2 py-1.5 text-sm text-center focus:border-blue-500 focus:outline-none disabled:bg-gray-50`}
-                />
-            )}
-            {isEditing && (
-                <CellEditButtons
-                    isSaving={isSaving}
-                    onCancel={() => setValue('')}
-                    onSave={handleSaveClick}
                 />
             )}
         </div>
@@ -340,6 +300,22 @@ export default function PMPlistPage() {
     const [itemListData, setItemListData] = useState<Array<EquipmentListItem>>([]);
     const [searchItemListData, setSearchItemListData] = useState<Array<SearchEquipmentListItem>>([]);
 
+    const [currentMeterDateFilter, setCurrentMeterDateFilter] = useState<string>(new Date().toISOString().split('T')[0]);
+    const [fetchedDate, setFetchedDate] = useState<string>(new Date().toISOString().split('T')[0]);
+    const [draftEdits, setDraftEdits] = useState<Record<string, Record<string, string | number>>>({});
+    const [savingRows, setSavingRows] = useState<Record<string, boolean>>({});
+
+    const filterRef = React.useRef({
+        keysearch: '',
+        selectedCategoryFilter: '',
+        selectedEquipTypeCode: '',
+        currentMeterDateFilter: new Date().toISOString().split('T')[0]
+    });
+    const filterGroupRef = React.useRef({
+        keysearchGroup: '',
+        selectedCategoryFilterGroup: '',
+        selectedEquipTypeCodeGroup: '',
+    });
     const itemListOptions = React.useMemo(
         () =>
             itemListData.map((item) => ({
@@ -375,22 +351,27 @@ export default function PMPlistPage() {
         }) => {
             setLoading(true);
             try {
+                const f = filterRef.current;
+                let is_flagtype = 1
+                if (selectedFamily == "machine") {
+                    is_flagtype = 2
+                } else {
+                    is_flagtype = 1
+                }
                 const params = new URLSearchParams({
                     page: page.toString(),
                     perPage: pageSize.toString(),
                     order: sortColumn || 'createdDate',
                     sort: sortDirection || 'desc',
-                    search: keysearch ?? '',
-                    repair_list_id: selectedCategoryFilter ?? '',
+                    search: f.keysearch ?? '',
+                    repair_list_id: f.selectedCategoryFilter ?? '',
                     repair_type_id: '',
-                    equipType_code: selectedEquipTypeCode ?? '',
-                    ...(isVehicle ? {} : { is_flagtype: '2' })
+                    equipType_code: f.selectedEquipTypeCode ?? '',
+                    is_flagtype: is_flagtype.toString(),
+                    currentMeterDate: f.currentMeterDateFilter
                 });
 
-                const listUrl = isVehicle
-                    ? `${API_BASE_URL}/v1/pm-plan-vehicle/list?${params.toString()}`
-                    : `${API_BASE_URL}/v1/pm-plan-machine/list?${params.toString()}`;
-
+                const listUrl = `${API_BASE_URL}/v1/current-mileage/list?${params.toString()}`;
                 const response = await callApi<{
                     total: number;
                     perPage: string;
@@ -437,6 +418,7 @@ export default function PMPlistPage() {
                 }>);
                 setServiceLogDisplayMap(recordDisplayMap);
                 setTotalCount(response.total);
+                setFetchedDate(filterRef.current.currentMeterDateFilter);
             } catch (error) {
                 console.error('Error fetching PM plan table list:', error);
                 setTableData([]);
@@ -446,7 +428,7 @@ export default function PMPlistPage() {
                 setLoading(false);
             }
         },
-        [keysearch, selectedCategoryFilter, selectedEquipTypeCode, isVehicle]
+        [isVehicle]
     );
 
     // Fetch datatable List for Group tab (ตั้งค่าแบบกลุ่ม)
@@ -464,15 +446,16 @@ export default function PMPlistPage() {
         }) => {
             setLoadingGroup(true);
             try {
+                const f = filterGroupRef.current;
                 const params = new URLSearchParams({
                     page: page.toString(),
                     perPage: pageSize.toString(),
                     order: sortColumn || 'createdDate',
                     sort: sortDirection || 'desc',
-                    search: keysearchGroup ?? '',
-                    repair_list_id: selectedCategoryFilterGroup ?? '',
+                    search: f.keysearchGroup ?? '',
+                    repair_list_id: f.selectedCategoryFilterGroup ?? '',
                     repair_type_id: '',
-                    equipType_code: selectedEquipTypeCodeGroup ?? '',
+                    equipType_code: f.selectedEquipTypeCodeGroup ?? '',
                     is_flagtype: '2'
                 });
 
@@ -506,7 +489,7 @@ export default function PMPlistPage() {
                 setLoadingGroup(false);
             }
         },
-        [keysearchGroup, selectedCategoryFilterGroup, selectedEquipTypeCodeGroup, isVehicle]
+        [isVehicle]
     );
 
     const handleSearchItemSelect = (value: string) => {
@@ -519,6 +502,16 @@ export default function PMPlistPage() {
         setKeysearch('');
         setEquipmentListOptions([]);
         setSearchItemListData([]);
+
+        const todayStr = new Date().toISOString().split('T')[0];
+        setCurrentMeterDateFilter(todayStr);
+        filterRef.current = {
+            keysearch: '',
+            selectedCategoryFilter: '',
+            selectedEquipTypeCode: '',
+            currentMeterDateFilter: todayStr
+        };
+
         setRefetchTrigger((prev) => prev + 1);
     };
     const handleResetFormSearchGroup = () => {
@@ -589,81 +582,149 @@ export default function PMPlistPage() {
         );
     };
 
-    // บันทึก "เลขไมล์ปัจจุบัน" (จำนวนเต็ม) — บันทึกเป็น latest_mileage ค่าใหม่ แล้วค่าเดิมจะกลายเป็น "เลขไมล์ (ก่อนหน้า)"
-    const handleSaveCurrentMileage = React.useCallback(async (row: MaintenanceRecord & RowData, rawValue: string) => {
-        const trimmed = rawValue.trim();
-        if (trimmed === '') return;
+    const getRowId = (row: MaintenanceRecord & RowData): string => {
+        return String(row.id ?? (row as any).Id ?? row.Equipments_id ?? (row as any).equipments_id ?? row.xVehicleID_c);
+    };
 
-        const parsed = Number.parseInt(trimmed, 10);
-        if (Number.isNaN(parsed) || parsed < 0) {
-            Swal.fire({ icon: 'error', title: 'ข้อมูลไม่ถูกต้อง', text: 'กรุณากรอกเลขไมล์เป็นจำนวนเต็ม', confirmButtonText: 'ตกลง' });
-            return;
-        }
-
-        try {
-            await callApi<string>(
-                `${API_BASE_URL}/v1/pm-plan-vehicle/update/${row.id}`,
-                'POST',
-                { latest_mileage: parsed },
-                { 'Content-Type': 'application/json' }
-            );
-            setRefetchTrigger((prev) => prev + 1);
-        } catch (error) {
-            console.error('Error saving current mileage:', error);
-            Swal.fire({ icon: 'error', title: 'เกิดข้อผิดพลาด', text: 'บันทึกเลขไมล์ปัจจุบันไม่สำเร็จ', confirmButtonText: 'ตกลง' });
-        }
+    const handleDraftChange = React.useCallback((rowId: string, field: string, value: string) => {
+        setDraftEdits(prev => ({
+            ...prev,
+            [rowId]: {
+                ...(prev[rowId] || {}),
+                [field]: value
+            }
+        }));
     }, []);
 
-    // TODO(backend): ยังไม่มีตาราง/ฟิลด์เก็บปริมาณการเติมน้ำมัน (ลิตร) และวันที่เติม ในระบบ
-    // ต้องเพิ่ม column ใน PM_setting (หรือสร้างตารางบันทึกการเติมน้ำมันแยก) + เปิดรับใน allowedFields ของโมเดลก่อน
-    // ตอนนี้ยิงไปที่ endpoint เดิม ถ้า backend ยังไม่รองรับ ค่าจะถูก drop ทิ้งเงียบๆ (ไม่ error แต่ก็ไม่ถูกบันทึก)
-    const handleSaveFuelLiters = React.useCallback(async (row: MaintenanceRecord & RowData, rawValue: string) => {
-        const trimmed = rawValue.trim();
-        if (trimmed === '') return;
-
-        const parsed = Number(trimmed);
-        if (Number.isNaN(parsed) || parsed < 0) {
-            Swal.fire({ icon: 'error', title: 'ข้อมูลไม่ถูกต้อง', text: 'กรุณากรอกจำนวนลิตรเป็นตัวเลข', confirmButtonText: 'ตกลง' });
-            return;
-        }
-
-        try {
-            await callApi<string>(
-                `${API_BASE_URL}/v1/pm-plan-vehicle/update/${row.id}`,
-                'POST',
-                { fuel_liters: parsed },
-                { 'Content-Type': 'application/json' }
-            );
-            setRefetchTrigger((prev) => prev + 1);
-        } catch (error) {
-            console.error('Error saving fuel liters:', error);
-            Swal.fire({ icon: 'error', title: 'เกิดข้อผิดพลาด', text: 'บันทึกจำนวนลิตรไม่สำเร็จ', confirmButtonText: 'ตกลง' });
-        }
+    const handleCancelRow = React.useCallback((rowId: string) => {
+        setDraftEdits(prev => {
+            const newEdits = { ...prev };
+            delete newEdits[rowId];
+            return newEdits;
+        });
     }, []);
 
-    // TODO(backend): เช่นเดียวกับ fuel_liters — ยังไม่มีฟิลด์ fuel_date รองรับฝั่ง API
-    const handleSaveFuelDate = React.useCallback(async (row: MaintenanceRecord & RowData, rawValue: string) => {
-        const trimmed = rawValue.trim();
-        if (trimmed === '') return;
+    const handleSaveRow = React.useCallback(async (row: MaintenanceRecord & RowData, isVehicleRow: boolean) => {
+        const rowId = getRowId(row);
+        const edits = draftEdits[rowId];
+        if (!edits) return;
 
-        if (!/^\d{4}-\d{2}-\d{2}$/.test(trimmed)) {
-            Swal.fire({ icon: 'error', title: 'ข้อมูลไม่ถูกต้อง', text: 'กรุณาเลือกวันที่ให้ถูกต้อง', confirmButtonText: 'ตกลง' });
-            return;
-        }
-
+        setSavingRows(prev => ({ ...prev, [rowId]: true }));
         try {
-            await callApi<string>(
-                `${API_BASE_URL}/v1/pm-plan-vehicle/update/${row.id}`,
-                'POST',
-                { fuel_date: trimmed },
-                { 'Content-Type': 'application/json' }
-            );
-            setRefetchTrigger((prev) => prev + 1);
-        } catch (error) {
-            console.error('Error saving fuel date:', error);
-            Swal.fire({ icon: 'error', title: 'เกิดข้อผิดพลาด', text: 'บันทึกวันที่เติมไม่สำเร็จ', confirmButtonText: 'ตกลง' });
+            if (isVehicleRow) {
+                const payload: any = {
+                    "Description": row.des,
+                    "xVehicleID_c": row.xVehicleID_c,
+                    "empCode": row.empCode,
+                    "EquipID": row.EquipID,
+                    "Equipments_id": row.Equipments_id,
+                    "currentMeterDate": fetchedDate || new Date().toISOString().split('T')[0],
+                    "is_flagtype": 1,
+                    // "current_mileage": edits.current_mileage,
+                    // "amount_of_fuel": edits.amount_of_fuel,
+                    // "dateRefuel": edits.dateRefuel
+                };
+                if (edits.current_mileage !== undefined) {
+                    const trimmed = String(edits.current_mileage).trim();
+                    if (trimmed !== '') {
+                        const val = Number.parseInt(trimmed, 10);
+                        if (!Number.isNaN(val) && val >= 0) payload.current_mileage = val;
+                        else throw new Error("invalid_current_mileage");
+                    }
+                }
+                if (edits.amount_of_fuel !== undefined) {
+                    const trimmed = String(edits.amount_of_fuel).trim();
+                    if (trimmed !== '') {
+                        const val = Number.parseFloat(trimmed);
+                        if (!Number.isNaN(val) && val >= 0) payload.amount_of_fuel = val;
+                        else throw new Error("invalid_amount_of_fuel");
+                    }
+                }
+                if (edits.dateRefuel !== undefined) {
+                    const trimmed = String(edits.dateRefuel).trim();
+                    if (trimmed !== '') payload.dateRefuel = trimmed;
+                }
+
+                if (Object.keys(payload).length > 0) {
+                    await callApi<string>(
+                        `${API_BASE_URL}/v1/current-mileage/save`,
+                        'POST',
+                        payload,
+                        { 'Content-Type': 'application/json' }
+                    );
+
+                    const updateData = (prev: MaintenanceRecord[]) => prev.map(r => {
+                        if (getRowId(r) === rowId) {
+                            return {
+                                ...r,
+                                current_mileage: payload.current_mileage !== undefined ? payload.current_mileage : r.current_mileage,
+                                amount_of_fuel: payload.amount_of_fuel !== undefined ? payload.amount_of_fuel : r.amount_of_fuel,
+                                dateRefuel: payload.dateRefuel !== undefined ? payload.dateRefuel : r.dateRefuel
+                            };
+                        }
+                        return r;
+                    });
+                    setTableData(updateData);
+                    setTableDataGroup(updateData);
+                }
+            } else {
+                if (edits.working_hours_current !== undefined) {
+                    const trimmed = String(edits.working_hours_current).trim();
+                    if (trimmed !== '') {
+                        const val = Number.parseFloat(trimmed);
+                        if (!Number.isNaN(val) && val >= 0) {
+                            await callApi<string>(
+                                `${API_BASE_URL}/v1/current-mileage/save`,
+                                'POST',
+                                {
+                                    "Description": row.Description || '',
+                                    "xVehicleID_c": row.xVehicleID_c || '',
+                                    "empCode": row.empCode || (row as any).emp_code || '',
+                                    "EquipID": row.EquipID || '',
+                                    "Equipments_id": row.Equipments_id || (row as any).equipments_id || row.id || '',
+                                    "currentMeterDate": fetchedDate || new Date().toISOString().split('T')[0],
+                                    "is_flagtype": 2,
+                                    "working_hours": val
+                                },
+                                { 'Content-Type': 'application/json' }
+                            );
+
+                            const updateData = (prev: MaintenanceRecord[]) => prev.map(r => {
+                                if (getRowId(r) === rowId) {
+                                    return { ...r, current_working_hours: val };
+                                }
+                                return r;
+                            });
+                            setTableData(updateData);
+                            setTableDataGroup(updateData);
+                        } else throw new Error("invalid_working_hours_current");
+                    }
+                }
+            }
+
+            // Clear edits on success
+            setDraftEdits(prev => {
+                const newEdits = { ...prev };
+                delete newEdits[rowId];
+                return newEdits;
+            });
+
+        } catch (error: any) {
+            console.error('Error saving row:', error);
+            let text = 'บันทึกข้อมูลไม่สำเร็จ';
+            if (error.message === 'invalid_current_mileage') text = 'กรุณากรอกเลขไมล์เป็นจำนวนเต็ม';
+            if (error.message === 'invalid_amount_of_fuel') text = 'กรุณากรอกจำนวนลิตรเป็นตัวเลข';
+            if (error.message === 'invalid_working_hours_current') text = 'กรุณากรอกชั่วโมงการทำงานเป็นตัวเลข';
+            Swal.fire({
+                icon: 'error',
+                title: 'เกิดข้อผิดพลาด',
+                text,
+                confirmButtonText: 'ตกลง'
+            });
+        } finally {
+            setSavingRows(prev => ({ ...prev, [rowId]: false }));
         }
-    }, []);
+    }, [draftEdits, fetchedDate]);
 
     // Define table columns สำหรับหน้า "บันทึกเลขไมล์/ชั่วโมงการทำงาน" (ยานพาหนะ — ไม่มีคอลัมน์รายการ/ดำเนินการ)
     const columns: Column[] = [
@@ -682,7 +743,6 @@ export default function PMPlistPage() {
         },
         { id: 'chauffeur_name', label: 'พนักงาน', align: 'left', sortable: true },
         {
-            // เลขไมล์ก่อนหน้า = ค่าที่บันทึกไว้ครั้งล่าสุดใน PM_serviceLog
             id: 'previous_mileage', label: 'เลขไมล์ (ก่อนหน้า)', align: 'center', width: '130px',
             renderCell: (_value, row: RowData) => {
                 const maintenanceRow = row as MaintenanceRecord & RowData;
@@ -692,47 +752,108 @@ export default function PMPlistPage() {
             }
         },
         {
-            // เลขไมล์ปัจจุบัน — กรอกเป็นจำนวนเต็ม (int)
-            id: 'current_mileage', label: 'เลขไมล์ปัจจุบัน', align: 'center', width: '210px',
-            renderCell: (_value, row: RowData) => (
-                <EditableUsageCell
-                    row={row as MaintenanceRecord & RowData}
-                    type="int"
-                    onSave={handleSaveCurrentMileage}
-                />
-            )
-        },
-        {
-            // เติมน้ำมันจำนวน (ลิตร) — กรอกเป็นทศนิยม (float)
-            id: 'fuel_liters', label: 'เติมน้ำมันจำนวน (ลิตร)', align: 'center', width: '220px',
-            renderCell: (_value, row: RowData) => (
-                <EditableUsageCell
-                    row={row as MaintenanceRecord & RowData}
-                    type="float"
-                    onSave={handleSaveFuelLiters}
-                />
-            )
-        },
-        {
-            // วันที่เติม — กรอกเป็นวันที่ (date picker)
-            id: 'fuel_date', label: 'วันที่เติม', align: 'center', width: '230px',
-            renderCell: (_value, row: RowData) => (
-                <EditableUsageCell
-                    row={row as MaintenanceRecord & RowData}
-                    type="date"
-                    widthClassName="w-36"
-                    onSave={handleSaveFuelDate}
-                />
-            )
-        },
-        {
-            id: 'createdDate', label: 'วันที่บันทึก', align: 'left', sortable: true,
+            id: 'current_mileage', label: 'เลขไมล์ปัจจุบัน', align: 'center', width: '160px',
             renderCell: (_value, row: RowData) => {
-                const maintenanceRow = row as MaintenanceRecord & RowData;
-                return <div>{formatDateThai(maintenanceRow.createdDate ?? '')}</div>;
+                const rowId = getRowId(row as MaintenanceRecord & RowData);
+                const val = draftEdits[rowId]?.current_mileage ?? row.current_mileage ?? '';
+                const disabled = fetchedDate !== new Date().toISOString().split('T')[0];
+                return (
+                    <EditableUsageCell
+                        value={String(val)}
+                        onChange={(v) => handleDraftChange(rowId, 'current_mileage', v)}
+                        type="int"
+                        disabled={disabled || savingRows[rowId]}
+                    />
+                );
             }
         },
-        { id: 'action_name', label: 'ผู้บันทึก', align: 'left', sortable: true }
+        {
+            id: 'amount_of_fuel', label: 'เติมน้ำมันจำนวน (ลิตร)', align: 'center', width: '160px',
+            renderCell: (_value, row: RowData) => {
+                const rowId = getRowId(row as MaintenanceRecord & RowData);
+                const val = draftEdits[rowId]?.amount_of_fuel ?? row.amount_of_fuel ?? '';
+                const disabled = fetchedDate !== new Date().toISOString().split('T')[0];
+                return (
+                    <EditableUsageCell
+                        value={String(val)}
+                        onChange={(v) => handleDraftChange(rowId, 'amount_of_fuel', v)}
+                        type="float"
+                        disabled={disabled || savingRows[rowId]}
+                    />
+                );
+            }
+        },
+        {
+            id: 'dateRefuel', label: 'วันที่เติม', align: 'center', width: '160px',
+            renderCell: (_value, row: RowData) => {
+                const rowId = getRowId(row as MaintenanceRecord & RowData);
+                const val = draftEdits[rowId]?.dateRefuel ?? row.dateRefuel ?? '';
+                const disabled = fetchedDate !== new Date().toISOString().split('T')[0];
+                return (
+                    <EditableUsageCell
+                        value={String(val)}
+                        onChange={(v) => handleDraftChange(rowId, 'dateRefuel', v)}
+                        type="date"
+                        widthClassName="w-36"
+                        disabled={disabled || savingRows[rowId]}
+                    />
+                );
+            }
+        },
+        {
+            id: 'create_date', label: 'วันที่บันทึก', align: 'left', sortable: true,
+            renderCell: (_value, row: RowData) => {
+                const maintenanceRow = row as MaintenanceRecord & RowData;
+                return <div>{formatDateThai(maintenanceRow.create_date ?? '')}</div>;
+            }
+        },
+        { id: 'create_by_name', label: 'ผู้บันทึก', align: 'left', sortable: true },
+        {
+            id: 'actions', label: 'จัดการ', align: 'center', width: '100px',
+            renderCell: (_value, row: RowData) => {
+                const rowId = getRowId(row as MaintenanceRecord & RowData);
+                const hasEdits = !!draftEdits[rowId];
+                const isSaving = !!savingRows[rowId];
+
+                if (!hasEdits && !isSaving) return null;
+
+                return (
+                    <div className="flex items-center justify-center gap-1">
+                        <button
+                            type="button"
+                            onClick={() => handleCancelRow(rowId)}
+                            disabled={isSaving}
+                            title="ยกเลิก"
+                            className="flex items-center justify-center w-7 h-7 rounded-md bg-red-500 text-white hover:bg-red-600 disabled:opacity-50 shrink-0"
+                        >
+                            <svg xmlns="http://www.w3.org/2000/svg" className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                            </svg>
+                        </button>
+                        <button
+                            type="button"
+                            onClick={() => handleSaveRow(row as MaintenanceRecord & RowData, true)}
+                            disabled={isSaving}
+                            title="บันทึก"
+                            className="flex items-center justify-center w-7 h-7 rounded-md bg-blue-600 text-white hover:bg-blue-700 disabled:opacity-50 shrink-0"
+                        >
+                            {isSaving ? (
+                                <svg xmlns="http://www.w3.org/2000/svg" className="w-4 h-4 animate-spin" fill="none" viewBox="0 0 24 24">
+                                    <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth={4} />
+                                    <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z" />
+                                </svg>
+                            ) : (
+                                <svg xmlns="http://www.w3.org/2000/svg" className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17.25 3.75H5.25a1.5 1.5 0 0 0-1.5 1.5v13.5a1.5 1.5 0 0 0 1.5 1.5h13.5a1.5 1.5 0 0 0 1.5-1.5V6.75l-3-3Z" />
+                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 3.75v4.5H7.5v-4.5" />
+                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M7.5 20.25v-6h9v6" />
+                                </svg>
+                            )}
+                        </button>
+                    </div>
+                );
+            }
+        }
     ];
 
     // บันทึกค่า "ชม.ทำงาน(ปัจจุบัน)" เมื่อกดปุ่ม "บันทึก" — อัปเดตเฉพาะ latest_working_hours
@@ -802,18 +923,74 @@ export default function PMPlistPage() {
             label: 'ชม.ทำงาน(ปัจจุบัน)',
             align: 'center',
             width: '190px',
-            renderCell: (_value, row: RowData) => (
-                <EditableUsageCell row={row as MaintenanceRecord & RowData} type="float" onSave={handleSaveWorkingHours} />
-            )
-        },
-        {
-            id: 'createdDate', label: 'วันที่บันทึก', align: 'left', sortable: true,
             renderCell: (_value, row: RowData) => {
-                const maintenanceRow = row as MaintenanceRecord & RowData;
-                return <div>{formatDateTimeThai(maintenanceRow.createdDate ?? '')}</div>;
+                const rowId = getRowId(row as MaintenanceRecord & RowData);
+                const val = draftEdits[rowId]?.working_hours_current ?? row.current_working_hours ?? '';
+                const disabled = fetchedDate !== new Date().toISOString().split('T')[0];
+                return (
+                    <EditableUsageCell
+                        value={String(val)}
+                        onChange={(v) => handleDraftChange(rowId, 'working_hours_current', v)}
+                        type="float"
+                        disabled={disabled || savingRows[rowId]}
+                    />
+                );
             }
         },
-        { id: 'action_name', label: 'ผู้บันทึก', align: 'left', sortable: true }
+        {
+            id: 'create_date', label: 'วันที่บันทึก', align: 'left', sortable: true,
+            renderCell: (_value, row: RowData) => {
+                const maintenanceRow = row as MaintenanceRecord & RowData;
+                return <div>{formatDateTimeThai(maintenanceRow.create_date ?? '')}</div>;
+            }
+        },
+        { id: 'create_by_name', label: 'ผู้บันทึก', align: 'left', sortable: true },
+        {
+            id: 'actions', label: 'จัดการ', align: 'center', width: '100px',
+            renderCell: (_value, row: RowData) => {
+                const rowId = getRowId(row as MaintenanceRecord & RowData);
+                const hasEdits = !!draftEdits[rowId];
+                const isSaving = !!savingRows[rowId];
+
+                if (!hasEdits && !isSaving) return null;
+
+                return (
+                    <div className="flex items-center justify-center gap-1">
+                        <button
+                            type="button"
+                            onClick={() => handleCancelRow(rowId)}
+                            disabled={isSaving}
+                            title="ยกเลิก"
+                            className="flex items-center justify-center w-7 h-7 rounded-md bg-red-500 text-white hover:bg-red-600 disabled:opacity-50 shrink-0"
+                        >
+                            <svg xmlns="http://www.w3.org/2000/svg" className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                            </svg>
+                        </button>
+                        <button
+                            type="button"
+                            onClick={() => handleSaveRow(row as MaintenanceRecord & RowData, false)}
+                            disabled={isSaving}
+                            title="บันทึก"
+                            className="flex items-center justify-center w-7 h-7 rounded-md bg-blue-600 text-white hover:bg-blue-700 disabled:opacity-50 shrink-0"
+                        >
+                            {isSaving ? (
+                                <svg xmlns="http://www.w3.org/2000/svg" className="w-4 h-4 animate-spin" fill="none" viewBox="0 0 24 24">
+                                    <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth={4} />
+                                    <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z" />
+                                </svg>
+                            ) : (
+                                <svg xmlns="http://www.w3.org/2000/svg" className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17.25 3.75H5.25a1.5 1.5 0 0 0-1.5 1.5v13.5a1.5 1.5 0 0 0 1.5 1.5h13.5a1.5 1.5 0 0 0 1.5-1.5V6.75l-3-3Z" />
+                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 3.75v4.5H7.5v-4.5" />
+                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M7.5 20.25v-6h9v6" />
+                                </svg>
+                            )}
+                        </button>
+                    </div>
+                );
+            }
+        }
     ];
 
     // Define table columns (ตั้งค่าแบบกลุ่ม)
@@ -840,13 +1017,13 @@ export default function PMPlistPage() {
             renderCell: (_value, row: RowData) => renderRepairListCell(row as MaintenanceRecord & RowData, true)
         },
         {
-            id: 'createdDate', label: 'วันที่บันทึก', align: 'left', sortable: true,
+            id: 'create_date', label: 'วันที่บันทึก', align: 'left', sortable: true,
             renderCell: (_value, row: RowData) => {
                 const maintenanceRow = row as MaintenanceRecord & RowData;
-                return <div>{isVehicle ? formatDateThai(maintenanceRow.createdDate ?? '') : formatDateTimeThai(maintenanceRow.createdDate ?? '')}</div>;
+                return <div>{isVehicle ? formatDateThai(maintenanceRow.create_date ?? '') : formatDateTimeThai(maintenanceRow.createdDate ?? '')}</div>;
             }
         },
-        { id: 'action_name', label: 'ผู้บันทึก', align: 'left', sortable: true },
+        { id: 'create_by_name', label: 'ผู้บันทึก', align: 'left', sortable: true },
         {
             id: 'actions',
             label: 'ดำเนินการ',
@@ -1729,6 +1906,7 @@ export default function PMPlistPage() {
                         })() : null
                     };
 
+
                     const updateUrl = `${API_BASE_URL}/v1/pm-plan-vehicle/update/${editingRecordId}`;
                     const response = await callApi<string>(
                         updateUrl,
@@ -2063,7 +2241,7 @@ export default function PMPlistPage() {
                                     <div className="bg-green-50 border border-green-200 p-4 rounded-lg">
                                         <div className="grid grid-cols-1 md:grid-cols-12 gap-4">
                                             {/* ประเภทอุปกรณ์ */}
-                                            <div className="md:col-span-4">
+                                            <div className="md:col-span-3">
                                                 <Label className="block text-sm font-medium mb-2">ประเภทอุปกรณ์</Label>
                                                 <Select2
                                                     value={selectedEquipmentType}
@@ -2076,8 +2254,19 @@ export default function PMPlistPage() {
                                                 />
                                             </div>
 
+                                            {/* วันที่จดบันทึก */}
+                                            <div className="md:col-span-3">
+                                                <Label className="block text-sm font-medium mb-2">วันที่จดบันทึก</Label>
+                                                <div className="h-11">
+                                                    <DatePickerCalendar
+                                                        value={currentMeterDateFilter}
+                                                        onSelect={setCurrentMeterDateFilter}
+                                                    />
+                                                </div>
+                                            </div>
+
                                             {/* คำค้น */}
-                                            <div className="md:col-span-6">
+                                            <div className="md:col-span-4">
                                                 <Label className="block text-sm font-medium mb-2">{isVehicle ? 'เลขทะเบียนรถ/เบอร์' : 'เลขที่/อุปกรณ์'}</Label>
                                                 <Select2
                                                     value={keysearch}
@@ -2097,7 +2286,13 @@ export default function PMPlistPage() {
                                                     variant="outline"
                                                     size="sm"
                                                     className="primary-root text-white w-full h-[40px]"
-                                                    onClick={() => setRefetchTrigger((prev) => prev + 1)}
+                                                    onClick={() => {
+                                                        filterRef.current.keysearch = keysearch;
+                                                        filterRef.current.selectedCategoryFilter = selectedCategoryFilter;
+                                                        filterRef.current.selectedEquipTypeCode = selectedEquipTypeCode;
+                                                        filterRef.current.currentMeterDateFilter = currentMeterDateFilter;
+                                                        setRefetchTrigger((prev) => prev + 1);
+                                                    }}
                                                 >
                                                     <svg
                                                         xmlns="http://www.w3.org/2000/svg"
