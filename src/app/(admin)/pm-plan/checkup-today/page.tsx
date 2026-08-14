@@ -1013,7 +1013,10 @@ export function PMPlanCheckupPage({
       return;
     }
 
-    const isVehicle = recordingData?.is_flagtype == 1 || recordingData?.checksheet_info?.is_flagtype == 1;
+    const flagType = recordingData?.is_flagtype || recordingData?.checksheet_info?.is_flagtype;
+    const isVehicle = flagType == 1;
+    const isMachine = flagType == 2;
+
     if (isVehicle && !currentMileage.trim()) {
       Swal.fire({
         title: 'กรุณากรอกข้อมูล',
@@ -1024,7 +1027,7 @@ export function PMPlanCheckupPage({
       return;
     }
     
-    if (!isVehicle && !workingHours.trim()) {
+    if (isMachine && !workingHours.trim()) {
       Swal.fire({
         title: 'กรุณากรอกข้อมูล',
         text: 'กรุณาระบุ ชั่วโมงการทำงาน',
@@ -2349,7 +2352,9 @@ export function PMPlanCheckupPage({
                     </div>
 
                     {(() => {
-                      const isVehicle = recordingData?.is_flagtype == 1 || recordingData?.checksheet_info?.is_flagtype == 1;
+                      const flagType = recordingData?.is_flagtype || recordingData?.checksheet_info?.is_flagtype;
+                      const isVehicle = flagType == 1;
+                      const isMachine = flagType == 2;
                       
                       if (isVehicle) {
                         return (
@@ -2402,22 +2407,26 @@ export function PMPlanCheckupPage({
                         );
                       }
 
-                      return (
-                        <div className="flex mt-2">
-                          <span className="text-gray-600 dark:text-gray-400 min-w-[120px]">
-                            ชั่วโมงการทำงาน<span className="text-red-500">*</span>
-                          </span>
-                          <span className="text-gray-800 dark:text-gray-200">
-                            <input
-                              type="number"
-                              className="w-full sm:w-64 border border-gray-300 dark:border-gray-600 rounded px-3 py-1.5 text-sm focus:outline-none focus:border-blue-500 bg-white dark:bg-gray-700"
-                              placeholder="ระบุชั่วโมงการทำงาน"
-                              value={workingHours}
-                              onChange={(e) => setWorkingHours(e.target.value)}
-                            />
-                          </span>
-                        </div>
-                      );
+                      if (isMachine) {
+                        return (
+                          <div className="flex mt-2">
+                            <span className="text-gray-600 dark:text-gray-400 min-w-[120px]">
+                              ชั่วโมงการทำงาน<span className="text-red-500">*</span>
+                            </span>
+                            <span className="text-gray-800 dark:text-gray-200">
+                              <input
+                                type="number"
+                                className="w-full sm:w-64 border border-gray-300 dark:border-gray-600 rounded px-3 py-1.5 text-sm focus:outline-none focus:border-blue-500 bg-white dark:bg-gray-700"
+                                placeholder="ระบุชั่วโมงการทำงาน"
+                                value={workingHours}
+                                onChange={(e) => setWorkingHours(e.target.value)}
+                              />
+                            </span>
+                          </div>
+                        );
+                      }
+
+                      return null;
                     })()}
 
                   </div>
