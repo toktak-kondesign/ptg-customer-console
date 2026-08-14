@@ -1026,7 +1026,7 @@ export function PMPlanCheckupPage({
       });
       return;
     }
-    
+
     if (isMachine && !workingHours.trim()) {
       Swal.fire({
         title: 'กรุณากรอกข้อมูล',
@@ -2307,131 +2307,58 @@ export function PMPlanCheckupPage({
                 </button>
               </div>
               <div className="grid grid-cols-2 gap-6">
-                <div className="w-full">
-                  <h3 className="text-xl font-bold text-blue-600 dark:text-blue-400 mb-3">
-                    {decodeHtmlEntities(recordingData?.checksheet_info?.checksheet_name) || selectedTask.checksheetName}
-                  </h3>
+                <div className="d-flex">
+                  <div className="w-full">
+                    <h3 className="text-xl font-bold text-blue-600 dark:text-blue-400 mb-3">
+                      {decodeHtmlEntities(recordingData?.checksheet_info?.checksheet_name) || selectedTask.checksheetName}
+                    </h3>
 
-                  <div className="text-sm space-y-1 text-gray-700 dark:text-gray-300">
-                    <div className="flex">
-                      <span className="text-gray-600 dark:text-gray-400 min-w-[120px]">
-                        เลขที่ใบงาน PM
-                      </span>
-                      <span className="text-gray-800 dark:text-gray-200">
-                        : {recordingData?.pm_no || selectedTask.workOrderNo}
-                      </span>
+                    <div className="text-sm space-y-1 text-gray-700 dark:text-gray-300">
+                      <div className="flex">
+                        <span className="text-gray-600 dark:text-gray-400 min-w-[120px]">
+                          เลขที่ใบงาน PM
+                        </span>
+                        <span className="text-gray-800 dark:text-gray-200">
+                          : {recordingData?.pm_no || selectedTask.workOrderNo}
+                        </span>
+                      </div>
+                      <div className="flex">
+                        <span className="text-gray-600 dark:text-gray-400 min-w-[120px]">
+                          ผู้รับผิดชอบ
+                        </span>
+                        <span className="text-gray-800 dark:text-gray-200">
+                          : {selectedTask.companyName}
+                        </span>
+                      </div>
+                      <div className="flex">
+                        <span className="text-gray-600 dark:text-gray-400 min-w-[120px]">
+                          เลขที่อุปกรณ์
+                        </span>
+                        <span className="text-gray-800 dark:text-gray-200">
+                          : [{decodeHtmlEntities(recordingData?.EquipID) || selectedTask.qrCode} - {recordingData?.EquipDescription}]
+                        </span>
+                      </div>
+
+                      <div className="flex">
+                        <span className="text-gray-600 dark:text-gray-400 min-w-[120px]">แผนก</span>
+                        <span className="text-gray-800 dark:text-gray-200">
+                          : {selectedTask.department}
+                        </span>
+                      </div>
+                      <div className="flex">
+                        <span className="text-gray-600 dark:text-gray-400 min-w-[120px]">คำอธิบาย</span>
+                        <span className="text-gray-800 dark:text-gray-200">
+                          : {selectedTask.checksheetDescription}
+                        </span>
+                      </div>
+
+
+
                     </div>
-                    <div className="flex">
-                      <span className="text-gray-600 dark:text-gray-400 min-w-[120px]">
-                        ผู้รับผิดชอบ
-                      </span>
-                      <span className="text-gray-800 dark:text-gray-200">
-                        : {selectedTask.companyName}
-                      </span>
-                    </div>
-                    <div className="flex">
-                      <span className="text-gray-600 dark:text-gray-400 min-w-[120px]">
-                        เลขที่อุปกรณ์
-                      </span>
-                      <span className="text-gray-800 dark:text-gray-200">
-                        : {decodeHtmlEntities(recordingData?.EquipID) || selectedTask.qrCode}
-                      </span>
-                    </div>
-
-                    <div className="flex">
-                      <span className="text-gray-600 dark:text-gray-400 min-w-[120px]">แผนก</span>
-                      <span className="text-gray-800 dark:text-gray-200">
-                        : {selectedTask.department}
-                      </span>
-                    </div>
-                    <div className="flex">
-                      <span className="text-gray-600 dark:text-gray-400 min-w-[120px]">คำอธิบาย</span>
-                      <span className="text-gray-800 dark:text-gray-200">
-                        : {selectedTask.checksheetDescription}
-                      </span>
-                    </div>
-
-                    {(() => {
-                      const flagType = recordingData?.is_flagtype || recordingData?.checksheet_info?.is_flagtype;
-                      const isVehicle = flagType == 1;
-                      const isMachine = flagType == 2;
-                      
-                      if (isVehicle) {
-                        return (
-                          <div className="flex flex-col space-y-3 mt-2 mb-4">
-                            {/* เลขไมล์ปัจจุบัน */}
-                            <div className="flex items-center">
-                              <span className="text-gray-600 dark:text-gray-400 min-w-[120px]">
-                                เลขไมล์ปัจจุบัน<span className="text-red-500">*</span>
-                              </span>
-                              <div className="flex-1">
-                                <input
-                                  type="number"
-                                  className="w-full sm:w-64 border border-gray-300 dark:border-gray-600 rounded px-3 py-1.5 text-sm focus:outline-none focus:border-blue-500 bg-white dark:bg-gray-700"
-                                  placeholder="ระบุเลขไมล์ปัจจุบัน"
-                                  value={currentMileage}
-                                  onChange={(e) => setCurrentMileage(e.target.value)}
-                                />
-                              </div>
-                            </div>
-
-                            {/* วันที่เติมน้ำมัน */}
-                            <div className="flex items-center">
-                              <span className="text-gray-600 dark:text-gray-400 min-w-[120px]">
-                                วันที่เติมน้ำมัน
-                              </span>
-                              <div className="flex-1 w-full sm:w-64">
-                                <DatePickerCalendar
-                                  value={dateRefuel}
-                                  onSelect={(date: string) => setDateRefuel(date)}
-                                />
-                              </div>
-                            </div>
-
-                            {/* จำนวน (ลิตร) */}
-                            <div className="flex items-center">
-                              <span className="text-gray-600 dark:text-gray-400 min-w-[120px]">
-                                จำนวน (ลิตร)
-                              </span>
-                              <div className="flex-1">
-                                <input
-                                  type="number"
-                                  className="w-full sm:w-64 border border-gray-300 dark:border-gray-600 rounded px-3 py-1.5 text-sm focus:outline-none focus:border-blue-500 bg-white dark:bg-gray-700"
-                                  placeholder="ระบุจำนวน (ลิตร)"
-                                  value={amountOfFuel}
-                                  onChange={(e) => setAmountOfFuel(e.target.value)}
-                                />
-                              </div>
-                            </div>
-                          </div>
-                        );
-                      }
-
-                      if (isMachine) {
-                        return (
-                          <div className="flex mt-2">
-                            <span className="text-gray-600 dark:text-gray-400 min-w-[120px]">
-                              ชั่วโมงการทำงาน<span className="text-red-500">*</span>
-                            </span>
-                            <span className="text-gray-800 dark:text-gray-200">
-                              <input
-                                type="number"
-                                className="w-full sm:w-64 border border-gray-300 dark:border-gray-600 rounded px-3 py-1.5 text-sm focus:outline-none focus:border-blue-500 bg-white dark:bg-gray-700"
-                                placeholder="ระบุชั่วโมงการทำงาน"
-                                value={workingHours}
-                                onChange={(e) => setWorkingHours(e.target.value)}
-                              />
-                            </span>
-                          </div>
-                        );
-                      }
-
-                      return null;
-                    })()}
-
                   </div>
-                </div>
 
+
+                </div>
 
                 {recordingData?.checksheet_info?.checkpoint_image && (
                   <div className="flex justify-between items-center -mt-4">
@@ -2452,7 +2379,88 @@ export function PMPlanCheckupPage({
                   </div>
                 )}
               </div>
+              <div className="text-sm">
+                {(() => {
+                  const flagType = recordingData?.is_flagtype || recordingData?.checksheet_info?.is_flagtype;
+                  const isVehicle = flagType == 1;
+                  const isMachine = flagType == 2;
+
+                  if (isVehicle) {
+                    return (
+                      <div className="flex flex-col space-y-3 mt-2 mb-4">
+                        {/* เลขไมล์ปัจจุบัน */}
+
+
+                        <div className="flex flex-wrap items-center gap-y-3 gap-x-6 mt-2">
+                          {/* เลขไมล์ปัจจุบัน */}
+                          <div className="flex items-center">
+                            <span className="text-gray-600 dark:text-gray-400 min-w-[120px]">
+                              เลขไมล์ปัจจุบัน<span className="text-red-500">*</span>
+                            </span>
+                            <input
+                              type="number"
+                              className="w-full sm:w-48 border border-gray-300 dark:border-gray-600 rounded px-3 py-1.5 text-sm focus:outline-none focus:border-blue-500 bg-white dark:bg-gray-700"
+                              placeholder="ระบุเลขไมล์ปัจจุบัน"
+                              value={currentMileage}
+                              onChange={(e) => setCurrentMileage(e.target.value)}
+                            />
+                          </div>
+
+                          {/* วันที่เติมน้ำมัน */}
+                          <div className="flex items-center">
+                            <span className="text-gray-600 dark:text-gray-400 mr-3">
+                              วันที่เติมน้ำมัน
+                            </span>
+                            <div className="w-[160px]">
+                              <DatePickerCalendar
+                                value={dateRefuel}
+                                onSelect={(date: string) => setDateRefuel(date)}
+                              />
+                            </div>
+                          </div>
+
+                          {/* จำนวน (ลิตร) */}
+                          <div className="flex items-center">
+                            <span className="text-gray-600 dark:text-gray-400 mr-3 whitespace-nowrap">
+                              จำนวน (ลิตร)
+                            </span>
+                            <input
+                              type="number"
+                              className="w-[120px] border border-gray-300 dark:border-gray-600 rounded px-3 py-1.5 text-sm focus:outline-none focus:border-blue-500 bg-white dark:bg-gray-700"
+                              placeholder="ระบุจำนวน"
+                              value={amountOfFuel}
+                              onChange={(e) => setAmountOfFuel(e.target.value)}
+                            />
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  }
+
+                  if (isMachine) {
+                    return (
+                      <div className="flex mt-2">
+                        <span className="text-gray-600 dark:text-gray-400 min-w-[120px]">
+                          ชั่วโมงการทำงาน<span className="text-red-500">*</span>
+                        </span>
+                        <span className="text-gray-800 dark:text-gray-200">
+                          <input
+                            type="number"
+                            className="w-full sm:w-64 border border-gray-300 dark:border-gray-600 rounded px-3 py-1.5 text-sm focus:outline-none focus:border-blue-500 bg-white dark:bg-gray-700"
+                            placeholder="ระบุชั่วโมงการทำงาน"
+                            value={workingHours}
+                            onChange={(e) => setWorkingHours(e.target.value)}
+                          />
+                        </span>
+                      </div>
+                    );
+                  }
+
+                  return null;
+                })()}
+              </div>
             </div>
+
 
             {/* Modal Body - Inspection Items */}
             {modalStep === 'inspection' ? (
