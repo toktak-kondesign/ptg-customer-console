@@ -14,6 +14,7 @@ import Image from 'next/image';
 import Swal, { SweetAlertResult } from 'sweetalert2';
 import callApi from '@/services/api';
 import RepairServiceFormModal from '@/app/(admin)/(maintenance-installation)/repair-service-waiting/RepairServiceFormModal';
+import DatePickerCalendar from '@/components/calendar/DatePickerCalendar';
 // Configure dayjs
 dayjs.extend(buddhistEra);
 dayjs.locale('th');
@@ -21,7 +22,7 @@ dayjs.locale('th');
 // Helper function to decode HTML entities
 const decodeHtmlEntities = (text: string | null | undefined): string => {
   if (!text) return '';
-  
+
   // Check if we're in browser environment
   if (typeof window === 'undefined' || typeof document === 'undefined') {
     // Fallback for server-side: use simple string replacement
@@ -33,7 +34,7 @@ const decodeHtmlEntities = (text: string | null | undefined): string => {
       .replace(/&#39;/g, "'")
       .replace(/&nbsp;/g, ' ');
   }
-  
+
   const textarea = document.createElement('textarea');
   textarea.innerHTML = text;
   return textarea.value;
@@ -105,7 +106,10 @@ export function PMPlanCheckupPage({
   const [summaryText, setSummaryText] = useState('');
   const [additionalPdfFile, setAdditionalPdfFile] = useState<File | null>(null);
   const [selectedRepairPlanId, setSelectedRepairPlanId] = useState<string | null>(null);
-
+  const [workingHours, setWorkingHours] = useState('');
+  const [currentMileage, setCurrentMileage] = useState('');
+  const [dateRefuel, setDateRefuel] = useState('');
+  const [amountOfFuel, setAmountOfFuel] = useState('');
   // Lightbox state
   const [lightboxOpen, setLightboxOpen] = useState(false);
   const [lightboxImages, setLightboxImages] = useState<string[]>([]);
@@ -189,13 +193,13 @@ export function PMPlanCheckupPage({
 
   // Tasks data from API
   const [tasks, setTasks] = useState<CheckupTask[]>([]);
-  
+
   // Pagination state
   const [currentPage, setCurrentPage] = useState(1);
   const [perPage] = useState(20);
   const [hasMore, setHasMore] = useState(true);
   const [total, setTotal] = useState(0);
-  
+
   // Refs for scroll handler to avoid dependency issues
   const hasMoreRef = useRef(true);
   const isLoadingMoreRef = useRef(false);
@@ -238,7 +242,7 @@ export function PMPlanCheckupPage({
       if (searchParam.trim()) queryParams.append('search', searchParam.trim());
       if (assigneeParam.trim()) queryParams.append('assignee', assigneeParam.trim());
 
-      queryParams.append('page_display','checkup-today')
+      queryParams.append('page_display', 'checkup-today')
 
       const response = await callApi<{
         total?: number;
@@ -366,13 +370,13 @@ export function PMPlanCheckupPage({
             assigneeId: item.assignee || null,
           };
         });
-        
+
         if (append) {
           setTasks(prev => [...prev, ...transformedTasks]);
         } else {
           setTasks(transformedTasks);
         }
-        
+
         // Update pagination state
         setTotal(response.total || 0);
         const responsePage = response.page != null ? Number(response.page) : page;
@@ -465,7 +469,7 @@ export function PMPlanCheckupPage({
       }
 
       if (dataArray.length > 0) {
-        
+
         const transformedAssignees = dataArray
           .map((item) => ({
             id: item.running_no || item.running_no || '',
@@ -565,7 +569,7 @@ export function PMPlanCheckupPage({
   // Load more function
   const loadMore = useCallback(async () => {
     if (isLoadingMoreRef.current || !hasMoreRef.current) return;
-    
+
     isLoadingMoreRef.current = true;
     const nextPage = Number(currentPageRef.current) + 1;
     await fetchTodayTasks(nextPage, true);
@@ -639,6 +643,10 @@ export function PMPlanCheckupPage({
         throw new Error('ไม่พบข้อมูลรายการตรวจสอบ');
       }
 
+      setWorkingHours(''); // Clear previous value
+      setCurrentMileage('');
+      setDateRefuel('');
+      setAmountOfFuel('');
       setRecordingData(response.data);
 
       // สร้าง inspectionItems จาก checksheetList_info
@@ -653,7 +661,7 @@ export function PMPlanCheckupPage({
                   ? 'textNote'
                   : item.check_results === 3
                     ? 'specifyTime'
-                  : 'choice';
+                    : 'choice';
 
             return {
               id: index + 1,
@@ -683,10 +691,10 @@ export function PMPlanCheckupPage({
       setIsModalOpen(true);
     } catch (error: any) {
       console.error('Error loading checksheet data:', error);
-      
+
       // แสดง error message ที่ละเอียดขึ้น
       let errorMessage = 'ไม่สามารถโหลดข้อมูลรายการตรวจสอบได้';
-      
+
       if (error?.response?.data?.message) {
         errorMessage = error.response.data.message;
       } else if (error?.message) {
@@ -694,7 +702,7 @@ export function PMPlanCheckupPage({
       } else if (typeof error === 'string') {
         errorMessage = error;
       }
-      
+
       Swal.fire({
         title: 'เกิดข้อผิดพลาด',
         text: errorMessage,
@@ -1005,6 +1013,27 @@ export function PMPlanCheckupPage({
       return;
     }
 
+    const isVehicle = recordingData?.is_flagtype == 1 || recordingData?.checksheet_info?.is_flagtype == 1;
+    if (isVehicle && !currentMileage.trim()) {
+      Swal.fire({
+        title: 'กรุณากรอกข้อมูล',
+        text: 'กรุณาระบุ เลขไมล์ปัจจุบัน',
+        icon: 'warning',
+        confirmButtonText: 'ตกลง',
+      });
+      return;
+    }
+    
+    if (!isVehicle && !workingHours.trim()) {
+      Swal.fire({
+        title: 'กรุณากรอกข้อมูล',
+        text: 'กรุณาระบุ ชั่วโมงการทำงาน',
+        icon: 'warning',
+        confirmButtonText: 'ตกลง',
+      });
+      return;
+    }
+
     const summary = calculateSummary();
     // คำนวณ qty_na จาก checksheetList_info สำหรับส่ง API
     const qtyNa =
@@ -1062,6 +1091,10 @@ export function PMPlanCheckupPage({
         formData.append('qty_na', qtyNa.toString());
         formData.append('qty_all', summary.total.toString());
         formData.append('qty_abnormal', summary.fail.toString());
+        if (workingHours.trim()) formData.append('working_hours', workingHours.trim());
+        if (currentMileage.trim()) formData.append('current_mileage', currentMileage.trim());
+        if (dateRefuel.trim()) formData.append('dateRefuel', dateRefuel.trim());
+        if (amountOfFuel.trim()) formData.append('amount_of_fuel', amountOfFuel.trim());
         if (additionalPdfFile) {
           formData.append('pdf_file', additionalPdfFile);
         }
@@ -2314,8 +2347,83 @@ export function PMPlanCheckupPage({
                         : {selectedTask.checksheetDescription}
                       </span>
                     </div>
+
+                    {(() => {
+                      const isVehicle = recordingData?.is_flagtype == 1 || recordingData?.checksheet_info?.is_flagtype == 1;
+                      
+                      if (isVehicle) {
+                        return (
+                          <div className="flex flex-col space-y-3 mt-2 mb-4">
+                            {/* เลขไมล์ปัจจุบัน */}
+                            <div className="flex items-center">
+                              <span className="text-gray-600 dark:text-gray-400 min-w-[120px]">
+                                เลขไมล์ปัจจุบัน<span className="text-red-500">*</span>
+                              </span>
+                              <div className="flex-1">
+                                <input
+                                  type="number"
+                                  className="w-full sm:w-64 border border-gray-300 dark:border-gray-600 rounded px-3 py-1.5 text-sm focus:outline-none focus:border-blue-500 bg-white dark:bg-gray-700"
+                                  placeholder="ระบุเลขไมล์ปัจจุบัน"
+                                  value={currentMileage}
+                                  onChange={(e) => setCurrentMileage(e.target.value)}
+                                />
+                              </div>
+                            </div>
+
+                            {/* วันที่เติมน้ำมัน */}
+                            <div className="flex items-center">
+                              <span className="text-gray-600 dark:text-gray-400 min-w-[120px]">
+                                วันที่เติมน้ำมัน
+                              </span>
+                              <div className="flex-1 w-full sm:w-64">
+                                <DatePickerCalendar
+                                  value={dateRefuel}
+                                  onSelect={(date: string) => setDateRefuel(date)}
+                                />
+                              </div>
+                            </div>
+
+                            {/* จำนวน (ลิตร) */}
+                            <div className="flex items-center">
+                              <span className="text-gray-600 dark:text-gray-400 min-w-[120px]">
+                                จำนวน (ลิตร)
+                              </span>
+                              <div className="flex-1">
+                                <input
+                                  type="number"
+                                  className="w-full sm:w-64 border border-gray-300 dark:border-gray-600 rounded px-3 py-1.5 text-sm focus:outline-none focus:border-blue-500 bg-white dark:bg-gray-700"
+                                  placeholder="ระบุจำนวน (ลิตร)"
+                                  value={amountOfFuel}
+                                  onChange={(e) => setAmountOfFuel(e.target.value)}
+                                />
+                              </div>
+                            </div>
+                          </div>
+                        );
+                      }
+
+                      return (
+                        <div className="flex mt-2">
+                          <span className="text-gray-600 dark:text-gray-400 min-w-[120px]">
+                            ชั่วโมงการทำงาน<span className="text-red-500">*</span>
+                          </span>
+                          <span className="text-gray-800 dark:text-gray-200">
+                            <input
+                              type="number"
+                              className="w-full sm:w-64 border border-gray-300 dark:border-gray-600 rounded px-3 py-1.5 text-sm focus:outline-none focus:border-blue-500 bg-white dark:bg-gray-700"
+                              placeholder="ระบุชั่วโมงการทำงาน"
+                              value={workingHours}
+                              onChange={(e) => setWorkingHours(e.target.value)}
+                            />
+                          </span>
+                        </div>
+                      );
+                    })()}
+
                   </div>
                 </div>
+
+
                 {recordingData?.checksheet_info?.checkpoint_image && (
                   <div className="flex justify-between items-center -mt-4">
                     <div className="w-64 h-64 relative overflow-hidden rounded-lg border border-gray-200 dark:border-gray-700">
@@ -2408,11 +2516,10 @@ export function PMPlanCheckupPage({
                                 />
                                 <label
                                   htmlFor={`image-upload-${item.id}`}
-                                  className={`inline-flex items-center justify-center w-10 h-10 rounded-lg transition-colors ${
-                                    item.images.length >= 3
-                                      ? 'bg-gray-300 dark:bg-gray-600 cursor-not-allowed opacity-60'
-                                      : 'bg-gray-100 hover:bg-gray-200 dark:bg-gray-700 dark:hover:bg-gray-600 cursor-pointer'
-                                  }`}
+                                  className={`inline-flex items-center justify-center w-10 h-10 rounded-lg transition-colors ${item.images.length >= 3
+                                    ? 'bg-gray-300 dark:bg-gray-600 cursor-not-allowed opacity-60'
+                                    : 'bg-gray-100 hover:bg-gray-200 dark:bg-gray-700 dark:hover:bg-gray-600 cursor-pointer'
+                                    }`}
                                   title={
                                     item.images.length >= 3
                                       ? 'เพิ่มรูปภาพได้มากสุด 3 ภาพต่อรายการ'
@@ -2422,11 +2529,10 @@ export function PMPlanCheckupPage({
                                   {item.images.length > 0 ? (
                                     <div className="relative">
                                       <svg
-                                        className={`w-10 h-10 ${
-                                          item.images.length >= 3
-                                            ? 'text-gray-500 dark:text-gray-400'
-                                            : 'text-green-600 dark:text-green-400'
-                                        }`}
+                                        className={`w-10 h-10 ${item.images.length >= 3
+                                          ? 'text-gray-500 dark:text-gray-400'
+                                          : 'text-green-600 dark:text-green-400'
+                                          }`}
                                         fill="none"
                                         stroke="currentColor"
                                         viewBox="0 0 24 24"
@@ -2439,11 +2545,10 @@ export function PMPlanCheckupPage({
                                         />
                                       </svg>
                                       <span
-                                        className={`absolute -top-1 -right-1 text-white text-xs rounded-full w-5 h-5 flex items-center justify-center ${
-                                          item.images.length >= 3
-                                            ? 'bg-gray-500 dark:bg-gray-400'
-                                            : 'bg-green-600'
-                                        }`}
+                                        className={`absolute -top-1 -right-1 text-white text-xs rounded-full w-5 h-5 flex items-center justify-center ${item.images.length >= 3
+                                          ? 'bg-gray-500 dark:bg-gray-400'
+                                          : 'bg-green-600'
+                                          }`}
                                       >
                                         {item.images.length}
                                       </span>

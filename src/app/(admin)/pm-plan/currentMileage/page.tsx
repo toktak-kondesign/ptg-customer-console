@@ -744,8 +744,8 @@ export default function PMPlistPage() {
             if (error.message === 'less_than_previous_mileage') text = 'เลขไมล์ปัจจุบันต้องไม่น้อยกว่าเลขไมล์ก่อนหน้า';
             if (error.message === 'less_than_previous_working_hours') text = 'ชั่วโมงการทำงานปัจจุบันต้องไม่น้อยกว่าก่อนหน้า';
             Swal.fire({
-                icon: 'error',
-                title: 'เกิดข้อผิดพลาด',
+                icon: 'warning',
+                title: 'ระบุข้อมูลไม่ครบถ้วน',
                 text,
                 confirmButtonText: 'ตกลง'
             });
@@ -939,14 +939,14 @@ export default function PMPlistPage() {
                 );
             },
         },
-        {
-            id: 'create_date', label: 'วันที่บันทึก', align: 'left', sortable: true,
-            renderCell: (_value, row: RowData) => {
-                const maintenanceRow = row as MaintenanceRecord & RowData;
-                return <div>{formatDateTimeThai(maintenanceRow.create_date ?? '')}</div>;
-            }
-        },
-        { id: 'create_by_name', label: 'ผู้บันทึก', align: 'left', sortable: true },
+        // {
+        //     id: 'create_date', label: 'วันที่บันทึก', align: 'left', sortable: true,
+        //     renderCell: (_value, row: RowData) => {
+        //         const maintenanceRow = row as MaintenanceRecord & RowData;
+        //         return <div>{formatDateTimeThai(maintenanceRow.create_date ?? '')}</div>;
+        //     }
+        // },
+        // { id: 'create_by_name', label: 'ผู้บันทึก', align: 'left', sortable: true },
         { id: 'chauffeur_name', label: 'พนักงาน', align: 'left', sortable: true },
         {
             id: 'working_hours_previous',
