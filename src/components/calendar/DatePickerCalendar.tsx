@@ -130,15 +130,15 @@ export default function DatePicker({ minDate, onSelect, value, label, id, readon
                     ref={calendarInputRef}
                     type="text"
                     value={dayShow}
-                    readOnly = {readonly||false}
-                    onClick={() => setCalendarOpen(true)}
-                    onChange={(e) => handleManualChange(e.target.value)}
+                    readOnly={readonly || false}
+                    onClick={() => { if (!readonly) setCalendarOpen(true); }}
+                    onChange={(e) => { if (!readonly) handleManualChange(e.target.value); }}
                     placeholder="เลือกวันที่"
-                    className="w-full rounded-md border border-gray-300 !bg-white px-3 py-2.5 text-sm cursor-pointer dark:bg-gray-700 dark:border-gray-600 dark:text-white focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                    className={`w-full rounded-md border border-gray-300 px-3 py-2.5 text-sm dark:bg-gray-700 dark:border-gray-600 dark:text-white focus:ring-2 focus:ring-blue-500 focus:border-blue-500 ${readonly ? 'cursor-not-allowed bg-gray-50 !bg-gray-50' : 'cursor-pointer !bg-white'}`}
                 />
                 <div
-                    className="calendar-icon absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400 cursor-pointer"
-                    onClick={() => setCalendarOpen(true)}
+                    className={`calendar-icon absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400 ${readonly ? 'cursor-not-allowed' : 'cursor-pointer'}`}
+                    onClick={() => { if (!readonly) setCalendarOpen(true); }}
                 >
                     <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" fill="currentColor" viewBox="0 0 16 16">
                         <path d="M3.5 0a.5.5 0 0 1 .5.5V1h8V.5a.5.5 0 0 1 1 0V1h1a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H2a2 2 0 0 1-2-2V3a2 2 0 0 1 2-2h1V.5a.5.5 0 0 1 .5-.5zM1 4v10a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V4H1z" />

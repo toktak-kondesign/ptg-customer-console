@@ -624,24 +624,39 @@ export default function PMPlistPage() {
                     // "amount_of_fuel": edits.amount_of_fuel,
                     // "dateRefuel": edits.dateRefuel
                 };
-                if (edits.current_mileage !== undefined) {
-                    const trimmed = String(edits.current_mileage).trim();
-                    if (trimmed !== '') {
-                        const val = Number.parseInt(trimmed, 10);
-                        if (!Number.isNaN(val) && val >= 0) payload.current_mileage = val;
-                        else throw new Error("invalid_current_mileage");
+                const final_current_mileage = edits.current_mileage !== undefined ? edits.current_mileage : row.current_mileage;
+                const final_amount_of_fuel = edits.amount_of_fuel !== undefined ? edits.amount_of_fuel : row.amount_of_fuel;
+                const final_dateRefuel = edits.dateRefuel !== undefined ? edits.dateRefuel : row.dateRefuel;
+
+                if (final_current_mileage !== undefined && final_current_mileage !== null && String(final_current_mileage).trim() !== '') {
+                    const trimmed = String(final_current_mileage).trim();
+                    const val = Number.parseInt(trimmed, 10);
+                    if (!Number.isNaN(val) && val >= 0) {
+                        const previous = row.PMServiceLog?.latest_mileage ?? row.latest_mileage;
+                        if (previous !== undefined && previous !== null && previous !== '') {
+                            const prevVal = Number.parseInt(String(previous).replace(/,/g, ''), 10);
+                            if (!Number.isNaN(prevVal) && val < prevVal) {
+                                throw new Error("less_than_previous_mileage");
+                            }
+                        }
+                        payload.current_mileage = val;
                     }
+                    else throw new Error("invalid_current_mileage");
+                } else {
+                    throw new Error("required_current_mileage");
                 }
-                if (edits.amount_of_fuel !== undefined) {
-                    const trimmed = String(edits.amount_of_fuel).trim();
+
+                if (final_amount_of_fuel !== undefined && final_amount_of_fuel !== null && final_amount_of_fuel !== '') {
+                    const trimmed = String(final_amount_of_fuel).trim();
                     if (trimmed !== '') {
                         const val = Number.parseFloat(trimmed);
                         if (!Number.isNaN(val) && val >= 0) payload.amount_of_fuel = val;
                         else throw new Error("invalid_amount_of_fuel");
                     }
                 }
-                if (edits.dateRefuel !== undefined) {
-                    const trimmed = String(edits.dateRefuel).trim();
+
+                if (final_dateRefuel !== undefined && final_dateRefuel !== null && final_dateRefuel !== '') {
+                    const trimmed = String(final_dateRefuel).trim();
                     if (trimmed !== '') payload.dateRefuel = trimmed;
                 }
 
@@ -668,37 +683,46 @@ export default function PMPlistPage() {
                     setTableDataGroup(updateData);
                 }
             } else {
-                if (edits.working_hours_current !== undefined) {
-                    const trimmed = String(edits.working_hours_current).trim();
-                    if (trimmed !== '') {
-                        const val = Number.parseFloat(trimmed);
-                        if (!Number.isNaN(val) && val >= 0) {
-                            await callApi<string>(
-                                `${API_BASE_URL}/v1/current-mileage/save`,
-                                'POST',
-                                {
-                                    "Description": row.Description || '',
-                                    "xVehicleID_c": row.xVehicleID_c || '',
-                                    "empCode": row.empCode || (row as any).emp_code || '',
-                                    "EquipID": row.EquipID || '',
-                                    "Equipments_id": row.Equipments_id || (row as any).equipments_id || row.id || '',
-                                    "currentMeterDate": fetchedDate || new Date().toISOString().split('T')[0],
-                                    "is_flagtype": 2,
-                                    "working_hours": val
-                                },
-                                { 'Content-Type': 'application/json' }
-                            );
+                const final_working_hours = edits.working_hours_current !== undefined ? edits.working_hours_current : row.current_working_hours;
 
-                            const updateData = (prev: MaintenanceRecord[]) => prev.map(r => {
-                                if (getRowId(r) === rowId) {
-                                    return { ...r, current_working_hours: val };
-                                }
-                                return r;
-                            });
-                            setTableData(updateData);
-                            setTableDataGroup(updateData);
-                        } else throw new Error("invalid_working_hours_current");
-                    }
+                if (final_working_hours !== undefined && final_working_hours !== null && String(final_working_hours).trim() !== '') {
+                    const trimmed = String(final_working_hours).trim();
+                    const val = Number.parseFloat(trimmed);
+                    if (!Number.isNaN(val) && val >= 0) {
+                        const previous = row.latest_working_hours;
+                        if (previous !== undefined && previous !== null && previous !== '') {
+                            const prevVal = Number.parseFloat(String(previous).replace(/,/g, ''));
+                            if (!Number.isNaN(prevVal) && val < prevVal) {
+                                throw new Error("less_than_previous_working_hours");
+                            }
+                        }
+                        await callApi<string>(
+                            `${API_BASE_URL}/v1/current-mileage/save`,
+                            'POST',
+                            {
+                                "Description": row.Description || '',
+                                "xVehicleID_c": row.xVehicleID_c || '',
+                                "empCode": row.empCode || (row as any).emp_code || '',
+                                "EquipID": row.EquipID || '',
+                                "Equipments_id": row.Equipments_id || (row as any).equipments_id || row.id || '',
+                                "currentMeterDate": fetchedDate || new Date().toISOString().split('T')[0],
+                                "is_flagtype": 2,
+                                "working_hours": val
+                            },
+                            { 'Content-Type': 'application/json' }
+                        );
+
+                        const updateData = (prev: MaintenanceRecord[]) => prev.map(r => {
+                            if (getRowId(r) === rowId) {
+                                return { ...r, current_working_hours: val };
+                            }
+                            return r;
+                        });
+                        setTableData(updateData);
+                        setTableDataGroup(updateData);
+                    } else throw new Error("invalid_working_hours_current");
+                } else {
+                    throw new Error("required_working_hours");
                 }
             }
 
@@ -712,9 +736,13 @@ export default function PMPlistPage() {
         } catch (error: any) {
             console.error('Error saving row:', error);
             let text = 'บันทึกข้อมูลไม่สำเร็จ';
+            if (error.message === 'required_current_mileage') text = 'กรุณากรอกเลขไมล์ปัจจุบัน';
+            if (error.message === 'required_working_hours') text = 'กรุณากรอกชั่วโมงการทำงานปัจจุบัน';
             if (error.message === 'invalid_current_mileage') text = 'กรุณากรอกเลขไมล์เป็นจำนวนเต็ม';
             if (error.message === 'invalid_amount_of_fuel') text = 'กรุณากรอกจำนวนลิตรเป็นตัวเลข';
             if (error.message === 'invalid_working_hours_current') text = 'กรุณากรอกชั่วโมงการทำงานเป็นตัวเลข';
+            if (error.message === 'less_than_previous_mileage') text = 'เลขไมล์ปัจจุบันต้องไม่น้อยกว่าเลขไมล์ก่อนหน้า';
+            if (error.message === 'less_than_previous_working_hours') text = 'ชั่วโมงการทำงานปัจจุบันต้องไม่น้อยกว่าก่อนหน้า';
             Swal.fire({
                 icon: 'error',
                 title: 'เกิดข้อผิดพลาด',
@@ -735,6 +763,7 @@ export default function PMPlistPage() {
                 const maintenanceRow = row as MaintenanceRecord & RowData;
                 return (
                     <div>
+                        <div className="text-xs text-cyan-500">{maintenanceRow.EquipID}</div>
                         <div className="text-xs text-gray-500">[{maintenanceRow.Description}]</div>
                         <div>{maintenanceRow.xVehicleID_c}</div>
                     </div>
@@ -801,14 +830,6 @@ export default function PMPlistPage() {
             }
         },
         {
-            id: 'create_date', label: 'วันที่บันทึก', align: 'left', sortable: true,
-            renderCell: (_value, row: RowData) => {
-                const maintenanceRow = row as MaintenanceRecord & RowData;
-                return <div>{formatDateThai(maintenanceRow.create_date ?? '')}</div>;
-            }
-        },
-        { id: 'create_by_name', label: 'ผู้บันทึก', align: 'left', sortable: true },
-        {
             id: 'actions', label: 'จัดการ', align: 'center', width: '100px',
             renderCell: (_value, row: RowData) => {
                 const rowId = getRowId(row as MaintenanceRecord & RowData);
@@ -853,7 +874,17 @@ export default function PMPlistPage() {
                     </div>
                 );
             }
-        }
+        },
+        {
+            id: 'create_date', label: 'วันที่บันทึก', align: 'left', sortable: true,
+            renderCell: (_value, row: RowData) => {
+                const maintenanceRow = row as MaintenanceRecord & RowData;
+                return <div>{formatDateThai(maintenanceRow.create_date ?? '')}</div>;
+            }
+        },
+        { id: 'create_by_name', label: 'ผู้บันทึก', align: 'left', sortable: true },
+
+
     ];
 
     // บันทึกค่า "ชม.ทำงาน(ปัจจุบัน)" เมื่อกดปุ่ม "บันทึก" — อัปเดตเฉพาะ latest_working_hours
@@ -908,6 +939,14 @@ export default function PMPlistPage() {
                 );
             },
         },
+        {
+            id: 'create_date', label: 'วันที่บันทึก', align: 'left', sortable: true,
+            renderCell: (_value, row: RowData) => {
+                const maintenanceRow = row as MaintenanceRecord & RowData;
+                return <div>{formatDateTimeThai(maintenanceRow.create_date ?? '')}</div>;
+            }
+        },
+        { id: 'create_by_name', label: 'ผู้บันทึก', align: 'left', sortable: true },
         { id: 'chauffeur_name', label: 'พนักงาน', align: 'left', sortable: true },
         {
             id: 'working_hours_previous',
@@ -937,14 +976,6 @@ export default function PMPlistPage() {
                 );
             }
         },
-        {
-            id: 'create_date', label: 'วันที่บันทึก', align: 'left', sortable: true,
-            renderCell: (_value, row: RowData) => {
-                const maintenanceRow = row as MaintenanceRecord & RowData;
-                return <div>{formatDateTimeThai(maintenanceRow.create_date ?? '')}</div>;
-            }
-        },
-        { id: 'create_by_name', label: 'ผู้บันทึก', align: 'left', sortable: true },
         {
             id: 'actions', label: 'จัดการ', align: 'center', width: '100px',
             renderCell: (_value, row: RowData) => {
@@ -990,7 +1021,16 @@ export default function PMPlistPage() {
                     </div>
                 );
             }
-        }
+        },
+        {
+            id: 'create_date', label: 'วันที่บันทึก', align: 'left', sortable: true,
+            renderCell: (_value, row: RowData) => {
+                const maintenanceRow = row as MaintenanceRecord & RowData;
+                return <div>{formatDateTimeThai(maintenanceRow.create_date ?? '')}</div>;
+            }
+        },
+        { id: 'create_by_name', label: 'ผู้บันทึก', align: 'left', sortable: true },
+
     ];
 
     // Define table columns (ตั้งค่าแบบกลุ่ม)
@@ -2254,16 +2294,7 @@ export default function PMPlistPage() {
                                                 />
                                             </div>
 
-                                            {/* วันที่จดบันทึก */}
-                                            <div className="md:col-span-3">
-                                                <Label className="block text-sm font-medium mb-2">วันที่จดบันทึก</Label>
-                                                <div className="h-11">
-                                                    <DatePickerCalendar
-                                                        value={currentMeterDateFilter}
-                                                        onSelect={setCurrentMeterDateFilter}
-                                                    />
-                                                </div>
-                                            </div>
+
 
                                             {/* คำค้น */}
                                             <div className="md:col-span-4">
@@ -2278,6 +2309,16 @@ export default function PMPlistPage() {
                                                     required={false}
                                                     className="!h-11"
                                                 />
+                                            </div>
+                                            {/* วันที่จดบันทึก */}
+                                            <div className="md:col-span-3">
+                                                <Label className="block text-sm font-medium mb-2">วันที่จดบันทึก</Label>
+                                                <div className="h-11">
+                                                    <DatePickerCalendar
+                                                        value={currentMeterDateFilter}
+                                                        onSelect={setCurrentMeterDateFilter}
+                                                    />
+                                                </div>
                                             </div>
 
                                             {/* ปุ่มค้นหา */}
