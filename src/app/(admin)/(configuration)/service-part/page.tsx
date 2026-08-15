@@ -10,6 +10,9 @@ import StatusBadge from "@/components/ui/badges/StatusBadge";
 import callApi, { API_BASE_URL } from "@/services/api";
 import Input from "@/components/form/input/InputField";
 import { usePermissions } from "@/context/PermissionContext";
+import { Modal } from "@/components/ui/modal";
+import Swal, { SweetAlertResult } from "sweetalert2";
+import TableActions from "@/components/ui/table/TableActions";
 
 export interface ResponseServicePart {
   data: ServicePart[];
@@ -20,29 +23,112 @@ export interface ResponseServicePart {
 
 export interface ServicePart {
   id: number;
-  running_no: number;
-  service_part_id: string;
-  product_code: string;
-  product_name: string;
-  price: number | string;
-  unit: string;
+  servicePartID: number;
+  part_SKU: string;
+  part_name: string;
+  part_price: number | string;
+  part_unit: string;
   status: number;
+  company_id: string;
   create_date: any;
   create_by: any;
   update_date: any;
   update_by: any;
-  is_delete: number;
-  action_name: string;
+  part_image: string | null;
 }
 
 export default function ServicePartPage() {
-  const { add_p } = usePermissions();
+  const { add_p, update_p, delete_p } = usePermissions();
   const router = useRouter();
   const [servicePartData, setServicePartData] = useState<ServicePart[]>([]);
   const [totalCount, setTotalCount] = useState<number>(0);
   const [loading, setLoading] = useState(false);
   const [refetchTrigger, setRefetchTrigger] = useState<number>(0);
   const [search, setSearch] = useState<string>("");
+
+  const [isAddModalOpen, setIsAddModalOpen] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [partImage, setPartImage] = useState<File | null>(null);
+  const [formData, setFormData] = useState<{
+    servicePartID?: number | null;
+    part_SKU: string;
+    part_name: string;
+    part_price: string;
+    part_unit: string;
+    status: number;
+  }>({
+    servicePartID: null,
+    part_SKU: "",
+    part_name: "",
+    part_price: "",
+    part_unit: "",
+    status: 0,
+  });
+
+  const handleInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
+    const { name, value } = e.target;
+    setFormData((prev) => ({ ...prev, [name]: value }));
+  };
+
+  const handleAddSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!formData.part_SKU || !formData.part_name || !formData.part_price || !formData.part_unit) {
+      Swal.fire({
+        title: "กรุณากรอกข้อมูลให้ครบถ้วน",
+        icon: "warning",
+      });
+      return;
+    }
+
+    setIsSubmitting(true);
+    try {
+      const payload = new FormData();
+      payload.append("part_SKU", formData.part_SKU);
+      payload.append("part_name", formData.part_name);
+      payload.append("part_price", formData.part_price.toString());
+      payload.append("part_unit", formData.part_unit);
+      payload.append("status", formData.status.toString());
+      if (partImage) {
+        payload.append("part_image", partImage);
+      }
+
+      const apiUrl = formData.servicePartID
+        ? `${API_BASE_URL}/v1/service-parts/update/${formData.servicePartID}`
+        : `${API_BASE_URL}/v1/service-parts/save`;
+
+      await callApi(apiUrl, "POST", payload, {
+        "Content-Type": "multipart/form-data",
+      });
+
+      Swal.fire({
+        title: "บันทึกสำเร็จ",
+        icon: "success",
+        timer: 1500,
+        showConfirmButton: false,
+      });
+
+      setIsAddModalOpen(false);
+      setFormData({
+        servicePartID: null,
+        part_SKU: "",
+        part_name: "",
+        part_price: "",
+        part_unit: "",
+        status: 0,
+      });
+      setPartImage(null);
+      setRefetchTrigger((prev) => prev + 1);
+    } catch (error) {
+      console.error("Error creating service part:", error);
+      Swal.fire({
+        title: "เกิดข้อผิดพลาด",
+        text: "ไม่สามารถบันทึกข้อมูลได้",
+        icon: "error",
+      });
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
 
   const fetchData = useCallback(
     async ({
@@ -69,7 +155,7 @@ export default function ServicePartPage() {
         // TODO(backend): ยังไม่มี endpoint นี้ในระบบ (ยังไม่ได้ประกาศ route ใน app/Config/Routes.php)
         // ตั้งชื่อไว้ตามรูปแบบเดียวกับ /v1/affiliate_company/list — ต้องสร้างฝั่ง API ก่อนถึงจะมีข้อมูลจริง
         const response = await callApi<ResponseServicePart>(
-          `${API_BASE_URL}/v1/service_part/list?${query.toString()}`
+          `${API_BASE_URL}/v1/service-parts/list?${query.toString()}`
         );
         const records = Array.isArray(response?.data) ? response.data : [];
         const enrichedData = records.map((servicePart, index) => ({
@@ -89,6 +175,51 @@ export default function ServicePartPage() {
     },
     [search, refetchTrigger]
   );
+
+  const handleEdit = (row: ServicePart) => {
+    setFormData({
+      servicePartID: row.servicePartID,
+      part_SKU: row.part_SKU || "",
+      part_name: row.part_name || "",
+      part_price: row.part_price?.toString() || "",
+      part_unit: row.part_unit || "",
+      status: row.status || 0,
+    });
+    setPartImage(null);
+    setIsAddModalOpen(true);
+  };
+
+  const handleDelete = (id: string | number) => {
+    Swal.fire({
+      title: "คุณแน่ใจหรือไม่?",
+      text: "คุณต้องการลบข้อมูลนี้ใช่หรือไม่?",
+      icon: "warning",
+      showCancelButton: true,
+      confirmButtonColor: "#3085d6",
+      cancelButtonColor: "#d33",
+      confirmButtonText: "ใช่, ลบเลย!",
+      cancelButtonText: "ยกเลิก",
+    }).then(async (result: SweetAlertResult) => {
+      if (result.isConfirmed) {
+        setLoading(true);
+        try {
+          const responseDeleteData = await callApi(
+            `${API_BASE_URL}/v1/service-parts/delete/${id}`,
+            "DELETE"
+          );
+          if (responseDeleteData) {
+            Swal.fire("ลบแล้ว!", "ข้อมูลถูกลบเรียบร้อยแล้ว", "success");
+            setRefetchTrigger((prev) => prev + 1);
+          }
+        } catch (error) {
+          console.error("Error deleting service part:", error);
+          Swal.fire("เกิดข้อผิดพลาด", "ไม่สามารถลบข้อมูลได้", "error");
+        } finally {
+          setLoading(false);
+        }
+      }
+    });
+  };
 
   return (
     <div className="p-4">
@@ -147,8 +278,8 @@ export default function ServicePartPage() {
               size="sm"
               variant="secondary"
               className="mt-6"
-              // TODO: ยังไม่ผูก action — รอหน้าเพิ่ม/แก้ไขข้อมูล (/service-part/form/new)
-              onClick={() => { }}
+              // TODO: ผูก API ฝั่ง backend เพิ่มเติม
+              onClick={() => setIsAddModalOpen(true)}
             >
               <svg
                 xmlns="http://www.w3.org/2000/svg"
@@ -203,21 +334,59 @@ export default function ServicePartPage() {
             columns={[
               { id: "id", label: "ลำดับ", align: "center", sortable: false },
               {
-                id: "product_code",
+                id: "part_image",
+                label: "รูปภาพ",
+                align: "center",
+                sortable: false,
+                renderCell: (value: any) => {
+                  const imageUrl = value as string;
+                  const hasImage = Boolean(imageUrl);
+                  return (
+                    <div
+                      className={hasImage ? "cursor-pointer hover:opacity-80 transition-opacity" : ""}
+                      onClick={(e) => {
+                        const target = e.currentTarget.querySelector("img");
+                        if (target && !target.src.includes("no-image.png") && hasImage) {
+                          Swal.fire({
+                            imageUrl: imageUrl,
+                            imageAlt: "รูปภาพอะไหล่",
+                            showConfirmButton: false,
+                            width: "auto",
+                            customClass: {
+                              image: "max-h-[80vh] object-contain rounded-lg",
+                            },
+                          });
+                        }
+                      }}
+                    >
+                      <img
+                        src={value || "/images/no-image.png"}
+                        alt="part"
+                        className="w-10 h-10 object-cover rounded mx-auto border border-gray-200 dark:border-gray-700"
+                        onError={(e) => {
+                          e.currentTarget.src = "/images/no-image.png";
+                        }}
+                      />
+                    </div>
+                  );
+                },
+              },
+              {
+                id: "part_SKU",
                 label: "รหัสสินค้า",
                 align: "left",
                 nowrap: true,
                 sortable: true,
               },
               {
-                id: "product_name",
+                id: "part_name",
                 label: "ชื่อสินค้า",
                 align: "left",
                 nowrap: true,
                 sortable: true,
               },
               {
-                id: "price",
+                id: "part_price",
                 label: "ราคา",
                 align: "right",
                 nowrap: true,
@@ -237,7 +406,7 @@ export default function ServicePartPage() {
                 },
               },
               {
-                id: "unit",
+                id: "part_unit",
                 label: "หน่วย",
                 align: "center",
                 nowrap: true,
@@ -252,6 +421,24 @@ export default function ServicePartPage() {
                   <StatusBadge status={value?.toString() ?? ""} />
                 ),
               },
+              {
+                id: "actions",
+                label: "ดำเนินการ",
+                align: "center",
+                width: "250px",
+                nowrap: true,
+                sortable: false,
+                renderCell: (_, row) => {
+                  const servicePartRow = row as ServicePart;
+                  return (
+                    <TableActions
+                      id={servicePartRow.servicePartID}
+                      onEdit={update_p ? () => handleEdit(servicePartRow) : undefined}
+                      onDelete={delete_p ? (id) => handleDelete(id) : undefined}
+                    />
+                  );
+                },
+              },
             ]}
             data={servicePartData}
             hasPagination={true}
@@ -265,6 +452,117 @@ export default function ServicePartPage() {
           />
         </div>
       </div>
+
+      {/* Add Modal */}
+      <Modal
+        isOpen={isAddModalOpen}
+        onClose={() => {
+          setIsAddModalOpen(false);
+          setFormData({
+            servicePartID: null,
+            part_SKU: "",
+            part_name: "",
+            part_price: "",
+            part_unit: "",
+            status: 0,
+          });
+          setPartImage(null);
+        }}
+        className="max-w-xl"
+      >
+        <div className="p-6">
+          <h2 className="text-xl font-bold mb-4 text-gray-800 dark:text-gray-200">
+            {formData.servicePartID ? "แก้ไขข้อมูลอะไหล่/สินค้าบริการ" : "เพิ่มข้อมูลอะไหล่/สินค้าบริการ"}
+          </h2>
+          <form onSubmit={handleAddSubmit}>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div>
+                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                  รหัสสินค้า <span className="text-red-500">*</span>
+                </label>
+                <Input
+                  name="part_SKU"
+                  value={formData.part_SKU}
+                  onChange={handleInputChange}
+                  placeholder="ระบุรหัสสินค้า"
+                />
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                  ชื่อสินค้า <span className="text-red-500">*</span>
+                </label>
+                <Input
+                  name="part_name"
+                  value={formData.part_name}
+                  onChange={handleInputChange}
+                  placeholder="ระบุชื่อสินค้า"
+                />
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                  ราคา <span className="text-red-500">*</span>
+                </label>
+                <Input
+                  name="part_price"
+                  type="number"
+                  value={formData.part_price}
+                  onChange={handleInputChange}
+                  placeholder="ระบุราคา"
+                />
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                  หน่วย <span className="text-red-500">*</span>
+                </label>
+                <Input
+                  name="part_unit"
+                  value={formData.part_unit}
+                  onChange={handleInputChange}
+                  placeholder="ระบุหน่วย (เช่น ชิ้น, ลิตร)"
+                />
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                  สถานะ
+                </label>
+                <select
+                  name="status"
+                  value={formData.status}
+                  onChange={handleInputChange}
+                  className="w-full border border-gray-300 dark:border-gray-600 rounded-lg px-4 py-[10px] text-sm focus:outline-none focus:ring-1 focus:ring-blue-500 bg-white dark:bg-gray-700 text-gray-800 dark:text-gray-200 transition-colors duration-200 ease-in-out shadow-sm"
+                >
+                  <option value={0}>ใช้งาน</option>
+                  <option value={1}>ไม่ใช้งาน</option>
+                </select>
+              </div>
+              <div className="md:col-span-2">
+                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                  รูปภาพอะไหล่
+                </label>
+                <input
+                  type="file"
+                  accept="image/*"
+                  onChange={(e) => setPartImage(e.target.files?.[0] || null)}
+                  className="w-full border border-gray-300 dark:border-gray-600 rounded-lg px-4 py-[6px] text-sm focus:outline-none focus:ring-1 focus:ring-blue-500 bg-white dark:bg-gray-700 text-gray-800 dark:text-gray-200 transition-colors duration-200 ease-in-out shadow-sm"
+                />
+              </div>
+            </div>
+            
+            <div className="mt-8 flex justify-end gap-3">
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => setIsAddModalOpen(false)}
+              >
+                ยกเลิก
+              </Button>
+              <Button type="submit" className="primary-root" disabled={isSubmitting}>
+                {isSubmitting ? "กำลังบันทึก..." : "บันทึกข้อมูล"}
+              </Button>
+            </div>
+          </form>
+        </div>
+      </Modal>
     </div>
   );
 }
