@@ -173,7 +173,7 @@ export default function ServicePartPage() {
         setLoading(false);
       }
     },
-    [search, refetchTrigger]
+    [refetchTrigger]
   );
 
   const handleEdit = (row: ServicePart) => {
@@ -237,18 +237,19 @@ export default function ServicePartPage() {
           }}
         >
           <div className="flex justify-evenly space-y-6 gap-4 px-6 py-2 border bg-gray-50 border-gray-100 rounded-lg dark:bg-gray-800">
-            <div className="relative w-10/12">
+            <div className="relative flex-1 w-full">
               <label>คำค้น</label>
               <Input
+                value={search}
                 placeholder="ระบุรหัสสินค้า หรือ ชื่อสินค้า"
                 type="text"
                 onChange={(e) => setSearch(e.target.value)}
               />
             </div>
-            <div className="w-2/12">
+            <div className="flex items-center gap-2 w-full md:w-auto">
               <Button
                 size="sm"
-                className="w-full mt-6 primary-root"
+                className="primary-root flex items-center gap-1"
                 onClick={() => setRefetchTrigger((prev) => prev + 1)}
               >
                 <svg
@@ -257,7 +258,7 @@ export default function ServicePartPage() {
                   viewBox="0 0 24 24"
                   strokeWidth={1.5}
                   stroke="currentColor"
-                  className="size-5"
+                  className="w-5 h-5"
                 >
                   <path
                     strokeLinecap="round"
@@ -266,6 +267,31 @@ export default function ServicePartPage() {
                   />
                 </svg>
                 ค้นหา
+              </Button>
+              <Button
+                size="sm"
+                type="button"
+                className="bg-orange-500 text-white hover:bg-orange-600 flex items-center gap-1"
+                onClick={() => {
+                  setSearch("");
+                  setTimeout(() => setRefetchTrigger((prev) => prev + 1), 0);
+                }}
+              >
+                <svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  className="w-5 h-5"
+                  fill="none"
+                  viewBox="0 0 24 24"
+                  stroke="currentColor"
+                >
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth={2}
+                    d="M6 18L18 6M6 6l12 12"
+                  />
+                </svg>
+                <span className="text-sm whitespace-nowrap">ล้างค่า</span>
               </Button>
             </div>
           </div>
