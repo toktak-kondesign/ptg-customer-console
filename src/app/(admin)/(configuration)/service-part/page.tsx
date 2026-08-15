@@ -13,6 +13,7 @@ import { usePermissions } from "@/context/PermissionContext";
 import { Modal } from "@/components/ui/modal";
 import Swal, { SweetAlertResult } from "sweetalert2";
 import TableActions from "@/components/ui/table/TableActions";
+import { ImportDataModal } from "./components/ImportDataModal";
 
 export interface ResponseServicePart {
   data: ServicePart[];
@@ -47,6 +48,7 @@ export default function ServicePartPage() {
   const [search, setSearch] = useState<string>("");
 
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
+  const [isImportModalOpen, setIsImportModalOpen] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [partImage, setPartImage] = useState<File | null>(null);
   const [formData, setFormData] = useState<{
@@ -331,7 +333,7 @@ export default function ServicePartPage() {
               variant="outline"
               className="mt-6"
               // TODO: ยังไม่ผูก action — รอ flow นำเข้าข้อมูลผ่านไฟล์ Excel
-              onClick={() => { }}
+              onClick={() => setIsImportModalOpen(true)}
             >
               <svg
                 xmlns="http://www.w3.org/2000/svg"
@@ -589,6 +591,15 @@ export default function ServicePartPage() {
           </form>
         </div>
       </Modal>
+
+      <ImportDataModal
+        isOpen={isImportModalOpen}
+        onClose={() => setIsImportModalOpen(false)}
+        onImportSuccess={() => {
+          setRefetchTrigger((prev) => prev + 1);
+          setIsImportModalOpen(false);
+        }}
+      />
     </div>
   );
 }
