@@ -40,7 +40,7 @@ export default function SparePartsPage() {
   const params = useParams();
   const router = useRouter();
   const id = params?.id as string;
-  const { user } = useAuth();
+  const { user, loading: authLoading } = useAuth();
   const [repairDetail, setRepairDetail] = useState<any>();
   const [selectedReasonCode, setSelectedReasonCode] = useState<string>('');
   const [selectedReasonCodeName, setSelectedReasonCodeName] = useState<string>('');
@@ -53,6 +53,15 @@ export default function SparePartsPage() {
   const [selectedWarehouseCode, setSelectedWarehouseCode] = useState<string>('');
   const [warehouseBinOptions, setWarehouseBinOptions] = useState<Array<{ value: string; label: string }>>([]);
   const [selectedWarehouseBinCode, setSelectedWarehouseBinCode] = useState<string>('');
+
+  // user ที่ไม่ได้อยู่ในเครือ PTG จะไม่มีคลังสินค้าใน SAP
+  // จึงซ่อน บริษัท/คลังหลัก/คลังย่อย แล้วให้เลือกสินค้าจากตารางอะไหล่ในระบบ (/v1/service-parts/list) แทน
+  //
+  // สำคัญ: ระหว่างที่ AuthContext ยังโหลด user ไม่เสร็จ user จะเป็น null ทำให้ is_CompanyByPTG เป็น undefined
+  // ถ้าตัดสินตรงๆ จะกลายเป็น "ไม่ใช่ PTG" ชั่วขณะ แล้วยิง API ผิดเส้น/UI กระพริบ
+  // จึงให้ default เป็น PTG (พฤติกรรมเดิม) จนกว่าจะโหลด user เสร็จ แล้วค่อยสลับเป็น non-PTG
+  const isAuthReady = !authLoading && !!user;
+  const isPTGUser = !(isAuthReady && user?.is_CompanyByPTG !== 'PTG');
 
   const [projectOptions, setProjectOptions] = useState<Array<{ value: string; label: string; detail?: any }>>([]);
   const [selectedProject, setSelectedProject] = useState<string>('');
@@ -126,12 +135,20 @@ export default function SparePartsPage() {
   }, [selectedWarehouseCode])
 
   useEffect(() => {
+    // non-PTG ไม่ผูกกับคลัง SAP จึงข้ามการโหลดสินค้าจากคลัง (โหลดจาก service-parts แทนใน effect ด้านล่าง)
+    if (!isPTGUser) return;
     if (companyCode !== '' && selectedWarehouseCode !== '' && selectedWarehouseBinCode !== '') {
       handleGetPart()
     } else {
       setProjectOptions([])
     }
-  }, [selectedWarehouseBinCode])
+  }, [selectedWarehouseBinCode, isPTGUser])
+
+  // user ที่ไม่ใช่ PTG: โหลดรายการสินค้าจากตารางอะไหล่ในระบบตั้งแต่เปิดหน้า (ไม่ต้องเลือกบริษัท/คลังก่อน)
+  useEffect(() => {
+    if (isPTGUser) return;
+    handleGetServiceParts('')
+  }, [isPTGUser])
 
   const getCompany = async (companyId: string) => {
     try {
@@ -271,6 +288,31 @@ export default function SparePartsPage() {
     }
   }
 
+  // ดึงรายการสินค้าจากตารางอะไหล่ในระบบ (ใช้กับ user ที่ไม่ใช่ PTG) — เส้นเดียวกับหน้า /service-part
+  const handleGetServiceParts = async (search: string = '') => {
+    try {
+      const query = new URLSearchParams({
+        page: '1',
+        perPage: '100',
+        order: '',
+        sort: 'asc',
+        search: search ?? '',
+      });
+      const result = await callApi<any>(`${API_BASE_URL}/v1/service-parts/list?${query.toString()}`, 'GET');
+      const records = Array.isArray(result?.data) ? result.data : [];
+      setProjectOptions(
+        records.map((item: any) => ({
+          detail: item,
+          value: String(item.part_SKU ?? item.servicePartID ?? ''),
+          label: `${item.part_SKU ?? ''}:${item.part_name ?? ''}`,
+        }))
+      );
+    } catch (error) {
+      console.error('[GetServiceParts] error:', error);
+      setProjectOptions([]);
+    }
+  };
+
   const handleAddNewProject = (projectData: { name: string; code: string }) => {
     // สร้าง project ใหม่และเพิ่มลงใน options
     const newProjectValue = `project-${Date.now()}`;
@@ -393,10 +435,21 @@ export default function SparePartsPage() {
     //   return;
     // }
 
-    if (!selectedReasonCode) {
+    // PTG เลือกจาก dropdown (ต้องมี ReasonCode) / non-PTG พิมพ์เป็นข้อความอิสระ
+    if (isPTGUser && !selectedReasonCode) {
       Swal.fire({
         title: 'กรุณาเลือกเหตุผลการเบิก',
         text: 'กรุณาเลือกเหตุผลการเบิกก่อน',
+        icon: 'warning',
+        confirmButtonText: 'ตกลง',
+      });
+      return;
+    }
+
+    if (!isPTGUser && !selectedReasonCodeName.trim()) {
+      Swal.fire({
+        title: 'กรุณาระบุเหตุผลการเบิก',
+        text: 'กรุณาระบุเหตุผลการเบิกก่อน',
         icon: 'warning',
         confirmButtonText: 'ตกลง',
       });
@@ -430,10 +483,15 @@ export default function SparePartsPage() {
       const equip_desc = equipmentDetailsData ? `${equipmentDetailsData.xVehicleID_c}|${equipmentDetailsData.EquipDescription}` : ''
 
       // SelectedReasonCode
-      let dataBody = {
+      // non-PTG ไม่มีรหัสเหตุผลการเบิกของ SAP จึงไม่ส่ง ReasonCode
+      // ส่วนข้อความที่พิมพ์เองส่งผ่าน PersonName (ช่องเดียวกับคำอธิบายเหตุผลของฝั่ง PTG)
+      //
+      // StatusCode: non-PTG ไม่ต้องผ่านขั้นตอนขออนุมัติของคลัง SAP จึงบันทึกเป็น 'M' (เสร็จสมบูรณ์) ทันที
+      // ส่วน PTG/ในเครือ ไม่ส่ง key นี้ไปเลย เพื่อให้ backend ใช้ค่า default "W1" เหมือนเดิมทุกประการ
+      let dataBody: Record<string, any> = {
         serviceReqAssign_id: repairDetail.serviceReqAssign_id,
         EquipID: selectedEquipmentCode,
-        ReasonCode: selectedReasonCode,
+        ...(isPTGUser ? { ReasonCode: selectedReasonCode } : { StatusCode: 'M' }),
         PersonName: selectedReasonCodeName,
         ObjectiveDesc: objectiveDesc,
         MaterialList: materialList,
@@ -701,7 +759,8 @@ export default function SparePartsPage() {
                 ยกเลิก
               </button>
             )}
-            {/* เพิ่มปุ่ม เช็คข้อมูล */}
+            {/* ปุ่มตรวจสอบสถานะเบิก — ดึงสถานะจากระบบคลัง SAP จึงแสดงเฉพาะ user ในเครือ PTG */}
+            {isPTGUser && (
             <button
               onClick={async () => {
                 const docId = viewData?.docID || viewData?.request_no || 'PTG2608-00015';
@@ -739,6 +798,7 @@ export default function SparePartsPage() {
               </svg>
               ตรวจสอบสถานะเบิก
             </button>
+            )}
           </div>
         </div>
 
@@ -855,6 +915,72 @@ export default function SparePartsPage() {
     )
   }
 
+  // บล็อค "รายการสินค้า" — ใช้ร่วมกันทั้ง PTG และ non-PTG ต่างกันแค่ตำแหน่งที่วาง
+  // PTG: อยู่ใต้ วัตถุประสงค์การใช้ (ตำแหน่งเดิม) | non-PTG: ขึ้นไปอยู่บน เหตุผลการเบิก (แทนที่แถวคลัง)
+  const productSelectBlock = (
+    <div className="grid grid-cols-1 gap-4 md:grid-cols-1">
+      <div className="">
+        <label className="block text-sm font-semibold text-gray-700 mb-2">
+          รายการสินค้า <span className="text-error-500">*</span>
+        </label>
+        <Select2
+          options={projectOptions}
+          value={selectedProject}
+          // PTG ต้องเลือกบริษัท/คลังก่อน ส่วน non-PTG เลือกได้เลย (ดึงจาก /v1/service-parts/list)
+          disabled={isPTGUser && (!companyCode || !selectedWarehouseCode || !selectedWarehouseBinCode)}
+          onChange={(value) => {
+            let detail = projectOptions.find((item: any) => item.value === value)
+
+            if (detail) {
+              // แปลงข้อมูลให้อยู่ในรูปเดียวกัน ไม่ว่าจะมาจากคลัง SAP หรือตารางอะไหล่ในระบบ
+              // service-parts: part_SKU / part_name / part_unit / part_price และไม่มียอดคงเหลือ
+              const raw = detail.detail || {};
+              const PartNum = isPTGUser ? raw.PartNum : String(raw.part_SKU ?? '');
+              const PartDescription = isPTGUser ? raw.PartDescription : String(raw.part_name ?? '');
+              const IUM = isPTGUser ? raw.IUM : String(raw.part_unit ?? '');
+              const UOMDesc = isPTGUser ? raw.UOMDesc : String(raw.part_unit ?? '');
+              const UnitCost = isPTGUser ? raw.UnitCost : (raw.part_price ?? 0);
+              // non-PTG ไม่มีข้อมูลสต็อก จึงไม่จำกัดจำนวนที่เบิก (คอลัมน์คงเหลือจะแสดง '-')
+              const remaining = isPTGUser ? raw.OnHandQty : null;
+
+              // ตรวจสอบว่ารายการนี้ถูกเลือกไปแล้วหรือไม่
+              const isAlreadySelected = dataSpareParts.some(item =>
+                String(item.PartNum ?? '') === String(PartNum)
+              );
+
+              if (isAlreadySelected) {
+                Swal.fire({
+                  title: 'รายการนี้ถูกเลือกแล้ว',
+                  text: 'กรุณาลบรายการเดิมก่อนเลือกใหม่',
+                  icon: 'warning',
+                  confirmButtonText: 'ตกลง',
+                });
+                return;
+              }
+
+              setDataSpareParts([...dataSpareParts, {
+                id: dataSpareParts.length + 1,
+                PartNum: PartNum,
+                PartDescription: PartDescription,
+                name: `${PartNum}<br/>${PartDescription}`,
+                quantity: '1',
+                treasury: isPTGUser ? `${IUM}/${UOMDesc}` : `${IUM}`,
+                IUM: IUM,
+                remaining: remaining,
+                UnitCost: UnitCost,
+                UOMDesc: UOMDesc,
+              }])
+            }
+          }}
+          placeholder="ค้นหา"
+          className="flex-1"
+          isSearchable={true}
+          onInputChange={!isPTGUser ? (value) => handleGetServiceParts(value) : undefined}
+        />
+      </div>
+    </div>
+  );
+
   return (
     <>
       <div className="p-4">
@@ -905,6 +1031,8 @@ export default function SparePartsPage() {
                 </div>
               </div>
 
+              {/* บริษัท/คลังหลัก/คลังย่อย ใช้เฉพาะ user ในเครือ PTG (ที่มีคลังใน SAP) */}
+              {isPTGUser && (
               <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
                 <div className="">
                   <label className="mb-1 block text-sm font-medium">
@@ -959,29 +1087,45 @@ export default function SparePartsPage() {
                   />
                 </div>
               </div>
+              )}
+
+              {/* non-PTG: รายการสินค้าขึ้นมาอยู่ตำแหน่งเดียวกับที่แถวคลังเคยอยู่ (เหนือ เหตุผลการเบิก) */}
+              {!isPTGUser && productSelectBlock}
 
               <div className="grid grid-cols-1 gap-4 md:grid-cols-1">
                 <div className="">
                   <label className="mb-1 block text-sm font-medium">
                     เหตุผลการเบิก <span className="text-error-500">*</span>
                   </label>
-                  <Select2
-                    options={reasonCodeOptions}
-                    value={selectedReasonCode}
-                    onChange={(value) => {
-                      setSelectedReasonCode(value)
-                      // เก็บเฉพาะคำอธิบาย (ไม่รวมรหัส ReasonCode) ไว้ส่งเป็น PersonName เหมือนเดิม
-                      // ส่วนใน dropdown จะโชว์ "รหัส - คำอธิบาย" ผ่าน label
-                      setSelectedReasonCodeName(reasonCodeOptions.find((item: any) => item.value === value)?.description || '')
-                    }}
-                    placeholder="ค้นหา"
-                    className="flex-1"
-                    isSearchable={true}
-                    onInputChange={(value) => {
-                      setReasonCodeSearch(value);
-                      handleGetByQuery(value);
-                    }}
-                  />
+                  {isPTGUser ? (
+                    <Select2
+                      options={reasonCodeOptions}
+                      value={selectedReasonCode}
+                      onChange={(value) => {
+                        setSelectedReasonCode(value)
+                        // เก็บเฉพาะคำอธิบาย (ไม่รวมรหัส ReasonCode) ไว้ส่งเป็น PersonName เหมือนเดิม
+                        // ส่วนใน dropdown จะโชว์ "รหัส - คำอธิบาย" ผ่าน label
+                        setSelectedReasonCodeName(reasonCodeOptions.find((item: any) => item.value === value)?.description || '')
+                      }}
+                      placeholder="ค้นหา"
+                      className="flex-1"
+                      isSearchable={true}
+                      onInputChange={(value) => {
+                        setReasonCodeSearch(value);
+                        handleGetByQuery(value);
+                      }}
+                    />
+                  ) : (
+                    // non-PTG ไม่มีรหัสเหตุผลการเบิกของ SAP ให้เลือก จึงพิมพ์เป็นข้อความอิสระ
+                    // ข้อความที่พิมพ์จะถูกส่งไปเป็น PersonName (ช่องเดียวกับคำอธิบายเหตุผลของฝั่ง PTG) และไม่ส่ง ReasonCode
+                    <textarea
+                      value={selectedReasonCodeName}
+                      onChange={(e) => setSelectedReasonCodeName(e.target.value)}
+                      placeholder="ระบุเหตุผลการเบิก"
+                      rows={3}
+                      className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm bg-white text-black focus:border-brand-500 focus:outline-none disabled:cursor-not-allowed disabled:bg-gray-100 disabled:text-gray-400"
+                    />
+                  )}
                 </div>
               </div>
 
@@ -1000,55 +1144,8 @@ export default function SparePartsPage() {
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 gap-4 md:grid-cols-1">
-                <div className="">
-                  <label className="block text-sm font-semibold text-gray-700 mb-2">
-                    รายการสินค้า <span className="text-error-500">*</span>
-                  </label>
-                  <Select2
-                    options={projectOptions}
-                    value={selectedProject}
-                    disabled={!companyCode || !selectedWarehouseCode || !selectedWarehouseBinCode}
-                    onChange={(value) => {
-                      let detail = projectOptions.find((item: any) => item.value === value)
-
-                      if (detail) {
-                        // ตรวจสอบว่ารายการนี้ถูกเลือกไปแล้วหรือไม่
-                        const isAlreadySelected = dataSpareParts.some(item =>
-                          String(item.name ?? '').includes(detail.detail.PartNum)
-                        );
-
-                        if (isAlreadySelected) {
-                          Swal.fire({
-                            title: 'รายการนี้ถูกเลือกแล้ว',
-                            text: 'กรุณาลบรายการเดิมก่อนเลือกใหม่',
-                            icon: 'warning',
-                            confirmButtonText: 'ตกลง',
-                          });
-                          return;
-                        }
-
-                        const { PartNum, PartDescription, OnHandQty, IUM, UOMDesc, UnitCost } = detail.detail
-                        setDataSpareParts([...dataSpareParts, {
-                          id: dataSpareParts.length + 1,
-                          PartNum: PartNum,
-                          PartDescription: PartDescription,
-                          name: `${PartNum}<br/>${PartDescription}`,
-                          quantity: '1',
-                          treasury: `${IUM}/${UOMDesc}`,
-                          IUM: IUM,
-                          remaining: OnHandQty,
-                          UnitCost: UnitCost,
-                          UOMDesc: UOMDesc,
-                        }])
-                      }
-                    }}
-                    placeholder="ค้นหา"
-                    className="flex-1"
-                    isSearchable={true}
-                  />
-                </div>
-              </div>
+              {/* PTG: รายการสินค้าอยู่ตำแหน่งเดิม (ใต้ วัตถุประสงค์การใช้) */}
+              {isPTGUser && productSelectBlock}
 
               <p className="text-sm font-medium text-error-500">
                 หมายเหตุ : กรณีต้องการเบิกสินค้ามากกว่า 1 รายการ สามารถค้นและเพิ่มรายการได้มากกว่า 1
@@ -1076,21 +1173,29 @@ export default function SparePartsPage() {
                       align: 'left',
                       nowrap: true,
                       sortable: false,
-                      renderCell: (_, row) => (
-                        <input
-                          type="number"
-                          min="0"
-                          max={String(row.remaining || 0)}
-                          value={String(row.quantity || '')}
-                          onChange={(e) => {
-                            const value = parseInt(e.target.value) || 0;
-                            const maxValue = parseInt(String(row.remaining)) || 0;
-                            const finalValue = Math.min(value, maxValue);
-                            handleChangeEqu(String(row.id), finalValue.toString());
-                          }}
-                          className="w-20 px-2 py-1 border border-gray-300 rounded bg-white text-black"
-                        />
-                      ),
+                      renderCell: (_, row) => {
+                        // มีข้อมูลสต็อกเฉพาะสินค้าจากคลัง SAP — ถ้าไม่มี (non-PTG) จะไม่จำกัดจำนวน
+                        const hasStockLimit = row.remaining !== null && row.remaining !== undefined && row.remaining !== '';
+                        return (
+                          <input
+                            type="number"
+                            min="0"
+                            max={hasStockLimit ? String(row.remaining) : undefined}
+                            value={String(row.quantity || '')}
+                            onChange={(e) => {
+                              const value = parseInt(e.target.value) || 0;
+                              if (!hasStockLimit) {
+                                handleChangeEqu(String(row.id), String(Math.max(0, value)));
+                                return;
+                              }
+                              const maxValue = parseInt(String(row.remaining)) || 0;
+                              const finalValue = Math.min(value, maxValue);
+                              handleChangeEqu(String(row.id), finalValue.toString());
+                            }}
+                            className="w-20 px-2 py-1 border border-gray-300 rounded bg-white text-black"
+                          />
+                        );
+                      },
                     },
                     {
                       id: 'treasury',
@@ -1108,6 +1213,9 @@ export default function SparePartsPage() {
                       align: 'center',
                       nowrap: true,
                       sortable: true,
+                      renderCell: (value) => (
+                        <div>{value === null || value === undefined || value === '' ? '-' : String(value)}</div>
+                      ),
                     },
                     {
                       id: 'actions',
