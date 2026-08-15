@@ -334,7 +334,12 @@ export default function PMCheckupReportView() {
             qty_all: apiData.qty_all || 0,
             company_image: apiData.company_image || null,
             work_shift: apiData.work_shift || null,
-            is_shift: apiData.work_shift != null ? true : false
+            is_shift: apiData.work_shift != null ? true : false,
+            // ค่าที่บันทึกไว้ตอนเริ่มบันทึกผล (modal หน้า checkup-today)
+            // is_flagtype: 1 = ยานพาหนะ (เลขไมล์ปัจจุบัน), 2 = เครื่องจักร (ชม. การทำงานปัจจุบัน)
+            is_flagtype: (apiData as any).is_flagtype ?? null,
+            current_mileage: (apiData as any).current_mileage ?? null,
+            working_hours: (apiData as any).working_hours ?? null
         };
     };
 
@@ -586,7 +591,33 @@ export default function PMCheckupReportView() {
                                     <div><span className="text-blue-600"></span> {reportData.startTime || '-'} {reportData?.is_shift ? '(กะ ' + reportData?.work_shift + ')' : ''}</div>
                                 </div>
                             </div>
-                            <div></div>
+                            {/* ค่าที่บันทึกตอนเริ่มบันทึกผล — ยานพาหนะ (is_flagtype=1) แสดงเลขไมล์, เครื่องจักร (is_flagtype=2) แสดงชั่วโมงการทำงาน */}
+                            <div>
+                                {(() => {
+                                    const flagType = Number((reportData as any)?.is_flagtype);
+                                    if (flagType !== 1 && flagType !== 2) return null;
+
+                                    const isVehicleFlag = flagType === 1;
+                                    const rawValue = isVehicleFlag
+                                        ? (reportData as any)?.current_mileage
+                                        : (reportData as any)?.working_hours;
+                                    const numericValue = Number(rawValue);
+                                    const hasValue = rawValue !== null && rawValue !== undefined && rawValue !== '' && !Number.isNaN(numericValue);
+
+                                    return (
+                                        <>
+                                            <span className="font-medium text-cyan-600">
+                                                {isVehicleFlag ? 'เลขไมล์ปัจจุบัน' : 'ชม. การทำงานปัจจุบัน'}
+                                            </span>
+                                            <div>
+                                                {hasValue
+                                                    ? `${numericValue.toLocaleString('en-US')} ${isVehicleFlag ? 'กม.' : 'ชม.'}`
+                                                    : '-'}
+                                            </div>
+                                        </>
+                                    );
+                                })()}
+                            </div>
                         </div>
 
                         <div className="w-full mb-2">
