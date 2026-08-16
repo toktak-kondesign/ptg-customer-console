@@ -746,7 +746,14 @@ export default function SparePartsPage() {
                 textSizeClassName="text-sm"
               />
             )}
-            {viewData?.status_id && viewData?.status_id.trim() == "W1" && (
+            {/* ปุ่มยกเลิก
+                - PTG/ในเครือ: แสดงเฉพาะสถานะ W1 (บันทึกพร้อมขออนุมัติ) เหมือนเดิม
+                - นอกเครือ: รายการถูกบันทึกเป็น M (เสร็จสมบูรณ์) ทันที จึงให้ยกเลิกได้ตราบใดที่ยังไม่ถูกยกเลิก */}
+            {viewData?.status_id && (
+              isPTGUser
+                ? viewData.status_id.trim() === "W1"
+                : !["C0", "C"].includes(viewData.status_id.trim())
+            ) && (
               <button
                 onClick={() => handlerCancelWithReason(viewData.serviceReqMaterial_id, viewData)}
                 type="button"
