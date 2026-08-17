@@ -67,6 +67,7 @@ interface WaitingDetail {
   remark?: string | null;
   latest_mileage?: string | number | null;
   current_mileage?: string | number | null;
+  working_hours?: string | number | null;
   repair_items?: RepairItem | RepairItem[] | null;
   ServiceType: {
     id: string;
@@ -365,6 +366,7 @@ export default function RepairServiceFormModal({
         setDescription(stripHtml(waitingDetail.details));
         setLatestMileage(String(waitingDetail.latest_mileage ?? ''));
         setActualMileage(meterInput);
+        setWorkingHours(String(waitingDetail.working_hours ?? ''));
 
         if (useFormPlanFlow && waitingDetail.ServiceType?.id) {
           try {
