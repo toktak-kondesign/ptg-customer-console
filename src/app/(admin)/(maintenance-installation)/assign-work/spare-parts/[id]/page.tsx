@@ -35,6 +35,256 @@ const MATERIAL_STATUS_LABELS: Record<string, string> = {
   'R': 'ไม่อนุมัติ',
 };
 
+interface PosComponentHandle {
+  getSelection: () => { isReady: boolean; item: any | null; pos_data: any | null };
+  reset: () => void;
+}
+
+interface PosComponentProps {
+  companyDetail: any;
+  posMemberCode: string;
+}
+
+// ✅ ประกาศข้างนอก SparePartsPage เพื่อไม่ให้ React สร้างใหม่ทุก Render (ป้องกัน Infinite Loop)
+const PosComponent = React.forwardRef<PosComponentHandle, PosComponentProps>(
+  ({ companyDetail, posMemberCode }, ref) => {
+    const [categoryOptions, setCategoryOptions] = React.useState<Array<{ value: string; label: string }>>([]);
+    const [stockOptions, setStockOptions] = React.useState<Array<{ value: string; label: string; raw: any }>>([]);
+    const [skuOptions, setSkuOptions] = React.useState<Array<{ value: string; label: string; raw: any }>>([]);
+    const [selectedCategory, setSelectedCategory] = React.useState<string>('');
+    const [selectedStock, setSelectedStock] = React.useState<string>('');
+    const [selectedSku, setSelectedSku] = React.useState<string>('');
+    const [loadingCategory, setLoadingCategory] = React.useState(false);
+    const [loadingStock, setLoadingStock] = React.useState(false);
+
+    // เปิดให้ parent เรียก getSelection() และ reset() ผ่าน ref
+    React.useImperativeHandle(ref, () => ({
+      getSelection() {
+        const stockItem = stockOptions.find((s) => s.value === selectedStock);
+        const skuItem = skuOptions.find((s) => s.value === selectedSku);
+        const hasSkuRequired = skuOptions.length > 0;
+        const isReady = !!selectedStock && (!hasSkuRequired || !!selectedSku);
+
+        if (!isReady) return { isReady: false, item: null, pos_data: null };
+
+        let PartNum: string;
+        let PartDescription: string;
+        let UnitCost: number = 0;
+
+        if (skuItem) {
+          PartNum = skuItem.raw?.sku ?? skuItem.value;
+          const stockLabel = stockItem?.label ?? '';
+          const skuLabel = skuItem.label ?? '';
+          PartDescription = skuLabel ? `${stockLabel} (${skuLabel})` : stockLabel;
+          UnitCost = skuItem.raw?.price ?? stockItem?.raw?.price ?? 0;
+        } else {
+          PartNum = stockItem?.raw?._id ?? stockItem?.value ?? '';
+          PartDescription = stockItem?.label ?? '';
+          UnitCost = stockItem?.raw?.price ?? 0;
+        }
+
+        // สร้าง pos_data ตาม structure ของ POS system
+        const rawStock = stockItem?.raw ?? {};
+        const rawSku = skuItem?.raw ?? null;
+        const pos_data: any = {
+          code: rawStock.code ?? '',
+          stock: rawSku ? (rawSku.stock ?? 0) : (rawStock.stock ?? 0),
+          cost: rawSku ? (rawSku.cost ?? 0) : (rawStock.cost ?? 0),
+          price: rawSku ? (rawSku.price ?? 0) : (rawStock.price ?? 0),
+          note: rawStock.name ?? PartDescription,
+          discount: 0,
+          discount_type: rawSku ? (rawSku.discount_type ?? 1) : (rawStock.discount_type ?? 1),
+          status_serial_number: rawStock.status_serial_number ?? false,
+          serial_number: 'false',
+          attribute_status: rawStock.attribute_status ?? false,
+          sku_code: rawSku ? (rawSku.sku ?? '') : '',
+          enable_topping: rawStock.enable_topping ?? false,
+          toppings: rawStock.category_toppings?.length
+            ? rawStock.category_toppings
+            : [],
+          // เก็บ reference id ไว้ด้วย
+          product_id: rawStock._id ?? '',
+          sku_id: rawSku?._id ?? '',
+        };
+
+        return {
+          isReady: true,
+          pos_data,
+          member_code: posMemberCode,
+          item: {
+            PartNum,
+            PartDescription,
+            name: `${PartNum}<br/>${PartDescription}`,
+            quantity: '1',
+            treasury: '',
+            IUM: '',
+            remaining: null,
+            UnitCost,
+            UOMDesc: '',
+            pos_data, // แนบ pos_data ไว้ใน item เพื่อส่งต่อตอน submit
+
+          },
+        };
+      },
+      reset() {
+        setSelectedCategory('');
+        setSelectedStock('');
+        setSelectedSku('');
+      },
+    }));
+
+    // โหลด category เมื่อ component mount
+    React.useEffect(() => {
+      const fetchCategory = async () => {
+        setLoadingCategory(true);
+        try {
+          const res = await callApi<any>(`${API_BASE_URL}/v1/ptgpos/category`, 'GET');
+          const list = res?.data ?? res ?? [];
+          setCategoryOptions(
+            (Array.isArray(list) ? list : []).map((item: any) => ({
+              value: item._id ?? item.id,
+              label: item.name ?? item.category_name ?? item._id,
+            }))
+          );
+        } catch (e) {
+          console.error('[PosComponent] fetchCategory error:', e);
+        } finally {
+          setLoadingCategory(false);
+        }
+      };
+      fetchCategory();
+    }, []);
+
+    // โหลด stock เมื่อเลือก category
+    React.useEffect(() => {
+      if (!selectedCategory) {
+        setStockOptions([]);
+        setSelectedStock('');
+        setSkuOptions([]);
+        setSelectedSku('');
+        return;
+      }
+      const fetchStock = async () => {
+        setLoadingStock(true);
+        try {
+          const res = await callApi<any>(
+            `${API_BASE_URL}/v1/ptgpos/stock?category_id=${selectedCategory}&page=1&limit=100`,
+            'GET'
+          );
+          const list = res?.data ?? res ?? [];
+          setStockOptions(
+            (Array.isArray(list) ? list : []).map((item: any) => ({
+              value: item._id ?? item.id,
+              label: item.name ?? item.stock_name ?? item._id,
+              raw: item,
+            }))
+          );
+        } catch (e) {
+          console.error('[PosComponent] fetchStock error:', e);
+        } finally {
+          setLoadingStock(false);
+        }
+      };
+      fetchStock();
+    }, [selectedCategory]);
+
+    // สร้าง SKU options เมื่อเลือก stock — ดึงจาก sku_list ของ stock นั้น
+    React.useEffect(() => {
+      setSelectedSku('');
+      if (!selectedStock) {
+        setSkuOptions([]);
+        return;
+      }
+      const stockItem = stockOptions.find((s) => s.value === selectedStock);
+      const skuList: any[] = stockItem?.raw?.sku_list ?? [];
+      setSkuOptions(
+        skuList.map((sku: any) => {
+          // label: "OptionName1 - OptionName2 (SKU_CODE)"
+          const optionNames = (sku.options ?? []).map((o: any) => o.name).join(' - ');
+          const label = optionNames ? `${optionNames} (${sku.sku})` : sku.sku;
+          return {
+            value: sku._id,
+            label,
+            raw: sku,
+          };
+        })
+      );
+    }, [selectedStock, stockOptions]);
+
+    return (
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-1">
+        {/* Category */}
+        <div className="">
+          <label className="mb-1 block text-sm font-medium">
+            หมวดหมู่สินค้า <span className="text-error-500">*</span>
+          </label>
+          <Select2
+            options={categoryOptions}
+            value={selectedCategory}
+            onChange={(value) => {
+              setSelectedCategory(value);
+              setSelectedStock('');
+              setSelectedSku('');
+            }}
+            placeholder={loadingCategory ? 'กำลังโหลด...' : 'เลือกหมวดหมู่สินค้า'}
+            isSearchable={true}
+            disabled={loadingCategory}
+          />
+        </div>
+
+        {/* Stock */}
+        <div className="">
+          <label className="mb-1 block text-sm font-medium">
+            สินค้า <span className="text-error-500">*</span>
+          </label>
+          <Select2
+            options={stockOptions}
+            value={selectedStock}
+            onChange={(value) => {
+              setSelectedStock(value);
+              setSelectedSku('');
+            }}
+            placeholder={
+              !selectedCategory
+                ? 'กรุณาเลือกหมวดหมู่ก่อน'
+                : loadingStock
+                  ? 'กำลังโหลด...'
+                  : 'เลือกสินค้า'
+            }
+            isSearchable={true}
+            disabled={!selectedCategory || loadingStock}
+          />
+        </div>
+
+        {/* SKU — แสดงเมื่อเลือก stock แล้ว (บังคับเฉพาะรายการที่มี SKU) */}
+        <div className="">
+          <label className="mb-1 block text-sm font-medium">
+            รุ่น / SKU{skuOptions.length > 0 && <span className="text-error-500"> *</span>}
+          </label>
+          <Select2
+            options={skuOptions}
+            value={selectedSku}
+            onChange={(value) => setSelectedSku(value)}
+            placeholder={
+              !selectedStock
+                ? 'กรุณาเลือกสินค้าก่อน'
+                : skuOptions.length === 0
+                  ? 'ไม่มีข้อมูล SKU'
+                  : 'เลือกรุ่น / SKU'
+            }
+            isSearchable={true}
+            disabled={!selectedStock || skuOptions.length === 0}
+          />
+        </div>
+      </div>
+    );
+  });
+
+PosComponent.displayName = 'PosComponent';
+
+
+
+
 export default function SparePartsPage() {
   //const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL;
   const params = useParams();
@@ -48,6 +298,7 @@ export default function SparePartsPage() {
   const [reasonCodeOptions, setReasonCodeOptions] = useState<Array<{ value: string; label: string; description: string }>>([]);
   const [reasonCodeSearch, setReasonCodeSearch] = useState<string>('');
   const [companyCode, setCompanyCode] = useState<string>('');
+  const [companyDetail, setCompanyDetail] = useState<any>(null);
   const [selectedCompanyId, setSelectedCompanyId] = useState<string>('');
   const [warehouseOptions, setWarehouseOptions] = useState<Array<{ value: string; label: string }>>([]);
   const [selectedWarehouseCode, setSelectedWarehouseCode] = useState<string>('');
@@ -69,6 +320,9 @@ export default function SparePartsPage() {
   const [selectedEquipment, setSelectedEquipment] = useState<string>('');
   const [equipmentDetails, setEquipmentDetails] = useState<any | null>(null);
   const [selectedEquipmentCode, setSelectedEquipmentCode] = useState<string>('');
+  const [posMemberCode, setPosMemberCode] = useState<string>('');
+  const [isPosMaterial, setIsPosMaterial] = useState<boolean>(false);
+  const posRef = React.useRef<PosComponentHandle>(null);
 
   const [loading, setLoading] = useState<boolean>(false);
   const [dataMaterial, setDataMaterial] = useState<RowData[]>([]);
@@ -92,6 +346,12 @@ export default function SparePartsPage() {
     }
   }, [id]);
 
+  useEffect(() => {
+    const posMemberCode = (user as any)?.pos_memberCode;
+    setPosMemberCode(posMemberCode)
+    // is_posMaterial = '1' หมายถึงเปิดใช้ระบบเบิกจาก POS
+    setIsPosMaterial((user as any)?.is_posMaterial == '1')
+  }, [user])
   // ยิง API เช็คสถานะ 1 ครั้งเมื่อเข้ามาหน้านี้
   useEffect(() => {
     const checkStatusOnLoad = async () => {
@@ -158,11 +418,12 @@ export default function SparePartsPage() {
       );
 
       const code = getCompanyCode(response.company_code2) || ''
-      console.log('[getCompany]', { companyId, company_code2: response?.company_code2, mappedCode: code })
+      // console.log('[getCompany]', { companyId, company_code2: response?.company_code2, mappedCode: code })
       if (!code) {
-        console.warn('[getCompany] getCompanyCode() ไม่รู้จัก company_code2 นี้ - ต้องเพิ่ม mapping ใน getCompanyCode.ts:', response?.company_code2)
+        // console.warn('[getCompany] getCompanyCode() ไม่รู้จัก company_code2 นี้ - ต้องเพิ่ม mapping ใน getCompanyCode.ts:', response?.company_code2)
       }
       setCompanyCode(code)
+      setCompanyDetail(response)
     } catch (error) {
       console.error('[getCompany] error:', error)
       setCompanyCode('')
@@ -197,7 +458,7 @@ export default function SparePartsPage() {
         company: companyCode,
         filter: '',
       })
-      console.log('[GetWarehouse] request:', { companyCode }, 'response:', result)
+      // console.log('[GetWarehouse] request:', { companyCode }, 'response:', result)
       const { data, status } = result
       if (status) {
         const filtered = (data || []).filter((item: any) => item.Company === companyCode)
@@ -218,7 +479,7 @@ export default function SparePartsPage() {
         warehouseCode: warehouseCode,
         filter: '',
       })
-      console.log('[GetWarehouseBin] request:', { companyCode, warehouseCode }, 'response:', result)
+      // console.log('[GetWarehouseBin] request:', { companyCode, warehouseCode }, 'response:', result)
       const { data, status } = result
       if (status) {
         setWarehouseBinOptions((data || []).map((item: any) => ({ value: item.BinNum, label: item.BinName })))
@@ -236,7 +497,7 @@ export default function SparePartsPage() {
       ticket_no_assign: ticket_no_assign,
     })
     const response = await callApi<{ data: any[] }>(`${API_BASE_URL}/v1/repair-service-assign-records/list?${query}&is_assign_work=1`)
-    console.log(" response response : ", response)
+    // console.log(" response response : ", response)
     if (response.data.length > 0) {
       setRepairDetail(response.data[0])
       setEquipmentDetails(response.data[0])
@@ -275,7 +536,7 @@ export default function SparePartsPage() {
         binNum: selectedWarehouseBinCode,
         filter: "",
       })
-      console.log('[GetPart] request:', { companyCode, selectedWarehouseCode, selectedWarehouseBinCode }, 'response:', result)
+      // console.log('[GetPart] request:', { companyCode, selectedWarehouseCode, selectedWarehouseBinCode }, 'response:', result)
       const { data, status } = result
       if (status) {
         setProjectOptions((data || []).map((item: any) => ({ detail: item, value: item.PartNum, label: `${item.PartNum}:${item.PartDescription}` })))
@@ -477,7 +738,15 @@ export default function SparePartsPage() {
           units: item.UOMDesc,
         }
       })
-      console.log("repairDetail : ", repairDetail)
+
+      // รวบรวม pos_data เฉพาะรายการที่มาจาก PosComponent (non-PTG / POS flow)
+      const pos_data = dataSpareParts
+        .filter((item: any) => !!item.pos_data)
+        .map((item: any) => ({
+          ...item.pos_data,
+          stock: parseInt(item.quantity) || 1, // ใช้จำนวนที่กรอกจริง
+        }))
+
 
       const equipmentDetailsData = equipmentDetails?.serviceReq_assignList?.find((item: any) => item.EquipID === selectedEquipmentCode)
       const equip_desc = equipmentDetailsData ? `${equipmentDetailsData.xVehicleID_c}|${equipmentDetailsData.EquipDescription}` : ''
@@ -502,10 +771,12 @@ export default function SparePartsPage() {
         companyCode: companyCode,
         selectedWarehouseCode: selectedWarehouseCode,
         selectedWarehouseBinCode: selectedWarehouseBinCode,
-
+        member_code: posMemberCode,
+        // ส่ง pos_data เฉพาะเมื่อมีรายการที่มาจาก POS system
+        ...(pos_data.length > 0 && { pos_data }),
       }
       const response = await callApi<any>(`${API_BASE_URL}/v1/material/create`, 'POST', dataBody).then((response) => {
-        console.log("response : ", response)
+
         return response
       }).catch((error) => {
         console.log("error : ", error)
@@ -626,7 +897,7 @@ export default function SparePartsPage() {
   }
 
   const handlerCancelWithReason = async (serviceReqMaterial_id: string, viewData: any) => {
-    console.log("viewDataviewDataviewData : ", viewData)
+
     const { request_no } = viewData
     const { value: cancelReason, isConfirmed } = await Swal.fire({
       title: 'ยกเลิกรายการเบิก',
@@ -663,7 +934,7 @@ export default function SparePartsPage() {
   const CardMaterial = (item: any) => {
 
     const viewData = item.data
-    console.log(viewData.status_id, (viewData.status_id.trim() == "W1"))
+    // console.log(viewData.status_id, (viewData.status_id.trim() == "W1"))
 
     // Tooltip เหตุผลที่ยกเลิก: เปิดได้ทั้ง hover (ชั่วคราว) และคลิก (ค้างไว้จนกว่าจะคลิกที่อื่น)
     const [isCancelReasonHovered, setIsCancelReasonHovered] = useState(false);
@@ -754,57 +1025,57 @@ export default function SparePartsPage() {
                 ? viewData.status_id.trim() === "W1"
                 : !["C0", "C"].includes(viewData.status_id.trim())
             ) && (
-              <button
-                onClick={() => handlerCancelWithReason(viewData.serviceReqMaterial_id, viewData)}
-                type="button"
-                title="ยกเลิกรายการเบิก"
-                className="flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-medium text-red-600 border border-red-300 bg-red-50 hover:bg-red-100 hover:border-red-400 transition-colors"
-              >
-                <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M18.364 18.364A9 9 0 005.636 5.636m12.728 12.728A9 9 0 015.636 5.636m12.728 12.728L5.636 5.636" />
-                </svg>
-                ยกเลิก
-              </button>
-            )}
+                <button
+                  onClick={() => handlerCancelWithReason(viewData.serviceReqMaterial_id, viewData)}
+                  type="button"
+                  title="ยกเลิกรายการเบิก"
+                  className="flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-medium text-red-600 border border-red-300 bg-red-50 hover:bg-red-100 hover:border-red-400 transition-colors"
+                >
+                  <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M18.364 18.364A9 9 0 005.636 5.636m12.728 12.728A9 9 0 015.636 5.636m12.728 12.728L5.636 5.636" />
+                  </svg>
+                  ยกเลิก
+                </button>
+              )}
             {/* ปุ่มตรวจสอบสถานะเบิก — ดึงสถานะจากระบบคลัง SAP จึงแสดงเฉพาะ user ในเครือ PTG */}
             {isPTGUser && (
-            <button
-              onClick={async () => {
-                const docId = viewData?.docID || viewData?.request_no || 'PTG2608-00015';
-                try {
-                  const response = await callApi<any>(
-                    `${API_BASE_URL}/v1/material/get-status-material-requisition?doc_id=${docId}`,
-                    'GET'
-                  );
+              <button
+                onClick={async () => {
+                  const docId = viewData?.docID || viewData?.request_no || 'PTG2608-00015';
+                  try {
+                    const response = await callApi<any>(
+                      `${API_BASE_URL}/v1/material/get-status-material-requisition?doc_id=${docId}`,
+                      'GET'
+                    );
 
-                  console.log('Status result:', response);
 
-                  // หาค่าสถานะจาก response (รองรับหลายรูปแบบกรณีโครงสร้างข้อมูลต่างกัน)
-                  const rawStatus = response?.data?.data?.StatusCode ?? response?.data?.StatusCode ?? response?.StatusCode ?? '';
-                  const mappedStatus = MATERIAL_STATUS_LABELS[String(rawStatus).trim()] || String(rawStatus);
 
-                  Swal.fire({
-                    title: 'ข้อมูลสถานะล่าสุด',
-                    html: `
+                    // หาค่าสถานะจาก response (รองรับหลายรูปแบบกรณีโครงสร้างข้อมูลต่างกัน)
+                    const rawStatus = response?.data?.data?.StatusCode ?? response?.data?.StatusCode ?? response?.StatusCode ?? '';
+                    const mappedStatus = MATERIAL_STATUS_LABELS[String(rawStatus).trim()] || String(rawStatus);
+
+                    Swal.fire({
+                      title: 'ข้อมูลสถานะล่าสุด',
+                      html: `
                       <div class="text-lg font-semibold text-blue-600 mb-4">สถานะ: ${mappedStatus || '-'}</div>
                       <!-- <pre class="text-left text-xs bg-gray-100 p-2 rounded overflow-auto max-h-60">${JSON.stringify(response, null, 2)}</pre> -->
                     `,
-                    icon: 'info',
-                  });
-                } catch (error) {
-                  console.error('Error fetching status:', error);
-                  Swal.fire('ข้อผิดพลาด', 'ไม่สามารถดึงข้อมูลสถานะได้', 'error');
-                }
-              }}
-              type="button"
-              title="เช็คสถานะล่าสุด"
-              className="flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 transition-colors"
-            >
-              <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
-              </svg>
-              ตรวจสอบสถานะเบิก
-            </button>
+                      icon: 'info',
+                    });
+                  } catch (error) {
+                    console.error('Error fetching status:', error);
+                    Swal.fire('ข้อผิดพลาด', 'ไม่สามารถดึงข้อมูลสถานะได้', 'error');
+                  }
+                }}
+                type="button"
+                title="เช็คสถานะล่าสุด"
+                className="flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 transition-colors"
+              >
+                <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                </svg>
+                ตรวจสอบสถานะเบิก
+              </button>
             )}
           </div>
         </div>
@@ -922,71 +1193,82 @@ export default function SparePartsPage() {
     )
   }
 
+
+
   // บล็อค "รายการสินค้า" — ใช้ร่วมกันทั้ง PTG และ non-PTG ต่างกันแค่ตำแหน่งที่วาง
   // PTG: อยู่ใต้ วัตถุประสงค์การใช้ (ตำแหน่งเดิม) | non-PTG: ขึ้นไปอยู่บน เหตุผลการเบิก (แทนที่แถวคลัง)
-  const productSelectBlock = (
-    <div className="grid grid-cols-1 gap-4 md:grid-cols-1">
-      <div className="">
-        <label className="block text-sm font-semibold text-gray-700 mb-2">
-          รายการสินค้า <span className="text-error-500">*</span>
-        </label>
-        <Select2
-          options={projectOptions}
-          value={selectedProject}
-          // PTG ต้องเลือกบริษัท/คลังก่อน ส่วน non-PTG เลือกได้เลย (ดึงจาก /v1/service-parts/list)
-          disabled={isPTGUser && (!companyCode || !selectedWarehouseCode || !selectedWarehouseBinCode)}
-          onChange={(value) => {
-            let detail = projectOptions.find((item: any) => item.value === value)
+  const renderProductSelectBlock = (position: 'top' | 'bottom') => {
+    const isNew = !isPTGUser || (user as any)?.pos_memberCode;
+    const posMemberCode = (user as any)?.pos_memberCode;
+    const companyId = (user as any)?.company_id;
+    const shouldRender = (position === 'top' && isNew) || (position === 'bottom' && !isNew);
 
-            if (detail) {
-              // แปลงข้อมูลให้อยู่ในรูปเดียวกัน ไม่ว่าจะมาจากคลัง SAP หรือตารางอะไหล่ในระบบ
-              // service-parts: part_SKU / part_name / part_unit / part_price และไม่มียอดคงเหลือ
-              const raw = detail.detail || {};
-              const PartNum = isPTGUser ? raw.PartNum : String(raw.part_SKU ?? '');
-              const PartDescription = isPTGUser ? raw.PartDescription : String(raw.part_name ?? '');
-              const IUM = isPTGUser ? raw.IUM : String(raw.part_unit ?? '');
-              const UOMDesc = isPTGUser ? raw.UOMDesc : String(raw.part_unit ?? '');
-              const UnitCost = isPTGUser ? raw.UnitCost : (raw.part_price ?? 0);
-              // non-PTG ไม่มีข้อมูลสต็อก จึงไม่จำกัดจำนวนที่เบิก (คอลัมน์คงเหลือจะแสดง '-')
-              const remaining = isPTGUser ? raw.OnHandQty : null;
+    if (!shouldRender) return null;
 
-              // ตรวจสอบว่ารายการนี้ถูกเลือกไปแล้วหรือไม่
-              const isAlreadySelected = dataSpareParts.some(item =>
-                String(item.PartNum ?? '') === String(PartNum)
-              );
+    return (
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-1">
+        <div className="">
+          <label className="block text-sm font-semibold text-gray-700 mb-2">
+            รายการสินค้า <span className="text-error-500">*</span>
+          </label>
+          <Select2
+            options={projectOptions}
+            value={selectedProject}
+            // PTG ต้องเลือกบริษัท/คลังก่อน ส่วน non-PTG เลือกได้เลย (ดึงจาก /v1/service-parts/list)
+            disabled={isPTGUser && (!companyCode || !selectedWarehouseCode || !selectedWarehouseBinCode)}
+            onChange={(value) => {
+              let detail = projectOptions.find((item: any) => item.value === value)
 
-              if (isAlreadySelected) {
-                Swal.fire({
-                  title: 'รายการนี้ถูกเลือกแล้ว',
-                  text: 'กรุณาลบรายการเดิมก่อนเลือกใหม่',
-                  icon: 'warning',
-                  confirmButtonText: 'ตกลง',
-                });
-                return;
+              if (detail) {
+                // แปลงข้อมูลให้อยู่ในรูปเดียวกัน ไม่ว่าจะมาจากคลัง SAP หรือตารางอะไหล่ในระบบ
+                // service-parts: part_SKU / part_name / part_unit / part_price และไม่มียอดคงเหลือ
+                const raw = detail.detail || {};
+                const PartNum = isPTGUser ? raw.PartNum : String(raw.part_SKU ?? '');
+                const PartDescription = isPTGUser ? raw.PartDescription : String(raw.part_name ?? '');
+                const IUM = isPTGUser ? raw.IUM : String(raw.part_unit ?? '');
+                const UOMDesc = isPTGUser ? raw.UOMDesc : String(raw.part_unit ?? '');
+                const UnitCost = isPTGUser ? raw.UnitCost : (raw.part_price ?? 0);
+                // non-PTG ไม่มีข้อมูลสต็อก จึงไม่จำกัดจำนวนที่เบิก (คอลัมน์คงเหลือจะแสดง '-')
+                const remaining = isPTGUser ? raw.OnHandQty : null;
+
+                // ตรวจสอบว่ารายการนี้ถูกเลือกไปแล้วหรือไม่
+                const isAlreadySelected = dataSpareParts.some(item =>
+                  String(item.PartNum ?? '') === String(PartNum)
+                );
+
+                if (isAlreadySelected) {
+                  Swal.fire({
+                    title: 'รายการนี้ถูกเลือกแล้ว',
+                    text: 'กรุณาลบรายการเดิมก่อนเลือกใหม่',
+                    icon: 'warning',
+                    confirmButtonText: 'ตกลง',
+                  });
+                  return;
+                }
+
+                setDataSpareParts([...dataSpareParts, {
+                  id: dataSpareParts.length + 1,
+                  PartNum: PartNum,
+                  PartDescription: PartDescription,
+                  name: `${PartNum}<br/>${PartDescription}`,
+                  quantity: '1',
+                  treasury: isPTGUser ? `${IUM}/${UOMDesc}` : `${IUM}`,
+                  IUM: IUM,
+                  remaining: remaining,
+                  UnitCost: UnitCost,
+                  UOMDesc: UOMDesc,
+                }])
               }
-
-              setDataSpareParts([...dataSpareParts, {
-                id: dataSpareParts.length + 1,
-                PartNum: PartNum,
-                PartDescription: PartDescription,
-                name: `${PartNum}<br/>${PartDescription}`,
-                quantity: '1',
-                treasury: isPTGUser ? `${IUM}/${UOMDesc}` : `${IUM}`,
-                IUM: IUM,
-                remaining: remaining,
-                UnitCost: UnitCost,
-                UOMDesc: UOMDesc,
-              }])
-            }
-          }}
-          placeholder="ค้นหา"
-          className="flex-1"
-          isSearchable={true}
-          onInputChange={!isPTGUser ? (value) => handleGetServiceParts(value) : undefined}
-        />
+            }}
+            placeholder="ค้นหา"
+            className="flex-1"
+            isSearchable={true}
+            onInputChange={!isPTGUser ? (value) => handleGetServiceParts(value) : undefined}
+          />
+        </div>
       </div>
-    </div>
-  );
+    );
+  };
 
   return (
     <>
@@ -1040,64 +1322,71 @@ export default function SparePartsPage() {
 
               {/* บริษัท/คลังหลัก/คลังย่อย ใช้เฉพาะ user ในเครือ PTG (ที่มีคลังใน SAP) */}
               {isPTGUser && (
-              <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-                <div className="">
-                  <label className="mb-1 block text-sm font-medium">
-                    เลือกบริษัท <span className="text-error-500">*</span>
-                  </label>
-                  <Select2Api
-                    value={selectedCompanyId}
-                    onChange={(value) => {
-                      if (value === selectedCompanyId) return;
-                      setSelectedCompanyId(value)
-                      setCompanyCode('')
-                      setSelectedWarehouseCode('')
-                      setWarehouseOptions([])
-                      setSelectedWarehouseBinCode('')
-                      setWarehouseBinOptions([])
-                    }}
-                    placeholder="เลือกบริษัท"
-                    className="flex-1"
-                    fetchOptions={fetchCompaniesData}
-                    isSearchable={true}
-                    // ล็อกไว้ไม่ให้เปลี่ยนบริษัท/คลัง ถ้ามีการเลือกรายการสินค้าไว้แล้ว
-                    // (ป้องกันข้อมูล คลัง/บริษัท กับรายการสินค้าที่เลือกไว้ไม่ตรงกัน)
-                    disabled={dataSpareParts.length > 0}
-                  />
+                <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+                  <div className="">
+                    <label className="mb-1 block text-sm font-medium">
+                      เลือกบริษัท <span className="text-error-500">*</span>
+                    </label>
+                    <Select2Api
+                      value={selectedCompanyId}
+                      onChange={(value) => {
+                        if (value === selectedCompanyId) return;
+                        setSelectedCompanyId(value)
+                        setCompanyCode('')
+                        setSelectedWarehouseCode('')
+                        setWarehouseOptions([])
+                        setSelectedWarehouseBinCode('')
+                        setWarehouseBinOptions([])
+                      }}
+                      placeholder="เลือกบริษัท"
+                      className="flex-1"
+                      fetchOptions={fetchCompaniesData}
+                      isSearchable={true}
+                      // ล็อกไว้ไม่ให้เปลี่ยนบริษัท/คลัง ถ้ามีการเลือกรายการสินค้าไว้แล้ว
+                      // (ป้องกันข้อมูล คลัง/บริษัท กับรายการสินค้าที่เลือกไว้ไม่ตรงกัน)
+                      disabled={dataSpareParts.length > 0}
+                    />
+                  </div>
+                  <div className="">
+                    <label className="mb-1 block text-sm font-medium">
+                      คลังหลัก <span className="text-error-500">*</span>
+                    </label>
+                    <Select2
+                      options={warehouseOptions}
+                      value={selectedWarehouseCode}
+                      onChange={(value) => setSelectedWarehouseCode(value)}
+                      placeholder="เลือกคลังหลัก"
+                      className="flex-1"
+                      isSearchable={true}
+                      disabled={!companyCode || dataSpareParts.length > 0}
+                    />
+                  </div>
+                  <div className="">
+                    <label className="mb-1 block text-sm font-medium">
+                      คลังย่อย <span className="text-error-500">*</span>
+                    </label>
+                    <Select2
+                      options={warehouseBinOptions}
+                      value={selectedWarehouseBinCode}
+                      onChange={(value) => setSelectedWarehouseBinCode(value)}
+                      placeholder="เลือกคลังย่อย"
+                      className="flex-1"
+                      isSearchable={true}
+                      disabled={!selectedWarehouseCode || dataSpareParts.length > 0}
+                    />
+                  </div>
                 </div>
-                <div className="">
-                  <label className="mb-1 block text-sm font-medium">
-                    คลังหลัก <span className="text-error-500">*</span>
-                  </label>
-                  <Select2
-                    options={warehouseOptions}
-                    value={selectedWarehouseCode}
-                    onChange={(value) => setSelectedWarehouseCode(value)}
-                    placeholder="เลือกคลังหลัก"
-                    className="flex-1"
-                    isSearchable={true}
-                    disabled={!companyCode || dataSpareParts.length > 0}
-                  />
-                </div>
-                <div className="">
-                  <label className="mb-1 block text-sm font-medium">
-                    คลังย่อย <span className="text-error-500">*</span>
-                  </label>
-                  <Select2
-                    options={warehouseBinOptions}
-                    value={selectedWarehouseBinCode}
-                    onChange={(value) => setSelectedWarehouseBinCode(value)}
-                    placeholder="เลือกคลังย่อย"
-                    className="flex-1"
-                    isSearchable={true}
-                    disabled={!selectedWarehouseCode || dataSpareParts.length > 0}
-                  />
-                </div>
-              </div>
               )}
 
               {/* non-PTG: รายการสินค้าขึ้นมาอยู่ตำแหน่งเดียวกับที่แถวคลังเคยอยู่ (เหนือ เหตุผลการเบิก) */}
-              {!isPTGUser && productSelectBlock}
+              {isPosMaterial
+                ? <PosComponent
+                  ref={posRef}
+                  companyDetail={companyDetail}
+                  posMemberCode={posMemberCode}
+                />
+                : renderProductSelectBlock('top')
+              }
 
               <div className="grid grid-cols-1 gap-4 md:grid-cols-1">
                 <div className="">
@@ -1151,8 +1440,79 @@ export default function SparePartsPage() {
                 </div>
               </div>
 
+              {/* เพิ่มลงรายการ — แสดงเพียงตอน isPosMaterial (ผู้ใช้ POS) */}
+              {isPosMaterial && (
+                <div className="flex justify-end">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      // ตรวจสอบเหตุผลการเบิก
+                      if (isPTGUser && !selectedReasonCode) {
+                        Swal.fire({
+                          title: 'กรุณาเลือกเหตุผลการเบิก',
+                          text: 'กรุณาเลือกเหตุผลการเบิกก่อน',
+                          icon: 'warning',
+                          confirmButtonText: 'ตกลง',
+                        });
+                        return;
+                      }
+                      if (!isPTGUser && !selectedReasonCodeName.trim()) {
+                        Swal.fire({
+                          title: 'กรุณาระบุเหตุผลการเบิก',
+                          text: 'กรุณาระบุเหตุผลการเบิกก่อน',
+                          icon: 'warning',
+                          confirmButtonText: 'ตกลง',
+                        });
+                        return;
+                      }
+                      if (!objectiveDesc.trim()) {
+                        Swal.fire({
+                          title: 'กรุณาระบุวัตถุประสงค์การใช้',
+                          text: 'กรุณาระบุวัตถุประสงค์การใช้ก่อน',
+                          icon: 'warning',
+                          confirmButtonText: 'ตกลง',
+                        });
+                        return;
+                      }
+                      // ตรวจสอบการเลือกสินค้าใน PosComponent
+                      const sel = posRef.current?.getSelection();
+                      if (!sel?.isReady) {
+                        Swal.fire({
+                          title: 'กรุณาเลือกสินค้า',
+                          text: 'กรุณาเลือกหมวดหมู่/สินค้า(และ SKU ถ้ามี)ก่อนเพิ่ม',
+                          icon: 'warning',
+                          confirmButtonText: 'ตกลง',
+                        });
+                        return;
+                      }
+                      const item = sel.item;
+                      const isAlreadySelected = dataSpareParts.some(
+                        (s) => String(s.PartNum ?? '') === String(item.PartNum)
+                      );
+                      if (isAlreadySelected) {
+                        Swal.fire({
+                          title: 'รายการนี้ถูกเลือกแล้ว',
+                          text: 'กรุณาลบรายการเดิมก่อนเลือกใหม่',
+                          icon: 'warning',
+                          confirmButtonText: 'ตกลง',
+                        });
+                        return;
+                      }
+                      setDataSpareParts((prev) => [...prev, { ...item, id: prev.length + 1, pos_data: sel.pos_data }]);
+                      posRef.current?.reset();
+                    }}
+                    className="inline-flex items-center gap-1.5 rounded-md bg-blue-600 px-5 py-2.5 text-sm font-medium text-white shadow-sm hover:bg-blue-700 transition-colors"
+                  >
+                    <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" viewBox="0 0 20 20" fill="currentColor">
+                      <path fillRule="evenodd" d="M10 3a1 1 0 011 1v5h5a1 1 0 110 2h-5v5a1 1 0 11-2 0v-5H4a1 1 0 110-2h5V4a1 1 0 011-1z" clipRule="evenodd" />
+                    </svg>
+                    เพิ่มลงรายการ
+                  </button>
+                </div>
+              )}
+
               {/* PTG: รายการสินค้าอยู่ตำแหน่งเดิม (ใต้ วัตถุประสงค์การใช้) */}
-              {isPTGUser && productSelectBlock}
+              {renderProductSelectBlock('bottom')}
 
               <p className="text-sm font-medium text-error-500">
                 หมายเหตุ : กรณีต้องการเบิกสินค้ามากกว่า 1 รายการ สามารถค้นและเพิ่มรายการได้มากกว่า 1

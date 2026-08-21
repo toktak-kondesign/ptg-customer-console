@@ -40,6 +40,8 @@ type User = {
   logo?: string;
   company_code: string;
   part_id: string;
+  pos_memberCode?: string;
+  is_posMaterial?: string;
 };
 
 type AuthContextType = {
@@ -97,6 +99,8 @@ interface UserData {
   company_name: string;
   profile_image?: string;
   part_id: string;
+  pos_memberCode?: string;
+  is_posMaterial?: string;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
