@@ -56,9 +56,11 @@ interface InsertItem {
   image_url: string | null;
   is_sms: number;
   is_posSystem: number;
+  is_posMaterial: number;
   is_serviceCenter: number;
   pos_code: string | null;
   pos_token: string | null;
+  pos_memberCode: string | null;
 }
 
 interface ApiErrorResponse {
@@ -98,9 +100,11 @@ export default function CompanyFormPage() {
     image_url: "",
     is_sms: 0,
     is_posSystem: 0,
+    is_posMaterial: 0,
     is_serviceCenter: 0,
     pos_code: "",
     pos_token: "",
+    pos_memberCode: "",
   });
 
   const [provinces, setProvinces] = useState<Province[]>([]);
@@ -936,6 +940,41 @@ export default function CompanyFormPage() {
                   ศูนย์บริการ
                 </label>
               </div>
+              <div className="flex items-center">
+                <input
+                  type="checkbox"
+                  className="h-4 w-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500"
+                  name="is_posMaterial"
+                  id="is_posMaterial"
+                  checked={insertData.is_posMaterial == 1}
+                  onChange={handleInputChange}
+                />
+                <label
+                  htmlFor="is_posMaterial"
+                  className="ml-2 text-sm text-gray-700"
+                >
+                  เชื่อมระบบเบิกอะไหล่กับระบบ POS
+                </label>
+              </div>
+              {insertData.is_posMaterial == 1 && (
+                <div className="grid grid-cols-12 gap-4 p-3">
+                  <div className="col-span-3">
+                    <label
+                      htmlFor="pos_memberCode"
+                      className="mb-1 block text-sm font-medium text-gray-700"
+                    >
+                      ระบุรหัสสมาชิก
+                    </label>
+                    <Input
+                      id="pos_memberCode"
+                      name="pos_memberCode"
+                      value={insertData.pos_memberCode || ""}
+                      onChange={handleInputChange}
+                      placeholder="กรุณาระบุรหัสสมาชิก"
+                    />
+                  </div>
+                </div>
+              )}
             </div>
           </div>
           {/* Status */}
