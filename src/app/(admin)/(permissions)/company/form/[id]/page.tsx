@@ -189,6 +189,16 @@ export default function CompanyFormPage() {
       return;
     }
 
+    if (name === "is_posSystem" && type === "checkbox") {
+      setInsertData((prevData) => ({
+        ...prevData,
+        is_posSystem: checked ? 1 : 0,
+        pos_code: checked ? prevData.pos_code : "",
+        pos_token: checked ? prevData.pos_token : "",
+      }));
+      return;
+    }
+
     setInsertData((prevData) => ({
       ...prevData,
       [name]:
@@ -345,10 +355,19 @@ export default function CompanyFormPage() {
       : `${API_BASE_URL}/v1/companys/insert`;
 
     try {
+      const normalizedInsertData: InsertItem =
+        insertData.is_posSystem === 1
+          ? insertData
+          : {
+              ...insertData,
+              pos_code: "",
+              pos_token: "",
+            };
+
       // If we have an image, use FormData to send multipart/form-data
       const formData = new FormData();
       // Add all form fields to FormData
-      Object.entries(insertData).forEach(([key, value]) => {
+      Object.entries(normalizedInsertData).forEach(([key, value]) => {
         if (value !== undefined && value !== null) {
           formData.append(key, value.toString());
         }
