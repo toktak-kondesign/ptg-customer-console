@@ -346,12 +346,16 @@ export default function SparePartsPage() {
     }
   }, [id]);
 
+  // pos_memberCode / is_posMaterial เป็น config ระดับ "บริษัท" (ตั้งค่าที่หน้า company/form)
+  // ไม่ใช่ค่าระดับ user — ถ้าดึงจาก AuthContext (localStorage ตอน login) จะเป็นค่าเก่าค้าง
+  // เมื่อมีการแก้ไข config บริษัทแล้วผู้ใช้ยังไม่ logout/login ใหม่ จึงต้องอิงจาก companyDetail
+  // ที่ยิง API สดๆ ทุกครั้งที่เข้าหน้านี้ (ดู getCompany -> /v1/companys/view/:id) แทนค่าจาก user
   useEffect(() => {
-    const posMemberCode = (user as any)?.pos_memberCode;
-    setPosMemberCode(posMemberCode)
-    // is_posMaterial = '1' หมายถึงเปิดใช้ระบบเบิกจาก POS
-    setIsPosMaterial((user as any)?.is_posMaterial == '1')
-  }, [user])
+    if (!companyDetail) return;
+    setPosMemberCode(companyDetail?.pos_memberCode ?? '')
+    // is_posMaterial = 1 หมายถึงเปิดใช้ระบบเบิกจาก POS (backend อาจส่งเป็น number หรือ string จึงเทียบแบบ loose)
+    setIsPosMaterial(companyDetail?.is_posMaterial == 1)
+  }, [companyDetail])
   // ยิง API เช็คสถานะ 1 ครั้งเมื่อเข้ามาหน้านี้
   useEffect(() => {
     const checkStatusOnLoad = async () => {
@@ -1198,9 +1202,8 @@ export default function SparePartsPage() {
   // บล็อค "รายการสินค้า" — ใช้ร่วมกันทั้ง PTG และ non-PTG ต่างกันแค่ตำแหน่งที่วาง
   // PTG: อยู่ใต้ วัตถุประสงค์การใช้ (ตำแหน่งเดิม) | non-PTG: ขึ้นไปอยู่บน เหตุผลการเบิก (แทนที่แถวคลัง)
   const renderProductSelectBlock = (position: 'top' | 'bottom') => {
-    const isNew = !isPTGUser || (user as any)?.pos_memberCode;
-    const posMemberCode = (user as any)?.pos_memberCode;
-    const companyId = (user as any)?.company_id;
+    // pos_memberCode มาจาก companyDetail (ยิง API สดทุกครั้ง) ไม่ใช่ user เดิมที่อาจค้างจาก localStorage
+    const isNew = !isPTGUser || !!posMemberCode;
     const shouldRender = (position === 'top' && isNew) || (position === 'bottom' && !isNew);
 
     if (!shouldRender) return null;
