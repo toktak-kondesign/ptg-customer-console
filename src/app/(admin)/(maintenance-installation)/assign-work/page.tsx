@@ -19,6 +19,7 @@ import Swal, { SweetAlertResult } from 'sweetalert2';
 import PrintModal_V2 from '@/components/pdf/PrintModal_V2';
 import customParseFormat from 'dayjs/plugin/customParseFormat';
 import { calculateElapsedTimeWithOverdue } from '@/utils/timeUtils';
+import { Tooltip } from '@/components/ui/tooltip/Tooltip';
 
 dayjs.extend(customParseFormat);
 
@@ -763,15 +764,41 @@ export default function ExternalRepairListPage() {
                               </svg>
                             ) : ''}
                           </div>
-                          <div className=" text-gray-900">{assign.problem_detail}</div>
+                          {assign.problem_detail ? (
+                            <Tooltip
+                              side="top"
+                              content={
+                                <div className="max-w-xs whitespace-normal text-sm" style={{ wordBreak: 'break-word' }}>
+                                  {assign.problem_detail}
+                                </div>
+                              }
+                            >
+                              <div className="line-clamp-4 cursor-help text-gray-900" style={{ wordBreak: 'break-word' }}>
+                                {assign.problem_detail}
+                              </div>
+                            </Tooltip>
+                          ) : (
+                            <div className="text-gray-900">-</div>
+                          )}
 
                           {/* bullet repair list */}
                           {Array.isArray(assign.repair_list) && assign.repair_list.length > 0 && (
-                            <ul className="list-disc pl-5 mt-1 text-sm text-gray-700">
-                              {assign.repair_list.map((r: any, i: number) => (
-                                <li key={i}>{r.repair_list_name}</li>
-                              ))}
-                            </ul>
+                            <Tooltip
+                              side="top"
+                              content={
+                                <ul className="max-w-xs list-disc whitespace-normal pl-4 text-sm" style={{ wordBreak: 'break-word' }}>
+                                  {assign.repair_list.map((r: any, i: number) => (
+                                    <li key={i}>{r.repair_list_name}</li>
+                                  ))}
+                                </ul>
+                              }
+                            >
+                              <ul className="line-clamp-4 cursor-help list-disc pl-5 mt-1 text-sm text-gray-700">
+                                {assign.repair_list.map((r: any, i: number) => (
+                                  <li key={i}>{r.repair_list_name}</li>
+                                ))}
+                              </ul>
+                            </Tooltip>
                           )}
 
                           {/* คั่นระหว่างรายการ */}

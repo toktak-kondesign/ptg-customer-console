@@ -56,6 +56,8 @@ const PosComponent = React.forwardRef<PosComponentHandle, PosComponentProps>(
     const [selectedSku, setSelectedSku] = React.useState<string>('');
     const [loadingCategory, setLoadingCategory] = React.useState(false);
     const [loadingStock, setLoadingStock] = React.useState(false);
+    const [unitName, setUnitName] = React.useState<string>('');
+    const [loadingUnit, setLoadingUnit] = React.useState(false);
 
     // เปิดให้ parent เรียก getSelection() และ reset() ผ่าน ref
     React.useImperativeHandle(ref, () => ({
@@ -116,11 +118,11 @@ const PosComponent = React.forwardRef<PosComponentHandle, PosComponentProps>(
             PartDescription,
             name: `${PartNum}<br/>${PartDescription}`,
             quantity: '1',
-            treasury: '',
-            IUM: '',
+            treasury: unitName,
+            IUM: unitName,
             remaining: null,
             UnitCost,
-            UOMDesc: '',
+            UOMDesc: unitName,
             pos_data, // แนบ pos_data ไว้ใน item เพื่อส่งต่อตอน submit
 
           },
@@ -130,6 +132,7 @@ const PosComponent = React.forwardRef<PosComponentHandle, PosComponentProps>(
         setSelectedCategory('');
         setSelectedStock('');
         setSelectedSku('');
+        setUnitName('');
       },
     }));
 
@@ -162,6 +165,7 @@ const PosComponent = React.forwardRef<PosComponentHandle, PosComponentProps>(
         setSelectedStock('');
         setSkuOptions([]);
         setSelectedSku('');
+        setUnitName('');
         return;
       }
       const fetchStock = async () => {
@@ -211,6 +215,46 @@ const PosComponent = React.forwardRef<PosComponentHandle, PosComponentProps>(
       );
     }, [selectedStock, stockOptions]);
 
+    // โหลดชื่อหน่วยนับ (unit) — เรียกตรงๆ จาก onChange ตอนเลือกสินค้า/SKU (ไม่พึ่ง useEffect)
+    // เพื่อให้ยิง API ทันทีที่เลือกแบบชัวร์ๆ ไม่มีปัญหาเรื่อง effect dependency/timing
+    const loadUnitName = React.useCallback(async (rawUnitInput: any) => {
+      let rawUnit = rawUnitInput;
+
+      if (!rawUnit) {
+        setUnitName('');
+        return;
+      }
+
+      // field "unit" บางเคส backend ส่งเป็น string id เฉยๆ, บางเคสเป็น object { _id, name } (populate มาแล้ว)
+      if (typeof rawUnit === 'object') {
+        if (rawUnit.name) {
+          // populate object มาให้แล้ว (มี name ติดมาด้วย) ใช้ได้เลยไม่ต้องยิง API ซ้ำ
+          setUnitName(rawUnit.name);
+          return;
+        }
+        // object แต่ไม่มี name (populate ไม่สำเร็จ/บางส่วน) fallback ไปยิง API ด้วย _id แทน
+        rawUnit = rawUnit._id;
+        if (!rawUnit) {
+          setUnitName('');
+          return;
+        }
+      }
+
+      const unitId = String(rawUnit);
+      setLoadingUnit(true);
+      try {
+        const res = await callApi<any>(`${API_BASE_URL}/v1/ptgpos/unit/${unitId}`, 'GET');
+        const list = res?.data ?? res ?? [];
+        const name = (Array.isArray(list) ? list[0]?.name : list?.name) ?? '';
+        setUnitName(name);
+      } catch (e) {
+        console.error('[PosComponent] fetchUnit error:', e);
+        setUnitName('');
+      } finally {
+        setLoadingUnit(false);
+      }
+    }, []);
+
     return (
       <div className="grid grid-cols-1 gap-4 md:grid-cols-1">
         {/* Category */}
@@ -225,6 +269,7 @@ const PosComponent = React.forwardRef<PosComponentHandle, PosComponentProps>(
               setSelectedCategory(value);
               setSelectedStock('');
               setSelectedSku('');
+              setUnitName('');
             }}
             placeholder={loadingCategory ? 'กำลังโหลด...' : 'เลือกหมวดหมู่สินค้า'}
             isSearchable={true}
@@ -243,6 +288,9 @@ const PosComponent = React.forwardRef<PosComponentHandle, PosComponentProps>(
             onChange={(value) => {
               setSelectedStock(value);
               setSelectedSku('');
+              // เรียก API ดึงหน่วยนับทันทีที่เลือกสินค้า — ใช้ unit ของสินค้าตัวนี้ก่อน (ยังไม่มี SKU ให้เลือก ณ จุดนี้)
+              const stockItem = stockOptions.find((s) => s.value === value);
+              loadUnitName(stockItem?.raw?.unit);
             }}
             placeholder={
               !selectedCategory
@@ -264,7 +312,14 @@ const PosComponent = React.forwardRef<PosComponentHandle, PosComponentProps>(
           <Select2
             options={skuOptions}
             value={selectedSku}
-            onChange={(value) => setSelectedSku(value)}
+            onChange={(value) => {
+              setSelectedSku(value);
+              // sku ปกติไม่มี field unit ของตัวเอง จึง fallback ไปใช้ unit ของสินค้าหลักเสมอ
+              // (เผื่อกรณีในอนาคตที่ sku มี unit เฉพาะของตัวเอง ให้ unit ของ sku มาก่อน)
+              const skuItem = skuOptions.find((s) => s.value === value);
+              const stockItem = stockOptions.find((s) => s.value === selectedStock);
+              loadUnitName(skuItem?.raw?.unit ?? stockItem?.raw?.unit);
+            }}
             placeholder={
               !selectedStock
                 ? 'กรุณาเลือกสินค้าก่อน'
