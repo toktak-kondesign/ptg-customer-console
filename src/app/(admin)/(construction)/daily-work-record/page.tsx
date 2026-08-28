@@ -131,6 +131,12 @@ interface SelectOption {
   engineerName?: string;
   foremanName?: string;
 }
+interface SupplierListResponse {
+  data: Array<{
+    supplier_id: string;
+    supplier_name: string;
+  }>;
+}
 
 export default function RepairBuildingConstructPage() {
   console.log("RepairBuildingConstructPage Rendered");
@@ -158,6 +164,8 @@ export default function RepairBuildingConstructPage() {
   const [uploadedImages, setUploadedImages] = useState<File[]>([]);
   const [selectAllWorkers, setSelectAllWorkers] = useState(false);
   // Form states for Inspect Modal
+  const [inspectDate, setInspectDate] = useState("");
+  const [inspectTime, setInspectTime] = useState("");
   const [inspectContractor, setInspectContractor] = useState("");
   const [inspectWorkCategory, setInspectWorkCategory] = useState("");
   const [inspectNotes, setInspectNotes] = useState("");
@@ -624,26 +632,11 @@ export default function RepairBuildingConstructPage() {
     const ok = validateInspectBeforeSubmit();
     if (!ok) return;
     setIsLoading(true);
-    const todayLocalISO = (() => {
-      const d = new Date();
-      const y = d.getFullYear();
-      const m = String(d.getMonth() + 1).padStart(2, "0");
-      const day = String(d.getDate()).padStart(2, "0");
-      return `${y}-${m}-${day}`;
-    })();
-
     const method = "POST";
     const url = `${API_BASE_URL}/v1/daily-work-record/insertSuppliers`;
     const formData = new FormData();
-    formData.append("work_date", todayLocalISO);
-    formData.append(
-      "work_time",
-      new Date().toLocaleTimeString("th-TH", {
-        hour: "2-digit",
-        minute: "2-digit",
-        hour12: false,
-      }),
-    );
+    formData.append("work_date", inspectDate);
+    formData.append("work_time", inspectTime);
 
     formData.append("project_id", selectedProjectId);
     formData.append("serviceReq_id", selectedRepairId);
@@ -685,6 +678,8 @@ export default function RepairBuildingConstructPage() {
       setSelectedProjectId("");
       setSelectedRepairId("");
       setSelectedInspectRepair(null);
+      setInspectDate("");
+      setInspectTime("");
       setInspectContractor("");
       setInspectWorkCategory("");
       setInspectNotes("");
@@ -702,6 +697,8 @@ export default function RepairBuildingConstructPage() {
     setSelectedProjectId("");
     setSelectedRepairId("");
     setSelectedInspectRepair(null);
+    setInspectDate("");
+    setInspectTime("");
     setInspectContractor("");
     setInspectWorkCategory("");
     setInspectNotes("");
@@ -729,6 +726,14 @@ export default function RepairBuildingConstructPage() {
   ) => {
     console.log("Preparing modal for mode:", mode, "with ID:", id);
     setIsOpenInspect(true);
+    setInspectDate(formatDateToGregorian(dayjs()));
+    setInspectTime(
+      new Date().toLocaleTimeString("th-TH", {
+        hour: "2-digit",
+        minute: "2-digit",
+        hour12: false,
+      }),
+    );
     loadProjectOptions();
     loadContractors();
   };
@@ -747,12 +752,29 @@ export default function RepairBuildingConstructPage() {
     });
   };
 
-  const loadContractors = () => {
-    callApi<SelectOption[]>(`${API_BASE_URL}/v1/select/suppliers`, "POST", {
-      search: "", // Empty search to get initial list
-    }).then((data) => {
-      setContractors(data);
+  const loadContractors = (search = "") => {
+    const query = new URLSearchParams({
+      page: "1",
+      perPage: "50",
+      order: "running_no",
+      sort: "asc",
+      search,
     });
+
+    callApi<SupplierListResponse>(
+      `${API_BASE_URL}/v1/supplier/list?${query.toString()}`,
+    )
+      .then((data) => {
+        setContractors(
+          data.data.map((supplier) => ({
+            id: supplier.supplier_id,
+            text: supplier.supplier_name,
+          })),
+        );
+      })
+      .catch(() => {
+        setContractors([]);
+      });
   };
 
   const loadType = (id: string) => {
@@ -767,14 +789,10 @@ export default function RepairBuildingConstructPage() {
       .then((data) => {
         setWorkCategories(data);
       })
-      // Add this catch block
       .catch((error) => {
-        // Check how your callApi returns errors.
-        // Common patterns are error.status or error.response.status
         if (error.status === 404 || error?.response?.status === 404) {
           setWorkCategories([]);
         } else {
-          // Optional: Handle other errors (e.g., console.error(error))
           console.error("Failed to load types:", error);
         }
       });
@@ -993,6 +1011,8 @@ export default function RepairBuildingConstructPage() {
         label: item.text,
       }));
       callback(options);
+    }).catch(() => {
+      callback([]);
     });
   };
 
@@ -1020,19 +1040,28 @@ export default function RepairBuildingConstructPage() {
     inputValue: string,
     callback: (options: ReactSelectOption[]) => void,
   ) => {
-    callApi<ReactSelectOption[]>(
-      `${API_BASE_URL}/v1/select/suppliers`,
-      "POST",
-      {
-        search: inputValue,
-      },
-    ).then((data) => {
-      const options = data.map((item: any) => ({
-        value: item.id,
-        label: item.text,
-      }));
-      callback(options);
+    const query = new URLSearchParams({
+      page: "1",
+      perPage: "50",
+      order: "running_no",
+      sort: "asc",
+      search: inputValue,
     });
+
+    callApi<SupplierListResponse>(
+      `${API_BASE_URL}/v1/supplier/list?${query.toString()}`,
+    )
+      .then((data) => {
+        callback(
+          data.data.map((supplier) => ({
+            value: supplier.supplier_id,
+            label: supplier.supplier_name,
+          })),
+        );
+      })
+      .catch(() => {
+        callback([]);
+      });
   };
 
   // 2. Helper function to validate time on Blur (The Fixer)
@@ -1687,14 +1716,12 @@ export default function RepairBuildingConstructPage() {
           {/* 1. วันที่และเวลา */}
           <div className="grid grid-cols-2 gap-4">
             <div>
-              <label className="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300">
-                วันที่
-              </label>
-              <input
-                type="text"
-                value={getCurrentDate()}
-                readOnly
-                className="w-full rounded-md border border-gray-300 bg-gray-100 px-3 py-2 text-2xl"
+              <DatepickerSearch
+                key={`inspect-date-${inspectDate}`}
+                label="วันที่"
+                defaultDate={inspectDate || formatDateToGregorian(dayjs())}
+                formatCallback={formatDateToGregorian}
+                onDateChange={setInspectDate}
               />
             </div>
             <div>
@@ -1703,12 +1730,9 @@ export default function RepairBuildingConstructPage() {
               </label>
               <input
                 type="time"
+                value={inspectTime}
+                onChange={(event) => setInspectTime(event.target.value)}
                 className="w-full rounded-md border border-gray-300 px-3 py-2 text-2xl"
-                defaultValue={new Date().toLocaleTimeString("th-TH", {
-                  hour: "2-digit",
-                  minute: "2-digit",
-                  hour12: false,
-                })}
               />
             </div>
           </div>
@@ -1806,26 +1830,55 @@ export default function RepairBuildingConstructPage() {
               <label className="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300">
                 บริษัทผู้รับเหมา <span className="text-red-500">*</span>
               </label>
-              <select
-                value={inspectContractor}
-                onChange={(e) => {
-                  setInspectContractor(e.target.value);
+              <AsyncSelect
+                instanceId="inspect-contractor-select"
+                cacheOptions
+                defaultOptions
+                loadOptions={loadSearchContractorOptions}
+                value={
+                  inspectContractor
+                    ? {
+                      value: inspectContractor,
+                      label:
+                        contractors.find(
+                          (contractor) => contractor.id === inspectContractor,
+                        )?.text ?? "",
+                    }
+                    : null
+                }
+                onChange={(option) => {
+                  setInspectContractor(option?.value ?? "");
                   if (errors.contractor) {
                     setErrors((prev) => ({ ...prev, contractor: undefined }));
                   }
                 }}
-                className={`w-full rounded-md border px-3 py-2 text-sm focus:outline-none ${errors.contractor
-                  ? "border-red-500 focus:border-red-500"
-                  : "border-gray-300 focus:border-blue-500"
-                  }`}
-              >
-                <option value="">-- เลือกบริษัทผู้รับเหมา --</option>
-                {contractors.map((contractor) => (
-                  <option key={contractor.id} value={contractor.id}>
-                    {contractor.text}
-                  </option>
-                ))}
-              </select>
+                placeholder="เลือกบริษัทผู้รับเหมา"
+                isClearable={true}
+                menuPortalTarget={isMounted ? document.body : null}
+                menuPosition="fixed"
+                styles={{
+                  control: (base, state) => ({
+                    ...base,
+                    borderColor: errors.contractor
+                      ? "#ef4444"
+                      : state.isFocused
+                        ? "#3b82f6"
+                        : "#d1d5db",
+                    borderRadius: "0.375rem",
+                    boxShadow: "none",
+                    minHeight: "38px",
+                    "&:hover": {
+                      borderColor: errors.contractor
+                        ? "#ef4444"
+                        : state.isFocused
+                          ? "#3b82f6"
+                          : "#d1d5db",
+                    },
+                  }),
+                  menuPortal: (base) => ({ ...base, zIndex: 999999 }),
+                  menu: (base) => ({ ...base, zIndex: 999999 }),
+                }}
+              />
               {errors.contractor && (
                 <p className="mt-1 text-xs text-red-500">{errors.contractor}</p>
               )}
@@ -2273,16 +2326,16 @@ export default function RepairBuildingConstructPage() {
         <div className="mt-3 pt-5">
           {add_p === 1 && (
             <div className="flex flex-wrap justify-end gap-2">
-                <Button
-                  size="sm"
-                  variant="secondary"
-                  disabled={isLoading}
-                  className="mt-0 mb-4 !border-[#333333] !bg-[#d9c2ff] !font-bold hover:!bg-[#b895ff]"
-                  onClick={() => setIsQrModalOpen(true)}
-                >
-                  <BsQrCode aria-hidden="true" className="text-xl" />
-                  สร้าง QR Code
-                </Button>
+              <Button
+                size="sm"
+                variant="secondary"
+                disabled={isLoading}
+                className="mt-0 mb-4 !border-[#333333] !bg-[#d9c2ff] !font-bold hover:!bg-[#b895ff]"
+                onClick={() => setIsQrModalOpen(true)}
+              >
+                <BsQrCode aria-hidden="true" className="text-xl" />
+                สร้าง QR Code
+              </Button>
               <Button
                 size="sm"
                 variant="secondary"
