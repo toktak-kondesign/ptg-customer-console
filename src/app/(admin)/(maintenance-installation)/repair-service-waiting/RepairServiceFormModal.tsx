@@ -23,6 +23,7 @@ interface RepairServiceFormModalProps {
   eventId: string;
   source?: 'waiting' | 'plan';
   planEquipmentId?: string;
+  initialActualMileage?: string | number | null;
   allowEquipmentSelection?: boolean;
   useFormPlanFlow?: boolean;
   isOpen: boolean;
@@ -108,6 +109,17 @@ const stripHtml = (value?: string | null) => value?.replace(/<[^>]*>/g, '').trim
 const normalizeEquipmentId = (value?: string | null) => {
   const equipmentId = value?.trim() ?? '';
   return equipmentId === '-' ? '' : equipmentId;
+};
+
+const formatEquipmentLabel = (equipment?: Equipment | null) => {
+  const equipmentId = normalizeEquipmentId(equipment?.option?.EquipID);
+  const equipmentName = (equipment?.text || equipment?.option?.Description || '').trim();
+
+  if (!equipmentId) return equipmentName || '-';
+  if (!equipmentName || equipmentName === equipmentId) return equipmentId;
+  if (equipmentName.startsWith(`${equipmentId} |`)) return equipmentName;
+
+  return `${equipmentId} | ${equipmentName}`;
 };
 
 const normalizeRepairItems = (items?: RepairItem | RepairItem[] | null): RepairItem[] => {
@@ -217,6 +229,7 @@ export default function RepairServiceFormModal({
   eventId,
   source = 'waiting',
   planEquipmentId,
+  initialActualMileage,
   allowEquipmentSelection = false,
   useFormPlanFlow = false,
   isOpen,
@@ -365,7 +378,8 @@ export default function RepairServiceFormModal({
         setUserDetail(loadedUserDetail);
         setDescription(stripHtml(waitingDetail.details));
         setLatestMileage(String(waitingDetail.latest_mileage ?? ''));
-        setActualMileage(meterInput);
+        const providedActualMileage = String(initialActualMileage ?? '').trim();
+        setActualMileage(providedActualMileage || meterInput);
         setWorkingHours(String(waitingDetail.working_hours ?? ''));
 
         if (useFormPlanFlow && waitingDetail.ServiceType?.id) {
@@ -395,6 +409,7 @@ export default function RepairServiceFormModal({
   }, [
     allowEquipmentSelection,
     eventId,
+    initialActualMileage,
     isOpen,
     planEquipmentId,
     reloadKey,
@@ -649,7 +664,7 @@ export default function RepairServiceFormModal({
                         cacheOptions
                         defaultOptions={Boolean(serviceTypeId)}
                         loadOptions={loadEquipmentOptions}
-                        getOptionLabel={(option) => option.text}
+                        getOptionLabel={formatEquipmentLabel}
                         getOptionValue={(option) => option.id}
                         value={selectedEquipment}
                         placeholder={serviceTypeId ? 'กรุณาพิมพ์คำค้น' : 'กรุณาเลือกประเภทก่อน'}
@@ -671,7 +686,7 @@ export default function RepairServiceFormModal({
                     <CompactField label="ประเภท" value={serviceTypeText} />
                     <CompactField
                       label="เลขที่ / ชื่ออุปกรณ์"
-                      value={equipmentDetail?.text || equipment?.Description}
+                      value={formatEquipmentLabel(equipmentDetail)}
                     />
                   </div>
                 )}

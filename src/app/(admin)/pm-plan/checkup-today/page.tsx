@@ -2275,6 +2275,7 @@ export function PMPlanCheckupPage({
           key={selectedRepairPlanId}
           eventId={selectedRepairPlanId}
           source="plan"
+          initialActualMileage={currentMileage}
           useFormPlanFlow
           isOpen={true}
           onClose={() => setSelectedRepairPlanId(null)}
