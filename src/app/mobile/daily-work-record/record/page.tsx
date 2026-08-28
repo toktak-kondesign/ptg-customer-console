@@ -88,8 +88,26 @@ export default function MobileDailyWorkRecordPage() {
     }
   };
 
+  const changeEstimateStart = (value: string) => {
+    setEstimateStart(value);
+    setWorkerStartTimes((current) => {
+      const next = { ...current };
+      selectedWorkers.forEach((id) => {
+        next[id] = value;
+      });
+      return next;
+    });
+  };
+
   const toggleWorker = (id: number) => {
-    setSelectedWorkers((current) => current.includes(id) ? current.filter((item) => item !== id) : [...current, id]);
+    const willSelect = !selectedWorkers.includes(id);
+    setSelectedWorkers((current) => willSelect
+      ? [...current, id]
+      : current.filter((item) => item !== id));
+
+    if (willSelect && estimateStart) {
+      setWorkerStartTimes((current) => ({ ...current, [id]: estimateStart }));
+    }
   };
 
   const submit = async (event: FormEvent<HTMLFormElement>) => {
@@ -205,7 +223,7 @@ export default function MobileDailyWorkRecordPage() {
         {step === 2 && (
           <section>
             <div className="mb-5 grid grid-cols-2 gap-3">
-              <label className="flex items-center gap-2 text-xs font-semibold text-slate-600"><span className="whitespace-nowrap">เวลาเริ่ม</span><input type="time" value={estimateStart} onChange={(event) => setEstimateStart(event.target.value)} className="w-full min-w-0 rounded-xl border border-slate-200 bg-white px-2 py-2.5 text-sm font-bold text-[#111c3b] outline-none focus:border-[#0b67d8]" /></label>
+              <label className="flex items-center gap-2 text-xs font-semibold text-slate-600"><span className="whitespace-nowrap">เวลาเริ่ม</span><input type="time" value={estimateStart} onChange={(event) => changeEstimateStart(event.target.value)} className="w-full min-w-0 rounded-xl border border-slate-200 bg-white px-2 py-2.5 text-sm font-bold text-[#111c3b] outline-none focus:border-[#0b67d8]" /></label>
               <label className="flex items-center gap-2 text-xs font-semibold text-slate-600"><span className="whitespace-nowrap">เวลาสิ้นสุด</span><input type="time" value={estimateEnd} onChange={(event) => setEstimateEnd(event.target.value)} className="w-full min-w-0 rounded-xl border border-slate-200 bg-white px-2 py-2.5 text-sm font-bold text-[#111c3b] outline-none focus:border-[#0b67d8]" /></label>
             </div>
             <label className="mb-4 block min-w-0 text-xs font-semibold text-slate-600">วันที่ปฏิบัติงาน<input type="date" value={workDate} onChange={(event) => setWorkDate(event.target.value)} className="mt-2 block w-full min-w-0 max-w-full rounded-xl border border-slate-200 bg-white px-3 py-3 text-base font-bold text-[#111c3b] outline-none focus:border-[#0b67d8] focus:ring-2 focus:ring-blue-100" /></label>
