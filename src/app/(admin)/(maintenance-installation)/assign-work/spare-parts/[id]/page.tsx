@@ -1205,7 +1205,7 @@ export default function SparePartsPage() {
                 align: 'left',
                 sortable: true,
                 renderCell: (value, row) =>
-                  row.units ? `${value}/${row.units}` : value,
+                  row.units ? value == row.IUM ? `${value}` : `${value}/${row.IUM}` : value,
               },
               {
                 id: 'cost',
