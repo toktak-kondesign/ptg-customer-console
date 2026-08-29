@@ -134,9 +134,15 @@ interface SelectOption {
 interface SupplierListResponse {
   data: Array<{
     supplier_id: string;
+    supplier_code: string;
     supplier_name: string;
   }>;
 }
+
+const formatSupplierLabel = (supplier: SupplierListResponse["data"][number]) =>
+  supplier.supplier_code
+    ? `[${supplier.supplier_code}] ${supplier.supplier_name}`
+    : supplier.supplier_name;
 
 export default function RepairBuildingConstructPage() {
   console.log("RepairBuildingConstructPage Rendered");
@@ -768,7 +774,7 @@ export default function RepairBuildingConstructPage() {
         setContractors(
           data.data.map((supplier) => ({
             id: supplier.supplier_id,
-            text: supplier.supplier_name,
+            text: formatSupplierLabel(supplier),
           })),
         );
       })
@@ -1055,7 +1061,7 @@ export default function RepairBuildingConstructPage() {
         callback(
           data.data.map((supplier) => ({
             value: supplier.supplier_id,
-            label: supplier.supplier_name,
+            label: formatSupplierLabel(supplier),
           })),
         );
       })

@@ -24,6 +24,7 @@ interface RepairServiceFormModalProps {
   source?: 'waiting' | 'plan';
   planEquipmentId?: string;
   initialActualMileage?: string | number | null;
+  initialAttachedFile?: File | null;
   allowEquipmentSelection?: boolean;
   useFormPlanFlow?: boolean;
   isOpen: boolean;
@@ -230,6 +231,7 @@ export default function RepairServiceFormModal({
   source = 'waiting',
   planEquipmentId,
   initialActualMileage,
+  initialAttachedFile,
   allowEquipmentSelection = false,
   useFormPlanFlow = false,
   isOpen,
@@ -355,7 +357,7 @@ export default function RepairServiceFormModal({
       setLatestMileage('');
       setActualMileage('');
       setWorkingHours('');
-      setAttachedFiles([]);
+      setAttachedFiles(initialAttachedFile ? [initialAttachedFile] : []);
       setFileError('');
       setFormErrors({});
       setIsDirty(false);
@@ -409,6 +411,7 @@ export default function RepairServiceFormModal({
   }, [
     allowEquipmentSelection,
     eventId,
+    initialAttachedFile,
     initialActualMileage,
     isOpen,
     planEquipmentId,

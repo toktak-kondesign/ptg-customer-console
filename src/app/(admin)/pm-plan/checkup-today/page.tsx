@@ -106,6 +106,7 @@ export function PMPlanCheckupPage({
   const [summaryText, setSummaryText] = useState('');
   const [additionalPdfFile, setAdditionalPdfFile] = useState<File | null>(null);
   const [selectedRepairPlanId, setSelectedRepairPlanId] = useState<string | null>(null);
+  const [selectedRepairPdfFile, setSelectedRepairPdfFile] = useState<File | null>(null);
   const [workingHours, setWorkingHours] = useState('');
   const [currentMileage, setCurrentMileage] = useState('');
   const [dateRefuel, setDateRefuel] = useState('');
@@ -1324,6 +1325,7 @@ export function PMPlanCheckupPage({
       handleCloseModal();
 
       if (repairPlanId) {
+        setSelectedRepairPdfFile(additionalPdfFile);
         setSelectedRepairPlanId(repairPlanId);
       }
     } catch (error: any) {
@@ -2276,10 +2278,17 @@ export function PMPlanCheckupPage({
           eventId={selectedRepairPlanId}
           source="plan"
           initialActualMileage={currentMileage}
+          initialAttachedFile={selectedRepairPdfFile}
           useFormPlanFlow
           isOpen={true}
-          onClose={() => setSelectedRepairPlanId(null)}
-          onSuccess={() => setSelectedRepairPlanId(null)}
+          onClose={() => {
+            setSelectedRepairPlanId(null);
+            setSelectedRepairPdfFile(null);
+          }}
+          onSuccess={() => {
+            setSelectedRepairPlanId(null);
+            setSelectedRepairPdfFile(null);
+          }}
         />
       )}
 
