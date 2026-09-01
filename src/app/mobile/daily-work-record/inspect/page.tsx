@@ -1,14 +1,22 @@
 "use client";
 
 import { FormEvent, useCallback, useEffect, useState } from "react";
+import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import { FiChevronRight, FiMapPin, FiSearch } from "react-icons/fi";
+import type { SingleValue } from "react-select";
 import { MobilePageShell, PageError, PhotoPicker, StepButton, WeatherPicker } from "@/components/daily-work-record/MobileStepUi";
 import { appendValue, localMobileDate, readMobileData, writeMobileData } from "@/components/daily-work-record/daily-work-record-api";
 import { prepareImageForUpload } from "@/components/daily-work-record/mobile-image-upload";
 import { MobileData, MobileRepairOption } from "@/components/daily-work-record/mobile-types";
 
 type InspectStep = 1 | 2 | 3 | 4;
+type ContractorOption = { value: string; label: string };
+
+const ContractorSelect = dynamic(() => import("react-select"), {
+  ssr: false,
+  loading: () => <div className="mt-2 h-[50px] w-full animate-pulse rounded-xl border border-slate-200 bg-white" />,
+});
 
 const stepLabels = ["งานของฉัน", "สภาพอากาศ", "รายละเอียดตรวจงาน", "รูปภาพ"];
 
@@ -115,6 +123,11 @@ export default function MobileInspectPage() {
       .some((value) => String(value || "").toLocaleLowerCase().includes(normalizedRepairSearch)),
   );
   const displayedRepairOptions = visibleRepairOptions.slice(0, 10);
+  const contractorOptions: ContractorOption[] = (data.suppliers || []).map((supplier) => ({
+    value: supplier.id,
+    label: supplier.text,
+  }));
+  const selectedContractor = contractorOptions.find((option) => option.value === supplierId) ?? null;
 
   return (
     <MobilePageShell
@@ -153,12 +166,36 @@ export default function MobileInspectPage() {
 
         {step === 3 && (
           <section>
-            <label className="block text-sm font-semibold">บริษัทผู้รับเหมา
-              <select value={supplierId} onChange={(event) => setSupplierId(event.target.value)} className="mt-2 w-full rounded-xl border border-slate-200 bg-white px-3 py-3 text-sm outline-none focus:border-[#0b67d8] focus:ring-2 focus:ring-blue-100">
-                <option value="">เลือกบริษัทผู้รับเหมา</option>
-                {(data.suppliers || []).map((supplier) => <option key={supplier.id} value={supplier.id}>{supplier.text}</option>)}
-              </select>
-            </label>
+            <label htmlFor="mobile-inspect-contractor" className="block text-sm font-semibold">บริษัทผู้รับเหมา</label>
+            <ContractorSelect
+              instanceId="mobile-inspect-contractor-select"
+              inputId="mobile-inspect-contractor"
+              value={selectedContractor}
+              options={contractorOptions}
+              onChange={(option) => {
+                const selectedOption = (option ?? null) as SingleValue<ContractorOption>;
+                setSupplierId(selectedOption?.value ?? "");
+                if (error === "กรุณาเลือกบริษัทผู้รับเหมา") setError("");
+              }}
+              placeholder="เลือกบริษัทผู้รับเหมา"
+              noOptionsMessage={() => "ไม่พบบริษัทผู้รับเหมา"}
+              isClearable
+              isSearchable
+              className="mt-2"
+              classNamePrefix="mobile-contractor-select"
+              styles={{
+                control: (base, state) => ({
+                  ...base,
+                  minHeight: "50px",
+                  borderColor: state.isFocused ? "#0b67d8" : "#e2e8f0",
+                  borderRadius: "0.75rem",
+                  boxShadow: state.isFocused ? "0 0 0 2px #dbeafe" : "none",
+                  "&:hover": { borderColor: state.isFocused ? "#0b67d8" : "#cbd5e1" },
+                }),
+                valueContainer: (base) => ({ ...base, padding: "0 12px" }),
+                menu: (base) => ({ ...base, zIndex: 50, borderRadius: "0.75rem", overflow: "hidden" }),
+              }}
+            />
             <label className="mt-5 block text-sm font-semibold">หมวดงานที่ปฏิบัติ
               <select value={categoryId} onChange={(event) => setCategoryId(event.target.value)} disabled={categoriesLoading || !selectedRepair} className="mt-2 w-full rounded-xl border border-slate-200 bg-white px-3 py-3 text-sm outline-none focus:border-[#0b67d8] focus:ring-2 focus:ring-blue-100 disabled:cursor-not-allowed disabled:bg-slate-100">
                 <option value="">{categoriesLoading ? "กำลังโหลดหมวดงาน..." : "เลือกหมวดงานที่ปฏิบัติ"}</option>
