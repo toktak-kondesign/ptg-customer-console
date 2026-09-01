@@ -17,6 +17,7 @@ interface SelectHeadTechnicianProps {
   onChange: (option: SingleValue<ReactSelectOption>) => void;
   companyId?: string | null;
   placeholder?: string;
+  instanceId?: string;
 }
 
 const loadHeadTechnicianOptions = (
@@ -73,7 +74,13 @@ const loadHeadTechnicianOptions = (
   });
 };
 
-const SelectHeadTechnician: React.FC<SelectHeadTechnicianProps> = ({ value, onChange, companyId, placeholder }) => {
+const SelectHeadTechnician: React.FC<SelectHeadTechnicianProps> = ({
+  value,
+  onChange,
+  companyId,
+  placeholder,
+  instanceId = 'head-technician-select',
+}) => {
   // Reset value when companyId changes
   useEffect(() => {
     if (!companyId) {
@@ -83,8 +90,8 @@ const SelectHeadTechnician: React.FC<SelectHeadTechnicianProps> = ({ value, onCh
 
   return (
     <AsyncSelect
-      key={companyId || 'no-company'} // Force re-render when companyId changes
-      instanceId="head-technician-select"
+      key={`${instanceId}-${companyId || 'no-company'}`} // Force re-render when companyId changes
+      instanceId={instanceId}
       cacheOptions
       defaultOptions
       loadOptions={loadHeadTechnicianOptions(companyId)}

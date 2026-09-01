@@ -18,7 +18,9 @@ import { showApiErrorAlert } from "@/utils/errorHandler";
 import DailyWorkPrintModal from "@/components/pdf/DailyWorkPrintModal";
 import dayjs from "dayjs";
 import { usePermissions } from "@/context/PermissionContext";
+import { useAuth } from "@/context/auth/AuthContext";
 import DailyWorkQrCodeModal from "@/components/daily-work-record/DailyWorkQrCodeModal";
+import SelectHeadTechnician from "@/components/select/SelectHeadTechnician";
 import { BsQrCode } from "react-icons/bs";
 
 type DynamicSelectProps = {
@@ -97,7 +99,10 @@ interface Search {
   end_date: string;
   engineer_id: string | null;
   foreman_id: string | null;
+  head_technician_id: string | null;
   contractor_id: string | null;
+  create_by: string | null;
+  work_type: string | null;
 }
 
 interface ResponseTableRecords {
@@ -147,6 +152,7 @@ const formatSupplierLabel = (supplier: SupplierListResponse["data"][number]) =>
 export default function RepairBuildingConstructPage() {
   console.log("RepairBuildingConstructPage Rendered");
   const { add_p, update_p, delete_p } = usePermissions();
+  const { user } = useAuth();
   const router = useRouter();
   const [isOpenAddWork, setIsOpenAddWork] = useState<boolean>(false);
   const [isOpenInspect, setIsOpenInspect] = useState<boolean>(false);
@@ -196,7 +202,11 @@ export default function RepairBuildingConstructPage() {
     useState<SingleValue<ReactSelectOption>>(null);
   const [selectedSearchForeman, setSelectedSearchForeman] =
     useState<SingleValue<ReactSelectOption>>(null);
+  const [selectedSearchHeadTechnician, setSelectedSearchHeadTechnician] =
+    useState<SingleValue<ReactSelectOption>>(null);
   const [selectedSearchContractor, setSelectedSearchContractor] =
+    useState<SingleValue<ReactSelectOption>>(null);
+  const [selectedSearchCreator, setSelectedSearchCreator] =
     useState<SingleValue<ReactSelectOption>>(null);
   const [selectedRecord, setSelectedRecord] = useState<any>(null);
   const [isPrintModalOpen, setIsPrintModalOpen] = useState(false);
@@ -211,8 +221,33 @@ export default function RepairBuildingConstructPage() {
     end_date: "",
     engineer_id: "",
     foreman_id: "",
+    head_technician_id: "",
     contractor_id: "",
+    create_by: "",
+    work_type: "",
   });
+
+  const handleSearchHeadTechnicianChange = useCallback(
+    (option: SingleValue<ReactSelectOption>) => {
+      setSelectedSearchHeadTechnician(option);
+      setSearch((prevParams) => ({
+        ...prevParams,
+        head_technician_id: option?.value ?? null,
+      }));
+    },
+    [],
+  );
+
+  const handleSearchCreatorChange = useCallback(
+    (option: SingleValue<ReactSelectOption>) => {
+      setSelectedSearchCreator(option);
+      setSearch((prevParams) => ({
+        ...prevParams,
+        create_by: option?.value ?? null,
+      }));
+    },
+    [],
+  );
 
   useEffect(() => {
     setIsMounted(true);
@@ -230,6 +265,10 @@ export default function RepairBuildingConstructPage() {
   const statusOptions = [
     { value: "1", label: "เข้าทำงานแล้ว" },
     { value: "2", label: "ส่งงานแล้ว" },
+  ];
+  const workTypeOptions = [
+    { value: "1", label: "บันทึกงานช่าง" },
+    { value: "2", label: "บันทึกงาน ผรม." },
   ];
 
   const [workTimes, setWorkTimes] = useState({
@@ -289,9 +328,14 @@ export default function RepairBuildingConstructPage() {
       end_date: "",
       engineer_id: "",
       foreman_id: "",
+      head_technician_id: "",
       contractor_id: "",
+      create_by: "",
+      work_type: "",
     });
     setSelectedSearchProjects(null);
+    setSelectedSearchHeadTechnician(null);
+    setSelectedSearchCreator(null);
     setResetKey((prev) => prev + 1); // บังคับให้ DatepickerSearch re-render
     setRefetchTrigger((prev) => prev + 1);
   };
@@ -884,7 +928,10 @@ export default function RepairBuildingConstructPage() {
         end_date: search.end_date ?? "",
         engineer_id: search.engineer_id ?? "",
         foreman_id: search.foreman_id ?? "",
+        head_technician: search.head_technician_id ?? "",
         contractor_id: search.contractor_id ?? "",
+        create_by: search.create_by ?? "",
+        work_type: search.work_type ?? "",
       });
 
       const response = await callApi<ResponseTableRecords>(
@@ -2255,6 +2302,16 @@ export default function RepairBuildingConstructPage() {
               </div>
               <div>
                 <label className="mb-2 block text-sm font-medium text-gray-700">
+                  หัวหน้าช่าง
+                </label>
+                <SelectHeadTechnician
+                  value={selectedSearchHeadTechnician}
+                  onChange={handleSearchHeadTechnicianChange}
+                  companyId={user?.company_id ?? null}
+                />
+              </div>
+              <div>
+                <label className="mb-2 block text-sm font-medium text-gray-700">
                   ผู้รับเหมา
                 </label>
                 <AsyncSelect
@@ -2280,11 +2337,58 @@ export default function RepairBuildingConstructPage() {
                 />
               </div>
 
-              <div className="flex justify-end">
+            </div>
+
+            <div className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-6">
+              <div>
+                <label className="mb-2 block text-sm font-medium text-gray-700">
+                  ผู้บันทึก
+                </label>
+                <SelectHeadTechnician
+                  instanceId="daily-work-record-creator-select"
+                  value={selectedSearchCreator}
+                  onChange={handleSearchCreatorChange}
+                  companyId={user?.company_id ?? null}
+                />
+              </div>
+              <div>
+                <label className="mb-2 block text-sm font-medium text-gray-700">
+                  ประเภท
+                </label>
+                <Select
+                  instanceId="work-type-select"
+                  placeholder="ทั้งหมด"
+                  options={workTypeOptions}
+                  isClearable={true}
+                  value={
+                    workTypeOptions.find((option) => option.value === search.work_type) ||
+                    null
+                  }
+                  onChange={(option) => {
+                    setSearch((prevParams) => ({
+                      ...prevParams,
+                      work_type: option?.value ?? null,
+                    }));
+                  }}
+                  className="text-sm"
+                  menuPortalTarget={isMounted ? document.body : null}
+                  styles={{
+                    control: (base) => ({
+                      ...base,
+                      borderColor: "#d1d5db",
+                      borderRadius: "0.375rem",
+                      minHeight: "38px",
+                    }),
+                    menuPortal: (base) => ({ ...base, zIndex: 9999 }),
+                    menu: (base) => ({ ...base, zIndex: 9999 }),
+                  }}
+                />
+              </div>
+              <div className="flex items-end justify-end gap-2 lg:col-start-6">
                 <Button
                   size="sm"
                   type="submit"
-                  className="primary-root mt-5 mr-2"
+                  className="primary-root"
                   onClick={() => setRefetchTrigger((prev) => prev + 1)}
                 >
                   <svg
@@ -2305,7 +2409,7 @@ export default function RepairBuildingConstructPage() {
                 </Button>
                 <Button
                   size="sm"
-                  className="mt-5 bg-orange-500 text-white hover:bg-orange-600"
+                  className="bg-orange-500 text-white hover:bg-orange-600"
                   onClick={handleResetForm}
                 >
                   <svg
