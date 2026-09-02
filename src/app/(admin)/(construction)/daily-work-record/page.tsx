@@ -2219,7 +2219,7 @@ export default function RepairBuildingConstructPage() {
               </div>
             </div>
 
-            <div className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-5">
+            <div className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-4">
               <div>
                 <label className="mb-2 block text-sm font-medium text-gray-700">
                   โครงการ
@@ -2310,6 +2310,9 @@ export default function RepairBuildingConstructPage() {
                   companyId={user?.company_id ?? null}
                 />
               </div>
+            </div>
+
+            <div className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-4">
               <div>
                 <label className="mb-2 block text-sm font-medium text-gray-700">
                   ผู้รับเหมา
@@ -2336,10 +2339,6 @@ export default function RepairBuildingConstructPage() {
                   }}
                 />
               </div>
-
-            </div>
-
-            <div className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-6">
               <div>
                 <label className="mb-2 block text-sm font-medium text-gray-700">
                   ผู้บันทึก
@@ -2384,7 +2383,7 @@ export default function RepairBuildingConstructPage() {
                   }}
                 />
               </div>
-              <div className="flex items-end justify-end gap-2 lg:col-start-6">
+              <div className="flex items-end justify-end gap-2">
                 <Button
                   size="sm"
                   type="submit"
