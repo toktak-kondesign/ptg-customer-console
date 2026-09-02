@@ -17,6 +17,8 @@ interface SelectEngineerProps {
   onChange: (option: SingleValue<ReactSelectOption>) => void;
   companyId?: string | null;
   InCompanyAndParent?: boolean;
+  // เผื่อกรณีใช้ dropdown รายชื่อผู้ใช้มากกว่า 1 ตัวในฟอร์มเดียวกัน (react-select ต้องการ instanceId ไม่ซ้ำ)
+  instanceId?: string;
 }
 
 const loadEngineerOptions = (
@@ -84,7 +86,7 @@ const loadEngineerOptions = (
   });
 };
 
-const SelectEngineer: React.FC<SelectEngineerProps> = ({ value, onChange, companyId, InCompanyAndParent }) => {
+const SelectEngineer: React.FC<SelectEngineerProps> = ({ value, onChange, companyId, InCompanyAndParent, instanceId }) => {
   
 
   // Reset value when companyId changes
@@ -98,8 +100,8 @@ const SelectEngineer: React.FC<SelectEngineerProps> = ({ value, onChange, compan
 
   return (
     <AsyncSelect
-      key={companyId || 'no-company'} // Force re-render when companyId changes
-      instanceId="engineer-select"
+      key={`${instanceId || 'engineer-select'}-${companyId || 'no-company'}`} // Force re-render when companyId changes
+      instanceId={instanceId || 'engineer-select'}
       cacheOptions
       defaultOptions
       loadOptions={loadEngineerOptions(companyId)}

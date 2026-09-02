@@ -87,6 +87,10 @@ function appendBrcManagementListFiltersFromSearch(
   if (searchParams.approve_end_date) {
     queryParams.append('approve_end_date', String(searchParams.approve_end_date));
   }
+  // ชื่อผู้แจ้งซ่อม (คอลัมน์ "ผู้ขอรับบริการ") — ส่งเป็น running_no ของผู้สร้างรายการ
+  if (searchParams.create_by) {
+    queryParams.append('create_by', String(searchParams.create_by));
+  }
 }
 
 // Interface for API response
@@ -112,6 +116,7 @@ interface SearchParams {
   supervisor_id?: string;
   price_start?: string;
   price_end?: string;
+  create_by?: string;
 }
 
 export default function BOQAdministrationDirectorCheckPage() {
@@ -216,6 +221,8 @@ export default function BOQAdministrationDirectorCheckPage() {
         if (searchParams.status_approve) queryParams.append('status_approve', String(searchParams.status_approve));
         if (searchParams.approve_start_date) queryParams.append('approve_start_date', searchParams.approve_start_date);
         if (searchParams.approve_end_date) queryParams.append('approve_end_date', searchParams.approve_end_date);
+        // ชื่อผู้แจ้งซ่อม (คอลัมน์ "ผู้ขอรับบริการ") — ส่งเป็น running_no ของผู้สร้างรายการ
+        if (searchParams.create_by) queryParams.append('create_by', String(searchParams.create_by));
 
         const url = `/v1/brc/management-list?${queryParams.toString()}`;
         const response = await callApi<BOQResponse>(url, 'GET');

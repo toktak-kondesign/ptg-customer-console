@@ -53,6 +53,8 @@ export default function SearchForm({
   const [serviceTypeFilter, setServiceTypeFilter] = useState<string | null | undefined>(null);
   const [statusFilter, setStatusFilter] = useState<string | null | undefined>('6');
   const [searchTerm, setSearchTerm] = useState<string | null | undefined>(null);
+  // ชื่อผู้แจ้งซ่อม — เลือกจากรายชื่อผู้ใช้ แล้วกรองด้วย create_by (running_no ของผู้สร้างรายการ)
+  const [selectedOptionRequester, setSelectedOptionRequester] = useState<SingleValue<ReactSelectOption>>(null);
   const [formKey, setFormKey] = useState<number>(0); // Key to force re-render
   const [priceStart, setPriceStart] = useState<string>('');
   const [priceEnd, setPriceEnd] = useState<string>('');
@@ -346,6 +348,7 @@ export default function SearchForm({
     searchParams.foreman_id = selectedOptionForeman?.value ?? null;
     searchParams.head_technician_id = selectedOptionHeadTechnician?.value ?? null;
     searchParams.project_status_id = selectedOptionPMProjectStatus?.value ?? null;
+    searchParams.create_by = selectedOptionRequester?.value ?? null;
 
     if (onSearch) {
       onSearch(searchParams);
@@ -444,6 +447,7 @@ export default function SearchForm({
     setSelectedOptionEstimatedCost(null);
     setSelectedOptionActualCost(null);
     setSelectedOptionPMProjectStatus(null);
+    setSelectedOptionRequester(null);
 
     // Force form re-render by changing key
     setFormKey(prev => prev + 1);
@@ -475,6 +479,7 @@ export default function SearchForm({
         estimated_cost: undefined,
         actual_cost: undefined,
         project_status_id: undefined,
+        create_by: undefined,
       };
       onSearch(resetParams);
     }
@@ -702,10 +707,11 @@ export default function SearchForm({
               value={selectedOptionCompany}
               onChange={(option) => {
                 setSelectedOptionCompany(option);
-                // เปลี่ยนบริษัทใหม่ ล้างค่าวิศวกร/ผู้ควบคุมงาน/หัวหน้าช่างที่เคยเลือกไว้
+                // เปลี่ยนบริษัทใหม่ ล้างค่าวิศวกร/ผู้ควบคุมงาน/หัวหน้าช่าง/ผู้แจ้งซ่อมที่เคยเลือกไว้
                 setSelectedOptionEngineer(null);
                 setSelectedOptionForeman(null);
                 setSelectedOptionHeadTechnician(null);
+                setSelectedOptionRequester(null);
               }}
             />
           </div>
@@ -832,6 +838,16 @@ export default function SearchForm({
             ) : (
               <div className="h-[38px] w-full rounded-md border border-gray-300 bg-white dark:border-gray-600 dark:bg-gray-900" aria-hidden />
             )}
+          </div>
+          <div>
+            {/* ชื่อผู้แจ้งซ่อม — เลือกจากรายชื่อผู้ใช้ในบริษัท (กรองด้วย create_by ซึ่งเก็บ running_no ของผู้สร้างรายการ) */}
+            <Label>ชื่อผู้แจ้งซ่อม</Label>
+            <SelectEngineer
+              instanceId="requester-select"
+              value={selectedOptionRequester}
+              onChange={setSelectedOptionRequester}
+              companyId={effectiveCompanyId}
+            />
           </div>
           <div>
             <label
