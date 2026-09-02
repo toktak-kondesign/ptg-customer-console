@@ -13,7 +13,7 @@ import { MobileData, MobileRepairOption } from "@/components/daily-work-record/m
 type InspectStep = 1 | 2 | 3 | 4;
 type ContractorOption = { value: string; label: string };
 
-const ContractorSelect = dynamic(() => import("react-select"), {
+const ContractorSelect = dynamic(() => import("react-select/async"), {
   ssr: false,
   loading: () => <div className="mt-2 h-[50px] w-full animate-pulse rounded-xl border border-slate-200 bg-white" />,
 });
@@ -32,6 +32,7 @@ export default function MobileInspectPage() {
   const [repairSearch, setRepairSearch] = useState("");
   const [categoriesLoading, setCategoriesLoading] = useState(false);
   const [supplierId, setSupplierId] = useState("");
+  const [selectedContractor, setSelectedContractor] = useState<ContractorOption | null>(null);
   const [categoryId, setCategoryId] = useState("");
   const [description, setDescription] = useState("");
   const [progress, setProgress] = useState("0");
@@ -39,13 +40,21 @@ export default function MobileInspectPage() {
   const [afterImages, setAfterImages] = useState<File[]>([]);
 
   const load = useCallback(async () => {
-    const [suppliers, repairOptions] = await Promise.all([
-      readMobileData("suppliers"),
-      readMobileData("repairOptions"),
-    ]);
-    const latest = { ...repairOptions, suppliers: suppliers.suppliers };
+    const latest = await readMobileData("repairOptions");
     setData(latest);
     return latest;
+  }, []);
+
+  const loadContractorOptions = useCallback(async (inputValue: string) => {
+    try {
+      const latest = await readMobileData("suppliers", { search: inputValue });
+      return (latest.suppliers || []).map((supplier) => ({
+        value: supplier.id,
+        label: supplier.text,
+      }));
+    } catch {
+      return [];
+    }
   }, []);
 
   const selectRepair = async (repair: MobileRepairOption | null) => {
@@ -123,12 +132,6 @@ export default function MobileInspectPage() {
       .some((value) => String(value || "").toLocaleLowerCase().includes(normalizedRepairSearch)),
   );
   const displayedRepairOptions = visibleRepairOptions.slice(0, 10);
-  const contractorOptions: ContractorOption[] = (data.suppliers || []).map((supplier) => ({
-    value: supplier.id,
-    label: supplier.text,
-  }));
-  const selectedContractor = contractorOptions.find((option) => option.value === supplierId) ?? null;
-
   return (
     <MobilePageShell
       title={stepLabels[step - 1]}
@@ -171,9 +174,12 @@ export default function MobileInspectPage() {
               instanceId="mobile-inspect-contractor-select"
               inputId="mobile-inspect-contractor"
               value={selectedContractor}
-              options={contractorOptions}
+              cacheOptions
+              defaultOptions
+              loadOptions={loadContractorOptions}
               onChange={(option) => {
                 const selectedOption = (option ?? null) as SingleValue<ContractorOption>;
+                setSelectedContractor(selectedOption);
                 setSupplierId(selectedOption?.value ?? "");
                 if (error === "กรุณาเลือกบริษัทผู้รับเหมา") setError("");
               }}

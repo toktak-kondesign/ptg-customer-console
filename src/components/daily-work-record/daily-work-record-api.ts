@@ -55,6 +55,14 @@ type ProjectInformation = {
 
 type ProjectInformationResponse = ProjectInformation[] | { data?: ProjectInformation[] };
 
+type SupplierListResponse = {
+  data?: Array<{
+    supplier_id?: string | number;
+    supplier_code?: string;
+    supplier_name?: string;
+  }>;
+};
+
 type UpstreamListRow = Partial<DailyWorkRow> & {
   serviceReq_id?: string | number;
   PjserviceReq_id?: string | number;
@@ -96,6 +104,28 @@ function findProjectId(projects: ProjectInformation[], repairId: string) {
 
 function projectRecords(response: ProjectInformationResponse) {
   return Array.isArray(response) ? response : response.data || [];
+}
+
+function supplierOptions(response: SupplierListResponse): NonNullable<MobileData["suppliers"]> {
+  return (response.data || [])
+    .filter((supplier) => supplier.supplier_id != null)
+    .map((supplier) => ({
+      id: String(supplier.supplier_id),
+      text: supplier.supplier_code
+        ? `[${supplier.supplier_code}] ${supplier.supplier_name || ""}`.trim()
+        : supplier.supplier_name || "",
+    }));
+}
+
+function supplierListUrl(search: string) {
+  const query = new URLSearchParams({
+    page: "1",
+    perPage: "50",
+    order: "running_no",
+    sort: "asc",
+    search,
+  });
+  return apiUrl(`v1/supplier/list?${query.toString()}`);
 }
 
 function workStatusName(status: unknown) {
@@ -294,11 +324,10 @@ async function readMobileDataDirect(include?: string, params?: Record<string, st
           project_id: repair.project_id ?? findProjectId(projectRecords(projects), repair.serviceReq_id) ?? null,
         }));
       } else if (include === "suppliers") {
-        result.suppliers = await callApi<MobileData["suppliers"]>(
-          apiUrl("v1/select/suppliers"),
-          "POST",
-          { search: "" },
+        const suppliers = await callApi<SupplierListResponse>(
+          supplierListUrl(params?.search || ""),
         );
+        result.suppliers = supplierOptions(suppliers);
       } else if (include === "categories") {
         const repairId = params?.repairId || String(context.repairId);
         if (!repairId) throw new Error("กรุณาเลือกใบแจ้งซ่อม");

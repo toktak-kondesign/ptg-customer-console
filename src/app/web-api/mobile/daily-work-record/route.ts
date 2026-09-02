@@ -38,6 +38,14 @@ type ProjectInformation = {
 
 type ProjectInformationResponse = ProjectInformation[] | { data?: ProjectInformation[] };
 
+type SupplierListResponse = {
+  data?: Array<{
+    supplier_id?: string | number;
+    supplier_code?: string;
+    supplier_name?: string;
+  }>;
+};
+
 type DailyWorkRow = {
   work_id: string;
   ticket_no?: string;
@@ -256,6 +264,38 @@ async function upstreamJson(
   return result.body;
 }
 
+async function loadSupplierOptions(
+  accessToken: string,
+  search: string,
+  hostname: string,
+) {
+  const query = new URLSearchParams({
+    page: "1",
+    perPage: "50",
+    order: "running_no",
+    sort: "asc",
+    search,
+  });
+  const response = await fetchMobileUpstream(
+    accessToken,
+    `/v1/supplier/list?${query.toString()}`,
+    { method: "GET" },
+    hostname,
+  );
+  const result = await upstreamResponse(response);
+  if (!result.ok) throw new Error(`Upstream request failed: ${result.status}`);
+
+  const suppliers = (result.body as SupplierListResponse)?.data || [];
+  return suppliers
+    .filter((supplier) => supplier.supplier_id != null)
+    .map((supplier) => ({
+      id: String(supplier.supplier_id),
+      text: supplier.supplier_code
+        ? `[${supplier.supplier_code}] ${supplier.supplier_name || ""}`.trim()
+        : supplier.supplier_name || "",
+    }));
+}
+
 function findProjectId(projects: ProjectInformation[], repairId: string) {
   const project = projects.find((item) =>
     (item.serviceReq || []).some((repair) => sameId(repair.serviceReq_id, repairId)),
@@ -454,10 +494,9 @@ export async function GET(request: NextRequest) {
       }
 
       if (include === "suppliers") {
-        fastResult.suppliers = await upstreamJson(
+        fastResult.suppliers = await loadSupplierOptions(
           accessToken,
-          "/v1/select/suppliers",
-          { search: "" },
+          search,
           request.nextUrl.hostname,
         );
         return NextResponse.json(fastResult);
@@ -560,10 +599,9 @@ export async function GET(request: NextRequest) {
     }
 
     if (include === "suppliers") {
-      result.suppliers = await upstreamJson(
+      result.suppliers = await loadSupplierOptions(
         accessToken,
-        "/v1/select/suppliers",
-        { search: "" },
+        search,
         request.nextUrl.hostname,
       );
     }
