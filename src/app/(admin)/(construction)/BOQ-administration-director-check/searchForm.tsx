@@ -88,6 +88,8 @@ export default function SearchForm({
 
   /** react-select เรนเดอร์ aria-activedescendant ไม่ตรงระหว่าง SSR กับ client — โหลดหลัง mount เท่านั้น */
   const [asyncSelectMounted, setAsyncSelectMounted] = useState(false);
+  // ยุบ/ขยายกลุ่มตัวกรองด้านล่าง (อนุมัติโดย, ชื่อผู้แจ้งซ่อม และช่วงวันที่ทั้งหมด) — เริ่มต้นยุบไว้
+  const [showMoreFilters, setShowMoreFilters] = useState<boolean>(false);
   useEffect(() => {
     setAsyncSelectMounted(true);
   }, []);
@@ -646,6 +648,18 @@ export default function SearchForm({
       }
     }
   }, [selectedOptionStatusApprove]);
+  // นับตัวกรองที่ถูกเลือกไว้ในกลุ่มที่ยุบอยู่ เพื่อแสดง badge เตือนว่ายังมีเงื่อนไขซ่อนอยู่
+  const activeMoreFiltersCount = [
+    selectedOptionStatusApprove?.value,
+    selectedOptionRequester?.value,
+    startDate,
+    endDate,
+    closeStartDate,
+    closeEndDate,
+    approveStartDate,
+    approveEndDate,
+  ].filter((v) => v !== null && v !== undefined && String(v).trim() !== '').length;
+
   return (
     <div className="px-6 py-2 rounded-lg border shadow-sm bg-gray-50 border-gray-100 dark:bg-gray-800 text-sm">
       <form key={formKey}>
@@ -804,6 +818,8 @@ export default function SearchForm({
               onChange={setSelectedOptionActualCost}
             />
           </div>
+          {showMoreFilters && (
+          <>
           <div>
             <Label>อนุมัติโดย</Label>
             {asyncSelectMounted ? (
@@ -1043,6 +1059,35 @@ export default function SearchForm({
               </div>
             </div>
           </div>
+          </>
+          )}
+
+          {/* ปุ่มยุบ/ขยายตัวกรองเพิ่มเติม — วางไว้ท้ายกลุ่มฟิลด์ เพื่อไม่ให้มีแถบมาคั่นกลางตอนขยาย */}
+          <div className="col-span-full">
+            <button
+              type="button"
+              onClick={() => setShowMoreFilters((prev) => !prev)}
+              className="flex items-center gap-2 text-sm font-medium text-blue-600 hover:text-blue-700"
+            >
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                fill="none"
+                viewBox="0 0 24 24"
+                strokeWidth={2}
+                stroke="currentColor"
+                className={`h-4 w-4 transition-transform ${showMoreFilters ? 'rotate-180' : ''}`}
+              >
+                <path strokeLinecap="round" strokeLinejoin="round" d="m19.5 8.25-7.5 7.5-7.5-7.5" />
+              </svg>
+              {showMoreFilters ? 'ซ่อนตัวกรองเพิ่มเติม' : 'ตัวกรองเพิ่มเติม'}
+              {!showMoreFilters && activeMoreFiltersCount > 0 && (
+                <span className="rounded-full bg-blue-100 px-2 py-0.5 text-xs font-semibold text-blue-700">
+                  {activeMoreFiltersCount}
+                </span>
+              )}
+            </button>
+          </div>
+
           <div className="col-span-full flex items-end justify-end gap-2">
             <button
               type="button"
