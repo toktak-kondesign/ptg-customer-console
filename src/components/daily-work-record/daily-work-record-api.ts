@@ -425,7 +425,14 @@ async function readMobileDataDirect(include?: string, params?: Record<string, st
           apiUrl("v1/select/PJserviceReqBOQL2"),
           "POST",
           { search: "", serviceReq_id: repair.serviceReq_id },
-        ),
+        ).catch((error: unknown) => {
+          const status = (error as { status?: number; response?: { status?: number } })?.status
+            ?? (error as { response?: { status?: number } })?.response?.status;
+          // Keep deployed/mobile-direct behavior consistent with the admin
+          // close form when this repair has no BOQ L2 categories.
+          if (status === 404) return [];
+          throw error;
+        }),
         callApi<Technician[]>(
           apiUrl(`v1/daily-work-record/technician-list/${encodeURIComponent(workDate)}`),
         ),

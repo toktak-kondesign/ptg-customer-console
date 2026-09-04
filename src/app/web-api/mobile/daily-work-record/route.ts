@@ -542,12 +542,24 @@ export async function GET(request: NextRequest) {
       if (!workDate) throw new Error("Work date is required");
 
       const [categories, technicians] = await Promise.all([
-        upstreamJson(
-          accessToken,
-          "/v1/select/PJserviceReqBOQL2",
-          { search: "", serviceReq_id: serviceReqId },
-          request.nextUrl.hostname,
-        ),
+        (async () => {
+          const response = await fetchMobileUpstream(
+            accessToken,
+            "/v1/select/PJserviceReqBOQL2",
+            {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ search: "", serviceReq_id: serviceReqId }),
+            },
+            request.nextUrl.hostname,
+          );
+          const responseResult = await upstreamResponse(response);
+          // Match the admin close form: a repair without BOQ L2 categories is
+          // valid and should leave the category selector empty.
+          if (responseResult.status === 404) return [];
+          if (!responseResult.ok) throw new Error(`Upstream request failed: ${responseResult.status}`);
+          return responseResult.body;
+        })(),
         (async () => {
           const response = await fetchMobileUpstream(
             accessToken,
