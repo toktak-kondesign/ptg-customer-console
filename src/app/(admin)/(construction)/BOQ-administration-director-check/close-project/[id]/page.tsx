@@ -536,7 +536,7 @@ export default function BuildingNConstructionFormPage() {
     useState<SingleValue<Equipment>>(null);
   const [formattedCurrentDate, setFormattedCurrentDate] = useState<string>('');
   const [formattedRequestDate, setFormattedRequestDate] = useState<string>('');
-const [totalAll, setTotalAll] = useState<number>(0);
+  const [totalAll, setTotalAll] = useState<number>(0);
   /** ผลรวมทั้งสิ้นจากตาราง B (ค่าใช้จ่ายจริง) - ActualMaterialAndLaborCostReport ส่งมาผ่าน setTotalAll */
   const [actualTotalFromTable, setActualTotalFromTable] = useState<number>(0);
   // Daily work state
@@ -849,10 +849,10 @@ const [totalAll, setTotalAll] = useState<number>(0);
   const fetchPartClassData = useCallback(async (companyCode: string) => {
     try {
       const approvalApiUrl = API_APPROVE_APIX_URL || 'https://www.ptg.co.th/approvalapiex';
-      
+
       // ส่วนที่ 1: ขอ Token พิเศษ (gentoken)
       const username = user?.username || user?.user_name || "sereephapd";
-      
+
       const tokenVal = encrypt(username);
       const authResponse = await fetch(
         `${approvalApiUrl}/v1/auth/employee/gentoken/${tokenVal}`,
@@ -878,7 +878,7 @@ const [totalAll, setTotalAll] = useState<number>(0);
       // ส่วนที่ 2: ดึงข้อมูล PartClass ด้วย Token ที่ได้
       const url = `${approvalApiUrl}/v1/erp/getPartClass/${companyCode || "PTG24"}/ALL`;
       console.log('Fetching PartClass from:', url, 'with token:', actualToken?.substring(0, 10) + '...');
-      
+
       const response = await fetch(url, {
         method: 'POST',
         headers: {
@@ -893,18 +893,18 @@ const [totalAll, setTotalAll] = useState<number>(0);
         const errText = await response.text();
         throw new Error(`Failed to load part class: ${response.status} - ${errText}`);
       }
-      
+
       const data = await response.json();
       // รองรับทั้ง status: "success", true, หรือ 200 และลองหา data/results ทั้งตัวเล็กตัวใหญ่
       const results = data?.results || data?.data || (Array.isArray(data) ? data : []);
-      
+
       if (Array.isArray(results) && results.length > 0) {
         const options = results.map((item: any) => {
           const desc = item.xFName || item.description || item.Description;
           return {
             value: item.classID || item.class_id || item.id || '',
-            label: desc 
-              ? `${item.classID || item.class_id} - ${desc}` 
+            label: desc
+              ? `${item.classID || item.class_id} - ${desc}`
               : (item.classID || item.class_id || item.id || 'Unknown')
           };
         });
@@ -1051,21 +1051,21 @@ const [totalAll, setTotalAll] = useState<number>(0);
 
         const reasonOpt: SelectOption | null = response.reason_code
           ? {
-              value: response.reason_code,
-              label: response.reason_code_description
-                ? `${response.reason_code} - ${response.reason_code_description}`
-                : response.reason_code,
-            }
+            value: response.reason_code,
+            label: response.reason_code_description
+              ? `${response.reason_code} - ${response.reason_code_description}`
+              : response.reason_code,
+          }
           : null;
         const partOpt: SelectOption | null = response.class_id
           ? {
-              value: response.class_id,
-              label: response.class_xFName
-                ? `${response.class_id} - ${response.class_xFName}`
-                : response.class_description
-                  ? `${response.class_id} - ${response.class_description}`
+            value: response.class_id,
+            label: response.class_xFName
+              ? `${response.class_id} - ${response.class_xFName}`
+              : response.class_description
+                ? `${response.class_id} - ${response.class_description}`
                 : response.class_id,
-            }
+          }
           : null;
 
         setSelectedReasonCode(reasonOpt);
@@ -1074,11 +1074,11 @@ const [totalAll, setTotalAll] = useState<number>(0);
         setApprovedMetaBaseline(
           response.serviceStatus_id === SERVICE_STATUS_APPROVED_RUNNING_NO
             ? {
-                projectId: response.project_id ?? '',
-                note: response.project_note ?? '',
-                reason: reasonOpt,
-                partClass: partOpt,
-              }
+              projectId: response.project_id ?? '',
+              note: response.project_note ?? '',
+              reason: reasonOpt,
+              partClass: partOpt,
+            }
             : null
         );
 
@@ -1096,11 +1096,11 @@ const [totalAll, setTotalAll] = useState<number>(0);
               installmentCount: Number(pay.periodQty) || (Array.isArray(pay.periodDetail) ? pay.periodDetail.length : 1),
               installments: Array.isArray(pay.periodDetail)
                 ? pay.periodDetail.map((d: any) => ({
-                    period: Number(d.period),
-                    percentage: Number(d.percentage) || 0,
-                    amount: Number(d.amount) || 0,
-                    condition: d.condition || '',
-                  }))
+                  period: Number(d.period),
+                  percentage: Number(d.percentage) || 0,
+                  amount: Number(d.amount) || 0,
+                  condition: d.condition || '',
+                }))
                 : [],
             };
           });
@@ -3320,9 +3320,9 @@ const [totalAll, setTotalAll] = useState<number>(0);
               const uomList = apiResponse?.results || apiResponse?.data || (Array.isArray(apiResponse) ? apiResponse : []);
               return Array.isArray(uomList)
                 ? uomList.map((item: any) => ({
-                    value: item.uomDesc || item.uomCode || item.uom || item.code || item.value || String(item),
-                    label: item.uomDesc || item.uomName || item.name || item.label || String(item),
-                  }))
+                  value: item.uomDesc || item.uomCode || item.uom || item.code || item.value || String(item),
+                  label: item.uomDesc || item.uomName || item.name || item.label || String(item),
+                }))
                 : [];
             } catch (err) {
               console.error('Error loading UOM:', err);
@@ -3813,9 +3813,9 @@ const [totalAll, setTotalAll] = useState<number>(0);
               const uomList = apiResponse?.results || apiResponse?.data || (Array.isArray(apiResponse) ? apiResponse : []);
               return Array.isArray(uomList)
                 ? uomList.map((item: any) => ({
-                    value: item.uomDesc || item.uomCode || item.uom || item.code || item.value || String(item),
-                    label: item.uomDesc || item.uomName || item.name || item.label || String(item),
-                  }))
+                  value: item.uomDesc || item.uomCode || item.uom || item.code || item.value || String(item),
+                  label: item.uomDesc || item.uomName || item.name || item.label || String(item),
+                }))
                 : [];
             } catch (err) {
               console.error('Error loading UOM:', err);
@@ -4679,7 +4679,7 @@ const [totalAll, setTotalAll] = useState<number>(0);
                     <span className="text-sm font-bold text-gray-700">อุปกรณ์:</span>
                     <span className="ml-2 text-sm text-gray-900">
                       {repairRequestData?.serviceReqList?.[0]?.EquipID &&
-                      repairRequestData?.serviceReqList?.[0]?.EquipDescription
+                        repairRequestData?.serviceReqList?.[0]?.EquipDescription
                         ? `${repairRequestData.serviceReqList[0].EquipID} | ${repairRequestData.serviceReqList[0].EquipDescription}`
                         : '-'}
                     </span>
@@ -4799,9 +4799,8 @@ const [totalAll, setTotalAll] = useState<number>(0);
 
                     <h3 className="text-sm font-bold text-gray-700 mt-4 mb-1">รายละเอียดเพิ่มเติม:</h3>
                     <textarea
-                      className={`mt-1 w-full rounded-md border border-gray-200 px-3 py-2 text-xs font-medium text-blue-800 dark:border-gray-600 dark:text-cyan-300 ${
-                        canEditApprovedMeta ? 'bg-white dark:bg-gray-800/50' : 'bg-gray-50 dark:bg-gray-700/50'
-                      }`}
+                      className={`mt-1 w-full rounded-md border border-gray-200 px-3 py-2 text-xs font-medium text-blue-800 dark:border-gray-600 dark:text-cyan-300 ${canEditApprovedMeta ? 'bg-white dark:bg-gray-800/50' : 'bg-gray-50 dark:bg-gray-700/50'
+                        }`}
                       rows={4}
                       value={projectNote}
                       readOnly={!canEditApprovedMeta}
@@ -5178,57 +5177,57 @@ const [totalAll, setTotalAll] = useState<number>(0);
                         </div>
                       </div>
 
-                                            {/* กำไร/ขาดทุน */}
-                                            <div className="bg-green-50 rounded-lg p-4 border border-green-200 shadow-sm">
-                                                <div className="flex items-center justify-between">
-                                                    <div>
-                                                        <p className="text-xs text-green-600 font-medium mb-1">กำไร/ขาดทุน</p>
-                                                        <p className="text-xl font-bold text-green-700">
-                                                            ฿{(() => {
-                                                                const estimated = Number(repairRequestData?.estimated_cost) || 0;
-                                                                const actual = Number(repairRequestData?.actual_cost) || 0;
-                                                                const rawDiff = estimated - actual;
-                                                                const difference = Math.abs(rawDiff) < 1e-9 ? 0 : rawDiff;
-                                                                return difference.toLocaleString('th-TH', {
-                                                                    minimumFractionDigits: 2,
-                                                                    maximumFractionDigits: 2
-                                                                });
-                                                            })()}
-                                                        </p>
-                                                    </div>
-                                                    <div className="bg-green-100 rounded-full p-3">
-                                                        <svg className="w-6 h-6 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6" />
-                                                        </svg>
-                                                    </div>
-                                                </div>
-                                            </div>
-                                            {/* เปอร์เซนต์ */}
-                                            <div className="bg-green-50 rounded-lg p-4 border border-green-200 shadow-sm">
-                                                <div className="flex items-center justify-between">
-                                                    <div>
-                                                        <p className="text-xs text-green-600 font-medium mb-1">คิดเป็นเปอร์เซนต์</p>
-                                                        <p className="text-xl font-bold text-green-700">
-                                                            {(() => {
-                                                                const estimated = Number(repairRequestData?.estimated_cost) || 0;
-                                                                const actual = Number(repairRequestData?.actual_cost) || 0;
-                                                                const rawDiff = estimated - actual;
-                                                                const difference = Math.abs(rawDiff) < 1e-9 ? 0 : rawDiff;
-                                                                const percentageRaw =
-                                                                    estimated !== 0 ? (difference / estimated) * 100 : 0;
-                                                                const percentage = Math.abs(percentageRaw) < 1e-9 ? 0 : percentageRaw;
-                                                                return percentage.toFixed(2) + ' %';
-                                                            })()}
-                                                        </p>
-                                                    </div>
-                                                    <div className="bg-green-100 rounded-full p-3">
-                                                        <svg className="w-6 h-6 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6" />
-                                                        </svg>
-                                                    </div>
-                                                </div>
-                                            </div>
-                                        </div>
+                      {/* กำไร/ขาดทุน */}
+                      <div className="bg-green-50 rounded-lg p-4 border border-green-200 shadow-sm">
+                        <div className="flex items-center justify-between">
+                          <div>
+                            <p className="text-xs text-green-600 font-medium mb-1">กำไร/ขาดทุน</p>
+                            <p className="text-xl font-bold text-green-700">
+                              ฿{(() => {
+                                const estimated = Number(repairRequestData?.estimated_cost) || 0;
+                                const actual = Number(repairRequestData?.actual_cost) || 0;
+                                const rawDiff = estimated - actual;
+                                const difference = Math.abs(rawDiff) < 1e-9 ? 0 : rawDiff;
+                                return difference.toLocaleString('th-TH', {
+                                  minimumFractionDigits: 2,
+                                  maximumFractionDigits: 2
+                                });
+                              })()}
+                            </p>
+                          </div>
+                          <div className="bg-green-100 rounded-full p-3">
+                            <svg className="w-6 h-6 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6" />
+                            </svg>
+                          </div>
+                        </div>
+                      </div>
+                      {/* เปอร์เซนต์ */}
+                      <div className="bg-green-50 rounded-lg p-4 border border-green-200 shadow-sm">
+                        <div className="flex items-center justify-between">
+                          <div>
+                            <p className="text-xs text-green-600 font-medium mb-1">คิดเป็นเปอร์เซนต์</p>
+                            <p className="text-xl font-bold text-green-700">
+                              {(() => {
+                                const estimated = Number(repairRequestData?.estimated_cost) || 0;
+                                const actual = Number(repairRequestData?.actual_cost) || 0;
+                                const rawDiff = estimated - actual;
+                                const difference = Math.abs(rawDiff) < 1e-9 ? 0 : rawDiff;
+                                const percentageRaw =
+                                  estimated !== 0 ? (difference / estimated) * 100 : 0;
+                                const percentage = Math.abs(percentageRaw) < 1e-9 ? 0 : percentageRaw;
+                                return percentage.toFixed(2) + ' %';
+                              })()}
+                            </p>
+                          </div>
+                          <div className="bg-green-100 rounded-full p-3">
+                            <svg className="w-6 h-6 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6" />
+                            </svg>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
 
                   </div>
                 </div>
@@ -5851,7 +5850,7 @@ const [totalAll, setTotalAll] = useState<number>(0);
 
               {/* Tab Content - Estimated (A) */}
               {activeExpenseTab === 'estimated' && (
-                <EstimatedExpenseTable serviceReqId={id} isViewMode={isViewMode}  />
+                <EstimatedExpenseTable serviceReqId={id} isViewMode={isViewMode} />
               )}
 
               {/* Tab Content - Actual (B) */}

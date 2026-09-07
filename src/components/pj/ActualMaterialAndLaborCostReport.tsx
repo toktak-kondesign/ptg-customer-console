@@ -1516,6 +1516,7 @@ const ActualMaterialAndLaborCostReport = ({ id, action, setTotalAll }: ActualMat
                     }
                     if (row.level === 2) {
                       if (!row.l1.cateL1_id || row.l1.cateL1_id === 0 || row.l1.cateL1_id === 9999999999) return null;
+                      if (!row.l1.cateL1_name || String(row.l1.cateL1_name).trim() === '') return null;
                       const l1Sum = l1SumMap.get(`${row.mainIdx}-${row.l1Idx}`) ?? { sumMaterial: 0, sumMaterialVat: 0, sumLabor: 0, sumLaborVat: 0, sumTotal: 0 };
                       return (
                         <tr key={`L2-${row.mainIdx}-${row.l1Idx}`} className="bg-gray-100 font-medium">
@@ -1536,6 +1537,7 @@ const ActualMaterialAndLaborCostReport = ({ id, action, setTotalAll }: ActualMat
                     }
                     if (row.level === 3) {
                       if (!row.cate.cate_id || row.cate.cate_id === 0 || row.cate.cate_id === 9999999999) return null;
+                      if (!row.cate.cate_name || String(row.cate.cate_name).trim() === '') return null;
                       const cateSum = cateSumMap.get(`${row.mainIdx}-${row.l1Idx}-${row.cateIdx}`) ?? { sumMaterial: 0, sumMaterialVat: 0, sumLabor: 0, sumLaborVat: 0, sumTotal: 0 };
                       return (
                         <tr key={`L3-${row.mainIdx}-${row.l1Idx}-${row.cateIdx}`} className="bg-gray-50">
