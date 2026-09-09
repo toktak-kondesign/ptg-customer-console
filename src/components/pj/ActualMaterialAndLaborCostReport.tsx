@@ -1164,7 +1164,7 @@ const ActualMaterialAndLaborCostReport = ({ id, action, setTotalAll }: ActualMat
         const list = Array.isArray(raw)
           ? raw
           : (raw && typeof raw === 'object' && 'data' in raw
-            ? transformSyncPoResponse((raw as { data: RawSyncPoMainCate[] }).data ?? [])
+            ? (raw as any).data
             : []);
         setSyncPoData(list);
       }
@@ -1223,7 +1223,7 @@ const ActualMaterialAndLaborCostReport = ({ id, action, setTotalAll }: ActualMat
         const list = Array.isArray(raw)
           ? raw
           : (raw && typeof raw === 'object' && 'data' in raw
-            ? transformSyncPoResponse((raw as { data: RawSyncPoMainCate[] }).data ?? [])
+            ? (raw as any).data
             : []);
         setSyncPoData(list);
       }
