@@ -1565,7 +1565,9 @@ const ActualMaterialAndLaborCostReport = ({ id, action, setTotalAll }: ActualMat
                         <td className="border border-gray-300 px-2 py-2 pl-7">
                           <div>
                             <div className="text-[#777]">
-                              {item.partDescription ?? item.partNum ?? '-'}
+                              {(item.partDescription ?? item.partNum ?? '-').split(/\\n|\n/).map((line, idx) => (
+                                <div key={idx}>{line}</div>
+                              ))}
                             </div>
                             {item.partNum && (
 
