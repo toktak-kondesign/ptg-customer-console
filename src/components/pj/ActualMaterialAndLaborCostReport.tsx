@@ -91,6 +91,7 @@ interface RawL3Item {
   supplierName?: string | null;
   po_no?: string | null;
   po_status?: string | null;
+  so_legalnumber?: string | null;
 }
 
 interface RawL2Item {
@@ -165,6 +166,7 @@ function transformSyncPoResponse(rawList: RawSyncPoMainCate[]): SyncPoCategory[]
             mainCate_id: savedMain,
             cateL1_id: savedL1 === 9999999999 ? null : savedL1,
             cate_id: savedCate,
+            so_legalnumber: l3.so_legalnumber ?? null,
           };
         }),
       })),
@@ -196,6 +198,7 @@ interface SyncPoItem {
   mainCate_id?: number;
   cateL1_id?: number | null;
   cate_id?: number | null;
+  so_legalnumber?: string | null;
 }
 
 /** Level 3: หมวด L2 */
@@ -1569,10 +1572,16 @@ const ActualMaterialAndLaborCostReport = ({ id, action, setTotalAll }: ActualMat
                                 <div key={idx}>{line}</div>
                               ))}
                             </div>
-                            {item.partNum && (
 
-                              <div className="text-orange-500 text-[10px] leading-tight">
+                            {item.partNum && (
+                              <div className="text-orange-500 text-[10px] leading-tight mt-1">
                                 ({item.partNum ?? ''})
+                              </div>
+                            )}
+
+                            {item.so_legalnumber && (
+                              <div className="text-blue-600 text-[10px] leading-tight mt-1">
+                                เลขที่ใบกำกับภาษี : {item.so_legalnumber}
                               </div>
                             )}
                             <div className="text-blue-500 text-[12px] leading-tight mt-1">

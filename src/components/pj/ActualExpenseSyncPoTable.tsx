@@ -15,6 +15,7 @@ export interface SyncPoProduct {
   remark: string;
   poRef?: string;
   poStatus?: string;
+  so_legalnumber?: string;
 }
 
 export interface SyncPoCategory {
@@ -114,7 +115,7 @@ export default function ActualExpenseSyncPoTable(props: {
     if (Array.isArray(syncPoData)) {
       syncPoData.forEach((category) => {
         const products = category?.products ?? [];
-        
+
         const mProducts = products.filter(
           (p: SyncPoProduct) => p.partNum !== 9999999 && p.partDescription !== 'ค่าแรง',
         );
@@ -227,7 +228,7 @@ export default function ActualExpenseSyncPoTable(props: {
                   (sum: number, p: SyncPoProduct) => sum + (Number(p.amount) || 0) + (Number(p.vat) || 0),
                   0,
                 );
-                
+
                 // คำนวณยอดรวมค่าแรง (แยกก่อน VAT และรวม VAT)
                 const totalLaborAmount = laborProducts.reduce(
                   (sum: number, p: SyncPoProduct) => sum + (Number(p.amount) || 0),
@@ -323,14 +324,21 @@ export default function ActualExpenseSyncPoTable(props: {
                           <td className="border border-gray-300 px-2 py-1 pl-6">
                             <div className="flex flex-col">
                               <span>- {product.partDescription}</span>
+
                               {product.partNum &&
-                              String(product.partNum).trim() !== '' &&
-                              Number(product.partNum) !== 9999999 &&
-                              Number(product.partNum) !== 0 ? (
-                                <div className="text-orange-500 text-[10px] leading-tight ml-3">
+                                String(product.partNum).trim() !== '' &&
+                                Number(product.partNum) !== 9999999 &&
+                                Number(product.partNum) !== 0 ? (
+                                <div className="text-orange-500 text-[10px] leading-tight ml-3 mt-1">
                                   ({product.partNum})
                                 </div>
                               ) : null}
+
+                              {product.so_legalnumber && (
+                                <div className="text-blue-600 text-[10px] leading-tight ml-3 mt-1">
+                                  เลขที่ใบกำกับภาษี : {product.so_legalnumber}
+                                </div>
+                              )}
                             </div>
                           </td>
                           <td className="border border-gray-300 px-2 py-1 text-right">
