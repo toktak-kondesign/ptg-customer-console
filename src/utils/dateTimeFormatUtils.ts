@@ -89,6 +89,30 @@ export const formatDateTimeThai = (dateString: string): string => {
     return `${day}/${month}/${year} ${hours}:${minutes} น.`;
 };
 
+export const formatDateThai = (dateString: string): string => {
+    if (!dateString) return '';
+
+    // Check if the input is a string that starts with Thai Buddhist date format (DD/MM/YYYY)
+    const match = dateString.match(/^(\d{2})\/(\d{2})\/(\d{4})/);
+    if (match) {
+        const [, day, month, year] = match;
+        return `${day}/${month}/${year}`;
+    }
+
+    // Default to fallback for ISO or other standard formats
+    const date = new Date(dateString);
+    if (isNaN(date.getTime())) {
+        // if original was DD/MM/YYYY HH:mm return just DD/MM/YYYY
+        return dateString.split(' ')[0];
+    }
+
+    const day = date.getDate().toString().padStart(2, '0');
+    const month = (date.getMonth() + 1).toString().padStart(2, '0');
+    const year = date.getFullYear() + 543; // Convert to Buddhist year
+
+    return `${day}/${month}/${year}`;
+};
+
 export const formatDateTimeThaiUTC = (dateString: string): string => {
     if (!dateString) return '';
 

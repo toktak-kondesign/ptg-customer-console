@@ -3,6 +3,7 @@
 import * as React from 'react';
 import { useEffect, useMemo, useState } from 'react';
 import callApi, { API_BASE_URL } from '@/services/api';
+import { formatDateTimeThai, formatDateThai } from '@/utils/dateTimeFormatUtils';
 
 export interface SyncPoProduct {
   partNum: string | number;
@@ -16,6 +17,7 @@ export interface SyncPoProduct {
   poRef?: string;
   poStatus?: string;
   so_legalnumber?: string;
+  so_invoicedate?: string;
 }
 
 export interface SyncPoCategory {
@@ -337,6 +339,8 @@ export default function ActualExpenseSyncPoTable(props: {
                               {product.so_legalnumber && (
                                 <div className="text-blue-600 text-[10px] leading-tight ml-3 mt-1">
                                   เลขที่ใบกำกับภาษี : {product.so_legalnumber}
+                                  <br />
+                                  วันที่ : {product.so_invoicedate ? formatDateThai(product.so_invoicedate) : "-"}
                                 </div>
                               )}
                             </div>

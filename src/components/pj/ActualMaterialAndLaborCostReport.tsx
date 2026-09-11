@@ -8,6 +8,7 @@ import Swal from 'sweetalert2';
 import callApi, { API_APPROVE_APIX_URL } from '@/services/api';
 import { useAuth } from '@/context/auth/AuthContext';
 import { encrypt } from '@/lib/encryption';
+import { formatDateTimeThai, formatDateThai } from '@/utils/dateTimeFormatUtils';
 
 interface SyncPoResponse {
   success: boolean;
@@ -92,6 +93,7 @@ interface RawL3Item {
   po_no?: string | null;
   po_status?: string | null;
   so_legalnumber?: string | null;
+  so_invoicedate?: string | null;
 }
 
 interface RawL2Item {
@@ -167,6 +169,7 @@ function transformSyncPoResponse(rawList: RawSyncPoMainCate[]): SyncPoCategory[]
             cateL1_id: savedL1 === 9999999999 ? null : savedL1,
             cate_id: savedCate,
             so_legalnumber: l3.so_legalnumber ?? null,
+            so_invoicedate: l3.so_invoicedate ?? null,
           };
         }),
       })),
@@ -199,6 +202,7 @@ interface SyncPoItem {
   cateL1_id?: number | null;
   cate_id?: number | null;
   so_legalnumber?: string | null;
+  so_invoicedate?: string | null;
 }
 
 /** Level 3: หมวด L2 */
@@ -1582,6 +1586,8 @@ const ActualMaterialAndLaborCostReport = ({ id, action, setTotalAll }: ActualMat
                             {item.so_legalnumber && (
                               <div className="text-blue-600 text-[10px] leading-tight mt-1">
                                 เลขที่ใบกำกับภาษี : {item.so_legalnumber}
+                                <br />
+                                วันที่ : {item.so_invoicedate ? formatDateThai(item.so_invoicedate) : "-"}
                               </div>
                             )}
                             <div className="text-blue-500 text-[12px] leading-tight mt-1">
