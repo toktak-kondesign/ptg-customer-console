@@ -241,7 +241,7 @@ export default function MobileDailyWorkRecordPage() {
               return (
                 <div
                   key={record.work_id}
-                  className="rounded-2xl border border-slate-200 bg-white shadow-sm transition hover:border-[#0b67d8] hover:shadow-md"
+                  className="relative rounded-2xl border border-slate-200 bg-white shadow-sm transition hover:border-[#0b67d8] hover:shadow-md"
                 >
                   <button
                     type="button"
@@ -251,7 +251,7 @@ export default function MobileDailyWorkRecordPage() {
                   >
                     <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md border-2 border-slate-300 text-slate-400">{isClosed ? "✓" : ""}</span>
                     <span className="min-w-0 flex-1">
-                      <span className="flex flex-wrap items-center gap-2">
+                      <span className={`flex flex-wrap items-center gap-2 ${canDelete ? "pr-20" : ""}`}>
                         <span className="text-sm font-bold text-[#132047]">{record.ticket_no || record.Pj_ticket_no || data.context.repairCode}</span>
                         <span className={`rounded-full px-2 py-1 text-[10px] font-bold ${isClosed ? "bg-emerald-100 text-emerald-700" : "bg-amber-100 text-amber-700"}`}>{record.work_statusName || "-"}</span>
                         <span className={`inline-flex items-center gap-1 rounded-full px-2 py-1 text-[10px] font-bold ${isContractorInspection ? "bg-violet-100 text-violet-700" : "bg-blue-100 text-blue-700"}`}>
@@ -267,17 +267,15 @@ export default function MobileDailyWorkRecordPage() {
                     <FiArrowRight className="shrink-0 text-xl text-[#132047]" />
                   </button>
                   {canDelete && (
-                    <div className="border-t border-slate-100 px-4 pb-4 pt-3">
-                      <button
-                        type="button"
-                        disabled={refreshing || deletingWorkId === record.work_id}
-                        onClick={() => void deleteRecord(record)}
-                        className="inline-flex w-full items-center justify-center gap-2 rounded-xl border border-red-200 px-4 py-2.5 text-sm font-bold text-red-600 transition hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-50"
-                      >
-                        <FiTrash2 aria-hidden="true" />
-                        {deletingWorkId === record.work_id ? "กำลังลบ..." : "ลบรายการ"}
-                      </button>
-                    </div>
+                    <button
+                      type="button"
+                      disabled={refreshing || deletingWorkId === record.work_id}
+                      onClick={() => void deleteRecord(record)}
+                      className="absolute right-3 top-3 inline-flex items-center justify-center gap-1.5 rounded-lg border border-red-200 bg-white px-3 py-2 text-xs font-bold text-red-600 shadow-sm transition hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-50"
+                    >
+                      <FiTrash2 aria-hidden="true" />
+                      {deletingWorkId === record.work_id ? "กำลังลบ..." : "ลบรายการ"}
+                    </button>
                   )}
                 </div>
               );
