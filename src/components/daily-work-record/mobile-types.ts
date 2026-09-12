@@ -84,6 +84,11 @@ export type SelectOption = {
   };
 };
 
+export type DailyWorkSearchOption = {
+  id: string;
+  label: string;
+};
+
 export type MobileRepairOption = {
   serviceReq_id: string;
   ticket_no: string;
@@ -111,6 +116,7 @@ export type MobileData = {
   recordDetail: WorkDetail | null;
   technicians?: Technician[];
   repairOptions?: MobileRepairOption[];
+  dailyWorkOptions?: DailyWorkSearchOption[];
   suppliers?: SelectOption[];
   categories?: SelectOption[];
 };

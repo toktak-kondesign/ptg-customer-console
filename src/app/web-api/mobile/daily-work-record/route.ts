@@ -46,6 +46,17 @@ type SupplierListResponse = {
   }>;
 };
 
+type DailyWorkSelectRow = {
+  ticket_no?: string | number;
+  problem_detail?: string;
+  id?: string | number;
+  text?: string;
+  value?: string | number;
+  label?: string;
+};
+
+type DailyWorkSelectResponse = DailyWorkSelectRow[] | { data?: DailyWorkSelectRow[] };
+
 type DailyWorkRow = {
   work_id: string;
   ticket_no?: string;
@@ -296,6 +307,24 @@ async function loadSupplierOptions(
     }));
 }
 
+function normalizeDailyWorkOptions(response: DailyWorkSelectResponse) {
+  const rows = Array.isArray(response) ? response : response.data || [];
+  return rows.flatMap((item) => {
+    const id = item.ticket_no ?? item.id ?? item.value;
+    if (id == null || String(id).trim() === "") return [];
+
+    const problemDetail = String(item.problem_detail || "").trim();
+    const fallbackLabel = String(item.text || item.label || "").trim();
+    return [{
+      id: String(id),
+      label: [
+        `[${String(id)}]`,
+        problemDetail || fallbackLabel,
+      ].filter(Boolean).join(" "),
+    }];
+  });
+}
+
 function findProjectId(projects: ProjectInformation[], repairId: string) {
   const project = projects.find((item) =>
     (item.serviceReq || []).some((repair) => sameId(repair.serviceReq_id, repairId)),
@@ -490,6 +519,18 @@ export async function GET(request: NextRequest) {
           ...repair,
           project_id: repair.project_id ?? findProjectId(projectRecords(projects), repair.serviceReq_id) ?? null,
         }));
+        return NextResponse.json(fastResult);
+      }
+
+      if (include === "dailyWorkOptions") {
+        const options = await upstreamJson(
+          accessToken,
+          "/v1/select/daily-work-record",
+          { search },
+          request.nextUrl.hostname,
+        ) as DailyWorkSelectResponse;
+        console.log("[Mobile daily work] /v1/select/daily-work-record response:", options);
+        fastResult.dailyWorkOptions = normalizeDailyWorkOptions(options);
         return NextResponse.json(fastResult);
       }
 

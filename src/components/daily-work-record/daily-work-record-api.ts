@@ -1,4 +1,4 @@
-import { DailyWorkRow, MobileData, MobileRepairOption, Technician, WorkDetail } from "./mobile-types";
+import { DailyWorkRow, DailyWorkSearchOption, MobileData, MobileRepairOption, Technician, WorkDetail } from "./mobile-types";
 import callApi, { API_BASE_URL } from "@/services/api";
 
 class MobileApiError extends Error {
@@ -63,6 +63,17 @@ type SupplierListResponse = {
   }>;
 };
 
+type DailyWorkSelectRow = {
+  ticket_no?: string | number;
+  problem_detail?: string;
+  id?: string | number;
+  text?: string;
+  value?: string | number;
+  label?: string;
+};
+
+type DailyWorkSelectResponse = DailyWorkSelectRow[] | { data?: DailyWorkSelectRow[] };
+
 type UpstreamListRow = Partial<DailyWorkRow> & {
   serviceReq_id?: string | number;
   PjserviceReq_id?: string | number;
@@ -115,6 +126,24 @@ function supplierOptions(response: SupplierListResponse): NonNullable<MobileData
         ? `[${supplier.supplier_code}] ${supplier.supplier_name || ""}`.trim()
         : supplier.supplier_name || "",
     }));
+}
+
+function dailyWorkOptions(response: DailyWorkSelectResponse): DailyWorkSearchOption[] {
+  const rows = Array.isArray(response) ? response : response.data || [];
+  return rows.flatMap((item) => {
+    const id = item.ticket_no ?? item.id ?? item.value;
+    if (id == null || String(id).trim() === "") return [];
+
+    const problemDetail = String(item.problem_detail || "").trim();
+    const fallbackLabel = String(item.text || item.label || "").trim();
+    return [{
+      id: String(id),
+      label: [
+        `[${String(id)}]`,
+        problemDetail || fallbackLabel,
+      ].filter(Boolean).join(" "),
+    }];
+  });
 }
 
 function supplierListUrl(search: string) {
@@ -323,6 +352,14 @@ async function readMobileDataDirect(include?: string, params?: Record<string, st
           ...repair,
           project_id: repair.project_id ?? findProjectId(projectRecords(projects), repair.serviceReq_id) ?? null,
         }));
+      } else if (include === "dailyWorkOptions") {
+        const response = await callApi<DailyWorkSelectResponse>(
+          apiUrl("v1/select/daily-work-record"),
+          "POST",
+          { search: params?.search || "" },
+        );
+        console.log("[Mobile daily work] /v1/select/daily-work-record response:", response);
+        result.dailyWorkOptions = dailyWorkOptions(response);
       } else if (include === "suppliers") {
         const suppliers = await callApi<SupplierListResponse>(
           supplierListUrl(params?.search || ""),

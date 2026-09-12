@@ -1,12 +1,21 @@
 "use client";
 
 import { FormEvent, useCallback, useEffect, useRef, useState } from "react";
+import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import Image from "next/image";
 import { FiArrowRight, FiCheckCircle, FiLogOut, FiSearch, FiTool, FiTrash2 } from "react-icons/fi";
+import type { SingleValue } from "react-select";
 import { deleteMobileWork, readMobileData } from "@/components/daily-work-record/daily-work-record-api";
 import { DailyWorkRow, MobileData } from "@/components/daily-work-record/mobile-types";
 import { useAuth } from "@/context/auth/AuthContext";
+
+type DailyWorkFilterOption = { value: string; label: string };
+
+const DailyWorkFilterSelect = dynamic(() => import("react-select/async"), {
+  ssr: false,
+  loading: () => <div className="mt-2 h-[42px] w-full animate-pulse rounded-xl border border-slate-200 bg-[#f7f9fc]" />,
+});
 
 export default function MobileDailyWorkRecordPage() {
   const router = useRouter();
@@ -16,6 +25,7 @@ export default function MobileDailyWorkRecordPage() {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [repairSearch, setRepairSearch] = useState("");
+  const [selectedRepairSearch, setSelectedRepairSearch] = useState<DailyWorkFilterOption | null>(null);
   const initialDateFilters = useRef({
     startDate: currentDateInputValue(),
     endDate: currentDateInputValue(),
@@ -59,6 +69,18 @@ export default function MobileDailyWorkRecordPage() {
     setError("");
     router.push(path);
   };
+
+  const loadDailyWorkOptions = useCallback(async (inputValue: string) => {
+    try {
+      const latest = await readMobileData("dailyWorkOptions", { search: inputValue });
+      return (latest.dailyWorkOptions || []).map((option) => ({
+        value: option.id,
+        label: option.label,
+      }));
+    } catch {
+      return [];
+    }
+  }, []);
 
   const searchByDate = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -168,14 +190,39 @@ export default function MobileDailyWorkRecordPage() {
             <span className="rounded-full bg-[#eaf2ff] px-3 py-1 text-xs font-bold text-[#0b67d8]">{records.length} งาน</span>
           </div>
           <form onSubmit={searchByDate} className="mb-4 rounded-2xl bg-white p-4 shadow-sm">
-            <label className="block min-w-0 text-xs font-semibold text-slate-600">
+            <label htmlFor="mobile-daily-work-search" className="block min-w-0 text-xs font-semibold text-slate-600">
               เลขที่ใบแจ้งซ่อม
-              <input
-                type="search"
-                value={repairSearch}
-                onChange={(event) => setRepairSearch(event.target.value)}
+              <DailyWorkFilterSelect
+                instanceId="mobile-daily-work-search-select"
+                inputId="mobile-daily-work-search"
+                value={selectedRepairSearch}
+                cacheOptions
+                defaultOptions
+                loadOptions={loadDailyWorkOptions}
+                onChange={(option) => {
+                  const selectedOption = (option ?? null) as SingleValue<DailyWorkFilterOption>;
+                  setSelectedRepairSearch(selectedOption);
+                  setRepairSearch(selectedOption?.value ?? "");
+                }}
                 placeholder="ค้นหาเลขที่ใบแจ้งซ่อม"
-                className="mt-2 w-full rounded-xl border border-slate-200 bg-[#f7f9fc] px-3 py-2.5 text-sm text-[#111c3b] outline-none focus:border-[#0b67d8] focus:ring-2 focus:ring-blue-100"
+                noOptionsMessage={() => "ไม่พบรายการ"}
+                loadingMessage={() => "กำลังค้นหา..."}
+                isClearable
+                isSearchable
+                className="mt-2 text-sm font-normal text-[#111c3b]"
+                styles={{
+                  control: (base, state) => ({
+                    ...base,
+                    minHeight: "42px",
+                    borderRadius: "0.75rem",
+                    borderColor: state.isFocused ? "#0b67d8" : "#e2e8f0",
+                    backgroundColor: "#f7f9fc",
+                    boxShadow: state.isFocused ? "0 0 0 2px #dbeafe" : "none",
+                    ":hover": { borderColor: "#0b67d8" },
+                  }),
+                  menu: (base) => ({ ...base, zIndex: 20 }),
+                  option: (base) => ({ ...base, fontSize: "0.875rem" }),
+                }}
               />
             </label>
             <div className="mt-4 flex justify-between gap-3">
