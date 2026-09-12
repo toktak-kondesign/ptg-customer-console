@@ -103,6 +103,14 @@ export default function monthlyIncomeByWorker() {
   const [selectedOptionProject, setSelectedOptionProject] =
     useState<SingleValue<ReactSelectOption>>(null);
 
+  const overallTotals = data?.employees.reduce(
+    (totals, employee) => ({
+      totalDays: totals.totalDays + employee.grand_total_days,
+      totalCost: totals.totalCost + employee.grand_total_cost,
+    }),
+    { totalDays: 0, totalCost: 0 },
+  ) ?? { totalDays: 0, totalCost: 0 };
+
   const handleOpenPrintModal = () => {
     if (!data || data.employees.length === 0) {
       Swal.fire("แจ้งเตือน", "ไม่มีข้อมูลสำหรับส่งออก", "warning");
@@ -205,6 +213,8 @@ export default function monthlyIncomeByWorker() {
       const monthLabel = MONTHS.find((m) => m.value === month)?.label || "";
       const yearBE = year ? parseInt(year) + 543 : 0;
       const lastColIndex = 6 + data.days_in_month;
+      const overallTotalDays = overallTotals.totalDays;
+      const overallTotalCost = overallTotals.totalCost;
 
       // 2. กำหนดโครงสร้างคอลัมน์และหัวตาราง (Column Definitions)
       const columnDefinitions = [
@@ -369,6 +379,45 @@ export default function monthlyIncomeByWorker() {
         });
 
         currentRowIndex++;
+      });
+
+      const grandSummaryRow = worksheet.getRow(currentRowIndex);
+      worksheet.mergeCells(
+        currentRowIndex,
+        1,
+        currentRowIndex,
+        lastColIndex - 2,
+      );
+
+      grandSummaryRow.getCell(1).value = "รวมทั้งหมด";
+      grandSummaryRow.getCell(1).alignment = { horizontal: "right" };
+      grandSummaryRow.getCell(1).font = { bold: true };
+
+      const grandTotalDaysCell = grandSummaryRow.getCell(
+        columnDefinitions.length - 1,
+      );
+      const grandTotalCostCell = grandSummaryRow.getCell(
+        columnDefinitions.length,
+      );
+
+      grandTotalDaysCell.value = overallTotalDays;
+      grandTotalCostCell.value = overallTotalCost;
+      grandTotalCostCell.numFmt = "#,##0.00";
+
+      grandSummaryRow.eachCell((cell, colNumber) => {
+        cell.font = { bold: true };
+        cell.fill = {
+          type: "pattern",
+          pattern: "solid",
+          fgColor: { argb: "FFDCEBFF" },
+        };
+        cell.border = {
+          top: { style: "thin" },
+          left: { style: "thin" },
+          bottom: { style: "thin" },
+          right: { style: "thin" },
+        };
+        if (colNumber >= 4) cell.alignment = { horizontal: "right" };
       });
 
       // 7. ดาวน์โหลดไฟล์
@@ -680,6 +729,24 @@ export default function monthlyIncomeByWorker() {
                   </tr>
                 )}
               </tbody>
+              {data?.employees.length ? (
+                <tfoot>
+                  <tr className="bg-blue-50 font-bold">
+                    <td
+                      colSpan={(data.days_in_month || 0) + 4}
+                      className="border px-2 py-2 text-right"
+                    >
+                      รวมทั้งหมด
+                    </td>
+                    <td className="border px-2 py-2 text-right">
+                      {overallTotals.totalDays}
+                    </td>
+                    <td className="border px-2 py-2 text-right">
+                      {overallTotals.totalCost.toLocaleString()}
+                    </td>
+                  </tr>
+                </tfoot>
+              ) : null}
             </table>
           </div>
         </div>

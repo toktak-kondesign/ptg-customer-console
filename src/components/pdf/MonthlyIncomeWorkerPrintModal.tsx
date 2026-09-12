@@ -30,6 +30,13 @@ const MonthlyIncomeDetailView = ({
   isPrintMode?: boolean;
 }) => {
   const borderClass = "border border-gray-400";
+  const overallTotals = data.employees.reduce(
+    (totals, employee) => ({
+      totalDays: totals.totalDays + employee.grand_total_days,
+      totalCost: totals.totalCost + employee.grand_total_cost,
+    }),
+    { totalDays: 0, totalCost: 0 },
+  );
 
   return (
     <div
@@ -141,6 +148,22 @@ const MonthlyIncomeDetailView = ({
               </React.Fragment>
             ))}
           </tbody>
+          <tfoot>
+            <tr className="bg-blue-100 font-bold">
+              <td
+                colSpan={data.days_in_month + 4}
+                className={`${borderClass} px-2 py-2 text-right`}
+              >
+                รวมทั้งหมด
+              </td>
+              <td className={`${borderClass} px-2 py-2 text-right`}>
+                {overallTotals.totalDays}
+              </td>
+              <td className={`${borderClass} px-2 py-2 text-right`}>
+                {overallTotals.totalCost.toLocaleString()}
+              </td>
+            </tr>
+          </tfoot>
         </table>
       </div>
     </div>
