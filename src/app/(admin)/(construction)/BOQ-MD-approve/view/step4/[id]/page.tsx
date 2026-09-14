@@ -3024,12 +3024,17 @@ export default function BuildingNConstructionFormPage() {
                                                 <label className="text-sm font-medium text-gray-700 mr-2">ปฏิบัติงานจริง จำนวน</label>
                                                 <input
                                                     type="text"
-                                                    value={(repairRequestData as any)?.actual_work_hours_total !== null && (repairRequestData as any)?.actual_work_hours_total !== undefined ? String((repairRequestData as any).actual_work_hours_total) : ''}
+                                                    value={(() => {
+                                                        const totalHours = (repairRequestData as any)?.actual_work_hours_total;
+                                                        if (totalHours === null || totalHours === undefined || totalHours === '') return '';
+                                                        const totalMin = Math.round(Number(totalHours) * 60);
+                                                        if (Number.isNaN(totalMin)) return '';
+                                                        return `${Math.floor(totalMin / 60)} ชม. ${totalMin % 60} นาที`;
+                                                    })()}
                                                     readOnly
                                                     disabled={true}
-                                                    className="inline-block w-24 rounded-md border border-gray-300 px-3 py-2 text-sm bg-gray-50 cursor-not-allowed"
+                                                    className="inline-block w-32 rounded-md border border-gray-300 px-3 py-2 text-sm bg-gray-50 cursor-not-allowed"
                                                 />
-                                                <span className="text-sm text-gray-700 ml-2">ชม.</span>
                                                 <input
                                                     type="text"
                                                     value={(repairRequestData as any)?.actual_work_hours_total !== null && (repairRequestData as any)?.actual_work_hours_total !== undefined ? String((repairRequestData as any)?.actual_work_days_total ?? '') : ''}
