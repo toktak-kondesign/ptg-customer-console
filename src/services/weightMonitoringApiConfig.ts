@@ -25,8 +25,8 @@ const getApprovalBaseUrl = () => {
 const getPtgLoginUrl = () => {
   if (process.env.NEXT_PUBLIC_PTG_LOGIN_URL) return process.env.NEXT_PUBLIC_PTG_LOGIN_URL;
   return isProd
-    ? "https://www.ptg.co.th/Site/Authentication/login"
-    : "https://depwn2021.ptg.co.th/Site/Authentication/login";
+    ? "https://www.ptg.co.th/ptghome24/home"
+    : "https://depwn2021.ptg.co.th/ptghome24/home";
 };
 
 export const API_CONFIG = {
