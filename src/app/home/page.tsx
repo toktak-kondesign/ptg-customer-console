@@ -50,7 +50,13 @@ function SSOLoginContent() {
         }
       })
       .catch((err: Error) => {
-        if (err.message === "USER_NOT_FOUND") {
+        if (err.message === "SSO_LINK_EXPIRED") {
+          setErrorMessage(
+            "ลิงก์เข้าสู่ระบบหมดอายุหรือถูกใช้งานไปแล้ว กรุณาเข้าสู่ระบบใหม่จากหน้า PTG"
+          );
+        } else if (err.message === "SSO_ID_NOT_FOUND") {
+          setErrorMessage("ไม่พบข้อมูลผู้ใช้งานจากระบบ PTG กรุณาติดต่อผู้ดูแลระบบ");
+        } else if (err.message === "USER_NOT_FOUND") {
           setErrorMessage("ไม่พบข้อมูลผู้ใช้งานในระบบ กรุณาติดต่อผู้ดูแลระบบ");
         } else {
           setErrorMessage("เกิดข้อผิดพลาดในการเข้าสู่ระบบ กรุณาลองใหม่อีกครั้ง");

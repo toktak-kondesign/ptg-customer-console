@@ -16,7 +16,6 @@ import {
   getRefreshToken,
 } from "@/services/authStorage";
 import callApi, { API_BASE_URL } from "@/services/api";
-import { encryptionServicePTG } from "@/services/encryptionServicePTG";
 import Cookies from "js-cookie";
 
 type User = {
@@ -410,19 +409,12 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     const verifyEndpoint = `${API_BASE_URL}v1/auth/verify`;
 
     try {
-      // Encrypt UUID at frontend (same as PTGPO pattern) before sending to backend
-      const encryptedId = encryptionServicePTG.encrypt(credentials.id);
-
       const response = await fetch(loginEndpoint, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
         },
-        body: JSON.stringify({
-          id: credentials.id,
-          encryptedId,
-          systemid: credentials.systemid,
-        }),
+        body: JSON.stringify(credentials),
       });
 
       const responseData = await response.json();
@@ -430,7 +422,17 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       if (!response.ok) {
         console.error(`SSO Login failed with status: ${response.status}`, responseData);
 
-        if (responseData.code === "USER_NOT_FOUND" || response.status === 404) {
+        const code = responseData.code ?? responseData.messages?.code;
+
+        if (code === "SSO_LINK_EXPIRED" || response.status === 410) {
+          throw new Error("SSO_LINK_EXPIRED");
+        }
+
+        if (code === "SSO_ID_NOT_FOUND") {
+          throw new Error("SSO_ID_NOT_FOUND");
+        }
+
+        if (code === "USER_NOT_FOUND" || response.status === 404) {
           throw new Error("USER_NOT_FOUND");
         }
 
