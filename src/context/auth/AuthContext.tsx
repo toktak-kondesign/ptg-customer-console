@@ -16,6 +16,7 @@ import {
   getRefreshToken,
 } from "@/services/authStorage";
 import callApi, { API_BASE_URL } from "@/services/api";
+import { encryptionServicePTG } from "@/services/encryptionServicePTG";
 import Cookies from "js-cookie";
 
 type User = {
@@ -409,12 +410,19 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     const verifyEndpoint = `${API_BASE_URL}v1/auth/verify`;
 
     try {
+      // Encrypt UUID at frontend (same as PTGPO pattern) before sending to backend
+      const encryptedId = encryptionServicePTG.encrypt(credentials.id);
+
       const response = await fetch(loginEndpoint, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
         },
-        body: JSON.stringify(credentials),
+        body: JSON.stringify({
+          id: credentials.id,
+          encryptedId,
+          systemid: credentials.systemid,
+        }),
       });
 
       const responseData = await response.json();

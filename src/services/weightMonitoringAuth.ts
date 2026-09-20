@@ -152,12 +152,14 @@ export async function employeeLogin(
 
 export async function loginWeightMonitoring(id: string, skip = false): Promise<void> {
   const encryptedUsername = encryptionServicePTG.encrypt(id);
+  const isUuidLogin = isUuid(id);
 
-  if (!skip && !isUuid(id)) {
+  // UUID login: skip validateLogin and use gentoken endpoint
+  if (!skip && !isUuidLogin) {
     await validateLogin(id);
   }
 
-  const data = await employeeLogin(encryptedUsername, skip);
+  const data = await employeeLogin(encryptedUsername, skip || isUuidLogin);
 
   if (data?.status !== "true" && data?.status !== true) {
     throw new Error(data?.message || "Authentication failed");
