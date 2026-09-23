@@ -1018,24 +1018,50 @@ export function PMPlanCheckupPage({
     const isVehicle = flagType == 1;
     const isMachine = flagType == 2;
 
-    if (isVehicle && !currentMileage.trim()) {
-      Swal.fire({
-        title: 'กรุณากรอกข้อมูล',
-        text: 'กรุณาระบุ เลขไมล์ปัจจุบัน',
-        icon: 'warning',
-        confirmButtonText: 'ตกลง',
-      });
-      return;
+    if (isVehicle) {
+      if (!currentMileage.trim()) {
+        Swal.fire({
+          title: 'กรุณากรอกข้อมูล',
+          text: 'กรุณาระบุ เลขไมล์ปัจจุบัน',
+          icon: 'warning',
+          confirmButtonText: 'ตกลง',
+        });
+        return;
+      }
+
+      const prevMileage = recordingData?.current_mileage || 0;
+      if (Number(currentMileage) < Number(prevMileage)) {
+        Swal.fire({
+          title: 'ข้อมูลไม่ถูกต้อง',
+          text: `เลขไมล์ปัจจุบันต้องไม่น้อยกว่าเลขไมล์เดิม (${prevMileage})`,
+          icon: 'warning',
+          confirmButtonText: 'ตกลง',
+        });
+        return;
+      }
     }
 
-    if (isMachine && !workingHours.trim()) {
-      Swal.fire({
-        title: 'กรุณากรอกข้อมูล',
-        text: 'กรุณาระบุ ชั่วโมงการทำงาน',
-        icon: 'warning',
-        confirmButtonText: 'ตกลง',
-      });
-      return;
+    if (isMachine) {
+      if (!workingHours.trim()) {
+        Swal.fire({
+          title: 'กรุณากรอกข้อมูล',
+          text: 'กรุณาระบุ ชั่วโมงการทำงาน',
+          icon: 'warning',
+          confirmButtonText: 'ตกลง',
+        });
+        return;
+      }
+
+      const prevWorkingHours = recordingData?.working_hours || 0;
+      if (Number(workingHours) < Number(prevWorkingHours)) {
+        Swal.fire({
+          title: 'ข้อมูลไม่ถูกต้อง',
+          text: `ชั่วโมงการทำงานต้องไม่น้อยกว่าชั่วโมงการทำงานเดิม (${prevWorkingHours})`,
+          icon: 'warning',
+          confirmButtonText: 'ตกลง',
+        });
+        return;
+      }
     }
 
     const summary = calculateSummary();
@@ -2405,15 +2431,22 @@ export function PMPlanCheckupPage({
                           {/* เลขไมล์ปัจจุบัน */}
                           <div className="flex items-center">
                             <span className="text-gray-600 dark:text-gray-400 min-w-[120px]">
-                              เลขไมล์ปัจจุบัน<span className="text-red-500">*</span>
+                              เลขไมล์ปัจจุบัน <span className="text-red-500">*</span>
                             </span>
-                            <input
-                              type="number"
-                              className="w-full sm:w-48 border border-gray-300 dark:border-gray-600 rounded px-3 py-1.5 text-sm focus:outline-none focus:border-blue-500 bg-white dark:bg-gray-700"
-                              placeholder="ระบุเลขไมล์ปัจจุบัน"
-                              value={currentMileage}
-                              onChange={(e) => setCurrentMileage(e.target.value)}
-                            />
+                            <div className="relative flex flex-col">
+                              <input
+                                type="number"
+                                className="w-full sm:w-48 border border-gray-300 dark:border-gray-600 rounded px-3 py-1.5 text-sm focus:outline-none focus:border-blue-500 bg-white dark:bg-gray-700"
+                                placeholder="ระบุเลขไมล์ปัจจุบัน"
+                                value={currentMileage}
+                                onChange={(e) => setCurrentMileage(e.target.value)}
+                              />
+                              {recordingData?.current_mileage != null && (
+                                <span className="absolute top-full left-0 mt-0.5 text-xs text-gray-500 whitespace-nowrap">
+                                  เลขไมล์ล่าสุด: {recordingData?.current_mileage}
+                                </span>
+                              )}
+                            </div>
                           </div>
 
                           {/* วันที่เติมน้ำมัน */}
@@ -2449,11 +2482,11 @@ export function PMPlanCheckupPage({
 
                   if (isMachine) {
                     return (
-                      <div className="flex mt-2">
+                      <div className="flex items-center mt-2 mb-4">
                         <span className="text-gray-600 dark:text-gray-400 min-w-[120px]">
                           ชั่วโมงการทำงาน<span className="text-red-500">*</span>
                         </span>
-                        <span className="text-gray-800 dark:text-gray-200">
+                        <div className="relative flex flex-col">
                           <input
                             type="number"
                             className="w-full sm:w-64 border border-gray-300 dark:border-gray-600 rounded px-3 py-1.5 text-sm focus:outline-none focus:border-blue-500 bg-white dark:bg-gray-700"
@@ -2461,7 +2494,12 @@ export function PMPlanCheckupPage({
                             value={workingHours}
                             onChange={(e) => setWorkingHours(e.target.value)}
                           />
-                        </span>
+                          {recordingData?.working_hours != null && (
+                            <span className="absolute top-full left-0 mt-0.5 text-xs text-gray-500 whitespace-nowrap">
+                              ชั่วโมงการทำงานล่าสุด: {recordingData?.working_hours}
+                            </span>
+                          )}
+                        </div>
                       </div>
                     );
                   }
