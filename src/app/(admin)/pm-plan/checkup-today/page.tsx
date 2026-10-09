@@ -1053,7 +1053,9 @@ export function PMPlanCheckupPage({
       }
 
       const prevWorkingHours = recordingData?.working_hours || 0;
-      if (Number(workingHours) < Number(prevWorkingHours)) {
+      // กรณีไม่มีมิเตอร์ชั่วโมงการทำงาน ให้กรอก 0 ได้ (API ไม่อัปเดต Equipments.working_hours เมื่อค่า <= 0)
+      const isNoMeter = Number(workingHours) === 0;
+      if (!isNoMeter && Number(workingHours) < Number(prevWorkingHours)) {
         Swal.fire({
           title: 'ข้อมูลไม่ถูกต้อง',
           text: `ชั่วโมงการทำงานต้องไม่น้อยกว่าชั่วโมงการทำงานเดิม (${prevWorkingHours})`,
@@ -2482,11 +2484,11 @@ export function PMPlanCheckupPage({
 
                   if (isMachine) {
                     return (
-                      <div className="flex items-center mt-2 mb-4">
-                        <span className="text-gray-600 dark:text-gray-400 min-w-[120px]">
+                      <div className="flex items-start mt-2 mb-2">
+                        <span className="text-gray-600 dark:text-gray-400 min-w-[120px] pt-1.5">
                           ชั่วโมงการทำงาน<span className="text-red-500">*</span>
                         </span>
-                        <div className="relative flex flex-col">
+                        <div className="flex flex-col">
                           <input
                             type="number"
                             className="w-full sm:w-64 border border-gray-300 dark:border-gray-600 rounded px-3 py-1.5 text-sm focus:outline-none focus:border-blue-500 bg-white dark:bg-gray-700"
@@ -2495,10 +2497,13 @@ export function PMPlanCheckupPage({
                             onChange={(e) => setWorkingHours(e.target.value)}
                           />
                           {recordingData?.working_hours != null && (
-                            <span className="absolute top-full left-0 mt-0.5 text-xs text-gray-500 whitespace-nowrap">
+                            <span className="mt-0.5 text-xs text-gray-500 whitespace-nowrap">
                               ชั่วโมงการทำงานล่าสุด: {recordingData?.working_hours}
                             </span>
                           )}
+                          <span className="mt-0.5 text-xs text-red-500">
+                            หมายเหตุ: กรณีไม่มีตัวมิเตอร์ชั่วโมงการทำงานให้ระบุค่า 0
+                          </span>
                         </div>
                       </div>
                     );
