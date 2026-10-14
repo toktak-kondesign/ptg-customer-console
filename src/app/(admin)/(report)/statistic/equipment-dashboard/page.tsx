@@ -174,42 +174,43 @@ function ChartRecordsModal({ label, color, records, variant, onClose }: { label:
   return (
     <div
       onClick={onClose}
-      style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.45)', zIndex: 1000, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '1rem' }}
+      className="fixed inset-0 z-[1000] flex items-center justify-center p-2 sm:p-4 bg-black/45"
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        style={{ background: '#fff', borderRadius: 16, width: '100%', maxWidth: 860, height: '85vh', display: 'flex', flexDirection: 'column', boxShadow: '0 20px 60px rgba(0,0,0,.2)', pointerEvents: 'auto' }}
+        className="bg-white rounded-2xl w-full max-w-[860px] h-[85vh] flex flex-col shadow-2xl pointer-events-auto overflow-hidden"
       >
         {/* Header */}
-        <div style={{ padding: '1.1rem 1.5rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: `3px solid ${color}`, flexShrink: 0, gap: 12 }}>
-          <div style={{ flexShrink: 0 }}>
-            <div style={{ fontSize: 10.5, fontWeight: 600, letterSpacing: '0.1em', textTransform: 'uppercase', color: '#9A9890', marginBottom: 3 }}>รายละเอียดรายการแจ้งซ่อม</div>
-            <div style={{ fontSize: 16, fontWeight: 700, color: '#2E2D2A' }}>{label}</div>
+        <div className="p-3 sm:p-5 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 border-b-[3px] flex-shrink-0" style={{ borderColor: color }}>
+          <div className="flex-shrink-0">
+            <div className="text-[10.5px] font-semibold tracking-wider uppercase text-gray-400 mb-0.5">รายละเอียดรายการแจ้งซ่อม</div>
+            <div className="text-base font-bold text-gray-800">{label}</div>
           </div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', justifyContent: 'flex-end' }}>
-            {/* Status filter buttons */}
-            {([
-              { val: 'all', label: `ทั้งหมด (${records.length})`, bg: color, text: '#fff', border: color },
-              { val: 'pending', label: `รอมอบหมาย (${pendingCount})`, bg: '#FAEEDA', text: '#854F0B', border: '#EF9F27' },
-              { val: 'inprog', label: `ดำเนินการ (${inprogCount})`, bg: '#E1F5EE', text: '#085041', border: '#1D9E75' },
-            ] as const).map((btn) => (
-              <button
-                key={btn.val}
-                onClick={() => setStatusFilter(btn.val)}
-                style={{
-                  fontSize: 11.5, padding: '4px 12px', borderRadius: 99, cursor: 'pointer', fontFamily: 'inherit', transition: 'all .15s',
-                  border: `1px solid ${statusFilter === btn.val ? btn.border : '#CCCAC2'}`,
-                  background: statusFilter === btn.val ? btn.bg : 'transparent',
-                  color: statusFilter === btn.val ? btn.text : '#5C5B57',
-                  fontWeight: statusFilter === btn.val ? 600 : 400,
-                }}
-              >
-                {btn.label}
-              </button>
-            ))}
+          <div className="flex items-center gap-2 flex-wrap w-full sm:w-auto justify-between sm:justify-end">
+            <div className="flex items-center gap-1.5 flex-wrap">
+              {([
+                { val: 'all', label: `ทั้งหมด (${records.length})`, bg: color, text: '#fff', border: color },
+                { val: 'pending', label: `รอมอบหมาย (${pendingCount})`, bg: '#FAEEDA', text: '#854F0B', border: '#EF9F27' },
+                { val: 'inprog', label: `ดำเนินการ (${inprogCount})`, bg: '#E1F5EE', text: '#085041', border: '#1D9E75' },
+              ] as const).map((btn) => (
+                <button
+                  key={btn.val}
+                  onClick={() => setStatusFilter(btn.val)}
+                  style={{
+                    fontSize: 11.5, padding: '4px 10px', borderRadius: 99, cursor: 'pointer', fontFamily: 'inherit', transition: 'all .15s',
+                    border: `1px solid ${statusFilter === btn.val ? btn.border : '#CCCAC2'}`,
+                    background: statusFilter === btn.val ? btn.bg : 'transparent',
+                    color: statusFilter === btn.val ? btn.text : '#5C5B57',
+                    fontWeight: statusFilter === btn.val ? 600 : 400,
+                  }}
+                >
+                  {btn.label}
+                </button>
+              ))}
+            </div>
             <button
               onClick={onClose}
-              style={{ background: '#f3f2f0', border: 'none', borderRadius: '50%', width: 32, height: 32, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#5C5B57', fontSize: 15, flexShrink: 0 }}
+              className="bg-gray-100 hover:bg-gray-200 rounded-full w-8 h-8 cursor-pointer flex items-center justify-center text-gray-600 text-sm flex-shrink-0 ml-auto sm:ml-0"
             >
               ✕
             </button>
@@ -217,7 +218,7 @@ function ChartRecordsModal({ label, color, records, variant, onClose }: { label:
         </div>
 
         {/* Table */}
-        <div ref={scrollContainerRef} className="modal-table-container" style={{ overflowY: 'auto', padding: '0 1.5rem 1.5rem 1.5rem', scrollbarGutter: 'stable' } as React.CSSProperties}>
+        <div ref={scrollContainerRef} className="modal-table-container overflow-y-auto overflow-x-auto p-2 sm:p-5 flex-1" style={{ scrollbarGutter: 'stable' } as React.CSSProperties}>
           <style>{`
             .modal-table-container th {
               position: sticky !important;
@@ -418,7 +419,7 @@ export default function EquipmentDashboardPage() {
   return (
     <>
     {chartModal && <ChartRecordsModal label={chartModal.label} color={chartModal.color} records={chartModal.records} variant={chartModal.variant} onClose={() => setChartModal(null)} />}
-    <div className="p-4">
+    <div className="p-2 sm:p-4">
       <PageBreadCrumb
         pageTitle="สรุปรายการแจ้งซ่อม (อยู่ระหว่างดำเนินการ)"
         pageName={['รายงาน', 'สรุปรายการแจ้งซ่อม (อยู่ระหว่างดำเนินการ)']}
@@ -426,20 +427,20 @@ export default function EquipmentDashboardPage() {
       />
 
       {/* ── Card wrapper ── */}
-      <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
+      <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-3 sm:p-6">
         {/* ── SearchForm ── */}
         <SearchForm onSearch={setFilters} />
 
         {/* ── Charts + KPI Row: 2 col (Donut ซ้าย | KPI ขวา) ── */}
-        <div style={{ display: 'grid', gridTemplateColumns: '1.2fr 1fr', gap: 16, marginBottom: 16 }}>
+        <div className="grid grid-cols-1 lg:grid-cols-[1.2fr_1fr] gap-4 mb-4">
 
           {/* Donut Card */}
-          <div className='shadow-xl' style={{ background: '#fff', border: '1px solid #E4E2DC', borderRadius: 12, padding: '1.25rem 1.5rem', boxShadow: '0 1px 3px rgba(0,0,0,.06)' }}>
-            <div style={{ fontSize: 14, fontWeight: 600, letterSpacing: '0.09em', textTransform: 'uppercase', color: '#333', marginBottom: '1.25rem' }}>
+          <div className="shadow-xl bg-white border border-[#E4E2DC] rounded-xl p-4 sm:p-6 flex flex-col justify-between">
+            <div className="text-sm font-semibold tracking-wider uppercase text-gray-800 mb-3 sm:mb-5">
               สัดส่วนสถานะ
             </div>
-            <div style={{ display: 'flex', alignItems: 'center'}} className='flex flex-col'>
-              <svg width="60%" height="60%" viewBox="0 0 160 160" role="img" aria-label="แผนภูมิวงกลมสัดส่วนสถานะ" style={{ flexShrink: 0 }}>
+            <div className="flex flex-col items-center justify-center py-2">
+              <svg className="w-44 h-44 sm:w-56 sm:h-56 my-2" viewBox="0 0 160 160" role="img" aria-label="แผนภูมิวงกลมสัดส่วนสถานะ" style={{ flexShrink: 0 }}>
                 {/* track */}
                 <circle cx="80" cy="80" r="54" fill="none" stroke="#E4E2DC" strokeWidth="22" />
                 {/* inprog arc (teal) */}
@@ -462,63 +463,73 @@ export default function EquipmentDashboardPage() {
                 <text x="80" y="74" textAnchor="middle" fontFamily="'IBM Plex Sans Thai', sans-serif" fontSize="30" fontWeight="600" fill="#1A1918">{totalCount}</text>
                 <text x="80" y="93" textAnchor="middle" fontFamily="'IBM Plex Sans Thai', sans-serif" fontSize="12" fill="#9A9890">รายการ</text>
               </svg>
-              <div style={{ display: 'flex', flexDirection: 'row', gap: 14, flex: 1 }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13 }}>
-                  <span style={{ width: 10, height: 10, borderRadius: '50%', background: '#1D9E75', flexShrink: 0 }} />
-                  <span style={{ flex: 1, color: '#5C5B57' }}>อยู่ระหว่างดำเนินการ</span>
-                  <span style={{ fontWeight: 600, color: '#2E2D2A' }}>{inprogCount}</span>
-                  <span style={{ fontSize: 12, color: '#9A9890', marginLeft: 2 }}>{inprogPct}%</span>
+              <div className="flex flex-col sm:flex-row flex-wrap justify-center gap-2.5 sm:gap-6 mt-4 w-full">
+                <div className="flex items-center gap-2 text-xs sm:text-sm">
+                  <span className="w-2.5 h-2.5 rounded-full bg-[#1D9E75] flex-shrink-0" />
+                  <span className="text-gray-600 whitespace-nowrap">อยู่ระหว่างดำเนินการ</span>
+                  <span className="font-semibold text-gray-800">{inprogCount}</span>
+                  <span className="text-xs text-gray-400 ml-0.5">({inprogPct}%)</span>
                 </div>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13 }}>
-                  <span style={{ width: 10, height: 10, borderRadius: '50%', background: '#EF9F27', flexShrink: 0 }} />
-                  <span style={{ flex: 1, color: '#5C5B57' }}>รอมอบหมายงานช่าง</span>
-                  <span style={{ fontWeight: 600, color: '#2E2D2A' }}>{pendingCount}</span>
-                  <span style={{ fontSize: 12, color: '#9A9890', marginLeft: 2 }}>{pendingPct}%</span>
+                <div className="flex items-center gap-2 text-xs sm:text-sm">
+                  <span className="w-2.5 h-2.5 rounded-full bg-[#EF9F27] flex-shrink-0" />
+                  <span className="text-gray-600 whitespace-nowrap">รอมอบหมายงานช่าง</span>
+                  <span className="font-semibold text-gray-800">{pendingCount}</span>
+                  <span className="text-xs text-gray-400 ml-0.5">({pendingPct}%)</span>
                 </div>
               </div>
             </div>
           </div>
 
-          {/* KPI Cards (flex-col) */}
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 12 } }>
+          {/* KPI Cards (flex-col on mobile & desktop, 3 columns on tablet) */}
+          <div className="grid grid-cols-1 sm:grid-cols-3 lg:grid-cols-1 gap-3">
 
             {/* Total */}
-            <div className='shadow-xl' style={{ background: '#fff', border: '1px solid #E4E2DC', borderRadius: 12, padding: '1rem 1.25rem', position: 'relative', overflow: 'hidden', boxShadow: '0 1px 3px rgba(0,0,0,.06)', flex: 1 }}>
-              <div style={{ position: 'absolute', top: 0, left: 0, width: '100%', height: 3, background: '#2170C4' }} />
-              <div style={{ position: 'absolute', top: '1rem', right: '1.25rem', display: 'flex', alignItems: 'center', gap: 8, marginBottom: 6 }}>
-                <Image src="/icons/repair_all.svg" alt="total" width={56} height={56} />
+            <div className="shadow-xl bg-white border border-[#E4E2DC] rounded-xl p-4 sm:p-5 relative overflow-hidden flex flex-col justify-between">
+              <div className="absolute top-0 left-0 w-full h-[3px] bg-[#2170C4]" />
+              <div className="absolute top-4 right-4 flex items-center">
+                <Image src="/icons/repair_all.svg" alt="total" width={48} height={48} className="w-10 h-10 sm:w-12 sm:h-12" />
               </div>
-              <div style={{ fontSize: 14, fontWeight: 500, letterSpacing: '0.07em', textTransform: 'uppercase', color: '#333333' }}>รายการทั้งหมด</div>
-              <div style={{ fontSize: 52, fontWeight: 600, letterSpacing: '-0.03em', lineHeight: 1, color: '#2170C4', marginBottom: 4 }}>{totalCount}</div>
-              <div style={{ fontSize: 12, color: '#333333' }}>รายการรอซ่อมทั้งหมด</div>
+              <div>
+                <div className="text-xs sm:text-sm font-medium tracking-wider uppercase text-gray-800">รายการทั้งหมด</div>
+                <div className="text-4xl sm:text-5xl font-semibold tracking-tight text-[#2170C4] my-1">{totalCount}</div>
+              </div>
+              <div className="text-xs text-gray-500">รายการรอซ่อมทั้งหมด</div>
             </div>
 
             {/* Pending */}
-            <div className='shadow-xl' style={{ background: '#fff', border: '1px solid #E4E2DC', borderRadius: 12, padding: '1rem 1.25rem', position: 'relative', overflow: 'hidden', boxShadow: '0 1px 3px rgba(0,0,0,.06)', flex: 1 }}>
-              <div style={{ position: 'absolute', top: 0, left: 0, width: '100%', height: 3, background: '#EF9F27' }} />
-              <div style={{ position: 'absolute', top: '1rem', right: '1.25rem', display: 'flex', alignItems: 'center', gap: 8, marginBottom: 6 }}>
-                <Image src="/icons/repair_man.svg" alt="total" width={56} height={56} />
+            <div className="shadow-xl bg-white border border-[#E4E2DC] rounded-xl p-4 sm:p-5 relative overflow-hidden flex flex-col justify-between">
+              <div className="absolute top-0 left-0 w-full h-[3px] bg-[#EF9F27]" />
+              <div className="absolute top-4 right-4 flex items-center">
+                <Image src="/icons/repair_man.svg" alt="pending" width={48} height={48} className="w-10 h-10 sm:w-12 sm:h-12" />
               </div>
-              <div style={{ fontSize: 14, fontWeight: 500, letterSpacing: '0.07em', textTransform: 'uppercase', color: '#333333', marginBottom: 6 }}>รอมอบหมายงานช่าง</div>
-              <div style={{ fontSize: 52, fontWeight: 600, letterSpacing: '-0.03em', lineHeight: 1, color: '#854F0B', marginBottom: 4 }}>{pendingCount}</div>
-              <div style={{ fontSize: 12, color: '#333333' }}>ยังไม่ได้มอบหมายช่าง</div>
-              <span style={{ position: 'absolute', bottom: '1rem', right: '1.25rem', fontSize: 11, fontWeight: 500, padding: '3px 8px', borderRadius: 99, background: '#FAEEDA', color: '#854F0B' }}>
-                {pendingPct}%
-              </span>
+              <div>
+                <div className="text-xs sm:text-sm font-medium tracking-wider uppercase text-gray-800">รอมอบหมายงานช่าง</div>
+                <div className="text-4xl sm:text-5xl font-semibold tracking-tight text-[#854F0B] my-1">{pendingCount}</div>
+              </div>
+              <div className="flex items-center justify-between">
+                <div className="text-xs text-gray-500">ยังไม่ได้มอบหมายช่าง</div>
+                <span className="text-[11px] font-medium px-2 py-0.5 rounded-full bg-[#FAEEDA] text-[#854F0B]">
+                  {pendingPct}%
+                </span>
+              </div>
             </div>
 
             {/* Inprog */}
-            <div className='shadow-xl' style={{ background: '#fff', border: '1px solid #E4E2DC', borderRadius: 12, padding: '1rem 1.25rem', position: 'relative', overflow: 'hidden', boxShadow: '0 1px 3px rgba(0,0,0,.06)', flex: 1 }}>
-              <div style={{ position: 'absolute', top: 0, left: 0, width: '100%', height: 3, background: '#1D9E75' }} />
-              <div style={{ position: 'absolute', top: '1rem', right: '1.25rem', display: 'flex', alignItems: 'center', gap: 8, marginBottom: 6 }}>
-                <Image src="/icons/repair_process.svg" alt="total" width={56} height={56} />
+            <div className="shadow-xl bg-white border border-[#E4E2DC] rounded-xl p-4 sm:p-5 relative overflow-hidden flex flex-col justify-between">
+              <div className="absolute top-0 left-0 w-full h-[3px] bg-[#1D9E75]" />
+              <div className="absolute top-4 right-4 flex items-center">
+                <Image src="/icons/repair_process.svg" alt="inprog" width={48} height={48} className="w-10 h-10 sm:w-12 sm:h-12" />
               </div>
-              <div style={{ fontSize: 14, fontWeight: 500, letterSpacing: '0.07em', textTransform: 'uppercase', color: '#333333', marginBottom: 6 }}>อยู่ระหว่างดำเนินการ</div>
-              <div style={{ fontSize: 52, fontWeight: 600, letterSpacing: '-0.03em', lineHeight: 1, color: '#1D9E75', marginBottom: 4 }}>{inprogCount}</div>
-              <div style={{ fontSize: 12, color: '#333333' }}>ช่างรับงานแล้ว</div>
-              <span style={{ position: 'absolute', bottom: '1rem', right: '1.25rem', fontSize: 11, fontWeight: 500, padding: '3px 8px', borderRadius: 99, background: '#E1F5EE', color: '#085041' }}>
-                {inprogPct}%
-              </span>
+              <div>
+                <div className="text-xs sm:text-sm font-medium tracking-wider uppercase text-gray-800">อยู่ระหว่างดำเนินการ</div>
+                <div className="text-4xl sm:text-5xl font-semibold tracking-tight text-[#1D9E75] my-1">{inprogCount}</div>
+              </div>
+              <div className="flex items-center justify-between">
+                <div className="text-xs text-gray-500">ช่างรับงานแล้ว</div>
+                <span className="text-[11px] font-medium px-2 py-0.5 rounded-full bg-[#E1F5EE] text-[#085041]">
+                  {inprogPct}%
+                </span>
+              </div>
             </div>
 
           </div>
@@ -526,7 +537,7 @@ export default function EquipmentDashboardPage() {
 
         
         {/* ── Aging Quick Cards ── */}
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 12, marginBottom: 16 }}>
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-4">
           {[
             {
               filterKey: 'd1_7' as const,
@@ -597,43 +608,39 @@ export default function EquipmentDashboardPage() {
                 setAgingFilter(next);
                 setTableFilter('all');
               }}
+              className="p-3 sm:p-4 rounded-xl relative overflow-hidden transition-all duration-150"
               style={{
                 background: card.bg,
-                borderRadius: 14,
-                padding: '1.1rem 1.25rem',
-                position: 'relative',
-                overflow: 'hidden',
                 border: agingFilter === card.filterKey ? `2px solid ${card.accent}` : `1px solid ${card.accent}22`,
                 cursor: card.count > 0 ? 'pointer' : 'default',
-                transition: 'border .15s, box-shadow .15s',
                 boxShadow: agingFilter === card.filterKey ? `0 0 0 3px ${card.accent}22` : undefined,
                 opacity: card.count === 0 ? 0.5 : 1,
               }}
             >
               {/* top-left accent line */}
-              <div style={{ position: 'absolute', top: 0, left: 0, width: 3, height: '100%', background: card.accent, borderRadius: '14px 0 0 14px' }} />
+              <div className="absolute top-0 left-0 w-[3px] h-full" style={{ background: card.accent, borderRadius: '14px 0 0 14px' }} />
               {/* header row */}
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 10 }}>
-                <span style={{ fontSize: 14, fontWeight: 600, letterSpacing: '0.06em', textTransform: 'uppercase', color: card.accent, background: card.pill, padding: '3px 8px', borderRadius: 99, border: `1px solid ${card.accent}33` }}>
+              <div className="flex justify-between items-start mb-2">
+                <span className="text-xs sm:text-sm font-semibold tracking-wide uppercase px-2 py-0.5 rounded-full" style={{ color: card.accent, background: card.pill, border: `1px solid ${card.accent}33` }}>
                   {card.label}
                 </span>
-                <span style={{ opacity: 0.55 }}>{card.icon}</span>
+                <span className="opacity-60">{card.icon}</span>
               </div>
               {/* big number */}
-              <div style={{ fontSize: 46, fontWeight: 700, lineHeight: 1, letterSpacing: '-0.04em', color: card.accent, marginBottom: 6 }}>
+              <div className="text-3xl sm:text-4xl font-bold tracking-tight mb-1" style={{ color: card.accent }}>
                 {card.count}
-                <span style={{ fontSize: 13, fontWeight: 400, color: '#9A9890', marginLeft: 5, letterSpacing: 0 }}>รายการ</span>
+                <span className="text-xs sm:text-sm font-normal text-gray-400 ml-1 tracking-normal">รายการ</span>
               </div>
               {/* sublabel */}
-              <div style={{ fontSize: 11.5, color: '#6b7280', fontWeight: 400 }}>{card.sublabel}</div>
+              <div className="text-[11px] sm:text-xs text-gray-500 font-normal truncate">{card.sublabel}</div>
               {/* percentage bar */}
               {totalCount > 0 && (
-                <div style={{ marginTop: 10, height: 3, background: `${card.accent}22`, borderRadius: 99, overflow: 'hidden' }}>
-                  <div style={{ height: '100%', width: `${+((card.count / totalCount) * 100).toFixed(1)}%`, background: card.accent, borderRadius: 99, transition: 'width .6s cubic-bezier(.4,0,.2,1)' }} />
+                <div className="mt-2.5 h-[3px] rounded-full overflow-hidden" style={{ background: `${card.accent}22` }}>
+                  <div className="h-full rounded-full transition-all duration-500" style={{ width: `${+((card.count / totalCount) * 100).toFixed(1)}%`, background: card.accent }} />
                 </div>
               )}
               {totalCount > 0 && (
-                <div style={{ textAlign: 'right', fontSize: 10, color: card.accent, marginTop: 3, fontWeight: 600 }}>
+                <div className="text-right text-[10px] mt-1 font-semibold" style={{ color: card.accent }}>
                   {+((card.count / totalCount) * 100).toFixed(1)}%
                 </div>
               )}
@@ -641,13 +648,13 @@ export default function EquipmentDashboardPage() {
           ))}
         </div>
         {/* ── Detail Table ── */}
-        <div style={{ background: '#fff', border: '1px solid #E4E2DC', borderRadius: 12, padding: '1.25rem 1.5rem', boxShadow: '0 1px 3px rgba(0,0,0,.06)', marginBottom: 16 }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' }}>
-            <div style={{ fontSize: 18, fontWeight: 600, letterSpacing: '0.09em', textTransform: 'uppercase', color: '#333333' }}>
+        <div className="bg-white border border-[#E4E2DC] rounded-xl p-3 sm:p-6 shadow-sm mb-4">
+          <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 mb-4">
+            <div className="text-base sm:text-lg font-semibold tracking-wide uppercase text-gray-800">
               รายละเอียดรายการแจ้งซ่อมทั้งหมด
             </div>
             {/* Filter tabs */}
-            <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
+            <div className="flex flex-wrap gap-1.5 sm:gap-2 items-center w-full sm:w-auto">
               {agingFilter !== 'all' && (() => {
                 const agingAccent = { d1_7: '#2170C4', d8_15: '#1D9E75', d16_30: '#EF9F27', d30p: '#dc2626' }[agingFilter];
                 return (
@@ -686,7 +693,7 @@ export default function EquipmentDashboardPage() {
             </div>
           </div>
 
-          <div style={{ overflowX: 'auto' }}>
+          <div className="overflow-x-auto w-full">
             <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 12 }}>
               <thead>
                 <tr>
@@ -762,11 +769,11 @@ export default function EquipmentDashboardPage() {
         </div>
 
         {/* ── Bottom Row: ประเภทงานซ่อม (ซ้าย) | Bar chart แยกตามประเภทรถ (ขวา) ── */}
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16, marginBottom: 16 }}>
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 mb-4">
 
           {/* ประเภทงานซ่อมที่พบ */}
-          <div style={{ background: '#fff', border: '1px solid #E4E2DC', borderRadius: 12, padding: '1.25rem 1.5rem', boxShadow: '0 1px 3px rgba(0,0,0,.06)' }}>
-            <div style={{ fontSize: 16, fontWeight: 600, letterSpacing: '0.09em', textTransform: 'uppercase', color: '#333333', marginBottom: '1.25rem' }}>
+          <div className="bg-white border border-[#E4E2DC] rounded-xl p-4 sm:p-6 shadow-sm">
+            <div className="text-sm sm:text-base font-semibold tracking-wider uppercase text-gray-800 mb-4 sm:mb-5">
               ประเภทงานซ่อมที่พบ
             </div>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
@@ -793,8 +800,8 @@ export default function EquipmentDashboardPage() {
           </div>
 
           {/* Bar chart รายการแยกตามประเภทรถ */}
-          <div style={{ background: '#fff', border: '1px solid #E4E2DC', borderRadius: 12, padding: '1.25rem 1.5rem', boxShadow: '0 1px 3px rgba(0,0,0,.06)' }}>
-            <div style={{ fontSize: 16, fontWeight: 600, letterSpacing: '0.09em', textTransform: 'uppercase', color: '#333333', marginBottom: '1.25rem' }}>
+          <div className="bg-white border border-[#E4E2DC] rounded-xl p-4 sm:p-6 shadow-sm">
+            <div className="text-sm sm:text-base font-semibold tracking-wider uppercase text-gray-800 mb-4 sm:mb-5">
               รายการซ่อมแยกตามประเภทรถ
             </div>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
@@ -829,22 +836,11 @@ export default function EquipmentDashboardPage() {
 
         </div>
 
-        {/* ── ข้อสังเกตสำหรับผู้บริหาร (ปิดไว้ก่อน) ──
-        <div style={{ background: '#fff', border: '1px solid #E4E2DC', borderRadius: 12, padding: '1.25rem 1.5rem', boxShadow: '0 1px 3px rgba(0,0,0,.06)', marginBottom: 16 }}>
-          <div style={{ fontSize: 10.5, fontWeight: 600, letterSpacing: '0.09em', textTransform: 'uppercase', color: '#9A9890', marginBottom: '1.25rem' }}>
-            ข้อสังเกตสำหรับผู้บริหาร
-          </div>
-        </div>
-        ── */}
-
         {/* ── Footer ── */}
-        <div style={{ marginTop: '1.5rem', paddingTop: '1rem', borderTop: '1px solid #E4E2DC', display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: 11.5, color: '#9A9890' }}>
+        <div className="mt-6 pt-4 border-t border-[#E4E2DC] flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2 text-xs text-gray-400">
           <div>
-            <span style={{ fontWeight: 600, color: '#5C5B57', letterSpacing: '0.04em' }}>Equipment Repair Report</span>
-            {' · '}ข้อมูล ณ วันที่ {dateLabel}{' · '}
-          </div>
-          <div>
-
+            <span className="font-semibold text-gray-600 tracking-wide">Equipment Repair Report</span>
+            {' · '}ข้อมูล ณ วันที่ {dateLabel}
           </div>
         </div>
 

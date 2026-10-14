@@ -2322,17 +2322,17 @@ export function PMPlanCheckupPage({
 
       {/* Recording Modal */}
       {isModalOpen && selectedTask && (
-        <div className="fixed inset-0 z-[1060] flex items-start justify-center bg-black bg-opacity-50 overflow-y-auto p-4">
-          <div className="bg-white dark:bg-gray-800 rounded-lg shadow-xl w-full max-w-6xl mt-8 mb-8">
+        <div className="fixed inset-0 z-[1060] flex items-start justify-center bg-black bg-opacity-50 overflow-y-auto p-2 sm:p-4">
+          <div className="bg-white dark:bg-gray-800 rounded-lg shadow-xl w-full max-w-6xl my-2 sm:my-8">
             {/* Modal Header */}
-            <div className="p-6 border-b border-gray-200 dark:border-gray-700">
+            <div className="p-4 sm:p-6 border-b border-gray-200 dark:border-gray-700">
               <div className="flex justify-between items-start mb-4">
-                <h2 className="text-lg font-semibold text-gray-800 dark:text-gray-200">
+                <h2 className="text-base sm:text-lg font-semibold text-gray-800 dark:text-gray-200">
                   {selectedTask.date}
                 </h2>
                 <button
                   onClick={handleCloseModal}
-                  className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200"
+                  className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 p-1"
                 >
                   <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path
@@ -2344,63 +2344,58 @@ export function PMPlanCheckupPage({
                   </svg>
                 </button>
               </div>
-              <div className="grid grid-cols-2 gap-6">
-                <div className="d-flex">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-6">
+                <div>
                   <div className="w-full">
-                    <h3 className="text-xl font-bold text-blue-600 dark:text-blue-400 mb-3">
+                    <h3 className="text-lg sm:text-xl font-bold text-blue-600 dark:text-blue-400 mb-3 break-words">
                       {decodeHtmlEntities(recordingData?.checksheet_info?.checksheet_name) || selectedTask.checksheetName}
                     </h3>
 
-                    <div className="text-sm space-y-1 text-gray-700 dark:text-gray-300">
-                      <div className="flex">
-                        <span className="text-gray-600 dark:text-gray-400 min-w-[120px]">
+                    <div className="text-sm space-y-1.5 text-gray-700 dark:text-gray-300">
+                      <div className="flex flex-wrap sm:flex-nowrap">
+                        <span className="text-gray-600 dark:text-gray-400 min-w-[105px] sm:min-w-[120px] flex-shrink-0">
                           เลขที่ใบงาน PM
                         </span>
-                        <span className="text-gray-800 dark:text-gray-200">
+                        <span className="text-gray-800 dark:text-gray-200 break-words flex-1">
                           : {recordingData?.pm_no || selectedTask.workOrderNo}
                         </span>
                       </div>
-                      <div className="flex">
-                        <span className="text-gray-600 dark:text-gray-400 min-w-[120px]">
+                      <div className="flex flex-wrap sm:flex-nowrap">
+                        <span className="text-gray-600 dark:text-gray-400 min-w-[105px] sm:min-w-[120px] flex-shrink-0">
                           ผู้รับผิดชอบ
                         </span>
-                        <span className="text-gray-800 dark:text-gray-200">
+                        <span className="text-gray-800 dark:text-gray-200 break-words flex-1">
                           : {selectedTask.companyName}
                         </span>
                       </div>
-                      <div className="flex">
-                        <span className="text-gray-600 dark:text-gray-400 min-w-[120px]">
+                      <div className="flex flex-wrap sm:flex-nowrap">
+                        <span className="text-gray-600 dark:text-gray-400 min-w-[105px] sm:min-w-[120px] flex-shrink-0">
                           เลขที่อุปกรณ์
                         </span>
-                        <span className="text-gray-800 dark:text-gray-200">
+                        <span className="text-gray-800 dark:text-gray-200 break-words flex-1">
                           : [{decodeHtmlEntities(recordingData?.EquipID) || selectedTask.qrCode} - {recordingData?.EquipDescription}]
                         </span>
                       </div>
 
-                      <div className="flex">
-                        <span className="text-gray-600 dark:text-gray-400 min-w-[120px]">แผนก</span>
-                        <span className="text-gray-800 dark:text-gray-200">
+                      <div className="flex flex-wrap sm:flex-nowrap">
+                        <span className="text-gray-600 dark:text-gray-400 min-w-[105px] sm:min-w-[120px] flex-shrink-0">แผนก</span>
+                        <span className="text-gray-800 dark:text-gray-200 break-words flex-1">
                           : {selectedTask.department}
                         </span>
                       </div>
-                      <div className="flex">
-                        <span className="text-gray-600 dark:text-gray-400 min-w-[120px]">คำอธิบาย</span>
-                        <span className="text-gray-800 dark:text-gray-200">
+                      <div className="flex flex-wrap sm:flex-nowrap">
+                        <span className="text-gray-600 dark:text-gray-400 min-w-[105px] sm:min-w-[120px] flex-shrink-0">คำอธิบาย</span>
+                        <span className="text-gray-800 dark:text-gray-200 break-words flex-1">
                           : {selectedTask.checksheetDescription}
                         </span>
                       </div>
-
-
-
                     </div>
                   </div>
-
-
                 </div>
 
                 {recordingData?.checksheet_info?.checkpoint_image && (
-                  <div className="flex justify-between items-center -mt-4">
-                    <div className="w-64 h-64 relative overflow-hidden rounded-lg border border-gray-200 dark:border-gray-700">
+                  <div className="flex justify-center md:justify-end items-center mt-2 md:-mt-4">
+                    <div className="w-48 h-48 sm:w-64 sm:h-64 relative overflow-hidden rounded-lg border border-gray-200 dark:border-gray-700">
                       <Image
                         src={getImageUrl(recordingData.checksheet_info.checkpoint_image)}
                         alt="Image"
@@ -2425,17 +2420,14 @@ export function PMPlanCheckupPage({
 
                   if (isVehicle) {
                     return (
-                      <div className="flex flex-col space-y-3 mt-2 mb-4">
-                        {/* เลขไมล์ปัจจุบัน */}
-
-
-                        <div className="flex flex-wrap items-center gap-y-3 gap-x-6 mt-2">
+                      <div className="flex flex-col space-y-3 mt-4 mb-2">
+                        <div className="flex flex-wrap items-center gap-y-3 gap-x-6">
                           {/* เลขไมล์ปัจจุบัน */}
-                          <div className="flex items-center">
-                            <span className="text-gray-600 dark:text-gray-400 min-w-[120px]">
+                          <div className="flex flex-col sm:flex-row sm:items-center w-full sm:w-auto">
+                            <span className="text-gray-600 dark:text-gray-400 min-w-[105px] sm:min-w-[120px] mb-1 sm:mb-0">
                               เลขไมล์ปัจจุบัน <span className="text-red-500">*</span>
                             </span>
-                            <div className="relative flex flex-col">
+                            <div className="relative flex flex-col w-full sm:w-auto">
                               <input
                                 type="number"
                                 className="w-full sm:w-48 border border-gray-300 dark:border-gray-600 rounded px-3 py-1.5 text-sm focus:outline-none focus:border-blue-500 bg-white dark:bg-gray-700"
@@ -2444,7 +2436,7 @@ export function PMPlanCheckupPage({
                                 onChange={(e) => setCurrentMileage(e.target.value)}
                               />
                               {recordingData?.current_mileage != null && (
-                                <span className="absolute top-full left-0 mt-0.5 text-xs text-gray-500 whitespace-nowrap">
+                                <span className="sm:absolute sm:top-full sm:left-0 mt-0.5 text-xs text-gray-500 whitespace-nowrap">
                                   เลขไมล์ล่าสุด: {recordingData?.current_mileage}
                                 </span>
                               )}
@@ -2452,11 +2444,11 @@ export function PMPlanCheckupPage({
                           </div>
 
                           {/* วันที่เติมน้ำมัน */}
-                          <div className="flex items-center">
-                            <span className="text-gray-600 dark:text-gray-400 mr-3">
+                          <div className="flex flex-col sm:flex-row sm:items-center w-full sm:w-auto">
+                            <span className="text-gray-600 dark:text-gray-400 min-w-[105px] sm:min-w-0 sm:mr-3 mb-1 sm:mb-0">
                               วันที่เติมน้ำมัน
                             </span>
-                            <div className="w-[160px]">
+                            <div className="w-full sm:w-[160px]">
                               <DatePickerCalendar
                                 value={dateRefuel}
                                 onSelect={(date: string) => setDateRefuel(date)}
@@ -2465,13 +2457,13 @@ export function PMPlanCheckupPage({
                           </div>
 
                           {/* จำนวน (ลิตร) */}
-                          <div className="flex items-center">
-                            <span className="text-gray-600 dark:text-gray-400 mr-3 whitespace-nowrap">
+                          <div className="flex flex-col sm:flex-row sm:items-center w-full sm:w-auto">
+                            <span className="text-gray-600 dark:text-gray-400 min-w-[105px] sm:min-w-0 sm:mr-3 mb-1 sm:mb-0 whitespace-nowrap">
                               จำนวน (ลิตร)
                             </span>
                             <input
                               type="number"
-                              className="w-[120px] border border-gray-300 dark:border-gray-600 rounded px-3 py-1.5 text-sm focus:outline-none focus:border-blue-500 bg-white dark:bg-gray-700"
+                              className="w-full sm:w-[120px] border border-gray-300 dark:border-gray-600 rounded px-3 py-1.5 text-sm focus:outline-none focus:border-blue-500 bg-white dark:bg-gray-700"
                               placeholder="ระบุจำนวน"
                               value={amountOfFuel}
                               onChange={(e) => setAmountOfFuel(e.target.value)}
@@ -2484,11 +2476,11 @@ export function PMPlanCheckupPage({
 
                   if (isMachine) {
                     return (
-                      <div className="flex items-start mt-2 mb-2">
-                        <span className="text-gray-600 dark:text-gray-400 min-w-[120px] pt-1.5">
+                      <div className="flex flex-col sm:flex-row sm:items-start gap-1 sm:gap-0 mt-4 mb-2">
+                        <span className="text-gray-600 dark:text-gray-400 min-w-[105px] sm:min-w-[120px] sm:pt-1.5">
                           ชั่วโมงการทำงาน<span className="text-red-500">*</span>
                         </span>
-                        <div className="flex flex-col">
+                        <div className="flex flex-col w-full sm:w-auto">
                           <input
                             type="number"
                             className="w-full sm:w-64 border border-gray-300 dark:border-gray-600 rounded px-3 py-1.5 text-sm focus:outline-none focus:border-blue-500 bg-white dark:bg-gray-700"
@@ -2517,7 +2509,7 @@ export function PMPlanCheckupPage({
 
             {/* Modal Body - Inspection Items */}
             {modalStep === 'inspection' ? (
-              <div className="p-6">
+              <div className="p-3 sm:p-6">
                 <div className="space-y-4">
                   {inspectionItems.map((item: InspectionItem, index: number) => {
                     // ใช้ชื่อจาก checksheetList_info ถ้ามี
@@ -2541,9 +2533,9 @@ export function PMPlanCheckupPage({
                     return (
                       <div key={item.id}>
                         <div className="border border-gray-200 dark:border-gray-700 rounded-lg">
-                          <div className="flex items-start justify-between p-4 hover:bg-gray-50 dark:hover:bg-gray-700">
-                            <div className="flex-1">
-                              <h4 className="flex gap-4 font-medium text-gray-900 dark:text-gray-100">
+                          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3 sm:p-4 hover:bg-gray-50 dark:hover:bg-gray-700">
+                            <div className="flex-1 w-full">
+                              <h4 className="flex items-start gap-3 font-medium text-gray-900 dark:text-gray-100 text-sm sm:text-base">
                                 {(() => {
                                   // ใช้รูปภาพจาก checksheetList_info.images ถ้ามี
                                   const imagePath =
@@ -2559,20 +2551,19 @@ export function PMPlanCheckupPage({
                                         width={60}
                                         height={60}
                                         onClick={() => handleImageClick([imageUrl], 0)}
-                                        className="rounded-lg cursor-pointer hover:opacity-80 transition-opacity"
+                                        className="rounded-lg cursor-pointer hover:opacity-80 transition-opacity flex-shrink-0"
                                       />
                                     );
                                   }
                                   return null;
                                 })()}
-                                <span>
-                                  {' '}
+                                <span className="break-words">
                                   {item.id}. {displayName}
                                 </span>
                               </h4>
                             </div>
 
-                            <div className="flex items-center gap-2">
+                            <div className="flex items-center flex-wrap gap-2 w-full sm:w-auto justify-end">
                               {/* ปุ่มรูปภาพ: แสดงในทุกข้อ */}
                               <div className="relative items-center">
                                 <input
@@ -2647,7 +2638,7 @@ export function PMPlanCheckupPage({
                                   <>
                                     <button
                                       onClick={() => toggleItemStatus(item.id, 'pass')}
-                                      className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors ${item.status === 'pass'
+                                      className={`px-3 sm:px-4 py-2 rounded-lg text-sm font-medium transition-colors ${item.status === 'pass'
                                         ? 'bg-green-500 text-white'
                                         : 'bg-gray-200 dark:bg-gray-600 text-gray-700 dark:text-gray-300 hover:bg-gray-300 dark:hover:bg-gray-500'
                                         }`}
@@ -2656,7 +2647,7 @@ export function PMPlanCheckupPage({
                                     </button>
                                     <button
                                       onClick={() => toggleItemStatus(item.id, 'fail')}
-                                      className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors ${item.status === 'fail'
+                                      className={`px-3 sm:px-4 py-2 rounded-lg text-sm font-medium transition-colors ${item.status === 'fail'
                                         ? 'bg-red-500 text-white'
                                         : 'bg-gray-200 dark:bg-gray-600 text-gray-700 dark:text-gray-300 hover:bg-gray-300 dark:hover:bg-gray-500'
                                         }`}
@@ -2693,7 +2684,7 @@ export function PMPlanCheckupPage({
                                         handleItemTimeChange(item.id, 'data_timeStart', e.target.value)
                                       }
                                       onBlur={() => handleItemTimeBlur(item.id, 'data_timeStart')}
-                                      className="!w-24"
+                                      className="!w-20 sm:!w-24"
                                       placeholder="00.00"
                                     />
                                     <span className="text-gray-500">-</span>
@@ -2705,7 +2696,7 @@ export function PMPlanCheckupPage({
                                         handleItemTimeChange(item.id, 'data_timeEnd', e.target.value)
                                       }
                                       onBlur={() => handleItemTimeBlur(item.id, 'data_timeEnd')}
-                                      className="!w-24"
+                                      className="!w-20 sm:!w-24"
                                       placeholder="23.59"
                                     />
                                   </div>
@@ -2713,7 +2704,7 @@ export function PMPlanCheckupPage({
 
                               <button
                                 onClick={() => toggleItemComment(item.id)}
-                                className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors flex items-center justify-center ${commentExpandedItems.includes(item.id)
+                                className={`px-3 sm:px-4 py-2 rounded-lg text-sm font-medium transition-colors flex items-center justify-center ${commentExpandedItems.includes(item.id)
                                   ? 'bg-blue-600 text-white'
                                   : 'bg-gray-200 dark:bg-gray-600 text-gray-700 dark:text-gray-300 hover:bg-gray-300 dark:hover:bg-gray-500'
                                   }`}
@@ -2736,7 +2727,7 @@ export function PMPlanCheckupPage({
 
                               <button
                                 onClick={() => toggleItemInfo(item.id)}
-                                className="px-4 py-2 border-2 border-blue-500 text-blue-500 rounded-lg text-sm font-medium hover:bg-blue-50 dark:hover:bg-blue-900"
+                                className="px-3 sm:px-4 py-2 border-2 border-blue-500 text-blue-500 rounded-lg text-sm font-medium hover:bg-blue-50 dark:hover:bg-blue-900"
                               >
                                 info
                               </button>
@@ -2846,7 +2837,7 @@ export function PMPlanCheckupPage({
                 </div>
               </div>
             ) : (
-              <div className="p-6">
+              <div className="p-4 sm:p-6">
                 <h3 className="text-lg font-semibold text-gray-800 dark:text-gray-200 mb-4">
                   ผลการสรุปงาน / ข้อเสนอแนะ
                 </h3>
@@ -2904,24 +2895,24 @@ export function PMPlanCheckupPage({
                   <h4 className="text-sm font-semibold text-gray-700 dark:text-gray-300 mb-3">
                     สรุปผลการตรวจสอบ
                   </h4>
-                  <div className="grid grid-cols-3 gap-4 text-center">
+                  <div className="grid grid-cols-3 gap-2 sm:gap-4 text-center">
                     <div>
-                      <div className="text-3xl font-bold text-blue-600 dark:text-blue-400">
+                      <div className="text-2xl sm:text-3xl font-bold text-blue-600 dark:text-blue-400">
                         {calculateSummary().total}
                       </div>
-                      <div className="text-sm text-gray-600 dark:text-gray-400 mt-1">ทั้งหมด</div>
+                      <div className="text-xs sm:text-sm text-gray-600 dark:text-gray-400 mt-1">ทั้งหมด</div>
                     </div>
                     <div>
-                      <div className="text-3xl font-bold text-green-600 dark:text-green-400">
+                      <div className="text-2xl sm:text-3xl font-bold text-green-600 dark:text-green-400">
                         {calculateSummary().pass}
                       </div>
-                      <div className="text-sm text-gray-600 dark:text-gray-400 mt-1">ปกติ</div>
+                      <div className="text-xs sm:text-sm text-gray-600 dark:text-gray-400 mt-1">ปกติ</div>
                     </div>
                     <div>
-                      <div className="text-3xl font-bold text-red-600 dark:text-red-400">
+                      <div className="text-2xl sm:text-3xl font-bold text-red-600 dark:text-red-400">
                         {calculateSummary().fail}
                       </div>
-                      <div className="text-sm text-gray-600 dark:text-gray-400 mt-1">ไม่ปกติ</div>
+                      <div className="text-xs sm:text-sm text-gray-600 dark:text-gray-400 mt-1">ไม่ปกติ</div>
                     </div>
                   </div>
                 </div>
@@ -2929,13 +2920,13 @@ export function PMPlanCheckupPage({
             )}
 
             {/* Modal Footer */}
-            <div className="p-6 border-t border-gray-200 dark:border-gray-700 flex justify-end gap-3">
+            <div className="p-4 sm:p-6 border-t border-gray-200 dark:border-gray-700 flex flex-wrap justify-end gap-2 sm:gap-3">
               {modalStep === 'inspection' ? (
                 <>
                   <Button
                     variant="outline"
                     onClick={handlePassAll}
-                    className="!bg-green-600 text-white hover:!bg-green-700"
+                    className="!bg-green-600 text-white hover:!bg-green-700 flex-1 sm:flex-initial"
                   >
                     ปกติทั้งหมด
                   </Button>
@@ -2943,7 +2934,7 @@ export function PMPlanCheckupPage({
                     variant="primary"
                     onClick={handleNextToSummary}
                     disabled={hasRequiredImageWarning()}
-                    className="primary-root text-white disabled:opacity-50 disabled:cursor-not-allowed"
+                    className="primary-root text-white disabled:opacity-50 disabled:cursor-not-allowed flex-1 sm:flex-initial"
                   >
                     ถัดไป
                   </Button>
@@ -2953,11 +2944,11 @@ export function PMPlanCheckupPage({
                   <Button
                     variant="primary"
                     onClick={handleSaveData}
-                    className="primary-root text-white"
+                    className="primary-root text-white flex-1 sm:flex-initial"
                   >
                     บันทึก
                   </Button>
-                  <Button variant="outline" onClick={handleBackToInspection}>
+                  <Button variant="outline" onClick={handleBackToInspection} className="flex-1 sm:flex-initial">
                     ย้อนกลับ
                   </Button>
                 </>

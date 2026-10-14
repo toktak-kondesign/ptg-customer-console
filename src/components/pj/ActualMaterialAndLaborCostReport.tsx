@@ -1187,6 +1187,13 @@ const ActualMaterialAndLaborCostReport = ({ id, action, setTotalAll }: ActualMat
   const syncPoDataV2 = async () => {
     try {
       setIsLoading(true);
+      Swal.fire({
+        title: 'กำลังดึงข้อมูล...',
+        allowOutsideClick: false,
+        didOpen: () => {
+          Swal.showLoading();
+        },
+      });
       const response = await callApi<SyncPoResponse>(
         '/v1/maintenance-plan/sync-po-v2',
         'POST',
@@ -1217,14 +1224,29 @@ const ActualMaterialAndLaborCostReport = ({ id, action, setTotalAll }: ActualMat
         return;
       }
 
-      if (shouldWarnNoPoFromSyncPoV2Response(response)) {
+      const warnNoPo = shouldWarnNoPoFromSyncPoV2Response(response);
+      if (warnNoPo) {
         Swal.fire({
           title: 'ไม่พบข้อมูลจากระบบ PO',
           icon: 'warning',
           confirmButtonText: 'ปิด',
           confirmButtonColor: '#dc2626',
         });
+      } else if (response?.success) {
+        Swal.fire({
+          title: 'ดึงข้อมูลสำเร็จ!',
+          icon: 'success',
+          confirmButtonText: 'ตกลง',
+        });
+      } else {
+        Swal.fire({
+          title: 'เกิดข้อผิดพลาด!',
+          text: (response as any)?.data?.message || (response as any)?.message || 'ไม่สามารถเชื่อมค่าใช้จ่ายได้',
+          icon: 'error',
+          confirmButtonText: 'ตกลง',
+        });
       }
+
       if (response?.success) {
         const raw = response.data;
         const list = Array.isArray(raw)
@@ -1235,7 +1257,6 @@ const ActualMaterialAndLaborCostReport = ({ id, action, setTotalAll }: ActualMat
         setSyncPoData(list);
       }
     } catch (error: unknown) {
-
       const message = error && typeof error === 'object' && 'message' in error ? String((error as { message: string }).message) : 'ไม่สามารถเชื่อมค่าใช้จ่ายได้';
       Swal.fire({ icon: 'error', title: 'เกิดข้อผิดพลาด', text: message });
     } finally {
@@ -1481,10 +1502,10 @@ const ActualMaterialAndLaborCostReport = ({ id, action, setTotalAll }: ActualMat
           {isLoading ? (
             <tbody>
               <tr>
-                <td colSpan={12} className="text-center">
-                  <div className="flex justify-center items-center h-full">
-                    <FontAwesomeIcon icon={faSpinner} className="w-4 h-4 mr-2" />
-                    <span>กำลังดึงข้อมูล...</span>
+                <td colSpan={12} className="text-center py-16 bg-gray-50/50">
+                  <div className="flex flex-col justify-center items-center gap-3">
+                    <FontAwesomeIcon icon={faSpinner} spin className="w-9 h-9 text-blue-600 animate-spin" />
+                    <span className="text-base font-medium text-gray-700">กำลังดึงข้อมูล...</span>
                   </div>
                 </td>
               </tr>
@@ -1494,7 +1515,7 @@ const ActualMaterialAndLaborCostReport = ({ id, action, setTotalAll }: ActualMat
               {syncPoData.length === 0 ? (
                 <tbody>
                   <tr>
-                    <td colSpan={12} className="text-center">
+                    <td colSpan={12} className="text-center py-10 text-sm text-gray-500">
                       ไม่มีข้อมูลแสดง
                     </td>
                   </tr>
