@@ -368,6 +368,7 @@ export default function WeightMonitoringPage() {
   };
 
   const handleRemove = async (record: WeightCheckRecord) => {
+    if (record.isPay === 1) return;
     const confirm = await Swal.fire({
       title: "ยืนยันการนำรายการออก",
       text: "คุณต้องการนำรายการนี้ออกใช่หรือไม่?",
@@ -458,12 +459,14 @@ export default function WeightMonitoringPage() {
       render: (value: string, record: WeightCheckRecord) => (
         <div className="flex items-center justify-between">
           <span className="font-medium text-gray-900 dark:text-white">{value}</span>
-          <Tooltip title="นำรายการออก">
-            <MinusCircleOutlined
-              className="cursor-pointer text-lg !text-red-500 hover:text-red-700"
-              onClick={() => handleRemove(record)}
-            />
-          </Tooltip>
+          {record.isPay !== 1 && (
+            <Tooltip title="นำรายการออก">
+              <MinusCircleOutlined
+                className="cursor-pointer text-lg !text-red-500 hover:text-red-700"
+                onClick={() => handleRemove(record)}
+              />
+            </Tooltip>
+          )}
         </div>
       ),
     },
