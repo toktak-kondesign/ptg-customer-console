@@ -819,7 +819,11 @@ export default function WeightMonitoringPage() {
                     columnWidth: 48,
                     getCheckboxProps: (record) => ({ disabled: record.isPay === 1 }),
                     renderCell: (checked, record, index, originNode) =>
-                      record.isPay === 1 ? null : originNode,
+                      record.isPay === 1 ? (
+                        <span className="paid-ribbon">PAID</span>
+                      ) : (
+                        originNode
+                      ),
                     columnTitle: (
                       <Tooltip title="เลือกทั้งหมดเพื่อบันทึกตรวจสอบน้ำหนัก">
                         <Checkbox
@@ -969,6 +973,26 @@ export default function WeightMonitoringPage() {
             top: 50% !important;
             width: 6px !important;
             height: 10px !important;
+          }
+          .weight-monitoring-page .ant-table-tbody td.ant-table-selection-column {
+            position: relative;
+            overflow: hidden;
+          }
+          .weight-monitoring-page .paid-ribbon {
+            position: absolute;
+            top: 9px;
+            left: -22px;
+            width: 68px;
+            transform: rotate(-45deg);
+            background: #e02424;
+            color: #fff;
+            font-size: 9px;
+            font-weight: 700;
+            letter-spacing: 0.5px;
+            line-height: 14px;
+            text-align: center;
+            white-space: nowrap;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.25);
           }
         `}</style>
 
