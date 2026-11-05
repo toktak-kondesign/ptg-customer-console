@@ -335,7 +335,10 @@ export default function WeightMonitoringPage() {
               ChangeDetail: "อัปเดตข้อมูลการจ่ายเงินและน้ำหนักผู้ผลิต",
             }),
           });
-          if (!response.ok) throw new Error(`Failed to update record ${record.checkId}`);
+          if (!response.ok) {
+            const data = (await response.json().catch(() => ({}))) as { error?: string };
+            throw new Error(data?.error || `Failed to update record ${record.checkId}`);
+          }
         })
       );
       setRecordEdits((prev) => {
@@ -360,7 +363,7 @@ export default function WeightMonitoringPage() {
       console.error("[WeightMonitoring] save error:", error);
       Swal.fire({
         title: "ผิดพลาด!",
-        text: "ไม่สามารถบันทึกข้อมูลได้",
+        text: error instanceof Error ? error.message : "ไม่สามารถบันทึกข้อมูลได้",
         icon: "error",
         showConfirmButton: true,
       });

@@ -41,6 +41,7 @@ export const API_CONFIG = {
 };
 
 const getScaleCheckBaseUrl = () => {
+  if (process.env.SCALE_CHECK_API_BASE_URL) return process.env.SCALE_CHECK_API_BASE_URL;
   const env = process.env.NEXT_PUBLIC_ENV;
     if (env === "production") return "https://po.ptg.co.th/api";
     //if (env === "production") return "https://deppo.ptg.co.th/api";
