@@ -131,6 +131,12 @@ export default function WeightRecordModal({
   }));
 
   const hasMissingDriver = records.some((record) => !edits[record.checkId]?.driverId);
+  const hasInvalidNumT = records.some((record) => !(edits[record.checkId]?.numT > 0));
+  const invalidWeightRecords = records.filter(
+    (record) => !(record.weightIn > 0) || !(record.weightOut > 0)
+  );
+  const hasInvalidWeight = invalidWeightRecords.length > 0;
+  const isSaveDisabled = hasMissingDriver || hasInvalidNumT || hasInvalidWeight;
 
   return (
     <Modal isOpen={isOpen} onClose={onClose} className="max-w-[90%] min-h-[80vh] p-5 lg:p-8">
@@ -204,12 +210,22 @@ export default function WeightRecordModal({
           กรุณาเลือกพนักงานขับรถให้ครบทุกรายการก่อนบันทึก
         </p>
       )}
+      {hasInvalidNumT && (
+        <p className="mt-4 text-sm text-error-500">
+          กรุณาระบุปริมาณตัน (NumT) มากกว่า 0 ให้ครบทุกรายการก่อนบันทึก
+        </p>
+      )}
+      {hasInvalidWeight && (
+        <p className="mt-4 text-sm text-error-500">
+          ไม่สามารถบันทึกได้ เนื่องจากรายการ {invalidWeightRecords.map((r) => r.carRegister).join(", ")} มีน้ำหนักชั่งเข้า/ชั่งออกเป็น 0
+        </p>
+      )}
 
       <div className="mt-4 flex items-center justify-end gap-3 border-t border-gray-200 pt-4 dark:border-gray-700">
         <Button variant="outline" onClick={onClose}>
           ยกเลิก
         </Button>
-        <Button onClick={() => onSave(edits)} disabled={hasMissingDriver}>
+        <Button onClick={() => onSave(edits)} disabled={isSaveDisabled}>
           บันทึก
         </Button>
       </div>
