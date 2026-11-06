@@ -251,6 +251,7 @@ export default function UserGroupFormPage() {
   const id = params?.id as string;
   const [checked, setChecked] = useState<number>(13);
   const [loading, setLoading] = useState<boolean>(false);
+  const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
   const [reason, setReason] = useState<string>(''); // textarea value
   const searchParams = useSearchParams();
   const isEditMode = id !== 'new';
@@ -701,6 +702,18 @@ export default function UserGroupFormPage() {
       remark: reason.trim(),
     };
 
+    Swal.fire({
+      title: 'กำลังบันทึกข้อมูล...',
+      text: 'กรุณารอสักครู่',
+      allowOutsideClick: false,
+      allowEscapeKey: false,
+      showConfirmButton: false,
+      didOpen: () => {
+        Swal.showLoading();
+      },
+    });
+    setIsSubmitting(true);
+
     const method = 'POST';
     const url = `${API_BASE_URL}/v1/repair-service-assign-records-external_repair/record-save/${assignList?.serviceReqAssign_id}`;
 
@@ -724,6 +737,8 @@ export default function UserGroupFormPage() {
       }
     } catch (error: any) {
       showApiErrorAlert(error);
+    } finally {
+      setIsSubmitting(false);
     }
   };
 
@@ -1583,19 +1598,28 @@ export default function UserGroupFormPage() {
             <div className="flex justify-end space-x-4 border-t pt-6">
               <button
                 type="submit"
-                disabled={!canSave}
-                className={`flex items-center rounded-lg px-3 py-2 text-sm font-medium text-white transition focus:ring-4 focus:outline-none
-                  ${canSave
+                disabled={!canSave || isSubmitting}
+                className={`flex items-center rounded-lg px-4 py-2 text-sm font-medium text-white transition focus:ring-4 focus:outline-none
+                  ${canSave && !isSubmitting
                     ? 'bg-blue-600 hover:bg-blue-700 focus:ring-blue-300'
                     : 'bg-gray-400 cursor-not-allowed'
                   }
                 `}
               >
-                {isEditMode ? 'บันทึกการเปลี่ยนแปลง' : 'บันทึก'}
+                {isSubmitting ? (
+                  <>
+                    <svg className="animate-spin -ml-1 mr-2 h-4 w-4 text-white" fill="none" viewBox="0 0 24 24">
+                      <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
+                      <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                    </svg>
+                    กำลังบันทึก...
+                  </>
+                ) : isEditMode ? 'บันทึกการเปลี่ยนแปลง' : 'บันทึก'}
               </button>
               <button
                 type="button"
                 onClick={handleCancel}
+                disabled={isSubmitting}
                 className="flex items-center rounded-lg border border-gray-300 bg-gray-600 px-3 py-2 text-sm font-medium text-white transition hover:bg-gray-500"
               >
                 ย้อนกลับ

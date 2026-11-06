@@ -251,6 +251,7 @@ export default function UserGroupFormPage() {
   const id = params?.id as string;
   const [checked, setChecked] = useState<number>(1);
   const [loading, setLoading] = useState<boolean>(false);
+  const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
   const [reason, setReason] = useState<string>(''); // textarea value
   const searchParams = useSearchParams();
   const isEditMode = id !== 'new';
@@ -671,24 +672,43 @@ export default function UserGroupFormPage() {
       return;
     }
 
+    if (checked === 14 && !reason.trim()) {
+      Swal.fire({
+        icon: 'warning',
+        title: 'ระบุเหตุผล',
+        text: 'กรุณาระบุเหตุผลที่ไม่อนุมัติ',
+      });
+      return;
+    }
+
     const approveData = {
-      status_id: checked, //8 อนุมัติ  14 ไม่อนุมัติ
+      status_id: checked, // 17 อนุมัติ (ส่งต่อ MD)  14 ไม่อนุมัติ
       approve_external_remark: reason.trim(), // กรณีไม่อนุมัติ
     };
-    // const formData = new FormData();
-    // formData.append("status_id", checked.toString());
-    // formData.append("approve_external_remark", reason.trim());
+
+    Swal.fire({
+      title: 'กำลังบันทึกข้อมูล...',
+      text: 'กรุณารอสักครู่',
+      allowOutsideClick: false,
+      allowEscapeKey: false,
+      showConfirmButton: false,
+      didOpen: () => {
+        Swal.showLoading();
+      },
+    });
+    setIsSubmitting(true);
 
     const method = 'POST';
     const url = `${API_BASE_URL}/v1/repair-service-assign-records-external_repair/approve/${assignList?.serviceReqAssign_id}`;
-    // const url = `${API_BASE_URL}/v1/repair-service-assign-records-external_repair/approve/${assignList?.serviceReqAssign_id}`;
 
     try {
       const response = await callApi<any>(url, method, approveData);
       if (response) {
         Swal.fire({
           title: 'สำเร็จ!',
-          text: `บันทึกสถานะอนุมัติใบแจ้งซ่อมภายนอกเรียบร้อยแล้ว`,
+          text: checked === 17
+            ? 'อนุมัติใบแจ้งซ่อมภายนอกเรียบร้อยแล้ว (ส่งต่อ MD)'
+            : 'บันทึกสถานะไม่อนุมัติใบแจ้งซ่อมภายนอกเรียบร้อยแล้ว',
           icon: 'success',
           showConfirmButton: false,
           timer: 1500,
@@ -697,6 +717,8 @@ export default function UserGroupFormPage() {
       }
     } catch (error: any) {
       showApiErrorAlert(error);
+    } finally {
+      setIsSubmitting(false);
     }
   };
 
@@ -719,7 +741,7 @@ export default function UserGroupFormPage() {
   };
 
   const canSave = isEditMode
-    ? checked !== 1
+    ? (checked === 17 || (checked === 14 && reason.trim() !== ''))
     : diagnosis.trim() !== '' &&
     repairOrder.trim() !== '' &&
     operationalDetails.trim() !== '' &&
@@ -1047,23 +1069,23 @@ export default function UserGroupFormPage() {
                       label="รออนุมัติ"
                       value="1"
                       id="1"
-                      name="1"
+                      name="approve_status"
                       checked={checked === 1}
                       onChange={() => setChecked(1)}
                     />
                     <Radio
                       label="อนุมัติ"
-                      value="2"
-                      id="2"
-                      name="2"
-                      checked={checked === 8}
-                      onChange={() => setChecked(8)}
+                      value="17"
+                      id="17"
+                      name="approve_status"
+                      checked={checked === 17}
+                      onChange={() => setChecked(17)}
                     />
                     <Radio
                       label="ไม่อนุมัติ"
-                      value="10"
-                      id="10"
-                      name="10"
+                      value="14"
+                      id="14"
+                      name="approve_status"
                       checked={checked === 14}
                       onChange={() => setChecked(14)}
                     />
@@ -1585,19 +1607,28 @@ export default function UserGroupFormPage() {
             <div className="flex justify-end space-x-4 border-t pt-6">
               <button
                 type="submit"
-                disabled={!canSave}
-                className={`flex items-center rounded-lg px-3 py-2 text-sm font-medium text-white transition focus:ring-4 focus:outline-none
-                  ${canSave
+                disabled={!canSave || isSubmitting}
+                className={`flex items-center rounded-lg px-4 py-2 text-sm font-medium text-white transition focus:ring-4 focus:outline-none
+                  ${canSave && !isSubmitting
                     ? 'bg-blue-600 hover:bg-blue-700 focus:ring-blue-300'
                     : 'bg-gray-400 cursor-not-allowed'
                   }
                 `}
               >
-                {isEditMode ? 'บันทึกการเปลี่ยนแปลง' : 'บันทึก'}
+                {isSubmitting ? (
+                  <>
+                    <svg className="animate-spin -ml-1 mr-2 h-4 w-4 text-white" fill="none" viewBox="0 0 24 24">
+                      <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
+                      <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                    </svg>
+                    กำลังบันทึก...
+                  </>
+                ) : isEditMode ? 'บันทึกการเปลี่ยนแปลง' : 'บันทึก'}
               </button>
               <button
                 type="button"
                 onClick={handleCancel}
+                disabled={isSubmitting}
                 className="flex items-center rounded-lg border border-gray-300 bg-gray-600 px-3 py-2 text-sm font-medium text-white transition hover:bg-gray-500"
               >
                 ย้อนกลับ

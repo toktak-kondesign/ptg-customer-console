@@ -60,7 +60,7 @@ export default function SearchForm({
   >(null);
   const [statusFilter, setStatusFilter] = useState<ReactSelectOption | null>({
     value: "16",
-    label: "รออนุมัติส่งซ่อมภายนอก",
+    label: "รออนุมัติส่งซ่อมภายนอก ผจก.ฝ่าย",
   });
   const [searchTerm, setSearchTerm] = useState<string | null | undefined>(null);
   const [repairCode, setRepairCode] = useState<string>("");
@@ -318,7 +318,7 @@ export default function SearchForm({
     setServiceTypeFilter(allOption?.value || "");
     setStatusFilter({
       value: "16",
-      label: "รออนุมัติส่งซ่อมภายนอก",
+      label: "รออนุมัติส่งซ่อมภายนอก ผจก.ฝ่าย",
     });
     setSearchTerm("");
     setStartDate("");
@@ -410,7 +410,7 @@ export default function SearchForm({
               value={statusFilter?.value || "16"}
               options={[
                 { value: "4,8,16", label: "ทั้งหมด" },
-                { value: "16", label: "รออนุมัติส่งซ่อมภายนอก" },
+                { value: "16", label: "รออนุมัติส่งซ่อมภายนอก ผจก.ฝ่าย" },
                 { value: "8", label: "ส่งซ่อมภายนอก" },
                 { value: "4", label: "ดำเนินการเสร็จแล้ว" },
               ]}
