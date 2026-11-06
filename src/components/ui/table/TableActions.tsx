@@ -64,6 +64,8 @@ interface TableActionProps {
   closeType?: Record<string, string | undefined>;
   closeNo?: string;
   approveNo?: string;
+  editNo?: string;
+  editTooltip?: string;
 }
 
 const TableActions: React.FC<TableActionProps> = ({
@@ -124,6 +126,8 @@ const TableActions: React.FC<TableActionProps> = ({
   closeType = {},
   closeNo = "",
   approveNo = "",
+  editNo = "",
+  editTooltip = "แก้ไข",
 }) => {
   // Handle edit click if no href provided
   const handleEditClick = (e: React.MouseEvent) => {
@@ -1262,9 +1266,13 @@ const TableActions: React.FC<TableActionProps> = ({
       {/* Edit Button */}
       {(onEdit || editHref) &&
         (editHref ? (
-          <Tooltip content="แก้ไข">
+          <Tooltip content={editTooltip || "แก้ไข"}>
             <Link
-              href={`${editHref}/${id}`}
+              href={
+                editNo
+                  ? `${editHref}/${id}?no=${editNo}`
+                  : `${editHref}/${id}`
+              }
               className="mb-2 inline-flex items-center justify-center rounded-lg p-1 font-medium transition hover:bg-blue-600 hover:text-white dark:bg-blue-600 dark:hover:bg-blue-700"
               onClick={handleEditClick}
             >
@@ -1285,7 +1293,7 @@ const TableActions: React.FC<TableActionProps> = ({
             </Link>
           </Tooltip>
         ) : (
-          <Tooltip content="แก้ไข">
+          <Tooltip content={editTooltip || "แก้ไข"}>
             <button
               onClick={handleEditClick}
               className="mb-2 inline-flex items-center justify-center rounded-lg p-1 font-medium transition hover:bg-blue-600 hover:text-white dark:bg-blue-600 dark:hover:bg-blue-700"

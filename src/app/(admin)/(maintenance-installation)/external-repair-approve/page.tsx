@@ -147,7 +147,7 @@ export default function ExternalRepairListPage() {
   );
 
   useEffect(() => {
-    fetchServiceList({ statusFilter: "13", page: 1, pageSize: 10 });
+    fetchServiceList({ statusFilter: "16", page: 1, pageSize: 10 });
   }, []);
 
   const handleSearch = (filters: any) => {
