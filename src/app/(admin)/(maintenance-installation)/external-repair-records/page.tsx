@@ -316,7 +316,7 @@ export default function ExternalRepairRecordsPage() {
                       .join(", ");
                   }
 
-                  const poNumber = row.po_no || row.po_number || row.po;
+                  const poNumber = row.poNumber || row.po_no || row.po_number || row.po;
 
                   return (
                     <div>
@@ -532,7 +532,7 @@ export default function ExternalRepairRecordsPage() {
             <div className="flex justify-between border-b pb-2 dark:border-gray-700">
               <span className="text-gray-500 dark:text-gray-400">เลขที่ PO:</span>
               <span className="font-semibold text-blue-600">
-                {selectedPO.po_no || selectedPO.po_number || selectedPO.po || "-"}
+                {selectedPO.poNumber || selectedPO.po_no || selectedPO.po_number || selectedPO.po || "-"}
               </span>
             </div>
             <div className="flex justify-between border-b pb-2 dark:border-gray-700">
