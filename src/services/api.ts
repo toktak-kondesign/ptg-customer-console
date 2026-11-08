@@ -165,7 +165,18 @@ export { API_BASE_URL };
 const API_APPROVE_APIX_URL: string | undefined = getPtgPmsApproveapix();
 export { API_APPROVE_APIX_URL };
 export { GetTokenApproval, GetApprovalToken, useAuthApproval } from "@/services/approvalAuth";
-export { getParts, fetchPartsList, erpService } from "@/services/erpService";
+export {
+  getParts,
+  fetchPartsList,
+  getWarehouseListAll,
+  fetchWarehouseListAll,
+  erpService,
+} from "@/services/erpService";
+export {
+  getSupplierActive,
+  fetchSupplierActiveList,
+  supplierService,
+} from "@/services/supplierService";
 
 const api: AxiosInstance = axios.create({
   baseURL: API_BASE_URL,

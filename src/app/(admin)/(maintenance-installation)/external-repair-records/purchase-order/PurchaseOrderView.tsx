@@ -83,14 +83,6 @@ export default function PurchaseOrderView({ initialId }: PurchaseOrderViewProps)
   const [isCompanyDropdownOpen, setIsCompanyDropdownOpen] = useState<boolean>(false);
   const companyDropdownRef = useRef<HTMLDivElement>(null);
 
-  // Debug ค่า Approval Token และ Employee เมื่อได้รับข้อมูล
-  useEffect(() => {
-    if (approvalToken || approvalEmployee) {
-      console.log("approvalToken ----> ", approvalToken);
-      console.log("approvalEmployee ----> ", approvalEmployee);
-    }
-  }, [approvalToken, approvalEmployee]);
-
   // Click outside to close company dropdown
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {

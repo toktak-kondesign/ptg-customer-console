@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { useState, useEffect, useCallback, useRef } from "react";
+import { useState, useEffect, useCallback, useRef, useMemo } from "react";
 import {
   FiShoppingCart,
   FiX,
@@ -20,7 +20,15 @@ import { CompanyItem } from "@/constants/companies";
 import { API_APPROVE_APIX_URL } from "@/services/api";
 import { GetApprovalToken } from "@/services/approvalAuth";
 import { useAuthApproval } from "@/hooks/useAuthApproval";
-import { fetchPartsList } from "@/services/erpService";
+import {
+  fetchPartsList,
+  fetchWarehouseListAll,
+  WarehouseOptionItem,
+} from "@/services/erpService";
+import {
+  fetchSupplierActiveList,
+  SupplierOptionItem,
+} from "@/services/supplierService";
 
 export interface PartProductItem {
   partNum: string;
@@ -90,13 +98,18 @@ export interface CreateProductItemFormData {
   isStock: boolean; // สต็อก / ไม่สต็อก
   isProjectBoq: boolean; // สั่งซื้อสินค้างานโครงการ (Project BOQ)
   productName: string; // ชื่อสินค้า / รหัสสินค้า
+  partNum?: string; // รหัสสินค้าที่เลือก (selectedPartValue)
+  partObj?: PartProductItem | null; // ข้อมูลสินค้าเต็ม (selectedPartObj)
   repairTicketNo: string; // เลขที่ใบแจ้งซ่อม
   equipment: string; // อุปกรณ์
   mainWarehouse: string; // คลังสินค้าหลัก
+  mainWarehouseObj?: WarehouseOptionItem | null; // ข้อมูลคลังสินค้าเต็ม (selectedWarehouseObj)
   subWarehouse: string; // คลังสินค้าย่อย
   partRev: string; // PART/REV
   additionalDesc: string; // คำอธิบายเพิ่มเติม
   supplier: string; // ข้อมูล Supplier
+  supplierId?: string; // รหัสผู้ขาย (selectedSupplierValue)
+  supplierObj?: SupplierOptionItem | null; // ข้อมูลผู้ขายเต็ม (selectedSupplierObj)
   remark: string; // หมายเหตุ
   itemClass: string; // CLASS ของสินค้า
   quantity: number; // จำนวนที่สั่งซื้อ
@@ -166,12 +179,32 @@ export default function CreateProductItemModal({
   const [isVisible, setIsVisible] = useState<boolean>(false);
   const [isAnimating, setIsAnimating] = useState<boolean>(false);
 
-  // Searchable Product Dropdown states
-  const [productSearch, setProductSearch] = useState<string>("");
+  // Searchable Product states (ตาม requirement: searchPart, selectedPartValue, selectedPartObj)
+  const [searchPart, setSearchPart] = useState<string>("");
+  const [selectedPartValue, setSelectedPartValue] = useState<string>("");
+  const [selectedPartObj, setSelectedPartObj] = useState<PartProductItem | null>(null);
   const [isProductDropdownOpen, setIsProductDropdownOpen] = useState<boolean>(false);
   const [partOptions, setPartOptions] = useState<PartProductItem[]>([]);
   const [isLoadingParts, setIsLoadingParts] = useState<boolean>(false);
   const productDropdownRef = useRef<HTMLDivElement>(null);
+
+  // Searchable Supplier states (เชื่อมต่อกับ getSupplierActive: searchSupplier, selectedSupplierValue, selectedSupplierObj)
+  const [searchSupplier, setSearchSupplier] = useState<string>("");
+  const [selectedSupplierValue, setSelectedSupplierValue] = useState<string>("");
+  const [selectedSupplierObj, setSelectedSupplierObj] = useState<SupplierOptionItem | null>(null);
+  const [isSupplierDropdownOpen, setIsSupplierDropdownOpen] = useState<boolean>(false);
+  const [supplierOptions, setSupplierOptions] = useState<SupplierOptionItem[]>([]);
+  const [isLoadingSuppliers, setIsLoadingSuppliers] = useState<boolean>(false);
+  const supplierDropdownRef = useRef<HTMLDivElement>(null);
+
+  // Searchable Warehouse states (ตาม requirement: searchWarehouse, selectedWarehouseValue, selectedWarehouseObj)
+  const [searchWarehouse, setSearchWarehouse] = useState<string>("");
+  const [selectedWarehouseValue, setSelectedWarehouseValue] = useState<string>("");
+  const [selectedWarehouseObj, setSelectedWarehouseObj] = useState<WarehouseOptionItem | null>(null);
+  const [isWarehouseDropdownOpen, setIsWarehouseDropdownOpen] = useState<boolean>(false);
+  const [warehouseOptions, setWarehouseOptions] = useState<WarehouseOptionItem[]>([]);
+  const [isLoadingWarehouses, setIsLoadingWarehouses] = useState<boolean>(false);
+  const warehouseDropdownRef = useRef<HTMLDivElement>(null);
 
   const [formData, setFormData] = useState<CreateProductItemFormData>({
     purchaseReason: "ซื้อมาเพื่อซ่อม (ไม่สต๊อก)",
@@ -180,15 +213,15 @@ export default function CreateProductItemModal({
     productName: "",
     repairTicketNo: "",
     equipment: "",
-    mainWarehouse: "WH02",
-    subWarehouse: "SUB04",
-    partRev: "-",
+    mainWarehouse: "",
+    subWarehouse: "",
+    partRev: "",
     additionalDesc: "",
     supplier: "",
     remark: "",
-    itemClass: "ค่าใช้จ่ายซ่อมบำรุง",
-    quantity: 1,
-    unit: "งาน",
+    itemClass: "",
+    quantity: 0,
+    unit: "",
     pricePerUnit: 0,
     excludeVat: false,
     company: company || null,
@@ -215,18 +248,89 @@ export default function CreateProductItemModal({
     [targetCompanyCode, user]
   );
 
+  // List ของ options โดยรับประกันว่าสินค้าที่กำลังเลือกอยู่จะแสดงใน list เสมอ และ options ไม่หายเมื่อเปิดเลือกใหม่
+  const displayedPartOptions = useMemo(() => {
+    let list = [...partOptions];
+
+    const isSelectedLabel =
+      Boolean(selectedPartValue) &&
+      (
+        searchPart.trim() === selectedPartValue.trim() ||
+        (selectedPartObj && (
+          searchPart.trim() === selectedPartObj.partDescription?.trim() ||
+          searchPart.trim() === `${selectedPartObj.partNum} | ${selectedPartObj.partDescription}`.trim()
+        )) ||
+        (formData.productName && searchPart.trim() === formData.productName.trim())
+      );
+
+    const isSearching = searchPart.trim() !== "" && !isSelectedLabel;
+
+    if (isSearching) {
+      const q = searchPart.toLowerCase().trim();
+      list = list.filter(
+        (p) =>
+          (p.partNum && p.partNum.toLowerCase().includes(q)) ||
+          (p.partDescription && p.partDescription.toLowerCase().includes(q))
+      );
+    }
+
+    if (selectedPartObj && selectedPartObj.partNum) {
+      const exists = list.some(
+        (p) => p.partNum?.trim() === selectedPartObj.partNum?.trim()
+      );
+      if (!exists) {
+        if (isSearching) {
+          const q = searchPart.toLowerCase().trim();
+          const matches =
+            selectedPartObj.partNum.toLowerCase().includes(q) ||
+            (selectedPartObj.partDescription &&
+              selectedPartObj.partDescription.toLowerCase().includes(q));
+          if (matches) {
+            list = [selectedPartObj, ...list];
+          }
+        } else {
+          list = [selectedPartObj, ...list];
+        }
+      }
+    }
+
+    return list;
+  }, [partOptions, selectedPartObj, selectedPartValue, searchPart, formData.productName]);
+
   // Debounced search when input changes (500ms)
   useEffect(() => {
     if (!isProductDropdownOpen) {
       setIsLoadingParts(false);
       return;
     }
+
+    // ถ้า searchPart เป็นค่าเดียวกับสินค้าที่เลือกอยู่ (เช่น "M07-2231 | 7E-4846 SEAL")
+    // ไม่ต้องยิง search ด้วย composite string เพราะจะทำให้ค้นหาไม่เจอและ options กลายเป็นว่าง
+    const isSelectedLabel =
+      Boolean(selectedPartValue) &&
+      (
+        searchPart.trim() === selectedPartValue.trim() ||
+        (selectedPartObj && (
+          searchPart.trim() === selectedPartObj.partDescription?.trim() ||
+          searchPart.trim() === `${selectedPartObj.partNum} | ${selectedPartObj.partDescription}`.trim()
+        )) ||
+        (formData.productName && searchPart.trim() === formData.productName.trim())
+      );
+
+    if (isSelectedLabel) {
+      setIsLoadingParts(false);
+      if (partOptions.length === 0) {
+        loadParts("");
+      }
+      return;
+    }
+
     setIsLoadingParts(true);
     const timer = setTimeout(() => {
-      loadParts(productSearch);
+      loadParts(searchPart.trim());
     }, 500);
     return () => clearTimeout(timer);
-  }, [productSearch, isProductDropdownOpen, loadParts]);
+  }, [searchPart, isProductDropdownOpen, loadParts, selectedPartObj, selectedPartValue, formData.productName, partOptions.length]);
 
   // Click outside to close dropdown
   useEffect(() => {
@@ -237,22 +341,271 @@ export default function CreateProductItemModal({
       ) {
         setIsProductDropdownOpen(false);
       }
+      if (
+        supplierDropdownRef.current &&
+        !supplierDropdownRef.current.contains(e.target as Node)
+      ) {
+        setIsSupplierDropdownOpen(false);
+      }
+      if (
+        warehouseDropdownRef.current &&
+        !warehouseDropdownRef.current.contains(e.target as Node)
+      ) {
+        setIsWarehouseDropdownOpen(false);
+      }
     };
     document.addEventListener("mousedown", handleClickOutside);
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
 
+  // Function to load suppliers from API using getSupplierActive (ผ่าน fetchSupplierActiveList)
+  const loadSuppliers = useCallback(
+    async (term: string) => {
+      setIsLoadingSuppliers(true);
+      try {
+        const token = await GetApprovalToken(user);
+        const results = await fetchSupplierActiveList(
+          targetCompanyCode,
+          term,
+          token || undefined
+        );
+        setSupplierOptions(results);
+      } catch (err) {
+        console.error("loadSuppliers error:", err);
+        setSupplierOptions([]);
+      } finally {
+        setIsLoadingSuppliers(false);
+      }
+    },
+    [targetCompanyCode, user]
+  );
+
+  // Debounced supplier search when input changes (500ms)
+  useEffect(() => {
+    if (!isSupplierDropdownOpen) {
+      setIsLoadingSuppliers(false);
+      return;
+    }
+
+    // ถ้า searchSupplier เป็นชื่อเดียวกับ supplier ที่เลือกอยู่ ไม่ต้องยิง search ซ้ำ
+    if (
+      selectedSupplierObj &&
+      (searchSupplier === selectedSupplierObj.name ||
+        searchSupplier === selectedSupplierObj.label ||
+        searchSupplier === selectedSupplierObj.vendorID ||
+        searchSupplier === `${selectedSupplierObj.vendorID} | ${selectedSupplierObj.name}`)
+    ) {
+      setIsLoadingSuppliers(false);
+      return;
+    }
+
+    setIsLoadingSuppliers(true);
+    const timer = setTimeout(() => {
+      loadSuppliers(searchSupplier);
+    }, 500);
+    return () => clearTimeout(timer);
+  }, [searchSupplier, isSupplierDropdownOpen, loadSuppliers, selectedSupplierObj]);
+
+  // List ของ supplier options โดยรับประกันว่า supplier ที่เลือกอยู่จะแสดงใน list เสมอ
+  const displayedSupplierOptions = useMemo(() => {
+    let list = supplierOptions;
+    const isSearching =
+      searchSupplier.trim() !== "" &&
+      (!selectedSupplierObj ||
+        (searchSupplier !== selectedSupplierObj.name &&
+          searchSupplier !== selectedSupplierObj.label &&
+          searchSupplier !== selectedSupplierObj.vendorID &&
+          searchSupplier !== `${selectedSupplierObj.vendorID} | ${selectedSupplierObj.name}`));
+
+    if (isSearching) {
+      const q = searchSupplier.toLowerCase().trim();
+      list = list.filter(
+        (s) =>
+          (s.name && s.name.toLowerCase().includes(q)) ||
+          (s.vendorID && s.vendorID.toLowerCase().includes(q)) ||
+          (s.label && s.label.toLowerCase().includes(q))
+      );
+    }
+
+    if (selectedSupplierObj) {
+      const q = searchSupplier.toLowerCase().trim();
+      const matchesSearch =
+        !isSearching ||
+        (selectedSupplierObj.name && selectedSupplierObj.name.toLowerCase().includes(q)) ||
+        (selectedSupplierObj.vendorID && selectedSupplierObj.vendorID.toLowerCase().includes(q)) ||
+        (selectedSupplierObj.label && selectedSupplierObj.label.toLowerCase().includes(q));
+
+      if (matchesSearch) {
+        const exists = list.some((s) => s.vendorID === selectedSupplierObj.vendorID);
+        if (!exists) {
+          list = [selectedSupplierObj, ...list];
+        }
+      }
+    }
+
+    return list;
+  }, [supplierOptions, selectedSupplierObj, searchSupplier]);
+
+  // Handle selecting a supplier item
+  const handleSelectSupplier = (supplierItem: SupplierOptionItem) => {
+    const chosenName =
+      supplierItem.name || supplierItem.label || supplierItem.vendorID;
+    const vendorId = supplierItem.vendorID || supplierItem.value || "";
+
+    setSelectedSupplierValue(vendorId);
+    setSelectedSupplierObj(supplierItem);
+    setSearchSupplier(chosenName);
+    setFormData((prev) => ({
+      ...prev,
+      supplier: chosenName,
+      supplierId: vendorId,
+      supplierObj: supplierItem,
+    }));
+    setIsSupplierDropdownOpen(false);
+  };
+
+  // Function to load warehouses from API using getWarehouseListAll
+  const loadWarehouses = useCallback(
+    async (term = "") => {
+      setIsLoadingWarehouses(true);
+      try {
+        const token = await GetApprovalToken(user);
+        const results = await fetchWarehouseListAll(
+          targetCompanyCode,
+          term,
+          token || undefined
+        );
+        setWarehouseOptions(results);
+      } catch (err) {
+        console.error("loadWarehouses error:", err);
+        setWarehouseOptions([]);
+      } finally {
+        setIsLoadingWarehouses(false);
+      }
+    },
+    [targetCompanyCode, user]
+  );
+
+  // Handle selecting a warehouse item
+  const handleSelectWarehouse = (whItem: WarehouseOptionItem) => {
+    const code = whItem.wareHouseCode || whItem.value || "";
+    const name = whItem.wareHouseName || whItem.label || code;
+    const formattedLabel = code && name && code !== name ? `${code} | ${name}` : (name || code);
+
+    setSelectedWarehouseValue(code);
+    setSelectedWarehouseObj(whItem);
+    setSearchWarehouse(formattedLabel);
+    setFormData((prev) => ({
+      ...prev,
+      mainWarehouse: code,
+      mainWarehouseObj: whItem,
+    }));
+    setIsWarehouseDropdownOpen(false);
+  };
+
+  // Debounced warehouse search when input changes (500ms)
+  useEffect(() => {
+    if (!isWarehouseDropdownOpen) {
+      setIsLoadingWarehouses(false);
+      return;
+    }
+
+    const isSelectedLabel =
+      Boolean(selectedWarehouseValue) &&
+      (
+        searchWarehouse.trim() === selectedWarehouseValue.trim() ||
+        (selectedWarehouseObj && (
+          searchWarehouse.trim() === selectedWarehouseObj.wareHouseName?.trim() ||
+          searchWarehouse.trim() === selectedWarehouseObj.wareHouseCode?.trim() ||
+          searchWarehouse.trim() === selectedWarehouseObj.label?.trim() ||
+          searchWarehouse.trim() === `${selectedWarehouseObj.wareHouseCode} | ${selectedWarehouseObj.wareHouseName}`.trim()
+        )) ||
+        (formData.mainWarehouse && searchWarehouse.trim() === formData.mainWarehouse.trim())
+      );
+
+    if (isSelectedLabel) {
+      setIsLoadingWarehouses(false);
+      if (warehouseOptions.length === 0) {
+        loadWarehouses("");
+      }
+      return;
+    }
+
+    setIsLoadingWarehouses(true);
+    const timer = setTimeout(() => {
+      loadWarehouses(searchWarehouse.trim());
+    }, 500);
+    return () => clearTimeout(timer);
+  }, [searchWarehouse, isWarehouseDropdownOpen, loadWarehouses, selectedWarehouseObj, selectedWarehouseValue, formData.mainWarehouse, warehouseOptions.length]);
+
+  // List ของ warehouse options โดยรับประกันว่าคลังที่เลือกอยู่จะแสดงใน dropdown เสมอ
+  const displayedWarehouseOptions = useMemo(() => {
+    let list = [...warehouseOptions];
+
+    const isSelectedLabel =
+      Boolean(selectedWarehouseValue) &&
+      (
+        searchWarehouse.trim() === selectedWarehouseValue.trim() ||
+        (selectedWarehouseObj && (
+          searchWarehouse.trim() === selectedWarehouseObj.wareHouseName?.trim() ||
+          searchWarehouse.trim() === selectedWarehouseObj.wareHouseCode?.trim() ||
+          searchWarehouse.trim() === selectedWarehouseObj.label?.trim() ||
+          searchWarehouse.trim() === `${selectedWarehouseObj.wareHouseCode} | ${selectedWarehouseObj.wareHouseName}`.trim()
+        )) ||
+        (formData.mainWarehouse && searchWarehouse.trim() === formData.mainWarehouse.trim())
+      );
+
+    const isSearching = searchWarehouse.trim() !== "" && !isSelectedLabel;
+
+    if (isSearching) {
+      const q = searchWarehouse.toLowerCase().trim();
+      list = list.filter(
+        (w) =>
+          (w.wareHouseCode && w.wareHouseCode.toLowerCase().includes(q)) ||
+          (w.wareHouseName && w.wareHouseName.toLowerCase().includes(q)) ||
+          (w.label && w.label.toLowerCase().includes(q)) ||
+          (w.company && w.company.toLowerCase().includes(q))
+      );
+    }
+
+    if (selectedWarehouseObj && selectedWarehouseObj.wareHouseCode) {
+      const key = selectedWarehouseObj.wareHouseCode.trim();
+      const exists = list.some(
+        (w) => (w.wareHouseCode || w.value)?.trim() === key
+      );
+      if (!exists) {
+        if (isSearching) {
+          const q = searchWarehouse.toLowerCase().trim();
+          const matches =
+            (selectedWarehouseObj.wareHouseCode && selectedWarehouseObj.wareHouseCode.toLowerCase().includes(q)) ||
+            (selectedWarehouseObj.wareHouseName && selectedWarehouseObj.wareHouseName.toLowerCase().includes(q)) ||
+            (selectedWarehouseObj.label && selectedWarehouseObj.label.toLowerCase().includes(q));
+          if (matches) {
+            list = [selectedWarehouseObj, ...list];
+          }
+        } else {
+          list = [selectedWarehouseObj, ...list];
+        }
+      }
+    }
+
+    return list;
+  }, [warehouseOptions, selectedWarehouseObj, selectedWarehouseValue, searchWarehouse, formData.mainWarehouse]);
+
   // Handle selecting a part item
   const handleSelectPart = async (part: PartProductItem) => {
     const formattedName = `${part.partNum} | ${part.partDescription}`;
-    const newUnit = part.uomDesc || part.ium || formData.unit || "งาน";
+    const newUnit = part.uomDesc || part.ium || formData.unit || "";
+
+    setSelectedPartValue(part.partNum);
+    setSelectedPartObj(part);
+    setSearchPart(formattedName);
 
     setFormData((prev) => ({
       ...prev,
       productName: formattedName,
       unit: newUnit,
     }));
-    setProductSearch(formattedName);
     setIsProductDropdownOpen(false);
 
     // Call partEstimate to get lastPrice, supplier, warehouse
@@ -265,14 +618,52 @@ export default function CreateProductItemModal({
         agency
       );
       if (estimate) {
+        const estSupplier =
+          estimate.supplierName || estimate.supplierId || "";
+        const estSupplierId = estimate.supplierId || "";
+        if (estSupplier) {
+          setSearchSupplier(estSupplier);
+          setSelectedSupplierValue(estSupplierId);
+          setSelectedSupplierObj({
+            value: estSupplierId || estSupplier,
+            label: estSupplierId ? `${estSupplierId} | ${estSupplier}` : estSupplier,
+            name: estSupplier,
+            vendorID: estSupplierId,
+          });
+        }
+        const estWh = estimate.whCode || "";
+        if (estWh) {
+          const whObj: WarehouseOptionItem = {
+            company: targetCompanyCode,
+            wareHouseCode: estWh,
+            wareHouseName: estWh,
+            value: estWh,
+            label: estWh,
+          };
+          setSearchWarehouse(estWh);
+          setSelectedWarehouseValue(estWh);
+          setSelectedWarehouseObj(whObj);
+        }
         setFormData((prev) => ({
           ...prev,
           pricePerUnit:
-            estimate.lastPrice !== undefined && estimate.lastPrice !== null && Number(estimate.lastPrice) > 0
+            estimate.lastPrice !== undefined &&
+              estimate.lastPrice !== null &&
+              Number(estimate.lastPrice) > 0
               ? Number(estimate.lastPrice)
               : prev.pricePerUnit,
-          supplier: estimate.supplierName || estimate.supplierId || prev.supplier,
-          mainWarehouse: estimate.whCode || prev.mainWarehouse,
+          supplier: estSupplier || prev.supplier,
+          supplierId: estSupplierId || prev.supplierId,
+          mainWarehouse: estWh || prev.mainWarehouse,
+          mainWarehouseObj: estWh
+            ? {
+                company: targetCompanyCode,
+                wareHouseCode: estWh,
+                wareHouseName: estWh,
+                value: estWh,
+                label: estWh,
+              }
+            : prev.mainWarehouseObj,
           subWarehouse: estimate.binNum || prev.subWarehouse,
         }));
       }
@@ -326,63 +717,104 @@ export default function CreateProductItemModal({
   useEffect(() => {
     if (!isOpen) return;
 
-    const defaultTicket =
-      repairData?.ticket_no || repairData?.ticket_no_assign || "";
-
-    const defaultSupplier = (() => {
-      if (
-        Array.isArray(repairData?.supplier_list) &&
-        repairData.supplier_list.length > 0
-      ) {
-        return repairData.supplier_list
-          .map((s: any) => s.supplier_name)
-          .filter(Boolean)
-          .join(", ");
-      }
-      return repairData?.action_name || "";
-    })();
-
-    const defaultEquipment = (() => {
-      if (
-        Array.isArray(repairData?.serviceReq_assignList) &&
-        repairData.serviceReq_assignList.length > 0
-      ) {
-        const item = repairData.serviceReq_assignList[0];
-        return `${item.xVehicleID_c || ""} ${item.EquipDescription ? `| ${item.EquipDescription}` : ""}`.trim();
-      }
-      return "";
-    })();
-
-    const defaultPrice = repairData?.expenses ? Number(repairData.expenses) : 0;
+    loadWarehouses("");
+    loadSuppliers("");
+    loadParts("");
 
     const initialName = initialData?.productName || "";
+    setSearchPart(initialName);
+    const initialPartNum =
+      initialData?.partNum ||
+      (initialData?.productName?.includes(" | ")
+        ? initialData.productName.split(" | ")[0].trim()
+        : initialData?.productName || "");
+    const initialPartDesc =
+      initialData?.productName?.includes(" | ")
+        ? initialData.productName.split(" | ").slice(1).join(" | ").trim()
+        : initialData?.productName || "";
 
-    setProductSearch(initialName);
+    setSelectedPartValue(initialPartNum);
+    setSelectedPartObj(
+      initialData?.partObj ||
+      (initialPartNum
+        ? {
+          partNum: initialPartNum,
+          partDescription: initialPartDesc,
+          ium: initialData?.unit || "",
+          uomDesc: initialData?.unit || "",
+        }
+        : null)
+    );
+
+    const initialSupplier = initialData?.supplier || "";
+    const initialSupplierId =
+      initialData?.supplierId ||
+      initialData?.supplierObj?.vendorID ||
+      "";
+    setSearchSupplier(initialSupplier);
+    setSelectedSupplierValue(initialSupplierId);
+    setSelectedSupplierObj(
+      initialData?.supplierObj ||
+      (initialSupplier
+        ? {
+          value: initialSupplierId || initialSupplier,
+          label: initialSupplierId
+            ? `${initialSupplierId} | ${initialSupplier}`
+            : initialSupplier,
+          name: initialSupplier,
+          vendorID: initialSupplierId,
+        }
+        : null)
+    );
+
+    const initialWh = initialData?.mainWarehouse || "";
+    const initialWhObj: WarehouseOptionItem | null =
+      initialData?.mainWarehouseObj ||
+      (initialWh
+        ? {
+            company: targetCompanyCode,
+            wareHouseCode: initialWh,
+            wareHouseName: initialWh,
+            value: initialWh,
+            label: initialWh,
+          }
+        : null);
+    setSearchWarehouse(
+      initialWhObj?.label ||
+      (initialWhObj?.wareHouseCode && initialWhObj?.wareHouseName && initialWhObj.wareHouseCode !== initialWhObj.wareHouseName
+        ? `${initialWhObj.wareHouseCode} | ${initialWhObj.wareHouseName}`
+        : initialWh)
+    );
+    setSelectedWarehouseValue(initialWh);
+    setSelectedWarehouseObj(initialWhObj);
 
     setFormData({
       purchaseReason:
         initialData?.purchaseReason || "ซื้อมาเพื่อซ่อม (ไม่สต๊อก)",
-      isStock: false,
-      isProjectBoq: false,
+      isStock: initialData?.isStock ?? false,
+      isProjectBoq: initialData?.isProjectBoq ?? false,
       productName: initialName,
-      repairTicketNo: initialData?.repairTicketNo || defaultTicket,
-      equipment: initialData?.equipment || defaultEquipment,
-      mainWarehouse: initialData?.mainWarehouse || "WH02",
-      subWarehouse: initialData?.subWarehouse || "SUB04",
-      partRev: initialData?.partRev || "-",
+      repairTicketNo: initialData?.repairTicketNo || "",
+      equipment: initialData?.equipment || "",
+      mainWarehouse: initialWh,
+      mainWarehouseObj: initialWhObj,
+      subWarehouse: initialData?.subWarehouse || "",
+      partRev: initialData?.partRev || "",
       additionalDesc: initialData?.additionalDesc || "",
-      supplier: initialData?.supplier || defaultSupplier,
+      supplier: initialSupplier,
+      supplierId: initialSupplierId,
+      supplierObj: initialData?.supplierObj || null,
       remark: initialData?.remark || "",
-      itemClass: initialData?.itemClass || "ค่าใช้จ่ายซ่อมบำรุง",
-      quantity: initialData?.quantity || 1,
-      unit: initialData?.unit || "งาน",
-      pricePerUnit: initialData?.pricePerUnit ?? defaultPrice,
+      itemClass: initialData?.itemClass || "",
+      quantity: initialData?.quantity ? Number(initialData.quantity) : 0,
+      unit: initialData?.unit || "",
+      pricePerUnit: initialData?.pricePerUnit ? Number(initialData.pricePerUnit) : 0,
       excludeVat: initialData?.excludeVat ?? false,
       company: initialData?.company ?? company ?? null,
       agency: initialData?.agency ?? agency ?? "",
       department: initialData?.department ?? department ?? "",
     });
-  }, [isOpen, initialData, repairData, company, agency, department]);
+  }, [isOpen, initialData, company, agency, department, loadWarehouses, loadSuppliers, loadParts]);
 
   if (!isVisible) return null;
 
@@ -435,6 +867,16 @@ export default function CreateProductItemModal({
       return;
     }
 
+    if (!formData.quantity || formData.quantity <= 0) {
+      Swal.fire({
+        icon: "warning",
+        title: "กรุณาระบุข้อมูล",
+        text: "กรุณาระบุจำนวนที่สั่งซื้ออย่างน้อย 1",
+        confirmButtonColor: "#3641f5",
+      });
+      return;
+    }
+
     if (!formData.remark.trim()) {
       Swal.fire({
         icon: "warning",
@@ -449,6 +891,12 @@ export default function CreateProductItemModal({
     setTimeout(() => {
       onConfirm({
         ...formData,
+        partNum: selectedPartValue,
+        partObj: selectedPartObj,
+        supplierId: selectedSupplierValue,
+        supplierObj: selectedSupplierObj,
+        mainWarehouse: selectedWarehouseValue || formData.mainWarehouse,
+        mainWarehouseObj: selectedWarehouseObj,
         company: company || formData.company || null,
         agency: agency || formData.agency || "",
         department: department || formData.department || "",
@@ -459,21 +907,19 @@ export default function CreateProductItemModal({
 
   return (
     <div
-      className={`fixed inset-0 z-[99999] flex items-center justify-center p-3 sm:p-5 overflow-y-auto transition-all duration-250 ease-out ${
-        isAnimating
-          ? "bg-black/60 backdrop-blur-xs opacity-100"
-          : "bg-black/0 backdrop-blur-none opacity-0"
-      }`}
+      className={`fixed inset-0 z-[99999] flex items-center justify-center p-3 sm:p-5 overflow-y-auto transition-all duration-250 ease-out ${isAnimating
+        ? "bg-black/60 backdrop-blur-xs opacity-100"
+        : "bg-black/0 backdrop-blur-none opacity-0"
+        }`}
       onClick={(e) => {
         if (e.target === e.currentTarget) handleClose();
       }}
     >
       <div
-        className={`relative w-full max-w-4xl my-auto rounded-2xl bg-white shadow-2xl dark:bg-gray-800 border border-gray-100 dark:border-gray-700 overflow-hidden transform transition-all duration-260 cubic-bezier(0.16, 1, 0.3, 1) ${
-          isAnimating
-            ? "scale-100 opacity-100 translate-y-0"
-            : "scale-95 opacity-0 translate-y-5"
-        }`}
+        className={`relative w-full max-w-4xl my-auto rounded-2xl bg-white shadow-2xl dark:bg-gray-800 border border-gray-100 dark:border-gray-700 overflow-hidden transform transition-all duration-260 cubic-bezier(0.16, 1, 0.3, 1) ${isAnimating
+          ? "scale-100 opacity-100 translate-y-0"
+          : "scale-95 opacity-0 translate-y-5"
+          }`}
         onClick={(e) => e.stopPropagation()}
       >
         {/* Modal Header */}
@@ -514,25 +960,62 @@ export default function CreateProductItemModal({
             </div>
           </div>
 
-          {/* Section 2: เลือกสินค้าที่ต้องการจัดซื้อ * (เชื่อมต่อกับ API getParts) */}
+          {/* Section 2: เลือกสินค้าที่ต้องการจัดซื้อ * (Element Select ที่สามารถ Search ได้) */}
           <div ref={productDropdownRef} className="relative">
             <label className="block text-xs font-bold text-gray-800 dark:text-gray-200 mb-1.5">
               เลือกสินค้าที่ต้องการจัดซื้อ <span className="text-red-500">*</span>
             </label>
+
+            {/* Hidden native select for standard HTML select element compliance with data-raw */}
+            <select
+              aria-hidden="true"
+              tabIndex={-1}
+              className="sr-only"
+              value={selectedPartValue}
+              onChange={(e) => {
+                const val = e.target.value;
+                const found = displayedPartOptions.find((p) => p.partNum === val);
+                if (found) handleSelectPart(found);
+              }}
+            >
+              <option value="" data-raw="">
+                -- กรุณาเลือกสินค้า --
+              </option>
+              {displayedPartOptions.map((part) => (
+                <option
+                  key={part.partNum}
+                  value={part.partNum}
+                  label={part.partDescription}
+                  data-raw={JSON.stringify(part)}
+                >
+                  {part.partDescription}
+                </option>
+              ))}
+            </select>
+
             <div className="relative">
               <input
                 type="text"
                 required
-                value={productSearch || formData.productName}
-                onFocus={() => {
+                value={searchPart || formData.productName}
+                onFocus={(e) => {
                   setIsProductDropdownOpen(true);
+                  e.target.select();
                   if (partOptions.length === 0) {
-                    loadParts(productSearch || "");
+                    loadParts("");
+                  }
+                }}
+                onClick={() => {
+                  if (!isProductDropdownOpen) {
+                    setIsProductDropdownOpen(true);
+                    if (partOptions.length === 0) {
+                      loadParts("");
+                    }
                   }
                 }}
                 onChange={(e) => {
                   const val = e.target.value;
-                  setProductSearch(val);
+                  setSearchPart(val);
                   setFormData((prev) => ({ ...prev, productName: val }));
                   if (!isProductDropdownOpen) setIsProductDropdownOpen(true);
                 }}
@@ -540,11 +1023,13 @@ export default function CreateProductItemModal({
                 className="w-full rounded-lg border border-gray-300 bg-white px-3.5 py-2.5 text-sm text-gray-900 placeholder-gray-400 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500 dark:border-gray-600 dark:bg-gray-700 dark:text-white dark:placeholder-gray-400 pr-16"
               />
               <div className="absolute right-3 top-1/2 -translate-y-1/2 flex items-center gap-1.5">
-                {(productSearch || formData.productName) && (
+                {(searchPart || selectedPartValue || formData.productName) && (
                   <button
                     type="button"
                     onClick={() => {
-                      setProductSearch("");
+                      setSearchPart("");
+                      setSelectedPartValue("");
+                      setSelectedPartObj(null);
                       setFormData((prev) => ({ ...prev, productName: "" }));
                       loadParts("");
                     }}
@@ -561,41 +1046,42 @@ export default function CreateProductItemModal({
                       const next = !isProductDropdownOpen;
                       setIsProductDropdownOpen(next);
                       if (next && partOptions.length === 0) {
-                        loadParts(productSearch || "");
+                        loadParts("");
                       }
                     }}
-                    className={`h-4 w-4 text-gray-400 cursor-pointer transition-transform duration-200 ${
-                      isProductDropdownOpen ? "rotate-180 text-blue-500" : ""
-                    }`}
+                    className={`h-4 w-4 text-gray-400 cursor-pointer transition-transform duration-200 ${isProductDropdownOpen ? "rotate-180 text-blue-500" : ""
+                      }`}
                   />
                 )}
               </div>
             </div>
 
-            {/* Dropdown Menu Results */}
+            {/* Dropdown Menu Options */}
             {isProductDropdownOpen && (
               <div className="absolute left-0 right-0 top-full mt-1.5 z-50 max-h-64 overflow-y-auto rounded-xl border border-gray-200 bg-white py-1.5 shadow-xl dark:border-gray-700 dark:bg-gray-800 animate-in fade-in slide-in-from-top-1 duration-150">
-                {isLoadingParts && partOptions.length === 0 ? (
+                {isLoadingParts && displayedPartOptions.length === 0 ? (
                   <div className="flex items-center justify-center gap-2 py-6 text-xs text-gray-500 dark:text-gray-400">
                     <FiLoader className="h-4 w-4 animate-spin text-blue-500" />
                     <span>กำลังโหลดรายการสินค้า...</span>
                   </div>
-                ) : partOptions.length > 0 ? (
+                ) : displayedPartOptions.length > 0 ? (
                   <div className="divide-y divide-gray-100 dark:divide-gray-750">
-                    {partOptions.map((part) => {
+                    {displayedPartOptions.map((part) => {
                       const isSelected =
+                        selectedPartValue === part.partNum ||
                         formData.productName === `${part.partNum} | ${part.partDescription}` ||
-                        formData.productName === part.partDescription ||
-                        formData.productName === part.partNum;
+                        formData.productName === part.partDescription;
                       return (
                         <div
                           key={part.partNum}
+                          data-value={part.partNum}
+                          data-label={part.partDescription}
+                          data-raw={JSON.stringify(part)}
                           onClick={() => handleSelectPart(part)}
-                          className={`flex items-center justify-between px-3.5 py-2.5 text-xs cursor-pointer transition ${
-                            isSelected
-                              ? "bg-blue-50 text-blue-700 dark:bg-blue-900/30 dark:text-blue-300 font-semibold"
-                              : "hover:bg-gray-50 text-gray-800 dark:hover:bg-gray-700/50 dark:text-gray-200"
-                          }`}
+                          className={`flex items-center justify-between px-3.5 py-2.5 text-xs cursor-pointer transition ${isSelected
+                            ? "bg-blue-50 text-blue-700 dark:bg-blue-900/30 dark:text-blue-300 font-semibold"
+                            : "hover:bg-gray-50 text-gray-800 dark:hover:bg-gray-700/50 dark:text-gray-200"
+                            }`}
                         >
                           <div className="flex flex-col min-w-0 pr-3">
                             <div className="flex items-center gap-2">
@@ -614,7 +1100,7 @@ export default function CreateProductItemModal({
                               </span>
                             ) : null}
                             {isSelected && (
-                              <FiCheck className="h-4 w-4 text-blue-600 dark:text-blue-400" />
+                              <FiCheck className="h-4 w-4 text-blue-600 dark:text-blue-400 shrink-0" />
                             )}
                           </div>
                         </div>
@@ -622,8 +1108,8 @@ export default function CreateProductItemModal({
                     })}
                   </div>
                 ) : (
-                  <div className="py-6 text-center text-xs text-gray-500 dark:text-gray-400">
-                    {isLoadingParts ? "กำลังค้นหา..." : "ไม่พบข้อมูลสินค้าที่ค้นหา"}
+                  <div className="py-6 text-center text-xs text-gray-400 dark:text-gray-500">
+                    ไม่พบรายการสินค้าที่ค้นหา
                   </div>
                 )}
               </div>
@@ -686,32 +1172,163 @@ export default function CreateProductItemModal({
           {/* Section 4: กล่องคลังสินค้า (คลังสินค้าหลัก & คลังสินค้าย่อย) */}
           <div className="rounded-xl border border-gray-200 bg-white p-4 sm:p-5 dark:border-gray-700 dark:bg-gray-800">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div>
+              {/* คลังสินค้าหลัก * (Element Select ที่สามารถ Search ได้) */}
+              <div ref={warehouseDropdownRef} className="relative">
                 <label className="flex items-center gap-1.5 text-xs font-bold text-gray-800 dark:text-gray-200 mb-1.5">
                   <FiHome className="h-3.5 w-3.5 text-gray-600 dark:text-gray-400" />
                   <span>คลังสินค้าหลัก</span>
                   <span className="text-red-500">*</span>
                 </label>
+
+                {/* Hidden native select for standard HTML select element compliance with data-raw */}
+                <select
+                  aria-hidden="true"
+                  tabIndex={-1}
+                  className="sr-only"
+                  value={selectedWarehouseValue}
+                  onChange={(e) => {
+                    const val = e.target.value;
+                    const found = displayedWarehouseOptions.find(
+                      (w) => w.wareHouseCode === val || w.value === val
+                    );
+                    if (found) handleSelectWarehouse(found);
+                  }}
+                >
+                  <option value="" data-raw="">
+                    -- กรุณาเลือกคลังสินค้าหลัก --
+                  </option>
+                  {displayedWarehouseOptions.map((wh, idx) => (
+                    <option
+                      key={wh.wareHouseCode ? `${wh.wareHouseCode}-${idx}` : idx}
+                      value={wh.wareHouseCode}
+                      label={wh.wareHouseName}
+                      data-raw={JSON.stringify(wh)}
+                    >
+                      {wh.wareHouseCode} | {wh.wareHouseName}
+                    </option>
+                  ))}
+                </select>
+
                 <div className="relative">
-                  <select
-                    value={formData.mainWarehouse}
-                    onChange={(e) =>
-                      setFormData({
-                        ...formData,
-                        mainWarehouse: e.target.value,
-                      })
-                    }
-                    className="w-full appearance-none rounded-lg border border-gray-300 bg-white px-3.5 py-2 text-sm text-gray-800 focus:border-blue-500 focus:outline-none dark:border-gray-600 dark:bg-gray-700 dark:text-white pr-10 cursor-pointer"
-                  >
-                    <option value="">เลือกคลังสินค้าหลัก</option>
-                    {WAREHOUSE_OPTIONS.map((wh) => (
-                      <option key={wh.value} value={wh.value}>
-                        {wh.label}
-                      </option>
-                    ))}
-                  </select>
-                  <FiChevronDown className="absolute right-3.5 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none h-4 w-4" />
+                  <input
+                    type="text"
+                    required
+                    value={searchWarehouse || formData.mainWarehouse}
+                    onFocus={(e) => {
+                      setIsWarehouseDropdownOpen(true);
+                      e.target.select();
+                      if (warehouseOptions.length === 0) {
+                        loadWarehouses("");
+                      }
+                    }}
+                    onClick={() => {
+                      if (!isWarehouseDropdownOpen) {
+                        setIsWarehouseDropdownOpen(true);
+                        if (warehouseOptions.length === 0) {
+                          loadWarehouses("");
+                        }
+                      }
+                    }}
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      setSearchWarehouse(val);
+                      setFormData((prev) => ({ ...prev, mainWarehouse: val }));
+                      if (!isWarehouseDropdownOpen) setIsWarehouseDropdownOpen(true);
+                    }}
+                    placeholder="ค้นหาชื่อคลัง หรือ รหัสคลังสินค้าหลัก..."
+                    className="w-full rounded-lg border border-gray-300 bg-white px-3.5 py-2.5 text-sm text-gray-900 placeholder-gray-400 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500 dark:border-gray-600 dark:bg-gray-700 dark:text-white dark:placeholder-gray-400 pr-16"
+                  />
+                  <div className="absolute right-3 top-1/2 -translate-y-1/2 flex items-center gap-1.5">
+                    {(searchWarehouse || selectedWarehouseValue || formData.mainWarehouse) && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setSearchWarehouse("");
+                          setSelectedWarehouseValue("");
+                          setSelectedWarehouseObj(null);
+                          setFormData((prev) => ({
+                            ...prev,
+                            mainWarehouse: "",
+                            mainWarehouseObj: null,
+                          }));
+                          loadWarehouses("");
+                        }}
+                        className="p-1 text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 transition cursor-pointer"
+                      >
+                        <FiX className="h-4 w-4" />
+                      </button>
+                    )}
+                    {isLoadingWarehouses ? (
+                      <FiLoader className="h-4 w-4 animate-spin text-blue-500" />
+                    ) : (
+                      <FiChevronDown
+                        onClick={() => {
+                          const next = !isWarehouseDropdownOpen;
+                          setIsWarehouseDropdownOpen(next);
+                          if (next && warehouseOptions.length === 0) {
+                            loadWarehouses("");
+                          }
+                        }}
+                        className={`h-4 w-4 text-gray-400 cursor-pointer transition-transform duration-200 ${isWarehouseDropdownOpen ? "rotate-180 text-blue-500" : ""
+                          }`}
+                      />
+                    )}
+                  </div>
                 </div>
+
+                {/* Dropdown Menu Warehouse Options */}
+                {isWarehouseDropdownOpen && (
+                  <div className="absolute left-0 right-0 top-full mt-1.5 z-50 max-h-64 overflow-y-auto rounded-xl border border-gray-200 bg-white py-1.5 shadow-xl dark:border-gray-700 dark:bg-gray-800 animate-in fade-in slide-in-from-top-1 duration-150">
+                    {isLoadingWarehouses && displayedWarehouseOptions.length === 0 ? (
+                      <div className="flex items-center justify-center gap-2 py-6 text-xs text-gray-500 dark:text-gray-400">
+                        <FiLoader className="h-4 w-4 animate-spin text-blue-500" />
+                        <span>กำลังโหลดรายชื่อคลังสินค้า...</span>
+                      </div>
+                    ) : displayedWarehouseOptions.length > 0 ? (
+                      <div className="divide-y divide-gray-100 dark:divide-gray-700/60">
+                        {displayedWarehouseOptions.map((item, idx) => {
+                          const isSelected =
+                            selectedWarehouseValue === item.wareHouseCode ||
+                            selectedWarehouseValue === item.value ||
+                            formData.mainWarehouse === item.wareHouseCode ||
+                            formData.mainWarehouse === item.value ||
+                            formData.mainWarehouse === `${item.wareHouseCode} | ${item.wareHouseName}`;
+                          return (
+                            <div
+                              key={item.wareHouseCode ? `${item.wareHouseCode}-${idx}` : idx}
+                              data-value={item.wareHouseCode}
+                              data-label={item.wareHouseName}
+                              data-raw={JSON.stringify(item)}
+                              onClick={() => handleSelectWarehouse(item)}
+                              className={`flex items-start justify-between px-3.5 py-2.5 transition cursor-pointer hover:bg-blue-50/70 dark:hover:bg-blue-900/30 ${isSelected
+                                ? "bg-blue-50 font-medium text-blue-700 dark:bg-blue-900/40 dark:text-blue-300"
+                                : "text-gray-800 dark:text-gray-200"
+                                }`}
+                            >
+                              <div className="flex-1 pr-2">
+                                <div className="flex items-center gap-2">
+                                  <span className="font-mono font-bold text-blue-600 dark:text-blue-400 shrink-0 text-xs">
+                                    {item.wareHouseCode}
+                                  </span>
+                                  <span className="text-xs text-gray-800 dark:text-gray-200 truncate">
+                                    {item.wareHouseName}
+                                  </span>
+                                </div>
+                              </div>
+                              {isSelected && (
+                                <FiCheck className="h-4 w-4 text-blue-600 shrink-0" />
+                              )}
+                            </div>
+                          );
+                        })}
+                      </div>
+                    ) : (
+                      <div className="py-6 text-center text-xs text-gray-400 dark:text-gray-500">
+                        ไม่พบรายการคลังสินค้าที่ค้นหา
+                      </div>
+                    )}
+                  </div>
+                )}
               </div>
 
               <div>
@@ -774,24 +1391,154 @@ export default function CreateProductItemModal({
             </div>
           </div>
 
-          {/* Section 6: ข้อมูล Supplier * */}
-          <div>
+          {/* Section 6: ข้อมูล Supplier * (Element Select ที่สามารถ Search ได้ เชื่อมต่อกับ getSupplierActive) */}
+          <div ref={supplierDropdownRef} className="relative">
             <label className="block text-xs font-bold text-gray-800 dark:text-gray-200 mb-1.5">
               ข้อมูล Supplier <span className="text-red-500">*</span>
             </label>
+
+            {/* Hidden native select for standard HTML select element compliance with data-raw */}
+            <select
+              aria-hidden="true"
+              tabIndex={-1}
+              className="sr-only"
+              value={selectedSupplierValue}
+              onChange={(e) => {
+                const val = e.target.value;
+                const found = displayedSupplierOptions.find((s) => s.vendorID === val);
+                if (found) handleSelectSupplier(found);
+              }}
+            >
+              <option value="" data-raw="">
+                -- กรุณาเลือก Supplier --
+              </option>
+              {displayedSupplierOptions.map((item, idx) => (
+                <option
+                  key={item.vendorID ? `${item.vendorID}-${idx}` : idx}
+                  value={item.vendorID}
+                  label={item.name}
+                  data-raw={JSON.stringify(item)}
+                >
+                  {item.name}
+                </option>
+              ))}
+            </select>
+
             <div className="relative">
               <input
                 type="text"
                 required
-                value={formData.supplier}
-                onChange={(e) =>
-                  setFormData({ ...formData, supplier: e.target.value })
-                }
+                value={searchSupplier || formData.supplier}
+                onFocus={(e) => {
+                  setIsSupplierDropdownOpen(true);
+                  e.target.select();
+                  if (displayedSupplierOptions.length === 0 || selectedSupplierValue) {
+                    loadSuppliers("");
+                  }
+                }}
+                onClick={() => {
+                  if (!isSupplierDropdownOpen) {
+                    setIsSupplierDropdownOpen(true);
+                    if (displayedSupplierOptions.length <= 1 || selectedSupplierValue) {
+                      loadSuppliers("");
+                    }
+                  }
+                }}
+                onChange={(e) => {
+                  const val = e.target.value;
+                  setSearchSupplier(val);
+                  setFormData((prev) => ({ ...prev, supplier: val }));
+                  if (!isSupplierDropdownOpen) setIsSupplierDropdownOpen(true);
+                }}
                 placeholder="ค้นหาชื่อผู้ขาย หรือ รหัสผู้ขาย..."
-                className="w-full rounded-lg border border-gray-300 bg-white px-3.5 py-2.5 text-sm text-gray-900 placeholder-gray-400 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500 dark:border-gray-600 dark:bg-gray-700 dark:text-white pr-10"
+                className="w-full rounded-lg border border-gray-300 bg-white px-3.5 py-2.5 text-sm text-gray-900 placeholder-gray-400 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500 dark:border-gray-600 dark:bg-gray-700 dark:text-white dark:placeholder-gray-400 pr-16"
               />
-              <FiChevronDown className="absolute right-3.5 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none h-4 w-4" />
+              <div className="absolute right-3 top-1/2 -translate-y-1/2 flex items-center gap-1.5">
+                {(searchSupplier || selectedSupplierValue || formData.supplier) && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSearchSupplier("");
+                      setSelectedSupplierValue("");
+                      setSelectedSupplierObj(null);
+                      setFormData((prev) => ({
+                        ...prev,
+                        supplier: "",
+                        supplierId: "",
+                        supplierObj: null,
+                      }));
+                      loadSuppliers("");
+                    }}
+                    className="p-1 text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 transition cursor-pointer"
+                  >
+                    <FiX className="h-4 w-4" />
+                  </button>
+                )}
+                {isLoadingSuppliers ? (
+                  <FiLoader className="h-4 w-4 animate-spin text-blue-500" />
+                ) : (
+                  <FiChevronDown
+                    onClick={() => {
+                      const next = !isSupplierDropdownOpen;
+                      setIsSupplierDropdownOpen(next);
+                      if (next) {
+                        loadSuppliers("");
+                      }
+                    }}
+                    className={`h-4 w-4 text-gray-400 cursor-pointer transition-transform duration-200 ${isSupplierDropdownOpen ? "rotate-180 text-blue-500" : ""
+                      }`}
+                  />
+                )}
+              </div>
             </div>
+
+            {/* Dropdown Menu Supplier Results */}
+            {isSupplierDropdownOpen && (
+              <div className="absolute left-0 right-0 top-full mt-1.5 z-50 max-h-64 overflow-y-auto rounded-xl border border-gray-200 bg-white py-1.5 shadow-xl dark:border-gray-700 dark:bg-gray-800 animate-in fade-in slide-in-from-top-1 duration-150">
+                {isLoadingSuppliers && displayedSupplierOptions.length === 0 ? (
+                  <div className="flex items-center justify-center gap-2 py-6 text-xs text-gray-500 dark:text-gray-400">
+                    <FiLoader className="h-4 w-4 animate-spin text-blue-500" />
+                    <span>กำลังโหลดรายชื่อผู้ขาย...</span>
+                  </div>
+                ) : displayedSupplierOptions.length > 0 ? (
+                  <div className="divide-y divide-gray-100 dark:divide-gray-700/60">
+                    {displayedSupplierOptions.map((item, idx) => {
+                      const isSelected =
+                        selectedSupplierValue === item.vendorID ||
+                        formData.supplier === item.name ||
+                        formData.supplier === item.label ||
+                        formData.supplier === item.vendorID;
+                      return (
+                        <div
+                          key={item.vendorID ? `${item.vendorID}-${idx}` : idx}
+                          data-value={item.vendorID}
+                          data-label={item.name}
+                          data-raw={JSON.stringify(item)}
+                          onClick={() => handleSelectSupplier(item)}
+                          className={`flex items-start justify-between px-3.5 py-2.5 transition cursor-pointer hover:bg-blue-50/70 dark:hover:bg-blue-900/30 ${isSelected
+                            ? "bg-blue-50 font-medium text-blue-700 dark:bg-blue-900/40 dark:text-blue-300"
+                            : "text-gray-800 dark:text-gray-200"
+                            }`}
+                        >
+                          <div className="flex-1 pr-2">
+                            <div className="text-sm font-medium leading-snug">
+                              {item.vendorID} | {item.name} {' '}
+                            </div>
+                          </div>
+                          {isSelected && (
+                            <FiCheck className="h-4 w-4 text-blue-600 mt-1 shrink-0" />
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
+                ) : (
+                  <div className="py-6 text-center text-xs text-gray-400 dark:text-gray-500">
+                    ไม่พบข้อมูลผู้ขายที่ค้นหา
+                  </div>
+                )}
+              </div>
+            )}
           </div>
 
           {/* ราคาซื้อล่าสุด Highlight Banner */}
@@ -800,11 +1547,11 @@ export default function CreateProductItemModal({
             <span className="text-sm font-bold font-mono">
               {formData.pricePerUnit > 0
                 ? formData.pricePerUnit.toLocaleString("th-TH", {
-                    minimumFractionDigits: 2,
-                    maximumFractionDigits: 2,
-                  })
+                  minimumFractionDigits: 2,
+                  maximumFractionDigits: 2,
+                })
                 : "0.00"}{" "}
-              บาท / {formData.unit || "งาน"}
+              บาท / {formData.unit || "-"}
             </span>
           </div>
 
@@ -864,14 +1611,16 @@ export default function CreateProductItemModal({
                     min="1"
                     step="1"
                     required
-                    value={formData.quantity}
-                    onChange={(e) =>
+                    value={formData.quantity > 0 ? formData.quantity : ""}
+                    onChange={(e) => {
+                      const val = e.target.value;
                       setFormData({
                         ...formData,
-                        quantity: Math.max(1, Number(e.target.value)),
-                      })
-                    }
-                    className="w-full rounded-lg border border-gray-300 bg-white px-3.5 py-2 text-sm text-gray-900 focus:border-blue-500 focus:outline-none dark:border-gray-600 dark:bg-gray-700 dark:text-white pr-9"
+                        quantity: val === "" ? 0 : Number(val),
+                      });
+                    }}
+                    placeholder="ระบุจำนวน"
+                    className="w-full rounded-lg border border-gray-300 bg-white px-3.5 py-2 text-sm text-gray-900 placeholder-gray-400 focus:border-blue-500 focus:outline-none dark:border-gray-600 dark:bg-gray-700 dark:text-white dark:placeholder-gray-400 pr-9"
                   />
                   <FiInfo className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 h-4 w-4" />
                 </div>
@@ -890,7 +1639,7 @@ export default function CreateProductItemModal({
                     setFormData({ ...formData, unit: e.target.value })
                   }
                   placeholder="เช่น งาน, ชิ้น, ชุด, ลิตร"
-                  className="w-full rounded-lg border border-gray-300 bg-white px-3.5 py-2 text-sm text-gray-900 focus:border-blue-500 focus:outline-none dark:border-gray-600 dark:bg-gray-700 dark:text-white"
+                  className="w-full rounded-lg border border-gray-300 bg-white px-3.5 py-2 text-sm text-gray-900 placeholder-gray-400 focus:border-blue-500 focus:outline-none dark:border-gray-600 dark:bg-gray-700 dark:text-white dark:placeholder-gray-400"
                 />
               </div>
 
@@ -919,14 +1668,16 @@ export default function CreateProductItemModal({
                     min="0"
                     step="0.01"
                     required
-                    value={formData.pricePerUnit}
-                    onChange={(e) =>
+                    value={formData.pricePerUnit > 0 ? formData.pricePerUnit : ""}
+                    onChange={(e) => {
+                      const val = e.target.value;
                       setFormData({
                         ...formData,
-                        pricePerUnit: Number(e.target.value),
-                      })
-                    }
-                    className="w-full rounded-lg border border-gray-300 bg-white pl-8 pr-3.5 py-2 text-sm text-gray-900 font-mono focus:border-blue-500 focus:outline-none dark:border-gray-600 dark:bg-gray-700 dark:text-white"
+                        pricePerUnit: val === "" ? 0 : Number(val),
+                      });
+                    }}
+                    placeholder="0.00"
+                    className="w-full rounded-lg border border-gray-300 bg-white pl-8 pr-3.5 py-2 text-sm text-gray-900 font-mono placeholder-gray-400 focus:border-blue-500 focus:outline-none dark:border-gray-600 dark:bg-gray-700 dark:text-white dark:placeholder-gray-400"
                   />
                 </div>
               </div>
