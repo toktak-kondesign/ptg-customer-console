@@ -444,6 +444,9 @@ export default function ExternalRepairRecordsPage() {
                       editHref="/external-repair-records/form"
                       editNo={raw}
                       editTooltip="บันทึก"
+                      purchaseOrderHref="/external-repair-records/purchase-order"
+                      purchaseOrderNo={raw}
+                      purchaseOrderTooltip="สร้างใบสั่งซื้อ (PO)"
                       closeType={{
                         type:
                           Array.isArray(row.supplier_list) &&
