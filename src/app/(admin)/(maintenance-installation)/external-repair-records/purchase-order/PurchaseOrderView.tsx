@@ -17,15 +17,44 @@ import {
   FiTrash2,
   FiEdit2,
   FiChevronDown,
+  FiChevronLeft,
+  FiChevronRight,
   FiInbox,
   FiArrowLeft,
   FiCheckCircle,
   FiCheck,
   FiTool,
+  FiCreditCard,
+  FiDollarSign,
+  FiFileText,
+  FiUploadCloud,
+  FiFile,
+  FiX,
 } from "react-icons/fi";
-import { Table, ConfigProvider } from "antd";
+import {
+  Table,
+  ConfigProvider,
+  Input,
+  InputNumber,
+  Checkbox,
+  Radio,
+  Upload,
+  Divider,
+  Select,
+} from "antd";
 import type { TableColumnsType } from "antd";
 import { COMPANIES, CompanyItem } from "@/constants/companies";
+import {
+  fetchMasterDepartments,
+} from "@/services/departmentService";
+import {
+  getAllDivisions,
+  DivisionItem,
+} from "@/services/divisionService";
+import {
+  fetchAgencyOptions,
+  AgencyOption,
+} from "@/services/agencyService";
 import CreateProductItemModal, {
   CreateProductItemFormData,
 } from "./CreateProductItemModal";
@@ -82,13 +111,6 @@ export default function PurchaseOrderView({ initialId }: PurchaseOrderViewProps)
   const params = useParams();
   const searchParams = useSearchParams();
   const { user } = useAuth();
-
-  // ดึงและเตรียม Token สำหรับระบบ Approval ทันทีเมื่อเข้าหน้านี้ (บันทึกลง localStorage 'data_authen_approval')
-  const {
-    token: approvalToken,
-    employee: approvalEmployee,
-  } = useAuthApproval(true);
-
   const id = initialId || (params?.id as string) || "";
   const assignNoFromQuery = searchParams?.get("no") || "";
 
@@ -143,9 +165,150 @@ export default function PurchaseOrderView({ initialId }: PurchaseOrderViewProps)
   const [targetDate, setTargetDate] = useState<string>(
     dayjs().format("YYYY-MM-DD")
   );
-  const [showDatePickerModal, setShowDatePickerModal] = useState<boolean>(false);
+  // Thai Calendar states
+  const [isCalendarOpen, setIsCalendarOpen] = useState<boolean>(false);
+  const [calendarViewDate, setCalendarViewDate] = useState<dayjs.Dayjs>(
+    dayjs()
+  );
+  const calendarDropdownRef = useRef<HTMLDivElement>(null);
+
+  // Click outside to close calendar dropdown
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      if (
+        calendarDropdownRef.current &&
+        !calendarDropdownRef.current.contains(event.target as Node)
+      ) {
+        setIsCalendarOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => {
+      document.removeEventListener("mousedown", handleClickOutside);
+    };
+  }, []);
+
   const [agency, setAgency] = useState<string>("");
+  const [agencyOptions, setAgencyOptions] = useState<AgencyOption[]>([]);
+  const [loadingAgencies, setLoadingAgencies] = useState<boolean>(false);
   const [department, setDepartment] = useState<string>("OU-225");
+  const [departmentOptions, setDepartmentOptions] = useState<any[]>([]);
+  const [loadingDepartments, setLoadingDepartments] = useState<boolean>(false);
+
+  // Divisions state
+  const [divisionAllData, setDivisionAllData] = useState<DivisionItem[]>([]);
+  const [loadingDivisions, setLoadingDivisions] = useState<boolean>(false);
+
+  // Fetch department list once on mount
+  useEffect(() => {
+    let isMounted = true;
+    const loadDepartments = async () => {
+      setLoadingDepartments(true);
+      try {
+        const data = await fetchMasterDepartments();
+        if (isMounted && data.length > 0) {
+          const options = data.map((item: any) => {
+            const code = item.orgUnitCode || item.departmentCode || "";
+            const name = item.orgUnitName || item.departmentName || "";
+            return {
+              value: code,
+              label: code && name ? `${code} | ${name}` : code || name,
+              raw: item,
+            };
+          });
+          setDepartmentOptions(options);
+        }
+      } catch (err) {
+        console.error("Failed to load master departments:", err);
+      } finally {
+        if (isMounted) setLoadingDepartments(false);
+      }
+    };
+    loadDepartments();
+    return () => {
+      isMounted = false;
+    };
+  }, []);
+
+  // Fetch divisions list once on mount and store in divisionAllData
+  useEffect(() => {
+    let isMounted = true;
+    const loadDivisions = async () => {
+      setLoadingDivisions(true);
+      try {
+        const { divisions } = await getAllDivisions();
+        if (isMounted && divisions.length > 0) {
+          setDivisionAllData(divisions);
+        }
+      } catch (err) {
+        console.error("Failed to load master divisions:", err);
+      } finally {
+        if (isMounted) setLoadingDivisions(false);
+      }
+    };
+    loadDivisions();
+    return () => {
+      isMounted = false;
+    };
+  }, []);
+
+  // Dynamic division display matching selected department's parentOrgUnit1 with divisionAllData
+  const divisionDisplay = useMemo(() => {
+    const selectedDept = departmentOptions.find((d) => d.value === department);
+    if (!selectedDept && department === "OU-225") {
+      const match = divisionAllData.find((div) => div.orgUnitCode === "OU-001");
+      return match ? `${match.orgUnitCode} | ${match.orgUnitName}` : "OU-001 | ฝ่ายกิจการ";
+    }
+
+    const parentCode = selectedDept?.raw?.parentOrgUnit1;
+    const parentId = selectedDept?.raw?.parentOrgUnit;
+
+    const matchedDiv = divisionAllData.find(
+      (div) =>
+        (parentCode && div.orgUnitCode === parentCode) ||
+        (parentId && div.orgUnitID === parentId)
+    );
+
+    if (matchedDiv && matchedDiv.orgUnitCode && matchedDiv.orgUnitName) {
+      return `${matchedDiv.orgUnitCode} | ${matchedDiv.orgUnitName}`;
+    }
+
+    if (parentCode) return parentCode;
+    return "OU-001 | ฝ่ายกิจการ";
+  }, [department, departmentOptions, divisionAllData]);
+
+  // Fetch agencies when department changes (reset selected agency)
+  useEffect(() => {
+    let isMounted = true;
+    setAgency("");
+    const loadAgencies = async () => {
+      setLoadingAgencies(true);
+      try {
+        const options = await fetchAgencyOptions(department);
+        if (isMounted) {
+          setAgencyOptions(options);
+        }
+      } catch (err) {
+        console.error("Failed to load agencies:", err);
+      } finally {
+        if (isMounted) setLoadingAgencies(false);
+      }
+    };
+    loadAgencies();
+    return () => {
+      isMounted = false;
+    };
+  }, [department]);
+
+  // Dynamic agency display for header label
+  const agencyDisplay = useMemo(() => {
+    if (!agency) return "-";
+    const selected = agencyOptions.find((a) => a.value === agency);
+    if (selected) {
+      return selected.name || selected.label;
+    }
+    return agency;
+  }, [agency, agencyOptions]);
 
   // Items list
   const [items, setItems] = useState<PurchaseOrderItem[]>([]);
@@ -225,8 +388,291 @@ export default function PurchaseOrderView({ initialId }: PurchaseOrderViewProps)
 
   // Total summary calculation
   const subtotal = useMemo(() => {
+    console.log("items ====> ", items)
     return items.reduce((acc, curr) => acc + (curr.total || 0), 0);
   }, [items]);
+
+  // 1. Payment Terms (กำหนดงวดชำระเงิน)
+  const [isAdvance, setIsAdvance] = useState<boolean>(false);
+  const [advancePercent, setAdvancePercent] = useState<string>("");
+  const [advanceAmount, setAdvanceAmount] = useState<string>("");
+  const [isInstallment, setIsInstallment] = useState<boolean>(false);
+  const [installmentCount, setInstallmentCount] = useState<number>(0);
+  const [installments, setInstallments] = useState<
+    Array<{ percent: string; amount: string }>
+  >([]);
+
+  // 2. Payment Method (วิธีการชำระ)
+  const [paymentMethod, setPaymentMethod] = useState<"transfer" | "bill-payment">(
+    "transfer"
+  );
+  const [billPayment, setBillPayment] = useState({
+    comCode: "",
+    ref1: "",
+    ref2: "",
+    ref3: "",
+  });
+
+  // 3. Remark PO & Attached Quotation
+  const [remarkPo, setRemarkPo] = useState<string>("");
+  const [quotationFile, setQuotationFile] = useState<File | null>(null);
+  const [quotationFileName, setQuotationFileName] = useState<string>("");
+
+  // 4. Bill Discount (ส่วนลดท้ายบิล)
+  const [discount, setDiscount] = useState<string>("");
+
+  // Discount & VAT Calculations
+  const discountNum = useMemo(() => {
+    return parseFloat(discount) || 0;
+  }, [discount]);
+
+  const subtotalAfterDiscount = useMemo(() => {
+    return Math.max(0, subtotal - discountNum);
+  }, [subtotal, discountNum]);
+
+  const vatAmount = useMemo(() => {
+    return Number((subtotalAfterDiscount * 0.07).toFixed(2));
+  }, [subtotalAfterDiscount]);
+
+  const grandTotal = useMemo(() => {
+    return Number((subtotalAfterDiscount + vatAmount).toFixed(2));
+  }, [subtotalAfterDiscount, vatAmount]);
+
+  // Sync Advance & Installment amounts when grandTotal changes
+  useEffect(() => {
+    if (isAdvance && advancePercent) {
+      const pct = parseFloat(advancePercent) || 0;
+      const newAdvAmt = ((grandTotal * pct) / 100).toFixed(2);
+      setAdvanceAmount(newAdvAmt);
+
+      if (isInstallment && installments.length > 0) {
+        const adv = parseFloat(newAdvAmt) || 0;
+        const base = Math.max(0, grandTotal - adv);
+        setInstallments((prev) =>
+          prev.map((inst) => {
+            const instPct = parseFloat(inst.percent || "0") || 0;
+            return {
+              percent: inst.percent,
+              amount:
+                inst.percent === ""
+                  ? ""
+                  : ((base * instPct) / 100).toFixed(2),
+            };
+          })
+        );
+      }
+    } else if (isInstallment && installments.length > 0) {
+      const adv = isAdvance ? parseFloat(advanceAmount || "0") || 0 : 0;
+      const base = Math.max(0, grandTotal - adv);
+      setInstallments((prev) =>
+        prev.map((inst) => {
+          const instPct = parseFloat(inst.percent || "0") || 0;
+          return {
+            percent: inst.percent,
+            amount:
+              inst.percent === ""
+                ? ""
+                : ((base * instPct) / 100).toFixed(2),
+          };
+        })
+      );
+    }
+  }, [grandTotal]);
+
+  const getInstallmentBase = (totalAmount: number) => {
+    const adv = isAdvance ? parseFloat(advanceAmount || "0") || 0 : 0;
+    return Math.max(0, totalAmount - adv);
+  };
+
+  const handleAdvanceToggle = (checked: boolean) => {
+    setIsAdvance(checked);
+    if (!checked) {
+      setAdvancePercent("");
+      setAdvanceAmount("");
+      if (isInstallment && installments.length > 0) {
+        setInstallments((prev) =>
+          prev.map((inst) => {
+            const instPct = parseFloat(inst.percent || "0") || 0;
+            return {
+              percent: inst.percent,
+              amount:
+                inst.percent === ""
+                  ? ""
+                  : ((grandTotal * instPct) / 100).toFixed(2),
+            };
+          })
+        );
+      }
+    }
+  };
+
+  const handleAdvancePercentChange = (val: string) => {
+    if (val !== "" && !/^\d*\.?\d{0,2}$/.test(val)) return;
+    let pct = val === "" ? 0 : parseFloat(val);
+    if (pct > 100) {
+      pct = 100;
+      val = "100";
+    }
+    const amt = val === "" ? "" : ((grandTotal * pct) / 100).toFixed(2);
+    setAdvancePercent(val);
+    setAdvanceAmount(amt);
+
+    if (isInstallment && installments.length > 0) {
+      const adv = parseFloat(amt || "0") || 0;
+      const base = Math.max(0, grandTotal - adv);
+      setInstallments((prev) =>
+        prev.map((inst) => {
+          const instPct = parseFloat(inst.percent || "0") || 0;
+          return {
+            percent: inst.percent,
+            amount:
+              inst.percent === ""
+                ? ""
+                : ((base * instPct) / 100).toFixed(2),
+          };
+        })
+      );
+    }
+  };
+
+  const handleAdvanceAmountChange = (val: string) => {
+    if (val !== "" && !/^\d*\.?\d{0,2}$/.test(val)) return;
+    let amt = val === "" ? 0 : parseFloat(val);
+    if (amt > grandTotal) {
+      amt = grandTotal;
+      val = grandTotal.toFixed(2);
+    }
+    const pct =
+      val === "" || grandTotal === 0
+        ? ""
+        : ((amt / grandTotal) * 100).toFixed(2);
+    setAdvancePercent(pct);
+    setAdvanceAmount(val);
+
+    if (isInstallment && installments.length > 0) {
+      const adv = parseFloat(val || "0") || 0;
+      const base = Math.max(0, grandTotal - adv);
+      setInstallments((prev) =>
+        prev.map((inst) => {
+          const instPct = parseFloat(inst.percent || "0") || 0;
+          return {
+            percent: inst.percent,
+            amount:
+              inst.percent === ""
+                ? ""
+                : ((base * instPct) / 100).toFixed(2),
+          };
+        })
+      );
+    }
+  };
+
+  const handleInstallmentToggle = (checked: boolean) => {
+    setIsInstallment(checked);
+    if (!checked) {
+      setInstallmentCount(0);
+      setInstallments([]);
+    }
+  };
+
+  const handleInstallmentCountChange = (count: number | null) => {
+    const validCount = Math.max(0, Math.min(count || 0, 99));
+    setInstallmentCount(validCount);
+    const base = getInstallmentBase(grandTotal);
+    setInstallments((prev) =>
+      Array.from({ length: validCount }, (_, i) => {
+        if (prev[i]) return prev[i];
+        return { percent: "", amount: "" };
+      })
+    );
+  };
+
+  const handleInstallmentPercentChange = (idx: number, val: string) => {
+    if (val !== "" && !/^\d*\.?\d{0,2}$/.test(val)) return;
+    const base = getInstallmentBase(grandTotal);
+    let pct = val === "" ? 0 : parseFloat(val);
+
+    let totalOther = 0;
+    installments.forEach((inst, i) => {
+      if (i !== idx) {
+        totalOther += parseFloat(inst.percent || "0") || 0;
+      }
+    });
+
+    if (totalOther + pct > 100) {
+      pct = Number(Math.max(0, 100 - totalOther).toFixed(2));
+      val = pct > 0 ? pct.toString() : "0";
+    }
+
+    const amt = val === "" ? "" : ((base * pct) / 100).toFixed(2);
+    setInstallments((prev) => {
+      const next = [...prev];
+      next[idx] = { percent: val, amount: amt };
+      return next;
+    });
+  };
+
+  const handleInstallmentAmountChange = (idx: number, val: string) => {
+    if (val !== "" && !/^\d*\.?\d{0,2}$/.test(val)) return;
+    const base = getInstallmentBase(grandTotal);
+    let amt = val === "" ? 0 : parseFloat(val);
+
+    let totalOther = 0;
+    installments.forEach((inst, i) => {
+      if (i !== idx) {
+        totalOther += parseFloat(inst.amount || "0") || 0;
+      }
+    });
+
+    if (totalOther + amt > base) {
+      amt = Math.max(0, base - totalOther);
+      val = amt > 0 ? amt.toFixed(2) : "0";
+    }
+
+    const pct =
+      val === "" || base === 0 ? "" : ((amt / base) * 100).toFixed(2);
+    setInstallments((prev) => {
+      const next = [...prev];
+      next[idx] = { percent: pct, amount: val };
+      return next;
+    });
+  };
+
+  const handleDiscountChange = (val: string) => {
+    if (val !== "" && !/^\d*\.?\d{0,2}$/.test(val)) return;
+    let valNum = val === "" ? 0 : parseFloat(val);
+    if (valNum > subtotal) {
+      valNum = subtotal;
+      val = subtotal.toFixed(2);
+    }
+    setDiscount(val);
+  };
+
+  const handleBillPaymentChange = (field: string, val: string) => {
+    setBillPayment((prev) => ({ ...prev, [field]: val }));
+  };
+
+  const handleBeforeUploadQuotation = (file: File) => {
+    const isPdf =
+      file.type === "application/pdf" ||
+      file.name.toLowerCase().endsWith(".pdf");
+    if (!isPdf) {
+      Swal.fire({
+        icon: "error",
+        title: "ไฟล์ไม่ถูกต้อง",
+        text: "กรุณาแนบไฟล์เอกสารในรูปแบบ PDF เท่านั้น",
+      });
+      return Upload.LIST_IGNORE;
+    }
+    setQuotationFile(file);
+    setQuotationFileName(file.name);
+    return false; // Prevent automatic upload
+  };
+
+  const handleRemoveQuotation = () => {
+    setQuotationFile(null);
+    setQuotationFileName("");
+  };
 
   // Display helper for ticket no and purchase reason at the top
   const repairTicketDisplay =
@@ -609,12 +1055,37 @@ export default function PurchaseOrderView({ initialId }: PurchaseOrderViewProps)
       },
     });
 
+    const payload = {
+      company: selectedCompany,
+      targetDate,
+      agency,
+      department,
+      items,
+      paymentTerms: {
+        isAdvance,
+        advancePercent,
+        advanceAmount,
+        isInstallment,
+        installmentCount,
+        installments,
+      },
+      paymentMethod,
+      billPayment: paymentMethod === "bill-payment" ? billPayment : null,
+      remarkPo,
+      quotationFileName,
+      discount: discountNum,
+      subtotal,
+      subtotalAfterDiscount,
+      vat: vatAmount,
+      grandTotal,
+    };
+
     setTimeout(() => {
       setSubmitting(false);
       Swal.fire({
         icon: "success",
         title: "สร้างใบจัดซื้อ (PO) สำเร็จ!",
-        text: `สร้างใบจัดซื้อจำนวน ${items.length} รายการ ยอดรวม ${subtotal.toLocaleString("th-TH", { minimumFractionDigits: 2 })} บาท เรียบร้อยแล้ว`,
+        text: `สร้างใบจัดซื้อจำนวน ${items.length} รายการ ยอดรวมสุทธิ ${grandTotal.toLocaleString("th-TH", { minimumFractionDigits: 2 })} บาท เรียบร้อยแล้ว`,
         confirmButtonColor: "#3641f5",
         confirmButtonText: "ตกลง",
       }).then(() => {
@@ -729,7 +1200,7 @@ export default function PurchaseOrderView({ initialId }: PurchaseOrderViewProps)
 
             {/* Column 2: วันที่ต้องการสินค้า & หน่วยงาน */}
             <div className="md:col-span-4 space-y-4">
-              <div>
+              <div className="relative" ref={calendarDropdownRef}>
                 <label className="block text-sm font-bold text-gray-900 dark:text-gray-100 mb-1.5">
                   วันที่ต้องการสินค้า :
                 </label>
@@ -737,34 +1208,262 @@ export default function PurchaseOrderView({ initialId }: PurchaseOrderViewProps)
                   <input
                     type="text"
                     readOnly
-                    onClick={() => setShowDatePickerModal(true)}
+                    onClick={() => {
+                      if (!isCalendarOpen) {
+                        setCalendarViewDate(
+                          dayjs(targetDate).isValid() ? dayjs(targetDate) : dayjs()
+                        );
+                      }
+                      setIsCalendarOpen(!isCalendarOpen);
+                    }}
                     value={formattedDate}
-                    className="w-full cursor-pointer rounded-lg border border-gray-300 bg-white px-3.5 py-2 text-sm text-gray-800 font-medium focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500 dark:border-gray-600 dark:bg-gray-700 dark:text-white pr-10"
+                    placeholder="เลือกวันที่ต้องการสินค้า"
+                    className="w-full cursor-pointer rounded-lg border border-gray-300 bg-white px-3.5 py-2 text-sm text-gray-800 font-medium focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500 dark:border-gray-600 dark:bg-gray-700 dark:text-white pr-10 hover:border-blue-400 transition"
                   />
                   <FiCalendar
-                    onClick={() => setShowDatePickerModal(true)}
-                    className="absolute right-3.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 cursor-pointer h-4 w-4"
+                    onClick={() => {
+                      if (!isCalendarOpen) {
+                        setCalendarViewDate(
+                          dayjs(targetDate).isValid() ? dayjs(targetDate) : dayjs()
+                        );
+                      }
+                      setIsCalendarOpen(!isCalendarOpen);
+                    }}
+                    className="absolute right-3.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-blue-600 cursor-pointer h-4 w-4 transition"
                   />
                 </div>
+
+                {/* Thai Calendar Dropdown */}
+                {isCalendarOpen && (
+                  <div className="absolute top-full left-0 mt-2 z-50 w-full sm:w-[310px] rounded-2xl border border-gray-200 bg-white p-4 shadow-2xl dark:border-gray-700 dark:bg-gray-800 animate-in fade-in zoom-in-95 duration-150 select-none">
+                    {/* Calendar Header */}
+                    <div className="flex items-center justify-between mb-3">
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setCalendarViewDate((prev) => prev.subtract(1, "month"))
+                        }
+                        className="flex h-8 w-8 items-center justify-center rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700 text-gray-600 dark:text-gray-300 cursor-pointer transition"
+                        title="เดือนก่อนหน้า"
+                      >
+                        <FiChevronLeft className="h-4 w-4" />
+                      </button>
+
+                      <div className="flex items-center gap-1.5">
+                        {/* Month selector */}
+                        <select
+                          value={calendarViewDate.month()}
+                          onChange={(e) =>
+                            setCalendarViewDate(
+                              calendarViewDate.month(Number(e.target.value))
+                            )
+                          }
+                          className="rounded-lg border border-transparent bg-transparent py-1 px-1.5 text-sm font-bold text-gray-900 dark:text-white hover:bg-gray-100 dark:hover:bg-gray-700 cursor-pointer focus:outline-none"
+                        >
+                          {[
+                            "มกราคม",
+                            "กุมภาพันธ์",
+                            "มีนาคม",
+                            "เมษายน",
+                            "พฤษภาคม",
+                            "มิถุนายน",
+                            "กรกฎาคม",
+                            "สิงหาคม",
+                            "กันยายน",
+                            "ตุลาคม",
+                            "พฤศจิกายน",
+                            "ธันวาคม",
+                          ].map((m, idx) => (
+                            <option key={m} value={idx} className="dark:bg-gray-800">
+                              {m}
+                            </option>
+                          ))}
+                        </select>
+
+                        {/* Year selector (Buddhist Era) */}
+                        <select
+                          value={calendarViewDate.year()}
+                          onChange={(e) =>
+                            setCalendarViewDate(
+                              calendarViewDate.year(Number(e.target.value))
+                            )
+                          }
+                          className="rounded-lg border border-transparent bg-transparent py-1 px-1.5 text-sm font-bold text-gray-900 dark:text-white hover:bg-gray-100 dark:hover:bg-gray-700 cursor-pointer focus:outline-none font-mono"
+                        >
+                          {Array.from(
+                            { length: 12 },
+                            (_, i) => dayjs().year() - 3 + i
+                          ).map((y) => (
+                            <option key={y} value={y} className="dark:bg-gray-800">
+                              {y + 543}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setCalendarViewDate((prev) => prev.add(1, "month"))
+                        }
+                        className="flex h-8 w-8 items-center justify-center rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700 text-gray-600 dark:text-gray-300 cursor-pointer transition"
+                        title="เดือนถัดไป"
+                      >
+                        <FiChevronRight className="h-4 w-4" />
+                      </button>
+                    </div>
+
+                    {/* Weekday Names */}
+                    <div className="grid grid-cols-7 gap-1 mb-2">
+                      {["อา", "จ", "อ", "พ", "พฤ", "ศ", "ส"].map((d, i) => (
+                        <div
+                          key={d}
+                          className={`text-center text-xs font-semibold py-1 ${i === 0
+                            ? "text-red-500"
+                            : i === 6
+                              ? "text-blue-500"
+                              : "text-gray-500 dark:text-gray-400"
+                            }`}
+                        >
+                          {d}
+                        </div>
+                      ))}
+                    </div>
+
+                    {/* Days Grid */}
+                    <div className="grid grid-cols-7 gap-1">
+                      {(() => {
+                        const startOfMonth = calendarViewDate.startOf("month");
+                        const endOfMonth = calendarViewDate.endOf("month");
+                        const startDay = startOfMonth.day();
+                        const daysInMonth = endOfMonth.date();
+
+                        const prevMonth = calendarViewDate.subtract(1, "month");
+                        const prevMonthEnd = prevMonth.endOf("month").date();
+                        const days = [];
+
+                        for (let i = startDay - 1; i >= 0; i--) {
+                          const d = prevMonthEnd - i;
+                          const iso = prevMonth.date(d).format("YYYY-MM-DD");
+                          days.push(
+                            <button
+                              key={`prev-${d}`}
+                              type="button"
+                              onClick={() => {
+                                setTargetDate(iso);
+                                setIsCalendarOpen(false);
+                              }}
+                              className="flex h-8 w-8 mx-auto items-center justify-center rounded-lg text-xs font-mono text-gray-300 dark:text-gray-600 hover:bg-gray-50 dark:hover:bg-gray-700/40 cursor-pointer transition"
+                            >
+                              {d}
+                            </button>
+                          );
+                        }
+
+                        for (let d = 1; d <= daysInMonth; d++) {
+                          const iso = calendarViewDate.date(d).format("YYYY-MM-DD");
+                          const isSelected = iso === targetDate;
+                          const isToday = iso === dayjs().format("YYYY-MM-DD");
+
+                          days.push(
+                            <button
+                              key={`cur-${d}`}
+                              type="button"
+                              onClick={() => {
+                                setTargetDate(iso);
+                                setIsCalendarOpen(false);
+                              }}
+                              className={`flex h-8 w-8 mx-auto items-center justify-center rounded-lg text-xs font-mono transition cursor-pointer ${isSelected
+                                ? "bg-blue-600 text-white font-bold shadow-xs hover:bg-blue-700"
+                                : isToday
+                                  ? "border border-blue-400 font-bold text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-950/40"
+                                  : "text-gray-800 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-700"
+                                }`}
+                            >
+                              {d}
+                            </button>
+                          );
+                        }
+
+                        const totalCells = startDay + daysInMonth <= 35 ? 35 : 42;
+                        const nextMonth = calendarViewDate.add(1, "month");
+                        const nextCount = totalCells - (startDay + daysInMonth);
+
+                        for (let d = 1; d <= nextCount; d++) {
+                          const iso = nextMonth.date(d).format("YYYY-MM-DD");
+                          days.push(
+                            <button
+                              key={`next-${d}`}
+                              type="button"
+                              onClick={() => {
+                                setTargetDate(iso);
+                                setIsCalendarOpen(false);
+                              }}
+                              className="flex h-8 w-8 mx-auto items-center justify-center rounded-lg text-xs font-mono text-gray-300 dark:text-gray-600 hover:bg-gray-50 dark:hover:bg-gray-700/40 cursor-pointer transition"
+                            >
+                              {d}
+                            </button>
+                          );
+                        }
+
+                        return days;
+                      })()}
+                    </div>
+
+                    {/* Calendar Footer: Today Shortcut */}
+                    <div className="mt-3 pt-2.5 border-t border-gray-100 dark:border-gray-700 flex items-center justify-between">
+                      <span className="text-[11px] text-gray-400 dark:text-gray-500 font-mono">
+                        ปี พ.ศ. {calendarViewDate.year() + 543}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const todayIso = dayjs().format("YYYY-MM-DD");
+                          setTargetDate(todayIso);
+                          setCalendarViewDate(dayjs());
+                          setIsCalendarOpen(false);
+                        }}
+                        className="text-xs font-semibold text-blue-600 hover:text-blue-700 dark:text-blue-400 hover:underline px-2 py-1 rounded cursor-pointer"
+                      >
+                        วันนี้
+                      </button>
+                    </div>
+                  </div>
+                )}
               </div>
 
               <div>
                 <label className="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">
-                  หน่วยงาน: -
+                  หน่วยงาน: {agencyDisplay}
                 </label>
-                <div className="relative">
-                  <select
-                    value={agency}
-                    onChange={(e) => setAgency(e.target.value)}
-                    className="w-full appearance-none rounded-lg border border-gray-300 bg-white px-3.5 py-2 text-sm text-gray-700 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-200 pr-10"
+                <div className="w-full">
+                  <ConfigProvider
+                    theme={{
+                      components: {
+                        Select: {
+                          controlHeight: 38,
+                          borderRadius: 8,
+                          fontSize: 14,
+                        },
+                      },
+                    }}
                   >
-                    <option value="">กรุณาเลือกหน่วยงาน / Agency (ถ้ามี)</option>
-                    <option value="AG-01">หน่วยงานส่วนกลาง (สำนักงานใหญ่)</option>
-                    <option value="AG-02">หน่วยงานซ่อมบำรุงและเครื่องจักร</option>
-                    <option value="AG-03">หน่วยงานโรงโม่หินและผลิตภัณฑ์คอนกรีต</option>
-                    <option value="AG-04">หน่วยงานขนส่งและโลจิสติกส์</option>
-                  </select>
-                  <FiChevronDown className="absolute right-3.5 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none h-4 w-4" />
+                    <Select
+                      showSearch
+                      allowClear
+                      loading={loadingAgencies}
+                      placeholder="กรุณาเลือกหน่วยงาน / Agency (ถ้ามี)"
+                      value={agency || undefined}
+                      onChange={(val) => setAgency(val || "")}
+                      filterOption={(input, option) =>
+                        String(option?.label ?? "")
+                          .toLowerCase()
+                          .includes(input.toLowerCase())
+                      }
+                      options={agencyOptions}
+                      className="w-full"
+                    />
+                  </ConfigProvider>
                 </div>
               </div>
             </div>
@@ -773,21 +1472,43 @@ export default function PurchaseOrderView({ initialId }: PurchaseOrderViewProps)
             <div className="md:col-span-4 space-y-4">
               <div>
                 <label className="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">
-                  ฝ่าย: OU-001 | ฝ่ายกิจการ
+                  ฝ่าย: {divisionDisplay}
                 </label>
-                <div className="relative">
-                  <select
-                    value={department}
-                    onChange={(e) => setDepartment(e.target.value)}
-                    className="w-full appearance-none rounded-lg border border-gray-300 bg-white px-3.5 py-2 text-sm text-gray-800 font-medium focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-200 pr-10"
+                <div className="w-full">
+                  <ConfigProvider
+                    theme={{
+                      components: {
+                        Select: {
+                          controlHeight: 38,
+                          borderRadius: 8,
+                          fontSize: 14,
+                          colorBorder: "#d1d5db",
+                          colorPrimaryHover: "#3b82f6",
+                          colorPrimary: "#2563eb",
+                        },
+                      },
+                    }}
                   >
-                    <option value="OU-225">OU-225 | แผนก System Development</option>
-                    <option value="OU-110">OU-110 | แผนกซ่อมบำรุงยานพาหนะ</option>
-                    <option value="OU-120">OU-120 | แผนกจัดซื้อและพัสดุ</option>
-                    <option value="OU-130">OU-130 | แผนกงานอาคารและโยธา</option>
-                    <option value="OU-140">OU-140 | แผนกเครื่องจักรกลหนัก</option>
-                  </select>
-                  <FiChevronDown className="absolute right-3.5 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none h-4 w-4" />
+                    <Select
+                      showSearch
+                      allowClear
+                      loading={loadingDepartments}
+                      value={department || undefined}
+                      onChange={(val) => {
+                        setDepartment(val || "");
+                      }}
+                      placeholder="-- ค้นหาหรือเลือกแผนก --"
+                      optionFilterProp="label"
+                      filterOption={(input, option) =>
+                        (option?.label ?? "")
+                          .toString()
+                          .toLowerCase()
+                          .includes(input.toLowerCase().trim())
+                      }
+                      options={departmentOptions}
+                      className="w-full text-sm"
+                    />
+                  </ConfigProvider>
                 </div>
               </div>
             </div>
@@ -930,6 +1651,355 @@ export default function PurchaseOrderView({ initialId }: PurchaseOrderViewProps)
           )}
         </div>
 
+        {/* 4. Payment Terms, Payment Method, Remark & Price Summary */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start mb-6">
+          {/* Left Column (col-span-8): Terms, Method, Remark & Quotation */}
+          <div className="lg:col-span-8 space-y-4">
+            {/* Card A: กำหนดงวดชำระเงิน */}
+            <div className="rounded-xl border border-gray-200/90 bg-white p-5 shadow-xs dark:border-gray-800 dark:bg-gray-800 transition">
+              <div className="font-bold text-[#1e293b] dark:text-slate-100 mb-4 flex items-center gap-2 text-sm sm:text-base border-b border-gray-100 dark:border-gray-700/60 pb-3">
+                <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-blue-50 text-blue-600 dark:bg-blue-950/60 dark:text-blue-400">
+                  <FiCreditCard className="h-4 w-4" />
+                </div>
+                <span>กำหนดงวดชำระเงิน</span>
+              </div>
+
+              <div className="space-y-4">
+                {/* จ่ายล่วงหน้า */}
+                <div className="flex flex-col sm:flex-row sm:items-center gap-3">
+                  <Checkbox
+                    checked={isAdvance}
+                    onChange={(e) => handleAdvanceToggle(e.target.checked)}
+                    className="text-sm font-semibold text-gray-800 dark:text-gray-200"
+                  >
+                    จ่ายล่วงหน้า
+                  </Checkbox>
+
+                  {isAdvance && (
+                    <div className="flex items-center gap-2 flex-wrap pl-6 sm:pl-0">
+                      <Input
+                        suffix="%"
+                        style={{ width: 100 }}
+                        value={advancePercent}
+                        placeholder="0.00"
+                        onChange={(e) => handleAdvancePercentChange(e.target.value)}
+                        className="rounded-lg text-sm"
+                      />
+                      <Input
+                        suffix="บาท"
+                        style={{ width: 160 }}
+                        value={advanceAmount}
+                        placeholder="0.00"
+                        onChange={(e) => handleAdvanceAmountChange(e.target.value)}
+                        className="rounded-lg text-sm font-mono font-medium"
+                      />
+                    </div>
+                  )}
+                </div>
+
+                {/* แบ่งชำระเป็นงวด */}
+                <div className="space-y-3 pt-1 border-t border-gray-100 dark:border-gray-700/50">
+                  <div className="flex items-center gap-3 flex-wrap">
+                    <Checkbox
+                      checked={isInstallment}
+                      onChange={(e) => handleInstallmentToggle(e.target.checked)}
+                      className="text-sm font-semibold text-gray-800 dark:text-gray-200"
+                    >
+                      แบ่งชำระเป็นงวด
+                    </Checkbox>
+
+                    {isInstallment && (
+                      <div className="flex items-center gap-2 pl-6 sm:pl-0">
+                        <span className="text-xs text-gray-500 dark:text-gray-400">
+                          จำนวนงวด:
+                        </span>
+                        <InputNumber
+                          min={1}
+                          max={99}
+                          style={{ width: 75 }}
+                          value={installmentCount || null}
+                          onChange={handleInstallmentCountChange}
+                          className="rounded-lg"
+                        />
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Installment Rows */}
+                  {isInstallment && installments.length > 0 && (
+                    <div className="mt-3 pl-6 sm:pl-7 space-y-2.5 max-h-64 overflow-y-auto pr-1">
+                      {installments.map((inst, idx) => (
+                        <div
+                          key={idx}
+                          className="flex items-center gap-3 bg-slate-50/70 dark:bg-slate-700/30 p-2 rounded-lg border border-slate-100 dark:border-slate-700/60 text-xs"
+                        >
+                          <span className="w-16 font-semibold text-gray-700 dark:text-gray-300 shrink-0">
+                            งวดที่ {idx + 1}
+                          </span>
+                          <Input
+                            suffix="%"
+                            style={{ width: 85 }}
+                            value={inst.percent}
+                            placeholder="0"
+                            onChange={(e) =>
+                              handleInstallmentPercentChange(idx, e.target.value)
+                            }
+                            className="rounded-lg text-xs"
+                          />
+                          <Input
+                            suffix="บาท"
+                            className="flex-1 rounded-lg text-xs font-mono"
+                            value={inst.amount}
+                            placeholder="0.00"
+                            onChange={(e) =>
+                              handleInstallmentAmountChange(idx, e.target.value)
+                            }
+                          />
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              </div>
+            </div>
+
+            {/* Card B: วิธีการชำระ */}
+            <div className="rounded-xl border border-gray-200/90 bg-white p-5 shadow-xs dark:border-gray-800 dark:bg-gray-800 transition">
+              <div className="font-bold text-[#1e293b] dark:text-slate-100 mb-3.5 flex items-center gap-2 text-sm sm:text-base border-b border-gray-100 dark:border-gray-700/60 pb-3">
+                <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-emerald-50 text-emerald-600 dark:bg-emerald-950/60 dark:text-emerald-400">
+                  <FiDollarSign className="h-4 w-4" />
+                </div>
+                <span>วิธีการชำระ</span>
+              </div>
+
+              <Radio.Group
+                onChange={(e) => setPaymentMethod(e.target.value)}
+                value={paymentMethod}
+                className="mb-3.5"
+              >
+                <Radio value="transfer" className="text-sm font-semibold text-gray-800 dark:text-gray-200">
+                  เงินโอน
+                </Radio>
+                <Radio value="bill-payment" className="text-sm font-semibold text-gray-800 dark:text-gray-200">
+                  Bill Payment
+                </Radio>
+              </Radio.Group>
+
+              {paymentMethod === "transfer" && (
+                <div className="bg-slate-50 dark:bg-slate-700/40 p-3.5 rounded-xl border border-slate-200/70 dark:border-slate-700 grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+                  <div>
+                    <span className="text-slate-400 dark:text-slate-400 block mb-0.5">
+                      เลขบัญชี:
+                    </span>
+                    <strong className="font-mono text-sm text-gray-900 dark:text-white font-bold">
+                      {items[0].supplierObj.bankAcctNumber}
+                    </strong>
+                  </div>
+                  <div>
+                    <span className="text-slate-400 dark:text-slate-400 block mb-0.5">
+                      ธนาคาร:
+                    </span>
+                    <strong className="text-gray-800 dark:text-gray-200 font-semibold leading-tight block">
+                      {items[0].supplierObj.bankName}
+                    </strong>
+                  </div>
+                  <div>
+                    <span className="text-slate-400 dark:text-slate-400 block mb-0.5">
+                      สาขา:
+                    </span>
+                    <strong className="text-gray-800 dark:text-gray-200 font-semibold leading-tight block">
+                      {items[0].supplierObj.bankBranch}
+                    </strong>
+                  </div>
+                </div>
+              )}
+
+              {paymentMethod === "bill-payment" && (
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+                  <div>
+                    <label className="block text-xs font-semibold text-gray-600 dark:text-gray-400 mb-1">
+                      Com Code
+                    </label>
+                    <Input
+                      placeholder="Com Code"
+                      value={billPayment.comCode}
+                      onChange={(e) => handleBillPaymentChange("comCode", e.target.value)}
+                      className="rounded-lg text-sm"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-gray-600 dark:text-gray-400 mb-1">
+                      Ref 1
+                    </label>
+                    <Input
+                      placeholder="Ref 1"
+                      value={billPayment.ref1}
+                      onChange={(e) => handleBillPaymentChange("ref1", e.target.value)}
+                      className="rounded-lg text-sm"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-gray-600 dark:text-gray-400 mb-1">
+                      Ref 2
+                    </label>
+                    <Input
+                      placeholder="Ref 2"
+                      value={billPayment.ref2}
+                      onChange={(e) => handleBillPaymentChange("ref2", e.target.value)}
+                      className="rounded-lg text-sm"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-gray-600 dark:text-gray-400 mb-1">
+                      Ref 3
+                    </label>
+                    <Input
+                      placeholder="Ref 3"
+                      value={billPayment.ref3}
+                      onChange={(e) => handleBillPaymentChange("ref3", e.target.value)}
+                      className="rounded-lg text-sm"
+                    />
+                  </div>
+                </div>
+              )}
+            </div>
+
+            {/* Card C: หมายเหตุใบจัดซื้อ (PO) & แนบใบเสนอราคา */}
+            <div className="rounded-xl border border-gray-200/90 bg-white p-4 sm:p-5 shadow-xs dark:border-gray-800 dark:bg-gray-800 flex flex-col sm:flex-row gap-3 items-stretch sm:items-start">
+              <div className="flex-1">
+                <Input.TextArea
+                  placeholder="ระบุหมายเหตุใบจัดซื้อ (PO)"
+                  rows={2}
+                  value={remarkPo}
+                  onChange={(e) => setRemarkPo(e.target.value)}
+                  className="rounded-lg text-sm"
+                />
+              </div>
+
+              <div className="shrink-0 flex items-center">
+                {quotationFileName ? (
+                  <div className="flex items-center gap-2 rounded-lg bg-blue-50 dark:bg-blue-950/50 border border-blue-200 dark:border-blue-900 px-3 py-2 text-xs">
+                    <FiFile className="h-4 w-4 text-blue-600 dark:text-blue-400 shrink-0" />
+                    <span className="font-medium text-blue-900 dark:text-blue-200 max-w-[150px] truncate">
+                      {quotationFileName}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={handleRemoveQuotation}
+                      className="text-red-500 hover:text-red-700 p-0.5 cursor-pointer"
+                      title="ลบไฟล์"
+                    >
+                      <FiX className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
+                ) : (
+                  <Upload
+                    beforeUpload={handleBeforeUploadQuotation}
+                    showUploadList={false}
+                    accept=".pdf"
+                  >
+                    <button
+                      type="button"
+                      className="inline-flex items-center justify-center gap-2 rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 px-4 py-2.5 text-xs font-semibold text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-600 shadow-2xs transition cursor-pointer"
+                    >
+                      <FiUploadCloud className="h-4 w-4 text-gray-500 dark:text-gray-400" />
+                      <span>แนบใบเสนอราคา (.pdf)</span>
+                    </button>
+                  </Upload>
+                )}
+              </div>
+            </div>
+          </div>
+
+          {/* Right Column (col-span-4): Price Summary Card */}
+          <div className="lg:col-span-4">
+            <div className="rounded-xl border border-gray-200/90 bg-white p-5 shadow-xs dark:border-gray-800 dark:bg-gray-800 space-y-3.5">
+              <div className="flex justify-between items-center text-xs sm:text-sm">
+                <span className="text-gray-500 dark:text-gray-400 font-medium">
+                  ราคาสินค้ารวม:
+                </span>
+                <span className="font-mono font-bold text-gray-800 dark:text-gray-200">
+                  {subtotal.toLocaleString("th-TH", {
+                    minimumFractionDigits: 2,
+                    maximumFractionDigits: 2,
+                  })}{" "}
+                  <span className="font-sans text-xs font-normal text-gray-500">บาท</span>
+                </span>
+              </div>
+
+              {/* ส่วนลด (ท้ายบิล) */}
+              <div className="flex justify-between items-center text-xs sm:text-sm gap-2">
+                <span className="text-gray-700 dark:text-gray-300 font-semibold shrink-0">
+                  ส่วนลด (ท้ายบิล):
+                </span>
+                <Input
+                  value={discount}
+                  onChange={(e) => handleDiscountChange(e.target.value)}
+                  placeholder="0.00"
+                  suffix="บาท"
+                  style={{ width: 140 }}
+                  className="rounded-lg text-right font-mono text-sm"
+                />
+              </div>
+
+              {discountNum > 0 && (
+                <div className="flex justify-between items-center text-xs sm:text-sm text-red-500">
+                  <span className="font-medium">ส่วนลดรวม:</span>
+                  <span className="font-mono font-bold">
+                    -
+                    {discountNum.toLocaleString("th-TH", {
+                      minimumFractionDigits: 2,
+                      maximumFractionDigits: 2,
+                    })}{" "}
+                    <span className="font-sans text-xs font-normal">บาท</span>
+                  </span>
+                </div>
+              )}
+
+              {discountNum > 0 && (
+                <div className="flex justify-between items-center text-xs sm:text-sm text-gray-600 dark:text-gray-300">
+                  <span className="font-medium">ราคาหลังหักส่วนลด:</span>
+                  <span className="font-mono font-bold text-gray-900 dark:text-white">
+                    {subtotalAfterDiscount.toLocaleString("th-TH", {
+                      minimumFractionDigits: 2,
+                      maximumFractionDigits: 2,
+                    })}{" "}
+                    <span className="font-sans text-xs font-normal text-gray-500">บาท</span>
+                  </span>
+                </div>
+              )}
+
+              <div className="flex justify-between items-center text-xs sm:text-sm text-gray-600 dark:text-gray-300">
+                <span className="font-medium">ภาษีมูลค่าเพิ่ม (7%):</span>
+                <span className="font-mono font-bold text-gray-900 dark:text-white">
+                  {vatAmount.toLocaleString("th-TH", {
+                    minimumFractionDigits: 2,
+                    maximumFractionDigits: 2,
+                  })}{" "}
+                  <span className="font-sans text-xs font-normal text-gray-500">บาท</span>
+                </span>
+              </div>
+
+              <Divider className="my-2" />
+
+              <div className="flex flex-col items-end pt-1">
+                <span className="text-[11px] font-semibold text-gray-400 dark:text-gray-500 uppercase tracking-wider">
+                  รวมสุทธิ (ผู้ขายนี้)
+                </span>
+                <div className="text-2xl font-black font-mono text-[#1e3a5f] dark:text-blue-400 tracking-tight mt-0.5">
+                  {grandTotal.toLocaleString("th-TH", {
+                    minimumFractionDigits: 2,
+                    maximumFractionDigits: 2,
+                  })}{" "}
+                  <span className="text-sm font-sans font-semibold text-gray-500 dark:text-gray-400">
+                    บาท
+                  </span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
         {/* 4. Bottom Action Bar */}
         <div className="rounded-xl border border-gray-200/90 bg-white p-4 sm:p-5 shadow-xs dark:border-gray-800 dark:bg-gray-800">
           <div className="flex items-center justify-between gap-3">
@@ -966,38 +2036,6 @@ export default function PurchaseOrderView({ initialId }: PurchaseOrderViewProps)
         agency={agency}
         department={department}
       />
-
-      {/* MODAL: Date Picker Selection */}
-      {showDatePickerModal && (
-        <div
-          className="fixed inset-0 z-[99999] flex items-center justify-center bg-black/60 p-4 backdrop-blur-xs transition-opacity duration-200"
-          onClick={() => setShowDatePickerModal(false)}
-        >
-          <div
-            className="w-full max-w-sm rounded-2xl bg-white p-6 shadow-2xl dark:bg-gray-800 transform transition-all duration-200 animate-in fade-in zoom-in-95"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <h3 className="text-base font-bold text-gray-900 dark:text-white mb-3">
-              เลือกวันที่ต้องการสินค้า
-            </h3>
-            <input
-              type="date"
-              value={targetDate}
-              onChange={(e) => setTargetDate(e.target.value)}
-              className="w-full rounded-lg border border-gray-300 p-2.5 text-sm dark:border-gray-600 dark:bg-gray-700 dark:text-white"
-            />
-            <div className="flex justify-end gap-2 mt-4">
-              <button
-                type="button"
-                onClick={() => setShowDatePickerModal(false)}
-                className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700 transition cursor-pointer"
-              >
-                ยืนยัน
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
     </div>
   );
 }
