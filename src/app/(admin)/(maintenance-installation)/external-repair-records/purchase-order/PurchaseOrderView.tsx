@@ -55,6 +55,8 @@ import {
   fetchAgencyOptions,
   AgencyOption,
 } from "@/services/agencyService";
+import { createPoRequest } from "@/services/poService";
+import { PoRequestInterface, PoRequestListInterface } from "@/types/po";
 import CreateProductItemModal, {
   CreateProductItemFormData,
 } from "./CreateProductItemModal";
@@ -191,9 +193,12 @@ export default function PurchaseOrderView({ initialId }: PurchaseOrderViewProps)
   const [agency, setAgency] = useState<string>("");
   const [agencyOptions, setAgencyOptions] = useState<AgencyOption[]>([]);
   const [loadingAgencies, setLoadingAgencies] = useState<boolean>(false);
-  const [department, setDepartment] = useState<string>("OU-225");
+  const [department, setDepartment] = useState<string>("");
+  const [selectedDepartmentRaw, setSelectedDepartmentRaw] = useState<any>([]);
   const [departmentOptions, setDepartmentOptions] = useState<any[]>([]);
   const [loadingDepartments, setLoadingDepartments] = useState<boolean>(false);
+  const [selectedDivisionRaw, setSelectedDivisionRaw] = useState<any>([]);
+  const [selectedAgencyRaw, setSelectedAgencyRaw] = useState<any>([]);
 
   // Divisions state
   const [divisionAllData, setDivisionAllData] = useState<DivisionItem[]>([]);
@@ -268,7 +273,8 @@ export default function PurchaseOrderView({ initialId }: PurchaseOrderViewProps)
         (parentCode && div.orgUnitCode === parentCode) ||
         (parentId && div.orgUnitID === parentId)
     );
-
+    console.log("matchedDiv ===> ", matchedDiv)
+    setSelectedDivisionRaw(matchedDiv)
     if (matchedDiv && matchedDiv.orgUnitCode && matchedDiv.orgUnitName) {
       return `${matchedDiv.orgUnitCode} | ${matchedDiv.orgUnitName}`;
     }
@@ -1032,7 +1038,7 @@ export default function PurchaseOrderView({ initialId }: PurchaseOrderViewProps)
   }, [editingItemId, items, repairData, selectedCompany, agency, department]);
 
   // Final Submit
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
     if (items.length === 0) {
@@ -1055,43 +1061,236 @@ export default function PurchaseOrderView({ initialId }: PurchaseOrderViewProps)
       },
     });
 
-    const payload = {
-      company: selectedCompany,
-      targetDate,
-      agency,
-      department,
-      items,
-      paymentTerms: {
-        isAdvance,
-        advancePercent,
-        advanceAmount,
-        isInstallment,
-        installmentCount,
-        installments,
-      },
-      paymentMethod,
-      billPayment: paymentMethod === "bill-payment" ? billPayment : null,
-      remarkPo,
-      quotationFileName,
-      discount: discountNum,
-      subtotal,
-      subtotalAfterDiscount,
-      vat: vatAmount,
-      grandTotal,
+    // 4. Resolve installment/period details
+    let periodDetail = "";
+    if (isInstallment && installments.length > 0) {
+      periodDetail =
+        `แบ่งจ่าย ${installments.length} งวด: ` +
+        installments
+          .map(
+            (inst, idx) =>
+              `งวดที่ ${idx + 1} จ่าย ${inst.percent}% (${inst.amount} บาท)`
+          )
+          .join(", ");
+    } else if (isInstallment && installmentCount > 0) {
+      periodDetail = `แบ่งจ่าย ${installmentCount} งวด`;
+    }
+
+    // 5. Payment details
+    const cashDetail =
+      paymentMethod === "transfer"
+        ? "จ่ายเป็นเงินสดหรือโอนเงินผ่านระบบธนาคาร"
+        : "";
+    const billPaymentDetail =
+      paymentMethod === "bill-payment"
+        ? billPayment.comCode
+          ? `ComCode: ${billPayment.comCode}, Ref1: ${billPayment.ref1}, Ref2: ${billPayment.ref2}`
+          : "Bill Payment ธนาคารกสิกรไทย"
+        : "";
+
+    // 6. Map items to PoRequestListInterface
+    const poItems: PoRequestListInterface[] = items.map((item, idx) => {
+      const equipObj = item.equipmentObj;
+      const partObj = item.partObj;
+      const suppObj = item.supplierObj;
+      const whObj = item.mainWarehouseObj;
+      const subWhObj = item.subWarehouseObj;
+      const classObj = item.itemClassObj;
+      const estimate = item.partEstimate;
+
+      const partNum = item.partNum || item.name || "SP-DISP-001";
+      const partDescription =
+        partObj?.partDescription || item.name || "หัวจ่ายน้ำมัน ZVA Slimline 2";
+      const poDescription =
+        item.additionalDesc || item.name || partDescription;
+
+      const supplierId =
+        item.supplierId ||
+        suppObj?.supplierId ||
+        suppObj?.supplierCode ||
+        "SUP000123";
+      const supplierName =
+        item.supplier ||
+        suppObj?.supplierName ||
+        "บริษัท ปิโตรเลียม อีควิปเมนท์ จำกัด";
+
+      const poUnit = item.unit || item.unitCode || "ชุด";
+      const poQty = Number(item.quantity) || 1;
+      const poPrice = Number(item.pricePerUnit) || 0;
+      const poTotal = Number(item.total) || poQty * poPrice;
+
+      const lastPrice =
+        Number(estimate?.lastPrice ?? item.pricePerUnit) || poPrice;
+      const wareHouseCode =
+        whObj?.warehouseCode || item.warehouse || "WH01";
+      const wareHouseName =
+        whObj?.warehouseName || item.warehouse || "คลังพหลโยธิน";
+      const subWarehouse =
+        subWhObj?.subWarehouseCode || item.subWarehouse || "SUB01";
+      const subWarehouseName =
+        subWhObj?.subWarehouseName || "คลังย่อยอะไหล่ตู้จ่าย";
+
+      const classID =
+        item.itemClassCode || classObj?.classID || "CLS-PART";
+      const className =
+        item.itemClass || classObj?.className || "Spare Parts Equipment";
+      const uomCode = item.unitCode || partObj?.ium || item.unit || "SET";
+
+      const equipId = item.equipmentId || equipObj?.EquipID || "EQ-DISP-001";
+      const equipDesc =
+        item.equipment ||
+        equipObj?.EquipDescription ||
+        "ตู้จ่ายน้ำมัน Wayne Helix 6000";
+      const vehicleId =
+        repairData?.vehicle_no || equipObj?.xVehicleID_c || "7กข-9999";
+      const equipTypeCode = equipObj?.equipType_code || "EQT-DISP";
+      const equipTypeName = equipObj?.equipType_name || "ตู้จ่ายน้ำมันเชื้อเพลิง";
+
+      const jrTicket =
+        repairData?.ticket_no ||
+        repairData?.ticket_no_assign ||
+        item.repairTicketNo ||
+        "JR69110001";
+
+      return {
+        partNum,
+        partDescription,
+        poDescription,
+        supplierId,
+        supplierName,
+        poUnit,
+        poQty,
+        poPrice,
+        poTotal,
+        remark: item.remark || "สำหรับเปลี่ยนแทนหัวจ่ายช่อง 1-2 ที่ชำรุด",
+        reason: 1,
+        orderQty: poQty,
+        lastPrice,
+        tier: 1,
+        status_approve: 0,
+        create_personCode: "000037",
+        create_personName: "สมชาย สุขสบาย",
+        wareHouseCode,
+        wareHouseName,
+        purchased: 0,
+        subWarehouse,
+        subWarehouseName,
+        classID,
+        className,
+        UOMCode: uomCode,
+        supplierDueDate: targetDate || dayjs().format("YYYY-MM-DD"),
+        POType: "STANDARD",
+        Amount: poTotal,
+        VatPrice: Number((poTotal * 0.07).toFixed(2)),
+        TaxRegionCode: "TAX01",
+        reason_note: item.purchaseReason || "อุปกรณ์หมดอายุการใช้งาน",
+        reasons_for_approve:
+          item.remark ||
+          "จำเป็นต้องเปลี่ยนเพื่อให้ตู้จ่ายทำงานได้ตามมาตรฐานความปลอดภัย",
+        is_other: 0,
+        prRequestList_id: item.id || "2ba85f64-5717-4562-b3fc-2c963f66afa5",
+        EquipID: equipId,
+        xVehicleID_c: vehicleId,
+        EquipDescription: equipDesc,
+        equipType_code: equipTypeCode,
+        equipType_name: equipTypeName,
+        CreateLine: idx + 1,
+        supplierAddress:
+          suppObj?.address ||
+          "99/1 หมู่ 5 แขวงบางนา เขตบางนา กรุงเทพมหานคร 10260",
+        supplierPhoneNum: suppObj?.phone || "02-123-4567",
+        supplierTax: suppObj?.taxId || "0105550000000",
+        is_projectSpecial: 0,
+        company_code: selectedCompany?.code || "PTG",
+        majorCode: selectedDivisionRaw?.orgUnitCode,
+        orgUnitCode: selectedDepartmentRaw.orgUnitCode,
+        agencyId: selectedAgencyRaw.orgUnitCode,
+        agencyName: selectedAgencyRaw.orgUnitName,
+        isPartType: 1,
+        poPriceOld: lastPrice,
+        ium: uomCode,
+        uomDesc: poUnit,
+        qtyIum: poQty,
+        ticket_no_jr: jrTicket,
+      };
+    });
+    console.log("selectedDivisionRaw ====> ", selectedDivisionRaw)
+    // 7. Complete PoRequestInterface payload
+    const poPayload: PoRequestInterface = {
+      company_code: selectedCompany?.code || "PTG",
+      requestDate: targetDate || dayjs().format("YYYY-MM-DD"),
+      sub_totals: Number(subtotal.toFixed(2)),
+      vat_totals: Number(vatAmount.toFixed(2)),
+      po_discount: Number(discountNum.toFixed(2)),
+      totals: Number(grandTotal.toFixed(2)),
+      status_id: 1,
+      status_approve: 1,
+      step_done: 1,
+      create_personCode: "000037",
+      create_personName: "สมชาย สุขสบาย",
+      reportTo: "000012",
+      reportTo_positionName: "ผู้จัดการฝ่ายซ่อมบำรุง",
+      orgCode: selectedDivisionRaw?.orgID,
+      majorCode: selectedDivisionRaw?.orgUnitCode,
+      orgUnitName: selectedDivisionRaw.orgUnitName,
+      orgUnitCode: selectedDepartmentRaw.orgUnitCode,
+      departName: selectedDepartmentRaw.orgUnitName,
+      remark_po: remarkPo || "",
+      TaxRegionCode: "TAX01",
+      file_pdf: quotationFileName || "",
+      is_PayInAdvance: isAdvance ? 1 : 0,
+      PayInAdvance_percent: Number(advancePercent) || 0,
+      PayInAdvance_baht: Number(advanceAmount) || 0,
+      is_period: isInstallment ? 1 : 0,
+      periodQty: isInstallment ? installmentCount || installments.length : 0,
+      periodDetail: periodDetail,
+      paymentType: paymentMethod === "transfer" ? 1 : 2,
+      cash_detail: cashDetail,
+      BillPayment_detail: billPaymentDetail,
+      agencyId: selectedAgencyRaw.orgUnitCode,
+      agencyName: selectedAgencyRaw.orgUnitName,
+      is_eOrderingOrders: 0,
+      is_BotOpenPOAuto: 0,
+      items: poItems,
     };
 
-    setTimeout(() => {
+    try {
+      console.log("🚀 Submitting PO Request Payload:", poPayload);
+      const res = await createPoRequest(poPayload);
       setSubmitting(false);
+
+      if (res?.status) {
+        Swal.fire({
+          icon: "success",
+          title: "สร้างใบจัดซื้อ (PO) สำเร็จ!",
+          text: `สร้างใบจัดซื้อจำนวน ${items.length} รายการ ยอดรวมสุทธิ ${grandTotal.toLocaleString("th-TH", { minimumFractionDigits: 2 })} บาท เรียบร้อยแล้ว`,
+          confirmButtonColor: "#3641f5",
+          confirmButtonText: "ตกลง",
+        }).then(() => {
+          router.push("/external-repair-records");
+        });
+      } else {
+        Swal.fire({
+          icon: "error",
+          title: "บันทึกใบจัดซื้อไม่สำเร็จ",
+          text:
+            res?.message ||
+            "เกิดข้อผิดพลาดในการบันทึกใบจัดซื้อ กรุณาลองใหม่อีกครั้ง",
+          confirmButtonColor: "#d33",
+        });
+      }
+    } catch (err: any) {
+      setSubmitting(false);
+      console.error("handleSubmit error:", err);
       Swal.fire({
-        icon: "success",
-        title: "สร้างใบจัดซื้อ (PO) สำเร็จ!",
-        text: `สร้างใบจัดซื้อจำนวน ${items.length} รายการ ยอดรวมสุทธิ ${grandTotal.toLocaleString("th-TH", { minimumFractionDigits: 2 })} บาท เรียบร้อยแล้ว`,
-        confirmButtonColor: "#3641f5",
-        confirmButtonText: "ตกลง",
-      }).then(() => {
-        router.push("/external-repair-records");
+        icon: "error",
+        title: "เกิดข้อผิดพลาด",
+        text:
+          err?.message ||
+          "ไม่สามารถเชื่อมต่อระบบได้ กรุณาลองใหม่อีกครั้ง",
+        confirmButtonColor: "#d33",
       });
-    }, 900);
+    }
   };
 
   return (
@@ -1454,7 +1653,10 @@ export default function PurchaseOrderView({ initialId }: PurchaseOrderViewProps)
                       loading={loadingAgencies}
                       placeholder="กรุณาเลือกหน่วยงาน / Agency (ถ้ามี)"
                       value={agency || undefined}
-                      onChange={(val) => setAgency(val || "")}
+                      onChange={(val, opt: any) => {
+                        setAgency(val || "")
+                        setSelectedAgencyRaw(opt.raw || null)
+                      }}
                       filterOption={(input, option) =>
                         String(option?.label ?? "")
                           .toLowerCase()
@@ -1494,8 +1696,10 @@ export default function PurchaseOrderView({ initialId }: PurchaseOrderViewProps)
                       allowClear
                       loading={loadingDepartments}
                       value={department || undefined}
-                      onChange={(val) => {
+                      onChange={(val, opt: any) => {
+                        console.log("selectedCompany ===> ", selectedCompany)
                         setDepartment(val || "");
+                        setSelectedDepartmentRaw(opt.raw)
                       }}
                       placeholder="-- ค้นหาหรือเลือกแผนก --"
                       optionFilterProp="label"
@@ -1792,7 +1996,7 @@ export default function PurchaseOrderView({ initialId }: PurchaseOrderViewProps)
                       เลขบัญชี:
                     </span>
                     <strong className="font-mono text-sm text-gray-900 dark:text-white font-bold">
-                      {items[0].supplierObj.bankAcctNumber}
+                      {items[0]?.supplierObj?.bankAcctNumber || "="}
                     </strong>
                   </div>
                   <div>
@@ -1800,7 +2004,7 @@ export default function PurchaseOrderView({ initialId }: PurchaseOrderViewProps)
                       ธนาคาร:
                     </span>
                     <strong className="text-gray-800 dark:text-gray-200 font-semibold leading-tight block">
-                      {items[0].supplierObj.bankName}
+                      {items[0]?.supplierObj?.bankName || "-"}
                     </strong>
                   </div>
                   <div>
@@ -1808,7 +2012,7 @@ export default function PurchaseOrderView({ initialId }: PurchaseOrderViewProps)
                       สาขา:
                     </span>
                     <strong className="text-gray-800 dark:text-gray-200 font-semibold leading-tight block">
-                      {items[0].supplierObj.bankBranch}
+                      {items[0]?.supplierObj?.bankBranch || "-"}
                     </strong>
                   </div>
                 </div>
