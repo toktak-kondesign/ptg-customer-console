@@ -415,6 +415,124 @@ export async function fetchSubWarehouseListAll(
   }
 }
 
+export interface ErpPartClassItem {
+  classID?: string;
+  class_id?: string;
+  classCode?: string;
+  code?: string;
+  id?: string;
+  description?: string;
+  Description?: string;
+  className?: string;
+  name?: string;
+  xFName?: string;
+  [key: string]: any;
+}
+
+export interface PartClassOptionItem {
+  value: string;
+  label: string;
+  classID: string;
+  description: string;
+  code?: string;
+  name?: string;
+  [key: string]: any;
+}
+
+export interface GetPartClassResponse {
+  status?: string | boolean;
+  message?: string;
+  results?: ErpPartClassItem[];
+  data?: ErpPartClassItem[];
+  [key: string]: any;
+}
+
+/**
+ * เรียก API /api/v1/erp/getPartClass/${companyCode}/${partNum}
+ * Proxy ไปยัง External Approval API: /v1/erp/getPartClass/${companyCode}/${partNum}
+ * 
+ * @param companyCode รหัสบริษัท เช่น 'PTG', 'PTG24', 'AKE'
+ * @param partNum รหัสสินค้า เช่น 'M07-2231' หรือ 'ALL'
+ * @param params พารามิเตอร์การค้นหา เช่น { searchTerm: '' }
+ * @param token Optional Bearer token (ถ้าไม่ระบุ จะดึงจาก Token Approval Authen ให้อัตโนมัติ)
+ */
+export async function getPartClass(
+  companyCode: string,
+  partNum = "ALL",
+  params: { searchTerm?: string;[key: string]: any } = {},
+  token?: string
+): Promise<GetPartClassResponse> {
+  const targetCompany = companyCode || "PTG";
+  const targetPart = partNum || "ALL";
+  const authToken = token || (await GetApprovalToken());
+
+  const headers: Record<string, string> = {
+    accept: "*/*",
+    "Content-Type": "application/json",
+  };
+
+  if (authToken) {
+    headers["Authorization"] = authToken.startsWith("Bearer ")
+      ? authToken
+      : `Bearer ${authToken}`;
+  }
+
+  const endpoint = `/api/v1/erp/getPartClass/${encodeURIComponent(
+    targetCompany
+  )}/${encodeURIComponent(targetPart)}`;
+
+  const response = await fetch(endpoint, {
+    method: "POST",
+    headers,
+    body: JSON.stringify({
+      searchTerm: params.searchTerm ?? "",
+      ...params,
+    }),
+  });
+
+  if (!response.ok) {
+    const errorBody = await response.json().catch(() => null);
+    throw new Error(
+      errorBody?.message ||
+      errorBody?.error ||
+      `Failed to fetch part classes: ${response.status}`
+    );
+  }
+
+  const data: GetPartClassResponse = await response.json();
+  return data;
+}
+
+/**
+ * Helper เสริม: ดึงรายการ CLASS ของสินค้า พร้อม map ให้อยู่ในรูปแบบ PartClassOptionItem[] สำหรับใส่ Select
+ */
+export async function fetchPartClassList(
+  companyCode: string,
+  partNum = "ALL",
+  searchTerm = "",
+  token?: string
+): Promise<PartClassOptionItem[]> {
+  try {
+    const response = await getPartClass(
+      companyCode,
+      partNum,
+      { searchTerm },
+      token
+    );
+
+    const rawList =
+      response?.results ||
+      response?.data ||
+      response?.result ||
+      (Array.isArray(response) ? response : []);
+
+    return rawList
+  } catch (err) {
+    console.error("[fetchPartClassList] Error fetching part classes:", err);
+    return [];
+  }
+}
+
 export const erpService = {
   getParts,
   fetchPartsList,
@@ -422,6 +540,8 @@ export const erpService = {
   fetchWarehouseListAll,
   getSubWarehouseAll,
   fetchSubWarehouseListAll,
+  getPartClass,
+  fetchPartClassList,
 };
 
 export default erpService;

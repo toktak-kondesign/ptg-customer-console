@@ -172,8 +172,11 @@ export {
   fetchWarehouseListAll,
   getSubWarehouseAll,
   fetchSubWarehouseListAll,
+  getPartClass,
+  fetchPartClassList,
   erpService,
 } from "@/services/erpService";
+export type { PartClassOptionItem } from "@/services/erpService";
 export {
   getSupplierActive,
   fetchSupplierActiveList,

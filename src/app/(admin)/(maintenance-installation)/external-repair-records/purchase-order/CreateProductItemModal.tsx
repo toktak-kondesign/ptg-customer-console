@@ -26,6 +26,8 @@ import {
   WarehouseOptionItem,
   fetchSubWarehouseListAll,
   SubWarehouseOptionItem,
+  fetchPartClassList,
+  PartClassOptionItem,
 } from "@/services/erpService";
 import {
   fetchSupplierActiveList,
@@ -115,6 +117,8 @@ export interface CreateProductItemFormData {
   supplierObj?: SupplierOptionItem | null; // ข้อมูลผู้ขายเต็ม (selectedSupplierObj)
   remark: string; // หมายเหตุ
   itemClass: string; // CLASS ของสินค้า
+  itemClassCode?: string; // รหัส CLASS ของสินค้า (selectedClassValue)
+  itemClassObj?: PartClassOptionItem | null; // ข้อมูล CLASS เต็ม (selectedClassObj)
   quantity: number; // จำนวนที่สั่งซื้อ
   unit: string; // หน่วยนับ
   pricePerUnit: number; // ราคาต่อหน่วย
@@ -190,6 +194,8 @@ export default function CreateProductItemModal({
   const [partOptions, setPartOptions] = useState<PartProductItem[]>([]);
   const [isLoadingParts, setIsLoadingParts] = useState<boolean>(false);
   const productDropdownRef = useRef<HTMLDivElement>(null);
+  const defaultPartOptionsRef = useRef<PartProductItem[]>([]);
+  const partSearchTimerRef = useRef<NodeJS.Timeout | null>(null);
 
   // Searchable Supplier states (เชื่อมต่อกับ getSupplierActive: searchSupplier, selectedSupplierValue, selectedSupplierObj)
   const [searchSupplier, setSearchSupplier] = useState<string>("");
@@ -199,6 +205,8 @@ export default function CreateProductItemModal({
   const [supplierOptions, setSupplierOptions] = useState<SupplierOptionItem[]>([]);
   const [isLoadingSuppliers, setIsLoadingSuppliers] = useState<boolean>(false);
   const supplierDropdownRef = useRef<HTMLDivElement>(null);
+  const defaultSupplierOptionsRef = useRef<SupplierOptionItem[]>([]);
+  const supplierSearchTimerRef = useRef<NodeJS.Timeout | null>(null);
 
   // Searchable Warehouse states (ตาม requirement: searchWarehouse, selectedWarehouseValue, selectedWarehouseObj)
   const [searchWarehouse, setSearchWarehouse] = useState<string>("");
@@ -208,10 +216,25 @@ export default function CreateProductItemModal({
   const [warehouseOptions, setWarehouseOptions] = useState<WarehouseOptionItem[]>([]);
   const [isLoadingWarehouses, setIsLoadingWarehouses] = useState<boolean>(false);
   const warehouseDropdownRef = useRef<HTMLDivElement>(null);
+  const defaultWarehouseOptionsRef = useRef<WarehouseOptionItem[]>([]);
+  const warehouseSearchTimerRef = useRef<NodeJS.Timeout | null>(null);
 
   // Sub Warehouse states (เชื่อมต่อกับ getSubWarehouseAll)
   const [subWarehouseOptions, setSubWarehouseOptions] = useState<SubWarehouseOptionItem[]>([]);
   const [isLoadingSubWarehouses, setIsLoadingSubWarehouses] = useState<boolean>(false);
+
+  // Searchable Part Class states (ตาม requirement: searchClass, selectedClassValue, selectedClassObj)
+  const [searchClass, setSearchClass] = useState<string>("");
+  const [selectedClassValue, setSelectedClassValue] = useState<string>("");
+  const [selectedClassObj, setSelectedClassObj] = useState<PartClassOptionItem | null>(null);
+  const [isClassDropdownOpen, setIsClassDropdownOpen] = useState<boolean>(false);
+  const [classOptions, setClassOptions] = useState<PartClassOptionItem[]>([]);
+  const [isLoadingClasses, setIsLoadingClasses] = useState<boolean>(false);
+  const classDropdownRef = useRef<HTMLDivElement>(null);
+  const defaultClassOptionsRef = useRef<PartClassOptionItem[]>([]);
+  const lastClassPartNumRef = useRef<string>("");
+  const classSearchTimerRef = useRef<NodeJS.Timeout | null>(null);
+  const wasOpenRef = useRef<boolean>(false);
 
   const [formData, setFormData] = useState<CreateProductItemFormData>({
     purchaseReason: "ซื้อมาเพื่อซ่อม (ไม่สต๊อก)",
@@ -229,6 +252,8 @@ export default function CreateProductItemModal({
     supplier: "",
     remark: "",
     itemClass: "",
+    itemClassCode: "",
+    itemClassObj: null,
     quantity: 0,
     unit: "",
     pricePerUnit: 0,
@@ -247,6 +272,9 @@ export default function CreateProductItemModal({
       try {
         const results = await fetchParts(term, targetCompanyCode, user);
         setPartOptions(results);
+        if (!term.trim()) {
+          defaultPartOptionsRef.current = results;
+        }
       } catch (err) {
         console.error("loadParts error:", err);
         setPartOptions([]);
@@ -306,40 +334,28 @@ export default function CreateProductItemModal({
     return list;
   }, [partOptions, selectedPartObj, selectedPartValue, searchPart, formData.productName]);
 
-  // Debounced search when input changes (500ms)
-  useEffect(() => {
-    if (!isProductDropdownOpen) {
-      setIsLoadingParts(false);
-      return;
+  // Debounced searchเฉพาะเมื่อผู้ใช้พิมพ์ค้นหาสินค้า (500ms) - ไม่ยิง API ซ้ำตอนคลิกเปิด Dropdown
+  const handleSearchPartChange = (val: string) => {
+    setSearchPart(val);
+    setFormData((prev) => ({ ...prev, productName: val }));
+    if (!isProductDropdownOpen) setIsProductDropdownOpen(true);
+
+    if (partSearchTimerRef.current) {
+      clearTimeout(partSearchTimerRef.current);
     }
 
-    // ถ้า searchPart เป็นค่าเดียวกับสินค้าที่เลือกอยู่ (เช่น "M07-2231 | 7E-4846 SEAL")
-    // ไม่ต้องยิง search ด้วย composite string เพราะจะทำให้ค้นหาไม่เจอและ options กลายเป็นว่าง
-    const isSelectedLabel =
-      Boolean(selectedPartValue) &&
-      (
-        searchPart.trim() === selectedPartValue.trim() ||
-        (selectedPartObj && (
-          searchPart.trim() === selectedPartObj.partDescription?.trim() ||
-          searchPart.trim() === `${selectedPartObj.partNum} | ${selectedPartObj.partDescription}`.trim()
-        )) ||
-        (formData.productName && searchPart.trim() === formData.productName.trim())
-      );
-
-    if (isSelectedLabel) {
+    const trimmed = val.trim();
+    if (!trimmed && defaultPartOptionsRef.current.length > 0) {
+      setPartOptions(defaultPartOptionsRef.current);
       setIsLoadingParts(false);
-      if (partOptions.length === 0) {
-        loadParts("");
-      }
       return;
     }
 
     setIsLoadingParts(true);
-    const timer = setTimeout(() => {
-      loadParts(searchPart.trim());
+    partSearchTimerRef.current = setTimeout(() => {
+      loadParts(trimmed);
     }, 500);
-    return () => clearTimeout(timer);
-  }, [searchPart, isProductDropdownOpen, loadParts, selectedPartObj, selectedPartValue, formData.productName, partOptions.length]);
+  };
 
   // Click outside to close dropdown
   useEffect(() => {
@@ -362,9 +378,21 @@ export default function CreateProductItemModal({
       ) {
         setIsWarehouseDropdownOpen(false);
       }
+      if (
+        classDropdownRef.current &&
+        !classDropdownRef.current.contains(e.target as Node)
+      ) {
+        setIsClassDropdownOpen(false);
+      }
     };
     document.addEventListener("mousedown", handleClickOutside);
-    return () => document.removeEventListener("mousedown", handleClickOutside);
+    return () => {
+      document.removeEventListener("mousedown", handleClickOutside);
+      if (partSearchTimerRef.current) clearTimeout(partSearchTimerRef.current);
+      if (supplierSearchTimerRef.current) clearTimeout(supplierSearchTimerRef.current);
+      if (warehouseSearchTimerRef.current) clearTimeout(warehouseSearchTimerRef.current);
+      if (classSearchTimerRef.current) clearTimeout(classSearchTimerRef.current);
+    };
   }, []);
 
   // Function to load suppliers from API using getSupplierActive (ผ่าน fetchSupplierActiveList)
@@ -379,6 +407,9 @@ export default function CreateProductItemModal({
           token || undefined
         );
         setSupplierOptions(results);
+        if (!term.trim()) {
+          defaultSupplierOptionsRef.current = results;
+        }
       } catch (err) {
         console.error("loadSuppliers error:", err);
         setSupplierOptions([]);
@@ -389,31 +420,28 @@ export default function CreateProductItemModal({
     [targetCompanyCode, user]
   );
 
-  // Debounced supplier search when input changes (500ms)
-  useEffect(() => {
-    if (!isSupplierDropdownOpen) {
-      setIsLoadingSuppliers(false);
-      return;
+  // Debounced supplier search เฉพาะเมื่อผู้ใช้พิมพ์ค้นหา (500ms) - ไม่ยิง API ซ้ำตอนคลิกเปิด Dropdown
+  const handleSearchSupplierChange = (val: string) => {
+    setSearchSupplier(val);
+    setFormData((prev) => ({ ...prev, supplier: val }));
+    if (!isSupplierDropdownOpen) setIsSupplierDropdownOpen(true);
+
+    if (supplierSearchTimerRef.current) {
+      clearTimeout(supplierSearchTimerRef.current);
     }
 
-    // ถ้า searchSupplier เป็นชื่อเดียวกับ supplier ที่เลือกอยู่ ไม่ต้องยิง search ซ้ำ
-    if (
-      selectedSupplierObj &&
-      (searchSupplier === selectedSupplierObj.name ||
-        searchSupplier === selectedSupplierObj.label ||
-        searchSupplier === selectedSupplierObj.vendorID ||
-        searchSupplier === `${selectedSupplierObj.vendorID} | ${selectedSupplierObj.name}`)
-    ) {
+    const trimmed = val.trim();
+    if (!trimmed && defaultSupplierOptionsRef.current.length > 0) {
+      setSupplierOptions(defaultSupplierOptionsRef.current);
       setIsLoadingSuppliers(false);
       return;
     }
 
     setIsLoadingSuppliers(true);
-    const timer = setTimeout(() => {
-      loadSuppliers(searchSupplier);
+    supplierSearchTimerRef.current = setTimeout(() => {
+      loadSuppliers(trimmed);
     }, 500);
-    return () => clearTimeout(timer);
-  }, [searchSupplier, isSupplierDropdownOpen, loadSuppliers, selectedSupplierObj]);
+  };
 
   // List ของ supplier options โดยรับประกันว่า supplier ที่เลือกอยู่จะแสดงใน list เสมอ
   const displayedSupplierOptions = useMemo(() => {
@@ -457,6 +485,14 @@ export default function CreateProductItemModal({
 
   // Handle selecting a supplier item
   const handleSelectSupplier = (supplierItem: SupplierOptionItem) => {
+    if (supplierSearchTimerRef.current) {
+      clearTimeout(supplierSearchTimerRef.current);
+    }
+    setIsLoadingSuppliers(false);
+    if (defaultSupplierOptionsRef.current.length > 0) {
+      setSupplierOptions(defaultSupplierOptionsRef.current);
+    }
+
     const chosenName =
       supplierItem.name || supplierItem.label || supplierItem.vendorID;
     const vendorId = supplierItem.vendorID || supplierItem.value || "";
@@ -485,6 +521,9 @@ export default function CreateProductItemModal({
           token || undefined
         );
         setWarehouseOptions(results);
+        if (!term.trim()) {
+          defaultWarehouseOptionsRef.current = results;
+        }
       } catch (err) {
         console.error("loadWarehouses error:", err);
         setWarehouseOptions([]);
@@ -523,6 +562,14 @@ export default function CreateProductItemModal({
 
   // Handle selecting a warehouse item
   const handleSelectWarehouse = (whItem: WarehouseOptionItem) => {
+    if (warehouseSearchTimerRef.current) {
+      clearTimeout(warehouseSearchTimerRef.current);
+    }
+    setIsLoadingWarehouses(false);
+    if (defaultWarehouseOptionsRef.current.length > 0) {
+      setWarehouseOptions(defaultWarehouseOptionsRef.current);
+    }
+
     const code = whItem.wareHouseCode || whItem.value || "";
     const name = whItem.wareHouseName || whItem.label || code;
     const formattedLabel = code && name && code !== name ? `${code} | ${name}` : (name || code);
@@ -543,40 +590,28 @@ export default function CreateProductItemModal({
     }
   };
 
-  // Debounced warehouse search when input changes (500ms)
-  useEffect(() => {
-    if (!isWarehouseDropdownOpen) {
-      setIsLoadingWarehouses(false);
-      return;
+  // Debounced warehouse search เฉพาะเมื่อผู้ใช้พิมพ์ค้นหา (500ms) - ไม่ยิง API ซ้ำตอนคลิกเปิด Dropdown
+  const handleSearchWarehouseChange = (val: string) => {
+    setSearchWarehouse(val);
+    setFormData((prev) => ({ ...prev, mainWarehouse: val }));
+    if (!isWarehouseDropdownOpen) setIsWarehouseDropdownOpen(true);
+
+    if (warehouseSearchTimerRef.current) {
+      clearTimeout(warehouseSearchTimerRef.current);
     }
 
-    const isSelectedLabel =
-      Boolean(selectedWarehouseValue) &&
-      (
-        searchWarehouse.trim() === selectedWarehouseValue.trim() ||
-        (selectedWarehouseObj && (
-          searchWarehouse.trim() === selectedWarehouseObj.wareHouseName?.trim() ||
-          searchWarehouse.trim() === selectedWarehouseObj.wareHouseCode?.trim() ||
-          searchWarehouse.trim() === selectedWarehouseObj.label?.trim() ||
-          searchWarehouse.trim() === `${selectedWarehouseObj.wareHouseCode} | ${selectedWarehouseObj.wareHouseName}`.trim()
-        )) ||
-        (formData.mainWarehouse && searchWarehouse.trim() === formData.mainWarehouse.trim())
-      );
-
-    if (isSelectedLabel) {
+    const trimmed = val.trim();
+    if (!trimmed && defaultWarehouseOptionsRef.current.length > 0) {
+      setWarehouseOptions(defaultWarehouseOptionsRef.current);
       setIsLoadingWarehouses(false);
-      if (warehouseOptions.length === 0) {
-        loadWarehouses("");
-      }
       return;
     }
 
     setIsLoadingWarehouses(true);
-    const timer = setTimeout(() => {
-      loadWarehouses(searchWarehouse.trim());
+    warehouseSearchTimerRef.current = setTimeout(() => {
+      loadWarehouses(trimmed);
     }, 500);
-    return () => clearTimeout(timer);
-  }, [searchWarehouse, isWarehouseDropdownOpen, loadWarehouses, selectedWarehouseObj, selectedWarehouseValue, formData.mainWarehouse, warehouseOptions.length]);
+  };
 
   // List ของ warehouse options โดยรับประกันว่าคลังที่เลือกอยู่จะแสดงใน dropdown เสมอ
   const displayedWarehouseOptions = useMemo(() => {
@@ -658,8 +693,153 @@ export default function CreateProductItemModal({
     ];
   }, [subWarehouseOptions, formData.subWarehouse]);
 
+  // Function to load part classes from API using getPartClass (ผ่าน fetchPartClassList)
+  const loadPartClasses = useCallback(
+    async (partNum = "ALL", term = "") => {
+      setIsLoadingClasses(true);
+      try {
+        const targetPart = partNum || "ALL";
+        const token = await GetApprovalToken(user);
+        const results = await fetchPartClassList(
+          targetCompanyCode,
+          targetPart,
+          term,
+          token || undefined
+        );
+        setClassOptions(results);
+        if (!term.trim()) {
+          defaultClassOptionsRef.current = results;
+          lastClassPartNumRef.current = targetPart;
+        }
+      } catch (err) {
+        console.error("loadPartClasses error:", err);
+        setClassOptions([]);
+      } finally {
+        setIsLoadingClasses(false);
+      }
+    },
+    [targetCompanyCode, user]
+  );
+
+  // Handle selecting a class item
+  const handleSelectClass = (clsItem: PartClassOptionItem) => {
+    if (classSearchTimerRef.current) {
+      clearTimeout(classSearchTimerRef.current);
+    }
+    setIsLoadingClasses(false);
+    if (defaultClassOptionsRef.current.length > 0) {
+      setClassOptions(defaultClassOptionsRef.current);
+    }
+
+    const code = clsItem.classID || clsItem.code || clsItem.value || "";
+    const desc = clsItem.description || clsItem.name || clsItem.label || code;
+    const formattedLabel =
+      code && desc && code !== desc ? `${code} | ${desc}` : (desc || code);
+
+    setSelectedClassValue(clsItem.value || code);
+    setSelectedClassObj(clsItem);
+    setSearchClass(formattedLabel);
+    setFormData((prev) => ({
+      ...prev,
+      itemClass: clsItem.value || code,
+      itemClassCode: code,
+      itemClassObj: clsItem,
+    }));
+    setIsClassDropdownOpen(false);
+  };
+
+  // Debounced class search เฉพาะเมื่อผู้ใช้พิมพ์ค้นหา (500ms) - ไม่ยิง API ซ้ำตอนคลิกเปิด Dropdown
+  const handleSearchClassChange = (val: string) => {
+    setSearchClass(val);
+    setFormData((prev) => ({ ...prev, itemClass: val }));
+    if (!isClassDropdownOpen) setIsClassDropdownOpen(true);
+
+    if (classSearchTimerRef.current) {
+      clearTimeout(classSearchTimerRef.current);
+    }
+
+    const trimmed = val.trim();
+    const targetPart = selectedPartValue || "ALL";
+    if (
+      !trimmed &&
+      defaultClassOptionsRef.current.length > 0 &&
+      lastClassPartNumRef.current === targetPart
+    ) {
+      setClassOptions(defaultClassOptionsRef.current);
+      setIsLoadingClasses(false);
+      return;
+    }
+
+    setIsLoadingClasses(true);
+    classSearchTimerRef.current = setTimeout(() => {
+      loadPartClasses(targetPart, trimmed);
+    }, 500);
+  };
+
+  // List ของ class options โดยรับประกันว่า class ที่เลือกอยู่จะแสดงใน dropdown เสมอ
+  const displayedClassOptions = useMemo(() => {
+    let list = [...classOptions];
+
+    const isSelectedLabel =
+      Boolean(selectedClassValue) &&
+      (
+        searchClass.trim() === selectedClassValue.trim() ||
+        (selectedClassObj && (
+          searchClass.trim() === selectedClassObj.description?.trim() ||
+          searchClass.trim() === selectedClassObj.classID?.trim() ||
+          searchClass.trim() === selectedClassObj.label?.trim() ||
+          searchClass.trim() === `${selectedClassObj.classID} | ${selectedClassObj.description}`.trim()
+        )) ||
+        (formData.itemClass && searchClass.trim() === formData.itemClass.trim())
+      );
+
+    const isSearching = searchClass.trim() !== "" && !isSelectedLabel;
+
+    if (isSearching) {
+      const q = searchClass.toLowerCase().trim();
+      list = list.filter(
+        (c) =>
+          (c.classID && c.classID.toLowerCase().includes(q)) ||
+          (c.description && c.description.toLowerCase().includes(q)) ||
+          (c.label && c.label.toLowerCase().includes(q)) ||
+          (c.value && c.value.toLowerCase().includes(q))
+      );
+    }
+
+    if (selectedClassObj && (selectedClassObj.classID || selectedClassObj.value)) {
+      const key = (selectedClassObj.classID || selectedClassObj.value).trim();
+      const exists = list.some(
+        (c) => (c.classID || c.value)?.trim() === key
+      );
+      if (!exists) {
+        if (isSearching) {
+          const q = searchClass.toLowerCase().trim();
+          const matches =
+            (selectedClassObj.classID && selectedClassObj.classID.toLowerCase().includes(q)) ||
+            (selectedClassObj.description && selectedClassObj.description.toLowerCase().includes(q)) ||
+            (selectedClassObj.label && selectedClassObj.label.toLowerCase().includes(q));
+          if (matches) {
+            list = [selectedClassObj, ...list];
+          }
+        } else {
+          list = [selectedClassObj, ...list];
+        }
+      }
+    }
+
+    return list;
+  }, [classOptions, selectedClassObj, selectedClassValue, searchClass, formData.itemClass]);
+
   // Handle selecting a part item
   const handleSelectPart = async (part: PartProductItem) => {
+    if (partSearchTimerRef.current) {
+      clearTimeout(partSearchTimerRef.current);
+    }
+    setIsLoadingParts(false);
+    if (defaultPartOptionsRef.current.length > 0) {
+      setPartOptions(defaultPartOptionsRef.current);
+    }
+
     const formattedName = `${part.partNum} | ${part.partDescription}`;
     const newUnit = part.uomDesc || part.ium || formData.unit || "";
 
@@ -673,6 +853,11 @@ export default function CreateProductItemModal({
       unit: newUnit,
     }));
     setIsProductDropdownOpen(false);
+
+    // โหลด CLASS ของสินค้าตาม partNum ที่เลือกทันที (เฉพาะเมื่อ partNum เปลี่ยนไปจากที่โหลดไว้ล่าสุด)
+    if (part.partNum && lastClassPartNumRef.current !== part.partNum) {
+      loadPartClasses(part.partNum, "");
+    }
 
     // Call partEstimate to get lastPrice, supplier, warehouse
     try {
@@ -780,13 +965,32 @@ export default function CreateProductItemModal({
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [isOpen, handleClose]);
 
-  // Populate data when modal opens
+  // Populate data when modal opens (ทำงานครั้งเดียวตอนเปิด Modal และใช้ Cache หากมีข้อมูลแล้ว)
   useEffect(() => {
-    if (!isOpen) return;
+    if (!isOpen) {
+      wasOpenRef.current = false;
+      return;
+    }
+    if (wasOpenRef.current) return;
+    wasOpenRef.current = true;
 
-    loadWarehouses("");
-    loadSuppliers("");
-    loadParts("");
+    if (defaultWarehouseOptionsRef.current.length === 0) {
+      loadWarehouses("");
+    } else {
+      setWarehouseOptions(defaultWarehouseOptionsRef.current);
+    }
+
+    if (defaultSupplierOptionsRef.current.length === 0) {
+      loadSuppliers("");
+    } else {
+      setSupplierOptions(defaultSupplierOptionsRef.current);
+    }
+
+    if (defaultPartOptionsRef.current.length === 0) {
+      loadParts("");
+    } else {
+      setPartOptions(defaultPartOptionsRef.current);
+    }
 
     const initialName = initialData?.productName || "";
     setSearchPart(initialName);
@@ -861,6 +1065,37 @@ export default function CreateProductItemModal({
       setSubWarehouseOptions([]);
     }
 
+    const initialClass = initialData?.itemClass || "";
+    const initialClassCode = initialData?.itemClassCode || initialClass;
+    const initialClassObj: PartClassOptionItem | null =
+      initialData?.itemClassObj ||
+      (initialClass
+        ? {
+            value: initialClass,
+            label: initialClass,
+            classID: initialClassCode,
+            description: initialClass,
+          }
+        : null);
+    const formattedClassLabel =
+      initialClassObj?.label ||
+      (initialClassObj?.classID && initialClassObj?.description && initialClassObj.classID !== initialClassObj.description
+        ? `${initialClassObj.classID} | ${initialClassObj.description}`
+        : initialClass);
+    setSearchClass(formattedClassLabel);
+    setSelectedClassValue(initialClass);
+    setSelectedClassObj(initialClassObj);
+
+    const targetPartForClass = initialPartNum || "ALL";
+    if (
+      defaultClassOptionsRef.current.length === 0 ||
+      lastClassPartNumRef.current !== targetPartForClass
+    ) {
+      loadPartClasses(targetPartForClass, "");
+    } else {
+      setClassOptions(defaultClassOptionsRef.current);
+    }
+
     setFormData({
       purchaseReason:
         initialData?.purchaseReason || "ซื้อมาเพื่อซ่อม (ไม่สต๊อก)",
@@ -879,7 +1114,9 @@ export default function CreateProductItemModal({
       supplierId: initialSupplierId,
       supplierObj: initialData?.supplierObj || null,
       remark: initialData?.remark || "",
-      itemClass: initialData?.itemClass || "",
+      itemClass: initialClass,
+      itemClassCode: initialClassCode,
+      itemClassObj: initialClassObj,
       quantity: initialData?.quantity ? Number(initialData.quantity) : 0,
       unit: initialData?.unit || "",
       pricePerUnit: initialData?.pricePerUnit ? Number(initialData.pricePerUnit) : 0,
@@ -888,7 +1125,7 @@ export default function CreateProductItemModal({
       agency: initialData?.agency ?? agency ?? "",
       department: initialData?.department ?? department ?? "",
     });
-  }, [isOpen, initialData, company, agency, department, loadWarehouses, loadSubWarehouses, loadSuppliers, loadParts]);
+  }, [isOpen, initialData, company, agency, department, loadWarehouses, loadSubWarehouses, loadSuppliers, loadParts, loadPartClasses]);
 
   if (!isVisible) return null;
 
@@ -961,6 +1198,16 @@ export default function CreateProductItemModal({
       return;
     }
 
+    if (!formData.itemClass && !selectedClassValue) {
+      Swal.fire({
+        icon: "warning",
+        title: "กรุณาระบุข้อมูล",
+        text: "กรุณาเลือก CLASS ของสินค้า",
+        confirmButtonColor: "#3641f5",
+      });
+      return;
+    }
+
     setIsAnimating(false);
     setTimeout(() => {
       onConfirm({
@@ -971,6 +1218,9 @@ export default function CreateProductItemModal({
         supplierObj: selectedSupplierObj,
         mainWarehouse: selectedWarehouseValue || formData.mainWarehouse,
         mainWarehouseObj: selectedWarehouseObj,
+        itemClass: selectedClassValue || formData.itemClass,
+        itemClassCode: selectedClassObj?.classID || formData.itemClassCode || selectedClassValue,
+        itemClassObj: selectedClassObj || formData.itemClassObj,
         company: company || formData.company || null,
         agency: agency || formData.agency || "",
         department: department || formData.department || "",
@@ -1075,24 +1325,19 @@ export default function CreateProductItemModal({
                 onFocus={(e) => {
                   setIsProductDropdownOpen(true);
                   e.target.select();
-                  if (partOptions.length === 0) {
+                  if (partOptions.length === 0 && defaultPartOptionsRef.current.length === 0 && !isLoadingParts) {
                     loadParts("");
                   }
                 }}
                 onClick={() => {
                   if (!isProductDropdownOpen) {
                     setIsProductDropdownOpen(true);
-                    if (partOptions.length === 0) {
+                    if (partOptions.length === 0 && defaultPartOptionsRef.current.length === 0 && !isLoadingParts) {
                       loadParts("");
                     }
                   }
                 }}
-                onChange={(e) => {
-                  const val = e.target.value;
-                  setSearchPart(val);
-                  setFormData((prev) => ({ ...prev, productName: val }));
-                  if (!isProductDropdownOpen) setIsProductDropdownOpen(true);
-                }}
+                onChange={(e) => handleSearchPartChange(e.target.value)}
                 placeholder="ค้นหาด้วยชื่อสินค้า หรือ รหัสสินค้า..."
                 className="w-full rounded-lg border border-gray-300 bg-white px-3.5 py-2.5 text-sm text-gray-900 placeholder-gray-400 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500 dark:border-gray-600 dark:bg-gray-700 dark:text-white dark:placeholder-gray-400 pr-16"
               />
@@ -1101,11 +1346,22 @@ export default function CreateProductItemModal({
                   <button
                     type="button"
                     onClick={() => {
+                      if (partSearchTimerRef.current) {
+                        clearTimeout(partSearchTimerRef.current);
+                      }
+                      setIsLoadingParts(false);
                       setSearchPart("");
                       setSelectedPartValue("");
                       setSelectedPartObj(null);
                       setFormData((prev) => ({ ...prev, productName: "" }));
-                      loadParts("");
+                      if (defaultPartOptionsRef.current.length > 0) {
+                        setPartOptions(defaultPartOptionsRef.current);
+                      } else {
+                        loadParts("");
+                      }
+                      if (lastClassPartNumRef.current !== "ALL") {
+                        loadPartClasses("ALL", "");
+                      }
                     }}
                     className="p-1 text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 transition cursor-pointer"
                   >
@@ -1119,7 +1375,7 @@ export default function CreateProductItemModal({
                     onClick={() => {
                       const next = !isProductDropdownOpen;
                       setIsProductDropdownOpen(next);
-                      if (next && partOptions.length === 0) {
+                      if (next && partOptions.length === 0 && defaultPartOptionsRef.current.length === 0 && !isLoadingParts) {
                         loadParts("");
                       }
                     }}
@@ -1291,24 +1547,19 @@ export default function CreateProductItemModal({
                     onFocus={(e) => {
                       setIsWarehouseDropdownOpen(true);
                       e.target.select();
-                      if (warehouseOptions.length === 0) {
+                      if (warehouseOptions.length === 0 && defaultWarehouseOptionsRef.current.length === 0 && !isLoadingWarehouses) {
                         loadWarehouses("");
                       }
                     }}
                     onClick={() => {
                       if (!isWarehouseDropdownOpen) {
                         setIsWarehouseDropdownOpen(true);
-                        if (warehouseOptions.length === 0) {
+                        if (warehouseOptions.length === 0 && defaultWarehouseOptionsRef.current.length === 0 && !isLoadingWarehouses) {
                           loadWarehouses("");
                         }
                       }
                     }}
-                    onChange={(e) => {
-                      const val = e.target.value;
-                      setSearchWarehouse(val);
-                      setFormData((prev) => ({ ...prev, mainWarehouse: val }));
-                      if (!isWarehouseDropdownOpen) setIsWarehouseDropdownOpen(true);
-                    }}
+                    onChange={(e) => handleSearchWarehouseChange(e.target.value)}
                     placeholder="ค้นหาชื่อคลัง หรือ รหัสคลังสินค้าหลัก..."
                     className="w-full rounded-lg border border-gray-300 bg-white px-3.5 py-2.5 text-sm text-gray-900 placeholder-gray-400 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500 dark:border-gray-600 dark:bg-gray-700 dark:text-white dark:placeholder-gray-400 pr-16"
                   />
@@ -1317,6 +1568,10 @@ export default function CreateProductItemModal({
                       <button
                         type="button"
                         onClick={() => {
+                          if (warehouseSearchTimerRef.current) {
+                            clearTimeout(warehouseSearchTimerRef.current);
+                          }
+                          setIsLoadingWarehouses(false);
                           setSearchWarehouse("");
                           setSelectedWarehouseValue("");
                           setSelectedWarehouseObj(null);
@@ -1325,7 +1580,11 @@ export default function CreateProductItemModal({
                             mainWarehouse: "",
                             mainWarehouseObj: null,
                           }));
-                          loadWarehouses("");
+                          if (defaultWarehouseOptionsRef.current.length > 0) {
+                            setWarehouseOptions(defaultWarehouseOptionsRef.current);
+                          } else {
+                            loadWarehouses("");
+                          }
                         }}
                         className="p-1 text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 transition cursor-pointer"
                       >
@@ -1339,7 +1598,7 @@ export default function CreateProductItemModal({
                         onClick={() => {
                           const next = !isWarehouseDropdownOpen;
                           setIsWarehouseDropdownOpen(next);
-                          if (next && warehouseOptions.length === 0) {
+                          if (next && warehouseOptions.length === 0 && defaultWarehouseOptionsRef.current.length === 0 && !isLoadingWarehouses) {
                             loadWarehouses("");
                           }
                         }}
@@ -1532,24 +1791,19 @@ export default function CreateProductItemModal({
                 onFocus={(e) => {
                   setIsSupplierDropdownOpen(true);
                   e.target.select();
-                  if (displayedSupplierOptions.length === 0 || selectedSupplierValue) {
+                  if (supplierOptions.length === 0 && defaultSupplierOptionsRef.current.length === 0 && !isLoadingSuppliers) {
                     loadSuppliers("");
                   }
                 }}
                 onClick={() => {
                   if (!isSupplierDropdownOpen) {
                     setIsSupplierDropdownOpen(true);
-                    if (displayedSupplierOptions.length <= 1 || selectedSupplierValue) {
+                    if (supplierOptions.length === 0 && defaultSupplierOptionsRef.current.length === 0 && !isLoadingSuppliers) {
                       loadSuppliers("");
                     }
                   }
                 }}
-                onChange={(e) => {
-                  const val = e.target.value;
-                  setSearchSupplier(val);
-                  setFormData((prev) => ({ ...prev, supplier: val }));
-                  if (!isSupplierDropdownOpen) setIsSupplierDropdownOpen(true);
-                }}
+                onChange={(e) => handleSearchSupplierChange(e.target.value)}
                 placeholder="ค้นหาชื่อผู้ขาย หรือ รหัสผู้ขาย..."
                 className="w-full rounded-lg border border-gray-300 bg-white px-3.5 py-2.5 text-sm text-gray-900 placeholder-gray-400 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500 dark:border-gray-600 dark:bg-gray-700 dark:text-white dark:placeholder-gray-400 pr-16"
               />
@@ -1558,6 +1812,10 @@ export default function CreateProductItemModal({
                   <button
                     type="button"
                     onClick={() => {
+                      if (supplierSearchTimerRef.current) {
+                        clearTimeout(supplierSearchTimerRef.current);
+                      }
+                      setIsLoadingSuppliers(false);
                       setSearchSupplier("");
                       setSelectedSupplierValue("");
                       setSelectedSupplierObj(null);
@@ -1567,7 +1825,11 @@ export default function CreateProductItemModal({
                         supplierId: "",
                         supplierObj: null,
                       }));
-                      loadSuppliers("");
+                      if (defaultSupplierOptionsRef.current.length > 0) {
+                        setSupplierOptions(defaultSupplierOptionsRef.current);
+                      } else {
+                        loadSuppliers("");
+                      }
                     }}
                     className="p-1 text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 transition cursor-pointer"
                   >
@@ -1581,7 +1843,7 @@ export default function CreateProductItemModal({
                     onClick={() => {
                       const next = !isSupplierDropdownOpen;
                       setIsSupplierDropdownOpen(next);
-                      if (next) {
+                      if (next && supplierOptions.length === 0 && defaultSupplierOptionsRef.current.length === 0 && !isLoadingSuppliers) {
                         loadSuppliers("");
                       }
                     }}
@@ -1674,28 +1936,174 @@ export default function CreateProductItemModal({
 
           {/* Section 9: กล่อง Class, จำนวน, หน่วย, ราคา และปุ่มยืนยัน */}
           <div className="rounded-2xl border border-blue-100 bg-[#f0f7ff] p-5 dark:border-blue-900/40 dark:bg-gray-800/90 space-y-4">
-            {/* เลือก CLASS ของสินค้า */}
-            <div>
+            {/* เลือก CLASS ของสินค้า * (Element Select ที่สามารถ Search ได้ พร้อม data-raw) */}
+            <div ref={classDropdownRef} className="relative">
               <label className="block text-xs font-bold text-gray-800 dark:text-gray-200 mb-1.5">
                 เลือก CLASS ของสินค้า <span className="text-red-500">*</span>
               </label>
+
+              {/* Hidden native select for standard HTML select element compliance with data-raw */}
+              <select
+                aria-hidden="true"
+                tabIndex={-1}
+                className="sr-only"
+                value={selectedClassValue || formData.itemClass}
+                onChange={(e) => {
+                  const val = e.target.value;
+                  const found = displayedClassOptions.find(
+                    (c) => c.value === val || c.classID === val
+                  );
+                  if (found) handleSelectClass(found);
+                }}
+              >
+                <option value="" data-raw="">
+                  -- กรุณาเลือก Class --
+                </option>
+                {displayedClassOptions.map((cls, idx) => (
+                  <option
+                    key={cls.classID ? `${cls.classID}-${idx}` : idx}
+                    value={cls.value || cls.classID}
+                    label={cls.label || cls.description}
+                    data-raw={JSON.stringify(cls)}
+                  >
+                    {cls.label || cls.description || cls.classID}
+                  </option>
+                ))}
+              </select>
+
               <div className="relative">
-                <select
-                  value={formData.itemClass}
-                  onChange={(e) =>
-                    setFormData({ ...formData, itemClass: e.target.value })
-                  }
-                  className="w-full appearance-none rounded-lg border border-gray-300 bg-white px-3.5 py-2 text-sm text-gray-800 focus:border-blue-500 focus:outline-none dark:border-gray-600 dark:bg-gray-700 dark:text-white pr-10 cursor-pointer"
-                >
-                  <option value="">เลือก Class</option>
-                  {CLASS_OPTIONS.map((cls) => (
-                    <option key={cls} value={cls}>
-                      {cls}
-                    </option>
-                  ))}
-                </select>
-                <FiChevronDown className="absolute right-3.5 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none h-4 w-4" />
+                <input
+                  type="text"
+                  required
+                  value={searchClass || formData.itemClass}
+                  onFocus={(e) => {
+                    setIsClassDropdownOpen(true);
+                    e.target.select();
+                    if (classOptions.length === 0 && defaultClassOptionsRef.current.length === 0 && !isLoadingClasses) {
+                      loadPartClasses(selectedPartValue || "ALL", "");
+                    }
+                  }}
+                  onClick={() => {
+                    if (!isClassDropdownOpen) {
+                      setIsClassDropdownOpen(true);
+                      if (classOptions.length === 0 && defaultClassOptionsRef.current.length === 0 && !isLoadingClasses) {
+                        loadPartClasses(selectedPartValue || "ALL", "");
+                      }
+                    }
+                  }}
+                  onChange={(e) => handleSearchClassChange(e.target.value)}
+                  placeholder="ค้นหา CLASS ของสินค้า..."
+                  className="w-full rounded-lg border border-gray-300 bg-white px-3.5 py-2 text-sm text-gray-900 placeholder-gray-400 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500 dark:border-gray-600 dark:bg-gray-700 dark:text-white dark:placeholder-gray-400 pr-16"
+                />
+                <div className="absolute right-3 top-1/2 -translate-y-1/2 flex items-center gap-1.5">
+                  {(searchClass || selectedClassValue || formData.itemClass) && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (classSearchTimerRef.current) {
+                          clearTimeout(classSearchTimerRef.current);
+                        }
+                        setIsLoadingClasses(false);
+                        setSearchClass("");
+                        setSelectedClassValue("");
+                        setSelectedClassObj(null);
+                        setFormData((prev) => ({
+                          ...prev,
+                          itemClass: "",
+                          itemClassCode: "",
+                          itemClassObj: null,
+                        }));
+                        const targetPart = selectedPartValue || "ALL";
+                        if (
+                          defaultClassOptionsRef.current.length > 0 &&
+                          lastClassPartNumRef.current === targetPart
+                        ) {
+                          setClassOptions(defaultClassOptionsRef.current);
+                        } else {
+                          loadPartClasses(targetPart, "");
+                        }
+                      }}
+                      className="p-1 text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 transition cursor-pointer"
+                    >
+                      <FiX className="h-4 w-4" />
+                    </button>
+                  )}
+                  {isLoadingClasses ? (
+                    <FiLoader className="h-4 w-4 animate-spin text-blue-500" />
+                  ) : (
+                    <FiChevronDown
+                      onClick={() => {
+                        const next = !isClassDropdownOpen;
+                        setIsClassDropdownOpen(next);
+                        if (next && classOptions.length === 0 && defaultClassOptionsRef.current.length === 0 && !isLoadingClasses) {
+                          loadPartClasses(selectedPartValue || "ALL", "");
+                        }
+                      }}
+                      className={`h-4 w-4 text-gray-400 cursor-pointer transition-transform duration-200 ${
+                        isClassDropdownOpen ? "rotate-180 text-blue-500" : ""
+                      }`}
+                    />
+                  )}
+                </div>
               </div>
+
+              {/* Dropdown Menu Options */}
+              {isClassDropdownOpen && (
+                <div className="absolute left-0 right-0 top-full mt-1.5 z-50 max-h-60 overflow-y-auto rounded-xl border border-gray-200 bg-white py-1.5 shadow-xl dark:border-gray-700 dark:bg-gray-800 animate-in fade-in slide-in-from-top-1 duration-150">
+                  {isLoadingClasses && displayedClassOptions.length === 0 ? (
+                    <div className="flex items-center justify-center gap-2 py-6 text-xs text-gray-500 dark:text-gray-400">
+                      <FiLoader className="h-4 w-4 animate-spin text-blue-500" />
+                      <span>กำลังโหลดรายการ CLASS...</span>
+                    </div>
+                  ) : displayedClassOptions.length > 0 ? (
+                    <div className="divide-y divide-gray-100 dark:divide-gray-750">
+                      {displayedClassOptions.map((cls, idx) => {
+                        const code = cls.classID || cls.code || cls.value || "";
+                        const desc = cls.description || cls.name || cls.label || code;
+                        const isSelected =
+                          selectedClassValue === cls.value ||
+                          selectedClassValue === code ||
+                          formData.itemClass === cls.value ||
+                          formData.itemClass === desc ||
+                          formData.itemClass === `${code} | ${desc}`;
+
+                        return (
+                          <div
+                            key={cls.classID ? `${cls.classID}-${idx}` : idx}
+                            data-value={cls.value || code}
+                            data-label={cls.label || desc}
+                            data-raw={JSON.stringify(cls)}
+                            onClick={() => handleSelectClass(cls)}
+                            className={`flex items-center justify-between px-3.5 py-2.5 text-xs cursor-pointer transition ${
+                              isSelected
+                                ? "bg-blue-50 text-blue-700 dark:bg-blue-900/30 dark:text-blue-300 font-semibold"
+                                : "hover:bg-gray-50 text-gray-800 dark:hover:bg-gray-700/50 dark:text-gray-200"
+                            }`}
+                          >
+                            <div className="flex flex-col min-w-0 pr-3">
+                              <div className="flex items-center gap-2">
+                                {code && code !== desc && (
+                                  <span className="font-mono font-bold text-blue-600 dark:text-blue-400 shrink-0">
+                                    {code}
+                                  </span>
+                                )}
+                                <span className="truncate">{desc}</span>
+                              </div>
+                            </div>
+                            {isSelected && (
+                              <FiCheck className="h-4 w-4 text-blue-600 dark:text-blue-400 shrink-0" />
+                            )}
+                          </div>
+                        );
+                      })}
+                    </div>
+                  ) : (
+                    <div className="p-4 text-center text-xs text-gray-500 dark:text-gray-400">
+                      ไม่พบ CLASS ของสินค้าที่ค้นหา
+                    </div>
+                  )}
+                </div>
+              )}
             </div>
 
             {/* จำนวนที่สั่งซื้อ, หน่วยนับ, ราคาต่อหน่วย */}
