@@ -21,7 +21,10 @@ import {
   FiArrowLeft,
   FiCheckCircle,
   FiCheck,
+  FiTool,
 } from "react-icons/fi";
+import { Table, ConfigProvider } from "antd";
+import type { TableColumnsType } from "antd";
 import { COMPANIES, CompanyItem } from "@/constants/companies";
 import CreateProductItemModal, {
   CreateProductItemFormData,
@@ -39,6 +42,8 @@ export interface PurchaseOrderItem {
   warehouse: string;
   quantity: number;
   unit: string;
+  unitCode?: string;
+  unitDesc?: string;
   pricePerUnit: number;
   total: number;
   purchaseReason?: string;
@@ -46,6 +51,8 @@ export interface PurchaseOrderItem {
   isProjectBoq?: boolean;
   repairTicketNo?: string;
   equipment?: string;
+  equipmentId?: string;
+  equipmentObj?: any;
   partRev?: string;
   additionalDesc?: string;
   remark?: string;
@@ -53,6 +60,17 @@ export interface PurchaseOrderItem {
   company?: CompanyItem | null;
   agency?: string;
   department?: string;
+  partNum?: string;
+  partObj?: any;
+  supplierId?: string;
+  supplierObj?: any;
+  mainWarehouse?: string;
+  mainWarehouseObj?: any;
+  subWarehouse?: string;
+  subWarehouseObj?: any;
+  itemClassCode?: string;
+  itemClassObj?: any;
+  partEstimate?: any;
 }
 
 interface PurchaseOrderViewProps {
@@ -210,6 +228,19 @@ export default function PurchaseOrderView({ initialId }: PurchaseOrderViewProps)
     return items.reduce((acc, curr) => acc + (curr.total || 0), 0);
   }, [items]);
 
+  // Display helper for ticket no and purchase reason at the top
+  const repairTicketDisplay =
+    repairData?.ticket_no ||
+    repairData?.ticket_no_assign ||
+    assignNoFromQuery ||
+    items.find((i) => i.repairTicketNo)?.repairTicketNo ||
+    "JR6911060004";
+
+  const purchaseReasonDisplay =
+    items.find((i) => i.purchaseReason)?.purchaseReason ||
+    items.find((i) => i.purchaseType)?.purchaseType ||
+    "ซื้อมาเพื่อซ่อม (ไม่สต๊อก)";
+
   // Open item modal for add/edit
   const handleOpenItemModal = (itemToEdit?: PurchaseOrderItem) => {
     if (itemToEdit) {
@@ -232,6 +263,7 @@ export default function PurchaseOrderView({ initialId }: PurchaseOrderViewProps)
           item.id === editingItemId
             ? {
               ...item,
+              ...formData,
               name: formData.productName,
               supplier: formData.supplier,
               purchaseType: formData.purchaseReason,
@@ -258,29 +290,16 @@ export default function PurchaseOrderView({ initialId }: PurchaseOrderViewProps)
         )
       );
     } else {
-      const newItem: PurchaseOrderItem = {
+      const newItem: any = {
         id: `item-${Date.now()}`,
+        ...formData,
         name: formData.productName,
         supplier: formData.supplier,
         purchaseType: formData.purchaseReason,
-        purchaseReason: formData.purchaseReason,
-        itemClass: formData.itemClass,
-        warehouse: formData.mainWarehouse,
         quantity: qty,
         unit: formData.unit,
         pricePerUnit: price,
         total,
-        isStock: formData.isStock,
-        isProjectBoq: formData.isProjectBoq,
-        repairTicketNo: formData.repairTicketNo,
-        equipment: formData.equipment,
-        partRev: formData.partRev,
-        additionalDesc: formData.additionalDesc,
-        remark: formData.remark,
-        excludeVat: formData.excludeVat,
-        company: formData.company || selectedCompany,
-        agency: formData.agency || agency,
-        department: formData.department || department,
       };
       setItems((prev) => [...prev, newItem]);
     }
@@ -304,36 +323,266 @@ export default function PurchaseOrderView({ initialId }: PurchaseOrderViewProps)
     });
   };
 
+  // Ant Design Table Columns
+  const columns: TableColumnsType<PurchaseOrderItem> = useMemo(
+    () => [
+      {
+        title: "#",
+        key: "index",
+        width: 60,
+        align: "center",
+        render: (_, __, index) => (
+          <span className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-slate-100 dark:bg-slate-700/60 text-slate-600 dark:text-slate-300 font-mono text-[11px] font-semibold">
+            {index + 1}
+          </span>
+        ),
+      },
+      {
+        title: "รายการสินค้า",
+        key: "name",
+        width: 280,
+        render: (_, item) => {
+          const partNo =
+            item.partObj?.partNum ||
+            (item.name?.includes(" | ") ? item.name.split(" | ")[0].trim() : "");
+          const partDesc =
+            item.partObj?.partDescription ||
+            (item.name?.includes(" | ") ? item.name.split(" | ").slice(1).join(" | ").trim() : item.name);
+
+          return (
+            <div className="space-y-1 py-1">
+              {partNo && (
+                <div className="flex items-center gap-1.5 flex-wrap">
+                  <span className="inline-flex items-center rounded bg-blue-50 dark:bg-blue-950/60 border border-blue-200 dark:border-blue-900 px-1.5 py-0.5 font-mono text-[11px] font-bold text-blue-700 dark:text-blue-300">
+                    {partNo}
+                  </span>
+                  {item.excludeVat && (
+                    <span className="inline-flex items-center rounded bg-amber-50 dark:bg-amber-950/50 border border-amber-200 dark:border-amber-800 px-1.5 py-0.5 text-[10px] font-medium text-amber-700 dark:text-amber-300">
+                      ถอด VAT 7%
+                    </span>
+                  )}
+                </div>
+              )}
+              <div className="font-semibold text-gray-900 dark:text-white text-sm leading-snug">
+                {partDesc || item.name}
+              </div>
+              <div className="flex flex-col gap-0.5 pt-0.5">
+                {item.repairTicketNo && (
+                  <div className="inline-flex items-center gap-1 text-[11px] text-gray-500 dark:text-gray-400">
+                    <span className="text-slate-400 font-medium">ใบแจ้งซ่อม:</span>
+                    <span className="font-mono text-slate-700 dark:text-slate-300 font-medium">
+                      {item.repairTicketNo}
+                    </span>
+                  </div>
+                )}
+                {item.equipment && (
+                  <div className="inline-flex items-center gap-1 text-[11px] text-emerald-700 dark:text-emerald-400 font-medium">
+                    <span className="text-slate-400">อุปกรณ์:</span>
+                    <span>{item.equipment}</span>
+                  </div>
+                )}
+              </div>
+            </div>
+          );
+        },
+      },
+      {
+        title: "จัดซื้อกับผู้ขาย",
+        key: "supplier",
+        width: 190,
+        render: (_, item) => {
+          const supplierId = item.supplierId || item.supplierObj?.vendorID || "";
+          const supplierName = item.supplier || item.supplierObj?.name || "-";
+          return (
+            <div className="space-y-0.5 py-1">
+              {supplierId && supplierId !== supplierName && (
+                <span className="inline-block font-mono text-[11px] font-bold text-blue-600 dark:text-blue-400">
+                  {supplierId}
+                </span>
+              )}
+              <div className="text-xs font-medium text-gray-800 dark:text-gray-200 leading-tight">
+                {supplierName}
+              </div>
+            </div>
+          );
+        },
+      },
+      {
+        title: "Class",
+        key: "itemClass",
+        width: 150,
+        render: (_, item) => {
+          const clsCode =
+            item.itemClassObj?.classID ||
+            item.itemClassCode ||
+            (item.itemClass?.includes(" | ") ? item.itemClass.split(" | ")[0].trim() : "");
+          const clsDesc =
+            item.itemClassObj?.description ||
+            item.itemClassObj?.xFName ||
+            (item.itemClass?.includes(" | ") ? item.itemClass.split(" | ").slice(1).join(" | ").trim() : item.itemClass);
+
+          return (
+            <div className="space-y-1 py-1">
+              {clsCode && (
+                <span className="inline-block font-mono text-[10px] font-bold text-slate-700 dark:text-slate-300 bg-slate-100 dark:bg-slate-700/80 border border-slate-200 dark:border-slate-600 rounded px-1.5 py-0.5">
+                  {clsCode}
+                </span>
+              )}
+              <div className="text-xs text-gray-700 dark:text-gray-300 leading-snug">
+                {clsDesc || "-"}
+              </div>
+            </div>
+          );
+        },
+      },
+      {
+        title: "คลังสินค้า",
+        key: "warehouse",
+        width: 280,
+        render: (_, item) => {
+          const whCode = item.mainWarehouseObj?.wareHouseCode || item.mainWarehouse || "";
+          const whName = item.mainWarehouseObj?.wareHouseName || "";
+          const subCode = item.subWarehouseObj?.binNum || item.subWarehouseObj?.subWareHouseCode || item.subWarehouse || "";
+          const subName = item.subWarehouseObj?.binName || item.subWarehouseObj?.subWareHouseName || "";
+
+          return (
+            <div className="space-y-1 text-xs py-1">
+              <div className="flex items-center gap-1 text-gray-700 dark:text-gray-300">
+                <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider shrink-0">หลัก:</span>
+                <span className="font-mono font-semibold text-blue-600 dark:text-blue-400">{whCode || "-"}</span>
+                {whName && whName !== whCode && (
+                  <span className="truncate text-slate-600 dark:text-slate-400">({whName})</span>
+                )}
+              </div>
+              {(subCode || subName) && (
+                <div className="flex items-center gap-1 text-gray-500 dark:text-gray-400 text-[11px]">
+                  <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider shrink-0">ย่อย:</span>
+                  <span className="font-mono font-medium text-slate-700 dark:text-slate-300">{subCode}</span>
+                  {subName && subName !== subCode && (
+                    <span className="truncate">({subName})</span>
+                  )}
+                </div>
+              )}
+            </div>
+          );
+        },
+      },
+      {
+        title: "จำนวน",
+        dataIndex: "quantity",
+        key: "quantity",
+        width: 80,
+        align: "center",
+        render: (qty: number) => (
+          <span className="font-mono text-sm font-bold text-gray-900 dark:text-white">
+            {qty?.toLocaleString() || 1}
+          </span>
+        ),
+      },
+      {
+        title: "หน่วย",
+        key: "unit",
+        width: 100,
+        align: "center",
+        render: (_, item) => {
+          const unitCode =
+            item.unitCode ||
+            item.partObj?.ium ||
+            item.partObj?.uom ||
+            (item.unit?.includes(" | ") ? item.unit.split(" | ")[0].trim() : "");
+          const unitDesc =
+            item.unitDesc ||
+            item.partObj?.uomDesc ||
+            (item.unit?.includes(" | ")
+              ? item.unit.split(" | ").slice(1).join(" | ").trim()
+              : item.unit);
+
+          const hasCode = Boolean(unitCode && unitCode.trim() !== "");
+          const hasDesc = Boolean(
+            unitDesc && unitDesc.trim() !== "" && unitDesc !== unitCode
+          );
+
+          return (
+            <div className="flex flex-col items-center justify-center gap-1 py-1">
+              {hasDesc && (
+                <span className="text-xs text-gray-700 dark:text-gray-300 font-medium leading-tight">
+                  {unitCode} | {unitDesc}
+                </span>
+              )}
+              {!hasCode && !hasDesc && (
+                <span className="text-xs text-gray-400">-</span>
+              )}
+            </div>
+          );
+        },
+      },
+      {
+        title: "ราคา/หน่วย",
+        dataIndex: "pricePerUnit",
+        key: "pricePerUnit",
+        width: 120,
+        align: "right",
+        render: (price: number) => (
+          <span className="font-mono text-xs font-semibold text-gray-800 dark:text-gray-200">
+            {Number(price || 0).toLocaleString("th-TH", {
+              minimumFractionDigits: 2,
+              maximumFractionDigits: 2,
+            })}
+          </span>
+        ),
+      },
+      {
+        title: "ราคารวม",
+        dataIndex: "total",
+        key: "total",
+        width: 130,
+        align: "right",
+        render: (total: number) => (
+          <span className="font-mono font-bold text-sm text-gray-900 dark:text-white">
+            {Number(total || 0).toLocaleString("th-TH", {
+              minimumFractionDigits: 2,
+              maximumFractionDigits: 2,
+            })}
+          </span>
+        ),
+      },
+      {
+        title: "จัดการ",
+        key: "actions",
+        width: 95,
+        align: "center",
+        fixed: "right",
+        render: (_, item) => (
+          <div className="flex items-center justify-center gap-1.5 py-1">
+            <button
+              type="button"
+              onClick={() => handleOpenItemModal(item)}
+              title="แก้ไขรายการสินค้านี้"
+              className="flex h-8 w-8 items-center justify-center rounded-lg border border-blue-200/80 bg-blue-50/60 text-blue-600 hover:bg-blue-600 hover:text-white hover:border-blue-600 transition-all duration-150 shadow-2xs dark:border-blue-900/60 dark:bg-blue-950/40 dark:text-blue-400 dark:hover:bg-blue-600 dark:hover:text-white cursor-pointer"
+            >
+              <FiEdit2 className="h-3.5 w-3.5" />
+            </button>
+            <button
+              type="button"
+              onClick={() => handleDeleteItem(item.id)}
+              title="ลบรายการสินค้านี้"
+              className="flex h-8 w-8 items-center justify-center rounded-lg border border-red-200/80 bg-red-50/60 text-red-600 hover:bg-red-600 hover:text-white hover:border-red-600 transition-all duration-150 shadow-2xs dark:border-red-900/60 dark:bg-red-950/40 dark:text-red-400 dark:hover:bg-red-600 dark:hover:text-white cursor-pointer"
+            >
+              <FiTrash2 className="h-3.5 w-3.5" />
+            </button>
+          </div>
+        ),
+      },
+    ],
+    []
+  );
+
   // Modal initial edit data
   const editingItem = useMemo(() => {
     if (!editingItemId) return null;
     const found = items.find((i) => i.id === editingItemId);
     if (!found) return null;
-    return {
-      purchaseReason:
-        found.purchaseReason ||
-        found.purchaseType ||
-        "ซื้อมาเพื่อซ่อม (ไม่สต๊อก)",
-      isStock: found.isStock ?? false,
-      isProjectBoq: found.isProjectBoq ?? false,
-      productName: found.name,
-      repairTicketNo: found.repairTicketNo || repairData?.ticket_no || "",
-      equipment: found.equipment || "",
-      mainWarehouse: found.warehouse || "WH02",
-      subWarehouse: "SUB04",
-      partRev: found.partRev || "-",
-      additionalDesc: found.additionalDesc || "",
-      supplier: found.supplier,
-      remark: found.remark || "",
-      itemClass: found.itemClass || "ค่าใช้จ่ายซ่อมบำรุง",
-      quantity: found.quantity || 1,
-      unit: found.unit || "งาน",
-      pricePerUnit: found.pricePerUnit || 0,
-      excludeVat: found.excludeVat ?? false,
-      company: found.company || selectedCompany,
-      agency: found.agency || agency,
-      department: found.department || department,
-    };
+    return found;
   }, [editingItemId, items, repairData, selectedCompany, agency, department]);
 
   // Final Submit
@@ -549,7 +798,7 @@ export default function PurchaseOrderView({ initialId }: PurchaseOrderViewProps)
         <div className="rounded-xl border border-gray-200/90 bg-white shadow-xs dark:border-gray-800 dark:bg-gray-800 overflow-hidden mb-6">
           {/* Card 2 Header */}
           <div className="p-5 sm:p-6 border-b border-gray-100 dark:border-gray-700">
-            <div className="flex items-center justify-between gap-4">
+            <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
               {/* Left: Title & Count */}
               <div className="flex items-center gap-3">
                 <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-gray-100 text-gray-800 dark:bg-gray-700 dark:text-gray-100">
@@ -565,11 +814,37 @@ export default function PurchaseOrderView({ initialId }: PurchaseOrderViewProps)
                 </div>
               </div>
 
+              {/* Center: ประเภทการซื้อ & รายการแจ้งซ่อม (ย้ายมาไว้ด้านบน) */}
+              <div className="flex items-center gap-4 sm:gap-6 flex-wrap">
+                <div className="flex items-center gap-2">
+                  <span className="text-xs font-bold text-gray-700 dark:text-gray-300">
+                    ประเภทการซื้อ:
+                  </span>
+                  <span className="inline-flex items-center gap-1.5 rounded-lg bg-sky-50 px-3 py-1.5 text-xs font-semibold text-sky-700 border border-sky-200 dark:bg-sky-950/40 dark:text-sky-300 dark:border-sky-800 shadow-2xs">
+                    <span className="h-2 w-2 rounded-full bg-sky-500" />
+                    <span>{purchaseReasonDisplay}</span>
+                  </span>
+                </div>
+
+                {repairTicketDisplay && (
+                  <div className="flex items-center gap-2">
+                    <span className="flex items-center gap-1.5 text-xs font-bold text-gray-700 dark:text-gray-300">
+                      <FiTool className="h-3.5 w-3.5 text-gray-500 dark:text-gray-400" />
+                      <span>รายการแจ้งซ่อม:</span>
+                    </span>
+                    <span className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-700 border border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800 shadow-2xs">
+                      <span className="h-2 w-2 rounded-full bg-emerald-500" />
+                      <span className="font-mono">{repairTicketDisplay}</span>
+                    </span>
+                  </div>
+                )}
+              </div>
+
               {/* Right: ปุ่มเพิ่มรายการสินค้า (สีส้ม/เหลืองเด่นชัดตามภาพต้นแบบ) */}
               <button
                 type="button"
                 onClick={() => handleOpenItemModal()}
-                className="inline-flex items-center gap-2 rounded-lg bg-[#f59e0b] hover:bg-[#d97706] text-white px-5 py-2.5 text-sm font-semibold shadow-xs transition active:scale-98 cursor-pointer"
+                className="inline-flex items-center justify-center gap-2 rounded-lg bg-[#f59e0b] hover:bg-[#d97706] text-white px-5 py-2.5 text-sm font-semibold shadow-xs transition active:scale-98 cursor-pointer shrink-0"
               >
                 <FiPlus className="h-4 w-4 stroke-[3]" />
                 <span>เพิ่มรายการสินค้า</span>
@@ -577,163 +852,76 @@ export default function PurchaseOrderView({ initialId }: PurchaseOrderViewProps)
             </div>
           </div>
 
-          {/* Table Container */}
+          {/* Ant Design Table Container */}
           <div className="overflow-x-auto">
-            <table className="w-full text-left text-sm border-collapse">
-              {/* Dark Navy Table Header with Vertical Column Dividers */}
-              <thead>
-                <tr className="bg-[#172337] text-white text-xs font-semibold tracking-wide">
-                  <th className="py-3 px-3 text-center border-r border-slate-700 w-14">
-                    ลำดับ
-                  </th>
-                  <th className="py-3 px-4 border-r border-slate-700 min-w-[200px]">
-                    รายการสินค้า
-                  </th>
-                  <th className="py-3 px-4 border-r border-slate-700 min-w-[160px]">
-                    จัดซื้อกับผู้ขาย
-                  </th>
-                  <th className="py-3 px-3 border-r border-slate-700 min-w-[130px]">
-                    ประเภทการซื้อ
-                  </th>
-                  <th className="py-3 px-3 border-r border-slate-700 min-w-[130px]">
-                    Class
-                  </th>
-                  <th className="py-3 px-3 border-r border-slate-700 min-w-[160px]">
-                    คลังสินค้า
-                  </th>
-                  <th className="py-3 px-3 text-center border-r border-slate-700 w-20">
-                    จำนวน
-                  </th>
-                  <th className="py-3 px-3 text-center border-r border-slate-700 w-20">
-                    หน่วย
-                  </th>
-                  <th className="py-3 px-3 text-right border-r border-slate-700 min-w-[110px]">
-                    ราคา/หน่วย
-                  </th>
-                  <th className="py-3 px-3 text-right border-r border-slate-700 min-w-[120px]">
-                    ราคารวม
-                  </th>
-                  <th className="py-3 px-3 text-center w-24">จัดการ</th>
-                </tr>
-              </thead>
-
-              {/* Table Body */}
-              <tbody className="divide-y divide-gray-100 dark:divide-gray-700">
-                {items.length === 0 ? (
-                  // Empty State เหมือนในภาพ
-                  <tr>
-                    <td colSpan={11} className="py-16 text-center">
-                      <div className="flex flex-col items-center justify-center space-y-2">
-                        {/* Open Inbox SVG Illustration */}
-                        <div className="flex h-16 w-16 items-center justify-center rounded-full bg-gray-50 text-gray-300 dark:bg-gray-800/60 dark:text-gray-600">
-                          <FiInbox className="h-10 w-10 stroke-1" />
-                        </div>
-                        <div className="text-sm font-medium text-gray-500 dark:text-gray-400">
-                          ยังไม่มีรายการสินค้า
-                        </div>
-                        <button
-                          type="button"
-                          onClick={() => handleOpenItemModal()}
-                          className="text-sm font-semibold text-blue-600 hover:text-blue-700 hover:underline dark:text-blue-400 cursor-pointer"
-                        >
-                          คลิกเพื่อเพิ่มสินค้า
-                        </button>
+            <ConfigProvider
+              theme={{
+                components: {
+                  Table: {
+                    headerBg: "#1e293b",
+                    headerColor: "#f1f5f9",
+                    headerSplitColor: "rgba(255, 255, 255, 0.12)",
+                    rowHoverBg: "rgba(239, 246, 255, 0.6)",
+                    borderColor: "#f1f5f9",
+                    cellPaddingBlock: 12,
+                    cellPaddingInline: 14,
+                    fontSize: 13,
+                  },
+                },
+              }}
+            >
+              <Table<PurchaseOrderItem>
+                columns={columns}
+                dataSource={items}
+                rowKey="id"
+                pagination={false}
+                scroll={{ x: 1200 }}
+                locale={{
+                  emptyText: (
+                    <div className="flex flex-col items-center justify-center py-16 space-y-2">
+                      <div className="flex h-16 w-16 items-center justify-center rounded-full bg-gray-50 text-gray-300 dark:bg-gray-800/60 dark:text-gray-600">
+                        <FiInbox className="h-10 w-10 stroke-1" />
                       </div>
-                    </td>
-                  </tr>
-                ) : (
-                  // Populated rows
-                  items.map((item, index) => (
-                    <tr
-                      key={item.id}
-                      className="hover:bg-gray-50 dark:hover:bg-gray-700/50 transition-colors"
-                    >
-                      <td className="py-3 px-3 text-center font-medium text-gray-500 border-r border-gray-100 dark:border-gray-700">
-                        {index + 1}
-                      </td>
-                      <td className="py-3 px-4 font-semibold text-gray-900 dark:text-white border-r border-gray-100 dark:border-gray-700">
-                        <div>{item.name}</div>
-                        {item.repairTicketNo && (
-                          <div className="text-[11px] text-gray-400 font-normal">
-                            ใบแจ้งซ่อม: {item.repairTicketNo}
-                          </div>
-                        )}
-                      </td>
-                      <td className="py-3 px-4 text-gray-700 dark:text-gray-300 border-r border-gray-100 dark:border-gray-700">
-                        {item.supplier || "-"}
-                      </td>
-                      <td className="py-3 px-3 text-gray-700 dark:text-gray-300 border-r border-gray-100 dark:border-gray-700">
-                        <span className="inline-flex rounded-full bg-blue-50 px-2.5 py-0.5 text-xs font-medium text-blue-700 dark:bg-blue-900/40 dark:text-blue-300">
-                          {item.purchaseType}
-                        </span>
-                      </td>
-                      <td className="py-3 px-3 text-gray-600 dark:text-gray-300 border-r border-gray-100 dark:border-gray-700 text-xs">
-                        {item.itemClass}
-                      </td>
-                      <td className="py-3 px-3 text-gray-600 dark:text-gray-300 border-r border-gray-100 dark:border-gray-700 text-xs">
-                        {item.warehouse}
-                      </td>
-                      <td className="py-3 px-3 text-center font-medium text-gray-900 dark:text-white border-r border-gray-100 dark:border-gray-700">
-                        {item.quantity}
-                      </td>
-                      <td className="py-3 px-3 text-center text-gray-600 dark:text-gray-400 border-r border-gray-100 dark:border-gray-700">
-                        {item.unit}
-                      </td>
-                      <td className="py-3 px-3 text-right font-mono text-gray-900 dark:text-white border-r border-gray-100 dark:border-gray-700">
-                        {item.pricePerUnit.toLocaleString("th-TH", {
-                          minimumFractionDigits: 2,
-                          maximumFractionDigits: 2,
-                        })}
-                      </td>
-                      <td className="py-3 px-3 text-right font-mono font-bold text-gray-900 dark:text-white border-r border-gray-100 dark:border-gray-700">
-                        {item.total.toLocaleString("th-TH", {
-                          minimumFractionDigits: 2,
-                          maximumFractionDigits: 2,
-                        })}
-                      </td>
-                      <td className="py-3 px-3 text-center">
-                        <div className="flex items-center justify-center gap-1.5">
-                          <button
-                            type="button"
-                            onClick={() => handleOpenItemModal(item)}
-                            title="แก้ไข"
-                            className="rounded p-1 text-gray-500 hover:bg-gray-100 hover:text-blue-600 dark:text-gray-400 dark:hover:bg-gray-700"
-                          >
-                            <FiEdit2 className="h-4 w-4" />
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => handleDeleteItem(item.id)}
-                            title="ลบ"
-                            className="rounded p-1 text-gray-500 hover:bg-gray-100 hover:text-red-600 dark:text-gray-400 dark:hover:bg-gray-700"
-                          >
-                            <FiTrash2 className="h-4 w-4" />
-                          </button>
-                        </div>
-                      </td>
-                    </tr>
-                  ))
-                )}
-              </tbody>
-            </table>
+                      <div className="text-sm font-medium text-gray-500 dark:text-gray-400">
+                        ยังไม่มีรายการสินค้า
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => handleOpenItemModal()}
+                        className="text-sm font-semibold text-blue-600 hover:text-blue-700 hover:underline dark:text-blue-400 cursor-pointer"
+                      >
+                        คลิกเพื่อเพิ่มสินค้า
+                      </button>
+                    </div>
+                  ),
+                }}
+              />
+            </ConfigProvider>
           </div>
 
           {/* Subtotal & Footer Bar when items exist */}
           {items.length > 0 && (
-            <div className="bg-gray-50/80 dark:bg-gray-800/80 p-4 border-t border-gray-200 dark:border-gray-700 flex flex-col sm:flex-row items-center justify-between gap-4">
-              <div className="text-xs text-gray-500 dark:text-gray-400">
-                รวมทั้งหมด {items.length} รายการ
+            <div className="bg-slate-50/90 dark:bg-slate-800/90 px-6 py-4 border-t border-slate-200 dark:border-slate-700 flex flex-col sm:flex-row items-center justify-between gap-4">
+              <div className="flex items-center gap-2 text-xs font-medium text-slate-500 dark:text-slate-400">
+                <span className="h-2 w-2 rounded-full bg-emerald-500" />
+                <span>
+                  รวมรายการสินค้าทั้งสิ้น{" "}
+                  <strong className="text-slate-700 dark:text-slate-200 font-mono text-sm font-bold">
+                    {items.length}
+                  </strong>{" "}
+                  รายการ
+                </span>
               </div>
-              <div className="flex items-center gap-6">
-                <div className="text-sm text-gray-600 dark:text-gray-300">
+              <div className="flex items-center gap-4 bg-white dark:bg-slate-900 px-5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 shadow-2xs">
+                <span className="text-xs font-semibold text-slate-600 dark:text-slate-300">
                   ยอดรวมทั้งสิ้น:
-                </div>
-                <div className="text-xl font-bold font-mono text-blue-600 dark:text-blue-400">
+                </span>
+                <div className="text-xl font-bold font-mono text-blue-600 dark:text-blue-400 tracking-tight">
                   {subtotal.toLocaleString("th-TH", {
                     minimumFractionDigits: 2,
                     maximumFractionDigits: 2,
                   })}{" "}
-                  <span className="text-sm font-normal text-gray-600 dark:text-gray-400">
+                  <span className="text-xs font-semibold font-sans text-slate-500 dark:text-slate-400">
                     บาท
                   </span>
                 </div>
