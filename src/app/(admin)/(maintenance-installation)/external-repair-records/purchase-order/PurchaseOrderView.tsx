@@ -1051,15 +1051,15 @@ export default function PurchaseOrderView({ initialId }: PurchaseOrderViewProps)
       return;
     }
 
-    setSubmitting(true);
-    Swal.fire({
-      title: "กำลังบันทึกใบจัดซื้อ (PO)...",
-      text: "กรุณารอสักครู่",
-      allowOutsideClick: false,
-      didOpen: () => {
-        Swal.showLoading();
-      },
-    });
+    // setSubmitting(true);
+    // Swal.fire({
+    //   title: "กำลังบันทึกใบจัดซื้อ (PO)...",
+    //   text: "กรุณารอสักครู่",
+    //   allowOutsideClick: false,
+    //   didOpen: () => {
+    //     Swal.showLoading();
+    //   },
+    // });
 
     // 4. Resolve installment/period details
     let periodDetail = "";
@@ -1097,70 +1097,22 @@ export default function PurchaseOrderView({ initialId }: PurchaseOrderViewProps)
       const subWhObj = item.subWarehouseObj;
       const classObj = item.itemClassObj;
       const estimate = item.partEstimate;
-
-      const partNum = item.partNum || item.name || "SP-DISP-001";
-      const partDescription =
-        partObj?.partDescription || item.name || "หัวจ่ายน้ำมัน ZVA Slimline 2";
-      const poDescription =
-        item.additionalDesc || item.name || partDescription;
-
-      const supplierId =
-        item.supplierId ||
-        suppObj?.supplierId ||
-        suppObj?.supplierCode ||
-        "SUP000123";
-      const supplierName =
-        item.supplier ||
-        suppObj?.supplierName ||
-        "บริษัท ปิโตรเลียม อีควิปเมนท์ จำกัด";
-
-      const poUnit = item.unit || item.unitCode || "ชุด";
+      console.log("item ====> ", item)
+      console.log("repairData ====> ", repairData)
       const poQty = Number(item.quantity) || 1;
       const poPrice = Number(item.pricePerUnit) || 0;
       const poTotal = Number(item.total) || poQty * poPrice;
-
-      const lastPrice =
-        Number(estimate?.lastPrice ?? item.pricePerUnit) || poPrice;
-      const wareHouseCode =
-        whObj?.warehouseCode || item.warehouse || "WH01";
-      const wareHouseName =
-        whObj?.warehouseName || item.warehouse || "คลังพหลโยธิน";
-      const subWarehouse =
-        subWhObj?.subWarehouseCode || item.subWarehouse || "SUB01";
-      const subWarehouseName =
-        subWhObj?.subWarehouseName || "คลังย่อยอะไหล่ตู้จ่าย";
-
-      const classID =
-        item.itemClassCode || classObj?.classID || "CLS-PART";
-      const className =
-        item.itemClass || classObj?.className || "Spare Parts Equipment";
-      const uomCode = item.unitCode || partObj?.ium || item.unit || "SET";
-
-      const equipId = item.equipmentId || equipObj?.EquipID || "EQ-DISP-001";
-      const equipDesc =
-        item.equipment ||
-        equipObj?.EquipDescription ||
-        "ตู้จ่ายน้ำมัน Wayne Helix 6000";
-      const vehicleId =
-        repairData?.vehicle_no || equipObj?.xVehicleID_c || "7กข-9999";
-      const equipTypeCode = equipObj?.equipType_code || "EQT-DISP";
-      const equipTypeName = equipObj?.equipType_name || "ตู้จ่ายน้ำมันเชื้อเพลิง";
-
-      const jrTicket =
-        repairData?.ticket_no ||
-        repairData?.ticket_no_assign ||
-        item.repairTicketNo ||
-        "JR69110001";
+      const lastPrice = Number(estimate?.lastPrice ?? item.pricePerUnit) || poPrice;
 
       return {
-        partNum,
-        partDescription,
-        poDescription,
-        supplierId,
-        supplierName,
-        poUnit,
+        partNum: partObj?.partNum || item.partNum || "",
+        partDescription: partObj?.partDescription || item.name || "",
+        poDescription: item.additionalDesc || "",
+        supplierId: suppObj?.vendorID || item.supplierId || "",
+        supplierName: suppObj?.name || item.supplier || "",
+        poUnit: partObj?.puomDesc || item.unit || "",
         poQty,
-        poPrice,
+        poPrice: item.pricePerUnit,
         poTotal,
         remark: item.remark || "สำหรับเปลี่ยนแทนหัวจ่ายช่อง 1-2 ที่ชำรุด",
         reason: 1,
@@ -1170,48 +1122,43 @@ export default function PurchaseOrderView({ initialId }: PurchaseOrderViewProps)
         status_approve: 0,
         create_personCode: "000037",
         create_personName: "สมชาย สุขสบาย",
-        wareHouseCode,
-        wareHouseName,
+        wareHouseCode: whObj?.wareHouseCode || item.warehouse || "",
+        wareHouseName: whObj?.wareHouseName || item.warehouse || "",
         purchased: 0,
-        subWarehouse,
-        subWarehouseName,
-        classID,
-        className,
-        UOMCode: uomCode,
+        subWarehouse: subWhObj?.binNum || item.subWarehouse || "",
+        subWarehouseName: subWhObj?.binName || "",
+        classID: classObj?.classID || item.itemClassCode || "",
+        className: classObj?.xFName || classObj?.description || item.itemClass || "",
+        UOMCode: partObj?.ium || item.unit || "",
         supplierDueDate: targetDate || dayjs().format("YYYY-MM-DD"),
-        POType: "STANDARD",
-        Amount: poTotal,
+        POType: "PUR-UKN",
+        Amount: Number((item.pricePerUnit * 1.07).toFixed(2)),
         VatPrice: Number((poTotal * 0.07).toFixed(2)),
-        TaxRegionCode: "TAX01",
-        reason_note: item.purchaseReason || "อุปกรณ์หมดอายุการใช้งาน",
-        reasons_for_approve:
-          item.remark ||
-          "จำเป็นต้องเปลี่ยนเพื่อให้ตู้จ่ายทำงานได้ตามมาตรฐานความปลอดภัย",
+        TaxRegionCode: suppObj?.taxRegionCode || "TAX01",
+        reason_note: item.purchaseReason || "",
+        reasons_for_approve: "",
         is_other: 0,
-        prRequestList_id: item.id || "2ba85f64-5717-4562-b3fc-2c963f66afa5",
-        EquipID: equipId,
-        xVehicleID_c: vehicleId,
-        EquipDescription: equipDesc,
-        equipType_code: equipTypeCode,
-        equipType_name: equipTypeName,
+        EquipID: equipObj?.EquipID || item.equipmentId || "",
+        xVehicleID_c: equipObj?.xVehicleID_c || "",
+        EquipDescription: equipObj?.EquipDescription || item.equipment || "",
+        equipType_code: "",
+        equipType_name: "",
         CreateLine: idx + 1,
-        supplierAddress:
-          suppObj?.address ||
-          "99/1 หมู่ 5 แขวงบางนา เขตบางนา กรุงเทพมหานคร 10260",
-        supplierPhoneNum: suppObj?.phone || "02-123-4567",
-        supplierTax: suppObj?.taxId || "0105550000000",
+        supplierAddress: [suppObj?.address1, suppObj?.address2, suppObj?.address3].filter(Boolean).join(" "),
+        supplierPhoneNum: suppObj?.phoneNum || "",
+        supplierTax: suppObj?.taxPayerID || "",
         is_projectSpecial: 0,
-        company_code: selectedCompany?.code || "PTG",
-        majorCode: selectedDivisionRaw?.orgUnitCode,
-        orgUnitCode: selectedDepartmentRaw.orgUnitCode,
-        agencyId: selectedAgencyRaw.orgUnitCode,
-        agencyName: selectedAgencyRaw.orgUnitName,
+        company_code: selectedCompany?.code || "",
+        majorCode: selectedDivisionRaw?.orgUnitCode || "",
+        orgUnitCode: selectedDepartmentRaw?.orgUnitCode || "",
+        agencyId: selectedAgencyRaw?.orgUnitCode || "",
+        agencyName: selectedAgencyRaw?.orgUnitName || "",
         isPartType: 1,
-        poPriceOld: lastPrice,
-        ium: uomCode,
-        uomDesc: poUnit,
+        ium: partObj?.ium || "",
+        uomDesc: partObj?.uomDesc || "",
         qtyIum: poQty,
-        ticket_no_jr: jrTicket,
+        serviceReq_id: repairData?.serviceReq_id || "",
+        ticket_no_jr: repairData?.ticket_no || "",
       };
     });
     console.log("selectedDivisionRaw ====> ", selectedDivisionRaw)
@@ -1230,13 +1177,13 @@ export default function PurchaseOrderView({ initialId }: PurchaseOrderViewProps)
       create_personName: "สมชาย สุขสบาย",
       reportTo: "000012",
       reportTo_positionName: "ผู้จัดการฝ่ายซ่อมบำรุง",
-      orgCode: selectedDivisionRaw?.orgID,
-      majorCode: selectedDivisionRaw?.orgUnitCode,
-      orgUnitName: selectedDivisionRaw.orgUnitName,
-      orgUnitCode: selectedDepartmentRaw.orgUnitCode,
-      departName: selectedDepartmentRaw.orgUnitName,
+      orgCode: selectedDivisionRaw?.orgID || "",
+      majorCode: selectedDivisionRaw?.orgUnitCode || "",
+      orgUnitName: selectedDivisionRaw?.orgUnitName || "",
+      orgUnitCode: selectedDepartmentRaw?.orgUnitCode || "",
+      departName: selectedDepartmentRaw?.orgUnitName || "",
       remark_po: remarkPo || "",
-      TaxRegionCode: "TAX01",
+      TaxRegionCode: items[0]?.supplierObj?.taxRegionCode || "TAX01",
       file_pdf: quotationFileName || "",
       is_PayInAdvance: isAdvance ? 1 : 0,
       PayInAdvance_percent: Number(advancePercent) || 0,
@@ -1247,8 +1194,8 @@ export default function PurchaseOrderView({ initialId }: PurchaseOrderViewProps)
       paymentType: paymentMethod === "transfer" ? 1 : 2,
       cash_detail: cashDetail,
       BillPayment_detail: billPaymentDetail,
-      agencyId: selectedAgencyRaw.orgUnitCode,
-      agencyName: selectedAgencyRaw.orgUnitName,
+      agencyId: selectedAgencyRaw?.orgUnitCode || "",
+      agencyName: selectedAgencyRaw?.orgUnitName || "",
       is_eOrderingOrders: 0,
       is_BotOpenPOAuto: 0,
       items: poItems,
