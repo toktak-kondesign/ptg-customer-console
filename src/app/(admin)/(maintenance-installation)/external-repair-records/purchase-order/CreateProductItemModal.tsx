@@ -24,6 +24,8 @@ import {
   fetchPartsList,
   fetchWarehouseListAll,
   WarehouseOptionItem,
+  fetchSubWarehouseListAll,
+  SubWarehouseOptionItem,
 } from "@/services/erpService";
 import {
   fetchSupplierActiveList,
@@ -105,6 +107,7 @@ export interface CreateProductItemFormData {
   mainWarehouse: string; // คลังสินค้าหลัก
   mainWarehouseObj?: WarehouseOptionItem | null; // ข้อมูลคลังสินค้าเต็ม (selectedWarehouseObj)
   subWarehouse: string; // คลังสินค้าย่อย
+  subWarehouseObj?: SubWarehouseOptionItem | null; // ข้อมูลคลังสินค้าย่อยเต็ม
   partRev: string; // PART/REV
   additionalDesc: string; // คำอธิบายเพิ่มเติม
   supplier: string; // ข้อมูล Supplier
@@ -206,6 +209,10 @@ export default function CreateProductItemModal({
   const [isLoadingWarehouses, setIsLoadingWarehouses] = useState<boolean>(false);
   const warehouseDropdownRef = useRef<HTMLDivElement>(null);
 
+  // Sub Warehouse states (เชื่อมต่อกับ getSubWarehouseAll)
+  const [subWarehouseOptions, setSubWarehouseOptions] = useState<SubWarehouseOptionItem[]>([]);
+  const [isLoadingSubWarehouses, setIsLoadingSubWarehouses] = useState<boolean>(false);
+
   const [formData, setFormData] = useState<CreateProductItemFormData>({
     purchaseReason: "ซื้อมาเพื่อซ่อม (ไม่สต๊อก)",
     isStock: false,
@@ -214,7 +221,9 @@ export default function CreateProductItemModal({
     repairTicketNo: "",
     equipment: "",
     mainWarehouse: "",
+    mainWarehouseObj: null,
     subWarehouse: "",
+    subWarehouseObj: null,
     partRev: "",
     additionalDesc: "",
     supplier: "",
@@ -486,6 +495,32 @@ export default function CreateProductItemModal({
     [targetCompanyCode, user]
   );
 
+  // Function to load sub-warehouses from API using getSubWarehouseAll
+  const loadSubWarehouses = useCallback(
+    async (whCode: string) => {
+      if (!whCode) {
+        setSubWarehouseOptions([]);
+        return;
+      }
+      setIsLoadingSubWarehouses(true);
+      try {
+        const token = await GetApprovalToken(user);
+        const results = await fetchSubWarehouseListAll(
+          targetCompanyCode,
+          whCode,
+          token || undefined
+        );
+        setSubWarehouseOptions(results);
+      } catch (err) {
+        console.error("loadSubWarehouses error:", err);
+        setSubWarehouseOptions([]);
+      } finally {
+        setIsLoadingSubWarehouses(false);
+      }
+    },
+    [targetCompanyCode, user]
+  );
+
   // Handle selecting a warehouse item
   const handleSelectWarehouse = (whItem: WarehouseOptionItem) => {
     const code = whItem.wareHouseCode || whItem.value || "";
@@ -501,6 +536,11 @@ export default function CreateProductItemModal({
       mainWarehouseObj: whItem,
     }));
     setIsWarehouseDropdownOpen(false);
+
+    // โหลดคลังสินค้าย่อยทันทีเมื่อเลือกคลังสินค้าหลัก
+    if (code) {
+      loadSubWarehouses(code);
+    }
   };
 
   // Debounced warehouse search when input changes (500ms)
@@ -592,6 +632,32 @@ export default function CreateProductItemModal({
     return list;
   }, [warehouseOptions, selectedWarehouseObj, selectedWarehouseValue, searchWarehouse, formData.mainWarehouse]);
 
+  // List ของ sub warehouse options โดยรับประกันว่าคลังสินค้าย่อยที่เลือกอยู่จะแสดงใน dropdown เสมอ
+  const displayedSubWarehouseOptions = useMemo(() => {
+    if (!formData.subWarehouse) return subWarehouseOptions;
+    const exists = subWarehouseOptions.some(
+      (s) =>
+        s.value === formData.subWarehouse ||
+        s.code === formData.subWarehouse ||
+        s.subWareHouseCode === formData.subWarehouse ||
+        s.binNum === formData.subWarehouse
+    );
+    if (exists) return subWarehouseOptions;
+    return [
+      {
+        value: formData.subWarehouse,
+        label: formData.subWarehouse,
+        code: formData.subWarehouse,
+        name: formData.subWarehouse,
+        subWareHouseCode: formData.subWarehouse,
+        subWareHouseName: formData.subWarehouse,
+        binNum: formData.subWarehouse,
+        binName: formData.subWarehouse,
+      },
+      ...subWarehouseOptions,
+    ];
+  }, [subWarehouseOptions, formData.subWarehouse]);
+
   // Handle selecting a part item
   const handleSelectPart = async (part: PartProductItem) => {
     const formattedName = `${part.partNum} | ${part.partDescription}`;
@@ -643,6 +709,7 @@ export default function CreateProductItemModal({
           setSearchWarehouse(estWh);
           setSelectedWarehouseValue(estWh);
           setSelectedWarehouseObj(whObj);
+          loadSubWarehouses(estWh);
         }
         setFormData((prev) => ({
           ...prev,
@@ -788,6 +855,12 @@ export default function CreateProductItemModal({
     setSelectedWarehouseValue(initialWh);
     setSelectedWarehouseObj(initialWhObj);
 
+    if (initialWh) {
+      loadSubWarehouses(initialWh);
+    } else {
+      setSubWarehouseOptions([]);
+    }
+
     setFormData({
       purchaseReason:
         initialData?.purchaseReason || "ซื้อมาเพื่อซ่อม (ไม่สต๊อก)",
@@ -799,6 +872,7 @@ export default function CreateProductItemModal({
       mainWarehouse: initialWh,
       mainWarehouseObj: initialWhObj,
       subWarehouse: initialData?.subWarehouse || "",
+      subWarehouseObj: initialData?.subWarehouseObj || null,
       partRev: initialData?.partRev || "",
       additionalDesc: initialData?.additionalDesc || "",
       supplier: initialSupplier,
@@ -814,7 +888,7 @@ export default function CreateProductItemModal({
       agency: initialData?.agency ?? agency ?? "",
       department: initialData?.department ?? department ?? "",
     });
-  }, [isOpen, initialData, company, agency, department, loadWarehouses, loadSuppliers, loadParts]);
+  }, [isOpen, initialData, company, agency, department, loadWarehouses, loadSubWarehouses, loadSuppliers, loadParts]);
 
   if (!isVisible) return null;
 
@@ -1337,23 +1411,49 @@ export default function CreateProductItemModal({
                 </label>
                 <div className="relative">
                   <select
+                    required
+                    disabled={!formData.mainWarehouse && !selectedWarehouseValue}
                     value={formData.subWarehouse}
-                    onChange={(e) =>
-                      setFormData({
-                        ...formData,
-                        subWarehouse: e.target.value,
-                      })
-                    }
-                    className="w-full appearance-none rounded-lg border border-gray-300 bg-white px-3.5 py-2 text-sm text-gray-800 focus:border-blue-500 focus:outline-none dark:border-gray-600 dark:bg-gray-700 dark:text-white pr-10 cursor-pointer"
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      const found = displayedSubWarehouseOptions.find(
+                        (s) => s.value === val || s.code === val || s.subWareHouseCode === val
+                      );
+                      setFormData((prev) => ({
+                        ...prev,
+                        subWarehouse: val,
+                        subWarehouseObj: found || null,
+                      }));
+                    }}
+                    className="w-full appearance-none rounded-lg border border-gray-300 bg-white px-3.5 py-2.5 text-sm text-gray-900 focus:border-blue-500 focus:outline-none dark:border-gray-600 dark:bg-gray-700 dark:text-white pr-10 cursor-pointer disabled:bg-gray-100 disabled:text-gray-400 disabled:cursor-not-allowed dark:disabled:bg-gray-800 dark:disabled:text-gray-500"
                   >
-                    <option value="">เลือกคลังสินค้าย่อย</option>
-                    {SUB_WAREHOUSE_OPTIONS.map((sub) => (
-                      <option key={sub.value} value={sub.value}>
+                    {!formData.mainWarehouse && !selectedWarehouseValue ? (
+                      <option value="">-- กรุณาเลือกคลังสินค้าหลักก่อน --</option>
+                    ) : isLoadingSubWarehouses ? (
+                      <option value="">กำลังโหลดคลังสินค้าย่อย...</option>
+                    ) : (
+                      <option value="" data-raw="">
+                        -- กรุณาเลือกคลังสินค้าย่อย --
+                      </option>
+                    )}
+                    {displayedSubWarehouseOptions.map((sub, idx) => (
+                      <option
+                        key={sub.value ? `${sub.value}-${idx}` : idx}
+                        value={sub.value}
+                        label={sub.name || sub.label}
+                        data-raw={JSON.stringify(sub)}
+                      >
                         {sub.label}
                       </option>
                     ))}
                   </select>
-                  <FiChevronDown className="absolute right-3.5 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none h-4 w-4" />
+                  <div className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-gray-400">
+                    {isLoadingSubWarehouses ? (
+                      <FiLoader className="h-4 w-4 animate-spin text-blue-500" />
+                    ) : (
+                      <FiChevronDown className="h-4 w-4" />
+                    )}
+                  </div>
                 </div>
               </div>
             </div>

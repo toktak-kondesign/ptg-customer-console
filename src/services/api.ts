@@ -170,6 +170,8 @@ export {
   fetchPartsList,
   getWarehouseListAll,
   fetchWarehouseListAll,
+  getSubWarehouseAll,
+  fetchSubWarehouseListAll,
   erpService,
 } from "@/services/erpService";
 export {

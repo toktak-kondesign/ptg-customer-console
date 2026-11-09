@@ -251,11 +251,177 @@ export async function fetchWarehouseListAll(
   }
 }
 
+export interface ErpSubWarehouseItem {
+  company?: string;
+  wareHouseCode?: string;
+  warehouseCode?: string;
+  subWareHouseCode?: string;
+  subWarehouseCode?: string;
+  binNum?: string;
+  binName?: string;
+  binDesc?: string;
+  subWareHouseName?: string;
+  subWarehouseName?: string;
+  code?: string;
+  name?: string;
+  description?: string;
+  [key: string]: any;
+}
+
+export interface SubWarehouseOptionItem {
+  value: string;
+  label: string;
+  code: string;
+  name: string;
+  subWareHouseCode?: string;
+  subWareHouseName?: string;
+  binNum?: string;
+  binName?: string;
+  company?: string;
+  [key: string]: any;
+}
+
+export interface GetSubWarehouseResponse {
+  status?: string | boolean;
+  message?: string;
+  results?: ErpSubWarehouseItem[];
+  data?: ErpSubWarehouseItem[];
+  [key: string]: any;
+}
+
+/**
+ * เรียก API /api/v1/erp/getSubWarehouseAll/${companyCode}/${warehouseCode}
+ * Proxy ไปยัง External Approval API: /v1/erp/getSubWarehouseAll/${companyCode}/${warehouseCode}
+ * 
+ * @param companyCode รหัสบริษัท เช่น 'PTG', 'PTG24', 'AKE'
+ * @param warehouseCode รหัสคลังสินค้าหลัก เช่น 'WH01', 'KK01'
+ * @param token Optional Bearer token (ถ้าไม่ระบุ จะดึงจาก Token Approval Authen ให้อัตโนมัติ)
+ */
+export async function getSubWarehouseAll(
+  companyCode: string,
+  warehouseCode: string,
+  token?: string
+): Promise<GetSubWarehouseResponse> {
+  const targetCompany = companyCode || "PTG";
+  const targetWarehouse = warehouseCode || "";
+
+  if (!targetWarehouse) {
+    return { results: [] };
+  }
+
+  const authToken = token || (await GetApprovalToken());
+
+  const headers: Record<string, string> = {
+    accept: "*/*",
+    "Content-Type": "application/json",
+  };
+
+  if (authToken) {
+    headers["Authorization"] = authToken.startsWith("Bearer ")
+      ? authToken
+      : `Bearer ${authToken}`;
+  }
+
+  const endpoint = `/api/v1/erp/getSubWarehouseAll/${encodeURIComponent(
+    targetCompany
+  )}/${encodeURIComponent(targetWarehouse)}`;
+
+  const response = await fetch(endpoint, {
+    method: "GET",
+    headers,
+  });
+
+  if (!response.ok) {
+    const errorBody = await response.json().catch(() => null);
+    throw new Error(
+      errorBody?.message ||
+      errorBody?.error ||
+      `Failed to fetch sub-warehouses: ${response.status}`
+    );
+  }
+
+  const data: GetSubWarehouseResponse = await response.json();
+  return data;
+}
+
+/**
+ * Helper เสริม: ดึงรายการคลังสินค้าย่อย พร้อม map ให้อยู่ในรูปแบบ SubWarehouseOptionItem[] สำหรับใส่ Select
+ */
+export async function fetchSubWarehouseListAll(
+  companyCode: string,
+  warehouseCode: string,
+  token?: string
+): Promise<SubWarehouseOptionItem[]> {
+  if (!warehouseCode) return [];
+  try {
+    const response = await getSubWarehouseAll(
+      companyCode,
+      warehouseCode,
+      token
+    );
+
+    const rawList =
+      response?.results ||
+      response?.data ||
+      response?.result ||
+      (Array.isArray(response) ? response : []);
+
+    return (Array.isArray(rawList) ? rawList : [])
+      .map((item: any) => {
+        const code = (
+          item.subWareHouseCode ??
+          item.subWarehouseCode ??
+          item.binNum ??
+          item.binCode ??
+          item.code ??
+          item.id ??
+          ""
+        ).toString().trim();
+
+        const name = (
+          item.subWareHouseName ??
+          item.subWarehouseName ??
+          item.binName ??
+          item.binDesc ??
+          item.description ??
+          item.name ??
+          ""
+        ).toString().trim();
+
+        const label =
+          code && name && code !== name
+            ? `${code} | ${name}`
+            : name || code || "";
+
+        const value = code || name;
+
+        return {
+          value,
+          label: label || value,
+          code,
+          name,
+          subWareHouseCode: code,
+          subWareHouseName: name,
+          binNum: item.binNum || code,
+          binName: item.binName || name,
+          company: item.company || companyCode,
+          ...item,
+        };
+      })
+      .filter((item: SubWarehouseOptionItem) => Boolean(item.value));
+  } catch (err) {
+    console.error("[fetchSubWarehouseListAll] Error fetching sub warehouses:", err);
+    return [];
+  }
+}
+
 export const erpService = {
   getParts,
   fetchPartsList,
   getWarehouseListAll,
   fetchWarehouseListAll,
+  getSubWarehouseAll,
+  fetchSubWarehouseListAll,
 };
 
 export default erpService;
