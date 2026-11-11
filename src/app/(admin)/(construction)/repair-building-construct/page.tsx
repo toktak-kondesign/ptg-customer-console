@@ -99,6 +99,8 @@ export interface ServiceRecords {
   status: string;
   action_name: string;
   serviceReqList: ServiceReqList[];
+  projectStatus_id?: number | null;
+  close_remark?: string | null;
 }
 
 export interface ServiceReqList {
@@ -1238,6 +1240,42 @@ export default function RepairBuildingConstructPage() {
                     </div>
                   </>
                 ),
+              },
+              {
+                id: "projectStatus",
+                label: "สถานะโครงการ",
+                align: "left",
+                sortable: true,
+                nowrap: false,
+                width: "200px",
+                renderCell: (_, row) => {
+                  const projectStatusId = (row as any).projectStatus_id;
+                  const closeRemark = (row as any).close_remark;
+                  const projectStatusMap: { [key: number]: string } = {
+                    1: "รออนุมัติโครงการ",
+                    2: "อยู่ระหว่างดำเนินงาน",
+                    3: "ดำเนินการแล้วเสร็จ",
+                    4: "ยกเลิก",
+                  };
+                  const statusText = projectStatusId
+                    ? projectStatusMap[projectStatusId] || "-"
+                    : "-";
+                  const remarkText = closeRemark || "-";
+                  return (
+                    <div
+                      className="text-left text-xs"
+                      style={{ minWidth: "200px", width: "200px", display: "block" }}
+                    >
+                      <div>
+                        <strong>สถานะ :</strong> {statusText}
+                      </div>
+                      <div>
+                        <strong>หมายเหตุ :</strong> {remarkText}
+                      </div>
+                    </div>
+                  );
+                },
+                ...({ tdStyle: { minWidth: "200px", width: "200px" } } as any),
               },
               {
                 id: "actions",
