@@ -1,17 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
 
-const API_BASE_URL =
-  process.env.NEXT_PUBLIC_API_URL ||
-  process.env.API_BASE_URL ||
-  "http://localhost";
+const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || "";
 
-const CLIENT_ID =
-  process.env.REPAIR_REQUEST_CLIENT_ID ||
-  "44ba3b95-469a-4a7c-9c60-6063bac48b44";
+const CLIENT_ID = process.env.PMS_API_CLIENT_ID || "";
 
-const CLIENT_SECRET =
-  process.env.REPAIR_REQUEST_CLIENT_SECRET ||
-  "c30bdb6086ebcb212d8461fee736bf7d5354c5c240f2fba4b73af5435a8bf75e";
+const CLIENT_SECRET = process.env.PMS_API_CLIENT_SECRET || "";
 
 /**
  * GET /api/v1/repair-request/get-equipment?serviceReq_id=...
@@ -21,7 +14,6 @@ export async function GET(request: NextRequest) {
   try {
     const { searchParams } = new URL(request.url);
     const serviceReqId = searchParams.get("serviceReq_id") || "";
-
     const targetUrl = `${API_BASE_URL}/v1/repair-request/get-equipment?serviceReq_id=${encodeURIComponent(
       serviceReqId
     )}`;

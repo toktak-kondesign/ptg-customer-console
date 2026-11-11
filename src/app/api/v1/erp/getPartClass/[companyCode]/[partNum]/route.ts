@@ -1,9 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 
-const APPROVAL_BASE_URL =
-  process.env.NEXT_PUBLIC_API_APPROVALAPIEX ||
-  process.env.NEXT_PUBLIC_API_APPROVALAPIEX_PROD ||
-  "https://depwn2021.ptg.co.th/approvalapiex";
+const APPROVAL_BASE_URL = process.env.NEXT_PUBLIC_API_APPROVALAPIEX || "https://depwn2021.ptg.co.th/approvalapiex";
 
 interface RouteParams {
   params: {
