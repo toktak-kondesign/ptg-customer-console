@@ -14,6 +14,7 @@ import { showApiErrorAlert } from '@/utils/errorHandler';
 import customParseFormat from 'dayjs/plugin/customParseFormat';
 import dayjs from 'dayjs';
 import { Image } from 'antd';
+import NextImage from 'next/image';
 import { calculateElapsedTimeWithOverdue } from '@/utils/timeUtils';
 import { formatDateTime, formatDate } from '@/utils/dateUtils';
 import ShowImage from '@/app/(admin)/(maintenance-installation)/repair-service-waiting-approve/ShowImage';
@@ -203,6 +204,8 @@ interface ServiceReqData {
     approve_date: any;
     approve_by: any;
     approve_remark: any;
+    approve_external_remark?: string;
+    approve_external_remark_md?: string;
     send_back_date: string;
     send_back_by: number;
     send_back_reason: string;
@@ -277,20 +280,36 @@ interface SearchResultItem {
 export default function UserGroupFormPage() {
     const router = useRouter();
     const params = useParams();
-    const id = params.id as string;
+    const id = (params?.id as string) || '';
     const { user } = useAuth();
     const [checked, setChecked] = useState<number>(1);
     const [loading, setLoading] = useState<boolean>(false);
     const [reason, setReason] = useState<string>(''); // textarea value
     const searchParams = useSearchParams();
     const isEditMode = id !== 'new';
-    const isViewMode = searchParams.get('mode') === 'view';
-    const isViewModeType = searchParams.get('type') === 'external';
+    const isViewMode = searchParams?.get('mode') === 'view';
+    const isViewModeType = searchParams?.get('type') === 'external';
     const [assignList, setAssignList] = useState<any>({});
-    const assignNoFromQuery = searchParams.get('no');
+    const assignNoFromQuery = searchParams?.get('no');
 
     const [ticketDetails, setTicketDetails] = useState<TicketDetails | null>(null);
     const [mainData, setMainData] = useState<ServiceReqData>();
+
+    const isMD = user?.positionCode === 'PO-270' ||
+        user?.group_name?.toLowerCase().includes('md') ||
+        user?.group_name?.includes('ผู้บริหาร') ||
+        user?.role?.toLowerCase() === 'md' ||
+        (user?.positions || '')?.includes('กรรมการผู้จัดการ');
+
+    const isCurrentMDStage = mainData?.serviceStatus_id === 17;
+    const isActionableForGM = mainData?.serviceStatus_id === 16 && (!isMD || user?.is_admin === 1);
+    const isActionableForMD = mainData?.serviceStatus_id === 17 && (isMD || user?.is_admin === 1);
+    const showApprovalForm = isActionableForGM || isActionableForMD;
+    const approveStatusValue = isCurrentMDStage ? 8 : 17;
+
+    const pageTitle = isCurrentMDStage || (isMD && mainData?.serviceStatus_id !== 16)
+        ? 'อนุมัติใบแจ้งซ่อมภายนอก (MD)'
+        : 'อนุมัติใบแจ้งซ่อมภายนอก (ผจก.ฝ่าย)';
 
     const fileInputRef = React.useRef<HTMLInputElement>(null);
     const [attachedFiles, setAttachedFiles] = useState<File[]>([]);
@@ -640,13 +659,23 @@ export default function UserGroupFormPage() {
             return;
         }
 
-        const approveData = {
-            status_id: checked, //8 อนุมัติ  14 ไม่อนุมัติ
+        if (checked === 14 && !reason.trim()) {
+            Swal.fire({
+                icon: 'warning',
+                title: 'ระบุเหตุผล',
+                text: 'กรุณาระบุเหตุผลที่ไม่อนุมัติ',
+            });
+            return;
+        }
+
+        const isCurrentMD = mainData?.serviceStatus_id === 17;
+        const approveData: any = {
+            status_id: checked, // GM: 17 อนุมัติ, 14 ไม่อนุมัติ / MD: 8 อนุมัติ, 14 ไม่อนุมัติ
             approve_external_remark: reason.trim(), // กรณีไม่อนุมัติ
         };
-        // const formData = new FormData();
-        // formData.append("status_id", checked.toString());
-        // formData.append("approve_external_remark", reason.trim());
+        if (isCurrentMD) {
+            approveData.approve_external_remark_md = reason.trim();
+        }
 
         const method = 'POST';
         const url = `${API_BASE_URL}/v1/repair-service-assign-records-external_repair/approve/${assignList?.serviceReqAssign_id}`;
@@ -654,9 +683,13 @@ export default function UserGroupFormPage() {
         try {
             const response = await callApi<any>(url, method, approveData);
             if (response) {
+                const successText = isCurrentMD
+                    ? (checked === 8 ? 'MD อนุมัติใบแจ้งซ่อมภายนอกเรียบร้อยแล้ว' : 'MD บันทึกสถานะไม่อนุมัติใบแจ้งซ่อมภายนอกเรียบร้อยแล้ว')
+                    : (checked === 17 ? 'อนุมัติใบแจ้งซ่อมภายนอกเรียบร้อยแล้ว (ส่งต่อ MD)' : 'บันทึกสถานะไม่อนุมัติใบแจ้งซ่อมภายนอกเรียบร้อยแล้ว');
+
                 Swal.fire({
                     title: 'สำเร็จ!',
-                    text: `บันทึกสถานะอนุมัติใบแจ้งซ่อมภายนอกเรียบร้อยแล้ว`,
+                    text: successText,
                     icon: 'success',
                     showConfirmButton: false,
                     timer: 1500,
@@ -721,7 +754,7 @@ export default function UserGroupFormPage() {
                 onClose={() => setLightbox({ isOpen: false, imageUrl: "" })}
             />
             <div className="flex justify-center items-center mb-3 mt-5">
-                <Image
+                <NextImage
                     width={154}
                     height={32}
                     className="dark:hidden"
@@ -731,7 +764,7 @@ export default function UserGroupFormPage() {
                     style={{ height: 'auto' }}
                 />
             </div>
-            <h1 className="text-2xl font-bold mb-6 text-center">อนุมัติใบแจ้งซ่อมภายนอก (ผจก.ฝ่าย)</h1>
+            <h1 className="text-2xl font-bold mb-6 text-center">{pageTitle}</h1>
             {
                 (mainData === undefined) ? (
                     <div className="rounded-lg border border-green-200 bg-green-50 p-6 mb-6">
@@ -752,54 +785,113 @@ export default function UserGroupFormPage() {
                             </button>
                         </div>
                     </div>
-                ) :
-                    mainData?.serviceStatus_id === 14 ? (
-                        <div className="rounded-lg border border-red-200 bg-red-50 p-6 mb-6">
-                            <div className="flex flex-col items-center text-center">
-                                <div className="rounded-full bg-red-100 p-3 text-red-500 mb-3">
-                                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                                        <line x1="18" y1="6" x2="6" y2="18"></line>
-                                        <line x1="6" y1="6" x2="18" y2="18"></line>
-                                    </svg>
-                                </div>
-                                <h3 className="text-lg font-semibold text-red-700 mb-1">ไม่อนุมัติ</h3>
-                                <p className="text-gray-600 mb-4">ใบแจ้งซ่อมนี้ไม่ได้รับการอนุมัติจากผู้จัดการฝ่าย</p>
-                                {mainData?.approve_remark && (
-                                    <blockquote className="text-sm italic text-gray-900 dark:text-white mt-2 mb-4">
-                                        <p>&ldquo;{mainData.approve_remark}&rdquo;</p>
-                                    </blockquote>
-                                )}
-                                <button
-                                    type="button"
-                                    onClick={() => window.close()}
-                                    className="flex items-center justify-center rounded-md bg-gray-600 hover:bg-gray-700 px-4 py-2 text-white"
-                                >
-                                    ปิดหน้านี้
-                                </button>
+                ) : mainData?.serviceStatus_id === 14 ? (
+                    <div className="rounded-lg border border-red-200 bg-red-50 p-6 mb-6">
+                        <div className="flex flex-col items-center text-center">
+                            <div className="rounded-full bg-red-100 p-3 text-red-500 mb-3">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                                    <line x1="18" y1="6" x2="6" y2="18"></line>
+                                    <line x1="6" y1="6" x2="18" y2="18"></line>
+                                </svg>
                             </div>
+                            <h3 className="text-lg font-semibold text-red-700 mb-1">ไม่อนุมัติ</h3>
+                            <p className="text-gray-600 mb-4">ใบแจ้งซ่อมนี้ไม่ได้รับการอนุมัติ</p>
+                            {(mainData?.approve_external_remark_md || mainData?.approve_external_remark || mainData?.approve_remark) && (
+                                <blockquote className="text-sm italic text-gray-900 dark:text-white mt-2 mb-4">
+                                    <p>&ldquo;{mainData?.approve_external_remark_md || mainData?.approve_external_remark || mainData?.approve_remark}&rdquo;</p>
+                                </blockquote>
+                            )}
+                            <button
+                                type="button"
+                                onClick={handleCloseWindow}
+                                className="flex items-center justify-center rounded-md bg-gray-600 hover:bg-gray-700 px-4 py-2 text-white"
+                            >
+                                ปิดหน้านี้
+                            </button>
                         </div>
-                    ) : mainData?.serviceStatus_id !== 13 ? (
-                        <div className="rounded-lg border border-green-200 bg-green-50 p-6 mb-6">
-                            <div className="flex flex-col items-center text-center">
-                                <div className="rounded-full bg-green-100 p-3 text-green-500 mb-3">
-                                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                                        <path d="M20 6L9 17l-5-5"></path>
-                                    </svg>
-                                </div>
-                                <h3 className="text-lg font-semibold text-green-700 mb-1">สถานะใบแจ้งซ่อมปัจจุบัน</h3>
-                                <p className="text-gray-600 mb-4">ใบแจ้งซ่อมนี้ไม่ได้อยู่ในสถานะ <br></br>&quot;รอผู้จัดการฝ่ายอนุมัติส่งซ่อมภายนอก&quot;</p>
-                                <button
-                                    type="button"
-                                    onClick={handleCloseWindow}
-                                    className="flex items-center justify-center rounded-md bg-gray-600 hover:bg-gray-700 px-4 py-2 text-white"
-                                >
-                                    ปิดหน้านี้
-                                </button>
+                    </div>
+                ) : mainData?.serviceStatus_id === 8 ? (
+                    <div className="rounded-lg border border-green-200 bg-green-50 p-6 mb-6">
+                        <div className="flex flex-col items-center text-center">
+                            <div className="rounded-full bg-green-100 p-3 text-green-500 mb-3">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                                    <path d="M20 6L9 17l-5-5"></path>
+                                </svg>
                             </div>
+                            <h3 className="text-lg font-semibold text-green-700 mb-1">อนุมัติเรียบร้อยแล้ว</h3>
+                            <p className="text-gray-600 mb-4">ใบแจ้งซ่อมนี้ได้รับการอนุมัติส่งซ่อมภายนอกเรียบร้อยแล้ว (โดย MD)</p>
+                            <button
+                                type="button"
+                                onClick={handleCloseWindow}
+                                className="flex items-center justify-center rounded-md bg-gray-600 hover:bg-gray-700 px-4 py-2 text-white"
+                            >
+                                ปิดหน้านี้
+                            </button>
                         </div>
-                    ) : null}
+                    </div>
+                ) : (mainData?.serviceStatus_id === 17 && !isActionableForMD) ? (
+                    <div className="rounded-lg border border-blue-200 bg-blue-50 p-6 mb-6">
+                        <div className="flex flex-col items-center text-center">
+                            <div className="rounded-full bg-blue-100 p-3 text-blue-500 mb-3">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                                    <path d="M20 6L9 17l-5-5"></path>
+                                </svg>
+                            </div>
+                            <h3 className="text-lg font-semibold text-blue-700 mb-1">ท่านได้อนุมัติรายการนี้เรียบร้อยแล้ว</h3>
+                            <p className="text-gray-600 mb-4">ปัจจุบันใบแจ้งซ่อมอยู่ระหว่างรอ MD พิจารณาอนุมัติ</p>
+                            <button
+                                type="button"
+                                onClick={handleCloseWindow}
+                                className="flex items-center justify-center rounded-md bg-gray-600 hover:bg-gray-700 px-4 py-2 text-white"
+                            >
+                                ปิดหน้านี้
+                            </button>
+                        </div>
+                    </div>
+                ) : (mainData?.serviceStatus_id === 16 && !isActionableForGM) ? (
+                    <div className="rounded-lg border border-amber-200 bg-amber-50 p-6 mb-6">
+                        <div className="flex flex-col items-center text-center">
+                            <div className="rounded-full bg-amber-100 p-3 text-amber-500 mb-3">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                                    <circle cx="12" cy="12" r="10"></circle>
+                                    <line x1="12" y1="8" x2="12" y2="12"></line>
+                                    <line x1="12" y1="16" x2="12.01" y2="16"></line>
+                                </svg>
+                            </div>
+                            <h3 className="text-lg font-semibold text-amber-700 mb-1">อยู่ระหว่างรอ ผจก.ฝ่าย พิจารณาอนุมัติ</h3>
+                            <p className="text-gray-600 mb-4">ใบแจ้งซ่อมนี้ต้องผ่านการพิจารณาจากผู้จัดการฝ่ายก่อนส่งต่อให้ MD</p>
+                            <button
+                                type="button"
+                                onClick={handleCloseWindow}
+                                className="flex items-center justify-center rounded-md bg-gray-600 hover:bg-gray-700 px-4 py-2 text-white"
+                            >
+                                ปิดหน้านี้
+                            </button>
+                        </div>
+                    </div>
+                ) : !showApprovalForm ? (
+                    <div className="rounded-lg border border-green-200 bg-green-50 p-6 mb-6">
+                        <div className="flex flex-col items-center text-center">
+                            <div className="rounded-full bg-green-100 p-3 text-green-500 mb-3">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                                    <path d="M20 6L9 17l-5-5"></path>
+                                </svg>
+                            </div>
+                            <h3 className="text-lg font-semibold text-green-700 mb-1">สถานะใบแจ้งซ่อมปัจจุบัน</h3>
+                            <p className="text-gray-600 mb-4">ใบแจ้งซ่อมนี้ไม่ได้อยู่ในสถานะรออนุมัติส่งซ่อมภายนอก</p>
+                            <button
+                                type="button"
+                                onClick={handleCloseWindow}
+                                className="flex items-center justify-center rounded-md bg-gray-600 hover:bg-gray-700 px-4 py-2 text-white"
+                            >
+                                ปิดหน้านี้
+                            </button>
+                        </div>
+                    </div>
+                ) : null
+            }
 
-            {mainData?.serviceStatus_id === 13 && (
+            {showApprovalForm && (
                 <div className="p-2 md:p-6">
                     <div className="rounded-lg bg-white p-2 md:p-8 shadow dark:bg-gray-800">
                         <form onSubmit={handleSubmit}>
@@ -1148,8 +1240,8 @@ export default function UserGroupFormPage() {
                                                     value="2"
                                                     id="2"
                                                     name="2"
-                                                    checked={checked === 8}
-                                                    onChange={() => setChecked(8)}
+                                                    checked={checked === approveStatusValue}
+                                                    onChange={() => setChecked(approveStatusValue)}
                                                 />
                                                 <Radio
                                                     label="ไม่อนุมัติ"
