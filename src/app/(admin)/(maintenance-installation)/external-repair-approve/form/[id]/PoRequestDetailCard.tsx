@@ -654,7 +654,7 @@ export default function PoRequestDetailCard({ poNumberTemp }: PoRequestDetailCar
               </div>
               <div className="flex shrink-0 items-center gap-2">
                 <a
-                  href={`/api/v1/po-request/file/${encodeURIComponent(normalized.filePdf)}`}
+                  href={`/b-api/v1/po-request/file/${encodeURIComponent(normalized.filePdf)}`}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="inline-flex items-center gap-1.5 rounded-lg border border-gray-200 bg-white px-3 py-1.5 text-xs font-medium text-gray-700 transition hover:bg-gray-50"
@@ -685,7 +685,7 @@ export default function PoRequestDetailCard({ poNumberTemp }: PoRequestDetailCar
             </div>
             <div className="bg-gray-100 p-3">
               <iframe
-                src={`/api/v1/po-request/file/${encodeURIComponent(normalized.filePdf)}`}
+                src={`/b-api/v1/po-request/file/${encodeURIComponent(normalized.filePdf)}`}
                 className="h-[75vh] w-full rounded-lg border border-gray-200 bg-white"
                 title="PDF Preview"
               />

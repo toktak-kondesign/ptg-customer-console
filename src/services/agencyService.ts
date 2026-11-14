@@ -31,7 +31,7 @@ export interface AgencyOption {
 }
 
 /**
- * Fetch agencies / sections from /api/v1/master/agency
+ * Fetch agencies / sections from /b-api/v1/master/agency
  * Optionally filter by departmentCode (parentOrgUnit1) or agencyId (orgUnitCode)
  */
 export async function fetchAgencies(params?: {
@@ -39,7 +39,7 @@ export async function fetchAgencies(params?: {
   agencyId?: string;
 }): Promise<AgencyItem[]> {
   try {
-    const res = await fetch("/api/v1/master/agency", {
+    const res = await fetch("/b-api/v1/master/agency", {
       method: "POST",
       headers: {
         "Content-Type": "application/json",

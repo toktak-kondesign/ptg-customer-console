@@ -24,7 +24,7 @@ export interface GetPartsResponse {
 }
 
 /**
- * เรียก API /api/v1/erp/getParts/${companyCode}
+ * เรียก API /b-api/v1/erp/getParts/${companyCode}
  * Proxy ไปยัง External Approval API: /v1/erp/getParts/${companyCode}
  * 
  * @param companyCode รหัสบริษัท เช่น 'PTG', 'PTG24', 'AKE'
@@ -50,7 +50,7 @@ export async function getParts(
       : `Bearer ${authToken}`;
   }
 
-  const endpoint = `/api/v1/erp/getParts/${encodeURIComponent(targetCompany)}`;
+  const endpoint = `/b-api/v1/erp/getParts/${encodeURIComponent(targetCompany)}`;
 
   const response = await fetch(endpoint, {
     method: "POST",
@@ -141,7 +141,7 @@ export interface GetWarehouseResponse {
 }
 
 /**
- * เรียก API /api/v1/erp/getWarehouseListAll/${companyCode}
+ * เรียก API /b-api/v1/erp/getWarehouseListAll/${companyCode}
  * Proxy ไปยัง External Approval API: /v1/erp/getWarehouseListAll/${companyCode}
  * 
  * @param companyCode รหัสบริษัท เช่น 'PTG', 'PTG24', 'AKE'
@@ -167,7 +167,7 @@ export async function getWarehouseListAll(
       : `Bearer ${authToken}`;
   }
 
-  const endpoint = `/api/v1/erp/getWarehouseListAll/${encodeURIComponent(
+  const endpoint = `/b-api/v1/erp/getWarehouseListAll/${encodeURIComponent(
     targetCompany
   )}`;
 
@@ -290,7 +290,7 @@ export interface GetSubWarehouseResponse {
 }
 
 /**
- * เรียก API /api/v1/erp/getSubWarehouseAll/${companyCode}/${warehouseCode}
+ * เรียก API /b-api/v1/erp/getSubWarehouseAll/${companyCode}/${warehouseCode}
  * Proxy ไปยัง External Approval API: /v1/erp/getSubWarehouseAll/${companyCode}/${warehouseCode}
  * 
  * @param companyCode รหัสบริษัท เช่น 'PTG', 'PTG24', 'AKE'
@@ -322,7 +322,7 @@ export async function getSubWarehouseAll(
       : `Bearer ${authToken}`;
   }
 
-  const endpoint = `/api/v1/erp/getSubWarehouseAll/${encodeURIComponent(
+  const endpoint = `/b-api/v1/erp/getSubWarehouseAll/${encodeURIComponent(
     targetCompany
   )}/${encodeURIComponent(targetWarehouse)}`;
 
@@ -448,7 +448,7 @@ export interface GetPartClassResponse {
 }
 
 /**
- * เรียก API /api/v1/erp/getPartClass/${companyCode}/${partNum}
+ * เรียก API /b-api/v1/erp/getPartClass/${companyCode}/${partNum}
  * Proxy ไปยัง External Approval API: /v1/erp/getPartClass/${companyCode}/${partNum}
  * 
  * @param companyCode รหัสบริษัท เช่น 'PTG', 'PTG24', 'AKE'
@@ -477,7 +477,7 @@ export async function getPartClass(
       : `Bearer ${authToken}`;
   }
 
-  const endpoint = `/api/v1/erp/getPartClass/${encodeURIComponent(
+  const endpoint = `/b-api/v1/erp/getPartClass/${encodeURIComponent(
     targetCompany
   )}/${encodeURIComponent(targetPart)}`;
 

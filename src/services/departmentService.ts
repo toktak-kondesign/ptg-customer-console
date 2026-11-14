@@ -1,9 +1,9 @@
 /**
- * Fetch master departments list from /api/v1/master/departments
+ * Fetch master departments list from /b-api/v1/master/departments
  */
 export async function fetchMasterDepartments() {
   try {
-    const res = await fetch("/api/v1/master/departments", {
+    const res = await fetch("/b-api/v1/master/departments", {
       method: "POST",
       headers: {
         "Content-Type": "application/json",

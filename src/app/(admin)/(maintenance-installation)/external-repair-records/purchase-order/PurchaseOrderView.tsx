@@ -1091,7 +1091,7 @@ export default function PurchaseOrderView({ initialId }: PurchaseOrderViewProps)
       setIsPdfPreviewOpen(true);
     } else if (quotationFileName) {
       setPdfPreviewUrl(
-        `/api/v1/po-request/file/${encodeURIComponent(quotationFileName)}`
+        `/b-api/v1/po-request/file/${encodeURIComponent(quotationFileName)}`
       );
       setIsPdfPreviewOpen(true);
     }

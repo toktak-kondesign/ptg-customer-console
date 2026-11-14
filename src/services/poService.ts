@@ -68,7 +68,7 @@ export async function createPoRequest(
 ): Promise<PoCreateResponse> {
   try {
     const formData = buildPoRequestFormData(payload, pdfFile);
-    const res = await fetch("/api/v1/po-request/create", {
+    const res = await fetch("/b-api/v1/po-request/create", {
       method: "POST",
       headers: {
         Accept: "application/json",
@@ -109,7 +109,7 @@ export async function getPoRequestByTempNumber(
 ): Promise<any> {
   try {
     const res = await fetch(
-      `/api/v1/po-request/by-po-number-temp/${encodeURIComponent(poNumberTemp)}`,
+      `/b-api/v1/po-request/by-po-number-temp/${encodeURIComponent(poNumberTemp)}`,
       {
         method: "GET",
         headers: {
@@ -154,7 +154,7 @@ export async function updatePoRequest(
   try {
     const formData = buildPoRequestFormData(payload, pdfFile);
     const res = await fetch(
-      `/api/v1/po-request/update/${encodeURIComponent(poNumberTemp)}`,
+      `/b-api/v1/po-request/update/${encodeURIComponent(poNumberTemp)}`,
       {
         method: "PUT",
         headers: {

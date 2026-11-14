@@ -21,7 +21,7 @@ export async function fetchEquipmentByServiceReq(
     const targetId =
       serviceReqId || "75087739-C966-47A9-80C2-82AC570855AA";
     const res = await fetch(
-      `/api/v1/repair-request/get-equipment?serviceReq_id=${encodeURIComponent(
+      `/b-api/v1/repair-request/get-equipment?serviceReq_id=${encodeURIComponent(
         targetId
       )}`,
       {

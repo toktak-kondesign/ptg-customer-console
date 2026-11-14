@@ -36,7 +36,7 @@ export interface SupplierActiveResponse {
 }
 
 /**
- * เรียก API /api/v1/supplier/supplierActive/${companyCode}
+ * เรียก API /b-api/v1/supplier/supplierActive/${companyCode}
  * Proxy ไปยัง External Approval API: /v1/supplier/supplierActive/${companyCode}
  * 
  * @param companyCode รหัสบริษัท เช่น 'PTG', 'PTG24', 'AKE'
@@ -62,7 +62,7 @@ export async function getSupplierActive(
       : `Bearer ${authToken}`;
   }
 
-  const endpoint = `/api/v1/supplier/supplierActive/${encodeURIComponent(
+  const endpoint = `/b-api/v1/supplier/supplierActive/${encodeURIComponent(
     targetCompany
   )}`;
 

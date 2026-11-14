@@ -34,7 +34,7 @@ export interface DivisionApiResponse {
 }
 
 /**
- * Fetch all divisions from /api/v1/master/divisions
+ * Fetch all divisions from /b-api/v1/master/divisions
  */
 export async function getAllDivisions(body?: {
   createdDateStart?: string;
@@ -50,7 +50,7 @@ export async function getAllDivisions(body?: {
   const timeoutId = setTimeout(() => controller.abort(), 15000); // 15 seconds timeout
 
   try {
-    const res = await fetch("/api/v1/master/divisions", {
+    const res = await fetch("/b-api/v1/master/divisions", {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
