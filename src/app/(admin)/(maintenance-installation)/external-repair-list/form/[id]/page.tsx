@@ -382,7 +382,7 @@ export default function UserGroupFormPage() {
   //   label: `${supplier.supplier_name}`,
   // })) || [];
   const [expense, setExpense] = useState<string>('');
-  const [status, setStatus] = useState<string>('8');
+  const [status, setStatus] = useState<string>('4');
 
   const MAX_ASSIGNABLE_DATE = dayjs().add(365, 'day').format('YYYY-MM-DD'); // เลือกได้ล่วงหน้า 1 ปี
 
@@ -512,8 +512,8 @@ export default function UserGroupFormPage() {
   };
 
   const statusOptions = [
-    { value: '8', label: 'ส่งซ่อมภายนอก' },
     { value: '4', label: 'ดำเนินการเสร็จแล้ว' },
+    { value: '8', label: 'ส่งซ่อมภายนอก' },
   ];
   const [selectedOptions, setSelectedOptions] = useState<UnderTakerOption[]>([]);
   const [responsibleOptions, setResponsibleOptions] = useState<UnderTakerOption[]>([]);
@@ -905,8 +905,8 @@ export default function UserGroupFormPage() {
 
   useEffect(() => {
     if (isEditMode && assignList) {
-      const matchedStatus = statusOptions.find((opt) => opt.label === assignList.status);
-      setStatus(matchedStatus?.value || '8');
+      // หน้าปิดงานส่งซ่อมภายนอก ให้กำหนดสถานะเป็น '4' (ดำเนินการเสร็จแล้ว)
+      setStatus('4');
       setOperationalDetails(assignList.solution_detail || '');
       setExpense(assignList.expenses?.toString() || '');
     }
