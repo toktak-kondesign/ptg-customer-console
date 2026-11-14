@@ -30,6 +30,7 @@ import {
   FiUploadCloud,
   FiFile,
   FiX,
+  FiSave,
 } from "react-icons/fi";
 import {
   Table,
@@ -1037,8 +1038,8 @@ export default function PurchaseOrderView({ initialId }: PurchaseOrderViewProps)
     return found;
   }, [editingItemId, items, repairData, selectedCompany, agency, department]);
 
-  // Final Submit
-  const handleSubmit = async (e: React.FormEvent) => {
+  // Final Submit / Save
+  const handleSubmit = async (e: React.FormEvent, isSaveOnly: boolean = false) => {
     e.preventDefault();
 
     if (items.length === 0) {
@@ -1051,42 +1052,68 @@ export default function PurchaseOrderView({ initialId }: PurchaseOrderViewProps)
       return;
     }
 
-    // setSubmitting(true);
-    // Swal.fire({
-    //   title: "กำลังบันทึกใบจัดซื้อ (PO)...",
-    //   text: "กรุณารอสักครู่",
-    //   allowOutsideClick: false,
-    //   didOpen: () => {
-    //     Swal.showLoading();
-    //   },
-    // });
+    if (paymentMethod === "bill-payment") {
+      if (!billPayment.comCode.trim() || !billPayment.ref1.trim()) {
+        Swal.fire({
+          icon: "warning",
+          title: "ข้อมูลไม่ครบถ้วน",
+          text: "กรุณาระบุ Com Code และ Ref 1 สำหรับการชำระแบบ Bill Payment",
+          confirmButtonColor: "#3641f5",
+        });
+        return;
+      }
+    }
+
+    setSubmitting(true);
+    Swal.fire({
+      title: isSaveOnly ? "กำลังบันทึกข้อมูล..." : "กำลังบันทึกและขออนุมัติ...",
+      text: "กรุณารอสักครู่",
+      allowOutsideClick: false,
+      didOpen: () => {
+        Swal.showLoading();
+      },
+    });
 
     // 4. Resolve installment/period details
-    let periodDetail = "";
+    let periodDetail: string | null = null;
     if (isInstallment && installments.length > 0) {
-      periodDetail =
-        `แบ่งจ่าย ${installments.length} งวด: ` +
-        installments
-          .map(
-            (inst, idx) =>
-              `งวดที่ ${idx + 1} จ่าย ${inst.percent}% (${inst.amount} บาท)`
-          )
-          .join(", ");
-    } else if (isInstallment && installmentCount > 0) {
-      periodDetail = `แบ่งจ่าย ${installmentCount} งวด`;
+      const formattedInstallments = installments.map((inst) => ({
+        percent: inst.percent ? String(inst.percent) : "0",
+        amount: inst.amount ? String(inst.amount) : "0.00",
+      }));
+      periodDetail = JSON.stringify(formattedInstallments);
     }
 
     // 5. Payment details
-    const cashDetail =
-      paymentMethod === "transfer"
-        ? "จ่ายเป็นเงินสดหรือโอนเงินผ่านระบบธนาคาร"
-        : "";
-    const billPaymentDetail =
-      paymentMethod === "bill-payment"
-        ? billPayment.comCode
-          ? `ComCode: ${billPayment.comCode}, Ref1: ${billPayment.ref1}, Ref2: ${billPayment.ref2}`
-          : "Bill Payment ธนาคารกสิกรไทย"
-        : "";
+    let cashDetail: string | null = null;
+    let billPaymentDetail: string | null = null;
+
+    if (paymentMethod === "transfer") {
+      const supp = items[0]?.supplierObj;
+      const cashDetailObj = {
+        bankAcctNumber: String(supp?.bankAcctNumber || ""),
+        bankAddress1: String(supp?.bankAddress1 || ""),
+        bankAddress2: String(supp?.bankAddress2 || ""),
+        bankAddress3: String(supp?.bankAddress3 || ""),
+        bankBranch: String(supp?.bankBranch || ""),
+        bankBranchCode: String(supp?.bankBranchCode || ""),
+        bankCity: String(supp?.bankCity || ""),
+        bankCountryNum: Number(supp?.bankCountryNum) || 1,
+        bankID: String(supp?.bankID || ""),
+        bankName: String(supp?.bankName || ""),
+        bankPostalCode: String(supp?.bankPostalCode || ""),
+        bankState: String(supp?.bankState || ""),
+      };
+      cashDetail = JSON.stringify(cashDetailObj);
+    } else if (paymentMethod === "bill-payment") {
+      const billPaymentObj = {
+        comCode: String(billPayment.comCode || ""),
+        ref1: String(billPayment.ref1 || ""),
+        ref2: String(billPayment.ref2 || ""),
+        ref3: String(billPayment.ref3 || ""),
+      };
+      billPaymentDetail = JSON.stringify(billPaymentObj);
+    }
 
     // 6. Map items to PoRequestListInterface
     const poItems: PoRequestListInterface[] = items.map((item, idx) => {
@@ -1170,8 +1197,8 @@ export default function PurchaseOrderView({ initialId }: PurchaseOrderViewProps)
       vat_totals: Number(vatAmount.toFixed(2)),
       po_discount: Number(discountNum.toFixed(2)),
       totals: Number(grandTotal.toFixed(2)),
-      status_id: 1,
-      status_approve: 1,
+      status_id: isSaveOnly ? 0 : 1,
+      status_approve: isSaveOnly ? 0 : 1,
       step_done: 1,
       create_personCode: "000037",
       create_personName: "สมชาย สุขสบาย",
@@ -1186,11 +1213,11 @@ export default function PurchaseOrderView({ initialId }: PurchaseOrderViewProps)
       TaxRegionCode: items[0]?.supplierObj?.taxRegionCode || "TAX01",
       file_pdf: quotationFileName || "",
       is_PayInAdvance: isAdvance ? 1 : 0,
-      PayInAdvance_percent: Number(advancePercent) || 0,
-      PayInAdvance_baht: Number(advanceAmount) || 0,
+      PayInAdvance_percent: isAdvance ? Number(advancePercent) || 0 : 0,
+      PayInAdvance_baht: isAdvance ? Number(advanceAmount) || 0 : 0,
       is_period: isInstallment ? 1 : 0,
-      periodQty: isInstallment ? installmentCount || installments.length : 0,
-      periodDetail: periodDetail,
+      periodQty: isInstallment ? Number(installmentCount) || installments.length : 0,
+      periodDetail: isInstallment ? periodDetail : null,
       paymentType: paymentMethod === "transfer" ? 1 : 2,
       cash_detail: cashDetail,
       BillPayment_detail: billPaymentDetail,
@@ -1204,13 +1231,64 @@ export default function PurchaseOrderView({ initialId }: PurchaseOrderViewProps)
     try {
       console.log("🚀 Submitting PO Request Payload:", poPayload);
       const res = await createPoRequest(poPayload);
-      setSubmitting(false);
 
       if (res?.status) {
+        // อัปเดตสถานะ record-save เมื่อสร้าง PO สำเร็จ
+        const targetAssignId =
+          repairData?.serviceReqAssign_id ||
+          repairData?.id ||
+          (params?.id as string) ||
+          id;
+
+        if (targetAssignId) {
+          try {
+            const recordSavePayload = {
+              action: isSaveOnly ? "save" : "save_and_approve",
+              status_id: isSaveOnly ? 13 : 16,
+              diagnosis: (repairData?.diagnosis || "").trim(),
+              carry_out_repairs: (repairData?.carry_out_repairs || "").trim(),
+              remark: (remarkPo || repairData?.remark || "").trim(),
+            };
+
+            // TODO (ชั่วคราวสำหรับทดสอบ local): เดิมคือ `${API_BASE_URL}/v1/repair-service-assign-records-external_repair/record-save/${targetAssignId}`
+            const recordSaveUrl = `${API_BASE_URL}/v1/repair-service-assign-records-external_repair/record-save/${targetAssignId}`;
+            console.log("🚀 [record-save] Updating external repair record:", recordSaveUrl, recordSavePayload);
+            const recordSaveRes = await callApi<any>(recordSaveUrl, "POST", recordSavePayload);
+
+            if (!recordSaveRes?.status) {
+              setSubmitting(false);
+              Swal.fire({
+                icon: "warning",
+                title: "สร้างใบจัดซื้อ (PO) สำเร็จ แต่ไม่สามารถอัปเดตสถานะส่งซ่อมภายนอกได้",
+                text: recordSaveRes?.message || "เกิดข้อผิดพลาดในการอัปเดตสถานะบันทึกส่งซ่อมภายนอก",
+                confirmButtonColor: "#3641f5",
+                confirmButtonText: "รับทราบ",
+              }).then(() => {
+                router.push("/external-repair-records");
+              });
+              return;
+            }
+          } catch (recordSaveErr: any) {
+            console.error("Error updating external repair record-save:", recordSaveErr);
+            setSubmitting(false);
+            Swal.fire({
+              icon: "warning",
+              title: "สร้างใบจัดซื้อ (PO) สำเร็จ แต่ไม่สามารถอัปเดตสถานะส่งซ่อมภายนอกได้",
+              text: recordSaveErr?.message || "ไม่สามารถเชื่อมต่อเพื่ออัปเดตสถานะส่งซ่อมภายนอกได้",
+              confirmButtonColor: "#3641f5",
+              confirmButtonText: "รับทราบ",
+            }).then(() => {
+              router.push("/external-repair-records");
+            });
+            return;
+          }
+        }
+
+        setSubmitting(false);
         Swal.fire({
           icon: "success",
-          title: "สร้างใบจัดซื้อ (PO) สำเร็จ!",
-          text: `สร้างใบจัดซื้อจำนวน ${items.length} รายการ ยอดรวมสุทธิ ${grandTotal.toLocaleString("th-TH", { minimumFractionDigits: 2 })} บาท เรียบร้อยแล้ว`,
+          title: isSaveOnly ? "บันทึกสำเร็จ!" : "บันทึกและขออนุมัติสำเร็จ!",
+          text: `${isSaveOnly ? "บันทึกข้อมูล" : "บันทึกและขออนุมัติ"}จำนวน ${items.length} รายการ ยอดรวมสุทธิ ${grandTotal.toLocaleString("th-TH", { minimumFractionDigits: 2 })} บาท เรียบร้อยแล้ว`,
           confirmButtonColor: "#3641f5",
           confirmButtonText: "ตกลง",
         }).then(() => {
@@ -1219,10 +1297,10 @@ export default function PurchaseOrderView({ initialId }: PurchaseOrderViewProps)
       } else {
         Swal.fire({
           icon: "error",
-          title: "บันทึกใบจัดซื้อไม่สำเร็จ",
+          title: isSaveOnly ? "บันทึกไม่สำเร็จ" : "บันทึกและขออนุมัติไม่สำเร็จ",
           text:
             res?.message ||
-            "เกิดข้อผิดพลาดในการบันทึกใบจัดซื้อ กรุณาลองใหม่อีกครั้ง",
+            `เกิดข้อผิดพลาดในการ${isSaveOnly ? "บันทึกข้อมูล" : "บันทึกและขออนุมัติ"} กรุณาลองใหม่อีกครั้ง`,
           confirmButtonColor: "#d33",
         });
       }
@@ -1238,6 +1316,11 @@ export default function PurchaseOrderView({ initialId }: PurchaseOrderViewProps)
         confirmButtonColor: "#d33",
       });
     }
+  };
+
+  // Save handler (ปุ่ม บันทึก)
+  const handleSave = (e: React.FormEvent) => {
+    handleSubmit(e, true);
   };
 
   return (
@@ -2157,21 +2240,33 @@ export default function PurchaseOrderView({ initialId }: PurchaseOrderViewProps)
             <button
               type="button"
               onClick={() => router.push("/external-repair-records")}
-              className="inline-flex items-center justify-center gap-2 rounded-lg border border-gray-300 bg-white px-5 py-2.5 text-sm font-medium text-gray-700 hover:bg-gray-50 transition dark:border-gray-600 dark:bg-gray-800 dark:text-gray-300 dark:hover:bg-gray-700"
+              className="inline-flex items-center justify-center gap-2 rounded-lg border border-gray-300 bg-white px-5 py-2.5 text-sm font-medium text-gray-700 hover:bg-gray-50 transition dark:border-gray-600 dark:bg-gray-800 dark:text-gray-300 dark:hover:bg-gray-700 cursor-pointer"
             >
               <FiArrowLeft className="h-4 w-4" />
               <span>ย้อนกลับ</span>
             </button>
 
-            <button
-              type="button"
-              disabled={submitting}
-              onClick={handleSubmit}
-              className="inline-flex items-center justify-center gap-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white px-6 py-2.5 text-sm font-semibold shadow-xs transition disabled:opacity-50 cursor-pointer"
-            >
-              <FiCheckCircle className="h-4 w-4" />
-              <span>{submitting ? "กำลังบันทึก..." : "บันทึกใบจัดซื้อ (PO)"}</span>
-            </button>
+            <div className="flex items-center gap-3">
+              <button
+                type="button"
+                disabled={submitting}
+                onClick={handleSave}
+                className="inline-flex items-center justify-center gap-2 rounded-lg border border-gray-300 bg-white hover:bg-gray-50 text-gray-700 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-200 dark:hover:bg-gray-700 px-6 py-2.5 text-sm font-semibold shadow-xs transition disabled:opacity-50 cursor-pointer"
+              >
+                <FiSave className="h-4 w-4" />
+                <span>{submitting ? "กำลังบันทึก..." : "บันทึก"}</span>
+              </button>
+
+              <button
+                type="button"
+                disabled={submitting}
+                onClick={(e) => handleSubmit(e, false)}
+                className="inline-flex items-center justify-center gap-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white px-6 py-2.5 text-sm font-semibold shadow-xs transition disabled:opacity-50 cursor-pointer"
+              >
+                <FiCheckCircle className="h-4 w-4" />
+                <span>{submitting ? "กำลังบันทึก..." : "บันทึกและขออนุมัติ"}</span>
+              </button>
+            </div>
           </div>
         </div>
       </div>

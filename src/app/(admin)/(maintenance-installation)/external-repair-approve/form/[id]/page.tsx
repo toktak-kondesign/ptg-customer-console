@@ -19,6 +19,7 @@ import ShowImage from '@/app/(admin)/(maintenance-installation)/repair-service-w
 import LoadingScreen from '@/components/common/LoadingScreen';
 import PrintModal_V2 from '@/components/pdf/PrintModal_V2';
 import { RowData } from '@/components/ui/table/DataTable';
+import PoRequestDetailCard from './PoRequestDetailCard';
 
 dayjs.extend(customParseFormat);
 
@@ -260,6 +261,15 @@ export default function UserGroupFormPage() {
   const { user } = useAuth();
   const [assignList, setAssignList] = useState<any>({});
   const assignNoFromQuery = searchParams?.get('no');
+  const poTempFromQuery = searchParams?.get('po_temp');
+  const poNumberTemp =
+    poTempFromQuery ||
+    assignList?.poNumber_temp ||
+    assignList?.po_number_temp ||
+    assignList?.poNumberTemp ||
+    assignList?.po_temp ||
+    assignList?.poNumber ||
+    '';
 
   const [ticketDetails, setTicketDetails] = useState<TicketDetails | null>(null);
   const [mainData, setMainData] = useState<ServiceReqData>();
@@ -991,6 +1001,8 @@ export default function UserGroupFormPage() {
                 </div>
               </div>
             </div>
+
+            <PoRequestDetailCard poNumberTemp={poNumberTemp} />
 
             {!isViewMode && (
               <>

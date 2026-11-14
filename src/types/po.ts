@@ -90,10 +90,10 @@ export interface PoRequestInterface {
   PayInAdvance_baht: number;
   is_period: number;
   periodQty: number;
-  periodDetail: string;
+  periodDetail: string | null;
   paymentType: number;
-  cash_detail: string;
-  BillPayment_detail: string;
+  cash_detail: string | null;
+  BillPayment_detail: string | null;
   agencyId: string;
   agencyName: string;
   is_eOrderingOrders: number;

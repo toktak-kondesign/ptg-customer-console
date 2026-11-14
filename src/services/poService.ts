@@ -55,3 +55,45 @@ export async function createPoRequest(
     };
   }
 }
+
+export async function getPoRequestByTempNumber(
+  poNumberTemp: string
+): Promise<any> {
+  try {
+    const res = await fetch(
+      `/api/v1/po-request/by-po-number-temp/${encodeURIComponent(poNumberTemp)}`,
+      {
+        method: "GET",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        cache: "no-store",
+      }
+    );
+
+    const data = await res.json().catch(() => ({}));
+
+    if (!res.ok) {
+      return {
+        status: false,
+        statusCode: res.status,
+        message: data?.message || `Request failed with status ${res.status}`,
+        error: data?.error || data,
+      };
+    }
+
+    return {
+      status: true,
+      statusCode: res.status,
+      ...data,
+    };
+  } catch (error: any) {
+    console.error("getPoRequestByTempNumber exception:", error);
+    return {
+      status: false,
+      statusCode: 500,
+      message: error?.message || "Network error",
+      error: String(error),
+    };
+  }
+}
