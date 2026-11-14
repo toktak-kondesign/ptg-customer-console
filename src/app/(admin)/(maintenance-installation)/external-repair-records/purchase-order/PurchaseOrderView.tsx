@@ -56,7 +56,7 @@ import {
   fetchAgencyOptions,
   AgencyOption,
 } from "@/services/agencyService";
-import { createPoRequest } from "@/services/poService";
+import { createPoRequest, getPoRequestByTempNumber } from "@/services/poService";
 import { PoRequestInterface, PoRequestListInterface } from "@/types/po";
 import CreateProductItemModal, {
   CreateProductItemFormData,
@@ -68,6 +68,7 @@ dayjs.locale("th");
 export interface PurchaseOrderItem {
   id: string;
   name: string;
+  productName?: string;
   supplier: string;
   purchaseType: string;
   itemClass: string;
@@ -109,6 +110,21 @@ interface PurchaseOrderViewProps {
   initialId?: string;
 }
 
+function safeParseJson(val: unknown): any {
+  if (!val) return null;
+  if (typeof val === "object") return val;
+  if (typeof val === "string") {
+    const trimmed = val.trim();
+    if (!trimmed) return null;
+    try {
+      return JSON.parse(trimmed);
+    } catch {
+      return null;
+    }
+  }
+  return null;
+}
+
 export default function PurchaseOrderView({ initialId }: PurchaseOrderViewProps) {
   const router = useRouter();
   const params = useParams();
@@ -120,6 +136,9 @@ export default function PurchaseOrderView({ initialId }: PurchaseOrderViewProps)
   const [loading, setLoading] = useState<boolean>(false);
   const [submitting, setSubmitting] = useState<boolean>(false);
   const [repairData, setRepairData] = useState<any>(null);
+  const [existingPoNumber, setExistingPoNumber] = useState<string>("");
+  const [existingPoId, setExistingPoId] = useState<string>("");
+  const pendingAgencyRef = useRef<{ id: string; name?: string } | null>(null);
 
   // Form states
   const [selectedCompanyCode, setSelectedCompanyCode] = useState<string>("PTG");
@@ -284,7 +303,16 @@ export default function PurchaseOrderView({ initialId }: PurchaseOrderViewProps)
     return "OU-001 | ฝ่ายกิจการ";
   }, [department, departmentOptions, divisionAllData]);
 
-  // Fetch agencies when department changes (reset selected agency)
+  // Sync selectedDepartmentRaw when department & departmentOptions are available
+  useEffect(() => {
+    if (!department || departmentOptions.length === 0) return;
+    const matched = departmentOptions.find((d) => d.value === department);
+    if (matched?.raw) {
+      setSelectedDepartmentRaw(matched.raw);
+    }
+  }, [department, departmentOptions]);
+
+  // Fetch agencies when department changes (reset selected agency unless restoring from PO)
   useEffect(() => {
     let isMounted = true;
     setAgency("");
@@ -294,6 +322,24 @@ export default function PurchaseOrderView({ initialId }: PurchaseOrderViewProps)
         const options = await fetchAgencyOptions(department);
         if (isMounted) {
           setAgencyOptions(options);
+          const pending = pendingAgencyRef.current;
+          if (pending && pending.id) {
+            const matched = options.find(
+              (opt) =>
+                opt.value === pending.id || opt.raw?.orgUnitCode === pending.id
+            );
+            if (matched) {
+              setAgency(matched.value);
+              setSelectedAgencyRaw(matched.raw || null);
+            } else {
+              setAgency(pending.id);
+              setSelectedAgencyRaw({
+                orgUnitCode: pending.id,
+                orgUnitName: pending.name || pending.id,
+              });
+            }
+            pendingAgencyRef.current = null;
+          }
         }
       } catch (err) {
         console.error("Failed to load agencies:", err);
@@ -355,8 +401,347 @@ export default function PurchaseOrderView({ initialId }: PurchaseOrderViewProps)
           return item.action_name || "อู่บริการภายนอก";
         })();
 
-        // If there's repair expense, populate default item
-        if (item.expenses && Number(item.expenses) > 0) {
+        const poTempNo =
+          searchParams?.get("po_temp") ||
+          item.poNumber_temp ||
+          item.po_number_temp ||
+          item.poNumberTemp ||
+          item.po_temp ||
+          item.poNumber ||
+          "";
+
+        let loadedExistingPoItems = false;
+
+        if (poTempNo) {
+          try {
+            const poRes = await getPoRequestByTempNumber(poTempNo);
+            const poData =
+              poRes?.data && typeof poRes.data === "object"
+                ? Array.isArray(poRes.data)
+                  ? poRes.data[0]
+                  : poRes.data
+                : poRes;
+
+            if (poRes?.status && poData && typeof poData === "object") {
+              setExistingPoNumber(String(poData.poNumber || poTempNo));
+              setExistingPoId(String(poData.poRequest_id || ""));
+
+              if (poData.company_code) {
+                const matchedCompany = COMPANIES.find(
+                  (c) =>
+                    c.code.toLowerCase() ===
+                      String(poData.company_code).toLowerCase() ||
+                    c.orgCode.toLowerCase() ===
+                      String(poData.company_code).toLowerCase()
+                );
+                if (matchedCompany) {
+                  setSelectedCompanyCode(matchedCompany.code);
+                } else {
+                  setSelectedCompanyCode(String(poData.company_code));
+                }
+              }
+
+              if (poData.requestDate) {
+                const iso = String(poData.requestDate).split(" ")[0];
+                if (dayjs(iso).isValid()) {
+                  setTargetDate(iso);
+                  setCalendarViewDate(dayjs(iso));
+                }
+              }
+
+              if (poData.agencyId) {
+                pendingAgencyRef.current = {
+                  id: String(poData.agencyId),
+                  name: String(poData.agencyName || ""),
+                };
+              }
+
+              if (poData.orgUnitCode) {
+                setDepartment(String(poData.orgUnitCode));
+              } else if (poData.agencyId) {
+                setAgency(String(poData.agencyId));
+                setSelectedAgencyRaw({
+                  orgUnitCode: String(poData.agencyId),
+                  orgUnitName: String(poData.agencyName || poData.agencyId),
+                });
+                pendingAgencyRef.current = null;
+              }
+
+              const cashDetailObj = safeParseJson(
+                poData.cash_detail ?? poData.cashDetail
+              );
+              const billPaymentObj = safeParseJson(
+                poData.BillPayment_detail ?? poData.billPaymentDetail
+              );
+
+              const pType = Number(poData.paymentType);
+              if (pType === 2) {
+                setPaymentMethod("bill-payment");
+              } else {
+                setPaymentMethod("transfer");
+              }
+
+              if (billPaymentObj && typeof billPaymentObj === "object") {
+                setBillPayment({
+                  comCode: String(billPaymentObj.comCode || ""),
+                  ref1: String(billPaymentObj.ref1 || ""),
+                  ref2: String(billPaymentObj.ref2 || ""),
+                  ref3: String(billPaymentObj.ref3 || ""),
+                });
+              }
+
+              const hasAdvance = Number(poData.is_PayInAdvance) === 1;
+              setIsAdvance(hasAdvance);
+              if (hasAdvance) {
+                setAdvancePercent(
+                  poData.PayInAdvance_percent !== undefined &&
+                    poData.PayInAdvance_percent !== null
+                    ? String(poData.PayInAdvance_percent)
+                    : ""
+                );
+                setAdvanceAmount(
+                  poData.PayInAdvance_baht !== undefined &&
+                    poData.PayInAdvance_baht !== null
+                    ? String(poData.PayInAdvance_baht)
+                    : ""
+                );
+              } else {
+                setAdvancePercent("");
+                setAdvanceAmount("");
+              }
+
+              const hasPeriod = Number(poData.is_period) === 1;
+              setIsInstallment(hasPeriod);
+              if (hasPeriod) {
+                const parsedPeriods = safeParseJson(poData.periodDetail);
+                if (Array.isArray(parsedPeriods) && parsedPeriods.length > 0) {
+                  const mappedInstallments = parsedPeriods.map((p: any) => ({
+                    percent: String(
+                      p?.percent ?? p?.period_percent ?? p?.pct ?? ""
+                    ),
+                    amount: String(
+                      p?.amount ?? p?.period_baht ?? p?.baht ?? ""
+                    ),
+                  }));
+                  setInstallmentCount(
+                    Number(poData.periodQty) || mappedInstallments.length
+                  );
+                  setInstallments(mappedInstallments);
+                } else {
+                  const qty = Number(poData.periodQty) || 0;
+                  setInstallmentCount(qty);
+                  setInstallments(
+                    Array.from({ length: qty }, () => ({
+                      percent: "",
+                      amount: "",
+                    }))
+                  );
+                }
+              } else {
+                setInstallmentCount(0);
+                setInstallments([]);
+              }
+
+              setRemarkPo(String(poData.remark_po || poData.remark || ""));
+              setQuotationFileName(String(poData.file_pdf || ""));
+              setDiscount(
+                poData.po_discount && Number(poData.po_discount) > 0
+                  ? String(poData.po_discount)
+                  : ""
+              );
+
+              const rawPoItems: any[] = Array.isArray(poData.items)
+                ? poData.items
+                : Array.isArray(poData.poList)
+                  ? poData.poList
+                  : [];
+
+              if (rawPoItems.length > 0) {
+                loadedExistingPoItems = true;
+                const mappedItems: PurchaseOrderItem[] = rawPoItems.map(
+                  (poItem: any, idx: number) => {
+                    const pNum = String(poItem.partNum || "");
+                    const pDesc = String(poItem.partDescription || "");
+                    const displayName =
+                      pNum && pDesc
+                        ? `${pNum} | ${pDesc}`
+                        : pDesc || pNum || "";
+
+                    const unitCode = String(
+                      poItem.UOMCode || poItem.ium || ""
+                    );
+                    const unitDesc = String(
+                      poItem.poUnit || poItem.uomDesc || ""
+                    );
+                    const unitDisplay =
+                      unitCode && unitDesc && unitCode !== unitDesc
+                        ? `${unitCode} | ${unitDesc}`
+                        : unitDesc || unitCode || "";
+
+                    const clsCode = String(poItem.classID || "");
+                    const clsName = String(poItem.className || "");
+                    const clsDisplay =
+                      clsCode && clsName
+                        ? `${clsCode} | ${clsName}`
+                        : clsCode || clsName || "";
+
+                    const whCode = String(poItem.wareHouseCode || "");
+                    const whName = String(poItem.wareHouseName || "");
+                    const whDisplay =
+                      whCode && whName
+                        ? `${whCode} | ${whName}`
+                        : whCode || whName || "";
+
+                    const subCode = String(poItem.subWarehouse || "");
+                    const subName = String(poItem.subWarehouseName || "");
+                    const subDisplay =
+                      subCode && subName
+                        ? `${subCode} | ${subName}`
+                        : subCode || subName || "";
+
+                    const equipId = String(poItem.EquipID || "");
+                    const equipVehicle = String(poItem.xVehicleID_c || "");
+                    const equipDesc = String(poItem.EquipDescription || "");
+                    const equipDisplay =
+                      equipVehicle && equipDesc
+                        ? `${equipVehicle} | ${equipDesc}`
+                        : equipDesc || equipId || "";
+
+                    const suppId = String(poItem.supplierId || "");
+                    const suppName = String(poItem.supplierName || "");
+
+                    const poQty = Number(poItem.poQty) || 1;
+                    const poPrice = Number(poItem.poPrice) || 0;
+                    const poTotal = Number(poItem.poTotal) || poQty * poPrice;
+
+                    return {
+                      id: String(poItem.poRequestList_id || `item-${idx}`),
+                      name: displayName,
+                      productName: displayName,
+                      partNum: pNum,
+                      partObj: {
+                        partNum: pNum,
+                        partDescription: pDesc,
+                        ium: unitCode,
+                        uomDesc: unitDesc,
+                      },
+                      supplier: suppName,
+                      supplierId: suppId,
+                      supplierObj: {
+                        vendorID: suppId,
+                        name: suppName,
+                        value: suppId || suppName,
+                        label:
+                          suppId && suppName
+                            ? `${suppId} | ${suppName}`
+                            : suppName || suppId,
+                        address1: String(poItem.supplierAddress || ""),
+                        phoneNum: String(poItem.supplierPhoneNum || ""),
+                        taxPayerID: String(poItem.supplierTax || ""),
+                        taxRegionCode: String(
+                          poItem.TaxRegionCode ||
+                            poData.TaxRegionCode ||
+                            "TAX01"
+                        ),
+                        bankAcctNumber: String(
+                          cashDetailObj?.bankAcctNumber || ""
+                        ),
+                        bankAddress1: String(
+                          cashDetailObj?.bankAddress1 || ""
+                        ),
+                        bankAddress2: String(
+                          cashDetailObj?.bankAddress2 || ""
+                        ),
+                        bankAddress3: String(
+                          cashDetailObj?.bankAddress3 || ""
+                        ),
+                        bankBranch: String(cashDetailObj?.bankBranch || ""),
+                        bankBranchCode: String(
+                          cashDetailObj?.bankBranchCode || ""
+                        ),
+                        bankCity: String(cashDetailObj?.bankCity || ""),
+                        bankCountryNum:
+                          Number(cashDetailObj?.bankCountryNum) || 1,
+                        bankID: String(cashDetailObj?.bankID || ""),
+                        bankName: String(cashDetailObj?.bankName || ""),
+                        bankPostalCode: String(
+                          cashDetailObj?.bankPostalCode || ""
+                        ),
+                        bankState: String(cashDetailObj?.bankState || ""),
+                      },
+                      purchaseType: String(
+                        poItem.reason_note || "ซื้อมาเพื่อซ่อม (ไม่สต๊อก)"
+                      ),
+                      purchaseReason: String(
+                        poItem.reason_note || "ซื้อมาเพื่อซ่อม (ไม่สต๊อก)"
+                      ),
+                      itemClass: clsDisplay,
+                      itemClassCode: clsCode,
+                      itemClassObj: {
+                        classID: clsCode,
+                        description: clsName,
+                        xFName: clsName,
+                        value: clsCode,
+                        label: clsDisplay,
+                      },
+                      warehouse: whCode,
+                      mainWarehouse: whCode,
+                      mainWarehouseObj: {
+                        company: String(
+                          poItem.company_code || poData.company_code || "PTG"
+                        ),
+                        wareHouseCode: whCode,
+                        wareHouseName: whName,
+                        value: whCode,
+                        label: whDisplay,
+                      },
+                      subWarehouse: subCode,
+                      subWarehouseObj: {
+                        binNum: subCode,
+                        binName: subName,
+                        subWareHouseCode: subCode,
+                        subWareHouseName: subName,
+                        value: subCode,
+                        label: subDisplay,
+                      },
+                      quantity: poQty,
+                      unit: unitDisplay,
+                      unitCode,
+                      unitDesc,
+                      pricePerUnit: poPrice,
+                      total: poTotal,
+                      repairTicketNo: String(
+                        poItem.ticket_no_jr ||
+                          poItem.ticket_no ||
+                          item.ticket_no ||
+                          ""
+                      ),
+                      equipmentId: equipId,
+                      equipment: equipDisplay,
+                      equipmentObj: {
+                        EquipID: equipId,
+                        xVehicleID_c: equipVehicle,
+                        EquipDescription: equipDesc,
+                      },
+                      additionalDesc: String(poItem.poDescription || ""),
+                      remark: String(poItem.remark || ""),
+                    };
+                  }
+                );
+                setItems(mappedItems);
+              }
+            }
+          } catch (poErr) {
+            console.error("Error fetching existing PO request:", poErr);
+          }
+        }
+
+        // If there's repair expense and no existing PO items were loaded, populate default item
+        if (
+          !loadedExistingPoItems &&
+          item.expenses &&
+          Number(item.expenses) > 0
+        ) {
           const expenseAmount = Number(item.expenses);
           setItems([
             {
@@ -382,7 +767,7 @@ export default function PurchaseOrderView({ initialId }: PurchaseOrderViewProps)
     } finally {
       setLoading(false);
     }
-  }, [id, assignNoFromQuery]);
+  }, [id, assignNoFromQuery, searchParams]);
 
   useEffect(() => {
     fetchData();
@@ -1328,11 +1713,20 @@ export default function PurchaseOrderView({ initialId }: PurchaseOrderViewProps)
       <div className="w-full space-y-6">
         {/* 1. Page Header */}
         <div className="mb-6">
-          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-gray-900 dark:text-white">
-            รายการใบจัดซื้อใหม่
-          </h1>
+          <div className="flex flex-wrap items-center gap-3">
+            <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-gray-900 dark:text-white">
+              {existingPoNumber ? "แก้ไขรายการใบจัดซื้อ (PO)" : "รายการใบจัดซื้อใหม่"}
+            </h1>
+            {existingPoNumber && (
+              <span className="inline-flex items-center rounded-lg border border-blue-200 bg-blue-50 px-3 py-1 font-mono text-xs sm:text-sm font-semibold text-blue-700 dark:border-blue-800 dark:bg-blue-950/50 dark:text-blue-300">
+                {existingPoNumber}
+              </span>
+            )}
+          </div>
           <p className="text-xs sm:text-sm text-gray-500 dark:text-gray-400 mt-1">
-            รายการสร้างใบจัดซื้อ (PO) และยอมรับรายการ
+            {existingPoNumber
+              ? "แก้ไขข้อมูลใบจัดซื้อ (PO) ที่บันทึกไว้"
+              : "รายการสร้างใบจัดซื้อ (PO) และยอมรับรายการ"}
           </p>
         </div>
 

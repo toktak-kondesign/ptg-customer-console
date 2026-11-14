@@ -93,9 +93,8 @@ export default function ExternalRepairRecordsPage() {
             service_contact: `
           ${item.create_by_name ?? ""}<br/>
           ตำแหน่ง ${item.positions ?? "-"}<br/>
-          <span style="color:#858585">แผนก ${
-            item.department_name ?? "-"
-          }</span><br/>
+          <span style="color:#858585">แผนก ${item.department_name ?? "-"
+              }</span><br/>
           <span style="color:#858585">โทร. ${item.user_phone ?? "-"}</span>
         `,
             detail: item.detail || "",
@@ -363,9 +362,9 @@ export default function ExternalRepairRecordsPage() {
                   return isNaN(num)
                     ? String(value)
                     : num.toLocaleString("th-TH", {
-                        minimumFractionDigits: 2,
-                        maximumFractionDigits: 2,
-                      });
+                      minimumFractionDigits: 2,
+                      maximumFractionDigits: 2,
+                    });
                 },
               },
               {
@@ -429,6 +428,13 @@ export default function ExternalRepairRecordsPage() {
                 sortable: false,
                 renderCell: (_, row) => {
                   const raw = String(row.ticket_no_assign ?? "");
+                  const hasExistingPo = Boolean(
+                    row.poNumber_temp ||
+                      row.po_number_temp ||
+                      row.poNumberTemp ||
+                      row.po_temp ||
+                      row.poNumber
+                  );
                   return (
                     <TableActions
                       id={row.serviceReq_id}
@@ -436,21 +442,22 @@ export default function ExternalRepairRecordsPage() {
                       viewType={{
                         type:
                           Array.isArray(row.supplier_list) &&
-                          row.supplier_list.length > 0
+                            row.supplier_list.length > 0
                             ? "external"
                             : "internal",
                       }}
                       viewNo={raw}
-                      editHref="/external-repair-records/form"
+                      editHref="/external-repair-records/purchase-order"
                       editNo={raw}
-                      editTooltip="บันทึก"
-                      purchaseOrderHref="/external-repair-records/purchase-order"
-                      purchaseOrderNo={raw}
-                      purchaseOrderTooltip="สร้างใบสั่งซื้อ (PO)"
+                      editTooltip={
+                        hasExistingPo
+                          ? "แก้ไขใบสั่งซื้อ (PO)"
+                          : "สร้างใบสั่งซื้อ (PO)"
+                      }
                       closeType={{
                         type:
                           Array.isArray(row.supplier_list) &&
-                          row.supplier_list.length > 0
+                            row.supplier_list.length > 0
                             ? "external"
                             : "internal",
                       }}
@@ -504,8 +511,8 @@ export default function ExternalRepairRecordsPage() {
             serviceReq_date: selectedRecord?.serviceReq_date || "-",
             staff_list: Array.isArray(selectedRecord?.staff_list)
               ? selectedRecord.staff_list.map(
-                  (staff: any) => `${staff.firstName_th} ${staff.lastName_th}`
-                )
+                (staff: any) => `${staff.firstName_th} ${staff.lastName_th}`
+              )
               : [],
             logoUrl: "/images/logo/logo.png",
           },
@@ -560,9 +567,9 @@ export default function ExternalRepairRecordsPage() {
               <span className="font-semibold text-red-600">
                 {selectedPO.expenses
                   ? `${Number(selectedPO.expenses).toLocaleString("th-TH", {
-                      minimumFractionDigits: 2,
-                      maximumFractionDigits: 2,
-                    })} บาท`
+                    minimumFractionDigits: 2,
+                    maximumFractionDigits: 2,
+                  })} บาท`
                   : "-"}
               </span>
             </div>
