@@ -56,7 +56,11 @@ import {
   fetchAgencyOptions,
   AgencyOption,
 } from "@/services/agencyService";
-import { createPoRequest, getPoRequestByTempNumber } from "@/services/poService";
+import {
+  createPoRequest,
+  getPoRequestByTempNumber,
+  updatePoRequest,
+} from "@/services/poService";
 import { PoRequestInterface, PoRequestListInterface } from "@/types/po";
 import CreateProductItemModal, {
   CreateProductItemFormData,
@@ -1186,6 +1190,7 @@ export default function PurchaseOrderView({ initialId }: PurchaseOrderViewProps)
           const partDesc =
             item.partObj?.partDescription ||
             (item.name?.includes(" | ") ? item.name.split(" | ").slice(1).join(" | ").trim() : item.name);
+          const poDesc = item.additionalDesc || (item as any).poDescription || "";
 
           return (
             <div className="space-y-1 py-1">
@@ -1219,6 +1224,14 @@ export default function PurchaseOrderView({ initialId }: PurchaseOrderViewProps)
                     <span>{item.equipment}</span>
                   </div>
                 )}
+                <div className="inline-flex items-start gap-1 text-[11px] text-gray-600 dark:text-gray-300">
+                  <span className="text-slate-400 font-medium shrink-0">รายละเอียดเพิ่มเติม:</span>
+                  <span>{poDesc || "-"}</span>
+                </div>
+                <div className="inline-flex items-start gap-1 text-[11px] text-gray-600 dark:text-gray-300">
+                  <span className="text-amber-600 dark:text-amber-400 font-medium shrink-0">หมายเหตุ:</span>
+                  <span>{item.remark || "-"}</span>
+                </div>
               </div>
             </div>
           );
@@ -1614,8 +1627,22 @@ export default function PurchaseOrderView({ initialId }: PurchaseOrderViewProps)
     };
 
     try {
-      console.log("🚀 Submitting PO Request Payload:", poPayload);
-      const res = await createPoRequest(poPayload);
+      const isEditingExistingPo = Boolean(
+        existingPoNumber && existingPoNumber.trim()
+      );
+      console.log(
+        isEditingExistingPo
+          ? `🚀 Updating PO Request (${existingPoNumber}):`
+          : "🚀 Submitting PO Request Payload:",
+        poPayload
+      );
+      const res = isEditingExistingPo
+        ? await updatePoRequest(
+            existingPoNumber.trim(),
+            poPayload,
+            quotationFile
+          )
+        : await createPoRequest(poPayload, quotationFile);
 
       if (res?.status) {
         // อัปเดตสถานะ record-save เมื่อสร้าง PO สำเร็จ

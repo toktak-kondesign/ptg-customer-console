@@ -23,20 +23,39 @@ const PO_CLIENT_SECRET =
  */
 export async function POST(request: NextRequest) {
   try {
-    const body: PoRequestInterface = await request.json();
-
+    const contentType = request.headers.get("content-type") || "";
     const targetUrl = `${PO_API_BASE_URL}/v1/po-request/create`;
     console.log("🚀 [createPoRequest] Forwarding to:", targetUrl);
 
+    let upstreamHeaders: Record<string, string> = {
+      accept: "application/json",
+      "X-Client-Id": PO_CLIENT_ID,
+      "X-Client-Secret": PO_CLIENT_SECRET,
+    };
+    let upstreamBody: BodyInit;
+
+    if (contentType.includes("multipart/form-data")) {
+      const incomingForm = await request.formData();
+      const upstreamForm = new FormData();
+      for (const [key, val] of incomingForm.entries()) {
+        if (typeof val === "object" && val !== null && "arrayBuffer" in val) {
+          const fileObj = val as File;
+          upstreamForm.append(key, fileObj, fileObj.name || "document.pdf");
+        } else {
+          upstreamForm.append(key, String(val));
+        }
+      }
+      upstreamBody = upstreamForm;
+    } else {
+      const body: PoRequestInterface = await request.json();
+      upstreamHeaders["Content-Type"] = "application/json";
+      upstreamBody = JSON.stringify(body);
+    }
+
     const response = await fetch(targetUrl, {
       method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        accept: "application/json",
-        "X-Client-Id": PO_CLIENT_ID,
-        "X-Client-Secret": PO_CLIENT_SECRET,
-      },
-      body: JSON.stringify(body),
+      headers: upstreamHeaders,
+      body: upstreamBody,
       cache: "no-store",
     });
 
