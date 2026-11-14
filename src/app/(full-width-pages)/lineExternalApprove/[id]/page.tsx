@@ -304,19 +304,20 @@ export default function UserGroupFormPage() {
         user?.role?.toLowerCase() === 'md' ||
         (user?.positions || '')?.includes('กรรมการผู้จัดการ');
 
+    const isPtg = user?.is_CompanyByPTG === 'PTG';
     const isCurrentMDStage = mainData?.serviceStatus_id === 17;
     const isActionableForGM = mainData?.serviceStatus_id === 16 && (!isMD || user?.is_admin === 1);
     const isActionableForMD = mainData?.serviceStatus_id === 17 && (isMD || user?.is_admin === 1);
     const showApprovalForm = !isSubmitted && (isActionableForGM || isActionableForMD);
-    const approveStatusValue = isCurrentMDStage ? 8 : 17;
+    const approveStatusValue = (!isPtg || isCurrentMDStage) ? 8 : 17;
 
     const pageTitle = isSubmitted
         ? (submittedStatus === 8 || (isCurrentMDStage && submittedStatus !== 17)
-            ? 'อนุมัติใบแจ้งซ่อมภายนอก (MD)'
-            : 'อนุมัติใบแจ้งซ่อมภายนอก (ผจก.ฝ่าย)')
+            ? (isPtg ? 'อนุมัติใบแจ้งซ่อมภายนอก (MD)' : 'อนุมัติใบแจ้งซ่อมภายนอก')
+            : (isPtg ? 'อนุมัติใบแจ้งซ่อมภายนอก (ผจก.ฝ่าย)' : 'อนุมัติใบแจ้งซ่อมภายนอก'))
         : (isCurrentMDStage || (isMD && mainData?.serviceStatus_id !== 16)
-            ? 'อนุมัติใบแจ้งซ่อมภายนอก (MD)'
-            : 'อนุมัติใบแจ้งซ่อมภายนอก (ผจก.ฝ่าย)');
+            ? (isPtg ? 'อนุมัติใบแจ้งซ่อมภายนอก (MD)' : 'อนุมัติใบแจ้งซ่อมภายนอก')
+            : (isPtg ? 'อนุมัติใบแจ้งซ่อมภายนอก (ผจก.ฝ่าย)' : 'อนุมัติใบแจ้งซ่อมภายนอก'));
 
     const fileInputRef = React.useRef<HTMLInputElement>(null);
     const [attachedFiles, setAttachedFiles] = useState<File[]>([]);
@@ -782,7 +783,9 @@ export default function UserGroupFormPage() {
 
                 const successText = isCurrentMD
                     ? (checked === 8 ? 'MD อนุมัติใบแจ้งซ่อมภายนอกเรียบร้อยแล้ว' : 'MD บันทึกสถานะไม่อนุมัติใบแจ้งซ่อมภายนอกเรียบร้อยแล้ว')
-                    : (checked === 17 ? 'อนุมัติใบแจ้งซ่อมภายนอกเรียบร้อยแล้ว (ส่งต่อ MD)' : 'บันทึกสถานะไม่อนุมัติใบแจ้งซ่อมภายนอกเรียบร้อยแล้ว');
+                    : (checked === 17
+                        ? 'อนุมัติใบแจ้งซ่อมภายนอกเรียบร้อยแล้ว (ส่งต่อ MD)'
+                        : (checked === 8 ? 'อนุมัติใบแจ้งซ่อมภายนอกเรียบร้อยแล้ว' : 'บันทึกสถานะไม่อนุมัติใบแจ้งซ่อมภายนอกเรียบร้อยแล้ว'));
 
                 // ดึงข้อมูลล่าสุดจาก server ในพื้นหลัง
                 fetchData(true);

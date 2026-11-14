@@ -259,6 +259,8 @@ export default function UserGroupFormPage() {
   const isViewMode = searchParams?.get('mode') === 'view';
   const isViewModeType = searchParams?.get('type') === 'external';
   const { user } = useAuth();
+  const isPtg = user?.is_CompanyByPTG === 'PTG';
+  const approveStatusValue = isPtg ? 17 : 8;
   const [assignList, setAssignList] = useState<any>({});
   const assignNoFromQuery = searchParams?.get('no');
   const poTempFromQuery = searchParams?.get('po_temp');
@@ -691,8 +693,9 @@ export default function UserGroupFormPage() {
       return;
     }
 
+    const finalStatus = (checked === 17 && !isPtg) ? 8 : checked;
     const approveData = {
-      status_id: checked, // 17 อนุมัติ (ส่งต่อ MD)  14 ไม่อนุมัติ
+      status_id: finalStatus, // 17 อนุมัติ (ส่งต่อ MD), 8 อนุมัติ (Non-PTG / MD), 14 ไม่อนุมัติ
       approve_external_remark: reason.trim(), // กรณีไม่อนุมัติ
     };
 
@@ -714,11 +717,16 @@ export default function UserGroupFormPage() {
     try {
       const response = await callApi<any>(url, method, approveData);
       if (response) {
+        let successMessage = 'บันทึกสถานะไม่อนุมัติใบแจ้งซ่อมภายนอกเรียบร้อยแล้ว';
+        if (finalStatus === 17) {
+          successMessage = 'อนุมัติใบแจ้งซ่อมภายนอกเรียบร้อยแล้ว (ส่งต่อ MD)';
+        } else if (finalStatus === 8) {
+          successMessage = 'อนุมัติใบแจ้งซ่อมภายนอกเรียบร้อยแล้ว';
+        }
+
         Swal.fire({
           title: 'สำเร็จ!',
-          text: checked === 17
-            ? 'อนุมัติใบแจ้งซ่อมภายนอกเรียบร้อยแล้ว (ส่งต่อ MD)'
-            : 'บันทึกสถานะไม่อนุมัติใบแจ้งซ่อมภายนอกเรียบร้อยแล้ว',
+          text: successMessage,
           icon: 'success',
           showConfirmButton: false,
           timer: 1500,
@@ -751,7 +759,7 @@ export default function UserGroupFormPage() {
   };
 
   const canSave = isEditMode
-    ? (checked === 17 || (checked === 14 && reason.trim() !== ''))
+    ? (checked === approveStatusValue || checked === 17 || checked === 8 || (checked === 14 && reason.trim() !== ''))
     : diagnosis.trim() !== '' &&
     repairOrder.trim() !== '' &&
     operationalDetails.trim() !== '' &&
@@ -762,8 +770,8 @@ export default function UserGroupFormPage() {
   return (
     <div className="p-6">
       <PageBreadCrumb
-        pageTitle="อนุมัติใบแจ้งซ่อมภายนอก (ผจก.ฝ่าย)"
-        pageName={['แจ้งซ่อมบำรุงรักษา/ติดตั้งอุปกรณ์', 'อนุมัติใบแจ้งซ่อมภายนอก (ผจก.ฝ่าย)']}
+        pageTitle={isPtg ? "อนุมัติใบแจ้งซ่อมภายนอก (ผจก.ฝ่าย)" : "อนุมัติใบแจ้งซ่อมภายนอก"}
+        pageName={['แจ้งซ่อมบำรุงรักษา/ติดตั้งอุปกรณ์', isPtg ? 'อนุมัติใบแจ้งซ่อมภายนอก (ผจก.ฝ่าย)' : 'อนุมัติใบแจ้งซ่อมภายนอก']}
         paths={['', '/external-repair-approve']}
       />
       <div className="rounded-lg bg-white p-8 shadow dark:bg-gray-800">
@@ -1087,11 +1095,11 @@ export default function UserGroupFormPage() {
                     />
                     <Radio
                       label="อนุมัติ"
-                      value="17"
-                      id="17"
+                      value={approveStatusValue.toString()}
+                      id={approveStatusValue.toString()}
                       name="approve_status"
-                      checked={checked === 17}
-                      onChange={() => setChecked(17)}
+                      checked={checked === approveStatusValue}
+                      onChange={() => setChecked(approveStatusValue)}
                     />
                     <Radio
                       label="ไม่อนุมัติ"

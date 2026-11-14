@@ -2,9 +2,15 @@ import { NextRequest, NextResponse } from "next/server";
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || "";
 
-const CLIENT_ID = process.env.PMS_API_CLIENT_ID || "";
+const CLIENT_ID =
+  process.env.PMS_API_CLIENT_ID ||
+  process.env.X_CLIENT_ID ||
+  "44ba3b95-469a-4a7c-9c60-6063bac48b44";
 
-const CLIENT_SECRET = process.env.PMS_API_CLIENT_SECRET || "";
+const CLIENT_SECRET =
+  process.env.PMS_API_CLIENT_SECRET ||
+  process.env.X_CLIENT_SECRET ||
+  "c30bdb6086ebcb212d8461fee736bf7d5354c5c240f2fba4b73af5435a8bf75e";
 
 /**
  * GET /b-api/v1/repair-request/get-equipment?serviceReq_id=...
