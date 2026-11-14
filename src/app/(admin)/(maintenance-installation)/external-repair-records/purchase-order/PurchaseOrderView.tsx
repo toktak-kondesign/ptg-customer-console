@@ -29,6 +29,8 @@ import {
   FiFileText,
   FiUploadCloud,
   FiFile,
+  FiEye,
+  FiExternalLink,
   FiX,
   FiSave,
 } from "react-icons/fi";
@@ -813,6 +815,8 @@ export default function PurchaseOrderView({ initialId }: PurchaseOrderViewProps)
   const [remarkPo, setRemarkPo] = useState<string>("");
   const [quotationFile, setQuotationFile] = useState<File | null>(null);
   const [quotationFileName, setQuotationFileName] = useState<string>("");
+  const [isPdfPreviewOpen, setIsPdfPreviewOpen] = useState<boolean>(false);
+  const [pdfPreviewUrl, setPdfPreviewUrl] = useState<string>("");
 
   // 4. Bill Discount (ส่วนลดท้ายบิล)
   const [discount, setDiscount] = useState<string>("");
@@ -1065,9 +1069,38 @@ export default function PurchaseOrderView({ initialId }: PurchaseOrderViewProps)
     return false; // Prevent automatic upload
   };
 
+  const handleClosePdfPreview = () => {
+    setIsPdfPreviewOpen(false);
+    setPdfPreviewUrl((prev) => {
+      if (prev.startsWith("blob:")) {
+        URL.revokeObjectURL(prev);
+      }
+      return "";
+    });
+  };
+
+  const handlePreviewQuotation = () => {
+    if (quotationFile) {
+      const objectUrl = URL.createObjectURL(quotationFile);
+      setPdfPreviewUrl((prev) => {
+        if (prev.startsWith("blob:")) {
+          URL.revokeObjectURL(prev);
+        }
+        return objectUrl;
+      });
+      setIsPdfPreviewOpen(true);
+    } else if (quotationFileName) {
+      setPdfPreviewUrl(
+        `/api/v1/po-request/file/${encodeURIComponent(quotationFileName)}`
+      );
+      setIsPdfPreviewOpen(true);
+    }
+  };
+
   const handleRemoveQuotation = () => {
     setQuotationFile(null);
     setQuotationFileName("");
+    handleClosePdfPreview();
   };
 
   // Display helper for ticket no and purchase reason at the top
@@ -1544,7 +1577,7 @@ export default function PurchaseOrderView({ initialId }: PurchaseOrderViewProps)
         orderQty: poQty,
         lastPrice,
         tier: 1,
-        status_approve: 0,
+        status_approve: 2,
         create_personCode: "000037",
         create_personName: "สมชาย สุขสบาย",
         wareHouseCode: whObj?.wareHouseCode || item.warehouse || "",
@@ -2534,10 +2567,21 @@ export default function PurchaseOrderView({ initialId }: PurchaseOrderViewProps)
               <div className="shrink-0 flex items-center">
                 {quotationFileName ? (
                   <div className="flex items-center gap-2 rounded-lg bg-blue-50 dark:bg-blue-950/50 border border-blue-200 dark:border-blue-900 px-3 py-2 text-xs">
-                    <FiFile className="h-4 w-4 text-blue-600 dark:text-blue-400 shrink-0" />
-                    <span className="font-medium text-blue-900 dark:text-blue-200 max-w-[150px] truncate">
-                      {quotationFileName}
-                    </span>
+                    <button
+                      type="button"
+                      onClick={handlePreviewQuotation}
+                      className="flex items-center gap-2 text-left hover:opacity-80 transition cursor-pointer"
+                      title="คลิกเพื่อดูตัวอย่างไฟล์ PDF"
+                    >
+                      <FiFile className="h-4 w-4 text-blue-600 dark:text-blue-400 shrink-0" />
+                      <span className="font-medium text-blue-900 dark:text-blue-200 max-w-[150px] truncate underline decoration-blue-400/60 underline-offset-2">
+                        {quotationFileName}
+                      </span>
+                      <span className="inline-flex items-center gap-1 rounded bg-blue-100 dark:bg-blue-900/70 px-1.5 py-0.5 text-[11px] font-semibold text-blue-700 dark:text-blue-200">
+                        <FiEye className="h-3 w-3" />
+                        <span>ดูไฟล์</span>
+                      </span>
+                    </button>
                     <button
                       type="button"
                       onClick={handleRemoveQuotation}
@@ -2703,6 +2747,57 @@ export default function PurchaseOrderView({ initialId }: PurchaseOrderViewProps)
         agency={agency}
         department={department}
       />
+
+      {/* MODAL: ตัวอย่างไฟล์ใบเสนอราคา (.pdf) */}
+      {isPdfPreviewOpen && pdfPreviewUrl && (
+        <div
+          className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/60 p-4 backdrop-blur-xs"
+          onClick={handleClosePdfPreview}
+          role="dialog"
+          aria-modal="true"
+          aria-label="ตัวอย่างไฟล์ใบเสนอราคา PDF"
+        >
+          <div
+            className="flex w-full max-w-5xl flex-col overflow-hidden rounded-xl bg-white dark:bg-gray-900 shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between gap-3 border-b border-gray-200 dark:border-gray-700 px-5 py-3.5">
+              <div className="flex min-w-0 items-center gap-2">
+                <FiFile className="h-5 w-5 shrink-0 text-blue-600 dark:text-blue-400" />
+                <h3 className="truncate text-sm font-semibold text-gray-900 dark:text-white">
+                  ใบเสนอราคา: {quotationFileName}
+                </h3>
+              </div>
+              <div className="flex shrink-0 items-center gap-2">
+                <a
+                  href={pdfPreviewUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 px-3 py-1.5 text-xs font-medium text-gray-700 dark:text-gray-200 transition hover:bg-gray-50 dark:hover:bg-gray-700"
+                >
+                  <FiExternalLink className="h-3.5 w-3.5" />
+                  <span>เปิดในแท็บใหม่</span>
+                </a>
+                <button
+                  type="button"
+                  onClick={handleClosePdfPreview}
+                  className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-gray-400 transition hover:bg-gray-100 hover:text-gray-600 dark:hover:bg-gray-800 dark:hover:text-gray-200 cursor-pointer"
+                  aria-label="ปิดหน้าต่าง"
+                >
+                  <FiX className="h-4 w-4" />
+                </button>
+              </div>
+            </div>
+            <div className="bg-gray-100 dark:bg-gray-950 p-3">
+              <iframe
+                src={pdfPreviewUrl}
+                className="h-[75vh] w-full rounded-lg border border-gray-200 dark:border-gray-800 bg-white"
+                title="Quotation PDF Preview"
+              />
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
