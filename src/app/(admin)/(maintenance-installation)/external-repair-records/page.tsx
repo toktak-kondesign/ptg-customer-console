@@ -440,11 +440,7 @@ export default function ExternalRepairRecordsPage() {
                       id={row.serviceReq_id}
                       viewHref="/external-repair-records/form"
                       viewType={{
-                        type:
-                          Array.isArray(row.supplier_list) &&
-                            row.supplier_list.length > 0
-                            ? "external"
-                            : "internal",
+                        type: "external",
                       }}
                       viewNo={raw}
                       editHref="/external-repair-records/purchase-order"
@@ -455,11 +451,7 @@ export default function ExternalRepairRecordsPage() {
                           : "สร้างใบสั่งซื้อ (PO)"
                       }
                       closeType={{
-                        type:
-                          Array.isArray(row.supplier_list) &&
-                            row.supplier_list.length > 0
-                            ? "external"
-                            : "internal",
+                        type: "external",
                       }}
                       closeNo={raw}
                       onPrint={(id) => handlePrint(id)}

@@ -1687,12 +1687,17 @@ export default function PurchaseOrderView({ initialId }: PurchaseOrderViewProps)
 
         if (targetAssignId) {
           try {
+            const firstItemSupplierId = items[0]?.supplierId || items[0]?.supplierObj?.vendorID || undefined;
+            const firstItemSupplierName = items[0]?.supplierName || items[0]?.supplier || items[0]?.supplierObj?.name || undefined;
+
             const recordSavePayload = {
               action: isSaveOnly ? "save" : "save_and_approve",
               status_id: isSaveOnly ? 13 : 16,
               diagnosis: (repairData?.diagnosis || "").trim(),
               carry_out_repairs: (repairData?.carry_out_repairs || "").trim(),
               remark: (remarkPo || repairData?.remark || "").trim(),
+              supplier_id: firstItemSupplierId,
+              supplier_name: firstItemSupplierName,
             };
 
             // TODO (ชั่วคราวสำหรับทดสอบ local): เดิมคือ `${API_BASE_URL}/v1/repair-service-assign-records-external_repair/record-save/${targetAssignId}`

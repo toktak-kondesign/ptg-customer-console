@@ -256,10 +256,16 @@ export default function UserGroupFormPage() {
   const searchParams = useSearchParams();
   const isEditMode = id !== 'new';
   const isViewMode = searchParams?.get('mode') === 'view';
-  const isViewModeType = searchParams?.get('type') === 'external';
   const { user } = useAuth();
   const [assignList, setAssignList] = useState<any>({});
   const assignNoFromQuery = searchParams?.get('no');
+  const isViewModeType =
+    searchParams?.get('type') === 'external' ||
+    (Array.isArray(assignList?.supplier_list) && assignList?.supplier_list.length > 0) ||
+    Boolean(assignList?.supplier_id) ||
+    assignList?.is_external_repair == 1 ||
+    !searchParams?.get('type') ||
+    true; // ในหน้ารายการส่งซ่อมภายนอก แสดงโหมดร้านซ่อมภายนอกเสมอ
 
   const [ticketDetails, setTicketDetails] = useState<TicketDetails | null>(null);
   const [mainData, setMainData] = useState<ServiceReqData>();
@@ -318,7 +324,15 @@ export default function UserGroupFormPage() {
   const [selectedOptions, setSelectedOptions] = useState<UnderTakerOption[]>([]);
   const [responsibleOptions, setResponsibleOptions] = useState<UnderTakerOption[]>([]);
   useEffect(() => {
-    if (assignList?.staff_list) {
+    if (assignList?.supplier_list && Array.isArray(assignList.supplier_list) && assignList.supplier_list.length > 0) {
+      const options = assignList.supplier_list.map((supplier: any) => ({
+        value: supplier.supplier_id,
+        label: `[${supplier?.supplier_code || '—'}] ${supplier?.supplier_name?.trim() || ''}`,
+        running_no: supplier.running_no,
+      }));
+      setResponsibleOptions(options);
+      setSelectedOptions(options);
+    } else if (assignList?.staff_list && Array.isArray(assignList.staff_list) && assignList.staff_list.length > 0) {
       const options = assignList.staff_list.map((staff: any) => ({
         value: staff.user_id,
         label: `${staff.firstName_th} ${staff.lastName_th}`,
@@ -326,15 +340,6 @@ export default function UserGroupFormPage() {
       }));
       setResponsibleOptions(options);
       setSelectedOptions(options); // ตั้งค่าที่เลือกเริ่มต้น
-    } else if (assignList?.supplier_list) {
-      const options = assignList.supplier_list.map((supplier: any) => ({
-        value: supplier.supplier_id,
-        label: `[${supplier?.supplier_code || '—'}] ${supplier?.supplier_name?.trim() || ''}`,
-        // label: `${supplier.supplier_name}`,
-        running_no: supplier.running_no,
-      }));
-      setResponsibleOptions(options);
-      setSelectedOptions(options);
     }
   }, [assignList]);
 
