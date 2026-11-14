@@ -284,6 +284,9 @@ export default function UserGroupFormPage() {
     const { user } = useAuth();
     const [checked, setChecked] = useState<number>(1);
     const [loading, setLoading] = useState<boolean>(false);
+    const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
+    const [isSubmitted, setIsSubmitted] = useState<boolean>(false);
+    const [submittedStatus, setSubmittedStatus] = useState<number | null>(null);
     const [reason, setReason] = useState<string>(''); // textarea value
     const searchParams = useSearchParams();
     const isEditMode = id !== 'new';
@@ -304,12 +307,16 @@ export default function UserGroupFormPage() {
     const isCurrentMDStage = mainData?.serviceStatus_id === 17;
     const isActionableForGM = mainData?.serviceStatus_id === 16 && (!isMD || user?.is_admin === 1);
     const isActionableForMD = mainData?.serviceStatus_id === 17 && (isMD || user?.is_admin === 1);
-    const showApprovalForm = isActionableForGM || isActionableForMD;
+    const showApprovalForm = !isSubmitted && (isActionableForGM || isActionableForMD);
     const approveStatusValue = isCurrentMDStage ? 8 : 17;
 
-    const pageTitle = isCurrentMDStage || (isMD && mainData?.serviceStatus_id !== 16)
-        ? 'อนุมัติใบแจ้งซ่อมภายนอก (MD)'
-        : 'อนุมัติใบแจ้งซ่อมภายนอก (ผจก.ฝ่าย)';
+    const pageTitle = isSubmitted
+        ? (submittedStatus === 8 || (isCurrentMDStage && submittedStatus !== 17)
+            ? 'อนุมัติใบแจ้งซ่อมภายนอก (MD)'
+            : 'อนุมัติใบแจ้งซ่อมภายนอก (ผจก.ฝ่าย)')
+        : (isCurrentMDStage || (isMD && mainData?.serviceStatus_id !== 16)
+            ? 'อนุมัติใบแจ้งซ่อมภายนอก (MD)'
+            : 'อนุมัติใบแจ้งซ่อมภายนอก (ผจก.ฝ่าย)');
 
     const fileInputRef = React.useRef<HTMLInputElement>(null);
     const [attachedFiles, setAttachedFiles] = useState<File[]>([]);
@@ -473,35 +480,45 @@ export default function UserGroupFormPage() {
         fetchData();
     }, [isEditMode, id, assignList?.serviceReqAssign_id]);
 
-    const fetchData = async () => {
-        setLoading(true);
-        const res = await callApi<any>(
-            `${API_BASE_URL}/v1/repair-service-assign-records/list?ticket_no_assign=${assignNoFromQuery}`,
-            'GET',
-        );
-        const list = res?.data ?? [];
-        const matchedRow = assignNoFromQuery
-            ? list.find((item: any) => item.ticket_no_assign === assignNoFromQuery)
-            : null;
-        const response = matchedRow || list[0];
-        // const response = res?.data[0]
-        setLoading(false);
-        if (response) {
-            setFormattedCurrentDate(response?.create_date);
-            const reqDateOnly = response?.serviceReq_date?.split(' ')[0] ?? '';
-            setFormattedRequestDate(reqDateOnly);
-
-            handleSelectResult(response?.ticket_no);
-            setMainData(response);
-
-            if (response?.create_by) {
-                fetchUserData(response?.create_by);
+    const fetchData = async (silent = false) => {
+        if (!silent) setLoading(true);
+        try {
+            const queryParams = new URLSearchParams();
+            if (assignNoFromQuery) {
+                queryParams.append('ticket_no_assign', assignNoFromQuery);
             }
-            if (response?.department_id) {
-                fetchDepartmentData(response?.department_id);
+            if (id && id !== 'new') {
+                queryParams.append('serviceReq_id', id);
             }
-            setAssignList(response ?? {});
-            fetchPoItems(response);
+            const queryString = queryParams.toString() ? `?${queryParams.toString()}` : (assignNoFromQuery ? `?ticket_no_assign=${assignNoFromQuery}` : '');
+            const res = await callApi<any>(
+                `${API_BASE_URL}/v1/repair-service-assign-records/list${queryString}`,
+                'GET',
+            );
+            const list = res?.data ?? [];
+            const matchedRow = assignNoFromQuery
+                ? list.find((item: any) => item.ticket_no_assign === assignNoFromQuery)
+                : null;
+            const response = matchedRow || list[0];
+            if (response) {
+                setFormattedCurrentDate(response?.create_date);
+                const reqDateOnly = response?.serviceReq_date?.split(' ')[0] ?? '';
+                setFormattedRequestDate(reqDateOnly);
+
+                handleSelectResult(response?.ticket_no);
+                setMainData(response);
+
+                if (response?.create_by) {
+                    fetchUserData(response?.create_by);
+                }
+                if (response?.department_id) {
+                    fetchDepartmentData(response?.department_id);
+                }
+                setAssignList(response ?? {});
+                fetchPoItems(response);
+            }
+        } finally {
+            if (!silent) setLoading(false);
         }
     };
 
@@ -699,6 +716,8 @@ export default function UserGroupFormPage() {
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
+        if (isSubmitting) return;
+
         if (checked === 1) {
             Swal.fire({
                 icon: 'warning',
@@ -726,27 +745,65 @@ export default function UserGroupFormPage() {
             approveData.approve_external_remark_md = reason.trim();
         }
 
+        const targetAssignId = assignList?.serviceReqAssign_id || mainData?.serviceReqAssign_id || id;
         const method = 'POST';
-        const url = `${API_BASE_URL}/v1/repair-service-assign-records-external_repair/approve/${assignList?.serviceReqAssign_id}`;
+        const url = `${API_BASE_URL}/v1/repair-service-assign-records-external_repair/approve/${targetAssignId}`;
+
+        setIsSubmitting(true);
+        Swal.fire({
+            title: 'กำลังบันทึกข้อมูล...',
+            text: 'กรุณารอสักครู่',
+            allowOutsideClick: false,
+            allowEscapeKey: false,
+            showConfirmButton: false,
+            didOpen: () => {
+                Swal.showLoading();
+            },
+        });
 
         try {
             const response = await callApi<any>(url, method, approveData);
             if (response) {
+                // อัปเดต state ทันทีเพื่อเปลี่ยนไปหน้า success (ซ่อนฟอร์มทันที)
+                setIsSubmitted(true);
+                setSubmittedStatus(checked);
+                setMainData((prev: any) => ({
+                    ...prev,
+                    serviceStatus_id: checked,
+                    approve_external_remark: reason.trim(),
+                    approve_external_remark_md: reason.trim(),
+                }));
+                setAssignList((prev: any) => ({
+                    ...prev,
+                    serviceStatus_id: checked,
+                    approve_external_remark: reason.trim(),
+                    approve_external_remark_md: reason.trim(),
+                }));
+
                 const successText = isCurrentMD
                     ? (checked === 8 ? 'MD อนุมัติใบแจ้งซ่อมภายนอกเรียบร้อยแล้ว' : 'MD บันทึกสถานะไม่อนุมัติใบแจ้งซ่อมภายนอกเรียบร้อยแล้ว')
                     : (checked === 17 ? 'อนุมัติใบแจ้งซ่อมภายนอกเรียบร้อยแล้ว (ส่งต่อ MD)' : 'บันทึกสถานะไม่อนุมัติใบแจ้งซ่อมภายนอกเรียบร้อยแล้ว');
 
-                Swal.fire({
+                // ดึงข้อมูลล่าสุดจาก server ในพื้นหลัง
+                fetchData(true);
+
+                await Swal.fire({
                     title: 'สำเร็จ!',
                     text: successText,
                     icon: 'success',
-                    showConfirmButton: false,
-                    timer: 1500,
+                    confirmButtonText: 'ตกลง',
+                    confirmButtonColor: '#2563eb',
+                    timer: 2000,
                     timerProgressBar: true,
-                }).then(() => handleCloseWindow());
+                });
+
+                // พยายามปิดหน้าต่าง (ถ้าเปิดใน LINE LIFF)
+                handleCloseWindow();
             }
         } catch (error: any) {
             showApiErrorAlert(error);
+        } finally {
+            setIsSubmitting(false);
         }
     };
 
@@ -970,7 +1027,7 @@ export default function UserGroupFormPage() {
                             </button>
                         </div>
                     </div>
-                ) : mainData?.serviceStatus_id === 14 ? (
+                ) : (mainData?.serviceStatus_id === 14 || (isSubmitted && submittedStatus === 14)) ? (
                     <div className="rounded-lg border border-red-200 bg-red-50 p-6 mb-6">
                         <div className="flex flex-col items-center text-center">
                             <div className="rounded-full bg-red-100 p-3 text-red-500 mb-3">
@@ -981,9 +1038,9 @@ export default function UserGroupFormPage() {
                             </div>
                             <h3 className="text-lg font-semibold text-red-700 mb-1">ไม่อนุมัติ</h3>
                             <p className="text-gray-600 mb-4">ใบแจ้งซ่อมนี้ไม่ได้รับการอนุมัติ</p>
-                            {(mainData?.approve_external_remark_md || mainData?.approve_external_remark || mainData?.approve_remark) && (
+                            {(mainData?.approve_external_remark_md || mainData?.approve_external_remark || mainData?.approve_remark || reason) && (
                                 <blockquote className="text-sm italic text-gray-900 dark:text-white mt-2 mb-4">
-                                    <p>&ldquo;{mainData?.approve_external_remark_md || mainData?.approve_external_remark || mainData?.approve_remark}&rdquo;</p>
+                                    <p>&ldquo;{mainData?.approve_external_remark_md || mainData?.approve_external_remark || mainData?.approve_remark || reason}&rdquo;</p>
                                 </blockquote>
                             )}
                             <button
@@ -995,7 +1052,7 @@ export default function UserGroupFormPage() {
                             </button>
                         </div>
                     </div>
-                ) : mainData?.serviceStatus_id === 8 ? (
+                ) : (mainData?.serviceStatus_id === 8 || (isSubmitted && submittedStatus === 8)) ? (
                     <div className="rounded-lg border border-green-200 bg-green-50 p-6 mb-6">
                         <div className="flex flex-col items-center text-center">
                             <div className="rounded-full bg-green-100 p-3 text-green-500 mb-3">
@@ -1014,7 +1071,7 @@ export default function UserGroupFormPage() {
                             </button>
                         </div>
                     </div>
-                ) : (mainData?.serviceStatus_id === 17 && !isActionableForMD) ? (
+                ) : ((mainData?.serviceStatus_id === 17 && (!isActionableForMD || isSubmitted)) || (isSubmitted && submittedStatus === 17)) ? (
                     <div className="rounded-lg border border-blue-200 bg-blue-50 p-6 mb-6">
                         <div className="flex flex-col items-center text-center">
                             <div className="rounded-full bg-blue-100 p-3 text-blue-500 mb-3">
@@ -1927,9 +1984,9 @@ export default function UserGroupFormPage() {
 
                                     <button
                                         type="submit"
-                                        disabled={!canSave}
+                                        disabled={!canSave || isSubmitting}
                                         className={`flex items-center rounded-lg px-3 py-2 text-sm font-medium text-white transition focus:ring-4 focus:outline-none
-                  ${canSave
+                  ${canSave && !isSubmitting
                                                 ? 'bg-blue-600 hover:bg-blue-700 focus:ring-blue-300'
                                                 : 'bg-gray-400 cursor-not-allowed'
                                             }
@@ -1942,9 +1999,7 @@ export default function UserGroupFormPage() {
                                             alt="Approved"
                                             className="mr-2"
                                         />
-                                        บันทึก
-                                        {isEditMode ? 'บันทึกการเปลี่ยนแปลง' : 'บันทึก'}
-
+                                        {isSubmitting ? 'กำลังบันทึก...' : (isEditMode ? 'บันทึกการเปลี่ยนแปลง' : 'บันทึก')}
                                     </button>
 
                                 </div>
@@ -1960,6 +2015,42 @@ export default function UserGroupFormPage() {
                                 </div>
                             )}
                         </form>
+                    </div>
+                </div>
+            )}
+
+            {!showApprovalForm && mainData && (
+                <div className="p-2 md:p-6">
+                    <div className="rounded-lg bg-white p-4 md:p-8 shadow dark:bg-gray-800">
+                        {/* Summary Header */}
+                        <div className="rounded-md border p-4 bg-gray-50/50 dark:bg-gray-750">
+                            <div className="grid grid-cols-1 gap-2 md:gap-4 md:grid-cols-2">
+                                <div>
+                                    <span className="text-sm font-semibold text-gray-500">เลขที่เอกสาร : </span>
+                                    <span className="text-sm font-bold text-[#fa8c2a]">{mainData?.ticket_no ?? assignList?.ticket_no_assign ?? ""}</span>
+                                </div>
+                                <div>
+                                    <span className="text-sm font-semibold text-gray-500">วันที่แจ้งซ่อม : </span>
+                                    <span className="text-sm text-gray-800 dark:text-gray-200">{formatDateTime(formattedCurrentDate)}</span>
+                                </div>
+                                <div>
+                                    <span className="text-sm font-semibold text-gray-500">ผู้แจ้งซ่อม : </span>
+                                    <span className="text-sm text-gray-800 dark:text-gray-200">{mainData?.create_by_name ?? ""} [{mainData?.empCode ?? ""}]</span>
+                                </div>
+                                <div>
+                                    <span className="text-sm font-semibold text-gray-500">สถานะปัจจุบัน : </span>
+                                    <span className="text-sm font-semibold text-blue-600">
+                                        {mainData?.serviceStatus_id === 8 ? 'อนุมัติเรียบร้อยแล้ว (โดย MD)' :
+                                         mainData?.serviceStatus_id === 17 ? 'ผจก.ฝ่ายอนุมัติแล้ว (รอ MD)' :
+                                         mainData?.serviceStatus_id === 14 ? 'ไม่อนุมัติ' :
+                                         (assignList?.status || 'อยู่ระหว่างดำเนินการ')}
+                                    </span>
+                                </div>
+                            </div>
+                        </div>
+
+                        {/* รายการสินค้า / ค่าใช้จ่าย */}
+                        {renderPoItemsSection()}
                     </div>
                 </div>
             )}
