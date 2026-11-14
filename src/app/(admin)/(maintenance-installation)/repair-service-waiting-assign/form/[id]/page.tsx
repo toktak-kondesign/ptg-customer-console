@@ -292,6 +292,8 @@ export default function UserGroupFormPage() {
   const [selectedRecord, setSelectedRecord] = useState<any>(null);
   const [isOpenPrint, setIsOpenPrint] = useState<boolean>(false);
   const [assignmentType, setAssignmentType] = useState<string>('1'); // 1 = มอบหมายงานช่าง, 2 = ส่งซ่อมภายนอก
+  // ช่างภายในต้องเลือกผู้รับผิดชอบเสมอ / ส่งซ่อมภายนอกต้องเลือกร้านเฉพาะเมื่อมีช่องเลือกร้าน (ไม่ใช่ PTG)
+  const isAssigneeRequired = assignmentType === '1' || (assignmentType === '2' && user?.is_CompanyByPTG != 'PTG');
   const [supplierOptions, setSupplierOptions] = useState<UnderTakerOption[]>([]);
   const [supplierSearchValue, setSupplierSearchValue] = useState<string>('');
   const [isLoadingSuppliers, setIsLoadingSuppliers] = useState<boolean>(false);
@@ -580,8 +582,7 @@ export default function UserGroupFormPage() {
 
     if (
       selectedProblems.length === 0 ||
-      // selectedOptions.length === 0 || // ไม่เช็ค validate บริษัท/ร้านซ่อม กรณีส่งซ่อมภายนอก
-      (isTechnicianAssignment && selectedOptions.length === 0) ||
+      (isAssigneeRequired && selectedOptions.length === 0) ||
       diagnosis.trim() === '' ||
       repairOrder.trim() === '' ||
       timeValidationRequired
@@ -603,7 +604,7 @@ export default function UserGroupFormPage() {
         serviceReqList: selectedProblems,
         // ส่งพารามิเตอร์ที่แตกต่างกันตามประเภทการมอบหมาย
         ...(assignmentType === '2'
-          ? { supplier_id: selectedOptions.map((opt) => opt.value).join(',') }
+          ? { supplier_id: selectedOptions.map((opt) => opt.value).join(','), is_external_repair: 1 }
           : { staff_id: selectedOptions.map((opt) => opt.running_no).join(',') }
         ),
         // assignment_type: assignmentType, // ลบออกเพื่อให้เหมือนกับหน้าเดิม
@@ -1323,8 +1324,8 @@ export default function UserGroupFormPage() {
                       {/* )} */}
                     </div>
                   )}
-                  {/* บริษัท/ร้านซ่อม (ซ่อนไว้ตามความต้องการ)
-                  {assignmentType === '2' && (
+                  {/* บริษัท/ร้านซ่อม (ซ่อนไว้ตามความต้องการ)*/}
+                  {assignmentType === '2' && user?.is_CompanyByPTG != 'PTG' && (
                     <div className="mb-2 relative z-100">
                       <label className="mb-1 block text-sm font-medium">
                         บริษัท/ร้านซ่อม
@@ -1345,7 +1346,7 @@ export default function UserGroupFormPage() {
                         className="basic-multi-select"
                       />
                     </div>
-                  )} */}
+                  )}
                   {/* การวินิจฉัย */}
                   <div className="mb-2 md:col-span-2">
                     <label className="mb-1 block text-sm font-medium">
@@ -1611,7 +1612,7 @@ export default function UserGroupFormPage() {
                   <button
                     type="submit"
                     className={`mt-2 rounded-md px-4 py-2 text-white ${selectedProblems.length > 0 &&
-                      selectedOptions.length > 0 &&
+                      (!isAssigneeRequired || selectedOptions.length > 0) &&
                       diagnosis &&
                       repairOrder &&
                       (assignmentType === '2' || // ส่งซ่อมภายนอกไม่ต้องตรวจสอบเวลา
@@ -1621,7 +1622,7 @@ export default function UserGroupFormPage() {
                       }`}
                     disabled={
                       selectedProblems.length === 0 ||
-                      selectedOptions.length === 0 ||
+                      (isAssigneeRequired && selectedOptions.length === 0) ||
                       !diagnosis ||
                       !repairOrder ||
                       (assignmentType === '1' && (
