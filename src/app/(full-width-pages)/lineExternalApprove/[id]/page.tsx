@@ -354,6 +354,7 @@ export default function UserGroupFormPage() {
     //   label: `${supplier.supplier_name}`,
     // })) || [];
     const [expense, setExpense] = useState<string>('');
+    const [poItems, setPoItems] = useState<any[]>([]);
     const [status, setStatus] = useState<string>('8');
     const statusOptions = [
         { value: '8', label: 'ส่งซ่อมภายนอก' },
@@ -500,6 +501,54 @@ export default function UserGroupFormPage() {
                 fetchDepartmentData(response?.department_id);
             }
             setAssignList(response ?? {});
+            fetchPoItems(response);
+        }
+    };
+
+    const fetchPoItems = async (itemData: any) => {
+        if (!itemData) return;
+        if (Array.isArray(itemData.po_items) && itemData.po_items.length > 0) {
+            setPoItems(itemData.po_items);
+            return;
+        }
+        // console.log("itemData : ", itemData)
+        const targetId = id  //itemData.serviceReq_id || itemData.serviceReqAssign_id || id;
+        const targetNo = assignNoFromQuery || itemData.ticket_no_assign || itemData.ticket_no || '';
+
+        // 1) ดึงรายการสินค้าโดยตรงผ่าน API po-items (รัน query JOIN serviceReq_assign, PO_request, PO_requestList)
+        try {
+            const queryParams = new URLSearchParams();
+            if (targetId) queryParams.append('serviceReq_id', targetId);
+            if (targetNo) queryParams.append('ticket_no', targetNo);
+
+            const res = await callApi<any>(
+                `${API_BASE_URL}/v1/repair-service-assign-records-external_repair/po-items?${queryParams.toString()}`,
+                'GET'
+            );
+            if (res?.status && Array.isArray(res.data) && res.data.length > 0) {
+                setPoItems(res.data);
+                return;
+            }
+        } catch (err) {
+            console.log('Fetch po-items API error:', err);
+        }
+
+        // 2) Fallback: เรียกด้วย poNumber_temp
+        const poNum = itemData.poNumber_temp || itemData.poNumber;
+        if (poNum) {
+            try {
+                const poRes = await callApi<any>(
+                    `${API_BASE_URL}/v1/po-request/by-po-number-temp?poNumber_temp=${encodeURIComponent(poNum)}`,
+                    'GET'
+                );
+                const items = poRes?.data?.items || poRes?.data?.PO_requestList || [];
+                if (Array.isArray(items) && items.length > 0) {
+                    setPoItems(items);
+                    return;
+                }
+            } catch (err) {
+                console.log('Fetch PO items by poNumber_temp error:', err);
+            }
         }
     };
 
@@ -743,6 +792,142 @@ export default function UserGroupFormPage() {
         repairOrder.trim() !== '' &&
         operationalDetails.trim() !== '' &&
         status;
+
+    const displayPoItems = React.useMemo(() => {
+        if (Array.isArray(poItems) && poItems.length > 0) return poItems;
+        if (Array.isArray(assignList?.po_items) && assignList.po_items.length > 0) return assignList.po_items;
+        if (Array.isArray(assignList?.PO_requestList) && assignList.PO_requestList.length > 0) return assignList.PO_requestList;
+
+        if (assignList?.expenses && Number(assignList.expenses) > 0) {
+            const expAmount = Number(assignList.expenses);
+            const equipDesc = assignList?.serviceReq_assignList?.[0]?.EquipDescription;
+            const vehicleId = assignList?.serviceReq_assignList?.[0]?.xVehicleID_c;
+            const equipInfo = [vehicleId, equipDesc].filter(Boolean).join(' | ');
+
+            return [{
+                partDescription: equipInfo ? `งานซ่อมภายนอก (${equipInfo})` : `งานซ่อมภายนอก (${assignList?.ticket_no_assign || assignList?.ticket_no || 'ตามใบสั่งจ้าง'})`,
+                poQty: 1,
+                poUnit: 'งาน',
+                poPrice: expAmount,
+                poTotal: expAmount,
+                poDescription: assignList?.diagnosis || assignList?.carry_out_repairs || assignList?.solution_detail || '',
+                remark: '',
+            }];
+        }
+        return [];
+    }, [poItems, assignList]);
+
+    const poTotalAmount = React.useMemo(() => {
+        if (displayPoItems.length === 0) {
+            return Number(assignList?.expenses || 0);
+        }
+        return displayPoItems.reduce((acc: number, item: any) => {
+            const qty = Number(item.poQty ?? item.quantity ?? 1);
+            const price = Number(item.poPrice ?? item.pricePerUnit ?? 0);
+            const total = item.poTotal !== undefined && item.poTotal !== null
+                ? Number(item.poTotal)
+                : (item.total !== undefined && item.total !== null ? Number(item.total) : qty * price);
+            return acc + (isNaN(total) ? 0 : total);
+        }, 0);
+    }, [displayPoItems, assignList?.expenses]);
+
+    const formatCurrency = (val: number | string | undefined | null): string => {
+        if (val === undefined || val === null || val === '') return '0.00';
+        const num = typeof val === 'string' ? parseFloat(val.replace(/,/g, '')) : Number(val);
+        if (isNaN(num)) return '0.00';
+        return num.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    };
+
+    const renderPoItemsSection = () => (
+        <div className="mt-6 rounded-md border p-3 sm:p-4 bg-white shadow-sm dark:bg-gray-800">
+            <h2 className="mb-3 text-base sm:text-lg font-semibold text-gray-800 dark:text-gray-100">
+                รายการสินค้า / ค่าใช้จ่าย
+            </h2>
+            <div className="w-full overflow-hidden rounded-xl border border-[#16325B]/20 bg-white shadow-sm dark:border-gray-700 dark:bg-gray-850">
+                <div className="w-full">
+                    {/* Header: Dark Blue full width */}
+                    <div className="flex items-center bg-[#16325B] text-white py-2.5 px-2 sm:px-4 font-semibold text-xs sm:text-sm">
+                        <div className="w-7 sm:w-10 text-center flex-none">ลำดับ</div>
+                        <div className="flex-1 min-w-0 text-left px-1 sm:px-2">ชื่อสินค้า</div>
+                        <div className="w-7 sm:w-12 text-center flex-none whitespace-nowrap">จน.</div>
+                        <div className="w-8 sm:w-14 text-center flex-none whitespace-nowrap">น.</div>
+                        <div className="w-16 sm:w-24 text-right flex-none whitespace-nowrap">รค./น.</div>
+                        <div className="w-16 sm:w-28 text-right flex-none whitespace-nowrap">จน.เงิน</div>
+                    </div>
+
+                    {/* Body / Rows */}
+                    <div className="divide-y divide-gray-200 bg-white dark:divide-gray-700 dark:bg-gray-800">
+                        {displayPoItems.length > 0 ? (
+                            displayPoItems.map((item: any, index: number) => {
+                                const itemName = item.partDescription || item.partNum || item.name || 'งานซ่อมภายนอก';
+                                const itemPartNum = item.partNum || item.part_number || item.part_num || '';
+                                const itemQty = item.poQty ?? item.quantity ?? 1;
+                                const itemUnit = item.poUnit || item.uomDesc || item.unit || 'ROL';
+                                const itemPrice = item.poPrice ?? item.pricePerUnit ?? 0;
+                                const itemTotal = item.poTotal ?? item.total ?? (Number(itemQty) * Number(itemPrice));
+                                const itemDesc = item.poDescription || item.remark || item.reason_note || '';
+
+                                return (
+                                    <div key={index} className="py-2.5 px-2 sm:px-4 hover:bg-gray-50/60 dark:hover:bg-gray-750 transition text-xs sm:text-sm">
+                                        <div className="flex items-start">
+                                            <div className="w-7 sm:w-10 text-center flex-none text-gray-700 dark:text-gray-300 pt-0.5">
+                                                {index + 1}.
+                                            </div>
+                                            <div className="flex-1 min-w-0 text-left px-1 sm:px-2 pt-0.5">
+                                                <div className="text-[11px] sm:text-xs font-medium text-gray-900 dark:text-gray-100 break-words leading-snug">
+                                                    {itemName}
+                                                </div>
+                                                {itemPartNum && itemPartNum !== itemName && (
+                                                    <div className="mt-0.5 text-[10px] sm:text-[11px] text-gray-500 dark:text-gray-400">
+                                                        <span>รหัสสินค้า :</span>
+                                                        <span className="font-mono text-gray-700 dark:text-gray-300 font-medium ml-1">
+                                                            {itemPartNum}
+                                                        </span>
+                                                    </div>
+                                                )}
+                                                {itemDesc && (
+                                                    <div className="mt-0.5 text-[10px] sm:text-[11px] leading-normal">
+                                                        <span className="text-gray-500 dark:text-gray-400">คำอธิบาย :</span>
+                                                        <span className="text-red-500 font-normal ml-0.5 break-words">
+                                                            {itemDesc}
+                                                        </span>
+                                                    </div>
+                                                )}
+                                            </div>
+                                            <div className="w-7 sm:w-12 text-center flex-none text-gray-700 dark:text-gray-300 font-mono whitespace-nowrap pt-0.5">
+                                                {itemQty}
+                                            </div>
+                                            <div className="w-8 sm:w-14 text-center flex-none text-gray-700 dark:text-gray-300 whitespace-nowrap truncate pt-0.5">
+                                                {itemUnit}
+                                            </div>
+                                            <div className="w-16 sm:w-24 text-right flex-none text-gray-700 dark:text-gray-300 font-mono whitespace-nowrap pt-0.5 text-[11px] sm:text-sm">
+                                                {formatCurrency(itemPrice)}
+                                            </div>
+                                            <div className="w-16 sm:w-28 text-right flex-none font-medium text-gray-900 dark:text-gray-100 font-mono whitespace-nowrap pt-0.5 text-[11px] sm:text-sm">
+                                                {formatCurrency(itemTotal)}
+                                            </div>
+                                        </div>
+                                    </div>
+                                );
+                            })
+                        ) : (
+                            <div className="py-8 text-center text-gray-400 dark:text-gray-500 text-sm">
+                                ไม่พบรายการสินค้า / ค่าใช้จ่าย
+                            </div>
+                        )}
+                    </div>
+
+                    {/* Footer: Full-width Dark Blue with "รวม :" right-aligned */}
+                    <div className="flex justify-end items-center gap-2 sm:gap-4 bg-[#16325B] text-white py-2.5 px-3 sm:px-4 font-bold text-xs sm:text-base">
+                        <span className="text-right whitespace-nowrap">รวม :</span>
+                        <span className="w-16 sm:w-28 text-right font-mono text-xs sm:text-lg whitespace-nowrap">
+                            {formatCurrency(poTotalAmount)}
+                        </span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    );
 
     if (loading) return <LoadingScreen />;
 
@@ -1224,6 +1409,9 @@ export default function UserGroupFormPage() {
                                             </div>
                                         </div>
 
+                                        {/* รายการสินค้า / ค่าใช้จ่ายสำหรับเปิด PO (บน สถานะ) */}
+                                        {renderPoItemsSection()}
+
                                         <div className="rounded-md mt-5 border p-4">
                                             <h2 className="mb-4 text-lg font-semibold">สถานะ</h2>
                                             <div className="mb-2 flex items-center space-x-4">
@@ -1500,6 +1688,7 @@ export default function UserGroupFormPage() {
 
                             {isViewMode && (
                                 <>
+                                    {renderPoItemsSection()}
                                     {isViewModeType ? (
                                         <div className="mt-4">
                                             <div className="w-full">
