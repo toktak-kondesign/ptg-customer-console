@@ -1020,6 +1020,7 @@ export default function UserGroupFormPage() {
                       className="w-full rounded-md border border-gray-300 bg-gray-100 px-3 py-2 text-gray-700 text-sm"
                     /> */}
                       <Select
+                        instanceId="supplier-select-edit"
                         options={responsibleOptions}
                         value={selectedOptions}
                         isDisabled
@@ -1127,6 +1128,7 @@ export default function UserGroupFormPage() {
                           <label className="mb-1 block text-sm font-medium">บริษัท/ร้านซ่อม:</label>
 
                           <Select
+                            instanceId="supplier-select-view"
                             options={responsibleOptions}
                             value={selectedOptions}
                             isDisabled
@@ -1276,6 +1278,7 @@ export default function UserGroupFormPage() {
                         <div className="mb-2">
                           <label className="mb-1 block text-sm font-medium">ผู้รับผิดชอบ:</label>
                           <Select
+                            instanceId="responsible-select-view-multi"
                             isMulti
                             options={responsibleOptions}
                             value={selectedOptions}
