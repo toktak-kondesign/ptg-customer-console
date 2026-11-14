@@ -17,7 +17,7 @@ export async function GET(request: NextRequest) {
     const targetUrl = `${API_BASE_URL}/v1/repair-request/get-equipment?serviceReq_id=${encodeURIComponent(
       serviceReqId
     )}`;
-
+    console.log("targetUrl ===> ", targetUrl)
     const response = await fetch(targetUrl, {
       method: "GET",
       headers: {
