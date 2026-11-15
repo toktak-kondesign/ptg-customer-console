@@ -436,9 +436,9 @@ export default function PurchaseOrderView({ initialId }: PurchaseOrderViewProps)
                 const matchedCompany = COMPANIES.find(
                   (c) =>
                     c.code.toLowerCase() ===
-                      String(poData.company_code).toLowerCase() ||
+                    String(poData.company_code).toLowerCase() ||
                     c.orgCode.toLowerCase() ===
-                      String(poData.company_code).toLowerCase()
+                    String(poData.company_code).toLowerCase()
                 );
                 if (matchedCompany) {
                   setSelectedCompanyCode(matchedCompany.code);
@@ -646,8 +646,8 @@ export default function PurchaseOrderView({ initialId }: PurchaseOrderViewProps)
                         taxPayerID: String(poItem.supplierTax || ""),
                         taxRegionCode: String(
                           poItem.TaxRegionCode ||
-                            poData.TaxRegionCode ||
-                            "TAX01"
+                          poData.TaxRegionCode ||
+                          "TAX01"
                         ),
                         bankAcctNumber: String(
                           cashDetailObj?.bankAcctNumber || ""
@@ -718,9 +718,9 @@ export default function PurchaseOrderView({ initialId }: PurchaseOrderViewProps)
                       total: poTotal,
                       repairTicketNo: String(
                         poItem.ticket_no_jr ||
-                          poItem.ticket_no ||
-                          item.ticket_no ||
-                          ""
+                        poItem.ticket_no ||
+                        item.ticket_no ||
+                        ""
                       ),
                       equipmentId: equipId,
                       equipment: equipDisplay,
@@ -976,7 +976,8 @@ export default function PurchaseOrderView({ initialId }: PurchaseOrderViewProps)
   };
 
   const handleInstallmentCountChange = (count: number | null) => {
-    const validCount = Math.max(0, Math.min(count || 0, 99));
+    const intCount = count ? Math.trunc(count) : 0;
+    const validCount = Math.max(0, Math.min(intCount, 99));
     setInstallmentCount(validCount);
     const base = getInstallmentBase(grandTotal);
     setInstallments((prev) =>
@@ -1133,10 +1134,11 @@ export default function PurchaseOrderView({ initialId }: PurchaseOrderViewProps)
     const total = qty * price;
 
     if (editingItemId) {
-      setItems((prev) =>
-        prev.map((item) =>
-          item.id === editingItemId
-            ? {
+      setItems((prev) => {
+        const isEditingFirst = prev[0]?.id === editingItemId;
+        return prev.map((item, idx) => {
+          if (item.id === editingItemId) {
+            return {
               ...item,
               ...formData,
               name: formData.productName,
@@ -1160,10 +1162,19 @@ export default function PurchaseOrderView({ initialId }: PurchaseOrderViewProps)
               company: formData.company || selectedCompany,
               agency: formData.agency || agency,
               department: formData.department || department,
-            }
-            : item
-        )
-      );
+            };
+          }
+          if (isEditingFirst && idx > 0) {
+            return {
+              ...item,
+              supplier: formData.supplier,
+              supplierId: formData.supplierId,
+              supplierObj: formData.supplierObj,
+            };
+          }
+          return item;
+        });
+      });
     } else {
       const newItem: any = {
         id: `item-${Date.now()}`,
@@ -1469,6 +1480,20 @@ export default function PurchaseOrderView({ initialId }: PurchaseOrderViewProps)
     return found;
   }, [editingItemId, items, repairData, selectedCompany, agency, department]);
 
+  const firstItem = items[0] || null;
+  const isEditingFirstItem = Boolean(
+    editingItemId && firstItem && editingItemId === firstItem.id
+  );
+  const isSecondItemOrLater = items.length > 0 && !isEditingFirstItem;
+  const firstItemSupplier = useMemo(() => {
+    if (!firstItem) return null;
+    return {
+      supplier: firstItem.supplier || "",
+      supplierId: firstItem.supplierId || firstItem.supplierObj?.vendorID || "",
+      supplierObj: firstItem.supplierObj || null,
+    };
+  }, [firstItem]);
+
   // Final Submit / Save
   const handleSubmit = async (e: React.FormEvent, isSaveOnly: boolean = false) => {
     e.preventDefault();
@@ -1671,10 +1696,10 @@ export default function PurchaseOrderView({ initialId }: PurchaseOrderViewProps)
       );
       const res = isEditingExistingPo
         ? await updatePoRequest(
-            existingPoNumber.trim(),
-            poPayload,
-            quotationFile
-          )
+          existingPoNumber.trim(),
+          poPayload,
+          quotationFile
+        )
         : await createPoRequest(poPayload, quotationFile);
 
       if (res?.status) {
@@ -1688,7 +1713,7 @@ export default function PurchaseOrderView({ initialId }: PurchaseOrderViewProps)
         if (targetAssignId) {
           try {
             const firstItemSupplierId = items[0]?.supplierId || items[0]?.supplierObj?.vendorID || undefined;
-            const firstItemSupplierName = items[0]?.supplierName || items[0]?.supplier || items[0]?.supplierObj?.name || undefined;
+            const firstItemSupplierName = items[0]?.supplierObj?.name || undefined;
 
             const recordSavePayload = {
               action: isSaveOnly ? "save" : "save_and_approve",
@@ -2406,12 +2431,19 @@ export default function PurchaseOrderView({ initialId }: PurchaseOrderViewProps)
                         <span className="text-xs text-gray-500 dark:text-gray-400">
                           จำนวนงวด:
                         </span>
-                        <InputNumber
-                          min={1}
-                          max={99}
+                        <Input
+                          inputMode="numeric"
+                          maxLength={2}
                           style={{ width: 75 }}
-                          value={installmentCount || null}
-                          onChange={handleInstallmentCountChange}
+                          value={installmentCount > 0 ? String(installmentCount) : ""}
+                          onChange={(e) => {
+                            const raw = e.target.value;
+                            if (raw !== "" && !/^\d+$/.test(raw)) return;
+                            handleInstallmentCountChange(
+                              raw === "" ? null : Number(raw)
+                            );
+                          }}
+                          placeholder="0"
                           className="rounded-lg"
                         />
                       </div>
@@ -2751,6 +2783,8 @@ export default function PurchaseOrderView({ initialId }: PurchaseOrderViewProps)
         company={selectedCompany}
         agency={agency}
         department={department}
+        defaultSupplier={isSecondItemOrLater ? firstItemSupplier : null}
+        disableSupplier={isSecondItemOrLater}
       />
 
       {/* MODAL: ตัวอย่างไฟล์ใบเสนอราคา (.pdf) */}

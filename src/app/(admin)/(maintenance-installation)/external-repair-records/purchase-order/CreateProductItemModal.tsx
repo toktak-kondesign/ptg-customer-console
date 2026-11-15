@@ -35,6 +35,10 @@ import {
   fetchEquipmentByServiceReq,
   EquipmentOptionItem,
 } from "@/services/equipmentService";
+import {
+  isValidDecimalInput,
+  normalizeDecimalOnBlur,
+} from "@/utils/numberUtils";
 
 export interface PartProductItem {
   partNum: string;
@@ -89,6 +93,12 @@ export interface CreateProductItemModalProps {
   company?: CompanyItem | null;
   agency?: string;
   department?: string;
+  defaultSupplier?: {
+    supplier: string;
+    supplierId?: string;
+    supplierObj?: SupplierOptionItem | null;
+  } | null;
+  disableSupplier?: boolean;
 }
 
 const SELECT_POPUP_STYLE: React.CSSProperties = { zIndex: 100005 };
@@ -195,6 +205,8 @@ export default function CreateProductItemModal({
   company,
   agency,
   department,
+  defaultSupplier = null,
+  disableSupplier = false,
 }: CreateProductItemModalProps) {
   const { user } = useAuthApproval();
 
@@ -253,6 +265,8 @@ export default function CreateProductItemModal({
   // Part Estimate state (สำหรับเก็บผลลัพธ์จาก API partEstimate และดึง lastPrice)
   const [partEstimate, setPartEstimate] = useState<any | null>(null);
   const originalPriceRef = useRef<number>(0);
+  const [quantityInput, setQuantityInput] = useState<string>("");
+  const [priceInput, setPriceInput] = useState<string>("");
 
   const [formData, setFormData] = useState<CreateProductItemFormData>({
     purchaseReason: "ซื้อมาเพื่อซ่อม (ไม่สต๊อก)",
@@ -825,7 +839,7 @@ export default function CreateProductItemModal({
       if (estimate) {
         const estSupplier = estimate.supplierName || estimate.supplierId || "";
         const estSupplierId = estimate.supplierId || "";
-        if (estSupplier) {
+        if (!disableSupplier && estSupplier) {
           setSearchSupplier("");
           setSelectedSupplierValue(estSupplierId || estSupplier);
           setSelectedSupplierObj({
@@ -856,13 +870,22 @@ export default function CreateProductItemModal({
           loadSubWarehouses(estWh);
         }
 
+        const estLastP =
+          estimate.lastPrice !== undefined &&
+          estimate.lastPrice !== null &&
+          Number(estimate.lastPrice) > 0
+            ? Number(estimate.lastPrice)
+            : 0;
+        if (estLastP > 0) {
+          originalPriceRef.current = estLastP;
+          const estCalculatedPrice = formData.excludeVat
+            ? Number((estLastP / 1.07).toFixed(2))
+            : Number(estLastP.toFixed(2));
+          setPriceInput(estCalculatedPrice > 0 ? String(estCalculatedPrice) : "");
+        }
+
         setFormData((prev) => {
-          const lastP =
-            estimate.lastPrice !== undefined &&
-            estimate.lastPrice !== null &&
-            Number(estimate.lastPrice) > 0
-              ? Number(estimate.lastPrice)
-              : prev.pricePerUnit;
+          const lastP = estLastP > 0 ? estLastP : prev.pricePerUnit;
 
           if (lastP > 0) {
             originalPriceRef.current = lastP;
@@ -871,13 +894,13 @@ export default function CreateProductItemModal({
           const calculatedPrice =
             prev.excludeVat && lastP > 0
               ? Number((lastP / 1.07).toFixed(2))
-              : lastP;
+              : Number(lastP.toFixed(2));
 
           return {
             ...prev,
             pricePerUnit: calculatedPrice,
-            supplier: estSupplier || prev.supplier,
-            supplierId: estSupplierId || prev.supplierId,
+            supplier: !disableSupplier && estSupplier ? estSupplier : prev.supplier,
+            supplierId: !disableSupplier && estSupplierId ? estSupplierId : prev.supplierId,
             mainWarehouse: estWh || prev.mainWarehouse,
             mainWarehouseObj: whObj || prev.mainWarehouseObj,
             subWarehouse: estimate.binNum || prev.subWarehouse,
@@ -1150,15 +1173,15 @@ export default function CreateProductItemModal({
         : null)
     );
 
-    const initialSupplier = initialData?.supplier || "";
+    const effectiveSupplierSource =
+      disableSupplier && defaultSupplier ? defaultSupplier : initialData;
+    const initialSupplier = effectiveSupplierSource?.supplier || "";
     const initialSupplierId =
-      initialData?.supplierId ||
-      initialData?.supplierObj?.vendorID ||
+      effectiveSupplierSource?.supplierId ||
+      effectiveSupplierSource?.supplierObj?.vendorID ||
       initialSupplier;
-    setSearchSupplier("");
-    setSelectedSupplierValue(initialSupplierId);
-    setSelectedSupplierObj(
-      initialData?.supplierObj ||
+    const resolvedSupplierObj: SupplierOptionItem | null =
+      effectiveSupplierSource?.supplierObj ||
       (initialSupplier
         ? {
           value: initialSupplierId,
@@ -1169,8 +1192,10 @@ export default function CreateProductItemModal({
           name: initialSupplier,
           vendorID: initialSupplierId,
         }
-        : null)
-    );
+        : null);
+    setSearchSupplier("");
+    setSelectedSupplierValue(initialSupplierId);
+    setSelectedSupplierObj(resolvedSupplierObj);
 
     const initialWh = initialData?.mainWarehouse || "";
     const initialWhObj: WarehouseOptionItem | null =
@@ -1264,6 +1289,12 @@ export default function CreateProductItemModal({
         ? `${initialUnitCode} | ${initialUnitDesc}`
         : initialUnit || initialUnitCode || "";
 
+    const initialQuantity = initialData?.quantity
+      ? Number(initialData.quantity)
+      : 0;
+    setQuantityInput(initialQuantity > 0 ? String(initialQuantity) : "");
+    setPriceInput(initialPrice > 0 ? String(Number(initialPrice.toFixed(2))) : "");
+
     setFormData({
       purchaseReason:
         initialData?.purchaseReason || "ซื้อมาเพื่อซ่อม (ไม่สต๊อก)",
@@ -1283,7 +1314,7 @@ export default function CreateProductItemModal({
       additionalDesc: initialData?.additionalDesc || "",
       supplier: initialSupplier,
       supplierId: initialSupplierId,
-      supplierObj: initialData?.supplierObj || null,
+      supplierObj: resolvedSupplierObj,
       remark: initialData?.remark || "",
       itemClass: initialClass,
       itemClassCode: initialClassCode,
@@ -1302,6 +1333,8 @@ export default function CreateProductItemModal({
   }, [
     isOpen,
     initialData,
+    defaultSupplier,
+    disableSupplier,
     company,
     agency,
     department,
@@ -1318,26 +1351,25 @@ export default function CreateProductItemModal({
   if (!isVisible) return null;
 
   const handleVatToggle = (checked: boolean) => {
-    setFormData((prev) => {
-      let newPrice = prev.pricePerUnit;
-      if (checked) {
-        if (prev.pricePerUnit > 0) {
-          originalPriceRef.current = prev.pricePerUnit;
-          newPrice = Number((prev.pricePerUnit / 1.07).toFixed(2));
-        }
-      } else {
-        if (originalPriceRef.current > 0) {
-          newPrice = originalPriceRef.current;
-        } else if (prev.pricePerUnit > 0) {
-          newPrice = Number((prev.pricePerUnit * 1.07).toFixed(2));
-        }
+    let newPrice = formData.pricePerUnit;
+    if (checked) {
+      if (formData.pricePerUnit > 0) {
+        originalPriceRef.current = formData.pricePerUnit;
+        newPrice = Number((formData.pricePerUnit / 1.07).toFixed(2));
       }
-      return {
-        ...prev,
-        excludeVat: checked,
-        pricePerUnit: newPrice,
-      };
-    });
+    } else {
+      if (originalPriceRef.current > 0) {
+        newPrice = Number(originalPriceRef.current.toFixed(2));
+      } else if (formData.pricePerUnit > 0) {
+        newPrice = Number((formData.pricePerUnit * 1.07).toFixed(2));
+      }
+    }
+    setPriceInput(newPrice > 0 ? String(newPrice) : "");
+    setFormData((prev) => ({
+      ...prev,
+      excludeVat: checked,
+      pricePerUnit: newPrice,
+    }));
   };
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -1360,7 +1392,7 @@ export default function CreateProductItemModal({
       return;
     }
     if (!formData.quantity || formData.quantity <= 0) {
-      showValidationWarning("กรุณาระบุจำนวนที่สั่งซื้ออย่างน้อย 1");
+      showValidationWarning("กรุณาระบุจำนวนที่สั่งซื้อมากกว่า 0");
       return;
     }
     if (!formData.remark.trim()) {
@@ -1744,7 +1776,8 @@ export default function CreateProductItemModal({
               </label>
               <Select
                 showSearch
-                allowClear
+                allowClear={!disableSupplier}
+                disabled={Boolean(disableSupplier)}
                 size="large"
                 className="w-full"
                 placeholder="ค้นหาชื่อผู้ขาย หรือ รหัสผู้ขาย..."
@@ -1898,17 +1931,23 @@ export default function CreateProductItemModal({
                 </label>
                 <div className="relative">
                   <input
-                    type="number"
-                    min="1"
-                    step="1"
+                    type="text"
+                    inputMode="decimal"
                     required
-                    value={formData.quantity > 0 ? formData.quantity : ""}
+                    value={quantityInput}
                     onChange={(e) => {
                       const val = e.target.value;
+                      if (!isValidDecimalInput(val, 4)) return;
+                      setQuantityInput(val);
+                      const numVal = val === "" || val === "." ? 0 : Number(val);
                       setFormData({
                         ...formData,
-                        quantity: val === "" ? 0 : Number(val),
+                        quantity: numVal,
                       });
+                    }}
+                    onBlur={() => {
+                      const normalized = normalizeDecimalOnBlur(quantityInput);
+                      setQuantityInput(normalized);
                     }}
                     placeholder="ระบุจำนวน"
                     className="w-full rounded-lg border border-gray-300 bg-white px-3.5 py-2 text-sm text-gray-900 placeholder-gray-400 focus:border-blue-500 focus:outline-none dark:border-gray-600 dark:bg-gray-700 dark:text-white dark:placeholder-gray-400 pr-9"
@@ -1954,14 +1993,15 @@ export default function CreateProductItemModal({
                     ฿
                   </span>
                   <input
-                    type="number"
-                    min="0"
-                    step="0.01"
+                    type="text"
+                    inputMode="decimal"
                     required
-                    value={formData.pricePerUnit > 0 ? formData.pricePerUnit : ""}
+                    value={priceInput}
                     onChange={(e) => {
                       const val = e.target.value;
-                      const numVal = val === "" ? 0 : Number(val);
+                      if (!isValidDecimalInput(val, 2)) return;
+                      setPriceInput(val);
+                      const numVal = val === "" || val === "." ? 0 : Number(val);
                       if (!formData.excludeVat) {
                         originalPriceRef.current = numVal;
                       } else if (numVal > 0) {
@@ -1973,6 +2013,10 @@ export default function CreateProductItemModal({
                         ...formData,
                         pricePerUnit: numVal,
                       });
+                    }}
+                    onBlur={() => {
+                      const normalized = normalizeDecimalOnBlur(priceInput);
+                      setPriceInput(normalized);
                     }}
                     placeholder="0.00"
                     className="w-full rounded-lg border border-gray-300 bg-white pl-8 pr-3.5 py-2 text-sm text-gray-900 font-mono placeholder-gray-400 focus:border-blue-500 focus:outline-none dark:border-gray-600 dark:bg-gray-700 dark:text-white dark:placeholder-gray-400"

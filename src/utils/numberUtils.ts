@@ -43,3 +43,29 @@ export function removeComma(numStr: string | number): number {
   return isNaN(parsed) ? 0 : parsed;
 }
 
+/**
+ * Validate whether an input string represents a non-negative decimal number
+ * with at most `maxDecimals` digits after the decimal point.
+ */
+export function isValidDecimalInput(value: string, maxDecimals: number): boolean {
+  if (value === '') return true;
+  const regex = new RegExp(`^\\d*(?:\\.\\d{0,${maxDecimals}})?$`);
+  return regex.test(value);
+}
+
+/**
+ * Normalize a decimal input string on blur (e.g. ".5" -> "0.5", "10." -> "10", "." -> "").
+ */
+export function normalizeDecimalOnBlur(value: string): string {
+  if (!value || value === '.') return '';
+  let normalized = value;
+  if (normalized.startsWith('.')) {
+    normalized = `0${normalized}`;
+  }
+  if (normalized.endsWith('.')) {
+    normalized = normalized.slice(0, -1);
+  }
+  return normalized;
+}
+
+
