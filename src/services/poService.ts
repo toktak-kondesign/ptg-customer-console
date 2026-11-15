@@ -1,4 +1,13 @@
 import { PoRequestInterface } from "@/types/po";
+import type {
+  CancelErpPoApiResponse,
+  CancelErpPoRequest,
+  GetPtgPoDetailResponse,
+} from "@/types/erp";
+import type {
+  GetPurchaseOrderDocumentsRequest,
+  GetPurchaseOrderDocumentsResponse,
+} from "@/types/po-documents";
 
 export interface PoCreateResponse {
   status?: boolean | string;
@@ -188,6 +197,112 @@ export async function updatePoRequest(
       statusCode: 500,
       message: error?.message || "Network error",
       error: String(error),
+    };
+  }
+}
+
+export async function getPtgPoDetailService(
+  poRequestId: string
+): Promise<GetPtgPoDetailResponse> {
+  try {
+    const params = new URLSearchParams({ poRequestId });
+    const response = await fetch(`/b-api/ptg-po/po-detail?${params.toString()}`, {
+      cache: "no-store",
+    });
+    const data: GetPtgPoDetailResponse = await response.json();
+
+    if (!response.ok) {
+      return {
+        success: false,
+        error: data.error ?? `Failed to fetch PO detail: ${response.status} ${response.statusText}`,
+      };
+    }
+
+    return data;
+  } catch (error: unknown) {
+    const message = error instanceof Error ? error.message : "Unknown error occurred";
+    return {
+      success: false,
+      error: `An error occurred while fetching PO detail: ${message}`,
+    };
+  }
+}
+
+function isPurchaseOrderDocumentsResponse(value: unknown): value is GetPurchaseOrderDocumentsResponse {
+  return typeof value === "object"
+    && value !== null
+    && !Array.isArray(value)
+    && "success" in value
+    && typeof value.success === "boolean"
+    && "message" in value
+    && typeof value.message === "string";
+}
+
+export async function getPurchaseOrderDocumentsService(
+  payload: GetPurchaseOrderDocumentsRequest,
+  options?: { signal?: AbortSignal },
+): Promise<GetPurchaseOrderDocumentsResponse> {
+  try {
+    const response = await fetch("/b-api/ptg-po/po-documents", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(payload),
+      cache: "no-store",
+      signal: options?.signal,
+      // skipUnauthorizedRedirect: true,
+    });
+    const data: unknown = await response.json().catch(() => null);
+
+    if (isPurchaseOrderDocumentsResponse(data)) return data;
+
+    return {
+      success: false,
+      code: "PO_DOCUMENTS_INVALID_RESPONSE",
+      message: "ระบบ PO ส่งข้อมูลเอกสารกลับมาไม่ถูกต้อง",
+    };
+  } catch (error) {
+    if (error instanceof Error && error.name === "AbortError") throw error;
+
+    return {
+      success: false,
+      code: "PO_DOCUMENTS_REQUEST_FAILED",
+      message: "ไม่สามารถดึงเอกสารที่เกี่ยวข้องได้",
+    };
+  }
+}
+
+export async function cancelAdminPoRequestService(
+  payload: CancelErpPoRequest
+): Promise<CancelErpPoApiResponse> {
+  try {
+    const response = await fetch("/b-api/ptg-po/po-cancel", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(payload),
+      cache: "no-store",
+    });
+
+    const data: CancelErpPoApiResponse = await response.json().catch(() => ({
+      success: false,
+    }));
+
+    if (!response.ok) {
+      return {
+        success: false,
+        error: data.error ?? `Failed to cancel PO: ${response.status} ${response.statusText}`,
+      };
+    }
+
+    return data;
+  } catch (error: unknown) {
+    const message = error instanceof Error ? error.message : "Unknown error occurred";
+    return {
+      success: false,
+      error: `An error occurred while cancelling PO: ${message}`,
     };
   }
 }
