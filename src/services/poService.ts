@@ -202,10 +202,10 @@ export async function updatePoRequest(
 }
 
 export async function getPtgPoDetailService(
-  poRequestId: string
+  poNumber: string
 ): Promise<GetPtgPoDetailResponse> {
   try {
-    const params = new URLSearchParams({ poRequestId });
+    const params = new URLSearchParams({ poNumber });
     const response = await fetch(`/b-api/ptg-po/po-detail?${params.toString()}`, {
       cache: "no-store",
     });

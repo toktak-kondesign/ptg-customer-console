@@ -380,6 +380,7 @@ export function PurchaseOrderPrintPreviewModal({
   return (
     <Modal
       open={open && poDetail !== null && paperSize !== null}
+      zIndex={1300}
       onCancel={onClose}
       closable={false}
       footer={null}

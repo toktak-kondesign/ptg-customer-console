@@ -32,7 +32,7 @@ import { RelatedPoDocuments } from "@/components/Po/RelatedPoDocuments";
 
 interface PoDetailModalProps {
   open: boolean;
-  poRequestId: string | null;
+  poRequestId?: string | null;
   poNumber: string | null;
   onCancelled?: (releasedItemIds: number[]) => void;
   onClose: () => void;
@@ -347,12 +347,21 @@ const itemColumns: ColumnsType<PtgPoDetailItem> = [
   {
     title: "คลังสินค้า",
     key: "warehouse",
-    width: 170,
-    onHeaderCell: () => ({ style: tableHeaderStyle }),
+    width: 200,
+    onHeaderCell: () => ({
+      className: "forceLastThBg",
+      style: { ...tableHeaderStyle, "--force-bg": "#020617" } as React.CSSProperties,
+    }),
     render: (_value, item) => (
       <div className="min-w-0 text-xs">
-        <div className="truncate font-bold text-slate-700">{item.wareHouseName ?? item.wareHouseCode ?? "-"}</div>
-        {item.subWarehouseName && <div className="mt-0.5 truncate text-slate-500">{item.subWarehouseName}</div>}
+        <div className="truncate font-bold text-slate-700">
+          คลังหลัก: {item.wareHouseName ?? item.wareHouseCode ?? "-"}
+        </div>
+        {(item.subWarehouseName || item.subWarehouse) && (
+          <div className="mt-0.5 truncate text-slate-500">
+            คลังย่อย: {item.subWarehouseName ?? item.subWarehouse}
+          </div>
+        )}
       </div>
     ),
   },
@@ -371,13 +380,14 @@ export function PoDetailModal({ open, poRequestId, poNumber, onCancelled, onClos
   const [messageApi, contextHolder] = message.useMessage();
 
   const loadPoDetail = React.useCallback(async () => {
-    if (!poRequestId) return;
+    const targetPoNumber = poNumber?.trim();
+    if (!targetPoNumber) return;
 
     setLoading(true);
     setError(null);
     setPoDetail(null);
 
-    const result = await getPtgPoDetailService(poRequestId);
+    const result = await getPtgPoDetailService(targetPoNumber);
     if (result.success && result.data) {
       setPoDetail(result.data);
     } else {
@@ -385,17 +395,23 @@ export function PoDetailModal({ open, poRequestId, poNumber, onCancelled, onClos
     }
 
     setLoading(false);
-  }, [poRequestId]);
+  }, [poNumber]);
 
   React.useEffect(() => {
-    if (!open || !poRequestId) return;
+    if (!open) {
+      setPoDetail(null);
+      setError(null);
+      return;
+    }
+
+    if (!poNumber?.trim()) return;
 
     const timer = window.setTimeout(() => {
       void loadPoDetail();
     }, 0);
 
     return () => window.clearTimeout(timer);
-  }, [loadPoDetail, open, poRequestId]);
+  }, [loadPoDetail, open, poNumber]);
 
   const pendingItems = poDetail?.items.filter(item => item.status_approve === 2) ?? [];
   const readyItems = poDetail?.items.filter(item => item.status_approve !== 2) ?? [];
@@ -465,6 +481,7 @@ export function PoDetailModal({ open, poRequestId, poNumber, onCancelled, onClos
       {contextHolder}
       <Modal
         open={open}
+        zIndex={1200}
         onCancel={() => {
           setPrintPreviewSize(null);
           onClose();
@@ -472,7 +489,7 @@ export function PoDetailModal({ open, poRequestId, poNumber, onCancelled, onClos
         width="min(1750px, calc(100vw - 40px))"
         footer={(
           <div className="flex flex-wrap justify-center gap-3 border-t border-slate-200 px-2 pt-3">
-            {canCancelPo ? (
+            {/* {canCancelPo ? (
               <Button
                 danger
                 size="large"
@@ -484,7 +501,7 @@ export function PoDetailModal({ open, poRequestId, poNumber, onCancelled, onClos
               >
                 ยกเลิก PO
               </Button>
-            ) : null}
+            ) : null} */}
             <Button type="primary" size="large" onClick={onClose} className="min-w-36">
               ปิดหน้าต่าง
             </Button>
@@ -582,7 +599,7 @@ export function PoDetailModal({ open, poRequestId, poNumber, onCancelled, onClos
                   <span>รายการสินค้าที่จัดซื้อ</span>
                 </div>
 
-                <div className="overflow-hidden rounded-md border border-slate-200">
+                <div className="notFixedColumn overflow-hidden rounded-md border border-slate-200">
                   <Table<PtgPoDetailItem>
                     rowKey="poRequestList_id"
                     columns={itemColumns}
@@ -655,6 +672,7 @@ export function PoDetailModal({ open, poRequestId, poNumber, onCancelled, onClos
       />
       <Modal
         open={cancelConfirmOpen && poDetail !== null}
+        zIndex={1300}
         centered
         width={480}
         destroyOnHidden

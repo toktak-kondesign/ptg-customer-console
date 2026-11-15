@@ -73,10 +73,10 @@ export interface PoRequestInterface {
   status_id: number;
   status_approve: number;
   step_done: number;
-  create_personCode: string;
-  create_personName: string;
-  reportTo: string;
-  reportTo_positionName: string;
+  create_personCode?: string;
+  create_personName?: string;
+  reportTo?: string;
+  reportTo_positionName?: string;
   orgCode: string;
   majorCode: string;
   orgUnitName: string;

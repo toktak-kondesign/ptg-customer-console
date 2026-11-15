@@ -1,10 +1,6 @@
 import type {
   GetPurchaseOrderDocumentsResponse,
-} from "@/interfaces/po-documents";
-import {
-  AdminAuthorizationError,
-  requireValidAdminAuthorization,
-} from "@/lib/adminRouteAuth";
+} from "@/types/po-documents";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -55,22 +51,6 @@ function isAbortError(error: unknown): boolean {
 }
 
 export async function POST(request: Request): Promise<Response> {
-  try {
-    // await requireValidAdminAuthorization(request);
-  } catch (error) {
-    if (error instanceof AdminAuthorizationError) {
-      return errorResponse(
-        "UNAUTHORIZED",
-        error.status === 401
-          ? "กรุณาเข้าสู่ระบบผู้ดูแลก่อนเปิดเอกสาร"
-          : "ไม่สามารถตรวจสอบสิทธิ์ผู้ดูแลได้ในขณะนี้",
-        error.status,
-      );
-    }
-
-    return errorResponse("UNAUTHORIZED", "ไม่สามารถตรวจสอบสิทธิ์ผู้ดูแลได้", 401);
-  }
-
   const authorization = getAuthorization(request);
   if (!authorization) {
     return errorResponse("UNAUTHORIZED", "กรุณาระบุ Authorization แบบ Bearer token", 401);

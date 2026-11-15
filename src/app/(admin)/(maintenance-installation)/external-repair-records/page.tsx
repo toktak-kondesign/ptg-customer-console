@@ -18,7 +18,9 @@ import duration from "dayjs/plugin/duration";
 import { calculateElapsedTimeWithOverdue } from "@/utils/timeUtils";
 import { useAuth } from "@/context/auth/AuthContext";
 import PrintModal_V2 from "@/components/pdf/PrintModal_V2";
-import { Modal } from "@/components/ui/modal";
+import { PoDetailModal } from "@/components/Po/PoDetailModal";
+import { Tag } from "antd";
+import { FileTextOutlined } from "@ant-design/icons";
 
 dayjs.extend(duration);
 
@@ -32,7 +34,7 @@ export default function ExternalRepairRecordsPage() {
   const [refetchTrigger, setRefetchTrigger] = useState(0);
   const [selectedRecord, setSelectedRecord] = useState<any>(null);
   const [isOpenPrint, setIsOpenPrint] = useState<boolean>(false);
-  const [selectedPO, setSelectedPO] = useState<any>(null);
+  const [selectedPoNumber, setSelectedPoNumber] = useState<string | null>(null);
   const [isPOModalOpen, setIsPOModalOpen] = useState<boolean>(false);
 
   dayjs.extend(buddhistEra);
@@ -324,26 +326,18 @@ export default function ExternalRepairRecordsPage() {
                         <button
                           type="button"
                           onClick={() => {
-                            setSelectedPO(row);
+                            setSelectedPoNumber(String(poNumber));
                             setIsPOModalOpen(true);
                           }}
-                          className="mt-1 flex items-center gap-1 text-xs font-medium text-blue-600 underline hover:text-blue-800"
+                          className="mt-1 inline-flex text-left"
                         >
-                          <svg
-                            xmlns="http://www.w3.org/2000/svg"
-                            className="h-3.5 w-3.5 text-blue-500"
-                            fill="none"
-                            viewBox="0 0 24 24"
-                            stroke="currentColor"
+                          <Tag
+                            color="success"
+                            icon={<FileTextOutlined />}
+                            className="m-0 cursor-pointer font-medium hover:opacity-85"
                           >
-                            <path
-                              strokeLinecap="round"
-                              strokeLinejoin="round"
-                              strokeWidth={2}
-                              d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"
-                            />
-                          </svg>
-                          <span>PO: {poNumber}</span>
+                            PO: {poNumber}
+                          </Tag>
                         </button>
                       )}
                     </div>
@@ -512,90 +506,15 @@ export default function ExternalRepairRecordsPage() {
         }}
       />
 
-      {/* Modal แสดงรายละเอียด PO */}
-      <Modal
-        isOpen={isPOModalOpen}
+      <PoDetailModal
+        open={isPOModalOpen}
+        poNumber={selectedPoNumber}
+        onCancelled={() => setRefetchTrigger((prev) => prev + 1)}
         onClose={() => {
           setIsPOModalOpen(false);
-          setSelectedPO(null);
+          setSelectedPoNumber(null);
         }}
-        className="max-w-[560px] p-5 lg:p-6"
-      >
-        <div className="flex items-center justify-between border-b pb-3 mb-4 dark:border-gray-700">
-          <h4 className="text-lg font-semibold text-gray-800 dark:text-white">
-            รายละเอียดใบสั่งซื้อ (PO)
-          </h4>
-        </div>
-        {selectedPO && (
-          <div className="space-y-3 text-sm">
-            <div className="flex justify-between border-b pb-2 dark:border-gray-700">
-              <span className="text-gray-500 dark:text-gray-400">เลขที่ PO:</span>
-              <span className="font-semibold text-blue-600">
-                {selectedPO.poNumber || selectedPO.po_no || selectedPO.po_number || selectedPO.po || "-"}
-              </span>
-            </div>
-            <div className="flex justify-between border-b pb-2 dark:border-gray-700">
-              <span className="text-gray-500 dark:text-gray-400">เลขที่แจ้งซ่อม:</span>
-              <span className="font-medium text-gray-800 dark:text-gray-200">
-                {selectedPO.ticket_no_assign || selectedPO.ticket_no || "-"}
-              </span>
-            </div>
-            <div className="flex justify-between border-b pb-2 dark:border-gray-700">
-              <span className="text-gray-500 dark:text-gray-400">บริษัท/ร้านซ่อม:</span>
-              <span className="font-medium text-gray-800 dark:text-gray-200 text-right">
-                {Array.isArray(selectedPO.supplier_list)
-                  ? selectedPO.supplier_list.map((s: any) => s.supplier_name).join(", ")
-                  : selectedPO.action_name || "-"}
-              </span>
-            </div>
-            <div className="flex justify-between border-b pb-2 dark:border-gray-700">
-              <span className="text-gray-500 dark:text-gray-400">วันที่ส่งซ่อม:</span>
-              <span className="text-gray-800 dark:text-gray-200">
-                {selectedPO.assigned_date ? `${selectedPO.assigned_date} น.` : "-"}
-              </span>
-            </div>
-            <div className="flex justify-between border-b pb-2 dark:border-gray-700">
-              <span className="text-gray-500 dark:text-gray-400">ค่าใช้จ่าย:</span>
-              <span className="font-semibold text-red-600">
-                {selectedPO.expenses
-                  ? `${Number(selectedPO.expenses).toLocaleString("th-TH", {
-                    minimumFractionDigits: 2,
-                    maximumFractionDigits: 2,
-                  })} บาท`
-                  : "-"}
-              </span>
-            </div>
-            {selectedPO.carry_out_repairs && (
-              <div className="border-b pb-2 dark:border-gray-700">
-                <span className="text-gray-500 dark:text-gray-400 block mb-1">
-                  รายการสั่งซ่อม:
-                </span>
-                <span className="text-gray-800 dark:text-gray-200 whitespace-pre-wrap">
-                  {selectedPO.carry_out_repairs}
-                </span>
-              </div>
-            )}
-            <div className="flex justify-between pt-1">
-              <span className="text-gray-500 dark:text-gray-400">สถานะการอนุมัติ:</span>
-              <span className="inline-flex items-center rounded-full bg-green-100 px-2.5 py-0.5 text-xs font-semibold text-green-800">
-                MD อนุมัติแล้ว (สร้าง PO เรียบร้อย)
-              </span>
-            </div>
-          </div>
-        )}
-        <div className="mt-6 flex justify-end">
-          <button
-            type="button"
-            onClick={() => {
-              setIsPOModalOpen(false);
-              setSelectedPO(null);
-            }}
-            className="rounded-lg bg-gray-200 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-300 dark:bg-gray-700 dark:text-gray-300 dark:hover:bg-gray-600"
-          >
-            ปิด
-          </button>
-        </div>
-      </Modal>
+      />
     </div>
   );
 }
