@@ -320,6 +320,9 @@ export default function UserGroupFormPage() {
   const isEditMode = id !== 'new';
   const isViewMode = searchParams?.get('mode') === 'view';
   const isCloseMode = searchParams?.get('mode') === 'close';
+  const { user } = useAuth();
+  const [assignList, setAssignList] = useState<any>({});
+  const assignNoFromQuery = searchParams?.get('no');
   const isViewModeType =
     searchParams?.get('type') === 'external' ||
     (Array.isArray(assignList?.supplier_list) && assignList?.supplier_list.length > 0) ||
@@ -327,9 +330,6 @@ export default function UserGroupFormPage() {
     assignList?.is_external_repair == 1 ||
     !searchParams?.get('type') ||
     true;
-  const { user } = useAuth();
-  const [assignList, setAssignList] = useState<any>({});
-  const assignNoFromQuery = searchParams?.get('no');
 
   const [ticketDetails, setTicketDetails] = useState<TicketDetails | null>(null);
   const [mainData, setMainData] = useState<ServiceReqData>();
@@ -1831,9 +1831,9 @@ export default function UserGroupFormPage() {
                     /> */}
                       <textarea
                         rows={4}
-                        value={assignList?.diagnosis}
+                        value={assignList?.diagnosis || ''}
                         className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm"
-                        placeholder={assignList.diagnosis ? assignList.diagnosis : 'ไม่พบข้อมูล'}
+                        placeholder={assignList?.diagnosis ? assignList.diagnosis : 'ไม่พบข้อมูล'}
                         disabled
                         required
                       />
@@ -1849,7 +1849,7 @@ export default function UserGroupFormPage() {
                       </label>
                       <textarea
                         rows={4}
-                        value={assignList?.carry_out_repairs}
+                        value={assignList?.carry_out_repairs || ''}
                         className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm"
                         placeholder={
                           assignList?.carry_out_repairs
@@ -1904,7 +1904,7 @@ export default function UserGroupFormPage() {
                       </label>
                       <input
                         type="text"
-                        value={assignList?.assigned_date}
+                        value={assignList?.assigned_date || ''}
                         readOnly
                         className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm"
                       />
@@ -2345,10 +2345,10 @@ export default function UserGroupFormPage() {
                           </label>
                           <textarea
                             rows={4}
-                            value={assignList?.diagnosis}
+                            value={assignList?.diagnosis || ''}
                             className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm"
                             placeholder={
-                              assignList.diagnosis ? assignList.diagnosis : 'ไม่พบข้อมูล'
+                              assignList?.diagnosis ? assignList.diagnosis : 'ไม่พบข้อมูล'
                             }
                             disabled
                             required
@@ -2362,7 +2362,7 @@ export default function UserGroupFormPage() {
                           </label>
                           <textarea
                             rows={4}
-                            value={assignList?.carry_out_repairs}
+                            value={assignList?.carry_out_repairs || ''}
                             className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm"
                             placeholder={
                               assignList?.carry_out_repairs
@@ -2496,7 +2496,7 @@ export default function UserGroupFormPage() {
                           </label>
                           <textarea
                             rows={4}
-                            value={assignList?.diagnosis}
+                            value={assignList?.diagnosis || ''}
                             className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm"
                             placeholder={
                               assignList?.diagnosis ? assignList?.diagnosis : 'ไม่พบข้อมูล'
@@ -2513,7 +2513,7 @@ export default function UserGroupFormPage() {
                           </label>
                           <textarea
                             rows={4}
-                            value={assignList?.carry_out_repairs}
+                            value={assignList?.carry_out_repairs || ''}
                             // onChange={(e) => setRepairOrder(e.target.value)}
                             className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm"
                             placeholder={
