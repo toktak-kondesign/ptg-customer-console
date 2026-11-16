@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || "";
+const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || "https://kdsdev.ptgpms.com/api";
 
 const CLIENT_ID =
   process.env.PMS_API_CLIENT_ID ||
