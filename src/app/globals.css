@@ -192,19 +192,20 @@
 
 /* Specific selector for users-table actions column */
 /* Default sticky last column */
-table tr th:last-child:not(.ant-table-cell),
-table tr td:last-child:not(.ant-table-cell) {
+table tr th:last-child,
+table tr td:last-child {
   position: sticky !important;
   right: 0 !important;
   z-index: 10 !important;
-  background-color: inherit;
+  background-color: var(--color-gray-200) !important;
   box-shadow: -2px 0 5px rgba(0, 0, 0, 0.1);
 }
 
-.dark table tr td:last-child:not(.ant-table-cell) {
+.dark table tr th:last-child,
+.dark table tr td:last-child {
   background-color: #1f2937 !important; /* dark:bg-gray-800 */
 }
-table tr td:last-child:not(.ant-table-cell) {
+table tr td:last-child{
   background-color: #ffffff !important;
 }
 
@@ -229,8 +230,8 @@ table tr td:last-child.forceLastThBg {
   box-shadow: none !important;
 }
 /* หัวคอลัมน์สุดท้ายที่ไม่ใช่ forceLastThBg — อย่าทับสีจากกฎด้านล่าง */
-.notFixedColumn table tr th:last-child:not(.forceLastThBg):not(.ant-table-cell) {
-  background-color: inherit;
+.notFixedColumn table tr th:last-child:not(.forceLastThBg) {
+  background-color: var(--color-gray-200) !important;
 }
 /* ทับ inherit + กฎเทาด้านบน — ต้องใช้ --force-bg บน element (เช่น expenses-by-project) */
 .notFixedColumn table tr th:last-child.forceLastThBg,
