@@ -263,22 +263,22 @@ export default function ExternalRepairRecordsPage() {
                   );
                 },
               },
-              {
-                id: "solution_detail",
-                label: "ผลการดำเนินงาน",
-                align: "left",
-                width: "200px",
-                sortable: true,
-                renderCell: (value) => (
-                  <div
-                    style={{ minWidth: 200, maxWidth: 360, width: 360 }}
-                    className="whitespace-normal break-words"
-                    dangerouslySetInnerHTML={{
-                      __html: String(value).replace(/\n/g, "<br />"),
-                    }}
-                  />
-                ),
-              },
+              // {
+              //   id: "solution_detail",
+              //   label: "ผลการดำเนินงาน",
+              //   align: "left",
+              //   width: "200px",
+              //   sortable: true,
+              //   renderCell: (value) => (
+              //     <div
+              //       style={{ minWidth: 200, maxWidth: 360, width: 360 }}
+              //       className="whitespace-normal break-words"
+              //       dangerouslySetInnerHTML={{
+              //         __html: String(value).replace(/\n/g, "<br />"),
+              //       }}
+              //     />
+              //   ),
+              // },
               {
                 id: "assigned_date",
                 label: "วันที่เริ่ม",
@@ -424,10 +424,10 @@ export default function ExternalRepairRecordsPage() {
                   const raw = String(row.ticket_no_assign ?? "");
                   const hasExistingPo = Boolean(
                     row.poNumber_temp ||
-                      row.po_number_temp ||
-                      row.poNumberTemp ||
-                      row.po_temp ||
-                      row.poNumber
+                    row.po_number_temp ||
+                    row.poNumberTemp ||
+                    row.po_temp ||
+                    row.poNumber
                   );
                   return (
                     <TableActions
