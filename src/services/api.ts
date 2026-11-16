@@ -49,8 +49,8 @@ const getApiBaseUrl = () => {
 
     // Removed problematic logger call
     return process.env.NEXT_PUBLIC_ENV === "development"
-      ? `https://www.${DOMAIN_DEV}/api/`
-      : `https://www.${DOMAIN_PROD}/api/`;
+      ? `https://${DOMAIN_DEV}/api/`
+      : `https://${DOMAIN_PROD}/api/`;
   }
 };
 
@@ -126,7 +126,7 @@ const getPtgPmsToken = () => {
   }
 };
 const getPTGSiteURL = () => {
- // ตรวจสอบว่าอยู่ใน client-side หรือไม่
+  // ตรวจสอบว่าอยู่ใน client-side หรือไม่
   if (typeof window !== "undefined") {
     const hostname = window.location.hostname;
 
@@ -158,7 +158,7 @@ export const API_PTG_PMS_API_BASE_URL: string | undefined =
 
 const PTG_SITE_URL: string = getPTGSiteURL() ?? "";
 export { PTG_SITE_URL };
-  
+
 const API_BASE_URL: string = getApiBaseUrl();
 export { API_BASE_URL };
 
