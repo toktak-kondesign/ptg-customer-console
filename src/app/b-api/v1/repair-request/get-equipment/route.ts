@@ -1,8 +1,13 @@
 import { NextRequest, NextResponse } from "next/server";
-import callApi, { API_BASE_URL } from "@/services/api";
 
+const RAW_API_BASE_URL =
+  process.env.REPAIR_REQUEST_API_BASE_URL ||
+  process.env.PO_API_BASE_URL ||
+  process.env.NEXT_PUBLIC_API_URL ||
+  process.env.API_BASE_URL ||
+  "https://kdsdev.ptgpms.com/api";
 
-// const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || "https://kdsdev.ptgpms.com/api";
+const API_BASE_URL = RAW_API_BASE_URL.replace(/\/+$/, "");
 
 const CLIENT_ID =
   process.env.PMS_API_CLIENT_ID ||
@@ -25,8 +30,9 @@ export async function GET(request: NextRequest) {
     const targetUrl = `${API_BASE_URL}/v1/repair-request/get-equipment?serviceReq_id=${encodeURIComponent(
       serviceReqId
     )}`;
-    console.log("targetUrl ===> ", targetUrl)
-    const response = await fetch(targetUrl, {
+    console.log("targetUrl ===> ", targetUrl);
+
+    let response = await fetch(targetUrl, {
       method: "GET",
       headers: {
         accept: "application/json",
@@ -36,6 +42,25 @@ export async function GET(request: NextRequest) {
       },
       cache: "no-store",
     });
+
+    // หากได้ 404 และใน URL มี /api/v1 ให้ลอง fallback ไปที่ /v1 โดยตรง
+    if (response.status === 404 && targetUrl.includes("/api/v1/")) {
+      const fallbackUrl = targetUrl.replace("/api/v1/", "/v1/");
+      console.log("fallbackUrl (no /api) ===> ", fallbackUrl);
+      const fallbackRes = await fetch(fallbackUrl, {
+        method: "GET",
+        headers: {
+          accept: "application/json",
+          "Content-Type": "application/json",
+          "X-Client-Id": CLIENT_ID,
+          "X-Client-Secret": CLIENT_SECRET,
+        },
+        cache: "no-store",
+      });
+      if (fallbackRes.ok) {
+        response = fallbackRes;
+      }
+    }
 
     if (!response.ok) {
       const errText = await response.text();

@@ -872,8 +872,8 @@ export default function CreateProductItemModal({
 
         const estLastP =
           estimate.lastPrice !== undefined &&
-          estimate.lastPrice !== null &&
-          Number(estimate.lastPrice) > 0
+            estimate.lastPrice !== null &&
+            Number(estimate.lastPrice) > 0
             ? Number(estimate.lastPrice)
             : 0;
         if (estLastP > 0) {
@@ -1835,17 +1835,17 @@ export default function CreateProductItemModal({
             partEstimate.lastPrice !== undefined &&
             partEstimate.lastPrice !== null
           ) && (
-            <div className="flex items-center justify-between rounded-xl border border-emerald-200 bg-[#ecfdf5] px-4 py-3 text-emerald-800 dark:border-emerald-900/50 dark:bg-emerald-950/40 dark:text-emerald-300 shadow-2xs">
-              <span className="text-xs font-semibold">ราคาซื้อล่าสุด:</span>
-              <span className="text-sm font-bold font-mono">
-                {Number(partEstimate.lastPrice).toLocaleString("th-TH", {
-                  minimumFractionDigits: 2,
-                  maximumFractionDigits: 2,
-                })}{" "}
-                บาท / {formData.unit || "-"}
-              </span>
-            </div>
-          )}
+              <div className="flex items-center justify-between rounded-xl border border-emerald-200 bg-[#ecfdf5] px-4 py-3 text-emerald-800 dark:border-emerald-900/50 dark:bg-emerald-950/40 dark:text-emerald-300 shadow-2xs">
+                <span className="text-xs font-semibold">ราคาซื้อล่าสุด:</span>
+                <span className="text-sm font-bold font-mono">
+                  {Number(partEstimate.lastPrice).toLocaleString("th-TH", {
+                    minimumFractionDigits: 2,
+                    maximumFractionDigits: 2,
+                  })}{" "}
+                  บาท / {formData.unit || "-"}
+                </span>
+              </div>
+            )}
 
           {/* Section 8: หมายเหตุ (Remark) * */}
           <div>

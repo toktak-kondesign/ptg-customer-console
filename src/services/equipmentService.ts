@@ -18,8 +18,9 @@ export async function fetchEquipmentByServiceReq(
   serviceReqId: string
 ): Promise<EquipmentOptionItem[]> {
   try {
-    const targetId =
-      serviceReqId || "75087739-C966-47A9-80C2-82AC570855AA";
+    const targetId = serviceReqId?.trim();
+    if (!targetId) return [];
+
     const res = await fetch(
       `/b-api/v1/repair-request/get-equipment?serviceReq_id=${encodeURIComponent(
         targetId
@@ -29,6 +30,7 @@ export async function fetchEquipmentByServiceReq(
         headers: {
           accept: "application/json",
         },
+        cache: "no-store",
       }
     );
 
