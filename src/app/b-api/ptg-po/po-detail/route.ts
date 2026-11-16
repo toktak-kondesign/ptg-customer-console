@@ -3,8 +3,10 @@ import type {
   PtgPoDetail,
   PtgPoDetailItem,
 } from "@/types/erp";
+import { fetchWithLoopback } from "@/utils/loopbackFetch";
 
-const DEFAULT_PO_REQUEST_API_URL = process.env.PTG_PO_REQUEST_API_URL?.trim() || "http://deppo.ptg.co.th/api/ptg-reward/po-request";
+const DEV_PO_REQUEST_API_URL = "http://deppo.ptg.co.th/api/ptg-reward/po-request";
+const PROD_PO_REQUEST_API_URL = "https://po.ptg.co.th/api/ptg-reward/po-request";
 
 type JsonRecord = Record<string, unknown>;
 
@@ -20,16 +22,35 @@ function getNullableNumber(value: unknown): number | null {
   return typeof value === "number" && Number.isFinite(value) ? value : null;
 }
 
-function getPoRequestApiUrl(): string {
-  console.log("process.env.NODE_ENV ====> ", process.env.NODE_ENV)
-  return process.env.NODE_ENV === "production" ? "https://po.ptg.co.th/api/ptg-reward/po-request" : DEFAULT_PO_REQUEST_API_URL;
+function getPoRequestApiUrl(request?: Request): string {
+  const configuredUrl = process.env.PTG_PO_REQUEST_API_URL?.trim();
+  if (configuredUrl) return configuredUrl;
+
+  if (request) {
+    const host =
+      request.headers.get("x-forwarded-host") ||
+      request.headers.get("host") ||
+      new URL(request.url).hostname;
+    const lowerHost = host.toLowerCase();
+    if (
+      lowerHost.includes("localhost") ||
+      lowerHost.includes("127.0.0.1") ||
+      lowerHost.includes("kdsdev")
+    ) {
+      return DEV_PO_REQUEST_API_URL;
+    }
+  }
+
+  return process.env.NODE_ENV === "production"
+    ? PROD_PO_REQUEST_API_URL
+    : DEV_PO_REQUEST_API_URL;
 }
 
-function getPoAttachmentUrl(filePdf: string | null): string | null {
+function getPoAttachmentUrl(filePdf: string | null, request?: Request): string | null {
   if (!filePdf?.trim()) return null;
 
   try {
-    const poRequestUrl = new URL(getPoRequestApiUrl());
+    const poRequestUrl = new URL(getPoRequestApiUrl(request));
     return new URL(`/po-files/${encodeURIComponent(filePdf)}`, poRequestUrl.origin).toString();
   } catch {
     return null;
@@ -81,7 +102,7 @@ function normalizePoDetailItem(value: unknown, index: number): PtgPoDetailItem |
   };
 }
 
-function normalizePoDetail(value: unknown): PtgPoDetail | null {
+function normalizePoDetail(value: unknown, request?: Request): PtgPoDetail | null {
   if (!isRecord(value) || !isRecord(value.data)) return null;
 
   const responseStatus = getNullableNumber(value.status);
@@ -136,7 +157,7 @@ function normalizePoDetail(value: unknown): PtgPoDetail | null {
     remark_po: getNullableString(data.remark_po),
     refPOCancelNo: getNullableString(data.refPOCancelNo),
     filePdf,
-    attachmentUrl: getPoAttachmentUrl(filePdf),
+    attachmentUrl: getPoAttachmentUrl(filePdf, request),
     items,
   };
 }
@@ -178,10 +199,10 @@ export async function GET(request: Request): Promise<Response> {
       return Response.json(response, { status: 400 });
     }
 
-    const externalUrl = new URL(getPoRequestApiUrl());
+    const externalUrl = new URL(getPoRequestApiUrl(request));
     externalUrl.searchParams.set("poNumber", poNumber);
 
-    const externalResponse = await fetch(externalUrl, {
+    const externalResponse = await fetchWithLoopback(externalUrl.toString(), {
       headers: getPoRequestHeaders(),
       cache: "no-store",
     });
@@ -194,8 +215,7 @@ export async function GET(request: Request): Promise<Response> {
       };
       return Response.json(response, { status: externalResponse.status });
     }
-    console.log("externalData ====> ", externalData)
-    const data = normalizePoDetail(externalData);
+    const data = normalizePoDetail(externalData, request);
     if (!data) {
       const response: GetPtgPoDetailResponse = {
         success: false,
@@ -210,7 +230,7 @@ export async function GET(request: Request): Promise<Response> {
     const message = getFetchErrorMessage(error);
     const response: GetPtgPoDetailResponse = {
       success: false,
-      error: `Failed to fetch PTG PO detail from ${getPoRequestApiUrl()}: ${message}`,
+      error: `Failed to fetch PTG PO detail from ${getPoRequestApiUrl(request)}: ${message}`,
     };
     return Response.json(response, { status: 500 });
   }
