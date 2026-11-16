@@ -66,6 +66,21 @@ function buildPoRequestFormData(
   return formData;
 }
 
+function buildPoErrorResponse(error: any, context: string): PoCreateResponse {
+  console.error(`${context} exception:`, error);
+  const statusCode = error?.response?.status ?? 500;
+  const errData = error?.response?.data;
+  return {
+    status: false,
+    statusCode,
+    message:
+      errData?.message ||
+      error?.message ||
+      `Request failed with status ${statusCode}`,
+    error: errData?.error || errData || String(error),
+  };
+}
+
 /**
  * Service function สำหรับส่งคำขอสร้างใบจัดซื้อ (PO)
  * @param payload ข้อมูลใบสั่งซื้อตามโครงสร้าง PoRequestInterface
@@ -91,18 +106,7 @@ export async function createPoRequest(
       ...data,
     };
   } catch (error: any) {
-    console.error("createPoRequest exception:", error);
-    const statusCode = error?.response?.status ?? 500;
-    const errData = error?.response?.data;
-    return {
-      status: false,
-      statusCode,
-      message:
-        errData?.message ||
-        error?.message ||
-        `Request failed with status ${statusCode}`,
-      error: errData?.error || errData || String(error),
-    };
+    return buildPoErrorResponse(error, "createPoRequest");
   }
 }
 
@@ -110,41 +114,19 @@ export async function getPoRequestByTempNumber(
   poNumberTemp: string
 ): Promise<any> {
   try {
-    const res = await fetch(
-      `/b-api/v1/po-request/by-po-number-temp/${encodeURIComponent(poNumberTemp)}`,
-      {
-        method: "GET",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        cache: "no-store",
-      }
+    const baseUrl = API_BASE_URL.replace(/\/$/, "");
+    const data = await callApi<any>(
+      `${baseUrl}/v1/po-request/by-po-number-temp/${encodeURIComponent(poNumberTemp)}`,
+      "GET"
     );
-
-    const data = await res.json().catch(() => ({}));
-
-    if (!res.ok) {
-      return {
-        status: false,
-        statusCode: res.status,
-        message: data?.message || `Request failed with status ${res.status}`,
-        error: data?.error || data,
-      };
-    }
 
     return {
       status: true,
-      statusCode: res.status,
+      statusCode: 200,
       ...data,
     };
   } catch (error: any) {
-    console.error("getPoRequestByTempNumber exception:", error);
-    return {
-      status: false,
-      statusCode: 500,
-      message: error?.message || "Network error",
-      error: String(error),
-    };
+    return buildPoErrorResponse(error, "getPoRequestByTempNumber");
   }
 }
 
@@ -155,42 +137,20 @@ export async function updatePoRequest(
 ): Promise<PoCreateResponse> {
   try {
     const formData = buildPoRequestFormData(payload, pdfFile);
-    const res = await fetch(
-      `/b-api/v1/po-request/update/${encodeURIComponent(poNumberTemp)}`,
-      {
-        method: "PUT",
-        headers: {
-          Accept: "application/json",
-        },
-        body: formData,
-      }
+    const baseUrl = API_BASE_URL.replace(/\/$/, "");
+    const data = await callApi<PoCreateResponse>(
+      `${baseUrl}/v1/po-request/update/${encodeURIComponent(poNumberTemp)}`,
+      "PUT",
+      formData
     );
-
-    const data = await res.json().catch(() => ({}));
-
-    if (!res.ok) {
-      console.error("updatePoRequest failed with status:", res.status, data);
-      return {
-        status: false,
-        statusCode: res.status,
-        message: data?.message || `Request failed with status ${res.status}`,
-        error: data?.error || data,
-      };
-    }
 
     return {
       status: true,
-      statusCode: res.status,
+      statusCode: 200,
       ...data,
     };
   } catch (error: any) {
-    console.error("updatePoRequest exception:", error);
-    return {
-      status: false,
-      statusCode: 500,
-      message: error?.message || "Network error",
-      error: String(error),
-    };
+    return buildPoErrorResponse(error, "updatePoRequest");
   }
 }
 
