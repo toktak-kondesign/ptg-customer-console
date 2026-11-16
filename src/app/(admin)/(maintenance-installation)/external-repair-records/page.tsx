@@ -437,7 +437,11 @@ export default function ExternalRepairRecordsPage() {
                         type: "external",
                       }}
                       viewNo={raw}
-                      editHref="/external-repair-records/purchase-order"
+                      editHref={
+                        Number(row.serviceStatus_id) === 13
+                          ? "/external-repair-records/purchase-order"
+                          : undefined
+                      }
                       editNo={raw}
                       editTooltip={
                         hasExistingPo
