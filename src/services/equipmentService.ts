@@ -1,3 +1,5 @@
+import callApi, { API_BASE_URL } from "@/services/api";
+
 export interface EquipmentOptionItem {
   EquipID: string;
   EquipDescription: string;
@@ -13,6 +15,7 @@ export interface EquipmentApiResponse {
 
 /**
  * Fetch equipment list for a given serviceReq_id
+ * ยิงตรงเข้า API หลังบ้านโดยใช้ token ของ user ผ่าน callApi
  */
 export async function fetchEquipmentByServiceReq(
   serviceReqId: string
@@ -21,27 +24,15 @@ export async function fetchEquipmentByServiceReq(
     const targetId = serviceReqId?.trim();
     if (!targetId) return [];
 
-    const res = await fetch(
-      `/b-api/v1/repair-request/get-equipment?serviceReq_id=${encodeURIComponent(
-        targetId
-      )}`,
-      {
-        method: "GET",
-        headers: {
-          accept: "application/json",
-        },
-        cache: "no-store",
-      }
-    );
+    const cleanBase = (API_BASE_URL || "").replace(/\/+$/, "");
+    const endpoint = `${cleanBase}/v1/repair-request/get-equipment?serviceReq_id=${encodeURIComponent(
+      targetId
+    )}`;
 
-    if (!res.ok) {
-      console.warn("fetchEquipmentByServiceReq non-200 response:", res.status);
-      return [];
-    }
+    const res = await callApi<EquipmentApiResponse>(endpoint, "GET");
 
-    const json: EquipmentApiResponse = await res.json();
-    if (json && Array.isArray(json.data)) {
-      return json.data;
+    if (res && Array.isArray(res.data)) {
+      return res.data;
     }
     return [];
   } catch (error) {

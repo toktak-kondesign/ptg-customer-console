@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { fetchInsecure } from "@/utils/loopbackFetch";
 
 const RAW_API_BASE_URL =
   process.env.REPAIR_REQUEST_API_BASE_URL ||
@@ -32,31 +33,37 @@ export async function GET(request: NextRequest) {
     )}`;
     console.log("targetUrl ===> ", targetUrl);
 
-    let response = await fetch(targetUrl, {
-      method: "GET",
-      headers: {
+    const doFetch = async (url: string) => {
+      const headers = {
         accept: "application/json",
         "Content-Type": "application/json",
         "X-Client-Id": CLIENT_ID,
         "X-Client-Secret": CLIENT_SECRET,
-      },
-      cache: "no-store",
-    });
+      };
+
+      try {
+        return await fetch(url, {
+          method: "GET",
+          headers,
+          cache: "no-store",
+        });
+      } catch (err: any) {
+        // หาก native fetch ล้มเหลว (เช่น SSL cert chain ไม่สมบูรณ์บน dev domain)
+        console.warn(`Standard fetch failed for ${url} (${err?.message}), falling back to fetchInsecure`);
+        return await fetchInsecure(url, {
+          method: "GET",
+          headers,
+        });
+      }
+    };
+
+    let response = await doFetch(targetUrl);
 
     // หากได้ 404 และใน URL มี /api/v1 ให้ลอง fallback ไปที่ /v1 โดยตรง
     if (response.status === 404 && targetUrl.includes("/api/v1/")) {
       const fallbackUrl = targetUrl.replace("/api/v1/", "/v1/");
       console.log("fallbackUrl (no /api) ===> ", fallbackUrl);
-      const fallbackRes = await fetch(fallbackUrl, {
-        method: "GET",
-        headers: {
-          accept: "application/json",
-          "Content-Type": "application/json",
-          "X-Client-Id": CLIENT_ID,
-          "X-Client-Secret": CLIENT_SECRET,
-        },
-        cache: "no-store",
-      });
+      const fallbackRes = await doFetch(fallbackUrl);
       if (fallbackRes.ok) {
         response = fallbackRes;
       }
@@ -78,12 +85,12 @@ export async function GET(request: NextRequest) {
     const data = await response.json();
     return NextResponse.json(data);
   } catch (error: any) {
-    console.error("Error in get-equipment proxy route:", error);
+    console.error("Error in get-equipment proxy route:", error?.cause || error);
     return NextResponse.json(
       {
         status: false,
         message: "Internal server error",
-        error: error?.message || String(error),
+        error: error?.cause?.message || error?.message || String(error),
         data: [],
       },
       { status: 500 }
