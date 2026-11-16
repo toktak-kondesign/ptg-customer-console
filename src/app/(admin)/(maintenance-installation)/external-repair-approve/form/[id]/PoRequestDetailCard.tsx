@@ -27,14 +27,30 @@ interface NormalizedPoItem {
   subWarehouseLabel: string;
 }
 
+interface NormalizedPeriodItem {
+  percent: number;
+  amount: number;
+}
+
 interface NormalizedPoData {
   items: NormalizedPoItem[];
   remark: string;
   filePdf: string;
   paymentMethodLabel: string;
+  isBillPayment: boolean;
   bankName: string;
   bankBranch: string;
   bankAccountNo: string;
+  billComCode: string;
+  billRef1: string;
+  billRef2: string;
+  billRef3: string;
+  isPayInAdvance: boolean;
+  payInAdvancePercent: number;
+  payInAdvanceBaht: number;
+  isPeriod: boolean;
+  periodQty: number;
+  periods: NormalizedPeriodItem[];
   noApproveCount: number;
   noApproveAmount: number;
   needApproveCount: number;
@@ -97,9 +113,14 @@ function parseJsonDetail(raw: unknown): Record<string, any> | null {
 
 function resolvePaymentInfo(raw: Record<string, any>): {
   paymentMethodLabel: string;
+  isBillPayment: boolean;
   bankName: string;
   bankBranch: string;
   bankAccountNo: string;
+  billComCode: string;
+  billRef1: string;
+  billRef2: string;
+  billRef3: string;
 } {
   const paymentTypeNum =
     raw.paymentType !== undefined && raw.paymentType !== null
@@ -166,11 +187,22 @@ function resolvePaymentInfo(raw: Record<string, any>): {
   );
   const bankAccountNo = pickString(detailObj?.bankAcctNumber)
 
+  const isBillPayment = paymentTypeNum === 2 || paymentMethodLabel === 'Bill Payment';
+  const billComCode = pickString(billDetailObj?.comCode, billDetailObj?.com_code);
+  const billRef1 = pickString(billDetailObj?.ref1);
+  const billRef2 = pickString(billDetailObj?.ref2);
+  const billRef3 = pickString(billDetailObj?.ref3);
+
   return {
     paymentMethodLabel,
+    isBillPayment,
     bankName,
     bankBranch,
     bankAccountNo,
+    billComCode,
+    billRef1,
+    billRef2,
+    billRef3,
   };
 }
 
@@ -269,14 +301,47 @@ function normalizePoResponse(rawResponse: any): NormalizedPoData | null {
 
   const paymentInfo = resolvePaymentInfo(payload);
 
+  const isPayInAdvance = Number(payload.is_PayInAdvance) === 1;
+  const payInAdvancePercent = toNumber(payload.PayInAdvance_percent, 0);
+  const payInAdvanceBaht = toNumber(payload.PayInAdvance_baht, 0);
+
+  const isPeriod = Number(payload.is_period) === 1;
+  let rawPeriods: unknown[] = [];
+  if (Array.isArray(payload.periodDetail)) {
+    rawPeriods = payload.periodDetail;
+  } else if (typeof payload.periodDetail === 'string' && payload.periodDetail.trim()) {
+    try {
+      const parsed = JSON.parse(payload.periodDetail);
+      if (Array.isArray(parsed)) rawPeriods = parsed;
+    } catch {
+      rawPeriods = [];
+    }
+  }
+  const periods: NormalizedPeriodItem[] = rawPeriods.map((p: any) => ({
+    percent: toNumber(p?.percent ?? p?.period_percent ?? p?.pct, 0),
+    amount: toNumber(p?.amount ?? p?.period_baht ?? p?.baht, 0),
+  }));
+  const periodQty = toNumber(payload.periodQty, periods.length) || periods.length;
+
   return {
     items,
     remark: pickString(payload.remark_po),
     filePdf: pickString(payload.file_pdf, payload.filePdf, rawResponse?.file_pdf),
     paymentMethodLabel: paymentInfo.paymentMethodLabel,
+    isBillPayment: paymentInfo.isBillPayment,
     bankName: paymentInfo.bankName,
     bankBranch: paymentInfo.bankBranch,
     bankAccountNo: paymentInfo.bankAccountNo,
+    billComCode: paymentInfo.billComCode,
+    billRef1: paymentInfo.billRef1,
+    billRef2: paymentInfo.billRef2,
+    billRef3: paymentInfo.billRef3,
+    isPayInAdvance,
+    payInAdvancePercent,
+    payInAdvanceBaht,
+    isPeriod,
+    periodQty,
+    periods,
     noApproveCount,
     noApproveAmount,
     needApproveCount,
@@ -545,6 +610,81 @@ export default function PoRequestDetailCard({ poNumberTemp }: PoRequestDetailCar
                 </p>
               </div>
 
+              {(normalized.isPayInAdvance || normalized.isPeriod) && (
+                <div className="rounded-xl border border-gray-200 bg-white p-4 shadow-xs">
+                  <div className="flex items-center gap-2 text-sm font-semibold text-slate-800">
+                    <svg
+                      className="h-4 w-4 text-[#1b497d]"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth={1.75}
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      aria-hidden="true"
+                    >
+                      <rect x="2" y="5" width="20" height="14" rx="2" />
+                      <line x1="2" y1="10" x2="22" y2="10" />
+                    </svg>
+                    <span>กำหนดงวดชำระเงิน</span>
+                  </div>
+
+                  <div className="mt-3 space-y-3 text-xs">
+                    {/* จ่ายล่วงหน้า */}
+                    <div className="flex flex-wrap items-center justify-between gap-2 border-b border-gray-100 pb-3">
+                      <span className="font-medium text-gray-600">จ่ายล่วงหน้า</span>
+                      {normalized.isPayInAdvance ? (
+                        <div className="flex items-center gap-2 font-semibold text-gray-900 tabular-nums">
+                          <span className="rounded-md bg-blue-50 px-2 py-0.5 text-blue-700">
+                            {normalized.payInAdvancePercent}%
+                          </span>
+                          <span>{formatMoney(normalized.payInAdvanceBaht)} บาท</span>
+                        </div>
+                      ) : (
+                        <span className="inline-flex items-center rounded-full bg-gray-100 px-2.5 py-0.5 text-[11px] font-medium text-gray-500">
+                          ไม่ได้เลือก
+                        </span>
+                      )}
+                    </div>
+
+                    {/* แบ่งชำระเป็นงวด */}
+                    <div>
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <span className="font-medium text-gray-600">แบ่งชำระเป็นงวด</span>
+                        {normalized.isPeriod ? (
+                          <span className="font-semibold text-gray-900">
+                            จำนวนงวด: {normalized.periodQty} งวด
+                          </span>
+                        ) : (
+                          <span className="inline-flex items-center rounded-full bg-gray-100 px-2.5 py-0.5 text-[11px] font-medium text-gray-500">
+                            ไม่ได้เลือก
+                          </span>
+                        )}
+                      </div>
+
+                      {normalized.isPeriod && normalized.periods.length > 0 && (
+                        <div className="mt-2.5 space-y-1.5">
+                          {normalized.periods.map((period, idx) => (
+                            <div
+                              key={idx}
+                              className="flex items-center justify-between rounded-lg border border-gray-100 bg-slate-50/80 px-3 py-2"
+                            >
+                              <span className="font-medium text-gray-700">
+                                งวดที่ {idx + 1}
+                              </span>
+                              <div className="flex items-center gap-3 font-semibold text-gray-900 tabular-nums">
+                                <span className="text-blue-700">{period.percent}%</span>
+                                <span>{formatMoney(period.amount)} บาท</span>
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              )}
+
               <div className="rounded-xl border border-gray-200 bg-white p-4 shadow-xs">
                 <div className="flex items-center gap-2 text-sm font-semibold text-slate-800">
                   <svg
@@ -566,26 +706,55 @@ export default function PoRequestDetailCard({ poNumberTemp }: PoRequestDetailCar
                   </svg>
                   <span>วิธีการชำระ: {normalized.paymentMethodLabel}</span>
                 </div>
-                <div className="mt-3 grid grid-cols-1 gap-x-6 gap-y-2 text-xs sm:grid-cols-2">
-                  <div className="text-gray-500">
-                    ธนาคาร:{' '}
-                    <span className="font-semibold text-gray-900">
-                      {normalized.bankName || '-'}
-                    </span>
+                {normalized.isBillPayment ? (
+                  <div className="mt-3 grid grid-cols-1 gap-x-6 gap-y-2 text-xs sm:grid-cols-2">
+                    <div className="text-gray-500">
+                      Com Code:{' '}
+                      <span className="font-semibold text-gray-900 tabular-nums">
+                        {normalized.billComCode || '-'}
+                      </span>
+                    </div>
+                    <div className="text-gray-500">
+                      Ref 1:{' '}
+                      <span className="font-semibold text-gray-900 tabular-nums">
+                        {normalized.billRef1 || '-'}
+                      </span>
+                    </div>
+                    <div className="text-gray-500">
+                      Ref 2:{' '}
+                      <span className="font-semibold text-gray-900 tabular-nums">
+                        {normalized.billRef2 || '-'}
+                      </span>
+                    </div>
+                    <div className="text-gray-500">
+                      Ref 3:{' '}
+                      <span className="font-semibold text-gray-900 tabular-nums">
+                        {normalized.billRef3 || '-'}
+                      </span>
+                    </div>
                   </div>
-                  <div className="text-gray-500">
-                    เลขที่บัญชี:{' '}
-                    <span className="font-semibold text-gray-900 tabular-nums">
-                      {normalized.bankAccountNo || '-'}
-                    </span>
+                ) : (
+                  <div className="mt-3 grid grid-cols-1 gap-x-6 gap-y-2 text-xs sm:grid-cols-2">
+                    <div className="text-gray-500">
+                      ธนาคาร:{' '}
+                      <span className="font-semibold text-gray-900">
+                        {normalized.bankName || '-'}
+                      </span>
+                    </div>
+                    <div className="text-gray-500">
+                      เลขที่บัญชี:{' '}
+                      <span className="font-semibold text-gray-900 tabular-nums">
+                        {normalized.bankAccountNo || '-'}
+                      </span>
+                    </div>
+                    <div className="text-gray-500 sm:col-span-2">
+                      สาขา:{' '}
+                      <span className="font-semibold text-gray-900">
+                        {normalized.bankBranch || '-'}
+                      </span>
+                    </div>
                   </div>
-                  <div className="text-gray-500 sm:col-span-2">
-                    สาขา:{' '}
-                    <span className="font-semibold text-gray-900">
-                      {normalized.bankBranch || '-'}
-                    </span>
-                  </div>
-                </div>
+                )}
               </div>
             </div>
 
