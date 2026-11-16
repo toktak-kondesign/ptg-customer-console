@@ -1,3 +1,4 @@
+import callApi, { API_BASE_URL } from "@/services/api";
 import { PoRequestInterface } from "@/types/po";
 import type {
   CancelErpPoApiResponse,
@@ -77,38 +78,30 @@ export async function createPoRequest(
 ): Promise<PoCreateResponse> {
   try {
     const formData = buildPoRequestFormData(payload, pdfFile);
-    const res = await fetch("/b-api/v1/po-request/create", {
-      method: "POST",
-      headers: {
-        Accept: "application/json",
-      },
-      body: formData,
-    });
-
-    const data = await res.json().catch(() => ({}));
-
-    if (!res.ok) {
-      console.error("createPoRequest failed with status:", res.status, data);
-      return {
-        status: false,
-        statusCode: res.status,
-        message: data?.message || `Request failed with status ${res.status}`,
-        error: data?.error || data,
-      };
-    }
+    const baseUrl = API_BASE_URL.replace(/\/$/, "");
+    const data = await callApi<PoCreateResponse>(
+      `${baseUrl}/v1/po-request/create`,
+      "POST",
+      formData
+    );
 
     return {
       status: true,
-      statusCode: res.status,
+      statusCode: 200,
       ...data,
     };
   } catch (error: any) {
     console.error("createPoRequest exception:", error);
+    const statusCode = error?.response?.status ?? 500;
+    const errData = error?.response?.data;
     return {
       status: false,
-      statusCode: 500,
-      message: error?.message || "Network error",
-      error: String(error),
+      statusCode,
+      message:
+        errData?.message ||
+        error?.message ||
+        `Request failed with status ${statusCode}`,
+      error: errData?.error || errData || String(error),
     };
   }
 }
