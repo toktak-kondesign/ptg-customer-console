@@ -2198,8 +2198,8 @@ export default function PurchaseOrderView({ initialId }: PurchaseOrderViewProps)
                       placeholder="กรุณาเลือกหน่วยงาน / Agency (ถ้ามี)"
                       value={agency || undefined}
                       onChange={(val, opt: any) => {
-                        setAgency(val || "")
-                        setSelectedAgencyRaw(opt.raw || null)
+                        setAgency(val || "");
+                        setSelectedAgencyRaw(opt?.raw || null);
                       }}
                       filterOption={(input, option) =>
                         String(option?.label ?? "")
@@ -2243,7 +2243,7 @@ export default function PurchaseOrderView({ initialId }: PurchaseOrderViewProps)
                       onChange={(val, opt: any) => {
                         console.log("selectedCompany ===> ", selectedCompany)
                         setDepartment(val || "");
-                        setSelectedDepartmentRaw(opt.raw)
+                        setSelectedDepartmentRaw(opt?.raw || null);
                       }}
                       placeholder="-- ค้นหาหรือเลือกแผนก --"
                       optionFilterProp="label"
