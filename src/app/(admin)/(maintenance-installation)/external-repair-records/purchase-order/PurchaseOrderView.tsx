@@ -548,6 +548,9 @@ export default function PurchaseOrderView({ initialId }: PurchaseOrderViewProps)
                 setInstallments([]);
               }
 
+              const existingVat = Number(poData.vat_totals ?? 0);
+              setVatMode(existingVat > 0 ? "vat7" : "none");
+
               setRemarkPo(String(poData.remark_po || poData.remark || ""));
               setQuotationFileName(String(poData.file_pdf || ""));
               setDiscount(
@@ -818,8 +821,9 @@ export default function PurchaseOrderView({ initialId }: PurchaseOrderViewProps)
   const [isPdfPreviewOpen, setIsPdfPreviewOpen] = useState<boolean>(false);
   const [pdfPreviewUrl, setPdfPreviewUrl] = useState<string>("");
 
-  // 4. Bill Discount (ส่วนลดท้ายบิล)
+  // 4. Bill Discount (ส่วนลดท้ายบิล) & VAT Mode
   const [discount, setDiscount] = useState<string>("");
+  const [vatMode, setVatMode] = useState<"none" | "vat7">("none");
 
   // Discount & VAT Calculations
   const discountNum = useMemo(() => {
@@ -831,8 +835,9 @@ export default function PurchaseOrderView({ initialId }: PurchaseOrderViewProps)
   }, [subtotal, discountNum]);
 
   const vatAmount = useMemo(() => {
+    if (vatMode !== "vat7") return 0;
     return Number((subtotalAfterDiscount * 0.07).toFixed(2));
-  }, [subtotalAfterDiscount]);
+  }, [subtotalAfterDiscount, vatMode]);
 
   const grandTotal = useMemo(() => {
     return Number((subtotalAfterDiscount + vatAmount).toFixed(2));
@@ -1117,11 +1122,36 @@ export default function PurchaseOrderView({ initialId }: PurchaseOrderViewProps)
     items.find((i) => i.purchaseType)?.purchaseType ||
     "ซื้อมาเพื่อซ่อม (ไม่สต๊อก)";
 
+  const validateDepartmentAndAgency = (): boolean => {
+    if (!department) {
+      Swal.fire({
+        icon: "warning",
+        title: "ข้อมูลไม่ครบถ้วน",
+        text: "กรุณาเลือกแผนกก่อนดำเนินการ",
+        confirmButtonColor: "#3641f5",
+      });
+      return false;
+    }
+
+    if (!loadingAgencies && agencyOptions.length > 0 && !agency) {
+      Swal.fire({
+        icon: "warning",
+        title: "ข้อมูลไม่ครบถ้วน",
+        text: "กรุณาเลือกหน่วยงาน (Agency) ก่อนดำเนินการ",
+        confirmButtonColor: "#3641f5",
+      });
+      return false;
+    }
+
+    return true;
+  };
+
   // Open item modal for add/edit
   const handleOpenItemModal = (itemToEdit?: PurchaseOrderItem) => {
     if (itemToEdit) {
       setEditingItemId(itemToEdit.id);
     } else {
+      if (!validateDepartmentAndAgency()) return;
       setEditingItemId(null);
     }
     setIsItemModalOpen(true);
@@ -1497,6 +1527,8 @@ export default function PurchaseOrderView({ initialId }: PurchaseOrderViewProps)
   // Final Submit / Save
   const handleSubmit = async (e: React.FormEvent, isSaveOnly: boolean = false) => {
     e.preventDefault();
+
+    if (!validateDepartmentAndAgency()) return;
 
     if (items.length === 0) {
       Swal.fire({
@@ -2703,8 +2735,28 @@ export default function PurchaseOrderView({ initialId }: PurchaseOrderViewProps)
                 </div>
               )}
 
+              <div className="pt-1 border-t border-gray-100 dark:border-gray-700">
+                <div className="text-xs font-semibold text-gray-700 dark:text-gray-300 mb-2">
+                  การคิด VAT:
+                </div>
+                <Radio.Group
+                  value={vatMode}
+                  onChange={(e) => setVatMode(e.target.value)}
+                  className="flex flex-col gap-1.5"
+                >
+                  <Radio value="none" className="text-xs sm:text-sm text-gray-700 dark:text-gray-200">
+                    ไม่คิดภาษีมูลค่าเพิ่ม
+                  </Radio>
+                  <Radio value="vat7" className="text-xs sm:text-sm text-gray-700 dark:text-gray-200">
+                    คิดภาษีมูลค่าเพิ่ม (7%)
+                  </Radio>
+                </Radio.Group>
+              </div>
+
               <div className="flex justify-between items-center text-xs sm:text-sm text-gray-600 dark:text-gray-300">
-                <span className="font-medium">ภาษีมูลค่าเพิ่ม (7%):</span>
+                <span className="font-medium">
+                  ภาษีมูลค่าเพิ่ม ({vatMode === "vat7" ? "7%" : "0%"}):
+                </span>
                 <span className="font-mono font-bold text-gray-900 dark:text-white">
                   {vatAmount.toLocaleString("th-TH", {
                     minimumFractionDigits: 2,
