@@ -140,6 +140,10 @@ export default function SearchForm({
           return "bg-teal-500"; // คืนงาน
         case 13:
           return "bg-yellow-500";
+        case 16:
+          return "bg-amber-500";
+        case 17:
+          return "bg-indigo-500";
         default:
           return "bg-gray-400";
       }
@@ -166,7 +170,7 @@ export default function SearchForm({
     };
 
     // Filter เฉพาะ status ที่อยู่ใน statusFilter
-    const statusIds = "13,8".split(",").map(Number);
+    const statusIds = "13,16,17,8".split(",").map(Number);
     const filteredSummary = summary.filter((item) =>
       statusIds.includes(item.serviceStatus_id)
     );
@@ -403,14 +407,25 @@ export default function SearchForm({
               defaultValue="13"
               value={statusFilter?.value || "13"}
               options={[
-                { value: "4,8,13", label: "ทั้งหมด" },
+                { value: "4,8,13,16,17", label: "ทั้งหมด" },
                 { value: "13", label: "รอบันทึกส่งซ่อมภายนอก" },
+                { value: "16", label: "รออนุมัติส่งซ่อมภายนอก ผจก.ฝ่าย" },
+                { value: "17", label: "รออนุมัติส่งซ่อมภายนอก MD" },
                 { value: "8", label: "ส่งซ่อมภายนอก" },
                 { value: "4", label: "ดำเนินการเสร็จแล้ว" },
               ]}
-              onChange={(value) =>
-                setStatusFilter(value ? { value, label: value } : null)
-              }
+              onChange={(value) => {
+                const statusOptions = [
+                  { value: "4,8,13,16,17", label: "ทั้งหมด" },
+                  { value: "13", label: "รอบันทึกส่งซ่อมภายนอก" },
+                  { value: "16", label: "รออนุมัติส่งซ่อมภายนอก ผจก.ฝ่าย" },
+                  { value: "17", label: "รออนุมัติส่งซ่อมภายนอก MD" },
+                  { value: "8", label: "ส่งซ่อมภายนอก" },
+                  { value: "4", label: "ดำเนินการเสร็จแล้ว" },
+                ];
+                const matched = statusOptions.find((opt) => opt.value === value);
+                setStatusFilter(matched || (value ? { value, label: value } : null));
+              }}
             />
           </div>
         </div>

@@ -62,6 +62,8 @@ const StatusServiceBadge: React.FC<StatusBadgeProps> = ({
       case "รออนุมัติส่งซ่อมภายนอก":
       case "รออนุมัติส่งซ่อมภายนอก md":
       case "รออนุมัติส่งซ่อมภายนอก (md)":
+      case "รออนุมัติส่งซ่อมภายนอก ผจก.ฝ่าย":
+      case "รออนุมัติส่งซ่อมภายนอก (ผจก.ฝ่าย)":
         return "bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-300";
       // case 'รออนุมัติเปิดใบแจ้งซ่อม':
       //   return 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-300';
@@ -136,6 +138,12 @@ const StatusServiceBadge: React.FC<StatusBadgeProps> = ({
         return faHourglassHalf;
       case "พักใบงาน":
         return faTimes;
+      case "รออนุมัติส่งซ่อมภายนอก":
+      case "รออนุมัติส่งซ่อมภายนอก md":
+      case "รออนุมัติส่งซ่อมภายนอก (md)":
+      case "รออนุมัติส่งซ่อมภายนอก ผจก.ฝ่าย":
+      case "รออนุมัติส่งซ่อมภายนอก (ผจก.ฝ่าย)":
+        return faHourglassHalf;
       case "ส่งซ่อมภายนอก":
         return faHourglassHalf;
       case "รออนุมัติเปิดใบแจ้งซ่อม":
@@ -155,8 +163,6 @@ const StatusServiceBadge: React.FC<StatusBadgeProps> = ({
       case "รอตรวจสอบ boq":
         return faHourglassHalf;
       case "รออนุมัติ boq":
-        return faHourglassHalf;
-      case "ส่งซ่อมภายนอก":
         return faHourglassHalf;
       case "รออนุมัติพักใบงาน":
         return faHourglassHalf;
