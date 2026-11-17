@@ -147,7 +147,7 @@ export default function PurchaseOrderView({ initialId }: PurchaseOrderViewProps)
   const pendingAgencyRef = useRef<{ id: string; name?: string } | null>(null);
 
   // Form states
-  const [selectedCompanyCode, setSelectedCompanyCode] = useState<string>("PTG");
+  const [selectedCompanyCode, setSelectedCompanyCode] = useState<string>("AKET");
   const [isCompanyDropdownOpen, setIsCompanyDropdownOpen] = useState<boolean>(false);
   const companyDropdownRef = useRef<HTMLDivElement>(null);
 
@@ -168,21 +168,21 @@ export default function PurchaseOrderView({ initialId }: PurchaseOrderViewProps)
   }, []);
 
   // Initialize company from user
-  useEffect(() => {
-    if (user?.company_code) {
-      const match = COMPANIES.find(
-        (c) =>
-          c.code.toLowerCase() === user.company_code.toLowerCase() ||
-          c.orgCode.toLowerCase() === user.company_code.toLowerCase()
-      );
-      if (match) setSelectedCompanyCode(match.code);
-    } else if (user?.company_name) {
-      const match = COMPANIES.find((c) =>
-        user.company_name.includes(c.nameTh.replace("บจก.", "").trim())
-      );
-      if (match) setSelectedCompanyCode(match.code);
-    }
-  }, [user]);
+  // useEffect(() => {
+  //   if (user?.company_code) {
+  //     const match = COMPANIES.find(
+  //       (c) =>
+  //         c.code.toLowerCase() === user.company_code.toLowerCase() ||
+  //         c.orgCode.toLowerCase() === user.company_code.toLowerCase()
+  //     );
+  //     if (match) setSelectedCompanyCode(match.code);
+  //   } else if (user?.company_name) {
+  //     const match = COMPANIES.find((c) =>
+  //       user.company_name.includes(c.nameTh.replace("บจก.", "").trim())
+  //     );
+  //     if (match) setSelectedCompanyCode(match.code);
+  //   }
+  // }, [user]);
 
   const selectedCompany = useMemo(() => {
     return (
