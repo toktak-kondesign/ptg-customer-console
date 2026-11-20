@@ -131,6 +131,22 @@ function safeParseJson(val: unknown): any {
   return null;
 }
 
+function getStoredUserDepartmentId(): string {
+  if (typeof window === "undefined") return "";
+  try {
+    const raw = window.localStorage.getItem("user");
+    if (!raw) return "";
+    const parsed = JSON.parse(raw);
+    return typeof parsed?.department_id === "string"
+      ? parsed.department_id.trim()
+      : parsed?.department_id != null
+        ? String(parsed.department_id).trim()
+        : "";
+  } catch {
+    return "";
+  }
+}
+
 export default function PurchaseOrderView({ initialId }: PurchaseOrderViewProps) {
   const router = useRouter();
   const params = useParams();
@@ -144,6 +160,10 @@ export default function PurchaseOrderView({ initialId }: PurchaseOrderViewProps)
   const [repairData, setRepairData] = useState<any>(null);
   const [existingPoNumber, setExistingPoNumber] = useState<string>("");
   const [existingPoId, setExistingPoId] = useState<string>("");
+  const [initialDataLoaded, setInitialDataLoaded] = useState<boolean>(
+    !(id || assignNoFromQuery)
+  );
+  const hasAppliedDefaultDeptRef = useRef<boolean>(false);
   const pendingAgencyRef = useRef<{ id: string; name?: string } | null>(null);
 
   // Form states
@@ -318,6 +338,45 @@ export default function PurchaseOrderView({ initialId }: PurchaseOrderViewProps)
     }
   }, [department, departmentOptions]);
 
+  // Default department from localStorage user.department_id -> matched orgUnitCode in departmentOptions (no extra API call)
+  useEffect(() => {
+    if (hasAppliedDefaultDeptRef.current) return;
+    if (!initialDataLoaded || departmentOptions.length === 0) return;
+
+    hasAppliedDefaultDeptRef.current = true;
+
+    // Do not overwrite department already restored from an existing PO
+    if (department) return;
+
+    const userDeptId = (
+      getStoredUserDepartmentId() ||
+      (user?.department_id != null ? String(user.department_id).trim() : "")
+    ).toLowerCase();
+    if (!userDeptId) return;
+
+    const matched = departmentOptions.find((opt) => {
+      const raw = opt?.raw;
+      const candidateIds = [
+        raw?.orgUnitID,
+        raw?.orgUnitId,
+        raw?.department_id,
+        raw?.departmentId,
+        raw?.id,
+        opt?.value,
+      ];
+      return candidateIds.some(
+        (cid) => cid != null && String(cid).trim().toLowerCase() === userDeptId
+      );
+    });
+
+    if (matched?.value) {
+      setDepartment(matched.value);
+      if (matched.raw) {
+        setSelectedDepartmentRaw(matched.raw);
+      }
+    }
+  }, [initialDataLoaded, departmentOptions, department, user?.department_id]);
+
   // Fetch agencies when department changes (reset selected agency unless restoring from PO)
   useEffect(() => {
     let isMounted = true;
@@ -378,7 +437,10 @@ export default function PurchaseOrderView({ initialId }: PurchaseOrderViewProps)
 
   // Fetch initial repair data if id is present
   const fetchData = useCallback(async () => {
-    if (!id && !assignNoFromQuery) return;
+    if (!id && !assignNoFromQuery) {
+      setInitialDataLoaded(true);
+      return;
+    }
     setLoading(true);
     try {
       let queryParam = "";
@@ -775,6 +837,7 @@ export default function PurchaseOrderView({ initialId }: PurchaseOrderViewProps)
       console.error("Error fetching external repair record:", error);
     } finally {
       setLoading(false);
+      setInitialDataLoaded(true);
     }
   }, [id, assignNoFromQuery, searchParams]);
 
