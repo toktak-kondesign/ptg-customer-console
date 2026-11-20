@@ -242,10 +242,6 @@ table tr td:last-child.forceLastThBg {
 
 table tr th:last-child.blueBackThBg,
 table tr td:last-child.blueBackThBg {
-  position: static !important;
-  right: auto !important;
-  z-index: auto !important;
-  box-shadow: none !important;
   background-color: #1e293b !important;
   background: #1e293b !important;
 }
