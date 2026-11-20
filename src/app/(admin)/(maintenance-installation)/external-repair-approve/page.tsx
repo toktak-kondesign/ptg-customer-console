@@ -426,7 +426,15 @@ export default function ExternalRepairListPage() {
                       viewNo={raw}
                       approveHref={
                         row.status === "ส่งซ่อมภายนอก" ||
-                          row.status === "ดำเนินการเสร็จแล้ว"
+                          row.status === "ดำเนินการเสร็จแล้ว" ||
+                          row.status === "รออนุมัติส่งซ่อมภายนอก MD" ||
+                          row.status === "รออนุมัติส่งซ่อมภายนอก (MD)" ||
+                          Number(row.serviceStatus_id) === 17 ||
+                          Number(row.serviceStatus_id) === 8 ||
+                          Number(row.serviceStatus_id) === 4 ||
+                          Number(row.serviceStatus_id) === 14 ||
+                          filters?.statusFilter === "17" ||
+                          String(filters?.statusFilter ?? "").split(",").includes("17")
                           ? undefined
                           : "/external-repair-approve/form"
                       }

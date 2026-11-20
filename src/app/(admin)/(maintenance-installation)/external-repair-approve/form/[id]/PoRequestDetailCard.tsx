@@ -481,7 +481,10 @@ export default function PoRequestDetailCard({ poNumberTemp }: PoRequestDetailCar
                     <th className="min-w-[115px] border-r border-white/15 px-3 py-3 font-semibold">
                       Class
                     </th>
-                    <th className="min-w-[160px] border-r border-white/15 px-3 py-3 font-semibold">
+                    <th
+                      className="min-w-[160px] border-r border-white/15 px-3 py-3 font-semibold forceLastThBg !bg-black"
+                      style={{ ["--force-bg" as any]: "#000000" }}
+                    >
                       คลังสินค้า
                     </th>
                   </tr>
