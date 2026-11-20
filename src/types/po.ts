@@ -17,8 +17,8 @@ export interface PoRequestListInterface {
   lastPrice: number;
   tier: number;
   status_approve: number;
-  create_personCode: string;
-  create_personName: string;
+  create_personCode?: string;
+  create_personName?: string;
   wareHouseCode: string;
   wareHouseName: string;
   purchased?: number;

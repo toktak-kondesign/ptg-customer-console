@@ -6,7 +6,10 @@ import { useRouter, useParams, useSearchParams } from "next/navigation";
 import Swal from "sweetalert2";
 import callApi, { API_BASE_URL } from "@/services/api";
 import { useAuth } from "@/context/auth/AuthContext";
-import { useAuthApproval } from "@/hooks/useAuthApproval";
+import {
+  GetTokenApproval,
+  type ApprovalAuthResponse,
+} from "@/services/approvalAuth";
 import dayjs from "dayjs";
 import "dayjs/locale/th";
 import buddhistEra from "dayjs/plugin/buddhistEra";
@@ -60,6 +63,8 @@ import {
 } from "@/services/agencyService";
 import {
   createPoRequest,
+  fetchGmData,
+  getPoQuotationFileUrl,
   getPoRequestByTempNumber,
   updatePoRequest,
 } from "@/services/poService";
@@ -131,22 +136,6 @@ function safeParseJson(val: unknown): any {
   return null;
 }
 
-function getStoredUserDepartmentId(): string {
-  if (typeof window === "undefined") return "";
-  try {
-    const raw = window.localStorage.getItem("user");
-    if (!raw) return "";
-    const parsed = JSON.parse(raw);
-    return typeof parsed?.department_id === "string"
-      ? parsed.department_id.trim()
-      : parsed?.department_id != null
-        ? String(parsed.department_id).trim()
-        : "";
-  } catch {
-    return "";
-  }
-}
-
 export default function PurchaseOrderView({ initialId }: PurchaseOrderViewProps) {
   const router = useRouter();
   const params = useParams();
@@ -160,9 +149,16 @@ export default function PurchaseOrderView({ initialId }: PurchaseOrderViewProps)
   const [repairData, setRepairData] = useState<any>(null);
   const [existingPoNumber, setExistingPoNumber] = useState<string>("");
   const [existingPoId, setExistingPoId] = useState<string>("");
+  const [existingReportTo, setExistingReportTo] = useState<string>("");
+  const [existingReportToPositionName, setExistingReportToPositionName] =
+    useState<string>("");
   const [initialDataLoaded, setInitialDataLoaded] = useState<boolean>(
     !(id || assignNoFromQuery)
   );
+  const [approvalAuth, setApprovalAuth] = useState<ApprovalAuthResponse | null>(
+    null
+  );
+  const [approvalAuthLoaded, setApprovalAuthLoaded] = useState<boolean>(false);
   const hasAppliedDefaultDeptRef = useRef<boolean>(false);
   const pendingAgencyRef = useRef<{ id: string; name?: string } | null>(null);
 
@@ -338,36 +334,47 @@ export default function PurchaseOrderView({ initialId }: PurchaseOrderViewProps)
     }
   }, [department, departmentOptions]);
 
-  // Default department from localStorage user.department_id -> matched orgUnitCode in departmentOptions (no extra API call)
+  // Fetch approval auth token & employee info (results.emp) on mount
+  useEffect(() => {
+    let isMounted = true;
+    const loadApprovalAuth = async () => {
+      try {
+        const auth = await GetTokenApproval(user);
+        if (isMounted) {
+          setApprovalAuth(auth);
+        }
+      } catch (err) {
+        console.warn("Failed to get approval token on mount:", err);
+      } finally {
+        if (isMounted) {
+          setApprovalAuthLoaded(true);
+        }
+      }
+    };
+    loadApprovalAuth();
+    return () => {
+      isMounted = false;
+    };
+  }, [user?.username, user?.user_name]);
+
+  // Default department from GetTokenApproval results.emp.orgUnitCode
   useEffect(() => {
     if (hasAppliedDefaultDeptRef.current) return;
-    if (!initialDataLoaded || departmentOptions.length === 0) return;
+    if (!initialDataLoaded || !approvalAuthLoaded || departmentOptions.length === 0) return;
 
     hasAppliedDefaultDeptRef.current = true;
 
     // Do not overwrite department already restored from an existing PO
     if (department) return;
 
-    const userDeptId = (
-      getStoredUserDepartmentId() ||
-      (user?.department_id != null ? String(user.department_id).trim() : "")
-    ).toLowerCase();
-    if (!userDeptId) return;
+    const empOrgUnitCode = approvalAuth?.results?.emp?.orgUnitCode?.trim();
+    if (!empOrgUnitCode) return;
 
-    const matched = departmentOptions.find((opt) => {
-      const raw = opt?.raw;
-      const candidateIds = [
-        raw?.orgUnitID,
-        raw?.orgUnitId,
-        raw?.department_id,
-        raw?.departmentId,
-        raw?.id,
-        opt?.value,
-      ];
-      return candidateIds.some(
-        (cid) => cid != null && String(cid).trim().toLowerCase() === userDeptId
-      );
-    });
+    const matched = departmentOptions.find(
+      (opt) =>
+        String(opt?.value ?? "").trim().toLowerCase() ===
+        empOrgUnitCode.toLowerCase()
+    );
 
     if (matched?.value) {
       setDepartment(matched.value);
@@ -375,7 +382,13 @@ export default function PurchaseOrderView({ initialId }: PurchaseOrderViewProps)
         setSelectedDepartmentRaw(matched.raw);
       }
     }
-  }, [initialDataLoaded, departmentOptions, department, user?.department_id]);
+  }, [
+    initialDataLoaded,
+    approvalAuthLoaded,
+    approvalAuth,
+    departmentOptions,
+    department,
+  ]);
 
   // Fetch agencies when department changes (reset selected agency unless restoring from PO)
   useEffect(() => {
@@ -493,6 +506,10 @@ export default function PurchaseOrderView({ initialId }: PurchaseOrderViewProps)
             if (poRes?.status && poData && typeof poData === "object") {
               setExistingPoNumber(String(poData.poNumber || poTempNo));
               setExistingPoId(String(poData.poRequest_id || ""));
+              setExistingReportTo(String(poData.reportTo || ""));
+              setExistingReportToPositionName(
+                String(poData.reportTo_positionName || "")
+              );
 
               if (poData.company_code) {
                 const matchedCompany = COMPANIES.find(
@@ -1159,9 +1176,7 @@ export default function PurchaseOrderView({ initialId }: PurchaseOrderViewProps)
       });
       setIsPdfPreviewOpen(true);
     } else if (quotationFileName) {
-      setPdfPreviewUrl(
-        `/b-api/v1/po-request/file/${encodeURIComponent(quotationFileName)}`
-      );
+      setPdfPreviewUrl(getPoQuotationFileUrl(quotationFileName));
       setIsPdfPreviewOpen(true);
     }
   };
@@ -1699,8 +1714,8 @@ export default function PurchaseOrderView({ initialId }: PurchaseOrderViewProps)
         lastPrice,
         tier: 1,
         status_approve: 2,
-        create_personCode: "000037",
-        create_personName: "สมชาย สุขสบาย",
+        // create_personCode: "000037",
+        // create_personName: "สมชาย สุขสบาย",
         wareHouseCode: whObj?.wareHouseCode || item.warehouse || "",
         wareHouseName: whObj?.wareHouseName || item.warehouse || "",
         purchased: 0,
@@ -1741,6 +1756,37 @@ export default function PurchaseOrderView({ initialId }: PurchaseOrderViewProps)
       };
     });
     console.log("selectedDivisionRaw ====> ", selectedDivisionRaw)
+    const isEditingExistingPo = Boolean(
+      existingPoNumber && existingPoNumber.trim()
+    );
+
+    let reportTo = existingReportTo;
+    let reportToPositionName = existingReportToPositionName;
+
+    if (!isEditingExistingPo || !reportTo) {
+      const resolvedApprovalAuth =
+        approvalAuth ||
+        (await GetTokenApproval(user).catch((err) => {
+          console.warn("GetTokenApproval failed before GetGMData:", err);
+          return null;
+        }));
+      const personCode =
+        resolvedApprovalAuth?.results?.emp?.personCode?.trim() ||
+        String(repairData?.empCode || "").trim();
+      if (personCode) {
+        const gmData = await fetchGmData(
+          personCode,
+          resolvedApprovalAuth?.results?.token
+        );
+        if (gmData) {
+          reportTo = gmData.positionCode || "";
+          reportToPositionName = gmData.positionName || "";
+        }
+      } else {
+        console.warn("No employee personCode found for GetGMData");
+      }
+    }
+
     // 7. Complete PoRequestInterface payload
     const poPayload: PoRequestInterface = {
       company_code: selectedCompany?.code || "PTG",
@@ -1752,8 +1798,8 @@ export default function PurchaseOrderView({ initialId }: PurchaseOrderViewProps)
       status_id: 1,
       status_approve: 2,
       step_done: 1,
-      reportTo: "000012",
-      reportTo_positionName: "ผู้จัดการฝ่ายซ่อมบำรุง",
+      reportTo: reportTo || "",
+      reportTo_positionName: reportToPositionName || "",
       orgCode: selectedDivisionRaw?.orgID || "",
       majorCode: selectedDivisionRaw?.orgUnitCode || "",
       orgUnitName: selectedDivisionRaw?.orgUnitName || "",
@@ -1779,9 +1825,6 @@ export default function PurchaseOrderView({ initialId }: PurchaseOrderViewProps)
     };
 
     try {
-      const isEditingExistingPo = Boolean(
-        existingPoNumber && existingPoNumber.trim()
-      );
       console.log(
         isEditingExistingPo
           ? `🚀 Updating PO Request (${existingPoNumber}):`

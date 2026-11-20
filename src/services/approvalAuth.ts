@@ -5,8 +5,21 @@ export const APPROVAL_AUTH_STORAGE_KEY = "data_authen_approval";
 
 export interface ApprovalAuthEmployee {
   personCode?: string;
-  username?: string;
   personName?: string;
+  title?: string;
+  positionCode?: string;
+  positionName?: string;
+  positionLevel?: number;
+  reportTo?: string;
+  orgCode?: string;
+  majorCode?: string;
+  orgUnitName?: string;
+  nickName?: string;
+  orgUnitCode?: string;
+  departName?: string;
+  username?: string;
+  orgUnitLow?: string;
+  orgUnitLowName?: string;
   fullName?: string;
   [key: string]: any;
 }

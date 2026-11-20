@@ -35,13 +35,15 @@ const PAPER_DIMENSIONS: Record<PurchaseOrderPaperSize, PaperDimensions> = {
   A5: { label: "A5 แนวนอน", width: 794, height: 559, itemsPerPage: 3 },
 };
 
+const DEFAULT_COMPANY_LOGO_PATH = "/assets/images/logo_company/logo_PTG_active.png";
+
 const COMPANY_LOGO_PATHS: Record<string, string> = {
-  PTG: "/logo_company/PTG.png",
-  PTG24: "/logo_company/PTG24.png",
-  AKET: "/logo_company/aket.png",
-  MONO: "/logo_company/mono.png",
-  ASSET: "/logo_company/logo_asset_active.png",
-  PALM: "/logo_company/palmtarntong.png",
+  PTG: "/assets/images/logo_company/logo_PTG_active.png",
+  PTG24: "/assets/images/logo_company/logo_PTG24_active.png",
+  AKET: "/assets/images/logo_company/logo_ake_active.png",
+  MONO: "/assets/images/logo_company/logo_mono_active.png",
+  ASSET: "/assets/images/logo_company/logo_asset_active.png",
+  PALM: "/assets/images/logo_company/logo_palm_active.png",
 };
 
 const RECEIVER_ADDRESS = "47/1 ถนนพัฒนาใต้ ตำบลปากแพรก อำเภอทุ่งสง จังหวัดนครศรีธรรมราช 80110";
@@ -136,13 +138,15 @@ function PaperDocument({
   pageNumber: number;
   pageCount: number;
 }) {
-  const company = COMPANIES.find((item) => item.code === poDetail.company_code);
+  const normalizedCompanyCode = poDetail.company_code?.trim().toUpperCase() ?? "";
+  const company = COMPANIES.find((item) => item.code.toUpperCase() === normalizedCompanyCode);
   const firstItem = poDetail.items[0];
   const warehouseName = getUniqueValues(poDetail.items, "wareHouseName") || "-";
   const subWarehouseName = getUniqueValues(poDetail.items, "subWarehouseName") || "-";
-  const companyLogoPath = poDetail.company_code
-    ? COMPANY_LOGO_PATHS[poDetail.company_code] ?? "/logo_company/PTG.png"
-    : "/logo_company/PTG.png";
+  const companyLogoPath =
+    company?.logoActive ??
+    (normalizedCompanyCode ? COMPANY_LOGO_PATHS[normalizedCompanyCode] : undefined) ??
+    DEFAULT_COMPANY_LOGO_PATH;
   const isA5 = paperSize === "A5";
   const rowMinHeight = isA5 ? 60 : 385;
   const emptyRowHeight = Math.max(0, rowMinHeight - pageItems.length * (isA5 ? 22 : 30));
@@ -207,45 +211,52 @@ function PaperDocument({
           </div>
         </section>
 
-        <table className={`w-full table-fixed border-collapse border border-slate-500 ${isA5 ? "text-[9px]" : "text-[11px]"}`}>
-          <thead className="bg-slate-700 text-white">
-            <tr>
-              <th className="w-[6%] border border-slate-500 px-1 py-1.5 text-center font-bold">No.</th>
-              <th className="w-[14%] border border-slate-500 px-1 py-1.5 text-center font-bold">รหัสสินค้า</th>
-              <th className="border border-slate-500 px-2 py-1.5 text-left font-bold">รายละเอียดสินค้า</th>
-              <th className="w-[10%] border border-slate-500 px-1 py-1.5 text-center font-bold">จำนวน</th>
-              <th className="w-[9%] border border-slate-500 px-1 py-1.5 text-center font-bold">หน่วย</th>
-              <th className="w-[14%] border border-slate-500 px-1 py-1.5 text-right font-bold">ราคาต่อหน่วย</th>
-              <th className="w-[15%] border border-slate-500 px-1 py-1.5 text-right font-bold">ราคารวม</th>
-            </tr>
-          </thead>
-          <tbody>
-            {pageItems.map((item, index) => {
-              const isLastItem = index === pageItems.length - 1;
-              const cellBorderClass = isLastItem ? "border-x border-t border-slate-400" : "border border-slate-400";
+        <div className="notFixedColumn">
+          <table className={`w-full table-fixed border-collapse border border-slate-500 ${isA5 ? "text-[9px]" : "text-[11px]"}`}>
+            <thead className="bg-slate-700 text-white">
+              <tr>
+                <th className="w-[6%] border border-slate-500 px-1 py-1.5 text-center font-bold">No.</th>
+                <th className="w-[14%] border border-slate-500 px-1 py-1.5 text-center font-bold">รหัสสินค้า</th>
+                <th className="border border-slate-500 px-2 py-1.5 text-left font-bold">รายละเอียดสินค้า</th>
+                <th className="w-[10%] border border-slate-500 px-1 py-1.5 text-center font-bold">จำนวน</th>
+                <th className="w-[9%] border border-slate-500 px-1 py-1.5 text-center font-bold">หน่วย</th>
+                <th className="w-[14%] border border-slate-500 px-1 py-1.5 text-right font-bold">ราคาต่อหน่วย</th>
+                <th
+                  className="forceLastThBg w-[15%] border border-slate-500 px-1 py-1.5 text-right font-bold"
+                  style={{ "--force-bg": "#334155" } as React.CSSProperties}
+                >
+                  ราคารวม
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {pageItems.map((item, index) => {
+                const isLastItem = index === pageItems.length - 1;
+                const cellBorderClass = isLastItem ? "border-x border-t border-slate-400" : "border border-slate-400";
 
-              return (
-                <tr key={item.poRequestList_id}>
-                  <td className={`${cellBorderClass} px-1 py-1 text-center align-top`}>{(pageNumber - 1) * PAPER_DIMENSIONS[paperSize].itemsPerPage + index + 1}</td>
-                  <td className={`${cellBorderClass} px-1 py-1 align-top`}>{item.partNum}</td>
-                  <td className={`${cellBorderClass} px-2 py-1 align-top`}>
-                    <p className="m-0 font-bold">{item.partDescription}</p>
-                    {item.poDescription && <p className="m-0 text-slate-600">{item.poDescription}</p>}
-                  </td>
-                  <td className={`${cellBorderClass} px-1 py-1 text-right align-top`}>{formatQuantity(item.poQty ?? item.orderQty)}</td>
-                  <td className={`${cellBorderClass} px-1 py-1 text-center align-top`}>{item.poUnit ?? item.uomDesc ?? "-"}</td>
-                  <td className={`${cellBorderClass} px-1 py-1 text-right align-top`}>{formatMoney(item.poPrice)}</td>
-                  <td className={`${cellBorderClass} px-1 py-1 text-right align-top`}>{formatMoney(item.poTotal)}</td>
-                </tr>
-              );
-            })}
-            <tr style={{ height: `${emptyRowHeight}px` }}>
-              {Array.from({ length: 7 }, (_, index) => (
-                <td key={`empty-cell-${index + 1}`} className="border-x border-b border-slate-400" />
-              ))}
-            </tr>
-          </tbody>
-        </table>
+                return (
+                  <tr key={item.poRequestList_id}>
+                    <td className={`${cellBorderClass} px-1 py-1 text-center align-top`}>{(pageNumber - 1) * PAPER_DIMENSIONS[paperSize].itemsPerPage + index + 1}</td>
+                    <td className={`${cellBorderClass} px-1 py-1 align-top`}>{item.partNum}</td>
+                    <td className={`${cellBorderClass} px-2 py-1 align-top`}>
+                      <p className="m-0 font-bold">{item.partDescription}</p>
+                      {item.poDescription && <p className="m-0 text-slate-600">{item.poDescription}</p>}
+                    </td>
+                    <td className={`${cellBorderClass} px-1 py-1 text-right align-top`}>{formatQuantity(item.poQty ?? item.orderQty)}</td>
+                    <td className={`${cellBorderClass} px-1 py-1 text-center align-top`}>{item.poUnit ?? item.uomDesc ?? "-"}</td>
+                    <td className={`${cellBorderClass} px-1 py-1 text-right align-top`}>{formatMoney(item.poPrice)}</td>
+                    <td className={`${cellBorderClass} px-1 py-1 text-right align-top`}>{formatMoney(item.poTotal)}</td>
+                  </tr>
+                );
+              })}
+              <tr style={{ height: `${emptyRowHeight}px` }}>
+                {Array.from({ length: 7 }, (_, index) => (
+                  <td key={`empty-cell-${index + 1}`} className="border-x border-b border-slate-400" />
+                ))}
+              </tr>
+            </tbody>
+          </table>
+        </div>
 
         <section className={`${isA5 ? "mt-2" : "mt-3"} grid grid-cols-[1fr_225px] gap-3 ${isA5 ? "text-[9px]" : "text-[11px]"}`}>
           <div>
@@ -270,20 +281,28 @@ function PaperDocument({
           </dl>
         </section>
 
-        <footer className={isA5 ? "mt-2 grid grid-cols-3 gap-5 px-3 text-center text-[9px]" : "absolute bottom-24 left-9 right-9 grid grid-cols-3 gap-12 px-6 text-center text-[11px]"}>
-          <SignatureBlock
-            title="ผู้ขอใบสั่งซื้อ"
-            signerName={poDetail.create_personName}
-            signedDate={poDetail.create_date}
-            compact={isA5}
-          />
-          <SignatureBlock
-            title="ผู้มีอำนาจอนุมัติ"
-            signerName={poDetail.approve_by_personName}
-            signedDate={poDetail.approve_date}
-            compact={isA5}
-          />
-          <SignatureBlock title="ผู้ขาย" signerName={null} signedDate={null} compact={isA5} />
+        <footer
+          className={
+            isA5
+              ? "mt-2 px-3 text-center text-[9px]"
+              : "absolute bottom-24 left-9 right-9 px-6 text-center text-[11px]"
+          }
+        >
+          <div className={isA5 ? "grid grid-cols-3 gap-5" : "grid grid-cols-3 gap-12"}>
+            <SignatureBlock
+              title="ผู้ขอใบสั่งซื้อ"
+              signerName={poDetail.create_personName}
+              signedDate={poDetail.create_date}
+              compact={isA5}
+            />
+            <SignatureBlock
+              title="ผู้มีอำนาจอนุมัติ"
+              signerName={poDetail.approve_by_personName2}
+              signedDate={poDetail.approve_date2}
+              compact={isA5}
+            />
+            <SignatureBlock title="ผู้ขาย" signerName={null} signedDate={null} compact={isA5} />
+          </div>
         </footer>
 
         <div className={isA5 ? "mt-1 flex items-end justify-between px-3 text-[7px] text-slate-500" : "absolute bottom-10 left-9 right-9 flex items-end justify-between px-6 text-[8px] text-slate-500"}>
@@ -346,6 +365,7 @@ export function PurchaseOrderPrintPreviewModal({
       '<html lang="th">',
       "  <head>",
       '    <meta charset="utf-8" />',
+      `    <base href="${window.location.origin}/" />`,
       `    <title>ใบสั่งซื้อ ${poDetail.poNumber ?? ""}</title>`,
       headStyles,
       "    <style>",

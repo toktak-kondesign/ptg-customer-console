@@ -252,6 +252,8 @@ export interface PtgPoDetail {
   create_personName: string | null;
   approve_date: string | null;
   approve_by_personName: string | null;
+  approve_date2: string | null;
+  approve_by_personName2: string | null;
   approve_date3: string | null;
   approve_by_personName3: string | null;
   approve_date4: string | null;

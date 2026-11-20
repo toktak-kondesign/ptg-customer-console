@@ -1,8 +1,9 @@
-import callApi, { API_BASE_URL } from "@/services/api";
+import callApi, { API_BASE_URL, API_APPROVE_APIX_URL } from "@/services/api";
 import { PoRequestInterface } from "@/types/po";
 import type {
   CancelErpPoApiResponse,
   CancelErpPoRequest,
+  ErpGmData,
   GetPtgPoDetailResponse,
 } from "@/types/erp";
 import type {
@@ -154,6 +155,16 @@ export async function updatePoRequest(
   }
 }
 
+export function getPoQuotationFileUrl(filename: string): string {
+  const safeFilename = (filename || "")
+    .trim()
+    .replace(/\.\./g, "")
+    .replace(/[/\\]/g, "");
+  if (!safeFilename) return "";
+  const baseUrl = API_BASE_URL.replace(/\/+$/, "").replace(/\/v1$/, "");
+  return `${baseUrl}/uploads/po-file/${encodeURIComponent(safeFilename)}`;
+}
+
 export async function getPtgPoDetailService(
   poNumber: string
 ): Promise<GetPtgPoDetailResponse> {
@@ -257,5 +268,90 @@ export async function cancelAdminPoRequestService(
       success: false,
       error: `An error occurred while cancelling PO: ${message}`,
     };
+  }
+}
+
+function extractGmData(json: any): ErpGmData | null {
+  const raw = json?.results ?? json?.result ?? json?.data ?? json;
+  const candidate = Array.isArray(raw) ? raw[0] : raw;
+  if (!candidate || typeof candidate !== "object") return null;
+
+  const positionCode =
+    typeof candidate.positionCode === "string"
+      ? candidate.positionCode.trim()
+      : candidate.positionCode != null
+        ? String(candidate.positionCode).trim()
+        : "";
+  const positionName =
+    typeof candidate.positionName === "string"
+      ? candidate.positionName.trim()
+      : candidate.positionName != null
+        ? String(candidate.positionName).trim()
+        : "";
+
+  if (!positionCode && !positionName) return null;
+
+  return {
+    personCode:
+      typeof candidate.personCode === "string"
+        ? candidate.personCode.trim()
+        : candidate.personCode != null
+          ? String(candidate.personCode).trim()
+          : "",
+    personName:
+      typeof candidate.personName === "string"
+        ? candidate.personName.trim()
+        : candidate.personName != null
+          ? String(candidate.personName).trim()
+          : "",
+    positionCode,
+    positionName,
+  };
+}
+
+export async function fetchGmData(
+  personCode: string,
+  token?: string
+): Promise<ErpGmData | null> {
+  const code = personCode?.trim();
+  if (!code) return null;
+
+  try {
+    const baseUrl = (
+      API_APPROVE_APIX_URL ||
+      process.env.NEXT_PUBLIC_API_APPROVALAPIEX ||
+      "https://depwn2021.ptg.co.th/approvalapiex"
+    ).replace(/\/$/, "");
+    const url = `${baseUrl}/v1/emp/GetGMData/${encodeURIComponent(code)}`;
+
+    let response = await fetch(url, {
+      method: "GET",
+      headers: {
+        accept: "*/*",
+      },
+      cache: "no-store",
+    });
+
+    if (response.status === 401 && token) {
+      response = await fetch(url, {
+        method: "GET",
+        headers: {
+          accept: "*/*",
+          Authorization: token.startsWith("Bearer ") ? token : `Bearer ${token}`,
+        },
+        cache: "no-store",
+      });
+    }
+
+    if (!response.ok) {
+      console.warn("fetchGmData non-200 response:", response.status);
+      return null;
+    }
+
+    const json = await response.json().catch(() => null);
+    return extractGmData(json);
+  } catch (error) {
+    console.warn("fetchGmData error:", error);
+    return null;
   }
 }

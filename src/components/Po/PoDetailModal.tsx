@@ -180,6 +180,12 @@ function PurchaseTimeline({ poDetail }: { poDetail: PtgPoDetail }) {
       completed: Boolean(poDetail.approve_date),
     },
     {
+      title: Boolean(poDetail.approve_date2) ? "MD อนุมัติ" : "รอ MD อนุมัติ",
+      date: formatDateTime(poDetail.approve_date2, -7),
+      details: [`ผู้อนุมัติ: ${poDetail.approve_by_personName2 ?? "-"}`],
+      completed: Boolean(poDetail.approve_date2),
+    },
+    {
       title: "สร้าง PO (ใน Epicor)",
       date: formatDateTime(poDetail.approve_date3, -7),
       details: [
@@ -225,7 +231,7 @@ function PurchaseTimeline({ poDetail }: { poDetail: PtgPoDetail }) {
       </div>
 
       <div className="overflow-x-auto pb-2">
-        <ol className="m-0 flex min-w-[1056px] list-none items-start p-0">
+        <ol className="m-0 flex min-w-[1200px] list-none items-start p-0">
           {timeline.map((item, index) => {
             const isLast = index === timeline.length - 1;
             const stateClasses: Record<TimelineState, { node: string; iconColor: string; title: string; line: string }> = {

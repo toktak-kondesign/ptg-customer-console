@@ -138,6 +138,8 @@ function normalizePoDetail(value: unknown, request?: Request): PtgPoDetail | nul
     create_personName: getNullableString(data.create_personName),
     approve_date: getNullableString(data.approve_date),
     approve_by_personName: getNullableString(data.approve_by_personName),
+    approve_date2: getNullableString(data.approve_date2),
+    approve_by_personName2: getNullableString(data.approve_by_personName2),
     approve_date3: getNullableString(data.approve_date3),
     approve_by_personName3: getNullableString(data.approve_by_personName3),
     approve_date4: getNullableString(data.approve_date4),
