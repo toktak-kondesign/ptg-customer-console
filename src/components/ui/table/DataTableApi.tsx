@@ -16,6 +16,8 @@ export interface Column {
   children?: Column[];
   /** optional inline style for body <td> cells */
   tdStyle?: React.CSSProperties;
+  /** optional extra class for header <th> cells */
+  thClassName?: string;
 }
 
 export interface RowData {
@@ -337,7 +339,7 @@ const DataTable: React.FC<DataTableProps> = ({
 
               const thClass = `text-${align} ${!isGroup && column.sortable ? "cursor-pointer" : ""} ${isSorted ? `dt-ordering-${sortDirection}` : ""
                 } ${column.nowrap ? "whitespace-nowrap" : ""} ${withBorders ? "border border-gray-300 bg-gray-100" : ""
-                }`;
+                } ${column.thClassName ?? ""}`;
               const colKey = column.id ?? `col-${columnIndex}`;
               return (
                 <th key={colKey}

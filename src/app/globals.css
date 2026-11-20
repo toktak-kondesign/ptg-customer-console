@@ -240,6 +240,12 @@ table tr td:last-child.forceLastThBg {
   background: var(--force-bg) !important;
 }
 
+table tr th:last-child.blueBackThBg,
+table tr td:last-child.blueBackThBg {
+  background-color: #1e293b !important;
+  background: #1e293b !important;
+}
+
 .pdfPMHeader {
 	background-color: #0e4575;
 	clip-path: polygon(73% 0%, 77% 100%, 0% 100%, 0% 0%);

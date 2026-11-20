@@ -1003,7 +1003,10 @@ export default function UserGroupFormPage() {
               </div>
             </div>
 
-            <PoRequestDetailCard poNumberTemp={poNumberTemp} />
+            <div className="rounded-md border p-4">
+              <h2 className="mb-4 text-lg font-semibold">รายการสินค้าที่จัดซื้อ</h2>
+              <PoRequestDetailCard poNumberTemp={poNumberTemp} />
+            </div>
 
             {!isViewMode && (
               <>

@@ -1540,6 +1540,7 @@ export default function PurchaseOrderView({ initialId }: PurchaseOrderViewProps)
         width: 95,
         align: "center",
         fixed: "right",
+        onHeaderCell: () => ({ className: "blueBackThBg " }),
         render: (_, item) => (
           <div className="flex items-center justify-center gap-1.5 py-1">
             <button
