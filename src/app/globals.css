@@ -219,6 +219,15 @@ table tr td:last-child.forceLastThBg {
   background-color: var(--force-bg) !important;
   background: var(--force-bg) !important;
 }
+table tr th:last-child.blueBackThBg,
+table tr td:last-child.blueBackThBg {
+  position: static !important;
+  right: auto !important;
+  z-index: auto !important;
+  box-shadow: none !important;
+  background-color: #1e293b !important;
+  background: #1e293b !important;
+}
 
 /* Exception class for tables that should not have sticky columns */
 .notFixedColumn table tr th:last-child,
