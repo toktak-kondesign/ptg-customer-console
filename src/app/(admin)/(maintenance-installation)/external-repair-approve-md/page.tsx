@@ -409,6 +409,7 @@ export default function ExternalRepairApproveMdPage() {
                 align: "center",
                 nowrap: true,
                 sortable: false,
+                thClassName: "blueBackThBg",
                 renderCell: (_, row) => {
                   // --- ดึงเลขด้านหลังเครื่องหมาย ‘-’ ---
                   const raw = String(row.ticket_no_assign ?? "");
