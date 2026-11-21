@@ -64,9 +64,11 @@ import {
 import {
   createPoRequest,
   fetchGmData,
+  fetchPoPermission,
   getPoQuotationFileUrl,
   getPoRequestByTempNumber,
   updatePoRequest,
+  type NormalizedPoPermission,
 } from "@/services/poService";
 import { PoRequestInterface, PoRequestListInterface } from "@/types/po";
 import CreateProductItemModal, {
@@ -159,6 +161,11 @@ export default function PurchaseOrderView({ initialId }: PurchaseOrderViewProps)
     null
   );
   const [approvalAuthLoaded, setApprovalAuthLoaded] = useState<boolean>(false);
+  const [poPermission, setPoPermission] =
+    useState<NormalizedPoPermission | null>(null);
+  const [loadingPoPermission, setLoadingPoPermission] =
+    useState<boolean>(false);
+  const [poPermissionLoaded, setPoPermissionLoaded] = useState<boolean>(false);
   const hasAppliedDefaultDeptRef = useRef<boolean>(false);
   const pendingAgencyRef = useRef<{ id: string; name?: string } | null>(null);
 
@@ -357,10 +364,87 @@ export default function PurchaseOrderView({ initialId }: PurchaseOrderViewProps)
     };
   }, [user?.username, user?.user_name]);
 
+  // Fetch PO permissions after approvalAuthLoaded
+  useEffect(() => {
+    if (!approvalAuthLoaded) return;
+
+    const personCode = approvalAuth?.results?.emp?.personCode?.trim() || "";
+    if (!personCode) {
+      setPoPermissionLoaded(true);
+      return;
+    }
+
+    let isMounted = true;
+    const loadPoPermission = async () => {
+      setLoadingPoPermission(true);
+      try {
+        const perm = await fetchPoPermission(personCode, "po");
+        if (isMounted) {
+          setPoPermission(perm);
+        }
+      } catch (err) {
+        console.warn("Failed to load PO permission:", err);
+      } finally {
+        if (isMounted) {
+          setLoadingPoPermission(false);
+          setPoPermissionLoaded(true);
+        }
+      }
+    };
+    loadPoPermission();
+    return () => {
+      isMounted = false;
+    };
+  }, [approvalAuthLoaded, approvalAuth?.results?.emp?.personCode]);
+
+  const filteredDepartmentOptions = useMemo(() => {
+    if (
+      !poPermission ||
+      !poPermission.hasPermissionData ||
+      poPermission.canAccessAll
+    ) {
+      return departmentOptions;
+    }
+    return departmentOptions.filter((opt) => {
+      const code = String(opt?.value ?? "").trim().toUpperCase();
+      return Boolean(code && poPermission.departmentRules[code]);
+    });
+  }, [departmentOptions, poPermission]);
+
+  const filteredAgencyOptions = useMemo(() => {
+    if (!department) return [];
+    if (
+      !poPermission ||
+      !poPermission.hasPermissionData ||
+      poPermission.canAccessAll
+    ) {
+      return agencyOptions;
+    }
+    const deptRule =
+      poPermission.departmentRules[department.trim().toUpperCase()];
+    if (!deptRule) return [];
+    if (deptRule.allAgencies) return agencyOptions;
+    return agencyOptions.filter((opt) => {
+      const code = String(
+        opt?.value ?? opt?.code ?? opt?.raw?.orgUnitCode ?? ""
+      )
+        .trim()
+        .toUpperCase();
+      return Boolean(code && deptRule.agencyCodes.has(code));
+    });
+  }, [agencyOptions, department, poPermission]);
+
   // Default department from GetTokenApproval results.emp.orgUnitCode
   useEffect(() => {
     if (hasAppliedDefaultDeptRef.current) return;
-    if (!initialDataLoaded || !approvalAuthLoaded || departmentOptions.length === 0) return;
+    if (
+      !initialDataLoaded ||
+      !approvalAuthLoaded ||
+      !poPermissionLoaded ||
+      departmentOptions.length === 0
+    ) {
+      return;
+    }
 
     hasAppliedDefaultDeptRef.current = true;
 
@@ -370,7 +454,7 @@ export default function PurchaseOrderView({ initialId }: PurchaseOrderViewProps)
     const empOrgUnitCode = approvalAuth?.results?.emp?.orgUnitCode?.trim();
     if (!empOrgUnitCode) return;
 
-    const matched = departmentOptions.find(
+    const matched = filteredDepartmentOptions.find(
       (opt) =>
         String(opt?.value ?? "").trim().toLowerCase() ===
         empOrgUnitCode.toLowerCase()
@@ -385,8 +469,10 @@ export default function PurchaseOrderView({ initialId }: PurchaseOrderViewProps)
   }, [
     initialDataLoaded,
     approvalAuthLoaded,
+    poPermissionLoaded,
     approvalAuth,
     departmentOptions,
+    filteredDepartmentOptions,
     department,
   ]);
 
@@ -1211,7 +1297,12 @@ export default function PurchaseOrderView({ initialId }: PurchaseOrderViewProps)
       return false;
     }
 
-    if (!loadingAgencies && agencyOptions.length > 0 && !agency) {
+    if (
+      !loadingAgencies &&
+      !loadingPoPermission &&
+      filteredAgencyOptions.length > 0 &&
+      !agency
+    ) {
       Swal.fire({
         icon: "warning",
         title: "ข้อมูลไม่ครบถ้วน",
@@ -2301,7 +2392,7 @@ export default function PurchaseOrderView({ initialId }: PurchaseOrderViewProps)
                     <Select
                       showSearch
                       allowClear
-                      loading={loadingAgencies}
+                      loading={loadingAgencies || loadingPoPermission}
                       placeholder="กรุณาเลือกหน่วยงาน / Agency (ถ้ามี)"
                       value={agency || undefined}
                       onChange={(val, opt: any) => {
@@ -2313,7 +2404,7 @@ export default function PurchaseOrderView({ initialId }: PurchaseOrderViewProps)
                           .toLowerCase()
                           .includes(input.toLowerCase())
                       }
-                      options={agencyOptions}
+                      options={filteredAgencyOptions}
                       className="w-full"
                     />
                   </ConfigProvider>
@@ -2345,7 +2436,7 @@ export default function PurchaseOrderView({ initialId }: PurchaseOrderViewProps)
                     <Select
                       showSearch
                       allowClear
-                      loading={loadingDepartments}
+                      loading={loadingDepartments || loadingPoPermission}
                       value={department || undefined}
                       onChange={(val, opt: any) => {
                         console.log("selectedCompany ===> ", selectedCompany)
@@ -2360,7 +2451,7 @@ export default function PurchaseOrderView({ initialId }: PurchaseOrderViewProps)
                           .toLowerCase()
                           .includes(input.toLowerCase().trim())
                       }
-                      options={departmentOptions}
+                      options={filteredDepartmentOptions}
                       className="w-full text-sm"
                     />
                   </ConfigProvider>

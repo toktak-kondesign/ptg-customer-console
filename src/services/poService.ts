@@ -355,3 +355,137 @@ export async function fetchGmData(
     return null;
   }
 }
+
+export interface PoPermissionAgencyItem {
+  code: string;
+  name: string;
+}
+
+export interface PoPermissionDepartmentRule {
+  majorCode: string;
+  majorCodeName?: string | null;
+  is_all: number;
+  agencies?: PoPermissionAgencyItem[];
+}
+
+export interface PoPermissionRecord {
+  running_no?: number;
+  personCode?: string;
+  majorCode?: string | null;
+  personName?: string | null;
+  majorCodeName?: string | null;
+  agencyId?: string | PoPermissionDepartmentRule[] | null;
+  is_all?: number;
+}
+
+export interface NormalizedPoPermission {
+  canAccessAll: boolean;
+  hasPermissionData: boolean;
+  departmentRules: Record<
+    string,
+    {
+      majorCode: string;
+      majorCodeName: string;
+      allAgencies: boolean;
+      agencyCodes: Set<string>;
+    }
+  >;
+}
+
+function parsePermissionRulesFromAgencyId(
+  agencyId: PoPermissionRecord["agencyId"]
+): PoPermissionDepartmentRule[] {
+  if (!agencyId) return [];
+  if (Array.isArray(agencyId)) return agencyId;
+  if (typeof agencyId === "string") {
+    const trimmed = agencyId.trim();
+    if (!trimmed) return [];
+    try {
+      const parsed = JSON.parse(trimmed);
+      return Array.isArray(parsed) ? parsed : [];
+    } catch {
+      return [];
+    }
+  }
+  return [];
+}
+
+export function normalizePoPermission(
+  records: PoPermissionRecord[]
+): NormalizedPoPermission {
+  const canAccessAll = records.some((rec) => Number(rec?.is_all) === 1);
+  const departmentRules: NormalizedPoPermission["departmentRules"] = {};
+
+  if (!canAccessAll) {
+    for (const rec of records) {
+      const rules = parsePermissionRulesFromAgencyId(rec?.agencyId);
+      for (const rule of rules) {
+        const majorCode = String(rule?.majorCode ?? "").trim();
+        const deptKey = majorCode.toUpperCase();
+        if (!deptKey) continue;
+
+        if (!departmentRules[deptKey]) {
+          departmentRules[deptKey] = {
+            majorCode,
+            majorCodeName: String(rule?.majorCodeName ?? "").trim(),
+            allAgencies: false,
+            agencyCodes: new Set<string>(),
+          };
+        }
+
+        const entry = departmentRules[deptKey];
+        if (!entry.majorCodeName && rule?.majorCodeName) {
+          entry.majorCodeName = String(rule.majorCodeName).trim();
+        }
+        if (Number(rule?.is_all) === 1) {
+          entry.allAgencies = true;
+        }
+        if (Array.isArray(rule?.agencies)) {
+          for (const ag of rule.agencies) {
+            const agCode = String(ag?.code ?? "").trim().toUpperCase();
+            if (agCode) {
+              entry.agencyCodes.add(agCode);
+            }
+          }
+        }
+      }
+    }
+  }
+
+  return {
+    canAccessAll,
+    hasPermissionData: true,
+    departmentRules,
+  };
+}
+
+export async function fetchPoPermission(
+  personCode: string,
+  type: string = "po"
+): Promise<NormalizedPoPermission | null> {
+  const code = personCode?.trim();
+  if (!code) return null;
+
+  try {
+    const params = new URLSearchParams({ type, personCode: code });
+    const response = await fetch(`/b-api/ptg-po/permission?${params.toString()}`, {
+      method: "GET",
+      cache: "no-store",
+    });
+
+    if (!response.ok) {
+      console.warn("fetchPoPermission non-200 response:", response.status);
+      return null;
+    }
+
+    const json = await response.json().catch(() => null);
+    const records: PoPermissionRecord[] = Array.isArray(json?.data)
+      ? json.data
+      : [];
+
+    return normalizePoPermission(records);
+  } catch (error) {
+    console.warn("fetchPoPermission error:", error);
+    return null;
+  }
+}
