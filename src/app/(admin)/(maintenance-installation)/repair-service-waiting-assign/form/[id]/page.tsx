@@ -1294,7 +1294,8 @@ export default function UserGroupFormPage() {
             )}
             {!isViewMode ? (
               <div className="rounded-md border p-4">
-                <h2 className="mb-4 text-lg font-semibold">กำหนดผู้รับผิดชอบ</h2>
+                {assignmentType === '1' && (
+                  <h2 className="mb-4 text-lg font-semibold">กำหนดผู้รับผิดชอบ</h2>)}
                 <div className="mt-4">
                   {assignmentType === '1' && (
                     <div className="mb-2 relative z-100">
