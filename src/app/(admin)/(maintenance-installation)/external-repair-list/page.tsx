@@ -178,7 +178,7 @@ export default function ExternalRepairListPage() {
         ...(merged?.searchTerm && { search: merged.searchTerm }),
         ...(merged?.supplier_id && { supplier_id: merged.supplier_id }),
         ...(merged?.statusFilter && { status: merged.statusFilter }),
-        ...(merged.serviceTypeFilter && { service_type: merged.serviceTypeFilter }),
+        ...(merged.serviceTypeFilter && merged.serviceTypeFilter !== 'all' && { service_type: merged.serviceTypeFilter }),
         ...(merged.startDate && {
           create_date_start: parseThaiDate(merged.startDate),
         }),

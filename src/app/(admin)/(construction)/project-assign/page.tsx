@@ -1236,7 +1236,7 @@ export default function ProjectAssignPage() {
 
                     <div className="grid grid-cols-[92px,1fr] items-center gap-2">
                       <div className="font-semibold text-gray-700 dark:text-gray-300">
-                        วิศวกร<span className="text-red-500">*</span> :
+                        พนักงานบริหารโครงการ<span className="text-red-500">*</span> :
                       </div>
                       <div className="relative z-[100000]">
                         <SelectReact
@@ -1252,39 +1252,39 @@ export default function ProjectAssignPage() {
                       </div>
                     </div>
                     {isBoq === 1 && (
-                    <div className="grid grid-cols-[92px,1fr] items-center gap-2">
-                      <div className="font-semibold text-gray-700 dark:text-gray-300">
-                        หัวหน้างาน :
+                      <div className="grid grid-cols-[92px,1fr] items-center gap-2">
+                        <div className="font-semibold text-gray-700 dark:text-gray-300">
+                          ผู้ควบคุมงาน :
+                        </div>
+                        <div className="relative z-[99999]">
+                          <SelectForeman
+                            value={selectedForeman}
+                            onChange={(newValue) => setSelectedForeman(newValue as SingleValue<SelectOption>)}
+                            companyId={selectedCompany?.value ?? null}
+                            placeholder="เลือกหัวหน้างาน..."
+                          />
+                        </div>
                       </div>
-                      <div className="relative z-[99999]">
-                        <SelectForeman
-                          value={selectedForeman}
-                          onChange={(newValue) => setSelectedForeman(newValue as SingleValue<SelectOption>)}
-                          companyId={selectedCompany?.value ?? null}
-                          placeholder="เลือกหัวหน้างาน..."
-                        />
-                      </div>
-                    </div>
                     )}
                     {isBoq === 1 && (
-                    <div className="grid grid-cols-[92px,1fr] items-center gap-2">
-                      <div className="font-semibold text-gray-700 dark:text-gray-300">
-                        ช่าง :
+                      <div className="grid grid-cols-[92px,1fr] items-center gap-2">
+                        <div className="font-semibold text-gray-700 dark:text-gray-300">
+                          หัวหน้าช่าง :
+                        </div>
+                        <div className="relative z-[99998]">
+                          <SelectReact
+                            isMulti
+                            options={undertakerOptions}
+                            value={selectedTechnicians}
+                            onChange={(newValue) => setSelectedTechnicians(newValue as MultiValue<UnderTakerOption>)}
+                            classNamePrefix="select"
+                            placeholder="เลือกช่าง (เลือกได้หลายคน)..."
+                            noOptionsMessage={() => 'ไม่พบข้อมูลช่าง'}
+                            className="basic-multi-select w-full"
+                            isDisabled={!selectedCompany}
+                          />
+                        </div>
                       </div>
-                      <div className="relative z-[99998]">
-                        <SelectReact
-                          isMulti
-                          options={undertakerOptions}
-                          value={selectedTechnicians}
-                          onChange={(newValue) => setSelectedTechnicians(newValue as MultiValue<UnderTakerOption>)}
-                          classNamePrefix="select"
-                          placeholder="เลือกช่าง (เลือกได้หลายคน)..."
-                          noOptionsMessage={() => 'ไม่พบข้อมูลช่าง'}
-                          className="basic-multi-select w-full"
-                          isDisabled={!selectedCompany}
-                        />
-                      </div>
-                    </div>
                     )}
                   </div>
                 </div>
