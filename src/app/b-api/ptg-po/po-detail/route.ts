@@ -152,6 +152,7 @@ function normalizePoDetail(value: unknown, request?: Request): PtgPoDetail | nul
     orgCode: getNullableString(data.orgCode),
     majorCode: getNullableString(data.majorCode),
     orgUnitName: getNullableString(data.orgUnitName),
+    reportTo_positionName: getNullableString(data.reportTo_positionName),
     orgUnitCode: getNullableString(data.orgUnitCode),
     departName: getNullableString(data.departName),
     agencyId: getNullableString(data.agencyId),

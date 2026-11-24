@@ -266,6 +266,7 @@ export interface PtgPoDetail {
   orgCode: string | null;
   majorCode: string | null;
   orgUnitName: string | null;
+  reportTo_positionName: string | null;
   orgUnitCode: string | null;
   departName: string | null;
   agencyId: string | null;

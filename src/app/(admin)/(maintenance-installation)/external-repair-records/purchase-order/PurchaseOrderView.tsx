@@ -62,6 +62,7 @@ import {
   AgencyOption,
 } from "@/services/agencyService";
 import {
+  createOwnDepartmentPermission,
   createPoRequest,
   fetchGmData,
   fetchPoPermission,
@@ -368,8 +369,15 @@ export default function PurchaseOrderView({ initialId }: PurchaseOrderViewProps)
   useEffect(() => {
     if (!approvalAuthLoaded) return;
 
-    const personCode = approvalAuth?.results?.emp?.personCode?.trim() || "";
+    const emp = approvalAuth?.results?.emp;
+    const personCode = emp?.personCode?.trim() || "";
+    const fallbackPermission = createOwnDepartmentPermission(
+      emp?.orgUnitCode,
+      emp?.departName
+    );
+
     if (!personCode) {
+      setPoPermission(fallbackPermission);
       setPoPermissionLoaded(true);
       return;
     }
@@ -379,11 +387,19 @@ export default function PurchaseOrderView({ initialId }: PurchaseOrderViewProps)
       setLoadingPoPermission(true);
       try {
         const perm = await fetchPoPermission(personCode, "po");
+        const hasExplicitRules = Boolean(
+          perm &&
+            perm.hasPermissionData &&
+            (perm.canAccessAll || Object.keys(perm.departmentRules).length > 0)
+        );
         if (isMounted) {
-          setPoPermission(perm);
+          setPoPermission(hasExplicitRules ? perm : fallbackPermission);
         }
       } catch (err) {
         console.warn("Failed to load PO permission:", err);
+        if (isMounted) {
+          setPoPermission(fallbackPermission);
+        }
       } finally {
         if (isMounted) {
           setLoadingPoPermission(false);
@@ -395,7 +411,12 @@ export default function PurchaseOrderView({ initialId }: PurchaseOrderViewProps)
     return () => {
       isMounted = false;
     };
-  }, [approvalAuthLoaded, approvalAuth?.results?.emp?.personCode]);
+  }, [
+    approvalAuthLoaded,
+    approvalAuth?.results?.emp?.personCode,
+    approvalAuth?.results?.emp?.orgUnitCode,
+    approvalAuth?.results?.emp?.departName,
+  ]);
 
   const filteredDepartmentOptions = useMemo(() => {
     if (

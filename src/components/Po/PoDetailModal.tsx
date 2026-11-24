@@ -162,6 +162,9 @@ function DetailField({
 
 function PurchaseTimeline({ poDetail }: { poDetail: PtgPoDetail }) {
   const isCancelled = [2, 4, 7, 8].includes(poDetail.status_id ?? -1);
+  const approverLabel =
+    poDetail.reportTo_positionName?.trim() ||
+    (poDetail.orgUnitName ? `ผู้จัดการ${poDetail.orgUnitName}` : "ผู้จัดการฝ่าย");
   const rawTimeline: Array<Omit<PurchaseTimelineItem, "state"> & { completed: boolean }> = [
     {
       title: "สร้างใบจัดซื้อเรียบร้อย",
@@ -173,8 +176,7 @@ function PurchaseTimeline({ poDetail }: { poDetail: PtgPoDetail }) {
       completed: Boolean(poDetail.create_date),
     },
     {
-      // title: "รอผู้จัดการฝ่ายกิจการอนุมัติ",
-      title: `${Boolean(poDetail.approve_date) ? `ผู้จัดการ${poDetail.orgUnitName}อนุมัติ` : `รอผู้จัดการ${poDetail.orgUnitName}อนุมัติ`}`,
+      title: Boolean(poDetail.approve_date) ? `${approverLabel}อนุมัติ` : `รอ${approverLabel}อนุมัติ`,
       date: formatDateTime(poDetail.approve_date, -7),
       details: [`ผู้อนุมัติ: ${poDetail.approve_by_personName ?? "-"}`],
       completed: Boolean(poDetail.approve_date),

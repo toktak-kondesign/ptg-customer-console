@@ -454,8 +454,30 @@ export function normalizePoPermission(
 
   return {
     canAccessAll,
-    hasPermissionData: true,
+    hasPermissionData: records.length > 0,
     departmentRules,
+  };
+}
+
+export function createOwnDepartmentPermission(
+  orgUnitCode?: string | null,
+  departName?: string | null
+): NormalizedPoPermission | null {
+  const code = String(orgUnitCode ?? "").trim();
+  const deptKey = code.toUpperCase();
+  if (!deptKey) return null;
+
+  return {
+    canAccessAll: false,
+    hasPermissionData: true,
+    departmentRules: {
+      [deptKey]: {
+        majorCode: code,
+        majorCodeName: String(departName ?? "").trim(),
+        allAgencies: true,
+        agencyCodes: new Set<string>(),
+      },
+    },
   };
 }
 
