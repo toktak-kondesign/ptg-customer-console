@@ -1642,7 +1642,7 @@ export default function UserGroupFormPage() {
                     </svg>
                     กำลังบันทึก...
                   </>
-                ) : isEditMode ? 'บันทึกการเปลี่ยนแปลง' : 'บันทึก'}
+                ) : isEditMode ? 'ยืนยันอนุมัติรายการ' : 'บันทึก'}
               </button>
               <button
                 type="button"
