@@ -49,7 +49,7 @@ export default function SearchForm({ onSearch }: { onSearch: (filters: any) => v
   const [endDate, setEndDate] = useState<string>('');
   const [calendarOpen, setCalendarOpen] = useState<boolean>(false);
   const [activeCalendar, setActiveCalendar] = useState<'start' | 'end' | null>(null);
-  const [serviceTypeFilter, setServiceTypeFilter] = useState<string | null | undefined>(null);
+  const [serviceTypeFilter, setServiceTypeFilter] = useState<string>('all');
   // const [statusFilter, setStatusFilter] = useState<ReactSelectOption | null>(null);
   const [statusFilter, setStatusFilter] = useState<string>('4,8');
   const [searchTerm, setSearchTerm] = useState<string | null | undefined>(null);
@@ -57,7 +57,7 @@ export default function SearchForm({ onSearch }: { onSearch: (filters: any) => v
   const [companyName, setCompanyName] = useState<string>('');
   // const [repairType, setRepairType] = useState<ReactSelectOption[]>([]);
   const [repairTypeOptions, setRepairTypeOptions] = useState<ReactSelectOption[]>([]);
-  const [allRepairTypeValue, setAllRepairTypeValue] = useState<string>('');
+  const [allRepairTypeValue, setAllRepairTypeValue] = useState<string>('all');
 
   // Refs for calendar positioning
   const startDateRef = useRef<HTMLInputElement>(null);
@@ -138,7 +138,7 @@ export default function SearchForm({ onSearch }: { onSearch: (filters: any) => v
     const handleSubmitWithStatus = (status: string) => {
       onSearch({
         searchTerm,
-        serviceTypeFilter,
+        serviceTypeFilter: serviceTypeFilter === 'all' ? '' : serviceTypeFilter,
         statusFilter: status,
         startDate,
         endDate,
@@ -235,10 +235,9 @@ export default function SearchForm({ onSearch }: { onSearch: (filters: any) => v
             label: item.text,
           })
         );
-        const allValue = formattedOptions.map((opt) => opt.value).join(',');
-        const allOption = { value: allValue, label: 'ทั้งหมด' };
+        const allOption = { value: 'all', label: 'ทั้งหมด' };
 
-        setAllRepairTypeValue(allValue);
+        setAllRepairTypeValue('all');
         setRepairTypeOptions([allOption, ...formattedOptions]);
       } else {
         console.warn("Unexpected response format", response);
@@ -299,42 +298,40 @@ export default function SearchForm({ onSearch }: { onSearch: (filters: any) => v
   const handleResetForm = useCallback(() => {
     const defaultStatus = '4,8';
     setStatusFilter(defaultStatus);
-    const allOption = repairTypeOptions.find((opt) => opt.label === 'ทั้งหมด');
-    const defaultServiceType = allOption?.value || '';
-    setServiceTypeFilter(defaultServiceType);
+    setServiceTypeFilter('all');
     setSearchTerm('');
     setStartDate('');
     setEndDate('');
     setInsertData({ supplier_id: '' });
     onSearch({
       statusFilter: defaultStatus,
-      serviceTypeFilter: defaultServiceType,
+      serviceTypeFilter: '',
       searchTerm: '',
       startDate: '',
       endDate: '',
       supplier_id: '',
     });
-  }, [repairTypeOptions, onSearch]);
+  }, [onSearch]);
 
   const handleSubmit = () => {
     onSearch({
       repairCode,
       companyName,
-      serviceTypeFilter,
+      serviceTypeFilter: serviceTypeFilter === 'all' ? '' : serviceTypeFilter,
       statusFilter,
       searchTerm,
       startDate,
       endDate,
       ...insertData,
     });
-  }
+  };
 
   useEffect(() => {
     onSearch({
       repairCode,
       companyName,
       searchTerm,
-      serviceTypeFilter,
+      serviceTypeFilter: serviceTypeFilter === 'all' ? '' : serviceTypeFilter,
       statusFilter,
       startDate,
       endDate,
@@ -350,9 +347,8 @@ export default function SearchForm({ onSearch }: { onSearch: (filters: any) => v
   // Set default service type filter when repairTypeOptions are loaded
   useEffect(() => {
     if (repairTypeOptions.length > 0) {
-      const allOption = repairTypeOptions.find((opt) => opt.label === 'ทั้งหมด');
-      if (allOption && !serviceTypeFilter) {
-        setServiceTypeFilter(allOption.value);
+      if (!serviceTypeFilter) {
+        setServiceTypeFilter('all');
       }
     }
   }, [repairTypeOptions, serviceTypeFilter]);
@@ -380,7 +376,7 @@ export default function SearchForm({ onSearch }: { onSearch: (filters: any) => v
             <Label>ประเภทงานซ่อม</Label>
             <Select
               placeholder="เลือกประเภทงานซ่อม"
-              value={serviceTypeFilter || undefined}
+              value={serviceTypeFilter}
               options={repairTypeOptions}
               onChange={(value) => setServiceTypeFilter(value)}
             />

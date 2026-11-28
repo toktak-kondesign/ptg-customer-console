@@ -14,6 +14,7 @@ import callApi, { API_BASE_URL } from '@/services/api';
 import { usePermissions } from '@/context/PermissionContext';
 import Select2 from '@/components/ui/select/Select2Api';
 import { formatNumThousand } from '@/utils/numberUtils';
+import { decodeHtmlEntities } from '@/utils/helper';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faPaperclip } from '@fortawesome/free-solid-svg-icons';
 export interface DeviceList {
@@ -592,7 +593,7 @@ export default function DeviceListPage() {
                 renderCell: (_, row) => (
                   <div>
                     <div style={{ display: 'flex', alignItems: 'center' }}>
-                      <span>{row.Description}</span>
+                      <span>{decodeHtmlEntities(row.Description)}</span>
 
                       {row.flagImage > 0 && (
                         <FontAwesomeIcon icon={faPaperclip} className={`ml-2 w-5 h-5`} />

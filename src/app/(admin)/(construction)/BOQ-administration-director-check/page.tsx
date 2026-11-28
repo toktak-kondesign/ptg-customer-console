@@ -549,7 +549,7 @@ export default function BOQAdministrationDirectorCheckPage() {
         const departmentStr = item.department_name ? `แผนก: ${item.department_name}` : 'แผนก: -';
 
         const operatorText = item.is_responsible == 1 ? '- ช่าง PTG' : (item.is_responsible == 2 ? '- ผู้รับเหมา' : '-');
-        
+
         let supplierText = '-';
         if (Array.isArray(item.supplierName) && item.supplierName.length > 0) {
           supplierText = item.supplierName.map((s: any) => s.supplierName || '').filter(Boolean).join(', \n');
@@ -588,7 +588,7 @@ export default function BOQAdministrationDirectorCheckPage() {
         row.getCell(23).value = item.actual_days || 0;
 
         row.getCell(24).value = statusName; // X สถานะการอนุมัติ
-        
+
         // Y สถานะโครงการ - Map ID to Name
         const projectStatusMap: { [key: string]: string } = {
           '1': 'รออนุมัติโครงการ',
@@ -1118,6 +1118,7 @@ export default function BOQAdministrationDirectorCheckPage() {
                 align: 'center',
                 sortable: true,
                 renderCell: (value, row: RowData) => {
+                  console.log("row : ", row)
                   const statusApproveRaw =
                     (row as any).status_approve ??
                     (row as any).approve_status ??
@@ -1177,15 +1178,30 @@ export default function BOQAdministrationDirectorCheckPage() {
                       </div>
 
                       {row.serviceStatus_id === 9 && (
-                        <div className="mt-1 text-[11px] leading-tight text-gray-700">
-                          <div className="whitespace-nowrap">
-                            by {approveByName || '-'}
-                          </div>
-                          <div className="whitespace-nowrap">
-                            วันที่อนุมัติ {approveDate || '-'}
-                          </div>
-                        </div>
-                      )}
+                        row.is_boq == 1 ?
+                          <>
+                            <div className="mt-1 text-[11px] leading-tight text-gray-700">
+                              <div className="whitespace-nowrap">
+                                by {row.approve_by_name_step3 || '-'}
+                              </div>
+                              <div className="whitespace-nowrap">
+                                วันที่อนุมัติ {row.approve_date_step3 || '-'}
+                              </div>
+                            </div>
+                          </> :
+                          <>
+                            <div className="mt-1 text-[11px] leading-tight text-gray-700">
+                              <div className="whitespace-nowrap">
+                                by {approveByName || '-'}
+                              </div>
+                              <div className="whitespace-nowrap">
+                                วันที่อนุมัติ {approveDate || '-'}
+                              </div>
+                            </div>
+                          </>
+                      )
+
+                      }
                     </>
                   );
                 },

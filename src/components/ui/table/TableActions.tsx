@@ -64,6 +64,12 @@ interface TableActionProps {
   closeType?: Record<string, string | undefined>;
   closeNo?: string;
   approveNo?: string;
+  editNo?: string;
+  editTooltip?: string;
+  purchaseOrderHref?: string;
+  onPurchaseOrder?: (id: string | number) => void;
+  purchaseOrderTooltip?: string;
+  purchaseOrderNo?: string;
 }
 
 const TableActions: React.FC<TableActionProps> = ({
@@ -124,12 +130,25 @@ const TableActions: React.FC<TableActionProps> = ({
   closeType = {},
   closeNo = "",
   approveNo = "",
+  editNo = "",
+  editTooltip = "แก้ไข",
+  purchaseOrderHref,
+  onPurchaseOrder,
+  purchaseOrderTooltip = "สร้างใบสั่งซื้อ (PO)",
+  purchaseOrderNo = "",
 }) => {
   // Handle edit click if no href provided
   const handleEditClick = (e: React.MouseEvent) => {
     if (!editHref && onEdit) {
       e.preventDefault();
       onEdit(id);
+    }
+  };
+
+  const handlePurchaseOrderClick = (e: React.MouseEvent) => {
+    if (!purchaseOrderHref && onPurchaseOrder) {
+      e.preventDefault();
+      onPurchaseOrder(id);
     }
   };
   // Handle permissions click if no href provided
@@ -1262,9 +1281,13 @@ const TableActions: React.FC<TableActionProps> = ({
       {/* Edit Button */}
       {(onEdit || editHref) &&
         (editHref ? (
-          <Tooltip content="แก้ไข">
+          <Tooltip content={editTooltip || "แก้ไข"}>
             <Link
-              href={`${editHref}/${id}`}
+              href={
+                editNo
+                  ? `${editHref}/${id}?no=${editNo}`
+                  : `${editHref}/${id}`
+              }
               className="mb-2 inline-flex items-center justify-center rounded-lg p-1 font-medium transition hover:bg-blue-600 hover:text-white dark:bg-blue-600 dark:hover:bg-blue-700"
               onClick={handleEditClick}
             >
@@ -1285,7 +1308,7 @@ const TableActions: React.FC<TableActionProps> = ({
             </Link>
           </Tooltip>
         ) : (
-          <Tooltip content="แก้ไข">
+          <Tooltip content={editTooltip || "แก้ไข"}>
             <button
               onClick={handleEditClick}
               className="mb-2 inline-flex items-center justify-center rounded-lg p-1 font-medium transition hover:bg-blue-600 hover:text-white dark:bg-blue-600 dark:hover:bg-blue-700"
@@ -1302,6 +1325,58 @@ const TableActions: React.FC<TableActionProps> = ({
                   strokeLinecap="round"
                   strokeLinejoin="round"
                   d="m16.862 4.487 1.687-1.688a1.875 1.875 0 1 1 2.652 2.652L10.582 16.07a4.5 4.5 0 0 1-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 0 1 1.13-1.897l8.932-8.931Zm0 0L19.5 7.125M18 14v4.75A2.25 2.25 0 0 1 15.75 21H5.25A2.25 2.25 0 0 1 3 18.75V8.25A2.25 2.25 0 0 1 5.25 6H10"
+                />
+              </svg>
+            </button>
+          </Tooltip>
+        ))}
+
+      {/* Purchase Order (PO) Button */}
+      {(onPurchaseOrder || purchaseOrderHref) &&
+        (purchaseOrderHref ? (
+          <Tooltip content={purchaseOrderTooltip || "สร้างใบสั่งซื้อ (PO)"}>
+            <Link
+              href={
+                purchaseOrderNo
+                  ? `${purchaseOrderHref}/${id}?no=${purchaseOrderNo}`
+                  : `${purchaseOrderHref}/${id}`
+              }
+              className="mb-2 inline-flex items-center justify-center rounded-lg p-1 font-medium text-amber-500 transition hover:bg-amber-500 hover:text-white dark:text-amber-400 dark:hover:bg-amber-600 dark:hover:text-white"
+            >
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                fill="none"
+                viewBox="0 0 24 24"
+                strokeWidth={1.5}
+                stroke="currentColor"
+                className="h-5 w-5"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  d="M19.5 14.25v-2.625a3.375 3.375 0 0 0-3.375-3.375h-1.5A1.125 1.125 0 0 1 13.5 7.125v-1.5a3.375 3.375 0 0 0-3.375-3.375H8.25m0 12.75h7.5m-7.5 3H12M10.5 2.25H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 0 0-9-9Z"
+                />
+              </svg>
+            </Link>
+          </Tooltip>
+        ) : (
+          <Tooltip content={purchaseOrderTooltip || "สร้างใบสั่งซื้อ (PO)"}>
+            <button
+              onClick={handlePurchaseOrderClick}
+              className="mb-2 inline-flex items-center justify-center rounded-lg p-1 font-medium text-amber-500 transition hover:bg-amber-500 hover:text-white dark:text-amber-400 dark:hover:bg-amber-600 dark:hover:text-white"
+            >
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                fill="none"
+                viewBox="0 0 24 24"
+                strokeWidth={1.5}
+                stroke="currentColor"
+                className="h-5 w-5"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  d="M19.5 14.25v-2.625a3.375 3.375 0 0 0-3.375-3.375h-1.5A1.125 1.125 0 0 1 13.5 7.125v-1.5a3.375 3.375 0 0 0-3.375-3.375H8.25m0 12.75h7.5m-7.5 3H12M10.5 2.25H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 0 0-9-9Z"
                 />
               </svg>
             </button>

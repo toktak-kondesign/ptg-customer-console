@@ -980,20 +980,23 @@ export default function UserGroupFormPage() {
                   const isChecked = repairItems.some((i) => i.id === item.id);
                   return (
                     <div key={item.id}>
-                      <input
-                        type="checkbox"
-                        checked={isChecked}
-                        onChange={(e) => {
-                          if (e.target.checked) {
-                            setRepairItems([...repairItems, item]);
-                          } else {
-                            setRepairItems(
-                              repairItems.filter((i) => i.id !== item.id)
-                            );
-                          }
-                        }}
-                      />
-                      <label className="ml-2">{item.text}</label>
+                      <label className="inline-flex cursor-pointer items-center gap-2 select-none">
+                        <input
+                          type="checkbox"
+                          className="cursor-pointer"
+                          checked={isChecked}
+                          onChange={(e) => {
+                            if (e.target.checked) {
+                              setRepairItems([...repairItems, item]);
+                            } else {
+                              setRepairItems(
+                                repairItems.filter((i) => i.id !== item.id)
+                              );
+                            }
+                          }}
+                        />
+                        <span>{item.text}</span>
+                      </label>
                     </div>
                   );
                 })}

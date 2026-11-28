@@ -14,6 +14,7 @@ import { showApiErrorAlert } from '@/utils/errorHandler';
 import customParseFormat from 'dayjs/plugin/customParseFormat';
 import dayjs from 'dayjs';
 import { Image } from 'antd';
+import NextImage from 'next/image';
 import { calculateElapsedTimeWithOverdue } from '@/utils/timeUtils';
 import { formatDateTime, formatDate } from '@/utils/dateUtils';
 import ShowImage from '@/app/(admin)/(maintenance-installation)/repair-service-waiting-approve/ShowImage';
@@ -203,6 +204,8 @@ interface ServiceReqData {
     approve_date: any;
     approve_by: any;
     approve_remark: any;
+    approve_external_remark?: string;
+    approve_external_remark_md?: string;
     send_back_date: string;
     send_back_by: number;
     send_back_reason: string;
@@ -277,20 +280,44 @@ interface SearchResultItem {
 export default function UserGroupFormPage() {
     const router = useRouter();
     const params = useParams();
-    const id = params.id as string;
+    const id = (params?.id as string) || '';
     const { user } = useAuth();
     const [checked, setChecked] = useState<number>(1);
     const [loading, setLoading] = useState<boolean>(false);
+    const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
+    const [isSubmitted, setIsSubmitted] = useState<boolean>(false);
+    const [submittedStatus, setSubmittedStatus] = useState<number | null>(null);
     const [reason, setReason] = useState<string>(''); // textarea value
     const searchParams = useSearchParams();
     const isEditMode = id !== 'new';
-    const isViewMode = searchParams.get('mode') === 'view';
-    const isViewModeType = searchParams.get('type') === 'external';
+    const isViewMode = searchParams?.get('mode') === 'view';
+    const isViewModeType = searchParams?.get('type') === 'external';
     const [assignList, setAssignList] = useState<any>({});
-    const assignNoFromQuery = searchParams.get('no');
+    const assignNoFromQuery = searchParams?.get('no');
 
     const [ticketDetails, setTicketDetails] = useState<TicketDetails | null>(null);
     const [mainData, setMainData] = useState<ServiceReqData>();
+
+    const isMD = user?.positionCode === 'PO-270' ||
+        user?.group_name?.toLowerCase().includes('md') ||
+        user?.group_name?.includes('ผู้บริหาร') ||
+        user?.role?.toLowerCase() === 'md' ||
+        (user?.positions || '')?.includes('กรรมการผู้จัดการ');
+
+    const isPtg = user?.is_CompanyByPTG === 'PTG';
+    const isCurrentMDStage = mainData?.serviceStatus_id === 17;
+    const isActionableForGM = mainData?.serviceStatus_id === 16 && (!isMD || user?.is_admin === 1);
+    const isActionableForMD = mainData?.serviceStatus_id === 17 && (isMD || user?.is_admin === 1);
+    const showApprovalForm = !isSubmitted && (isActionableForGM || isActionableForMD);
+    const approveStatusValue = (!isPtg || isCurrentMDStage) ? 8 : 17;
+
+    const pageTitle = isSubmitted
+        ? (submittedStatus === 8 || (isCurrentMDStage && submittedStatus !== 17)
+            ? (isPtg ? 'อนุมัติใบแจ้งซ่อมภายนอก (MD)' : 'อนุมัติใบแจ้งซ่อมภายนอก')
+            : (isPtg ? 'อนุมัติใบแจ้งซ่อมภายนอก (ผจก.ฝ่าย)' : 'อนุมัติใบแจ้งซ่อมภายนอก'))
+        : (isCurrentMDStage || (isMD && mainData?.serviceStatus_id !== 16)
+            ? (isPtg ? 'อนุมัติใบแจ้งซ่อมภายนอก (MD)' : 'อนุมัติใบแจ้งซ่อมภายนอก')
+            : (isPtg ? 'อนุมัติใบแจ้งซ่อมภายนอก (ผจก.ฝ่าย)' : 'อนุมัติใบแจ้งซ่อมภายนอก'));
 
     const fileInputRef = React.useRef<HTMLInputElement>(null);
     const [attachedFiles, setAttachedFiles] = useState<File[]>([]);
@@ -335,6 +362,7 @@ export default function UserGroupFormPage() {
     //   label: `${supplier.supplier_name}`,
     // })) || [];
     const [expense, setExpense] = useState<string>('');
+    const [poItems, setPoItems] = useState<any[]>([]);
     const [status, setStatus] = useState<string>('8');
     const statusOptions = [
         { value: '8', label: 'ส่งซ่อมภายนอก' },
@@ -453,34 +481,92 @@ export default function UserGroupFormPage() {
         fetchData();
     }, [isEditMode, id, assignList?.serviceReqAssign_id]);
 
-    const fetchData = async () => {
-        setLoading(true);
-        const res = await callApi<any>(
-            `${API_BASE_URL}/v1/repair-service-assign-records/list?ticket_no_assign=${assignNoFromQuery}`,
-            'GET',
-        );
-        const list = res?.data ?? [];
-        const matchedRow = assignNoFromQuery
-            ? list.find((item: any) => item.ticket_no_assign === assignNoFromQuery)
-            : null;
-        const response = matchedRow || list[0];
-        // const response = res?.data[0]
-        setLoading(false);
-        if (response) {
-            setFormattedCurrentDate(response?.create_date);
-            const reqDateOnly = response?.serviceReq_date?.split(' ')[0] ?? '';
-            setFormattedRequestDate(reqDateOnly);
-
-            handleSelectResult(response?.ticket_no);
-            setMainData(response);
-
-            if (response?.create_by) {
-                fetchUserData(response?.create_by);
+    const fetchData = async (silent = false) => {
+        if (!silent) setLoading(true);
+        try {
+            const queryParams = new URLSearchParams();
+            if (assignNoFromQuery) {
+                queryParams.append('ticket_no_assign', assignNoFromQuery);
             }
-            if (response?.department_id) {
-                fetchDepartmentData(response?.department_id);
+            if (id && id !== 'new') {
+                queryParams.append('serviceReq_id', id);
             }
-            setAssignList(response ?? {});
+            const queryString = queryParams.toString() ? `?${queryParams.toString()}` : (assignNoFromQuery ? `?ticket_no_assign=${assignNoFromQuery}` : '');
+            const res = await callApi<any>(
+                `${API_BASE_URL}/v1/repair-service-assign-records/list${queryString}`,
+                'GET',
+            );
+            const list = res?.data ?? [];
+            const matchedRow = assignNoFromQuery
+                ? list.find((item: any) => item.ticket_no_assign === assignNoFromQuery)
+                : null;
+            const response = matchedRow || list[0];
+            if (response) {
+                setFormattedCurrentDate(response?.create_date);
+                const reqDateOnly = response?.serviceReq_date?.split(' ')[0] ?? '';
+                setFormattedRequestDate(reqDateOnly);
+
+                handleSelectResult(response?.ticket_no);
+                setMainData(response);
+
+                if (response?.create_by) {
+                    fetchUserData(response?.create_by);
+                }
+                if (response?.department_id) {
+                    fetchDepartmentData(response?.department_id);
+                }
+                setAssignList(response ?? {});
+                fetchPoItems(response);
+            }
+        } finally {
+            if (!silent) setLoading(false);
+        }
+    };
+
+    const fetchPoItems = async (itemData: any) => {
+        if (!itemData) return;
+        if (Array.isArray(itemData.po_items) && itemData.po_items.length > 0) {
+            setPoItems(itemData.po_items);
+            return;
+        }
+        // console.log("itemData : ", itemData)
+        const targetId = id  //itemData.serviceReq_id || itemData.serviceReqAssign_id || id;
+        const targetNo = assignNoFromQuery || itemData.ticket_no_assign || itemData.ticket_no || '';
+
+        // 1) ดึงรายการสินค้าโดยตรงผ่าน API po-items (รัน query JOIN serviceReq_assign, PO_request, PO_requestList)
+        try {
+            const queryParams = new URLSearchParams();
+            if (targetId) queryParams.append('serviceReq_id', targetId);
+            if (targetNo) queryParams.append('ticket_no', targetNo);
+
+            const res = await callApi<any>(
+                `${API_BASE_URL}/v1/repair-service-assign-records-external_repair/po-items?${queryParams.toString()}`,
+                'GET'
+            );
+            if (res?.status && Array.isArray(res.data) && res.data.length > 0) {
+                setPoItems(res.data);
+                return;
+            }
+        } catch (err) {
+            console.log('Fetch po-items API error:', err);
+        }
+
+        // 2) Fallback: เรียกด้วย poNumber_temp
+        const poNum = itemData.poNumber_temp || itemData.poNumber;
+        if (poNum) {
+            try {
+                const poRes = await callApi<any>(
+                    `${API_BASE_URL}/v1/po-request/by-po-number-temp?poNumber_temp=${encodeURIComponent(poNum)}`,
+                    'GET'
+                );
+                const items = poRes?.data?.items || poRes?.data?.PO_requestList || [];
+                if (Array.isArray(items) && items.length > 0) {
+                    setPoItems(items);
+                    return;
+                }
+            } catch (err) {
+                console.log('Fetch PO items by poNumber_temp error:', err);
+            }
         }
     };
 
@@ -631,6 +717,8 @@ export default function UserGroupFormPage() {
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
+        if (isSubmitting) return;
+
         if (checked === 1) {
             Swal.fire({
                 icon: 'warning',
@@ -640,31 +728,85 @@ export default function UserGroupFormPage() {
             return;
         }
 
-        const approveData = {
-            status_id: checked, //8 อนุมัติ  14 ไม่อนุมัติ
+        if (checked === 14 && !reason.trim()) {
+            Swal.fire({
+                icon: 'warning',
+                title: 'ระบุเหตุผล',
+                text: 'กรุณาระบุเหตุผลที่ไม่อนุมัติ',
+            });
+            return;
+        }
+
+        const isCurrentMD = mainData?.serviceStatus_id === 17;
+        const approveData: any = {
+            status_id: checked, // GM: 17 อนุมัติ, 14 ไม่อนุมัติ / MD: 8 อนุมัติ, 14 ไม่อนุมัติ
             approve_external_remark: reason.trim(), // กรณีไม่อนุมัติ
         };
-        // const formData = new FormData();
-        // formData.append("status_id", checked.toString());
-        // formData.append("approve_external_remark", reason.trim());
+        if (isCurrentMD) {
+            approveData.approve_external_remark_md = reason.trim();
+        }
 
+        const targetAssignId = assignList?.serviceReqAssign_id || mainData?.serviceReqAssign_id || id;
         const method = 'POST';
-        const url = `${API_BASE_URL}/v1/repair-service-assign-records-external_repair/approve/${assignList?.serviceReqAssign_id}`;
+        const url = `${API_BASE_URL}/v1/repair-service-assign-records-external_repair/approve/${targetAssignId}`;
+
+        setIsSubmitting(true);
+        Swal.fire({
+            title: 'กำลังบันทึกข้อมูล...',
+            text: 'กรุณารอสักครู่',
+            allowOutsideClick: false,
+            allowEscapeKey: false,
+            showConfirmButton: false,
+            didOpen: () => {
+                Swal.showLoading();
+            },
+        });
 
         try {
             const response = await callApi<any>(url, method, approveData);
             if (response) {
-                Swal.fire({
+                // อัปเดต state ทันทีเพื่อเปลี่ยนไปหน้า success (ซ่อนฟอร์มทันที)
+                setIsSubmitted(true);
+                setSubmittedStatus(checked);
+                setMainData((prev: any) => ({
+                    ...prev,
+                    serviceStatus_id: checked,
+                    approve_external_remark: reason.trim(),
+                    approve_external_remark_md: reason.trim(),
+                }));
+                setAssignList((prev: any) => ({
+                    ...prev,
+                    serviceStatus_id: checked,
+                    approve_external_remark: reason.trim(),
+                    approve_external_remark_md: reason.trim(),
+                }));
+
+                const successText = isCurrentMD
+                    ? (checked === 8 ? 'MD อนุมัติใบแจ้งซ่อมภายนอกเรียบร้อยแล้ว' : 'MD บันทึกสถานะไม่อนุมัติใบแจ้งซ่อมภายนอกเรียบร้อยแล้ว')
+                    : (checked === 17
+                        ? 'อนุมัติใบแจ้งซ่อมภายนอกเรียบร้อยแล้ว (ส่งต่อ MD)'
+                        : (checked === 8 ? 'อนุมัติใบแจ้งซ่อมภายนอกเรียบร้อยแล้ว' : 'บันทึกสถานะไม่อนุมัติใบแจ้งซ่อมภายนอกเรียบร้อยแล้ว'));
+
+                // ดึงข้อมูลล่าสุดจาก server ในพื้นหลัง
+                fetchData(true);
+
+                await Swal.fire({
                     title: 'สำเร็จ!',
-                    text: `บันทึกสถานะอนุมัติใบแจ้งซ่อมภายนอกเรียบร้อยแล้ว`,
+                    text: successText,
                     icon: 'success',
-                    showConfirmButton: false,
-                    timer: 1500,
+                    confirmButtonText: 'ตกลง',
+                    confirmButtonColor: '#2563eb',
+                    timer: 2000,
                     timerProgressBar: true,
-                }).then(() => handleCloseWindow());
+                });
+
+                // พยายามปิดหน้าต่าง (ถ้าเปิดใน LINE LIFF)
+                handleCloseWindow();
             }
         } catch (error: any) {
             showApiErrorAlert(error);
+        } finally {
+            setIsSubmitting(false);
         }
     };
 
@@ -711,6 +853,142 @@ export default function UserGroupFormPage() {
         operationalDetails.trim() !== '' &&
         status;
 
+    const displayPoItems = React.useMemo(() => {
+        if (Array.isArray(poItems) && poItems.length > 0) return poItems;
+        if (Array.isArray(assignList?.po_items) && assignList.po_items.length > 0) return assignList.po_items;
+        if (Array.isArray(assignList?.PO_requestList) && assignList.PO_requestList.length > 0) return assignList.PO_requestList;
+
+        if (assignList?.expenses && Number(assignList.expenses) > 0) {
+            const expAmount = Number(assignList.expenses);
+            const equipDesc = assignList?.serviceReq_assignList?.[0]?.EquipDescription;
+            const vehicleId = assignList?.serviceReq_assignList?.[0]?.xVehicleID_c;
+            const equipInfo = [vehicleId, equipDesc].filter(Boolean).join(' | ');
+
+            return [{
+                partDescription: equipInfo ? `งานซ่อมภายนอก (${equipInfo})` : `งานซ่อมภายนอก (${assignList?.ticket_no_assign || assignList?.ticket_no || 'ตามใบสั่งจ้าง'})`,
+                poQty: 1,
+                poUnit: 'งาน',
+                poPrice: expAmount,
+                poTotal: expAmount,
+                poDescription: assignList?.diagnosis || assignList?.carry_out_repairs || assignList?.solution_detail || '',
+                remark: '',
+            }];
+        }
+        return [];
+    }, [poItems, assignList]);
+
+    const poTotalAmount = React.useMemo(() => {
+        if (displayPoItems.length === 0) {
+            return Number(assignList?.expenses || 0);
+        }
+        return displayPoItems.reduce((acc: number, item: any) => {
+            const qty = Number(item.poQty ?? item.quantity ?? 1);
+            const price = Number(item.poPrice ?? item.pricePerUnit ?? 0);
+            const total = item.poTotal !== undefined && item.poTotal !== null
+                ? Number(item.poTotal)
+                : (item.total !== undefined && item.total !== null ? Number(item.total) : qty * price);
+            return acc + (isNaN(total) ? 0 : total);
+        }, 0);
+    }, [displayPoItems, assignList?.expenses]);
+
+    const formatCurrency = (val: number | string | undefined | null): string => {
+        if (val === undefined || val === null || val === '') return '0.00';
+        const num = typeof val === 'string' ? parseFloat(val.replace(/,/g, '')) : Number(val);
+        if (isNaN(num)) return '0.00';
+        return num.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    };
+
+    const renderPoItemsSection = () => (
+        <div className="mt-6 rounded-md border p-3 sm:p-4 bg-white shadow-sm dark:bg-gray-800">
+            <h2 className="mb-3 text-base sm:text-lg font-semibold text-gray-800 dark:text-gray-100">
+                รายการสินค้า / ค่าใช้จ่าย
+            </h2>
+            <div className="w-full overflow-hidden rounded-xl border border-[#16325B]/20 bg-white shadow-sm dark:border-gray-700 dark:bg-gray-850">
+                <div className="w-full">
+                    {/* Header: Dark Blue full width */}
+                    <div className="flex items-center bg-[#16325B] text-white py-2.5 px-2 sm:px-4 font-semibold text-xs sm:text-sm">
+                        <div className="w-7 sm:w-10 text-center flex-none">ลำดับ</div>
+                        <div className="flex-1 min-w-0 text-left px-1 sm:px-2">ชื่อสินค้า</div>
+                        <div className="w-7 sm:w-12 text-center flex-none whitespace-nowrap">จน.</div>
+                        <div className="w-8 sm:w-14 text-center flex-none whitespace-nowrap">น.</div>
+                        <div className="w-16 sm:w-24 text-right flex-none whitespace-nowrap">รค./น.</div>
+                        <div className="w-16 sm:w-28 text-right flex-none whitespace-nowrap">จน.เงิน</div>
+                    </div>
+
+                    {/* Body / Rows */}
+                    <div className="divide-y divide-gray-200 bg-white dark:divide-gray-700 dark:bg-gray-800">
+                        {displayPoItems.length > 0 ? (
+                            displayPoItems.map((item: any, index: number) => {
+                                const itemName = item.partDescription || item.partNum || item.name || 'งานซ่อมภายนอก';
+                                const itemPartNum = item.partNum || item.part_number || item.part_num || '';
+                                const itemQty = item.poQty ?? item.quantity ?? 1;
+                                const itemUnit = item.poUnit || item.uomDesc || item.unit || 'ROL';
+                                const itemPrice = item.poPrice ?? item.pricePerUnit ?? 0;
+                                const itemTotal = item.poTotal ?? item.total ?? (Number(itemQty) * Number(itemPrice));
+                                const itemDesc = item.poDescription || item.remark || item.reason_note || '';
+
+                                return (
+                                    <div key={index} className="py-2.5 px-2 sm:px-4 hover:bg-gray-50/60 dark:hover:bg-gray-750 transition text-xs sm:text-sm">
+                                        <div className="flex items-start">
+                                            <div className="w-7 sm:w-10 text-center flex-none text-gray-700 dark:text-gray-300 pt-0.5">
+                                                {index + 1}.
+                                            </div>
+                                            <div className="flex-1 min-w-0 text-left px-1 sm:px-2 pt-0.5">
+                                                <div className="text-[11px] sm:text-xs font-medium text-gray-900 dark:text-gray-100 break-words leading-snug">
+                                                    {itemName}
+                                                </div>
+                                                {itemPartNum && itemPartNum !== itemName && (
+                                                    <div className="mt-0.5 text-[10px] sm:text-[11px] text-gray-500 dark:text-gray-400">
+                                                        <span>รหัสสินค้า :</span>
+                                                        <span className="font-mono text-gray-700 dark:text-gray-300 font-medium ml-1">
+                                                            {itemPartNum}
+                                                        </span>
+                                                    </div>
+                                                )}
+                                                {itemDesc && (
+                                                    <div className="mt-0.5 text-[10px] sm:text-[11px] leading-normal">
+                                                        <span className="text-gray-500 dark:text-gray-400">คำอธิบาย :</span>
+                                                        <span className="text-red-500 font-normal ml-0.5 break-words">
+                                                            {itemDesc}
+                                                        </span>
+                                                    </div>
+                                                )}
+                                            </div>
+                                            <div className="w-7 sm:w-12 text-center flex-none text-gray-700 dark:text-gray-300 font-mono whitespace-nowrap pt-0.5">
+                                                {itemQty}
+                                            </div>
+                                            <div className="w-8 sm:w-14 text-center flex-none text-gray-700 dark:text-gray-300 whitespace-nowrap truncate pt-0.5">
+                                                {itemUnit}
+                                            </div>
+                                            <div className="w-16 sm:w-24 text-right flex-none text-gray-700 dark:text-gray-300 font-mono whitespace-nowrap pt-0.5 text-[11px] sm:text-sm">
+                                                {formatCurrency(itemPrice)}
+                                            </div>
+                                            <div className="w-16 sm:w-28 text-right flex-none font-medium text-gray-900 dark:text-gray-100 font-mono whitespace-nowrap pt-0.5 text-[11px] sm:text-sm">
+                                                {formatCurrency(itemTotal)}
+                                            </div>
+                                        </div>
+                                    </div>
+                                );
+                            })
+                        ) : (
+                            <div className="py-8 text-center text-gray-400 dark:text-gray-500 text-sm">
+                                ไม่พบรายการสินค้า / ค่าใช้จ่าย
+                            </div>
+                        )}
+                    </div>
+
+                    {/* Footer: Full-width Dark Blue with "รวม :" right-aligned */}
+                    <div className="flex justify-end items-center gap-2 sm:gap-4 bg-[#16325B] text-white py-2.5 px-3 sm:px-4 font-bold text-xs sm:text-base">
+                        <span className="text-right whitespace-nowrap">รวม :</span>
+                        <span className="w-16 sm:w-28 text-right font-mono text-xs sm:text-lg whitespace-nowrap">
+                            {formatCurrency(poTotalAmount)}
+                        </span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    );
+
     if (loading) return <LoadingScreen />;
 
     return (
@@ -721,7 +999,7 @@ export default function UserGroupFormPage() {
                 onClose={() => setLightbox({ isOpen: false, imageUrl: "" })}
             />
             <div className="flex justify-center items-center mb-3 mt-5">
-                <Image
+                <NextImage
                     width={154}
                     height={32}
                     className="dark:hidden"
@@ -731,7 +1009,7 @@ export default function UserGroupFormPage() {
                     style={{ height: 'auto' }}
                 />
             </div>
-            <h1 className="text-2xl font-bold mb-6 text-center">อนุมัติใบแจ้งซ่อมภายนอก (ผจก.ฝ่าย)</h1>
+            <h1 className="text-2xl font-bold mb-6 text-center">{pageTitle}</h1>
             {
                 (mainData === undefined) ? (
                     <div className="rounded-lg border border-green-200 bg-green-50 p-6 mb-6">
@@ -752,54 +1030,113 @@ export default function UserGroupFormPage() {
                             </button>
                         </div>
                     </div>
-                ) :
-                    mainData?.serviceStatus_id === 14 ? (
-                        <div className="rounded-lg border border-red-200 bg-red-50 p-6 mb-6">
-                            <div className="flex flex-col items-center text-center">
-                                <div className="rounded-full bg-red-100 p-3 text-red-500 mb-3">
-                                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                                        <line x1="18" y1="6" x2="6" y2="18"></line>
-                                        <line x1="6" y1="6" x2="18" y2="18"></line>
-                                    </svg>
-                                </div>
-                                <h3 className="text-lg font-semibold text-red-700 mb-1">ไม่อนุมัติ</h3>
-                                <p className="text-gray-600 mb-4">ใบแจ้งซ่อมนี้ไม่ได้รับการอนุมัติจากผู้จัดการฝ่าย</p>
-                                {mainData?.approve_remark && (
-                                    <blockquote className="text-sm italic text-gray-900 dark:text-white mt-2 mb-4">
-                                        <p>&ldquo;{mainData.approve_remark}&rdquo;</p>
-                                    </blockquote>
-                                )}
-                                <button
-                                    type="button"
-                                    onClick={() => window.close()}
-                                    className="flex items-center justify-center rounded-md bg-gray-600 hover:bg-gray-700 px-4 py-2 text-white"
-                                >
-                                    ปิดหน้านี้
-                                </button>
+                ) : (mainData?.serviceStatus_id === 14 || (isSubmitted && submittedStatus === 14)) ? (
+                    <div className="rounded-lg border border-red-200 bg-red-50 p-6 mb-6">
+                        <div className="flex flex-col items-center text-center">
+                            <div className="rounded-full bg-red-100 p-3 text-red-500 mb-3">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                                    <line x1="18" y1="6" x2="6" y2="18"></line>
+                                    <line x1="6" y1="6" x2="18" y2="18"></line>
+                                </svg>
                             </div>
+                            <h3 className="text-lg font-semibold text-red-700 mb-1">ไม่อนุมัติ</h3>
+                            <p className="text-gray-600 mb-4">ใบแจ้งซ่อมนี้ไม่ได้รับการอนุมัติ</p>
+                            {(mainData?.approve_external_remark_md || mainData?.approve_external_remark || mainData?.approve_remark || reason) && (
+                                <blockquote className="text-sm italic text-gray-900 dark:text-white mt-2 mb-4">
+                                    <p>&ldquo;{mainData?.approve_external_remark_md || mainData?.approve_external_remark || mainData?.approve_remark || reason}&rdquo;</p>
+                                </blockquote>
+                            )}
+                            <button
+                                type="button"
+                                onClick={handleCloseWindow}
+                                className="flex items-center justify-center rounded-md bg-gray-600 hover:bg-gray-700 px-4 py-2 text-white"
+                            >
+                                ปิดหน้านี้
+                            </button>
                         </div>
-                    ) : mainData?.serviceStatus_id !== 13 ? (
-                        <div className="rounded-lg border border-green-200 bg-green-50 p-6 mb-6">
-                            <div className="flex flex-col items-center text-center">
-                                <div className="rounded-full bg-green-100 p-3 text-green-500 mb-3">
-                                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                                        <path d="M20 6L9 17l-5-5"></path>
-                                    </svg>
-                                </div>
-                                <h3 className="text-lg font-semibold text-green-700 mb-1">สถานะใบแจ้งซ่อมปัจจุบัน</h3>
-                                <p className="text-gray-600 mb-4">ใบแจ้งซ่อมนี้ไม่ได้อยู่ในสถานะ <br></br>&quot;รอผู้จัดการฝ่ายอนุมัติส่งซ่อมภายนอก&quot;</p>
-                                <button
-                                    type="button"
-                                    onClick={handleCloseWindow}
-                                    className="flex items-center justify-center rounded-md bg-gray-600 hover:bg-gray-700 px-4 py-2 text-white"
-                                >
-                                    ปิดหน้านี้
-                                </button>
+                    </div>
+                ) : (mainData?.serviceStatus_id === 8 || (isSubmitted && submittedStatus === 8)) ? (
+                    <div className="rounded-lg border border-green-200 bg-green-50 p-6 mb-6">
+                        <div className="flex flex-col items-center text-center">
+                            <div className="rounded-full bg-green-100 p-3 text-green-500 mb-3">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                                    <path d="M20 6L9 17l-5-5"></path>
+                                </svg>
                             </div>
+                            <h3 className="text-lg font-semibold text-green-700 mb-1">อนุมัติเรียบร้อยแล้ว</h3>
+                            <p className="text-gray-600 mb-4">ใบแจ้งซ่อมนี้ได้รับการอนุมัติส่งซ่อมภายนอกเรียบร้อยแล้ว (โดย MD)</p>
+                            <button
+                                type="button"
+                                onClick={handleCloseWindow}
+                                className="flex items-center justify-center rounded-md bg-gray-600 hover:bg-gray-700 px-4 py-2 text-white"
+                            >
+                                ปิดหน้านี้
+                            </button>
                         </div>
-                    ) : null}
+                    </div>
+                ) : ((mainData?.serviceStatus_id === 17 && (!isActionableForMD || isSubmitted)) || (isSubmitted && submittedStatus === 17)) ? (
+                    <div className="rounded-lg border border-blue-200 bg-blue-50 p-6 mb-6">
+                        <div className="flex flex-col items-center text-center">
+                            <div className="rounded-full bg-blue-100 p-3 text-blue-500 mb-3">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                                    <path d="M20 6L9 17l-5-5"></path>
+                                </svg>
+                            </div>
+                            <h3 className="text-lg font-semibold text-blue-700 mb-1">ท่านได้อนุมัติรายการนี้เรียบร้อยแล้ว</h3>
+                            <p className="text-gray-600 mb-4">ปัจจุบันใบแจ้งซ่อมอยู่ระหว่างรอ MD พิจารณาอนุมัติ</p>
+                            <button
+                                type="button"
+                                onClick={handleCloseWindow}
+                                className="flex items-center justify-center rounded-md bg-gray-600 hover:bg-gray-700 px-4 py-2 text-white"
+                            >
+                                ปิดหน้านี้
+                            </button>
+                        </div>
+                    </div>
+                ) : (mainData?.serviceStatus_id === 16 && !isActionableForGM) ? (
+                    <div className="rounded-lg border border-amber-200 bg-amber-50 p-6 mb-6">
+                        <div className="flex flex-col items-center text-center">
+                            <div className="rounded-full bg-amber-100 p-3 text-amber-500 mb-3">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                                    <circle cx="12" cy="12" r="10"></circle>
+                                    <line x1="12" y1="8" x2="12" y2="12"></line>
+                                    <line x1="12" y1="16" x2="12.01" y2="16"></line>
+                                </svg>
+                            </div>
+                            <h3 className="text-lg font-semibold text-amber-700 mb-1">อยู่ระหว่างรอ ผจก.ฝ่าย พิจารณาอนุมัติ</h3>
+                            <p className="text-gray-600 mb-4">ใบแจ้งซ่อมนี้ต้องผ่านการพิจารณาจากผู้จัดการฝ่ายก่อนส่งต่อให้ MD</p>
+                            <button
+                                type="button"
+                                onClick={handleCloseWindow}
+                                className="flex items-center justify-center rounded-md bg-gray-600 hover:bg-gray-700 px-4 py-2 text-white"
+                            >
+                                ปิดหน้านี้
+                            </button>
+                        </div>
+                    </div>
+                ) : !showApprovalForm ? (
+                    <div className="rounded-lg border border-green-200 bg-green-50 p-6 mb-6">
+                        <div className="flex flex-col items-center text-center">
+                            <div className="rounded-full bg-green-100 p-3 text-green-500 mb-3">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                                    <path d="M20 6L9 17l-5-5"></path>
+                                </svg>
+                            </div>
+                            <h3 className="text-lg font-semibold text-green-700 mb-1">สถานะใบแจ้งซ่อมปัจจุบัน</h3>
+                            <p className="text-gray-600 mb-4">ใบแจ้งซ่อมนี้ไม่ได้อยู่ในสถานะรออนุมัติส่งซ่อมภายนอก</p>
+                            <button
+                                type="button"
+                                onClick={handleCloseWindow}
+                                className="flex items-center justify-center rounded-md bg-gray-600 hover:bg-gray-700 px-4 py-2 text-white"
+                            >
+                                ปิดหน้านี้
+                            </button>
+                        </div>
+                    </div>
+                ) : null
+            }
 
-            {mainData?.serviceStatus_id === 13 && (
+            {showApprovalForm && (
                 <div className="p-2 md:p-6">
                     <div className="rounded-lg bg-white p-2 md:p-8 shadow dark:bg-gray-800">
                         <form onSubmit={handleSubmit}>
@@ -1132,6 +1469,9 @@ export default function UserGroupFormPage() {
                                             </div>
                                         </div>
 
+                                        {/* รายการสินค้า / ค่าใช้จ่ายสำหรับเปิด PO (บน สถานะ) */}
+                                        {renderPoItemsSection()}
+
                                         <div className="rounded-md mt-5 border p-4">
                                             <h2 className="mb-4 text-lg font-semibold">สถานะ</h2>
                                             <div className="mb-2 flex items-center space-x-4">
@@ -1148,8 +1488,8 @@ export default function UserGroupFormPage() {
                                                     value="2"
                                                     id="2"
                                                     name="2"
-                                                    checked={checked === 8}
-                                                    onChange={() => setChecked(8)}
+                                                    checked={checked === approveStatusValue}
+                                                    onChange={() => setChecked(approveStatusValue)}
                                                 />
                                                 <Radio
                                                     label="ไม่อนุมัติ"
@@ -1408,6 +1748,7 @@ export default function UserGroupFormPage() {
 
                             {isViewMode && (
                                 <>
+                                    {renderPoItemsSection()}
                                     {isViewModeType ? (
                                         <div className="mt-4">
                                             <div className="w-full">
@@ -1646,9 +1987,9 @@ export default function UserGroupFormPage() {
 
                                     <button
                                         type="submit"
-                                        disabled={!canSave}
+                                        disabled={!canSave || isSubmitting}
                                         className={`flex items-center rounded-lg px-3 py-2 text-sm font-medium text-white transition focus:ring-4 focus:outline-none
-                  ${canSave
+                  ${canSave && !isSubmitting
                                                 ? 'bg-blue-600 hover:bg-blue-700 focus:ring-blue-300'
                                                 : 'bg-gray-400 cursor-not-allowed'
                                             }
@@ -1661,9 +2002,7 @@ export default function UserGroupFormPage() {
                                             alt="Approved"
                                             className="mr-2"
                                         />
-                                        บันทึก
-                                        {isEditMode ? 'บันทึกการเปลี่ยนแปลง' : 'บันทึก'}
-
+                                        {isSubmitting ? 'กำลังบันทึก...' : (isEditMode ? 'บันทึกการเปลี่ยนแปลง' : 'บันทึก')}
                                     </button>
 
                                 </div>
@@ -1679,6 +2018,42 @@ export default function UserGroupFormPage() {
                                 </div>
                             )}
                         </form>
+                    </div>
+                </div>
+            )}
+
+            {!showApprovalForm && mainData && (
+                <div className="p-2 md:p-6">
+                    <div className="rounded-lg bg-white p-4 md:p-8 shadow dark:bg-gray-800">
+                        {/* Summary Header */}
+                        <div className="rounded-md border p-4 bg-gray-50/50 dark:bg-gray-750">
+                            <div className="grid grid-cols-1 gap-2 md:gap-4 md:grid-cols-2">
+                                <div>
+                                    <span className="text-sm font-semibold text-gray-500">เลขที่เอกสาร : </span>
+                                    <span className="text-sm font-bold text-[#fa8c2a]">{mainData?.ticket_no ?? assignList?.ticket_no_assign ?? ""}</span>
+                                </div>
+                                <div>
+                                    <span className="text-sm font-semibold text-gray-500">วันที่แจ้งซ่อม : </span>
+                                    <span className="text-sm text-gray-800 dark:text-gray-200">{formatDateTime(formattedCurrentDate)}</span>
+                                </div>
+                                <div>
+                                    <span className="text-sm font-semibold text-gray-500">ผู้แจ้งซ่อม : </span>
+                                    <span className="text-sm text-gray-800 dark:text-gray-200">{mainData?.create_by_name ?? ""} [{mainData?.empCode ?? ""}]</span>
+                                </div>
+                                <div>
+                                    <span className="text-sm font-semibold text-gray-500">สถานะปัจจุบัน : </span>
+                                    <span className="text-sm font-semibold text-blue-600">
+                                        {mainData?.serviceStatus_id === 8 ? 'อนุมัติเรียบร้อยแล้ว (โดย MD)' :
+                                         mainData?.serviceStatus_id === 17 ? 'ผจก.ฝ่ายอนุมัติแล้ว (รอ MD)' :
+                                         mainData?.serviceStatus_id === 14 ? 'ไม่อนุมัติ' :
+                                         (assignList?.status || 'อยู่ระหว่างดำเนินการ')}
+                                    </span>
+                                </div>
+                            </div>
+                        </div>
+
+                        {/* รายการสินค้า / ค่าใช้จ่าย */}
+                        {renderPoItemsSection()}
                     </div>
                 </div>
             )}

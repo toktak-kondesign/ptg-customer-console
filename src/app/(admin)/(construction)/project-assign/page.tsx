@@ -3,7 +3,7 @@ import * as React from 'react';
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import dynamic from 'next/dynamic';
-import type { SingleValue } from 'react-select';
+import type { SingleValue, MultiValue } from 'react-select';
 import PageBreadCrumb from '@/components/common/PageBreadCrumb';
 // import Button from '@/components/ui/button/Button';
 import DataTable, { RowData } from '@/components/ui/table/DataTableApi';
@@ -103,6 +103,8 @@ export default function ProjectAssignPage() {
   const [selectedCompany, setSelectedCompany] = useState<SingleValue<SelectOption>>(null);
   const [selectedForeman, setSelectedForeman] = useState<SingleValue<SelectOption>>(null);
   const [selectedHeadTechnician, setSelectedHeadTechnician] = useState<SingleValue<SelectOption>>(null);
+  const [isBoq, setIsBoq] = useState<number>(0);
+  const [selectedTechnicians, setSelectedTechnicians] = useState<MultiValue<UnderTakerOption>>([]);
   const serviceStatusTextByIdRef = useRef<Record<number, string>>({});
   const serviceStatusLoadPromiseRef = useRef<Promise<void> | null>(null);
   // true เฉพาะรอบแรกที่เปิด modal (มอบหมาย/แก้ไข) เพื่อไม่ให้ effect เคลียร์ค่าที่เพิ่ง preselect ไว้ทิ้งไปทันที
@@ -481,6 +483,8 @@ export default function ProjectAssignPage() {
     if (task) {
       setSelectedTask(task);
       setModalMode('assign');
+      setIsBoq(0);
+      setSelectedTechnicians([]);
       setSelectedUndertaker(null);
       setPendingSelectRunningNo(null);
       setSelectedForeman(null);
@@ -498,6 +502,8 @@ export default function ProjectAssignPage() {
     if (!row?.serviceReq_id) return;
     setSelectedTask(row);
     setModalMode('edit');
+    setIsBoq(Number((row as any).is_boq ?? 0));
+    setSelectedTechnicians([]);
     isModalInitRef.current = true;
     // ตั้งค่าวิศวกรที่มอบหมายไว้เดิมแสดงทันที (ไม่ต้องรอ match จาก undertakerOptions ที่โหลดแบบ async
     // เพราะบางกรณีคนที่มอบหมายไว้เดิมอาจไม่อยู่ใน list ที่ดึงมาจาก /v1/users/user-in-company-and-parent)
@@ -613,12 +619,25 @@ export default function ProjectAssignPage() {
           serviceReq_id: selectedTask.serviceReq_id,
           ticket_no: selectedTask.ticket_no,
           bill_company_id: companyPicked.value,
+          is_boq: isBoq,
         };
-        if (selectedForeman?.value) {
-          requestData.foreman = selectedForeman.value;
-        }
-        if (selectedHeadTechnician?.value) {
-          requestData.head_technician = selectedHeadTechnician.value;
+        if (isBoq === 1) {
+          if (selectedForeman?.value) {
+            requestData.foreman = selectedForeman.value;
+          }
+          if (selectedTechnicians && selectedTechnicians.length > 0) {
+            requestData.technicians = selectedTechnicians.map((t: any) => t.running_no || t.value);
+            requestData.head_technician = selectedTechnicians[0].running_no || selectedTechnicians[0].value;
+          } else if (selectedHeadTechnician?.value) {
+            requestData.head_technician = selectedHeadTechnician.value;
+          }
+        } else {
+          if (selectedForeman?.value) {
+            requestData.foreman = selectedForeman.value;
+          }
+          if (selectedHeadTechnician?.value) {
+            requestData.head_technician = selectedHeadTechnician.value;
+          }
         }
 
         const response = await callApi('/v1/brc/assign-task-engineer', 'POST', requestData);
@@ -633,6 +652,8 @@ export default function ProjectAssignPage() {
           setSelectedCompany(null);
           setSelectedForeman(null);
           setSelectedHeadTechnician(null);
+          setIsBoq(0);
+          setSelectedTechnicians([]);
           setModalMode('assign');
           // บันทึกเสร็จอยู่หน้าเดิม แล้วรีเฟรชตาราง
           setRefetchTrigger((prev) => prev + 1);
@@ -657,6 +678,8 @@ export default function ProjectAssignPage() {
     setSelectedCompany(null);
     setSelectedForeman(null);
     setSelectedHeadTechnician(null);
+    setIsBoq(0);
+    setSelectedTechnicians([]);
   };
 
   const handleCancel = (id: string | number) => {
@@ -1179,9 +1202,41 @@ export default function ProjectAssignPage() {
                         />
                       </div>
                     </div>
+
+                    {/* Radio มี BOQ (0) / ไม่มี BOQ (1) */}
                     <div className="grid grid-cols-[92px,1fr] items-center gap-2">
                       <div className="font-semibold text-gray-700 dark:text-gray-300">
-                        {modalMode === 'edit' ? 'วิศวกร' : 'มอบหมาย'}<span className="text-red-500">*</span> :
+                        BOQ :
+                      </div>
+                      <div className="flex items-center gap-6">
+                        <label className="flex items-center gap-2 cursor-pointer text-gray-700 dark:text-gray-300 text-sm font-medium">
+                          <input
+                            type="radio"
+                            name="is_boq"
+                            value={0}
+                            checked={isBoq === 0}
+                            onChange={() => setIsBoq(0)}
+                            className="w-4 h-4 text-blue-600 focus:ring-blue-500 border-gray-300 cursor-pointer"
+                          />
+                          <span>มี BOQ</span>
+                        </label>
+                        <label className="flex items-center gap-2 cursor-pointer text-gray-700 dark:text-gray-300 text-sm font-medium">
+                          <input
+                            type="radio"
+                            name="is_boq"
+                            value={1}
+                            checked={isBoq === 1}
+                            onChange={() => setIsBoq(1)}
+                            className="w-4 h-4 text-blue-600 focus:ring-blue-500 border-gray-300 cursor-pointer"
+                          />
+                          <span>ไม่มี BOQ</span>
+                        </label>
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-[92px,1fr] items-center gap-2">
+                      <div className="font-semibold text-gray-700 dark:text-gray-300">
+                        พนักงานบริหารโครงการ<span className="text-red-500">*</span> :
                       </div>
                       <div className="relative z-[100000]">
                         <SelectReact
@@ -1189,42 +1244,47 @@ export default function ProjectAssignPage() {
                           value={selectedUndertaker}
                           onChange={(newValue) => setSelectedUndertaker(newValue as SingleValue<UnderTakerOption>)}
                           classNamePrefix="select"
-                          placeholder="เลือกผู้รับผิดชอบ..."
-                          noOptionsMessage={() => 'ไม่พบข้อมูลผู้รับผิดชอบ'}
+                          placeholder="เลือกวิศวกร..."
+                          noOptionsMessage={() => 'ไม่พบข้อมูลวิศวกร'}
                           className="basic-multi-select w-full"
                           isDisabled={!selectedCompany}
                         />
                       </div>
                     </div>
-                    {modalMode === 'edit' && (
-                    <div className="grid grid-cols-[92px,1fr] items-center gap-2">
-                      <div className="font-semibold text-gray-700 dark:text-gray-300">
-                        ผู้ควบคุมงาน :
+                    {isBoq === 1 && (
+                      <div className="grid grid-cols-[92px,1fr] items-center gap-2">
+                        <div className="font-semibold text-gray-700 dark:text-gray-300">
+                          ผู้ควบคุมงาน :
+                        </div>
+                        <div className="relative z-[99999]">
+                          <SelectForeman
+                            value={selectedForeman}
+                            onChange={(newValue) => setSelectedForeman(newValue as SingleValue<SelectOption>)}
+                            companyId={selectedCompany?.value ?? null}
+                            placeholder="เลือกหัวหน้างาน..."
+                          />
+                        </div>
                       </div>
-                      <div className="relative z-[99999]">
-                        <SelectForeman
-                          value={selectedForeman}
-                          onChange={(newValue) => setSelectedForeman(newValue as SingleValue<SelectOption>)}
-                          companyId={selectedCompany?.value ?? null}
-                          placeholder="เลือกผู้ควบคุมงาน..."
-                        />
-                      </div>
-                    </div>
                     )}
-                    {modalMode === 'edit' && (
-                    <div className="grid grid-cols-[92px,1fr] items-center gap-2">
-                      <div className="font-semibold text-gray-700 dark:text-gray-300">
-                        หัวหน้าช่าง :
+                    {isBoq === 1 && (
+                      <div className="grid grid-cols-[92px,1fr] items-center gap-2">
+                        <div className="font-semibold text-gray-700 dark:text-gray-300">
+                          หัวหน้าช่าง :
+                        </div>
+                        <div className="relative z-[99998]">
+                          <SelectReact
+                            isMulti
+                            options={undertakerOptions}
+                            value={selectedTechnicians}
+                            onChange={(newValue) => setSelectedTechnicians(newValue as MultiValue<UnderTakerOption>)}
+                            classNamePrefix="select"
+                            placeholder="เลือกช่าง (เลือกได้หลายคน)..."
+                            noOptionsMessage={() => 'ไม่พบข้อมูลช่าง'}
+                            className="basic-multi-select w-full"
+                            isDisabled={!selectedCompany}
+                          />
+                        </div>
                       </div>
-                      <div className="relative z-[99998]">
-                        <SelectHeadTechnician
-                          value={selectedHeadTechnician}
-                          onChange={(newValue) => setSelectedHeadTechnician(newValue as SingleValue<SelectOption>)}
-                          companyId={selectedCompany?.value ?? null}
-                          placeholder="เลือกหัวหน้าช่าง..."
-                        />
-                      </div>
-                    </div>
                     )}
                   </div>
                 </div>

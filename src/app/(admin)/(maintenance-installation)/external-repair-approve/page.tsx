@@ -23,6 +23,9 @@ import duration from "dayjs/plugin/duration";
 import { calculateElapsedTimeWithOverdue } from "@/utils/timeUtils";
 import { useAuth } from "@/context/auth/AuthContext";
 import PrintModal_V2 from "@/components/pdf/PrintModal_V2";
+import { PoDetailModal } from "@/components/Po/PoDetailModal";
+import { Tag } from "antd";
+import { FileTextOutlined } from "@ant-design/icons";
 
 dayjs.extend(duration);
 
@@ -39,6 +42,8 @@ export default function ExternalRepairListPage() {
   const [selectedRecord, setSelectedRecord] = useState<any>(null);
 
   const [isOpenPrint, setIsOpenPrint] = useState<boolean>(false);
+  const [selectedPoNumber, setSelectedPoNumber] = useState<string | null>(null);
+  const [isPOModalOpen, setIsPOModalOpen] = useState<boolean>(false);
 
   dayjs.extend(buddhistEra);
   dayjs.extend(customParseFormat);
@@ -147,7 +152,7 @@ export default function ExternalRepairListPage() {
   );
 
   useEffect(() => {
-    fetchServiceList({ statusFilter: "13", page: 1, pageSize: 10 });
+    fetchServiceList({ statusFilter: "16", page: 1, pageSize: 10 });
   }, []);
 
   const handleSearch = (filters: any) => {
@@ -337,17 +342,48 @@ export default function ExternalRepairListPage() {
                 nowrap: true,
                 sortable: true,
                 renderCell: (_, row) => {
-                  if (
+                  const supplierNames =
                     Array.isArray(row.supplier_list) &&
                     row.supplier_list.some((s: any) => s.supplier_id)
-                  ) {
-                    const supplierNames = row.supplier_list
-                      .map((supplier: any) => supplier.supplier_name)
-                      .join(", ");
-                    return <>{supplierNames}</>;
-                  }
+                      ? row.supplier_list
+                          .map((supplier: any) => supplier.supplier_name)
+                          .join(", ")
+                      : "";
 
-                  return <></>;
+                  const rawPoNumber = String(
+                    row.poNumber || row.po_no || row.po_number || row.po || ""
+                  ).trim();
+                  const poNumberTemp = String(
+                    row.poNumber_temp || row.po_number_temp || row.poNumberTemp || row.po_temp || ""
+                  ).trim();
+                  const isTempPo =
+                    rawPoNumber.toUpperCase().startsWith("TMP-") ||
+                    (Boolean(poNumberTemp) && rawPoNumber === poNumberTemp);
+                  const poNumber = rawPoNumber && !isTempPo ? rawPoNumber : "";
+
+                  return (
+                    <div>
+                      {supplierNames && <div>{supplierNames}</div>}
+                      {poNumber && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setSelectedPoNumber(String(poNumber));
+                            setIsPOModalOpen(true);
+                          }}
+                          className="mt-1 inline-flex text-left"
+                        >
+                          <Tag
+                            color="success"
+                            icon={<FileTextOutlined />}
+                            className="m-0 cursor-pointer font-medium hover:opacity-85"
+                          >
+                            PO: {poNumber}
+                          </Tag>
+                        </button>
+                      )}
+                    </div>
+                  );
                 },
               },
               {
@@ -426,7 +462,15 @@ export default function ExternalRepairListPage() {
                       viewNo={raw}
                       approveHref={
                         row.status === "ส่งซ่อมภายนอก" ||
-                          row.status === "ดำเนินการเสร็จแล้ว"
+                          row.status === "ดำเนินการเสร็จแล้ว" ||
+                          row.status === "รออนุมัติส่งซ่อมภายนอก MD" ||
+                          row.status === "รออนุมัติส่งซ่อมภายนอก (MD)" ||
+                          Number(row.serviceStatus_id) === 17 ||
+                          Number(row.serviceStatus_id) === 8 ||
+                          Number(row.serviceStatus_id) === 4 ||
+                          Number(row.serviceStatus_id) === 14 ||
+                          filters?.statusFilter === "17" ||
+                          String(filters?.statusFilter ?? "").split(",").includes("17")
                           ? undefined
                           : "/external-repair-approve/form"
                       }
@@ -495,6 +539,15 @@ export default function ExternalRepairListPage() {
             logoUrl: "/images/logo/logo.png",
           },
           section2: data,
+        }}
+      />
+      <PoDetailModal
+        open={isPOModalOpen}
+        poNumber={selectedPoNumber}
+        onCancelled={() => setRefetchTrigger((prev) => prev + 1)}
+        onClose={() => {
+          setIsPOModalOpen(false);
+          setSelectedPoNumber(null);
         }}
       />
     </div>

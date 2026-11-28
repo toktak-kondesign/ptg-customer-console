@@ -25,6 +25,9 @@ import PrintModal_V2 from '@/components/pdf/PrintModal_V2';
 import { Modal } from '@/components/ui/modal';
 import Swal from 'sweetalert2';
 import { useAuth } from '@/context/auth/AuthContext';
+import { PoDetailModal } from '@/components/Po/PoDetailModal';
+import { Tag } from 'antd';
+import { FileTextOutlined } from '@ant-design/icons';
 
 dayjs.extend(duration);
 
@@ -42,6 +45,8 @@ export default function ExternalRepairListPage() {
   const [isOpenPrint, setIsOpenPrint] = useState<boolean>(false);
   const [isOpenCancel, setIsOpenCancel] = useState<boolean>(false);
   const [commentCancel, setCommentCancel] = useState('');
+  const [selectedPoNumber, setSelectedPoNumber] = useState<string | null>(null);
+  const [isPOModalOpen, setIsPOModalOpen] = useState<boolean>(false);
   const { user } = useAuth();
 
   dayjs.extend(buddhistEra);
@@ -173,7 +178,7 @@ export default function ExternalRepairListPage() {
         ...(merged?.searchTerm && { search: merged.searchTerm }),
         ...(merged?.supplier_id && { supplier_id: merged.supplier_id }),
         ...(merged?.statusFilter && { status: merged.statusFilter }),
-        ...(merged.serviceTypeFilter && { service_type: merged.serviceTypeFilter }),
+        ...(merged.serviceTypeFilter && merged.serviceTypeFilter !== 'all' && { service_type: merged.serviceTypeFilter }),
         ...(merged.startDate && {
           create_date_start: parseThaiDate(merged.startDate),
         }),
@@ -481,14 +486,38 @@ export default function ExternalRepairListPage() {
                 nowrap: true,
                 sortable: true,
                 renderCell: (_, row) => {
-                  if (Array.isArray(row.supplier_list) && row.supplier_list.some((s: any) => s.supplier_id)) {
-                    const supplierNames = row.supplier_list
-                      .map((supplier: any) => supplier.supplier_name)
-                      .join(', ');
-                    return <>{supplierNames}</>;
-                  }
+                  const supplierNames =
+                    Array.isArray(row.supplier_list) && row.supplier_list.some((s: any) => s.supplier_id)
+                      ? row.supplier_list
+                          .map((supplier: any) => supplier.supplier_name)
+                          .join(', ')
+                      : '';
 
-                  return <></>;
+                  const poNumber = row.poNumber || row.po_no || row.po_number || row.po;
+
+                  return (
+                    <div>
+                      {supplierNames && <div>{supplierNames}</div>}
+                      {poNumber && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setSelectedPoNumber(String(poNumber));
+                            setIsPOModalOpen(true);
+                          }}
+                          className="mt-1 inline-flex text-left"
+                        >
+                          <Tag
+                            color="success"
+                            icon={<FileTextOutlined />}
+                            className="m-0 cursor-pointer font-medium hover:opacity-85"
+                          >
+                            PO: {poNumber}
+                          </Tag>
+                        </button>
+                      )}
+                    </div>
+                  );
                 },
               },
               {
@@ -716,6 +745,16 @@ export default function ExternalRepairListPage() {
           </button>
         </div>
       </Modal>
+
+      <PoDetailModal
+        open={isPOModalOpen}
+        poNumber={selectedPoNumber}
+        onCancelled={() => setRefetchTrigger((prev) => prev + 1)}
+        onClose={() => {
+          setIsPOModalOpen(false);
+          setSelectedPoNumber(null);
+        }}
+      />
     </div>
   );
 }

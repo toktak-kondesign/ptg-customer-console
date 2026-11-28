@@ -42,6 +42,8 @@ type User = {
   part_id: string;
   pos_memberCode?: string;
   is_posMaterial?: string;
+  positionCode?: string;
+  positions?: string;
 };
 
 type AuthContextType = {

@@ -742,8 +742,9 @@ export default function BuildingNConstructionFormPage() {
 
   const getServiceRequestSteps = (): StepData[] => {
     const stepDone = repairRequestData?.step_done || 0;
+    const isNoBoq = Number((repairRequestData as any)?.is_boq) === 1;
 
-    return [
+    const baseSteps: StepData[] = [
       {
         stepNumber: 1,
         title: "แจ้งซ่อม",
@@ -763,12 +764,20 @@ export default function BuildingNConstructionFormPage() {
       },
       {
         stepNumber: 3,
-        title: "มอบหมายงานวิศวกร",
+        title: isNoBoq ? "มอบหมายงานช่าง" : "มอบหมายงานวิศวกร",
         name: repairRequestData?.approve_by_name_step3 || undefined,
         position: repairRequestData?.part_name_step3 ? `(${repairRequestData.part_name_step3})` : undefined,
         dateTime: formatThaiDateWithAbbreviation(repairRequestData?.approve_date_step3),
-        isActive: stepDone >= 3,
+        isActive: stepDone >= 3 || isNoBoq,
       },
+    ];
+
+    if (isNoBoq) {
+      return baseSteps;
+    }
+
+    return [
+      ...baseSteps,
       {
         stepNumber: 4,
         title: "วิศวกรบันทึก BOQ",

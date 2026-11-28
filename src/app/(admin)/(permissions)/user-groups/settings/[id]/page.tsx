@@ -42,6 +42,7 @@ export interface System {
 export interface Module {
   module_id: number;
   module_name: string;
+  menu_remark: string;
   parent_id: number;
   is_dropdown: number;
   user_p_id: any;
@@ -57,6 +58,7 @@ export interface Module {
 export interface Parent {
   module_id: number;
   module_name: string;
+  menu_remark: string;
   parent_id: number;
   is_dropdown: number;
   user_p_id: any;
@@ -242,8 +244,9 @@ export default function UserGroupSettingsPage() {
                         <React.Fragment key={module.module_id}>
                           <tr key={module.module_id} className="border">
                             <td className="text-center p-2 border">{index + 1}</td>
-                            <td className="text-left p-2 border">{module.module_name}</td>
-
+                            <td className="text-left p-2 border">
+                              {module.module_name}
+                            </td>
                             {/* Render permission checkboxes */}
                             {['read_p', 'add_p', 'update_p', 'delete_p'].map((permissionKey) => {
                               // Cast the string key to the specific permission type for type safety
@@ -291,7 +294,10 @@ export default function UserGroupSettingsPage() {
                                 <td className="text-left p-2 border pl-6">
                                   <div className="flex items-center">
                                     <span className="text-gray-500 mr-2">└</span>
-                                    {child.module_name}
+                                    {child.module_name}{' '}
+                                    <span className="text-xs text-red-500 ml-2">
+                                      {child.menu_remark ? `(${child.menu_remark})` : ''}
+                                    </span>
                                   </div>
                                 </td>
                                 {/* Render permission checkboxes */}

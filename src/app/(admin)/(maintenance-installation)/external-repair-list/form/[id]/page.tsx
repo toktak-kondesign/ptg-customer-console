@@ -320,10 +320,16 @@ export default function UserGroupFormPage() {
   const isEditMode = id !== 'new';
   const isViewMode = searchParams?.get('mode') === 'view';
   const isCloseMode = searchParams?.get('mode') === 'close';
-  const isViewModeType = searchParams?.get('type') === 'external';
   const { user } = useAuth();
   const [assignList, setAssignList] = useState<any>({});
   const assignNoFromQuery = searchParams?.get('no');
+  const isViewModeType =
+    searchParams?.get('type') === 'external' ||
+    (Array.isArray(assignList?.supplier_list) && assignList?.supplier_list.length > 0) ||
+    Boolean(assignList?.supplier_id) ||
+    assignList?.is_external_repair == 1 ||
+    !searchParams?.get('type') ||
+    true;
 
   const [ticketDetails, setTicketDetails] = useState<TicketDetails | null>(null);
   const [mainData, setMainData] = useState<ServiceReqData>();
@@ -382,7 +388,7 @@ export default function UserGroupFormPage() {
   //   label: `${supplier.supplier_name}`,
   // })) || [];
   const [expense, setExpense] = useState<string>('');
-  const [status, setStatus] = useState<string>('8');
+  const [status, setStatus] = useState<string>('4');
 
   const MAX_ASSIGNABLE_DATE = dayjs().add(365, 'day').format('YYYY-MM-DD'); // เลือกได้ล่วงหน้า 1 ปี
 
@@ -512,13 +518,21 @@ export default function UserGroupFormPage() {
   };
 
   const statusOptions = [
-    { value: '8', label: 'ส่งซ่อมภายนอก' },
     { value: '4', label: 'ดำเนินการเสร็จแล้ว' },
+    { value: '8', label: 'ส่งซ่อมภายนอก' },
   ];
   const [selectedOptions, setSelectedOptions] = useState<UnderTakerOption[]>([]);
   const [responsibleOptions, setResponsibleOptions] = useState<UnderTakerOption[]>([]);
   useEffect(() => {
-    if (assignList?.staff_list) {
+    if (assignList?.supplier_list && Array.isArray(assignList.supplier_list) && assignList.supplier_list.length > 0) {
+      const options = assignList.supplier_list.map((supplier: any) => ({
+        value: supplier.supplier_id,
+        label: `[${supplier?.supplier_code || '—'}] ${supplier?.supplier_name?.trim() || ''}`,
+        running_no: supplier.running_no,
+      }));
+      setResponsibleOptions(options);
+      setSelectedOptions(options);
+    } else if (assignList?.staff_list && Array.isArray(assignList.staff_list) && assignList.staff_list.length > 0) {
       const options = assignList.staff_list.map((staff: any) => ({
         value: staff.user_id,
         label: `${staff.firstName_th} ${staff.lastName_th}`,
@@ -526,15 +540,6 @@ export default function UserGroupFormPage() {
       }));
       setResponsibleOptions(options);
       setSelectedOptions(options); // ตั้งค่าที่เลือกเริ่มต้น
-    } else if (assignList?.supplier_list) {
-      const options = assignList.supplier_list.map((supplier: any) => ({
-        value: supplier.supplier_id,
-        label: `[${supplier?.supplier_code || '—'}] ${supplier?.supplier_name?.trim() || ''}`,
-        // label: `${supplier.supplier_name}`,
-        running_no: supplier.running_no,
-      }));
-      setResponsibleOptions(options);
-      setSelectedOptions(options);
     }
   }, [assignList]);
 
@@ -905,8 +910,8 @@ export default function UserGroupFormPage() {
 
   useEffect(() => {
     if (isEditMode && assignList) {
-      const matchedStatus = statusOptions.find((opt) => opt.label === assignList.status);
-      setStatus(matchedStatus?.value || '8');
+      // หน้าปิดงานส่งซ่อมภายนอก ให้กำหนดสถานะเป็น '4' (ดำเนินการเสร็จแล้ว)
+      setStatus('4');
       setOperationalDetails(assignList.solution_detail || '');
       setExpense(assignList.expenses?.toString() || '');
     }
@@ -1826,9 +1831,9 @@ export default function UserGroupFormPage() {
                     /> */}
                       <textarea
                         rows={4}
-                        value={assignList?.diagnosis}
+                        value={assignList?.diagnosis || ''}
                         className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm"
-                        placeholder={assignList.diagnosis ? assignList.diagnosis : 'ไม่พบข้อมูล'}
+                        placeholder={assignList?.diagnosis ? assignList.diagnosis : 'ไม่พบข้อมูล'}
                         disabled
                         required
                       />
@@ -1844,7 +1849,7 @@ export default function UserGroupFormPage() {
                       </label>
                       <textarea
                         rows={4}
-                        value={assignList?.carry_out_repairs}
+                        value={assignList?.carry_out_repairs || ''}
                         className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm"
                         placeholder={
                           assignList?.carry_out_repairs
@@ -1899,7 +1904,7 @@ export default function UserGroupFormPage() {
                       </label>
                       <input
                         type="text"
-                        value={assignList?.assigned_date}
+                        value={assignList?.assigned_date || ''}
                         readOnly
                         className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm"
                       />
@@ -2340,10 +2345,10 @@ export default function UserGroupFormPage() {
                           </label>
                           <textarea
                             rows={4}
-                            value={assignList?.diagnosis}
+                            value={assignList?.diagnosis || ''}
                             className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm"
                             placeholder={
-                              assignList.diagnosis ? assignList.diagnosis : 'ไม่พบข้อมูล'
+                              assignList?.diagnosis ? assignList.diagnosis : 'ไม่พบข้อมูล'
                             }
                             disabled
                             required
@@ -2357,7 +2362,7 @@ export default function UserGroupFormPage() {
                           </label>
                           <textarea
                             rows={4}
-                            value={assignList?.carry_out_repairs}
+                            value={assignList?.carry_out_repairs || ''}
                             className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm"
                             placeholder={
                               assignList?.carry_out_repairs
@@ -2491,7 +2496,7 @@ export default function UserGroupFormPage() {
                           </label>
                           <textarea
                             rows={4}
-                            value={assignList?.diagnosis}
+                            value={assignList?.diagnosis || ''}
                             className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm"
                             placeholder={
                               assignList?.diagnosis ? assignList?.diagnosis : 'ไม่พบข้อมูล'
@@ -2508,7 +2513,7 @@ export default function UserGroupFormPage() {
                           </label>
                           <textarea
                             rows={4}
-                            value={assignList?.carry_out_repairs}
+                            value={assignList?.carry_out_repairs || ''}
                             // onChange={(e) => setRepairOrder(e.target.value)}
                             className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm"
                             placeholder={

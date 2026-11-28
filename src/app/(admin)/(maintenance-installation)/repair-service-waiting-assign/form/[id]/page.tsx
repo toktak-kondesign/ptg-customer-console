@@ -292,6 +292,8 @@ export default function UserGroupFormPage() {
   const [selectedRecord, setSelectedRecord] = useState<any>(null);
   const [isOpenPrint, setIsOpenPrint] = useState<boolean>(false);
   const [assignmentType, setAssignmentType] = useState<string>('1'); // 1 = มอบหมายงานช่าง, 2 = ส่งซ่อมภายนอก
+  // ช่างภายในต้องเลือกผู้รับผิดชอบเสมอ / ส่งซ่อมภายนอกต้องเลือกร้านเฉพาะเมื่อมีช่องเลือกร้าน (ไม่ใช่ PTG)
+  const isAssigneeRequired = assignmentType === '1' || (assignmentType === '2' && user?.is_CompanyByPTG != 'PTG');
   const [supplierOptions, setSupplierOptions] = useState<UnderTakerOption[]>([]);
   const [supplierSearchValue, setSupplierSearchValue] = useState<string>('');
   const [isLoadingSuppliers, setIsLoadingSuppliers] = useState<boolean>(false);
@@ -350,7 +352,7 @@ export default function UserGroupFormPage() {
     if (response) {
       console.log('response', response);
       const res_main = response;
-      const res_sub = response?.serviceReq_assignList[0];
+      const res_sub = response?.serviceReq_assignList?.[0];
 
       // 2. ตอน fetchData (หลังจากได้ res_main?.serviceReq_date)
       if (res_main?.serviceReq_date) {
@@ -501,9 +503,14 @@ export default function UserGroupFormPage() {
         `${API_BASE_URL}/v1/users/user-in-company-and-parent?company_id=${company_id}&group_position=1&search=${encodeURIComponent(searchText)}`,
         'GET',
       );
-      const formattedOptions = responseData
+      const userList = Array.isArray(responseData)
+        ? responseData
+        : Array.isArray((responseData as any)?.data)
+          ? (responseData as any).data
+          : [];
+      const formattedOptions = userList
         // .filter((item) => item.is_delete === 0) // กรองเฉพาะผู้ใช้งานที่ยังไม่ถูกลบ
-        .map((item) => ({
+        .map((item: User) => ({
           value: item.user_id,
           label: `${item.firstName_th} ${item.lastName_th}`,
           running_no: item.running_no,
@@ -525,7 +532,7 @@ export default function UserGroupFormPage() {
         'GET',
       );
 
-      const supplierList = response?.data ?? [];
+      const supplierList = Array.isArray(response?.data) ? response.data : [];
 
       const formattedOptions: UnderTakerOption[] = supplierList.map((item) => ({
         value: item?.supplier_id ?? '',
@@ -547,9 +554,14 @@ export default function UserGroupFormPage() {
         `${API_BASE_URL}/v1/repair-service-assign-records/list?perPage=10&page=1&serviceReq_id=${id}`,
         'GET',
       );
-      if (response?.data) {
-        setAssignList(response.data);
-      }
+      const list = Array.isArray(response?.data)
+        ? response.data
+        : Array.isArray(response?.data?.data)
+          ? response.data.data
+          : Array.isArray(response?.data?.items)
+            ? response.data.items
+            : [];
+      setAssignList(list);
     } catch (error) {
       console.error('Error fetching assign list:', error);
     }
@@ -570,7 +582,7 @@ export default function UserGroupFormPage() {
 
     if (
       selectedProblems.length === 0 ||
-      selectedOptions.length === 0 ||
+      (isAssigneeRequired && selectedOptions.length === 0) ||
       diagnosis.trim() === '' ||
       repairOrder.trim() === '' ||
       timeValidationRequired
@@ -592,7 +604,7 @@ export default function UserGroupFormPage() {
         serviceReqList: selectedProblems,
         // ส่งพารามิเตอร์ที่แตกต่างกันตามประเภทการมอบหมาย
         ...(assignmentType === '2'
-          ? { supplier_id: selectedOptions.map((opt) => opt.value).join(',') }
+          ? { supplier_id: selectedOptions.map((opt) => opt.value).join(','), is_external_repair: 1 }
           : { staff_id: selectedOptions.map((opt) => opt.running_no).join(',') }
         ),
         // assignment_type: assignmentType, // ลบออกเพื่อให้เหมือนกับหน้าเดิม
@@ -827,7 +839,7 @@ export default function UserGroupFormPage() {
       `${API_BASE_URL}/v1/repair-service-assign-records/list?${query.toString()}`,
     );
     // console.log('response', response);
-    const enrichedData = response.data.map((item, idx) => ({
+    const enrichedData = (Array.isArray(response?.data) ? response.data : []).map((item, idx) => ({
       ...item,
       id: idx + 1,
       ticket_no: item.ticket_no,
@@ -873,7 +885,7 @@ export default function UserGroupFormPage() {
         `${API_BASE_URL}/v1/repair-service-assign-records/list?is_supplier=1&page=1&perPage=1000`
       );
 
-      const enrichedData = response.data.map((item, idx) => {
+      const enrichedData = (Array.isArray(response?.data) ? response.data : []).map((item, idx) => {
         const start = dayjs(item.start_date);
         const end = dayjs(item.end_date);
         const diff = end.diff(start, 'minute');
@@ -1282,32 +1294,60 @@ export default function UserGroupFormPage() {
             )}
             {!isViewMode ? (
               <div className="rounded-md border p-4">
-                <h2 className="mb-4 text-lg font-semibold">กำหนดผู้รับผิดชอบ</h2>
+                {assignmentType === '1' && (
+                  <h2 className="mb-4 text-lg font-semibold">กำหนดผู้รับผิดชอบ</h2>)}
                 <div className="mt-4">
-                  <div className="mb-2 relative z-100">
-                    <label className="mb-1 block text-sm font-medium">
-                      {assignmentType === '2' ? 'บริษัท/ร้านซ่อม' : 'กำหนดผู้รับผิดชอบ'}
-                      <span className="text-red-500">&nbsp;*</span>
-                    </label>
-                    {/* <select className="w-full rounded-md border border-gray-300 px-3 py-2">
-                    <option value="นายผาสุข เลิศบัวบาน">นายผาสุข เลิศบัวบาน</option>
-                  </select> */}
-                    {/* {options.length > 0 && <UndertakerMultiSelect />} */}
-                    {/* {options.length > 0 && ( */}
-                    <Select
-                      isMulti
-                      options={assignmentType === '2' ? supplierOptions : options}
-                      value={selectedOptions}
-                      onChange={handleMultiAssignChange}
-                      onInputChange={assignmentType === '2' ? handleSupplierInputChange : handleUndertakerInputChange}
-                      isLoading={assignmentType === '2' ? isLoadingSuppliers : isLoadingUndertakers}
-                      classNamePrefix="select"
-                      placeholder={assignmentType === '2' ? "เลือกบริษัท/ร้านซ่อม..." : "เลือกผู้รับผิดชอบ..."}
-                      noOptionsMessage={() => assignmentType === '2' ? 'ไม่พบข้อมูลบริษัท/ร้านซ่อม' : 'ไม่พบข้อมูลผู้รับผิดชอบ'}
-                      className="basic-multi-select"
-                    />
-                    {/* )} */}
-                  </div>
+                  {assignmentType === '1' && (
+                    <div className="mb-2 relative z-100">
+                      <label className="mb-1 block text-sm font-medium">
+                        กำหนดผู้รับผิดชอบ
+                        <span className="text-red-500">&nbsp;*</span>
+                      </label>
+                      {/* <select className="w-full rounded-md border border-gray-300 px-3 py-2">
+                      <option value="นายผาสุข เลิศบัวบาน">นายผาสุข เลิศบัวบาน</option>
+                    </select> */}
+                      {/* {options.length > 0 && <UndertakerMultiSelect />} */}
+                      {/* {options.length > 0 && ( */}
+                      <Select
+                        instanceId="repair-waiting-assign-select"
+                        inputId="repair-waiting-assign-select-input"
+                        isMulti
+                        options={options}
+                        value={selectedOptions}
+                        onChange={handleMultiAssignChange}
+                        onInputChange={handleUndertakerInputChange}
+                        isLoading={isLoadingUndertakers}
+                        classNamePrefix="select"
+                        placeholder="เลือกผู้รับผิดชอบ..."
+                        noOptionsMessage={() => 'ไม่พบข้อมูลผู้รับผิดชอบ'}
+                        className="basic-multi-select"
+                      />
+                      {/* )} */}
+                    </div>
+                  )}
+                  {/* บริษัท/ร้านซ่อม (ซ่อนไว้ตามความต้องการ)*/}
+                  {assignmentType === '2' && user?.is_CompanyByPTG != 'PTG' && (
+                    <div className="mb-2 relative z-100">
+                      <label className="mb-1 block text-sm font-medium">
+                        บริษัท/ร้านซ่อม
+                        <span className="text-red-500">&nbsp;*</span>
+                      </label>
+                      <Select
+                        instanceId="repair-waiting-assign-supplier-select"
+                        inputId="repair-waiting-assign-supplier-select-input"
+                        isMulti
+                        options={supplierOptions}
+                        value={selectedOptions}
+                        onChange={handleMultiAssignChange}
+                        onInputChange={handleSupplierInputChange}
+                        isLoading={isLoadingSuppliers}
+                        classNamePrefix="select"
+                        placeholder="เลือกบริษัท/ร้านซ่อม..."
+                        noOptionsMessage={() => 'ไม่พบข้อมูลบริษัท/ร้านซ่อม'}
+                        className="basic-multi-select"
+                      />
+                    </div>
+                  )}
                   {/* การวินิจฉัย */}
                   <div className="mb-2 md:col-span-2">
                     <label className="mb-1 block text-sm font-medium">
@@ -1446,53 +1486,53 @@ export default function UserGroupFormPage() {
                                 เวลาที่ใช้ทั้งหมด <span className="text-red-500">*</span>
                               </label>
                               <div className="flex gap-2 items-center">
-                              <input
-                                type="text"
-                                inputMode="numeric"
-                                maxLength={2}
-                                value={usedHour}
-                                onKeyDown={(e) => {
-                                  if (
-                                    ['e', 'E', '+', '-', '.', ','].includes(e.key) ||
-                                    (e.key.length === 1 && !/[0-9]/.test(e.key))
-                                  ) {
-                                    e.preventDefault();
-                                  }
-                                }}
-                                onChange={(e) => {
-                                  const raw = e.target.value.replace(/\D/g, '').slice(0, 2);
-                                  setUsedHour(raw);
-                                }}
-                                onBlur={() => {
-                                  const padded = usedHour.padStart(2, '0');
-                                  setUsedHour(padded);
-                                }}
-                                className="w-20 rounded-md border border-gray-300 px-3 py-2 text-sm text-center"
-                              />
-                              <span>ชั่วโมง</span>
-                              <input
-                                type="text"
-                                inputMode="numeric"
-                                maxLength={2}
-                                value={usedMinute}
-                                onKeyDown={(e) => {
-                                  if (
-                                    ['e', 'E', '+', '-', '.', ','].includes(e.key) ||
-                                    (e.key.length === 1 && !/[0-9]/.test(e.key))
-                                  ) {
-                                    e.preventDefault();
-                                  }
-                                }}
-                                onChange={(e) => {
-                                  const raw = e.target.value.replace(/\D/g, '').slice(0, 2);
-                                  setUsedMinute(raw);
-                                }}
-                                onBlur={() => {
-                                  const padded = usedMinute.padStart(2, '0');
-                                  setUsedMinute(padded);
-                                }}
-                                className="w-20 rounded-md border border-gray-300 px-3 py-2 text-sm text-center"
-                              />
+                                <input
+                                  type="text"
+                                  inputMode="numeric"
+                                  maxLength={2}
+                                  value={usedHour}
+                                  onKeyDown={(e) => {
+                                    if (
+                                      ['e', 'E', '+', '-', '.', ','].includes(e.key) ||
+                                      (e.key.length === 1 && !/[0-9]/.test(e.key))
+                                    ) {
+                                      e.preventDefault();
+                                    }
+                                  }}
+                                  onChange={(e) => {
+                                    const raw = e.target.value.replace(/\D/g, '').slice(0, 2);
+                                    setUsedHour(raw);
+                                  }}
+                                  onBlur={() => {
+                                    const padded = usedHour.padStart(2, '0');
+                                    setUsedHour(padded);
+                                  }}
+                                  className="w-20 rounded-md border border-gray-300 px-3 py-2 text-sm text-center"
+                                />
+                                <span>ชั่วโมง</span>
+                                <input
+                                  type="text"
+                                  inputMode="numeric"
+                                  maxLength={2}
+                                  value={usedMinute}
+                                  onKeyDown={(e) => {
+                                    if (
+                                      ['e', 'E', '+', '-', '.', ','].includes(e.key) ||
+                                      (e.key.length === 1 && !/[0-9]/.test(e.key))
+                                    ) {
+                                      e.preventDefault();
+                                    }
+                                  }}
+                                  onChange={(e) => {
+                                    const raw = e.target.value.replace(/\D/g, '').slice(0, 2);
+                                    setUsedMinute(raw);
+                                  }}
+                                  onBlur={() => {
+                                    const padded = usedMinute.padStart(2, '0');
+                                    setUsedMinute(padded);
+                                  }}
+                                  className="w-20 rounded-md border border-gray-300 px-3 py-2 text-sm text-center"
+                                />
                                 <span>นาที</span>
                               </div>
                             </div>
@@ -1501,24 +1541,24 @@ export default function UserGroupFormPage() {
                                 กรณีติดช่วงเวลาพักกรุณาระบุจำนวน ชม. ที่พัก
                               </div>
                               <div className="flex gap-2 items-center h-[42px]">
-                              <label
-                                className="inline-flex items-center font-medium"
-                                style={{ cursor: 'pointer' }}
-                              >
-                                <input
-                                  type="checkbox"
-                                  checked={isDeductBreak}
-                                  onChange={(e) => {
-                                    setIsDeductBreak(e.target.checked);
-                                    setBreakHour('00');
-                                  }}
-                                  className="mr-2"
+                                <label
+                                  className="inline-flex items-center font-medium"
                                   style={{ cursor: 'pointer' }}
-                                />
-                                หักเวลาพักออก
-                              </label>
-                              {isDeductBreak && (
-                                <>
+                                >
+                                  <input
+                                    type="checkbox"
+                                    checked={isDeductBreak}
+                                    onChange={(e) => {
+                                      setIsDeductBreak(e.target.checked);
+                                      setBreakHour('00');
+                                    }}
+                                    className="mr-2"
+                                    style={{ cursor: 'pointer' }}
+                                  />
+                                  หักเวลาพักออก
+                                </label>
+                                {isDeductBreak && (
+                                  <>
                                     <input
                                       type="text"
                                       inputMode="numeric"
@@ -1573,7 +1613,7 @@ export default function UserGroupFormPage() {
                   <button
                     type="submit"
                     className={`mt-2 rounded-md px-4 py-2 text-white ${selectedProblems.length > 0 &&
-                      selectedOptions.length > 0 &&
+                      (!isAssigneeRequired || selectedOptions.length > 0) &&
                       diagnosis &&
                       repairOrder &&
                       (assignmentType === '2' || // ส่งซ่อมภายนอกไม่ต้องตรวจสอบเวลา
@@ -1583,7 +1623,7 @@ export default function UserGroupFormPage() {
                       }`}
                     disabled={
                       selectedProblems.length === 0 ||
-                      selectedOptions.length === 0 ||
+                      (isAssigneeRequired && selectedOptions.length === 0) ||
                       !diagnosis ||
                       !repairOrder ||
                       (assignmentType === '1' && (
@@ -1635,10 +1675,10 @@ export default function UserGroupFormPage() {
                           </tr>
                         </thead>
                         <tbody>
-                          {assignList
+                          {(Array.isArray(assignList) ? assignList : [])
                             .filter((item) => item.serviceStatus_id !== 5)
                             .length > 0 ? (
-                            assignList
+                            (Array.isArray(assignList) ? assignList : [])
                               .filter((item) => item.serviceStatus_id !== 5)
                               .map((item, index) => (
                                 console.log(item, "item"),

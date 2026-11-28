@@ -49,8 +49,8 @@ const getApiBaseUrl = () => {
 
     // Removed problematic logger call
     return process.env.NEXT_PUBLIC_ENV === "development"
-      ? `https://www.${DOMAIN_DEV}/api/`
-      : `https://www.${DOMAIN_PROD}/api/`;
+      ? `https://${DOMAIN_DEV}/api/`
+      : `https://${DOMAIN_PROD}/api/`;
   }
 };
 
@@ -126,7 +126,7 @@ const getPtgPmsToken = () => {
   }
 };
 const getPTGSiteURL = () => {
- // ตรวจสอบว่าอยู่ใน client-side หรือไม่
+  // ตรวจสอบว่าอยู่ใน client-side หรือไม่
   if (typeof window !== "undefined") {
     const hostname = window.location.hostname;
 
@@ -158,12 +158,30 @@ export const API_PTG_PMS_API_BASE_URL: string | undefined =
 
 const PTG_SITE_URL: string = getPTGSiteURL() ?? "";
 export { PTG_SITE_URL };
-  
+
 const API_BASE_URL: string = getApiBaseUrl();
 export { API_BASE_URL };
 
 const API_APPROVE_APIX_URL: string | undefined = getPtgPmsApproveapix();
 export { API_APPROVE_APIX_URL };
+export { GetTokenApproval, GetApprovalToken, useAuthApproval } from "@/services/approvalAuth";
+export {
+  getParts,
+  fetchPartsList,
+  getWarehouseListAll,
+  fetchWarehouseListAll,
+  getSubWarehouseAll,
+  fetchSubWarehouseListAll,
+  getPartClass,
+  fetchPartClassList,
+  erpService,
+} from "@/services/erpService";
+export type { PartClassOptionItem } from "@/services/erpService";
+export {
+  getSupplierActive,
+  fetchSupplierActiveList,
+  supplierService,
+} from "@/services/supplierService";
 
 const api: AxiosInstance = axios.create({
   baseURL: API_BASE_URL,
