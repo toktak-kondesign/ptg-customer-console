@@ -177,19 +177,19 @@ function PurchaseTimeline({ poDetail }: { poDetail: PtgPoDetail }) {
     },
     {
       title: Boolean(poDetail.approve_date) ? `${approverLabel}อนุมัติ` : `รอ${approverLabel}อนุมัติ`,
-      date: formatDateTime(poDetail.approve_date, -7),
+      date: formatDateTime(poDetail.approve_date),
       details: [`ผู้อนุมัติ: ${poDetail.approve_by_personName ?? "-"}`],
       completed: Boolean(poDetail.approve_date),
     },
     {
       title: Boolean(poDetail.approve_date2) ? "MD อนุมัติ" : "รอ MD อนุมัติ",
-      date: formatDateTime(poDetail.approve_date2, -7),
+      date: formatDateTime(poDetail.approve_date2),
       details: [`ผู้อนุมัติ: ${poDetail.approve_by_personName2 ?? "-"}`],
       completed: Boolean(poDetail.approve_date2),
     },
     {
       title: "สร้าง PO (ใน Epicor)",
-      date: formatDateTime(poDetail.approve_date3, -7),
+      date: formatDateTime(poDetail.approve_date3),
       details: [
         `เลขที่ PO: ${poDetail.refPoNumber_Epicor ?? "-"}`,
         `ผู้ทำรายการ: ${poDetail.approve_by_personName3 ?? "-"}`,
@@ -198,19 +198,19 @@ function PurchaseTimeline({ poDetail }: { poDetail: PtgPoDetail }) {
     },
     {
       title: "สโตร์รับสินค้าแล้ว",
-      date: formatDateTime(poDetail.approve_date4, -7),
+      date: formatDateTime(poDetail.approve_date4),
       details: [`ผู้รับสินค้า: ${poDetail.approve_by_personName4 ?? "-"}`],
       completed: Boolean(poDetail.approve_date4),
     },
     {
       title: "Post บัญชีแล้ว",
-      date: formatDateTime(poDetail.approve_date5, -7),
+      date: formatDateTime(poDetail.approve_date5),
       details: [`ผู้ดำเนินการ: ${poDetail.approve_by_personName5 ?? "-"}`],
       completed: Boolean(poDetail.approve_date5),
     },
     {
       title: "ส่งใบโอนเงินแล้ว",
-      date: formatDateTime(poDetail.approve_date6, -7),
+      date: formatDateTime(poDetail.approve_date6),
       details: [`ผู้ดำเนินการ: ${poDetail.approve_by_personName6 ?? "-"}`],
       completed: Boolean(poDetail.approve_date6),
     },
