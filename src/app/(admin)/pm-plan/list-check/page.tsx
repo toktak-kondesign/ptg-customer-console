@@ -42,6 +42,7 @@ interface CheckListData extends RowData {
     performedDate?: string;
     planId?: string;
     assignee_name?: string | null;
+    assignee_emp_code?: string | null;
     assign_status?: number;
     pmNo?: string;
     part_name?: string | null;
@@ -66,6 +67,9 @@ interface CalendarPlanEquipmentItem {
     frequency_name?: string;
     pm_status_id: number;
     assignee_name?: string | null;
+    assignee_emp_code?: string | null;
+    assignee_empCode?: string | null;
+    empCode?: string | null;
     assign_status?: number;
 }
 
@@ -145,7 +149,7 @@ export default function ListCheckPage() {
     const [returnReason, setReturnReason] = useState<string>('');
 
     // Assignees data from API
-    const [assignees, setAssignees] = useState<Array<{ id: string; name: string; running_no: number }>>([]);
+    const [assignees, setAssignees] = useState<Array<{ id: string; name: string; running_no: number, emp_code?: string }>>([]);
     const [isLoadingAssignees, setIsLoadingAssignees] = useState(false);
     const [checkListData, setCheckListData] = useState<CheckListData[]>([]);
     const [isLoadingCalendar, setIsLoadingCalendar] = useState(false);
@@ -571,6 +575,7 @@ export default function ListCheckPage() {
                                 status: status,
                                 planId: item.plan_id || '',
                                 assignee_name: item.assignee_name || null,
+                                assignee_emp_code: item.assignee_emp_code || item.assignee_empCode || item.empCode || null,
                                 assign_status: item.assign_status || 0,
                                 pmNo: item.pm_no || ''
                             });
@@ -672,6 +677,7 @@ export default function ListCheckPage() {
                         status: status,
                         planId: item.plan_id || '',
                         assignee_name: item.assignee_name || null,
+                        assignee_emp_code: item.assignee_emp_code || item.assignee_empCode || item.empCode || null,
                         assign_status: item.assign_status || 0,
                         pmNo: item.pm_no || ''
                     };
@@ -894,6 +900,7 @@ export default function ListCheckPage() {
                             scheduledDate: planDate,
                             equipmentCode: item.EquipID || '',
                             equipmentName: item.EquipDescription || '',
+
                             equipmentType: (() => {
                                 const code = item.equipType_code;
                                 const name = item.equipType_name;
@@ -915,6 +922,7 @@ export default function ListCheckPage() {
                             performedDate: formattedCheckupDate || undefined,
                             planId: item.plan_id || '',
                             assignee_name: item.assignee_name || null,
+                            assignee_emp_code: item.assignee_emp_code || null,
                             assign_status: item.assign_status || 0,
                             pmNo: item.pm_no || '',
                             part_name: item?.part_name || null,
@@ -1102,7 +1110,8 @@ export default function ListCheckPage() {
                 const transformedAssignees = dataArray.map((item) => ({
                     id: item.running_no || item.running_no || '',
                     name: `${item.firstName_th} ${item.lastName_th}`,
-                    running_no: item.running_no || 0
+                    running_no: item.running_no || 0,
+                    emp_code: item.empCode || 0
                 })).filter(item => item.id && item.name.trim() !== '' && item.running_no > 0); // Filter out items without id, empty name, or invalid running_no
 
                 setAssignees(transformedAssignees);
@@ -1801,7 +1810,7 @@ export default function ListCheckPage() {
                             {config.label}
                         </span>
                         <div className="text-xs text-cyan-500 dark:text-gray-400">
-                            <div>ผู้รับผิดชอบ: {row.assignee_name?.trim() || '-'}</div>
+                            <div>ผู้รับผิดชอบ: [{row?.assignee_emp_code}] {row.assignee_name?.trim() || '-'}</div>
                         </div>
                     </div>
                 );
@@ -1868,7 +1877,7 @@ export default function ListCheckPage() {
                                         { value: '', label: 'ทั้งหมด' },
                                         ...assignees.map(a => ({
                                             value: String(a.running_no),
-                                            label: a.name
+                                            label: `[${a.emp_code}] - ${a.name}`
                                         }))
                                     ]}
                                     value={searchParams.assigneeId}
@@ -2189,6 +2198,8 @@ export default function ListCheckPage() {
                             }}
                             eventClick={(info) => {
                                 const eventData = info.event.extendedProps as CheckListData;
+                                console.log("--------------------- eventData -------------------")
+                                console.log(eventData)
                                 setSelectedEvent(eventData);
                                 setModalOpen(true);
                             }}
@@ -2454,41 +2465,43 @@ export default function ListCheckPage() {
                             <div className="grid grid-cols-3 gap-4">
                                 <div className="font-medium text-gray-700 dark:text-gray-300">ผู้รับผิดชอบ:</div>
                                 <div className="col-span-2 text-gray-900 dark:text-white">
-                                    {selectedEvent.assignee_name ? (
-                                        <div className="flex items-center gap-2">
-                                            <span>{selectedEvent.assignee_name}</span>
-                                            {parseDateAndCheckFuture(selectedEvent.scheduledDate).isFuture &&
-                                                Number(selectedEvent.assign_status || 0) === 1 &&
-                                                shouldShowAssignButton() && (
-                                                    <button
-                                                        type="button"
-                                                        onClick={() => handleAssignWork(selectedEvent)}
-                                                        className="text-blue-600 hover:text-blue-800 dark:text-blue-400 dark:hover:text-blue-300 transition-colors"
-                                                        title="มอบหมายงานใหม่"
-                                                    >
-                                                        <svg
-                                                            className="w-4 h-4"
-                                                            fill="none"
-                                                            stroke="currentColor"
-                                                            viewBox="0 0 24 24"
+                                    {selectedEvent.assignee_name ?
+                                        (
+
+                                            <div className="flex items-center gap-2">
+                                                <span>{selectedEvent.assignee_emp_code ? `[${selectedEvent.assignee_emp_code}] ` : ''}{selectedEvent.assignee_name}</span>
+                                                {parseDateAndCheckFuture(selectedEvent.scheduledDate).isFuture &&
+                                                    Number(selectedEvent.assign_status || 0) === 1 &&
+                                                    shouldShowAssignButton() && (
+                                                        <button
+                                                            type="button"
+                                                            onClick={() => handleAssignWork(selectedEvent)}
+                                                            className="text-blue-600 hover:text-blue-800 dark:text-blue-400 dark:hover:text-blue-300 transition-colors"
+                                                            title="มอบหมายงานใหม่"
                                                         >
-                                                            <path
-                                                                strokeLinecap="round"
-                                                                strokeLinejoin="round"
-                                                                strokeWidth={2}
-                                                                d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"
-                                                            />
-                                                        </svg>
-                                                    </button>
-                                                )}
-                                        </div>
-                                    ) : selectedEvent.status === 'pending' ? (
-                                        'รอมอบหมายงาน'
-                                    ) : selectedEvent.status === 'completed' ? (
-                                        selectedEvent.performedBy || '-'
-                                    ) : (
-                                        '-'
-                                    )}
+                                                            <svg
+                                                                className="w-4 h-4"
+                                                                fill="none"
+                                                                stroke="currentColor"
+                                                                viewBox="0 0 24 24"
+                                                            >
+                                                                <path
+                                                                    strokeLinecap="round"
+                                                                    strokeLinejoin="round"
+                                                                    strokeWidth={2}
+                                                                    d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"
+                                                                />
+                                                            </svg>
+                                                        </button>
+                                                    )}
+                                            </div>
+                                        ) : selectedEvent.status === 'pending' ? (
+                                            'รอมอบหมายงาน'
+                                        ) : selectedEvent.status === 'completed' ? (
+                                            selectedEvent.performedBy || '-'
+                                        ) : (
+                                            '-'
+                                        )}
                                 </div>
                             </div>
 
