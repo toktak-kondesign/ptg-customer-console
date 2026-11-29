@@ -171,7 +171,6 @@ function PurchaseTimeline({ poDetail }: { poDetail: PtgPoDetail }) {
       date: formatDateTime(poDetail.create_date, -7),
       details: [
         `โดย: ${poDetail.create_personName ?? "-"}`,
-        `เลขที่คำขอ: ${poDetail.poNumber}`,
       ],
       completed: Boolean(poDetail.create_date),
     },
