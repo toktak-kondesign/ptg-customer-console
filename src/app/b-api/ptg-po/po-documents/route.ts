@@ -1,13 +1,12 @@
 import type {
   GetPurchaseOrderDocumentsResponse,
 } from "@/types/po-documents";
+import { fetchWithLoopback } from "@/utils/loopbackFetch";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 const MAX_PO_NUMBER_LENGTH = 100;
-const PO_DOCUMENTS_TIMEOUT_MS = 20_000;
-const NON_PRODUCTION_PO_NUMBER = "P6909-0911";
 
 interface RequestBody {
   poNumber?: unknown;
@@ -32,28 +31,47 @@ function errorResponse(code: string, message: string, status: number): Response 
 }
 
 function getPtgPoDocumentsUrl(): URL {
-  const configuredUrl = process.env.PTG_PO_REQUEST_API_URL?.trim();
+  const configuredUrl =
+    process.env.API_DOCUMENT_URL?.trim() ||
+    process.env.PTG_PO_REQUEST_API_URL?.trim();
   if (!configuredUrl) {
-    throw new Error("PTG_PO_REQUEST_API_URL is not configured");
+    throw new Error("API_DOCUMENT_URL is not configured");
   }
 
-  const poRequestUrl = new URL(configuredUrl);
-  return new URL("/api/purchase-orders/documents", poRequestUrl.origin);
+  const baseUrl = new URL(configuredUrl);
+  return new URL("/purchase-orders/documents", baseUrl.origin);
 }
 
 function getAuthorization(request: Request): string | null {
+  const envToken = process.env.API_DOCUMENT_TOKEN?.trim();
+  if (envToken) {
+    return envToken.startsWith("Bearer ") ? envToken : `Bearer ${envToken}`;
+  }
   const authorization = request.headers.get("authorization");
   return authorization?.startsWith("Bearer ") ? authorization : null;
-}
-
-function isAbortError(error: unknown): boolean {
-  return error instanceof Error && error.name === "AbortError";
 }
 
 export async function POST(request: Request): Promise<Response> {
   const authorization = getAuthorization(request);
   if (!authorization) {
-    return errorResponse("UNAUTHORIZED", "กรุณาระบุ Authorization แบบ Bearer token", 401);
+    return errorResponse(
+      "PO_DOCUMENTS_NOT_CONFIGURED",
+      "ยังไม่ได้ตั้งค่า API_DOCUMENT_TOKEN สำหรับเชื่อมต่อระบบเอกสาร",
+      503,
+    );
+  }
+
+  const usertoken =
+    request.headers
+      .get("usertoken")
+      ?.replace(/^Bearer\s+/i, "")
+      .trim() || "";
+  if (!usertoken) {
+    return errorResponse(
+      "UNAUTHORIZED",
+      "ไม่พบ usertoken จากระบบ Approval กรุณาเข้าสู่ระบบใหม่อีกครั้ง",
+      401,
+    );
   }
 
   let body: RequestBody;
@@ -67,9 +85,7 @@ export async function POST(request: Request): Promise<Response> {
   if (!requestedPoNumber || requestedPoNumber.length > MAX_PO_NUMBER_LENGTH) {
     return errorResponse("INVALID_REQUEST", "poNumber is required.", 400);
   }
-  const poNumber = process.env.NEXT_PUBLIC_ENVIRONMENT === "production"
-    ? requestedPoNumber
-    : NON_PRODUCTION_PO_NUMBER;
+  const poNumber = requestedPoNumber;
 
   let documentsUrl: URL;
   try {
@@ -82,20 +98,16 @@ export async function POST(request: Request): Promise<Response> {
     );
   }
 
-  const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), PO_DOCUMENTS_TIMEOUT_MS);
-
   try {
-    const upstreamResponse = await fetch(documentsUrl, {
+    const upstreamResponse = await fetchWithLoopback(documentsUrl.toString(), {
       method: "POST",
       headers: {
         Authorization: authorization,
+        usertoken,
         "Content-Type": "application/json",
       },
       body: JSON.stringify({ poNumber }),
       cache: "no-store",
-      redirect: "error",
-      signal: controller.signal,
     });
 
     return new Response(upstreamResponse.body, {
@@ -107,21 +119,11 @@ export async function POST(request: Request): Promise<Response> {
         Vary: "Authorization",
       },
     });
-  } catch (error) {
-    if (isAbortError(error)) {
-      return errorResponse(
-        "PO_DOCUMENTS_TIMEOUT",
-        "ระบบ PO ใช้เวลาตอบกลับนานเกินกำหนด",
-        504,
-      );
-    }
-
+  } catch {
     return errorResponse(
       "PO_DOCUMENTS_UNAVAILABLE",
       "ไม่สามารถเชื่อมต่อระบบ PO เพื่อดึงเอกสารได้",
       502,
     );
-  } finally {
-    clearTimeout(timeout);
   }
 }

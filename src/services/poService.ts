@@ -1,4 +1,5 @@
 import callApi, { API_BASE_URL, API_APPROVE_APIX_URL } from "@/services/api";
+import { GetApprovalToken } from "@/services/approvalAuth";
 import { PoRequestInterface } from "@/types/po";
 import type {
   CancelErpPoApiResponse,
@@ -207,11 +208,20 @@ export async function getPurchaseOrderDocumentsService(
   options?: { signal?: AbortSignal },
 ): Promise<GetPurchaseOrderDocumentsResponse> {
   try {
+    const approvalToken = await GetApprovalToken().catch(() => null);
+    const headers: Record<string, string> = {
+      "Content-Type": "application/json",
+    };
+    if (approvalToken) {
+      const cleanToken = approvalToken.replace(/^Bearer\s+/i, "").trim();
+      if (cleanToken) {
+        headers.usertoken = cleanToken;
+      }
+    }
+
     const response = await fetch("/b-api/ptg-po/po-documents", {
       method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-      },
+      headers,
       body: JSON.stringify(payload),
       cache: "no-store",
       signal: options?.signal,
@@ -219,7 +229,20 @@ export async function getPurchaseOrderDocumentsService(
     });
     const data: unknown = await response.json().catch(() => null);
 
-    if (isPurchaseOrderDocumentsResponse(data)) return data;
+    if (isPurchaseOrderDocumentsResponse(data)) {
+      if (
+        !data.success &&
+        (response.status === 404 ||
+          data.code === "NOT_FOUND" ||
+          /no documents?\s+(reference|found)/i.test(data.message))
+      ) {
+        return {
+          ...data,
+          code: "DOCUMENTS_NOT_FOUND",
+        };
+      }
+      return data;
+    }
 
     return {
       success: false,

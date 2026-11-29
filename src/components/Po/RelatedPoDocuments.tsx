@@ -1,7 +1,7 @@
 "use client";
 
 import { EyeOutlined, FileTextOutlined, PaperClipOutlined, ReloadOutlined } from "@ant-design/icons";
-import { Button, Empty, Spin, message } from "antd";
+import { Button, Spin, message } from "antd";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { PoDocumentFile, PoDocumentTypeGroup } from "@/types/po-documents";
 import { getPurchaseOrderDocumentsService } from "@/services/poService";
@@ -168,11 +168,7 @@ export function RelatedPoDocuments({ poNumber, enabled }: RelatedPoDocumentsProp
           <Button size="small" onClick={() => void loadDocuments()}>ลองอีกครั้ง</Button>
         </div>
       ) : relatedFiles.length === 0 ? (
-        <Empty
-          image={Empty.PRESENTED_IMAGE_SIMPLE}
-          description={<span className="text-sm text-slate-500">ไม่พบเอกสารที่เกี่ยวข้องกับ PO นี้</span>}
-          className="mb-0 mt-4"
-        />
+        <p className="m-0 pb-1 pt-5 text-sm text-slate-500">ไม่พบเอกสารที่เกี่ยวข้องกับ PO นี้</p>
       ) : (
         <div className="mt-4 space-y-5">
           {documentTypes.map(documentType => {
