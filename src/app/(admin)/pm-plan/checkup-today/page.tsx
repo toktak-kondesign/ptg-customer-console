@@ -48,6 +48,7 @@ interface CheckupTask {
   checksheetDescription: string;
   equipmentName: string;
   companyName: string;
+  empCode: string;
   qrCode: string;
   barcode: string;
   department: string;
@@ -128,7 +129,7 @@ export function PMPlanCheckupPage({
 
   // Assignees data from API
   const [assignees, setAssignees] = useState<
-    Array<{ id: string; name: string; running_no: number }>
+    Array<{ id: string; name: string; running_no: number; emp_code?: string }>
   >([]);
   const [isLoadingAssignees, setIsLoadingAssignees] = useState(false);
 
@@ -273,6 +274,8 @@ export function PMPlanCheckupPage({
           plan_status_id?: number;
           assignee?: string | null;
           assignee_name?: string;
+          emp_code?: string;
+          assignee_emp_code?: string;
           recorder?: string | null;
           operator?: string | null;
           locName?: string | null;
@@ -356,6 +359,7 @@ export function PMPlanCheckupPage({
             checksheetName: decodeHtmlEntities(item.checksheet_name) || '-',
             checksheetDescription: decodeHtmlEntities(item.checksheet_description) || '-',
             equipmentName: equipmentName,
+            empCode: item.assignee_emp_code || "",
             companyName: hasAssignee ? decodeHtmlEntities(item.assignee_name) || 'รอมอบหมาย' : 'รอมอบหมาย',
             qrCode: decodeHtmlEntities(item.EquipID) || '-',
             barcode: item.equipType_code || '-',
@@ -445,6 +449,7 @@ export function PMPlanCheckupPage({
           user_id?: string;
           user_name?: string;
           name?: string;
+          emp_code?: string;
           [key: string]: any;
         }>
         | {
@@ -476,6 +481,7 @@ export function PMPlanCheckupPage({
             id: item.running_no || item.running_no || '',
             name: `${item.firstName_th} ${item.lastName_th}`,
             running_no: item.running_no || 0,
+            emp_code: item.empCode || "",
           }))
           .filter((item) => item.id && item.name.trim() !== '' && item.running_no > 0); // Filter out items without id, empty name, or invalid running_no
 
@@ -1793,9 +1799,9 @@ export function PMPlanCheckupPage({
           <Select2
             options={[
               { value: '', label: 'ทั้งหมด' },
-              ...assignees.map((a) => ({
+              ...assignees.map((a: any) => ({
                 value: String(a.running_no),
-                label: a.name,
+                label: `[${a.emp_code}] - ${a.name}`,
               })),
             ]}
             value={inputFilterAssignee}
@@ -1947,7 +1953,8 @@ export function PMPlanCheckupPage({
                     <span className="text-gray-600 dark:text-gray-400 min-w-[100px]">
                       ผู้รับผิดชอบ
                     </span>
-                    <span className="text-gray-800 dark:text-gray-200">: {task.companyName}</span>
+
+                    <span className="text-gray-800 dark:text-gray-200">: [{task.empCode}] - {task.companyName}</span>
                     {task.assignStatus === 1 && (
                       <button
                         onClick={(e) => {
@@ -2162,7 +2169,7 @@ export function PMPlanCheckupPage({
                       <span className="text-gray-600 dark:text-gray-400 min-w-[120px]">
                         ผู้รับผิดชอบ
                       </span>
-                      <span className="text-gray-800 dark:text-gray-200">: {task.companyName}</span>
+                      <span className="text-gray-800 dark:text-gray-200">: [{task.empCode}] -{task.companyName}</span>
                       {task.assignStatus === 1 && (
                         <button
                           onClick={(e) => {
