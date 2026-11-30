@@ -76,6 +76,7 @@ export default function SearchForm({
   const [selectedOptionHeadTechnician, setSelectedOptionHeadTechnician] = useState<SingleValue<ReactSelectOption>>(null);
   const [selectedOptionRepairType, setSelectedOptionRepairType] = useState<SingleValue<ReactSelectOption>>(null);
   const [selectedOptionPMProjectStatus, setSelectedOptionPMProjectStatus] = useState<SingleValue<ReactSelectOption>>(null);
+  const [selectedOptionIsBoq, setSelectedOptionIsBoq] = useState<SingleValue<ReactSelectOption>>(null);
 
   // Refs for calendar positioning
   const startDateRef = useRef<HTMLInputElement>(null);
@@ -351,6 +352,7 @@ export default function SearchForm({
     searchParams.head_technician_id = selectedOptionHeadTechnician?.value ?? null;
     searchParams.project_status_id = selectedOptionPMProjectStatus?.value ?? null;
     searchParams.create_by = selectedOptionRequester?.value ?? null;
+    searchParams.is_boq = (selectedOptionIsBoq?.value && selectedOptionIsBoq.value !== '') ? selectedOptionIsBoq.value : null;
 
     if (onSearch) {
       onSearch(searchParams);
@@ -450,6 +452,7 @@ export default function SearchForm({
     setSelectedOptionActualCost(null);
     setSelectedOptionPMProjectStatus(null);
     setSelectedOptionRequester(null);
+    setSelectedOptionIsBoq(null);
 
     // Force form re-render by changing key
     setFormKey(prev => prev + 1);
@@ -482,6 +485,7 @@ export default function SearchForm({
         actual_cost: undefined,
         project_status_id: undefined,
         create_by: undefined,
+        is_boq: undefined,
       };
       onSearch(resetParams);
     }
@@ -817,6 +821,41 @@ export default function SearchForm({
               value={selectedOptionActualCost}
               onChange={setSelectedOptionActualCost}
             />
+          </div>
+          <div>
+            <Label>ประเภท BOQ</Label>
+            {asyncSelectMounted ? (
+              <AsyncSelect<ReactSelectOption, false>
+                instanceId="is-boq-select"
+                cacheOptions
+                defaultOptions
+                loadOptions={(inputValue, callback) => {
+                  const options: ReactSelectOption[] = [
+                    { value: '0', label: 'มี BOQ' },
+                    { value: '1', label: 'ไม่มี BOQ' },
+                  ];
+                  const filtered = inputValue
+                    ? options.filter((opt) =>
+                      opt.label.toLowerCase().includes(inputValue.toLowerCase())
+                    )
+                    : options;
+                  callback([{ value: '', label: 'ทั้งหมด' }, ...filtered]);
+                }}
+                onChange={(option) => {
+                  setSelectedOptionIsBoq(option);
+                }}
+                value={selectedOptionIsBoq}
+                placeholder="ทั้งหมด"
+                isClearable={true}
+                menuPortalTarget={typeof document !== 'undefined' ? document.body : null}
+                styles={{
+                  menuPortal: (base) => ({ ...base, zIndex: 9999 }),
+                  menu: (base) => ({ ...base, zIndex: 9999 }),
+                }}
+              />
+            ) : (
+              <div className="h-[38px] w-full rounded-md border border-gray-300 bg-white dark:border-gray-600 dark:bg-gray-900" aria-hidden />
+            )}
           </div>
           {showMoreFilters && (
           <>
