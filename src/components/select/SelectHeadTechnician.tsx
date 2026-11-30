@@ -39,20 +39,21 @@ const loadHeadTechnicianOptions = (
   ).then((data) => {
     const options = data.map((item: any) => {
       // Build label from available fields
-      let label = '';
+      let name = '';
       if (item.firstName_th && item.lastName_th) {
-        label = `${item.firstName_th} ${item.lastName_th}`;
+        name = `${item.firstName_th} ${item.lastName_th}`;
       } else if (item.personFullName) {
-        label = item.personFullName;
+        name = item.personFullName;
       } else if (item.nickName) {
-        label = item.nickName;
-      } else if (item.empCode) {
-        label = item.empCode;
+        name = item.nickName;
       } else if (item.username) {
-        label = item.username;
+        name = item.username;
       } else {
-        label = item.user_id || 'Unknown';
+        name = item.user_id || 'Unknown';
       }
+
+      const empCode = item.empCode ? String(item.empCode).trim() : '';
+      const label = empCode && name !== empCode ? `${empCode} - ${name}` : (name || empCode);
 
       return {
         value: item.running_no,

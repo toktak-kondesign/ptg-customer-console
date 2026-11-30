@@ -1,6 +1,7 @@
 'use client';
 import * as React from 'react';
 import { useState, useEffect, useCallback, useRef } from 'react';
+import { createPortal } from 'react-dom';
 import { useRouter } from 'next/navigation';
 import dynamic from 'next/dynamic';
 import type { SingleValue, MultiValue } from 'react-select';
@@ -17,12 +18,210 @@ import callApi, { API_BASE_URL } from '@/services/api';
 import Swal from 'sweetalert2';
 import { Modal } from '@/components/ui/modal';
 import TextArea from 'antd/es/input/TextArea';
+import { TimePicker, ConfigProvider } from 'antd';
+import enUS from 'antd/locale/en_US';
+import dayjs from 'dayjs';
+import buddhistEra from 'dayjs/plugin/buddhistEra';
+import 'dayjs/locale/th';
 import ConstructPrintModal from '@/components/pdf/ConstructPrintModal';
 import ConstructPrintModalApprove from '@/components/pdf/ConstructPrintModalApprove';
 import { AnyMxRecord } from 'node:dns';
 import { formatDateTimeThai } from '@/utils/dateTimeFormatUtils';
 import SelectForeman from '@/components/select/SelectForeman';
 import SelectHeadTechnician from '@/components/select/SelectHeadTechnician';
+
+dayjs.extend(buddhistEra);
+dayjs.locale('th');
+
+// ตัวเลือกเวลา (ชั่วโมง:นาที) สำหรับ เวลาเริ่ม / สิ้นสุด ของประมาณการระยะเวลาทำงาน
+const HourMinuteSelect = ({
+  value,
+  onChange,
+  disabled = false,
+}: {
+  value: string; // "HH:mm"
+  onChange: (value: string) => void;
+  disabled?: boolean;
+}) => {
+  const toDayjs = (time: string) => {
+    if (!time) return null;
+    const [h, m] = time.split(':').map((v) => parseInt(v, 10));
+    if (Number.isNaN(h) || Number.isNaN(m)) return null;
+    return dayjs().hour(h).minute(m).second(0).millisecond(0);
+  };
+
+  return (
+    <ConfigProvider
+      locale={enUS}
+      theme={{
+        token: {
+          zIndexPopupBase: 100050,
+        },
+      }}
+    >
+      <TimePicker
+        value={toDayjs(value)}
+        onChange={(d) => onChange(d ? d.format('HH:mm') : '00:00')}
+        format="HH:mm"
+        minuteStep={1}
+        disabled={disabled}
+        placeholder="เลือกเวลา"
+        allowClear={false}
+        needConfirm={false}
+        className="w-full h-[38px] rounded-md"
+        styles={{ popup: { root: { zIndex: 100050 } } }}
+        popupStyle={{ zIndex: 100050 }}
+      />
+    </ConfigProvider>
+  );
+};
+
+// Date Picker Calendar Component
+function DatePickerCalendar({
+  onSelect,
+  minDate,
+  currentDate,
+}: {
+  onSelect: (date: dayjs.Dayjs) => void;
+  minDate?: dayjs.Dayjs;
+  currentDate?: dayjs.Dayjs | null;
+}) {
+  const [currentMonth, setCurrentMonth] = React.useState<dayjs.Dayjs>(currentDate || dayjs());
+  const [selectedDate, setSelectedDate] = React.useState<dayjs.Dayjs | null>(currentDate || null);
+
+  useEffect(() => {
+    if (currentDate) {
+      setCurrentMonth(currentDate);
+      setSelectedDate(currentDate);
+    }
+  }, [currentDate]);
+
+  const generateCalendarDays = () => {
+    const startOfMonth = currentMonth.startOf('month');
+    const endOfMonth = currentMonth.endOf('month');
+    const startDay = startOfMonth.day(); // Day of week (0-6)
+    const daysInMonth = endOfMonth.date();
+
+    const calendarDays = [];
+
+    for (let i = 0; i < startDay; i++) {
+      calendarDays.push(<div key={`empty-${i}`} className="h-8 w-8"></div>);
+    }
+
+    for (let day = 1; day <= daysInMonth; day++) {
+      const date = currentMonth.date(day);
+      const isToday = date.format('YYYY-MM-DD') === dayjs().format('YYYY-MM-DD');
+      const isSelected =
+        selectedDate && date.format('YYYY-MM-DD') === selectedDate.format('YYYY-MM-DD');
+
+      const isDisabled = minDate && date.isBefore(minDate, 'day');
+
+      calendarDays.push(
+        <div
+          key={`day-${day}`}
+          className={`
+            flex items-center justify-center h-8 w-8 rounded-full
+            ${isDisabled ? 'text-gray-300 cursor-not-allowed' : 'cursor-pointer'}
+            ${isToday && !isDisabled ? 'bg-blue-100 dark:bg-blue-900 text-blue-600 dark:text-blue-300' : ''}
+            ${isSelected && !isDisabled ? 'bg-blue-500 text-white' : !isDisabled ? 'hover:bg-gray-100 dark:hover:bg-gray-700' : ''}
+          `}
+          onClick={() => {
+            if (!isDisabled) {
+              setSelectedDate(date);
+              onSelect(date);
+            }
+          }}
+        >
+          {day}
+        </div>
+      );
+    }
+
+    return calendarDays;
+  };
+
+  const prevMonth = () => {
+    setCurrentMonth(currentMonth.subtract(1, 'month'));
+  };
+
+  const nextMonth = () => {
+    setCurrentMonth(currentMonth.add(1, 'month'));
+  };
+
+  const thMonths = [
+    'มกราคม', 'กุมภาพันธ์', 'มีนาคม', 'เมษายน', 'พฤษภาคม', 'มิถุนายน',
+    'กรกฎาคม', 'สิงหาคม', 'กันยายน', 'ตุลาคม', 'พฤศจิกายน', 'ธันวาคม',
+  ];
+
+  const dayNames = ['อา', 'จ', 'อ', 'พ', 'พฤ', 'ศ', 'ส'];
+
+  return (
+    <div className="select-none">
+      <div className="flex justify-between items-center mb-4">
+        <button
+          type="button"
+          data-calendar-nav="prev"
+          onClick={(e) => {
+            e.stopPropagation();
+            e.preventDefault();
+            prevMonth();
+          }}
+          className="p-1 rounded hover:bg-gray-100 dark:hover:bg-gray-700 text-gray-700 dark:text-gray-300"
+        >
+          <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 16 16">
+            <path fillRule="evenodd" d="M11.354 1.646a.5.5 0 0 1 0 .708L5.707 8l5.647 5.646a.5.5 0 0 1-.708.708l-6-6a.5.5 0 0 1 0-.708l6-6a.5.5 0 0 1 .708 0z" />
+          </svg>
+        </button>
+
+        <h3 className="text-base font-semibold text-gray-800 dark:text-gray-200">
+          {thMonths[currentMonth.month()]} {parseInt(currentMonth.format('YYYY')) + 543}
+        </h3>
+
+        <button
+          type="button"
+          data-calendar-nav="next"
+          onClick={(e) => {
+            e.stopPropagation();
+            e.preventDefault();
+            nextMonth();
+          }}
+          className="p-1 rounded hover:bg-gray-100 dark:hover:bg-gray-700 text-gray-700 dark:text-gray-300"
+        >
+          <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 16 16">
+            <path fillRule="evenodd" d="M4.646 1.646a.5.5 0 0 1 .708 0l6 6a.5.5 0 0 1 0 .708l-6 6a.5.5 0 0 1-.708-.708L10.293 8 4.646 2.354a.5.5 0 0 1 0-.708z" />
+          </svg>
+        </button>
+      </div>
+
+      <div className="grid grid-cols-7 gap-1 mb-2">
+        {dayNames.map((day, index) => (
+          <div key={`dayname-${index}`} className="text-center text-xs text-gray-500 dark:text-gray-400 font-medium">
+            {day}
+          </div>
+        ))}
+      </div>
+
+      <div className="grid grid-cols-7 gap-1 text-sm">{generateCalendarDays()}</div>
+
+      <div className="mt-3 text-right">
+        <button
+          type="button"
+          data-calendar-nav="today"
+          onClick={(e) => {
+            e.stopPropagation();
+            e.preventDefault();
+            const today = dayjs();
+            setSelectedDate(today);
+            onSelect(today);
+          }}
+          className="px-3 py-1 text-xs rounded bg-gray-100 hover:bg-gray-200 dark:bg-gray-700 dark:hover:bg-gray-600 text-gray-700 dark:text-gray-300 font-medium"
+        >
+          วันนี้
+        </button>
+      </div>
+    </div>
+  );
+}
 
 // Dynamic import react-select with SSR disabled to fix hydration mismatch
 const SelectReact = dynamic(() => import('react-select'), {
@@ -109,6 +308,177 @@ export default function ProjectAssignPage() {
   const serviceStatusLoadPromiseRef = useRef<Promise<void> | null>(null);
   // true เฉพาะรอบแรกที่เปิด modal (มอบหมาย/แก้ไข) เพื่อไม่ให้ effect เคลียร์ค่าที่เพิ่ง preselect ไว้ทิ้งไปทันที
   const isModalInitRef = useRef(false);
+
+  // ประมาณการระยะเวลาทำงาน (เมื่อ isBoq === 1)
+  const [startDate, setStartDate] = useState<string>('');
+  const [endDate, setEndDate] = useState<string>('');
+  const [startDateObj, setStartDateObj] = useState<dayjs.Dayjs | null>(null);
+  const [endDateObj, setEndDateObj] = useState<dayjs.Dayjs | null>(null);
+  const [workDays, setWorkDays] = useState<string>('');
+  const [estimateStartTime, setEstimateStartTime] = useState<string>('');
+  const [estimateEndTime, setEstimateEndTime] = useState<string>('');
+  const [estimateTimes, setEstimateTimes] = useState<string>('');
+  const [hasBreakTime, setHasBreakTime] = useState<boolean>(false);
+  const [breakTimeHours, setBreakTimeHours] = useState<string>('');
+  const [calendarOpen, setCalendarOpen] = useState<boolean>(false);
+  const [activeCalendar, setActiveCalendar] = useState<'start' | 'end' | null>(null);
+
+  const startDateRef = useRef<HTMLInputElement>(null);
+  const endDateRef = useRef<HTMLInputElement>(null);
+  const calendarRef = useRef<HTMLDivElement>(null);
+  const prevEstimateTimesRef = useRef<string>('');
+
+  const formatToBuddhistDate = (date: dayjs.Dayjs | null): string => {
+    if (!date) return '';
+    return date.format('DD MMMM BBBB'); // BBBB is Buddhist year in Thai
+  };
+
+  const handleDateSelect = (date: dayjs.Dayjs) => {
+    if (activeCalendar === 'start') {
+      setStartDate(formatToBuddhistDate(date));
+      setStartDateObj(date);
+    } else if (activeCalendar === 'end') {
+      setEndDate(formatToBuddhistDate(date));
+      setEndDateObj(date);
+    }
+    setCalendarOpen(false);
+  };
+
+  const openCalendar = (type: 'start' | 'end') => {
+    setActiveCalendar(type);
+    setCalendarOpen(true);
+  };
+
+  // Position calendar popup relative to input
+  useEffect(() => {
+    if (!calendarOpen || !activeCalendar) return;
+
+    const positionCalendar = () => {
+      const calendarElement = calendarRef.current;
+      const inputRef = activeCalendar === 'start' ? startDateRef : endDateRef;
+      const inputElement = inputRef.current;
+
+      if (calendarElement && inputElement) {
+        const inputRect = inputElement.getBoundingClientRect();
+        calendarElement.style.top = `${inputRect.bottom}px`;
+        calendarElement.style.left = `${inputRect.left}px`;
+        calendarElement.style.transform = 'none';
+        calendarElement.style.width = `${Math.max(280, inputRect.width)}px`;
+      }
+    };
+
+    setTimeout(positionCalendar, 10);
+    window.addEventListener('resize', positionCalendar);
+    window.addEventListener('scroll', positionCalendar, { capture: true });
+
+    return () => {
+      window.removeEventListener('resize', positionCalendar);
+      window.removeEventListener('scroll', positionCalendar, { capture: true });
+    };
+  }, [calendarOpen, activeCalendar]);
+
+  // Close calendar on Escape key
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && calendarOpen) {
+        setCalendarOpen(false);
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [calendarOpen]);
+
+  // Calculate work days when both dates are selected
+  useEffect(() => {
+    if (startDateObj && endDateObj) {
+      if (startDateObj.isValid() && endDateObj.isValid()) {
+        const days = endDateObj.diff(startDateObj, 'day') + 1;
+        setWorkDays(days.toString());
+      }
+    } else {
+      setWorkDays('');
+    }
+  }, [startDateObj, endDateObj]);
+
+  // Calculate estimate_times (HH:mm) จาก เวลาเริ่ม/สิ้นสุด
+  useEffect(() => {
+    if (!estimateStartTime || !estimateEndTime || !startDateObj || !endDateObj) {
+      setEstimateTimes('');
+      return;
+    }
+    if (!startDateObj.isValid() || !endDateObj.isValid()) {
+      setEstimateTimes('');
+      return;
+    }
+
+    const isUnsetTimeRange =
+      estimateStartTime === '00:00' &&
+      (estimateEndTime === '23:59' || estimateEndTime === '00:00');
+    if (isUnsetTimeRange) {
+      setEstimateTimes('');
+      return;
+    }
+
+    const isSameDay = startDateObj.isSame(endDateObj, 'day');
+    const startDT = dayjs(`${startDateObj.format('YYYY-MM-DD')}T${estimateStartTime}`);
+    const endDT = dayjs(`${endDateObj.format('YYYY-MM-DD')}T${estimateEndTime}`);
+
+    if (!startDT.isValid() || !endDT.isValid()) {
+      setEstimateTimes('');
+      return;
+    }
+
+    if (isSameDay && endDT.isBefore(startDT)) {
+      const temp = estimateStartTime;
+      setEstimateStartTime(estimateEndTime);
+      setEstimateEndTime(temp);
+      return;
+    }
+
+    const diffMinutes = endDT.diff(startDT, 'minute');
+    if (diffMinutes < 0) {
+      setEstimateTimes('');
+      return;
+    }
+    const hh = Math.floor(diffMinutes / 60).toString().padStart(2, '0');
+    const mm = (diffMinutes % 60).toString().padStart(2, '0');
+    setEstimateTimes(`${hh}:${mm}`);
+  }, [estimateStartTime, estimateEndTime, startDateObj, endDateObj]);
+
+  useEffect(() => {
+    if (prevEstimateTimesRef.current && !estimateTimes && hasBreakTime) {
+      setHasBreakTime(false);
+      setBreakTimeHours('');
+    }
+    prevEstimateTimesRef.current = estimateTimes;
+  }, [estimateTimes, hasBreakTime]);
+
+  const estimateTimesDisplay = (() => {
+    if (!estimateTimes) return '';
+    const [hStr, mStr] = estimateTimes.split(':');
+    const h = parseInt(hStr, 10);
+    const m = parseInt(mStr, 10);
+    if (Number.isNaN(h) || Number.isNaN(m)) return '';
+    return `${h} ชม. ${m} นาที`;
+  })();
+
+  const workingHoursAfterBreakDisplay = (() => {
+    if (!hasBreakTime) return '';
+    if (!estimateTimes) return '';
+    const [hStr, mStr] = estimateTimes.split(':');
+    const h = parseInt(hStr, 10);
+    const m = parseInt(mStr, 10);
+    if (Number.isNaN(h) || Number.isNaN(m)) return '';
+    const totalMinutes = h * 60 + m;
+
+    const breakHoursNum = parseFloat(breakTimeHours);
+    const breakMinutes = Number.isNaN(breakHoursNum) ? 0 : Math.round(breakHoursNum * 60);
+
+    const netMinutes = Math.max(0, totalMinutes - breakMinutes);
+    const netH = Math.floor(netMinutes / 60);
+    const netM = netMinutes % 60;
+    return `${netH} ชม. ${netM} นาที`;
+  })();
 
   // API states
   const [assignTaskData, setAssignTaskData] = useState<RowData[]>([]);
@@ -208,11 +578,28 @@ export default function ProjectAssignPage() {
         `${API_BASE_URL}/v1/users/user-in-company-and-parent?company_id=${effectiveCompanyId}`,
         'GET',
       );
-      const formattedOptions: UnderTakerOption[] = (response || []).map((u: any) => ({
-        value: u.user_id,
-        label: `${u.firstName_th} ${u.lastName_th}`,
-        running_no: Number(u.running_no),
-      }));
+      const formattedOptions: UnderTakerOption[] = (response || []).map((u: any) => {
+        let name = '';
+        if (u.firstName_th && u.lastName_th) {
+          name = `${u.firstName_th} ${u.lastName_th}`;
+        } else if (u.personFullName) {
+          name = u.personFullName;
+        } else if (u.nickName) {
+          name = u.nickName;
+        } else if (u.username) {
+          name = u.username;
+        } else {
+          name = u.user_id || '';
+        }
+        name = name.trim();
+        const empCode = (u.empCode || u.personCode || u.user_code || '').toString().trim();
+        const label = empCode && name && name !== empCode ? `${empCode} - ${name}` : (name || empCode);
+        return {
+          value: String(u.user_id || u.running_no),
+          label: label,
+          running_no: Number(u.running_no),
+        };
+      });
       setUndertakerOptions(formattedOptions);
     } catch (error) {
       console.error('โหลดผู้รับผิดชอบล้มเหลว:', error);
@@ -489,6 +876,18 @@ export default function ProjectAssignPage() {
       setPendingSelectRunningNo(null);
       setSelectedForeman(null);
       setSelectedHeadTechnician(null);
+      setStartDate('');
+      setEndDate('');
+      setStartDateObj(null);
+      setEndDateObj(null);
+      setWorkDays('');
+      setEstimateStartTime('');
+      setEstimateEndTime('');
+      setEstimateTimes('');
+      setHasBreakTime(false);
+      setBreakTimeHours('');
+      setCalendarOpen(false);
+      setActiveCalendar(null);
       isModalInitRef.current = true;
       const userData = JSON.parse(localStorage.getItem('user') || '{}');
       const defaultCompanyId = String((task as any)?.bill_company_id ?? userData?.company_id ?? '');
@@ -505,6 +904,60 @@ export default function ProjectAssignPage() {
     setIsBoq(Number((row as any).is_boq ?? 0));
     setSelectedTechnicians([]);
     isModalInitRef.current = true;
+
+    // โหลดข้อมูลประมาณการระยะเวลาทำงาน (ถ้ามี)
+    if ((row as any).estimate_start_date) {
+      const parts = String((row as any).estimate_start_date).split(' ');
+      const d = dayjs(parts[0]);
+      if (d.isValid()) {
+        setStartDateObj(d);
+        setStartDate(formatToBuddhistDate(d));
+      }
+      if (parts[1]) {
+        setEstimateStartTime(parts[1].slice(0, 5));
+      } else {
+        setEstimateStartTime('');
+      }
+    } else {
+      setStartDate('');
+      setStartDateObj(null);
+      setEstimateStartTime('');
+    }
+
+    if ((row as any).estimate_end_date) {
+      const parts = String((row as any).estimate_end_date).split(' ');
+      const d = dayjs(parts[0]);
+      if (d.isValid()) {
+        setEndDateObj(d);
+        setEndDate(formatToBuddhistDate(d));
+      }
+      if (parts[1]) {
+        setEstimateEndTime(parts[1].slice(0, 5));
+      } else {
+        setEstimateEndTime('');
+      }
+    } else {
+      setEndDate('');
+      setEndDateObj(null);
+      setEstimateEndTime('');
+    }
+
+    if ((row as any).estimate_days) {
+      setWorkDays(String((row as any).estimate_days));
+    } else {
+      setWorkDays('');
+    }
+
+    if ((row as any).have_lunch) {
+      setHasBreakTime(true);
+      setBreakTimeHours(String(Number((row as any).have_lunch) / 60));
+    } else {
+      setHasBreakTime(false);
+      setBreakTimeHours('');
+    }
+    setCalendarOpen(false);
+    setActiveCalendar(null);
+
     // ตั้งค่าวิศวกรที่มอบหมายไว้เดิมแสดงทันที (ไม่ต้องรอ match จาก undertakerOptions ที่โหลดแบบ async
     // เพราะบางกรณีคนที่มอบหมายไว้เดิมอาจไม่อยู่ใน list ที่ดึงมาจาก /v1/users/user-in-company-and-parent)
     const engineerId = typeof (row as any).engineer_id === 'number' ? (row as any).engineer_id : null;
@@ -529,6 +982,17 @@ export default function ProjectAssignPage() {
         ? { value: String(headTechnicianId), label: headTechnicianName || String(headTechnicianId) }
         : null
     );
+    if (headTechnicianId !== null && headTechnicianId !== undefined && headTechnicianId !== '') {
+      setSelectedTechnicians([
+        {
+          value: String(headTechnicianId),
+          label: headTechnicianName || String(headTechnicianId),
+          running_no: Number(headTechnicianId),
+        },
+      ]);
+    } else {
+      setSelectedTechnicians([]);
+    }
     const userData = JSON.parse(localStorage.getItem('user') || '{}');
     const defaultCompanyId = String((row as any)?.bill_company_id ?? userData?.company_id ?? '');
     if (defaultCompanyId) setSelectedCompany({ value: defaultCompanyId, label: defaultCompanyId });
@@ -594,6 +1058,26 @@ export default function ProjectAssignPage() {
     if (found) setSelectedUndertaker(found);
   }, [isModalOpen, pendingSelectRunningNo, undertakerOptions, selectedUndertaker]);
 
+  useEffect(() => {
+    if (!isModalOpen || undertakerOptions.length === 0) return;
+    if (selectedTechnicians && selectedTechnicians.length > 0) {
+      const updated = selectedTechnicians.map((item) => {
+        const found = undertakerOptions.find(
+          (opt) =>
+            String(opt.running_no) === String(item.running_no) ||
+            String(opt.value) === String(item.value)
+        );
+        return found ? found : item;
+      });
+      const hasChanged = updated.some(
+        (u, i) => u.label !== selectedTechnicians[i].label
+      );
+      if (hasChanged) {
+        setSelectedTechnicians(updated);
+      }
+    }
+  }, [isModalOpen, undertakerOptions, selectedTechnicians]);
+
   // Handler for confirming task acceptance
   const handleConfirmAccept = async () => {
     if (selectedTask) {
@@ -622,6 +1106,12 @@ export default function ProjectAssignPage() {
           is_boq: isBoq,
         };
         if (isBoq === 1) {
+          if (!startDateObj || !endDateObj) {
+            setIsAcceptingTask(false);
+            alert('กรุณาระบุเริ่มวันที่และสิ้นสุดวันที่');
+            return;
+          }
+
           if (selectedForeman?.value) {
             requestData.foreman = selectedForeman.value;
           }
@@ -630,6 +1120,36 @@ export default function ProjectAssignPage() {
             requestData.head_technician = selectedTechnicians[0].running_no || selectedTechnicians[0].value;
           } else if (selectedHeadTechnician?.value) {
             requestData.head_technician = selectedHeadTechnician.value;
+          }
+
+          const formattedEstStart = startDateObj
+            ? (estimateStartTime
+                ? `${startDateObj.format('YYYY-MM-DD')} ${estimateStartTime}`
+                : startDateObj.format('YYYY-MM-DD'))
+            : '';
+          const formattedEstEnd = endDateObj
+            ? (estimateEndTime
+                ? `${endDateObj.format('YYYY-MM-DD')} ${estimateEndTime}`
+                : endDateObj.format('YYYY-MM-DD'))
+            : '';
+
+          requestData.estimate_start_date = formattedEstStart;
+          requestData.estimate_end_date = formattedEstEnd;
+          requestData.estimate_days = workDays;
+          requestData.estimate_times = estimateTimes || '';
+
+          if (estimateTimes) {
+            const [estHStr, estMStr] = estimateTimes.split(':');
+            const estH = parseInt(estHStr, 10);
+            const estM = parseInt(estMStr, 10);
+            if (!Number.isNaN(estH) && !Number.isNaN(estM)) {
+              const totalMinutes = estH * 60 + estM;
+              const breakHours = hasBreakTime ? parseFloat(breakTimeHours) || 0 : 0;
+              const breakMinutes = Math.round(breakHours * 60);
+              const workMinutes = Math.max(0, totalMinutes - breakMinutes);
+              requestData.have_lunch = breakMinutes;
+              requestData.work_time_total = workMinutes;
+            }
           }
         } else {
           if (selectedForeman?.value) {
@@ -654,6 +1174,18 @@ export default function ProjectAssignPage() {
           setSelectedHeadTechnician(null);
           setIsBoq(0);
           setSelectedTechnicians([]);
+          setStartDate('');
+          setEndDate('');
+          setStartDateObj(null);
+          setEndDateObj(null);
+          setWorkDays('');
+          setEstimateStartTime('');
+          setEstimateEndTime('');
+          setEstimateTimes('');
+          setHasBreakTime(false);
+          setBreakTimeHours('');
+          setCalendarOpen(false);
+          setActiveCalendar(null);
           setModalMode('assign');
           // บันทึกเสร็จอยู่หน้าเดิม แล้วรีเฟรชตาราง
           setRefetchTrigger((prev) => prev + 1);
@@ -680,6 +1212,18 @@ export default function ProjectAssignPage() {
     setSelectedHeadTechnician(null);
     setIsBoq(0);
     setSelectedTechnicians([]);
+    setStartDate('');
+    setEndDate('');
+    setStartDateObj(null);
+    setEndDateObj(null);
+    setWorkDays('');
+    setEstimateStartTime('');
+    setEstimateEndTime('');
+    setEstimateTimes('');
+    setHasBreakTime(false);
+    setBreakTimeHours('');
+    setCalendarOpen(false);
+    setActiveCalendar(null);
   };
 
   const handleCancel = (id: string | number) => {
@@ -1142,164 +1686,359 @@ export default function ProjectAssignPage() {
 
       {/* Confirmation Modal */}
       {isModalOpen && selectedTask && (
-        <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/80">
-          <div className="bg-white dark:bg-gray-800 rounded-lg shadow-xl max-w-md w-full mx-4">
+        <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/80 p-4">
+          <div className="bg-white dark:bg-gray-800 rounded-xl shadow-2xl max-w-3xl w-full flex flex-col max-h-[92vh] overflow-hidden">
             {/* Modal Header */}
-            <div className="p-6 border-b border-gray-200 dark:border-gray-700">
-              <h2 className="text-xl font-semibold text-green-600 dark:text-green-400 text-center">
+            <div className="px-6 py-4 border-b border-gray-200 dark:border-gray-700 flex items-center justify-between">
+              <h2 className="text-xl font-bold text-green-600 dark:text-green-400">
                 {modalMode === 'edit' ? 'แก้ไขมอบหมายงาน' : 'มอบหมายงาน'}
               </h2>
+              <button
+                type="button"
+                onClick={handleCancelModal}
+                className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 text-2xl font-light leading-none"
+              >
+                &times;
+              </button>
             </div>
 
             {/* Modal Body */}
-            <div className="p-6">
-              <p className="text-center text-orange-700 dark:text-orange-300 mb-6 rouned text-lg">
+            <div className="p-6 overflow-y-auto space-y-4 flex-1 text-sm">
+              <p className="text-center text-orange-600 dark:text-orange-400 font-medium text-base">
                 {modalMode === 'edit'
                   ? 'ท่านต้องการแก้ไขรายการมอบหมายงานนี้หรือไม่?'
                   : 'ท่านต้องการยืนยันการมอบหมายงานนี้หรือไม่?'}
               </p>
 
-              <div className="space-y-3 text-sm">
-                <div>
-                  <span className="font-semibold text-gray-700 dark:text-gray-300">เลขที่แจ้งซ่อม : </span>
-                  <span className="text-gray-600 dark:text-gray-400">{selectedTask.ticket_no ?? '-'}</span>
+              {/* ข้อมูลใบแจ้งซ่อม */}
+              <div className="bg-gray-50 dark:bg-gray-700/40 rounded-lg p-4 border border-gray-200 dark:border-gray-600">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-2">
+                  <div>
+                    <span className="font-semibold text-gray-700 dark:text-gray-300">เลขที่แจ้งซ่อม : </span>
+                    <span className="text-gray-900 dark:text-gray-100">{selectedTask.ticket_no ?? '-'}</span>
+                  </div>
+                  <div>
+                    <span className="font-semibold text-gray-700 dark:text-gray-300">วันที่แจ้ง : </span>
+                    <span className="text-gray-900 dark:text-gray-100">{selectedTask.create_date ?? '-'}</span>
+                  </div>
+                  <div className="md:col-span-2">
+                    <span className="font-semibold text-gray-700 dark:text-gray-300">รายละเอียดโครงการ : </span>
+                    <span className="text-gray-900 dark:text-gray-100">{selectedTask.problem_detail ?? '-'}</span>
+                  </div>
+                  <div className="md:col-span-2">
+                    <span className="font-semibold text-gray-700 dark:text-gray-300">เลขที่อุปกรณ์ : </span>
+                    <span className="text-gray-900 dark:text-gray-100">
+                      {selectedTask.serviceReqList && selectedTask.serviceReqList.length > 0
+                        ? `${selectedTask.serviceReqList[0].EquipID || ''} | ${selectedTask.serviceReqList[0].EquipDescription || ''}`
+                        : '-'
+                      }
+                    </span>
+                  </div>
                 </div>
-                <div>
-                  <span className="font-semibold text-gray-700 dark:text-gray-300">รายละเอียดโครงการ : </span>
-                  <span className="text-gray-600 dark:text-gray-400">{selectedTask.problem_detail ?? '-'}</span>
+              </div>
+
+              {/* ฟอร์มมอบหมายงาน */}
+              <div className="space-y-4 pt-1">
+                {/* Row 1: บริษัท & พนักงานบริหารโครงการ */}
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div>
+                    <label className="block font-semibold text-gray-700 dark:text-gray-300 mb-1">
+                      บริษัท<span className="text-red-500">*</span> :
+                    </label>
+                    <div className="relative z-[100001]">
+                      <SelectReact
+                        options={companyOptions}
+                        value={selectedCompany}
+                        onChange={(newValue) =>
+                          setSelectedCompany(newValue as SingleValue<SelectOption>)
+                        }
+                        classNamePrefix="select"
+                        placeholder="เลือกบริษัท..."
+                        noOptionsMessage={() => 'ไม่พบบริษัท'}
+                        className="basic-multi-select w-full"
+                        isDisabled={modalMode === 'edit'}
+                      />
+                    </div>
+                  </div>
+
+                  <div>
+                    <label className="block font-semibold text-gray-700 dark:text-gray-300 mb-1">
+                      พนักงานบริหารโครงการ<span className="text-red-500">*</span> :
+                    </label>
+                    <div className="relative z-[100000]">
+                      <SelectReact
+                        options={undertakerOptions}
+                        value={selectedUndertaker}
+                        onChange={(newValue) => setSelectedUndertaker(newValue as SingleValue<UnderTakerOption>)}
+                        classNamePrefix="select"
+                        placeholder="เลือกวิศวกร..."
+                        noOptionsMessage={() => 'ไม่พบข้อมูลวิศวกร'}
+                        className="basic-multi-select w-full"
+                        isDisabled={!selectedCompany}
+                      />
+                    </div>
+                  </div>
                 </div>
+
+                {/* Row 2: BOQ */}
                 <div>
-                  <span className="font-semibold text-gray-700 dark:text-gray-300">วันที่แจ้ง : </span>
-                  <span className="text-gray-600 dark:text-gray-400">{selectedTask.create_date ?? '-'}</span>
+                  <label className="block font-semibold text-gray-700 dark:text-gray-300 mb-1">
+                    BOQ :
+                  </label>
+                  <div className="flex items-center gap-6 h-[38px]">
+                    <label className="flex items-center gap-2 cursor-pointer text-gray-700 dark:text-gray-300 text-sm font-medium">
+                      <input
+                        type="radio"
+                        name="is_boq"
+                        value={0}
+                        checked={isBoq === 0}
+                        onChange={() => setIsBoq(0)}
+                        className="w-4 h-4 text-blue-600 focus:ring-blue-500 border-gray-300 cursor-pointer"
+                      />
+                      <span>มี BOQ</span>
+                    </label>
+                    <label className="flex items-center gap-2 cursor-pointer text-gray-700 dark:text-gray-300 text-sm font-medium">
+                      <input
+                        type="radio"
+                        name="is_boq"
+                        value={1}
+                        checked={isBoq === 1}
+                        onChange={() => setIsBoq(1)}
+                        className="w-4 h-4 text-blue-600 focus:ring-blue-500 border-gray-300 cursor-pointer"
+                      />
+                      <span>ไม่มี BOQ</span>
+                    </label>
+                  </div>
                 </div>
-                <div>
-                  <span className="font-semibold text-gray-700 dark:text-gray-300">เลขที่อุปกรณ์ : </span>
-                  <span className="text-gray-600 dark:text-gray-400">
-                    {selectedTask.serviceReqList && selectedTask.serviceReqList.length > 0
-                      ? `${selectedTask.serviceReqList[0].EquipID || ''} | ${selectedTask.serviceReqList[0].EquipDescription || ''}`
-                      : '-'
-                    }
-                  </span>
-                </div>
-                <div className="pt-2 border-t border-gray-200 dark:border-gray-700">
-                  <div className="space-y-3 text-sm">
-                    <div className="grid grid-cols-[92px,1fr] items-center gap-2">
-                      <div className="font-semibold text-gray-700 dark:text-gray-300">
-                        บริษัท<span className="text-red-500">*</span> :
-                      </div>
-                      <div className="relative z-[100001]">
-                        <SelectReact
-                          options={companyOptions}
-                          value={selectedCompany}
-                          onChange={(newValue) =>
-                            setSelectedCompany(newValue as SingleValue<SelectOption>)
-                          }
-                          classNamePrefix="select"
-                          placeholder="เลือกบริษัท..."
-                          noOptionsMessage={() => 'ไม่พบบริษัท'}
-                          className="basic-multi-select w-full"
-                          isDisabled={modalMode === 'edit'}
+
+                {/* Row 3: ผู้ควบคุมงาน & หัวหน้าช่าง (ถ้าไม่มี BOQ) */}
+                {isBoq === 1 && (
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                      <label className="block font-semibold text-gray-700 dark:text-gray-300 mb-1">
+                        ผู้ควบคุมงาน :
+                      </label>
+                      <div className="relative z-[99999]">
+                        <SelectForeman
+                          value={selectedForeman}
+                          onChange={(newValue) => setSelectedForeman(newValue as SingleValue<SelectOption>)}
+                          companyId={selectedCompany?.value ?? null}
+                          placeholder="เลือกหัวหน้างาน..."
                         />
                       </div>
                     </div>
 
-                    {/* Radio มี BOQ (0) / ไม่มี BOQ (1) */}
-                    <div className="grid grid-cols-[92px,1fr] items-center gap-2">
-                      <div className="font-semibold text-gray-700 dark:text-gray-300">
-                        BOQ :
-                      </div>
-                      <div className="flex items-center gap-6">
-                        <label className="flex items-center gap-2 cursor-pointer text-gray-700 dark:text-gray-300 text-sm font-medium">
-                          <input
-                            type="radio"
-                            name="is_boq"
-                            value={0}
-                            checked={isBoq === 0}
-                            onChange={() => setIsBoq(0)}
-                            className="w-4 h-4 text-blue-600 focus:ring-blue-500 border-gray-300 cursor-pointer"
-                          />
-                          <span>มี BOQ</span>
-                        </label>
-                        <label className="flex items-center gap-2 cursor-pointer text-gray-700 dark:text-gray-300 text-sm font-medium">
-                          <input
-                            type="radio"
-                            name="is_boq"
-                            value={1}
-                            checked={isBoq === 1}
-                            onChange={() => setIsBoq(1)}
-                            className="w-4 h-4 text-blue-600 focus:ring-blue-500 border-gray-300 cursor-pointer"
-                          />
-                          <span>ไม่มี BOQ</span>
-                        </label>
-                      </div>
-                    </div>
-
-                    <div className="grid grid-cols-[92px,1fr] items-center gap-2">
-                      <div className="font-semibold text-gray-700 dark:text-gray-300">
-                        พนักงานบริหารโครงการ<span className="text-red-500">*</span> :
-                      </div>
-                      <div className="relative z-[100000]">
+                    <div>
+                      <label className="block font-semibold text-gray-700 dark:text-gray-300 mb-1">
+                        หัวหน้าช่าง :
+                      </label>
+                      <div className="relative z-[99998]">
                         <SelectReact
+                          isMulti
                           options={undertakerOptions}
-                          value={selectedUndertaker}
-                          onChange={(newValue) => setSelectedUndertaker(newValue as SingleValue<UnderTakerOption>)}
+                          value={selectedTechnicians}
+                          onChange={(newValue) => setSelectedTechnicians(newValue as MultiValue<UnderTakerOption>)}
                           classNamePrefix="select"
-                          placeholder="เลือกวิศวกร..."
-                          noOptionsMessage={() => 'ไม่พบข้อมูลวิศวกร'}
+                          placeholder="เลือกช่าง (เลือกได้หลายคน)..."
+                          noOptionsMessage={() => 'ไม่พบข้อมูลช่าง'}
                           className="basic-multi-select w-full"
                           isDisabled={!selectedCompany}
                         />
                       </div>
                     </div>
-                    {isBoq === 1 && (
-                      <div className="grid grid-cols-[92px,1fr] items-center gap-2">
-                        <div className="font-semibold text-gray-700 dark:text-gray-300">
-                          ผู้ควบคุมงาน :
-                        </div>
-                        <div className="relative z-[99999]">
-                          <SelectForeman
-                            value={selectedForeman}
-                            onChange={(newValue) => setSelectedForeman(newValue as SingleValue<SelectOption>)}
-                            companyId={selectedCompany?.value ?? null}
-                            placeholder="เลือกหัวหน้างาน..."
-                          />
-                        </div>
-                      </div>
-                    )}
-                    {isBoq === 1 && (
-                      <div className="grid grid-cols-[92px,1fr] items-center gap-2">
-                        <div className="font-semibold text-gray-700 dark:text-gray-300">
-                          หัวหน้าช่าง :
-                        </div>
-                        <div className="relative z-[99998]">
-                          <SelectReact
-                            isMulti
-                            options={undertakerOptions}
-                            value={selectedTechnicians}
-                            onChange={(newValue) => setSelectedTechnicians(newValue as MultiValue<UnderTakerOption>)}
-                            classNamePrefix="select"
-                            placeholder="เลือกช่าง (เลือกได้หลายคน)..."
-                            noOptionsMessage={() => 'ไม่พบข้อมูลช่าง'}
-                            className="basic-multi-select w-full"
-                            isDisabled={!selectedCompany}
-                          />
-                        </div>
-                      </div>
-                    )}
                   </div>
-                </div>
+                )}
+
+                {/* ประมาณการระยะเวลาทำงาน (เฉพาะกรณี ไม่มี BOQ) */}
+                {isBoq === 1 && (
+                  <div className="pt-3 border-t border-gray-200 dark:border-gray-700">
+                    <div className="mb-3 border-b border-gray-200 dark:border-gray-700 pb-1">
+                      <span className="text-sm font-bold text-gray-800 dark:text-gray-200">
+                        ประมาณการระยะเวลาทำงาน
+                      </span>
+                    </div>
+
+                    {/* Row 1: เริ่มวันที่, สิ้นสุดวันที่, จำนวน (วัน) */}
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                      <div>
+                        <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                          เริ่มวันที่ <span className="text-red-500">*</span>
+                        </label>
+                        <div className="relative">
+                          <input
+                            type="text"
+                            ref={startDateRef}
+                            value={startDate}
+                            readOnly
+                            onClick={() => openCalendar('start')}
+                            placeholder="วัน/เดือน/ปี"
+                            className="w-full rounded-md border border-gray-300 dark:border-gray-600 px-3 py-2 text-sm cursor-pointer bg-white dark:bg-gray-700 text-gray-800 dark:text-white"
+                          />
+                          <div
+                            className="calendar-icon absolute right-2 top-1/2 transform -translate-y-1/2 text-gray-400 cursor-pointer w-6 h-6 flex items-center justify-center"
+                            onClick={() => openCalendar('start')}
+                          >
+                            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 16 16">
+                              <path d="M3.5 0a.5.5 0 0 1 .5.5V1h8V.5a.5.5 0 0 1 1 0V1h1a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H2a2 2 0 0 1-2-2V3a2 2 0 0 1 2-2h1V.5a.5.5 0 0 1 .5-.5zM1 4v10a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V4H1z" />
+                            </svg>
+                          </div>
+                        </div>
+                      </div>
+
+                      <div>
+                        <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                          สิ้นสุดวันที่ <span className="text-red-500">*</span>
+                        </label>
+                        <div className="relative">
+                          <input
+                            type="text"
+                            ref={endDateRef}
+                            value={endDate}
+                            readOnly
+                            onClick={() => openCalendar('end')}
+                            placeholder="วัน/เดือน/ปี"
+                            className="w-full rounded-md border border-gray-300 dark:border-gray-600 px-3 py-2 text-sm cursor-pointer bg-white dark:bg-gray-700 text-gray-800 dark:text-white"
+                          />
+                          <div
+                            className="calendar-icon absolute right-2 top-1/2 transform -translate-y-1/2 text-gray-400 cursor-pointer w-6 h-6 flex items-center justify-center"
+                            onClick={() => openCalendar('end')}
+                          >
+                            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 16 16">
+                              <path d="M3.5 0a.5.5 0 0 1 .5.5V1h8V.5a.5.5 0 0 1 1 0V1h1a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H2a2 2 0 0 1-2-2V3a2 2 0 0 1 2-2h1V.5a.5.5 0 0 1 .5-.5zM1 4v10a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V4H1z" />
+                            </svg>
+                          </div>
+                        </div>
+                      </div>
+
+                      <div>
+                        <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                          จำนวน (วัน)
+                        </label>
+                        <input
+                          type="number"
+                          value={workDays}
+                          readOnly
+                          disabled
+                          className="w-full rounded-md border border-gray-300 dark:border-gray-600 px-3 py-2 text-sm bg-gray-50 dark:bg-gray-700/60 text-gray-700 dark:text-gray-300 cursor-not-allowed"
+                        />
+                      </div>
+                    </div>
+
+                    {/* Row 2: เวลาเริ่ม, สิ้นสุด, จำนวน (ชม.) รวม */}
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mt-3">
+                      <div>
+                        <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                          เวลาเริ่ม
+                        </label>
+                        <div>
+                          <HourMinuteSelect
+                            value={estimateStartTime}
+                            onChange={setEstimateStartTime}
+                          />
+                        </div>
+                      </div>
+
+                      <div>
+                        <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                          สิ้นสุด
+                        </label>
+                        <div>
+                          <HourMinuteSelect
+                            value={estimateEndTime}
+                            onChange={setEstimateEndTime}
+                          />
+                        </div>
+                      </div>
+
+                      <div>
+                        <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                          จำนวน (ชม.) รวม
+                        </label>
+                        <input
+                          type="text"
+                          value={estimateTimesDisplay}
+                          readOnly
+                          disabled
+                          className="w-full rounded-md border border-gray-300 dark:border-gray-600 px-3 py-2 text-sm bg-gray-50 dark:bg-gray-700/60 text-gray-700 dark:text-gray-300 cursor-not-allowed"
+                        />
+                      </div>
+                    </div>
+
+                    {/* Row 3: หักเวลาพัก, จำนวน (ชม.) ทำงาน */}
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mt-3">
+                      <div>
+                        <label htmlFor="hasBreakTimeModal" className="flex items-center gap-2 text-sm font-medium text-gray-700 dark:text-gray-300 mb-1 cursor-pointer">
+                          <input
+                            type="checkbox"
+                            id="hasBreakTimeModal"
+                            checked={hasBreakTime}
+                            onChange={(e) => {
+                              const checked = e.target.checked;
+                              setHasBreakTime(checked);
+                              if (!checked) {
+                                setBreakTimeHours('');
+                              }
+                            }}
+                            disabled={!estimateTimes}
+                            className="h-4 w-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500 disabled:cursor-not-allowed"
+                          />
+                          <span>หักเวลาพัก</span>
+                        </label>
+                        <div className="flex items-center gap-2">
+                          <input
+                            type="number"
+                            min="0"
+                            step="0.5"
+                            value={breakTimeHours}
+                            onChange={(e) => setBreakTimeHours(e.target.value)}
+                            disabled={!hasBreakTime || !estimateTimes}
+                            placeholder="0"
+                            className="w-full rounded-md border border-gray-300 dark:border-gray-600 px-3 py-2 text-sm disabled:bg-gray-100 dark:disabled:bg-gray-700/60 disabled:cursor-not-allowed bg-white dark:bg-gray-700 text-gray-800 dark:text-white"
+                          />
+                          <span className="text-sm text-gray-700 dark:text-gray-300 whitespace-nowrap">ชม.</span>
+                        </div>
+                      </div>
+
+                      <div>
+                        <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                          จำนวน (ชม.) ทำงาน
+                        </label>
+                        <input
+                          type="text"
+                          value={workingHoursAfterBreakDisplay}
+                          readOnly
+                          disabled
+                          className="w-full rounded-md border border-gray-300 dark:border-gray-600 px-3 py-2 text-sm bg-gray-50 dark:bg-gray-700/60 text-gray-700 dark:text-gray-300 cursor-not-allowed"
+                        />
+                      </div>
+                      <div></div>
+                    </div>
+                  </div>
+                )}
               </div>
             </div>
 
             {/* Modal Footer */}
-            <div className="p-6 border-t border-gray-200 dark:border-gray-700 flex justify-center gap-4">
+            <div className="px-6 py-4 border-t border-gray-200 dark:border-gray-700 flex justify-end gap-3 bg-gray-50 dark:bg-gray-800/80">
               <button
+                type="button"
+                onClick={handleCancelModal}
+                disabled={isAcceptingTask}
+                className={`px-5 py-2 text-gray-700 dark:text-gray-300 bg-white dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded-md hover:bg-gray-100 dark:hover:bg-gray-600 font-medium transition-colors ${
+                  isAcceptingTask ? 'opacity-50 cursor-not-allowed' : ''
+                }`}
+              >
+                ยกเลิก
+              </button>
+              <button
+                type="button"
                 onClick={handleConfirmAccept}
                 disabled={isAcceptingTask || !selectedCompany || !selectedUndertaker}
-                className={`px-6 py-2 text-white rounded-md transition-colors duration-200 font-medium min-w-[100px] flex items-center justify-center gap-2 ${(isAcceptingTask || !selectedUndertaker)
-                  ? 'bg-gray-400 cursor-not-allowed'
-                  : 'bg-blue-500 hover:bg-blue-600'
-                  }`}
+                className={`px-6 py-2 text-white rounded-md transition-colors duration-200 font-medium min-w-[100px] flex items-center justify-center gap-2 ${
+                  isAcceptingTask || !selectedCompany || !selectedUndertaker
+                    ? 'bg-blue-300 dark:bg-blue-800 cursor-not-allowed'
+                    : 'bg-blue-600 hover:bg-blue-700'
+                }`}
               >
                 {isAcceptingTask && (
                   <svg className="animate-spin h-4 w-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
@@ -1307,23 +2046,33 @@ export default function ProjectAssignPage() {
                     <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
                   </svg>
                 )}
-                {modalMode === 'edit'
-                  ? 'แก้ไขรายการ'
-                  : 'บันทึก'}
-              </button>
-              <button
-                onClick={handleCancelModal}
-                disabled={isAcceptingTask}
-                className={`px-6 py-2 text-white rounded-md transition-colors duration-200 font-medium min-w-[100px] ${isAcceptingTask
-                  ? 'bg-gray-400 cursor-not-allowed'
-                  : 'bg-red-500 hover:bg-red-600'
-                  }`}
-              >
-                ยกเลิก
+                {modalMode === 'edit' ? 'แก้ไขรายการ' : 'บันทึก'}
               </button>
             </div>
           </div>
         </div>
+      )}
+
+      {/* Calendar Portal */}
+      {calendarOpen && typeof document !== 'undefined' && createPortal(
+        <>
+          <div
+            className="fixed inset-0 bg-black/20 z-[100010]"
+            onClick={() => setCalendarOpen(false)}
+          />
+          <div
+            ref={calendarRef}
+            className="z-[100020] bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg shadow-2xl p-4"
+            style={{ position: 'fixed', minWidth: '280px' }}
+          >
+            <DatePickerCalendar
+              onSelect={handleDateSelect}
+              minDate={activeCalendar === 'end' && startDateObj ? startDateObj : undefined}
+              currentDate={activeCalendar === 'start' ? startDateObj : endDateObj}
+            />
+          </div>
+        </>,
+        document.body
       )}
 
       <Modal
