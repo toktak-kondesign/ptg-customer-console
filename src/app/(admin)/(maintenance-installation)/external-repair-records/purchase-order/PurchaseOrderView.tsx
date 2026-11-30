@@ -389,8 +389,8 @@ export default function PurchaseOrderView({ initialId }: PurchaseOrderViewProps)
         const perm = await fetchPoPermission(personCode, "po");
         const hasExplicitRules = Boolean(
           perm &&
-            perm.hasPermissionData &&
-            (perm.canAccessAll || Object.keys(perm.departmentRules).length > 0)
+          perm.hasPermissionData &&
+          (perm.canAccessAll || Object.keys(perm.departmentRules).length > 0)
         );
         if (isMounted) {
           setPoPermission(hasExplicitRules ? perm : fallbackPermission);
@@ -3025,7 +3025,7 @@ export default function PurchaseOrderView({ initialId }: PurchaseOrderViewProps)
                 className="inline-flex items-center justify-center gap-2 rounded-lg border border-gray-300 bg-white hover:bg-gray-50 text-gray-700 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-200 dark:hover:bg-gray-700 px-6 py-2.5 text-sm font-semibold shadow-xs transition disabled:opacity-50 cursor-pointer"
               >
                 <FiSave className="h-4 w-4" />
-                <span>{submitting ? "กำลังบันทึก..." : "บันทึก"}</span>
+                <span>{submitting ? "กำลังบันทึก..." : "บันทึกร่าง"}</span>
               </button>
 
               <button
