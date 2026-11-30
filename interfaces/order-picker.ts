@@ -9,6 +9,10 @@ export interface OrderPickerProduct {
   TypeSale: string;
   ProdName: string;
   WorkCus: string | null;
+  LocationCode: string | null;
+  LocationName: string | null;
+  Lattitude: number | null;
+  Longitude: number | null;
   isLowStock?: boolean;
 }
 

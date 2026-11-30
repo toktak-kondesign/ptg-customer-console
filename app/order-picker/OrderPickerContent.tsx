@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
+import { Modal } from "antd";
 import type { CustomerAccountRow } from "@/interfaces/customer";
 import type { OrderPickerProduct } from "@/interfaces/order-picker";
 import {
@@ -14,10 +15,22 @@ import { refreshCustomerSession } from "@/services/approve-link";
 import { getCustomerAccountsService } from "@/services/customer/accounts";
 import { getOrderPickerProductsService } from "@/services/customer/order-picker";
 
-type IconName = "user" | "package" | "truck" | "layers";
+type IconName = "user" | "package" | "truck" | "layers" | "pin";
 
 const ACCOUNT_PREVIEW_COUNT = 6;
 const PRODUCTS_PER_PAGE = 20;
+
+const TYPE_SALE_LABELS: Record<string, string> = {
+  "S-001": "ขายสด",
+  "S-002": "ขายเชื่อ",
+  "S-003": "บริการ",
+  "S-004": "เก็บเงินปลายทาง",
+  "S-005": "ขายเชื่อ(รับเช็ค)",
+  "S-006": "ขายโอนหรือจ่ายเงินล่วงหน้า",
+  "S-007": "ในเครือผาทอง",
+  "S-008": "รายการสั่งผลิต",
+  "S-009": "เงินสดจ่ายเงินล่วงหน้า",
+};
 
 function Icon({
   name,
@@ -33,6 +46,7 @@ function Icon({
     truck:
       "M3 16V5h12v11H3Zm12-8h4l3 5v3h-7M8 17a2 2 0 1 1-4 0 2 2 0 0 1 4 0Zm12 0a2 2 0 1 1-4 0 2 2 0 0 1 4 0Z",
     layers: "m12 3 10 5-10 5L2 8l10-5ZM2 12l10 5 10-5M2 16l10 5 10-5",
+    pin: "M12 21s-7-5.1-7-11a7 7 0 1 1 14 0c0 5.9-7 11-7 11Zm0-8.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5Z",
   };
   return (
     <svg
@@ -50,22 +64,216 @@ function Icon({
   );
 }
 
+function TypeSaleBadge({ typeSale }: { typeSale: string }) {
+  const code = (typeSale || "").trim().toUpperCase();
+  const label = TYPE_SALE_LABELS[code] || typeSale || "-";
+  return (
+    <span
+      title={code ? `${code} : ${label}` : label}
+      className="inline-flex items-center rounded-full border border-indigo-200 bg-indigo-50 px-2.5 py-0.5 text-[11px] font-bold text-indigo-700"
+    >
+      {label}
+    </span>
+  );
+}
+
+function getGoogleMapsUrl(product: OrderPickerProduct) {
+  if (product.Lattitude == null || product.Longitude == null) return null;
+  if (!Number.isFinite(product.Lattitude) || !Number.isFinite(product.Longitude)) {
+    return null;
+  }
+  return `https://www.google.com/maps?q=${product.Lattitude},${product.Longitude}`;
+}
+
+function PickupLocation({ product }: { product: OrderPickerProduct }) {
+  const locationCode = product.LocationCode?.trim() || "";
+  const locationName = product.LocationName?.trim() || "";
+  const locationLabel = locationName || locationCode || "-";
+  const mapsUrl = getGoogleMapsUrl(product);
+  const content = (
+    <>
+      <Icon name="pin" className="mt-0.5 h-4 w-4 shrink-0 text-sky-500" />
+      <span className="min-w-0">
+        <span
+          className={`block break-words text-pretty text-xs font-bold leading-5 text-[#12366b] ${mapsUrl ? "group-hover:text-[#0754b8] group-hover:underline" : ""}`}
+        >
+          {locationLabel}
+        </span>
+        {locationName && locationCode && (
+          <span className="mt-0.5 block break-words text-[11px] text-slate-500">
+            {locationCode}
+          </span>
+        )}
+        {mapsUrl && (
+          <span className="mt-1 inline-flex items-center rounded-full border border-sky-200 bg-sky-50 px-2 py-0.5 text-[10px] font-bold text-sky-700">
+            เปิดแผนที่
+          </span>
+        )}
+      </span>
+    </>
+  );
+  const className = "group flex min-w-0 items-start gap-2 text-left text-xs text-slate-600";
+  if (mapsUrl) {
+    return (
+      <a
+        href={mapsUrl}
+        target="_blank"
+        rel="noopener noreferrer"
+        onClick={(event) => event.stopPropagation()}
+        aria-label={`เปิดแผนที่สำหรับ ${locationLabel}`}
+        className={`${className} rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500`}
+      >
+        {content}
+      </a>
+    );
+  }
+  return <div className={className}>{content}</div>;
+}
+
+function formatQuantity(value: number) {
+  return value.toLocaleString("th-TH", {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 20,
+  });
+}
+
+function DetailItem({
+  label,
+  children,
+  className = "",
+}: {
+  label: string;
+  children: ReactNode;
+  className?: string;
+}) {
+  return (
+    <div className={`rounded-xl border border-slate-100 bg-slate-50/80 px-3 py-2 ${className}`}>
+      <dt className="text-[11px] font-semibold text-slate-500">{label}</dt>
+      <dd className="mt-1 break-words text-sm font-medium leading-6 text-[#12366b]">
+        {children}
+      </dd>
+    </div>
+  );
+}
+
+function OrderDetailModal({
+  product,
+  customerName,
+  onClose,
+}: {
+  product: OrderPickerProduct | null;
+  customerName: string;
+  onClose: () => void;
+}) {
+  const mapsUrl = product ? getGoogleMapsUrl(product) : null;
+  return (
+    <Modal
+      open={Boolean(product)}
+      onCancel={onClose}
+      footer={null}
+      centered
+      width={680}
+      title={
+        <span className="flex items-center gap-2 text-base font-bold text-[#12366b]">
+          <Icon name="package" className="h-5 w-5 text-[#0754b8]" />
+          รายละเอียด Order
+        </span>
+      }
+    >
+      {product && (
+        <div className="space-y-4 pt-1">
+          <div className="rounded-2xl border border-blue-100 bg-gradient-to-r from-blue-50/80 to-white p-4">
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <div className="min-w-0">
+                <p className="text-xs font-semibold text-slate-500">
+                  {product.ItemCode}
+                </p>
+                <h3 className="mt-1 break-words text-lg font-bold leading-7 text-[#12366b]">
+                  {product.ItemName}
+                </h3>
+                <p className="mt-1 break-words text-xs text-slate-500">
+                  {product.ProdName}
+                </p>
+              </div>
+              <TypeSaleBadge typeSale={product.TypeSale} />
+            </div>
+          </div>
+          <dl className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <DetailItem label="เลขที่ Order">{product.OrderNum || "-"}</DetailItem>
+            <DetailItem label="รายการที่">{product.OrderLine ?? "-"}</DetailItem>
+            <DetailItem label="บริษัท">{product.Company || "-"}</DetailItem>
+            <DetailItem label="รหัสสินค้า">{product.ItemCode || "-"}</DetailItem>
+            <DetailItem label="ประเภทการขาย">
+              <span className="inline-flex flex-wrap items-center gap-2">
+                <TypeSaleBadge typeSale={product.TypeSale} />
+                <span className="text-xs text-slate-500">
+                  {product.TypeSale || "-"}
+                </span>
+              </span>
+            </DetailItem>
+            <DetailItem label="จำนวนคงเหลือ">
+              <span className="inline-flex items-baseline gap-1.5">
+                <span className="text-lg font-bold tabular-nums text-[#0754b8]">
+                  {formatQuantity(product.NumToUse)}
+                </span>
+                <span className="text-xs font-bold text-slate-500">
+                  {product.Unit}
+                </span>
+              </span>
+            </DetailItem>
+            <DetailItem label="ลูกค้า" className="sm:col-span-2">
+              {customerName || "-"}
+            </DetailItem>
+            <DetailItem label="วิธีรับสินค้า">{product.WorkCus || "-"}</DetailItem>
+            <DetailItem label="รหัสสถานที่รับสินค้า">
+              {product.LocationCode || "-"}
+            </DetailItem>
+            <DetailItem label="ชื่อสถานที่รับสินค้า" className="sm:col-span-2">
+              {product.LocationName || "-"}
+            </DetailItem>
+            <DetailItem label="พิกัด">
+              {product.Lattitude != null && product.Longitude != null
+                ? `${product.Lattitude}, ${product.Longitude}`
+                : "-"}
+            </DetailItem>
+            <DetailItem label="แผนที่">
+              {mapsUrl ? (
+                <a
+                  href={mapsUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1 rounded-full border border-sky-200 bg-sky-50 px-3 py-1 text-xs font-bold text-sky-700 transition hover:border-sky-400 hover:bg-sky-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+                >
+                  เปิด Google Maps
+                </a>
+              ) : (
+                "-"
+              )}
+            </DetailItem>
+          </dl>
+        </div>
+      )}
+    </Modal>
+  );
+}
+
 function RemainingQuantity({ product }: { product: OrderPickerProduct }) {
+  const formattedNumToUse = formatQuantity(product.NumToUse);
+  const isCompactNumber = formattedNumToUse.length > 8;
   return (
     <div
-      className={`flex items-center justify-end gap-3 rounded-full px-3 py-1.5 ${product.isLowStock ? "bg-rose-50 text-rose-700" : "bg-gradient-to-r from-transparent to-blue-100/70 text-[#0754b8]"}`}
+      className={`flex min-w-0 items-center justify-end gap-2 rounded-full px-2.5 py-1.5 ${product.isLowStock ? "bg-rose-50 text-rose-700" : "bg-gradient-to-r from-transparent to-blue-100/70 text-[#0754b8]"}`}
     >
-      <span className="mr-auto text-xs font-normal text-slate-600 lg:text-[11px]">
+      <span className="mr-auto shrink-0 whitespace-nowrap text-xs font-normal text-slate-600 xl:hidden">
         คงเหลือ :
       </span>
-      <span className="text-lg font-bold tabular-nums">
-        {product.NumToUse.toLocaleString("th-TH", {
-          minimumFractionDigits: 2,
-          maximumFractionDigits: 20,
-        })}
+      <span
+        className={`${isCompactNumber ? "text-base" : "text-lg"} whitespace-nowrap font-bold tabular-nums`}
+      >
+        {formattedNumToUse}
       </span>
       <span
-        className={`min-w-12 rounded-full px-2 py-0.5 text-center text-xs font-bold ${product.isLowStock ? "bg-rose-100" : "bg-blue-200/70"}`}
+        className={`min-w-12 shrink-0 whitespace-nowrap rounded-full px-2 py-0.5 text-center text-xs font-bold ${product.isLowStock ? "bg-rose-100" : "bg-blue-200/70"}`}
       >
         {product.Unit}
       </span>
@@ -85,6 +293,8 @@ export default function OrderPickerContent() {
   const [switching, setSwitching] = useState(false);
   const [accountsExpanded, setAccountsExpanded] = useState(false);
   const [currentPage, setCurrentPage] = useState(1);
+  const [selectedProduct, setSelectedProduct] =
+    useState<OrderPickerProduct | null>(null);
 
   useEffect(() => {
     let controller: AbortController | undefined;
@@ -290,7 +500,7 @@ export default function OrderPickerContent() {
       >
         <div
           aria-hidden="true"
-          className="sticky top-4 z-20 hidden grid-cols-[40px_1fr_1.5fr_1.4fr_1fr_1.5fr] items-center gap-3 rounded-2xl border border-blue-400 bg-gradient-to-r from-[#527cbd] via-[#28579f] to-[#0754b8] px-4 py-3 text-xs font-bold text-white shadow-md shadow-blue-900/20 lg:grid"
+          className="sticky top-4 z-20 hidden grid-cols-[36px_minmax(100px,0.8fr)_minmax(160px,1.4fr)_minmax(120px,1.2fr)_minmax(115px,1.1fr)_minmax(125px,1.1fr)_minmax(165px,1.15fr)] items-center gap-3 rounded-2xl border border-blue-400 bg-gradient-to-r from-[#527cbd] via-[#28579f] to-[#0754b8] px-4 py-3 text-xs font-bold text-white shadow-md shadow-blue-900/20 xl:grid"
         >
           <span className="text-center">#</span>
           <span>เลขที่ / รหัสสินค้า</span>
@@ -306,6 +516,10 @@ export default function OrderPickerContent() {
             <Icon name="truck" />
             วิธีรับสินค้า
           </span>
+          <span className="flex items-center gap-2">
+            <Icon name="pin" />
+            สถานที่รับสินค้า
+          </span>
           <span className="flex items-center justify-center gap-2">
             <Icon name="layers" />
             คงเหลือ
@@ -315,39 +529,61 @@ export default function OrderPickerContent() {
           {pageProducts.map((product, index) => (
             <li
               key={`${product.Company}-${product.OrderNum}-${product.OrderLine}-${product.ItemCode}`}
-              className="grid min-w-0 grid-cols-[32px_1fr] items-center gap-3 rounded-2xl border border-blue-100 bg-gradient-to-r from-white to-[#f5f8ff] p-4 shadow-sm shadow-blue-900/10 transition-shadow hover:border-blue-300 hover:shadow-md motion-reduce:transition-none lg:grid-cols-[40px_1fr_1.5fr_1.4fr_1fr_1.5fr] lg:py-2.5"
+              onClick={() => setSelectedProduct(product)}
+              className="grid min-w-0 cursor-pointer grid-cols-[32px_1fr] items-center gap-3 rounded-2xl border border-blue-100 bg-gradient-to-r from-white to-[#f5f8ff] p-4 shadow-sm shadow-blue-900/10 transition-shadow hover:border-blue-300 hover:shadow-md motion-reduce:transition-none xl:grid-cols-[36px_minmax(100px,0.8fr)_minmax(160px,1.4fr)_minmax(120px,1.2fr)_minmax(115px,1.1fr)_minmax(125px,1.1fr)_minmax(165px,1.15fr)] xl:py-2.5"
             >
               <span className="flex h-7 w-7 items-center justify-center rounded-full border border-blue-100 bg-gradient-to-b from-white to-blue-200 text-sm font-bold text-blue-700 shadow-sm">
                 {startIndex + index + 1}
               </span>
-              <div className="min-w-0 break-words">
-                <span className="text-xs">เลขที่ : </span>
-                <strong className="text-sm text-[#0754b8]">
+              <div className="min-w-0">
+                <span className="block text-[11px] font-medium text-slate-500">
+                  เลขที่
+                </span>
+                <strong className="mt-0.5 block break-words text-sm font-bold leading-5 text-[#0754b8]">
                   {product.ItemCode}
                 </strong>
-                <span className="inline-block text-[12px] text-slate-500 bg-blue-50 border border-blue-100 rounded-full px-4 py-1">
-                  {product.OrderNum ? "SO:" + product.OrderNum : "-"}
+                <span className="mt-1.5 inline-flex max-w-full items-center whitespace-nowrap rounded-full border border-blue-100 bg-blue-50 px-2.5 py-0.5 text-[11px] font-semibold text-slate-500">
+                  {product.OrderNum ? `SO:${product.OrderNum}` : "-"}
                 </span>
               </div>
-              <div className="col-start-2 flex min-w-0 items-start gap-2 lg:col-auto">
+              <div className="col-start-2 flex min-w-0 items-start gap-2 xl:col-auto">
                 <Icon name="layers" className="h-5 w-5 text-sky-500" />
                 <div className="min-w-0">
-                  <p className="break-words text-sm font-bold text-[#12366b]">
+                  <p className="break-words text-pretty text-sm font-bold leading-6 text-[#12366b]">
                     {product.ItemName}
                   </p>
-                  <p className="mt-1 break-words text-[11px] text-slate-500">
+                  <p className="mt-1 break-words text-pretty text-[11px] leading-relaxed text-slate-500">
                     {product.ProdName}
                   </p>
+                  <div className="mt-2 flex flex-wrap items-center gap-2">
+                    <TypeSaleBadge typeSale={product.TypeSale} />
+                    <button
+                      type="button"
+                      aria-label={`ดูรายละเอียดสินค้า ${product.ItemName}`}
+                      onClick={(event) => {
+                        event.stopPropagation();
+                        setSelectedProduct(product);
+                      }}
+                      className="inline-flex items-center rounded-full border border-blue-200 bg-white px-2.5 py-0.5 text-[11px] font-bold text-blue-700 transition hover:border-blue-400 hover:bg-blue-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+                    >
+                      รายละเอียด
+                    </button>
+                  </div>
                 </div>
               </div>
-              <p className="col-start-2 break-words text-xs text-slate-600 lg:col-auto">
+              <p className="col-start-2 min-w-0 break-words text-pretty text-xs leading-relaxed text-slate-600 xl:col-auto">
                 {customerName}
               </p>
-              <p className="col-start-2 flex items-center gap-2 break-words text-xs text-slate-600 lg:col-auto">
-                <Icon name="truck" className="h-4 w-4" />
-                {product.WorkCus || "-"}
-              </p>
-              <div className="col-span-2 min-w-0 lg:col-span-1">
+              <div className="col-start-2 flex min-w-0 items-start gap-2 text-xs text-slate-600 xl:col-auto">
+                <Icon name="truck" className="mt-0.5 h-4 w-4 shrink-0" />
+                <span className="min-w-0 break-words text-pretty leading-relaxed">
+                  {product.WorkCus || "-"}
+                </span>
+              </div>
+              <div className="col-start-2 min-w-0 xl:col-auto">
+                <PickupLocation product={product} />
+              </div>
+              <div className="col-span-2 min-w-0 xl:col-span-1">
                 <RemainingQuantity product={product} />
               </div>
             </li>
@@ -439,6 +675,11 @@ export default function OrderPickerContent() {
           </div>
         )}
       </section>
+      <OrderDetailModal
+        product={selectedProduct}
+        customerName={customerName}
+        onClose={() => setSelectedProduct(null)}
+      />
     </div>
   );
 }
