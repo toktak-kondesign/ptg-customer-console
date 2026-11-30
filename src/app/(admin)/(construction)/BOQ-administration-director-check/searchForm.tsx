@@ -822,283 +822,284 @@ export default function SearchForm({
               onChange={setSelectedOptionActualCost}
             />
           </div>
-          <div>
-            <Label>ประเภท BOQ</Label>
-            {asyncSelectMounted ? (
-              <AsyncSelect<ReactSelectOption, false>
-                instanceId="is-boq-select"
-                cacheOptions
-                defaultOptions
-                loadOptions={(inputValue, callback) => {
-                  const options: ReactSelectOption[] = [
-                    { value: '0', label: 'มี BOQ' },
-                    { value: '1', label: 'ไม่มี BOQ' },
-                  ];
-                  const filtered = inputValue
-                    ? options.filter((opt) =>
-                      opt.label.toLowerCase().includes(inputValue.toLowerCase())
-                    )
-                    : options;
-                  callback([{ value: '', label: 'ทั้งหมด' }, ...filtered]);
-                }}
-                onChange={(option) => {
-                  setSelectedOptionIsBoq(option);
-                }}
-                value={selectedOptionIsBoq}
-                placeholder="ทั้งหมด"
-                isClearable={true}
-                menuPortalTarget={typeof document !== 'undefined' ? document.body : null}
-                styles={{
-                  menuPortal: (base) => ({ ...base, zIndex: 9999 }),
-                  menu: (base) => ({ ...base, zIndex: 9999 }),
-                }}
-              />
-            ) : (
-              <div className="h-[38px] w-full rounded-md border border-gray-300 bg-white dark:border-gray-600 dark:bg-gray-900" aria-hidden />
-            )}
-          </div>
+
           {showMoreFilters && (
-          <>
-          <div>
-            <Label>อนุมัติโดย</Label>
-            {asyncSelectMounted ? (
-              <AsyncSelect<ReactSelectOption, false>
-                instanceId="status-approve-select"
-                cacheOptions
-                defaultOptions
-                loadOptions={(inputValue, callback) => {
-                  const options: ReactSelectOption[] = [
-                    { value: '1', label: 'ผจก.ฝ่ายอำนวยการ' },
-                    { value: '2', label: 'MD' },
-                  ];
-                  const filtered = inputValue
-                    ? options.filter((opt) =>
-                      opt.label.toLowerCase().includes(inputValue.toLowerCase())
-                    )
-                    : options;
-                  callback([{ value: '', label: 'ทั้งหมด' }, ...filtered]);
-                }}
-                onChange={(option) => {
-                  setSelectedOptionStatusApprove(option);
-                }}
-                value={selectedOptionStatusApprove}
-                placeholder="ทั้งหมด"
-                isClearable={true}
-                menuPortalTarget={document.body}
-                styles={{
-                  menuPortal: (base) => ({ ...base, zIndex: 9999 }),
-                  menu: (base) => ({ ...base, zIndex: 9999 }),
-                }}
-              />
-            ) : (
-              <div className="h-[38px] w-full rounded-md border border-gray-300 bg-white dark:border-gray-600 dark:bg-gray-900" aria-hidden />
-            )}
-          </div>
-          <div>
-            {/* ชื่อผู้แจ้งซ่อม — เลือกจากรายชื่อผู้ใช้ในบริษัท (กรองด้วย create_by ซึ่งเก็บ running_no ของผู้สร้างรายการ) */}
-            <Label>ชื่อผู้แจ้งซ่อม</Label>
-            <SelectEngineer
-              instanceId="requester-select"
-              value={selectedOptionRequester}
-              onChange={setSelectedOptionRequester}
-              companyId={effectiveCompanyId}
-            />
-          </div>
-          <div>
-            <label
-              className="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400"
-              htmlFor="startDate"
-            >
-              วันที่แจ้งซ่อม
-            </label>
-            <div className="relative">
-              <input
-                type="text"
-                id="startDate"
-                ref={startDateRef}
-                value={startDate}
-                onClick={() => openCalendar('start')}
-                onChange={(e) => setStartDate(e.target.value)}
-                placeholder="วัน/เดือน/ปี"
-                // readOnly
-                className="w-full p-2 border rounded-md cursor-pointer"
-              />
-              <div
-                className="absolute right-2 top-1/2 transform -translate-y-1/2 text-gray-400 cursor-pointer w-6 h-6 flex items-center justify-center"
-                onClick={() => openCalendar('start')}
-              >
-                <svg
-                  xmlns="http://www.w3.org/2000/svg"
-                  width="16"
-                  height="16"
-                  fill="currentColor"
-                  viewBox="0 0 16 16"
+            <>
+              <div>
+                <Label>อนุมัติโดย</Label>
+                {asyncSelectMounted ? (
+                  <AsyncSelect<ReactSelectOption, false>
+                    instanceId="status-approve-select"
+                    cacheOptions
+                    defaultOptions
+                    loadOptions={(inputValue, callback) => {
+                      const options: ReactSelectOption[] = [
+                        { value: '1', label: 'ผจก.ฝ่ายอำนวยการ' },
+                        { value: '2', label: 'MD' },
+                      ];
+                      const filtered = inputValue
+                        ? options.filter((opt) =>
+                          opt.label.toLowerCase().includes(inputValue.toLowerCase())
+                        )
+                        : options;
+                      callback([{ value: '', label: 'ทั้งหมด' }, ...filtered]);
+                    }}
+                    onChange={(option) => {
+                      setSelectedOptionStatusApprove(option);
+                    }}
+                    value={selectedOptionStatusApprove}
+                    placeholder="ทั้งหมด"
+                    isClearable={true}
+                    menuPortalTarget={document.body}
+                    styles={{
+                      menuPortal: (base) => ({ ...base, zIndex: 9999 }),
+                      menu: (base) => ({ ...base, zIndex: 9999 }),
+                    }}
+                  />
+                ) : (
+                  <div className="h-[38px] w-full rounded-md border border-gray-300 bg-white dark:border-gray-600 dark:bg-gray-900" aria-hidden />
+                )}
+              </div>
+              <div>
+                {/* ชื่อผู้แจ้งซ่อม — เลือกจากรายชื่อผู้ใช้ในบริษัท (กรองด้วย create_by ซึ่งเก็บ running_no ของผู้สร้างรายการ) */}
+                <Label>ชื่อผู้แจ้งซ่อม</Label>
+                <SelectEngineer
+                  instanceId="requester-select"
+                  value={selectedOptionRequester}
+                  onChange={setSelectedOptionRequester}
+                  companyId={effectiveCompanyId}
+                />
+              </div>
+              <div>
+                <label
+                  className="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400"
+                  htmlFor="startDate"
                 >
-                  <path d="M4 .5a.5.5 0 0 0-1 0V1H2a2 2 0 0 0-2 2v1h16V3a2 2 0 0 0-2-2h-1V.5a.5.5 0 0 0-1 0V1H4zM16 14V5H0v9a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2m-3.5-7h1a.5.5 0 0 1 .5.5v1a.5.5 0 0 1-.5.5h-1a.5.5 0 0 1-.5-.5v-1a.5.5 0 0 1 .5-.5m-2.5.5a.5.5 0 0 1 .5-.5h1a.5.5 0 0 1 .5.5v1a.5.5 0 0 1-.5.5h-1a.5.5 0 0 1-.5-.5zM5 9.5a.5.5 0 0 1 .5-.5h1a.5.5 0 0 1 .5.5v1a.5.5 0 0 1-.5.5h-1a.5.5 0 0 1-.5-.5zm3.5-.5a.5.5 0 0 0-.5.5v1a.5.5 0 0 0 .5.5h1a.5.5 0 0 0 .5-.5v-1a.5.5 0 0 0-.5-.5z" />
-                </svg>
+                  วันที่แจ้งซ่อม
+                </label>
+                <div className="relative">
+                  <input
+                    type="text"
+                    id="startDate"
+                    ref={startDateRef}
+                    value={startDate}
+                    onClick={() => openCalendar('start')}
+                    onChange={(e) => setStartDate(e.target.value)}
+                    placeholder="วัน/เดือน/ปี"
+                    // readOnly
+                    className="w-full p-2 border rounded-md cursor-pointer"
+                  />
+                  <div
+                    className="absolute right-2 top-1/2 transform -translate-y-1/2 text-gray-400 cursor-pointer w-6 h-6 flex items-center justify-center"
+                    onClick={() => openCalendar('start')}
+                  >
+                    <svg
+                      xmlns="http://www.w3.org/2000/svg"
+                      width="16"
+                      height="16"
+                      fill="currentColor"
+                      viewBox="0 0 16 16"
+                    >
+                      <path d="M4 .5a.5.5 0 0 0-1 0V1H2a2 2 0 0 0-2 2v1h16V3a2 2 0 0 0-2-2h-1V.5a.5.5 0 0 0-1 0V1H4zM16 14V5H0v9a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2m-3.5-7h1a.5.5 0 0 1 .5.5v1a.5.5 0 0 1-.5.5h-1a.5.5 0 0 1-.5-.5v-1a.5.5 0 0 1 .5-.5m-2.5.5a.5.5 0 0 1 .5-.5h1a.5.5 0 0 1 .5.5v1a.5.5 0 0 1-.5.5h-1a.5.5 0 0 1-.5-.5zM5 9.5a.5.5 0 0 1 .5-.5h1a.5.5 0 0 1 .5.5v1a.5.5 0 0 1-.5.5h-1a.5.5 0 0 1-.5-.5zm3.5-.5a.5.5 0 0 0-.5.5v1a.5.5 0 0 0 .5.5h1a.5.5 0 0 0 .5-.5v-1a.5.5 0 0 0-.5-.5z" />
+                    </svg>
+                  </div>
+                </div>
               </div>
-            </div>
-          </div>
-          <div>
-            <label
-              className="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400"
-              htmlFor="endDate"
-            >
-              ถึงวันที่
-            </label>
-            <div className="relative">
-              <input
-                type="text"
-                id="endDate"
-                ref={endDateRef}
-                value={endDate}
-                onClick={() => openCalendar('end')}
-                onChange={(e) => setEndDate(e.target.value)}
-                placeholder="วัน/เดือน/ปี"
-                // readOnly
-                className="w-full p-2 border rounded-md cursor-pointer"
-              />
-              <div
-                className="absolute right-2 top-1/2 transform -translate-y-1/2 text-gray-400 cursor-pointer w-6 h-6 flex items-center justify-center"
-                onClick={() => openCalendar('end')}
-              >
-                <svg
-                  xmlns="http://www.w3.org/2000/svg"
-                  width="16"
-                  height="16"
-                  fill="currentColor"
-                  viewBox="0 0 16 16"
+              <div>
+                <label
+                  className="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400"
+                  htmlFor="endDate"
                 >
-                  <path d="M4 .5a.5.5 0 0 0-1 0V1H2a2 2 0 0 0-2 2v1h16V3a2 2 0 0 0-2-2h-1V.5a.5.5 0 0 0-1 0V1H4zM16 14V5H0v9a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2m-3.5-7h1a.5.5 0 0 1 .5.5v1a.5.5 0 0 1-.5.5h-1a.5.5 0 0 1-.5-.5v-1a.5.5 0 0 1 .5-.5m-2.5.5a.5.5 0 0 1 .5-.5h1a.5.5 0 0 1 .5.5v1a.5.5 0 0 1-.5.5h-1a.5.5 0 0 1-.5-.5zM5 9.5a.5.5 0 0 1 .5-.5h1a.5.5 0 0 1 .5.5v1a.5.5 0 0 1-.5.5h-1a.5.5 0 0 1-.5-.5zm3.5-.5a.5.5 0 0 0-.5.5v1a.5.5 0 0 0 .5.5h1a.5.5 0 0 0 .5-.5v-1a.5.5 0 0 0-.5-.5z" />
-                </svg>
+                  ถึงวันที่
+                </label>
+                <div className="relative">
+                  <input
+                    type="text"
+                    id="endDate"
+                    ref={endDateRef}
+                    value={endDate}
+                    onClick={() => openCalendar('end')}
+                    onChange={(e) => setEndDate(e.target.value)}
+                    placeholder="วัน/เดือน/ปี"
+                    // readOnly
+                    className="w-full p-2 border rounded-md cursor-pointer"
+                  />
+                  <div
+                    className="absolute right-2 top-1/2 transform -translate-y-1/2 text-gray-400 cursor-pointer w-6 h-6 flex items-center justify-center"
+                    onClick={() => openCalendar('end')}
+                  >
+                    <svg
+                      xmlns="http://www.w3.org/2000/svg"
+                      width="16"
+                      height="16"
+                      fill="currentColor"
+                      viewBox="0 0 16 16"
+                    >
+                      <path d="M4 .5a.5.5 0 0 0-1 0V1H2a2 2 0 0 0-2 2v1h16V3a2 2 0 0 0-2-2h-1V.5a.5.5 0 0 0-1 0V1H4zM16 14V5H0v9a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2m-3.5-7h1a.5.5 0 0 1 .5.5v1a.5.5 0 0 1-.5.5h-1a.5.5 0 0 1-.5-.5v-1a.5.5 0 0 1 .5-.5m-2.5.5a.5.5 0 0 1 .5-.5h1a.5.5 0 0 1 .5.5v1a.5.5 0 0 1-.5.5h-1a.5.5 0 0 1-.5-.5zM5 9.5a.5.5 0 0 1 .5-.5h1a.5.5 0 0 1 .5.5v1a.5.5 0 0 1-.5.5h-1a.5.5 0 0 1-.5-.5zm3.5-.5a.5.5 0 0 0-.5.5v1a.5.5 0 0 0 .5.5h1a.5.5 0 0 0 .5-.5v-1a.5.5 0 0 0-.5-.5z" />
+                    </svg>
+                  </div>
+                </div>
               </div>
-            </div>
-          </div>
-          <div>
-            <label
-              className="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400"
-              htmlFor="closeStartDate"
-            >
-              วันที่ปฏิบัติงานจริง
-            </label>
-            <div className="relative">
-              <input
-                type="text"
-                id="closeStartDate"
-                ref={closeStartDateRef}
-                value={closeStartDate}
-                onClick={() => openCalendar('closeStart')}
-                onChange={(e) => setCloseStartDate(e.target.value)}
-                placeholder="วัน/เดือน/ปี"
-                className="w-full p-2 border rounded-md cursor-pointer"
-              />
-              <div
-                className="absolute right-2 top-1/2 transform -translate-y-1/2 text-gray-400 cursor-pointer w-6 h-6 flex items-center justify-center"
-                onClick={() => openCalendar('closeStart')}
-              >
-                <svg
-                  xmlns="http://www.w3.org/2000/svg"
-                  width="16"
-                  height="16"
-                  fill="currentColor"
-                  viewBox="0 0 16 16"
+              <div>
+                <label
+                  className="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400"
+                  htmlFor="closeStartDate"
                 >
-                  <path d="M4 .5a.5.5 0 0 0-1 0V1H2a2 2 0 0 0-2 2v1h16V3a2 2 0 0 0-2-2h-1V.5a.5.5 0 0 0-1 0V1H4zM16 14V5H0v9a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2m-3.5-7h1a.5.5 0 0 1 .5.5v1a.5.5 0 0 1-.5.5h-1a.5.5 0 0 1-.5-.5v-1a.5.5 0 0 1 .5-.5m-2.5.5a.5.5 0 0 1 .5-.5h1a.5.5 0 0 1 .5.5v1a.5.5 0 0 1-.5.5h-1a.5.5 0 0 1-.5-.5zM5 9.5a.5.5 0 0 1 .5-.5h1a.5.5 0 0 1 .5.5v1a.5.5 0 0 1-.5.5h-1a.5.5 0 0 1-.5-.5zm3.5-.5a.5.5 0 0 0-.5.5v1a.5.5 0 0 0 .5.5h1a.5.5 0 0 0 .5-.5v-1a.5.5 0 0 0-.5-.5z" />
-                </svg>
+                  วันที่ปฏิบัติงานจริง
+                </label>
+                <div className="relative">
+                  <input
+                    type="text"
+                    id="closeStartDate"
+                    ref={closeStartDateRef}
+                    value={closeStartDate}
+                    onClick={() => openCalendar('closeStart')}
+                    onChange={(e) => setCloseStartDate(e.target.value)}
+                    placeholder="วัน/เดือน/ปี"
+                    className="w-full p-2 border rounded-md cursor-pointer"
+                  />
+                  <div
+                    className="absolute right-2 top-1/2 transform -translate-y-1/2 text-gray-400 cursor-pointer w-6 h-6 flex items-center justify-center"
+                    onClick={() => openCalendar('closeStart')}
+                  >
+                    <svg
+                      xmlns="http://www.w3.org/2000/svg"
+                      width="16"
+                      height="16"
+                      fill="currentColor"
+                      viewBox="0 0 16 16"
+                    >
+                      <path d="M4 .5a.5.5 0 0 0-1 0V1H2a2 2 0 0 0-2 2v1h16V3a2 2 0 0 0-2-2h-1V.5a.5.5 0 0 0-1 0V1H4zM16 14V5H0v9a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2m-3.5-7h1a.5.5 0 0 1 .5.5v1a.5.5 0 0 1-.5.5h-1a.5.5 0 0 1-.5-.5v-1a.5.5 0 0 1 .5-.5m-2.5.5a.5.5 0 0 1 .5-.5h1a.5.5 0 0 1 .5.5v1a.5.5 0 0 1-.5.5h-1a.5.5 0 0 1-.5-.5zM5 9.5a.5.5 0 0 1 .5-.5h1a.5.5 0 0 1 .5.5v1a.5.5 0 0 1-.5.5h-1a.5.5 0 0 1-.5-.5zm3.5-.5a.5.5 0 0 0-.5.5v1a.5.5 0 0 0 .5.5h1a.5.5 0 0 0 .5-.5v-1a.5.5 0 0 0-.5-.5z" />
+                    </svg>
+                  </div>
+                </div>
               </div>
-            </div>
-          </div>
-          <div>
-            <label
-              className="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400"
-              htmlFor="closeEndDate"
-            >
-              ถึงวันที่
-            </label>
-            <div className="relative">
-              <input
-                type="text"
-                id="closeEndDate"
-                ref={closeEndDateRef}
-                value={closeEndDate}
-                onClick={() => openCalendar('closeEnd')}
-                onChange={(e) => setCloseEndDate(e.target.value)}
-                placeholder="วัน/เดือน/ปี"
-                className="w-full p-2 border rounded-md cursor-pointer"
-              />
-              <div
-                className="absolute right-2 top-1/2 transform -translate-y-1/2 text-gray-400 cursor-pointer w-6 h-6 flex items-center justify-center"
-                onClick={() => openCalendar('closeEnd')}
-              >
-                <svg
-                  xmlns="http://www.w3.org/2000/svg"
-                  width="16"
-                  height="16"
-                  fill="currentColor"
-                  viewBox="0 0 16 16"
+              <div>
+                <label
+                  className="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400"
+                  htmlFor="closeEndDate"
                 >
-                  <path d="M4 .5a.5.5 0 0 0-1 0V1H2a2 2 0 0 0-2 2v1h16V3a2 2 0 0 0-2-2h-1V.5a.5.5 0 0 0-1 0V1H4zM16 14V5H0v9a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2m-3.5-7h1a.5.5 0 0 1 .5.5v1a.5.5 0 0 1-.5.5h-1a.5.5 0 0 1-.5-.5v-1a.5.5 0 0 1 .5-.5m-2.5.5a.5.5 0 0 1 .5-.5h1a.5.5 0 0 1 .5.5v1a.5.5 0 0 1-.5.5h-1a.5.5 0 0 1-.5-.5zM5 9.5a.5.5 0 0 1 .5-.5h1a.5.5 0 0 1 .5.5v1a.5.5 0 0 1-.5.5h-1a.5.5 0 0 1-.5-.5zm3.5-.5a.5.5 0 0 0-.5.5v1a.5.5 0 0 0 .5.5h1a.5.5 0 0 0 .5-.5v-1a.5.5 0 0 0-.5-.5z" />
-                </svg>
+                  ถึงวันที่
+                </label>
+                <div className="relative">
+                  <input
+                    type="text"
+                    id="closeEndDate"
+                    ref={closeEndDateRef}
+                    value={closeEndDate}
+                    onClick={() => openCalendar('closeEnd')}
+                    onChange={(e) => setCloseEndDate(e.target.value)}
+                    placeholder="วัน/เดือน/ปี"
+                    className="w-full p-2 border rounded-md cursor-pointer"
+                  />
+                  <div
+                    className="absolute right-2 top-1/2 transform -translate-y-1/2 text-gray-400 cursor-pointer w-6 h-6 flex items-center justify-center"
+                    onClick={() => openCalendar('closeEnd')}
+                  >
+                    <svg
+                      xmlns="http://www.w3.org/2000/svg"
+                      width="16"
+                      height="16"
+                      fill="currentColor"
+                      viewBox="0 0 16 16"
+                    >
+                      <path d="M4 .5a.5.5 0 0 0-1 0V1H2a2 2 0 0 0-2 2v1h16V3a2 2 0 0 0-2-2h-1V.5a.5.5 0 0 0-1 0V1H4zM16 14V5H0v9a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2m-3.5-7h1a.5.5 0 0 1 .5.5v1a.5.5 0 0 1-.5.5h-1a.5.5 0 0 1-.5-.5v-1a.5.5 0 0 1 .5-.5m-2.5.5a.5.5 0 0 1 .5-.5h1a.5.5 0 0 1 .5.5v1a.5.5 0 0 1-.5.5h-1a.5.5 0 0 1-.5-.5zM5 9.5a.5.5 0 0 1 .5-.5h1a.5.5 0 0 1 .5.5v1a.5.5 0 0 1-.5.5h-1a.5.5 0 0 1-.5-.5zm3.5-.5a.5.5 0 0 0-.5.5v1a.5.5 0 0 0 .5.5h1a.5.5 0 0 0 .5-.5v-1a.5.5 0 0 0-.5-.5z" />
+                    </svg>
+                  </div>
+                </div>
               </div>
-            </div>
-          </div>
-          <div>
-            <label
-              className="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400"
-              htmlFor="approveStartDate"
-            >
-              วันที่อนุมัติ (ผจก.ฝ่าย / MD)
-            </label>
-            <div className="relative">
-              <input
-                type="text"
-                id="approveStartDate"
-                ref={approveStartDateRef}
-                value={approveStartDate}
-                onClick={() => openCalendar('approveStart')}
-                onChange={(e) => setApproveStartDate(e.target.value)}
-                placeholder="วัน/เดือน/ปี"
-                className="w-full p-2 border rounded-md cursor-pointer"
-              />
-              <div
-                className="absolute right-2 top-1/2 transform -translate-y-1/2 text-gray-400 cursor-pointer w-6 h-6 flex items-center justify-center"
-                onClick={() => openCalendar('approveStart')}
-              >
-                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 16 16">
-                  <path d="M4 .5a.5.5 0 0 0-1 0V1H2a2 2 0 0 0-2 2v1h16V3a2 2 0 0 0-2-2h-1V.5a.5.5 0 0 0-1 0V1H4zM16 14V5H0v9a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2m-3.5-7h1a.5.5 0 0 1 .5.5v1a.5.5 0 0 1-.5.5h-1a.5.5 0 0 1-.5-.5v-1a.5.5 0 0 1 .5-.5m-2.5.5a.5.5 0 0 1 .5-.5h1a.5.5 0 0 1 .5.5v1a.5.5 0 0 1-.5.5h-1a.5.5 0 0 1-.5-.5zM5 9.5a.5.5 0 0 1 .5-.5h1a.5.5 0 0 1 .5.5v1a.5.5 0 0 1-.5.5h-1a.5.5 0 0 1-.5-.5zm3.5-.5a.5.5 0 0 0-.5.5v1a.5.5 0 0 0 .5.5h1a.5.5 0 0 0 .5-.5v-1a.5.5 0 0 0-.5-.5z" />
-                </svg>
+              <div>
+                <label
+                  className="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400"
+                  htmlFor="approveStartDate"
+                >
+                  วันที่อนุมัติ (ผจก.ฝ่าย / MD)
+                </label>
+                <div className="relative">
+                  <input
+                    type="text"
+                    id="approveStartDate"
+                    ref={approveStartDateRef}
+                    value={approveStartDate}
+                    onClick={() => openCalendar('approveStart')}
+                    onChange={(e) => setApproveStartDate(e.target.value)}
+                    placeholder="วัน/เดือน/ปี"
+                    className="w-full p-2 border rounded-md cursor-pointer"
+                  />
+                  <div
+                    className="absolute right-2 top-1/2 transform -translate-y-1/2 text-gray-400 cursor-pointer w-6 h-6 flex items-center justify-center"
+                    onClick={() => openCalendar('approveStart')}
+                  >
+                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 16 16">
+                      <path d="M4 .5a.5.5 0 0 0-1 0V1H2a2 2 0 0 0-2 2v1h16V3a2 2 0 0 0-2-2h-1V.5a.5.5 0 0 0-1 0V1H4zM16 14V5H0v9a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2m-3.5-7h1a.5.5 0 0 1 .5.5v1a.5.5 0 0 1-.5.5h-1a.5.5 0 0 1-.5-.5v-1a.5.5 0 0 1 .5-.5m-2.5.5a.5.5 0 0 1 .5-.5h1a.5.5 0 0 1 .5.5v1a.5.5 0 0 1-.5.5h-1a.5.5 0 0 1-.5-.5zM5 9.5a.5.5 0 0 1 .5-.5h1a.5.5 0 0 1 .5.5v1a.5.5 0 0 1-.5.5h-1a.5.5 0 0 1-.5-.5zm3.5-.5a.5.5 0 0 0-.5.5v1a.5.5 0 0 0 .5.5h1a.5.5 0 0 0 .5-.5v-1a.5.5 0 0 0-.5-.5z" />
+                    </svg>
+                  </div>
+                </div>
               </div>
-            </div>
-          </div>
-          <div>
-            <label
-              className="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400"
-              htmlFor="approveEndDate"
-            >
-              ถึงวันที่
-            </label>
-            <div className="relative">
-              <input
-                type="text"
-                id="approveEndDate"
-                ref={approveEndDateRef}
-                value={approveEndDate}
-                onClick={() => openCalendar('approveEnd')}
-                onChange={(e) => setApproveEndDate(e.target.value)}
-                placeholder="วัน/เดือน/ปี"
-                className="w-full p-2 border rounded-md cursor-pointer"
-              />
-              <div
-                className="absolute right-2 top-1/2 transform -translate-y-1/2 text-gray-400 cursor-pointer w-6 h-6 flex items-center justify-center"
-                onClick={() => openCalendar('approveEnd')}
-              >
-                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 16 16">
-                  <path d="M4 .5a.5.5 0 0 0-1 0V1H2a2 2 0 0 0-2 2v1h16V3a2 2 0 0 0-2-2h-1V.5a.5.5 0 0 0-1 0V1H4zM16 14V5H0v9a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2m-3.5-7h1a.5.5 0 0 1 .5.5v1a.5.5 0 0 1-.5.5h-1a.5.5 0 0 1-.5-.5v-1a.5.5 0 0 1 .5-.5m-2.5.5a.5.5 0 0 1 .5-.5h1a.5.5 0 0 1 .5.5v1a.5.5 0 0 1-.5.5h-1a.5.5 0 0 1-.5-.5zM5 9.5a.5.5 0 0 1 .5-.5h1a.5.5 0 0 1 .5.5v1a.5.5 0 0 1-.5.5h-1a.5.5 0 0 1-.5-.5zm3.5-.5a.5.5 0 0 0-.5.5v1a.5.5 0 0 0 .5.5h1a.5.5 0 0 0 .5-.5v-1a.5.5 0 0 0-.5-.5z" />
-                </svg>
+              <div>
+                <label
+                  className="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400"
+                  htmlFor="approveEndDate"
+                >
+                  ถึงวันที่
+                </label>
+                <div className="relative">
+                  <input
+                    type="text"
+                    id="approveEndDate"
+                    ref={approveEndDateRef}
+                    value={approveEndDate}
+                    onClick={() => openCalendar('approveEnd')}
+                    onChange={(e) => setApproveEndDate(e.target.value)}
+                    placeholder="วัน/เดือน/ปี"
+                    className="w-full p-2 border rounded-md cursor-pointer"
+                  />
+                  <div
+                    className="absolute right-2 top-1/2 transform -translate-y-1/2 text-gray-400 cursor-pointer w-6 h-6 flex items-center justify-center"
+                    onClick={() => openCalendar('approveEnd')}
+                  >
+                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 16 16">
+                      <path d="M4 .5a.5.5 0 0 0-1 0V1H2a2 2 0 0 0-2 2v1h16V3a2 2 0 0 0-2-2h-1V.5a.5.5 0 0 0-1 0V1H4zM16 14V5H0v9a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2m-3.5-7h1a.5.5 0 0 1 .5.5v1a.5.5 0 0 1-.5.5h-1a.5.5 0 0 1-.5-.5v-1a.5.5 0 0 1 .5-.5m-2.5.5a.5.5 0 0 1 .5-.5h1a.5.5 0 0 1 .5.5v1a.5.5 0 0 1-.5.5h-1a.5.5 0 0 1-.5-.5zM5 9.5a.5.5 0 0 1 .5-.5h1a.5.5 0 0 1 .5.5v1a.5.5 0 0 1-.5.5h-1a.5.5 0 0 1-.5-.5zm3.5-.5a.5.5 0 0 0-.5.5v1a.5.5 0 0 0 .5.5h1a.5.5 0 0 0 .5-.5v-1a.5.5 0 0 0-.5-.5z" />
+                    </svg>
+                  </div>
+                </div>
               </div>
-            </div>
-          </div>
-          </>
+              <div>
+                <Label>ประเภท BOQ</Label>
+                {asyncSelectMounted ? (
+                  <AsyncSelect<ReactSelectOption, false>
+                    instanceId="is-boq-select"
+                    cacheOptions
+                    defaultOptions
+                    loadOptions={(inputValue, callback) => {
+                      const options: ReactSelectOption[] = [
+                        { value: '0', label: 'มี BOQ' },
+                        { value: '1', label: 'ไม่มี BOQ' },
+                      ];
+                      const filtered = inputValue
+                        ? options.filter((opt) =>
+                          opt.label.toLowerCase().includes(inputValue.toLowerCase())
+                        )
+                        : options;
+                      callback([{ value: '', label: 'ทั้งหมด' }, ...filtered]);
+                    }}
+                    onChange={(option) => {
+                      setSelectedOptionIsBoq(option);
+                    }}
+                    value={selectedOptionIsBoq}
+                    placeholder="ทั้งหมด"
+                    isClearable={true}
+                    menuPortalTarget={typeof document !== 'undefined' ? document.body : null}
+                    styles={{
+                      menuPortal: (base) => ({ ...base, zIndex: 9999 }),
+                      menu: (base) => ({ ...base, zIndex: 9999 }),
+                    }}
+                  />
+                ) : (
+                  <div className="h-[38px] w-full rounded-md border border-gray-300 bg-white dark:border-gray-600 dark:bg-gray-900" aria-hidden />
+                )}
+              </div>
+            </>
           )}
 
           {/* ปุ่มยุบ/ขยายตัวกรองเพิ่มเติม — วางไว้ท้ายกลุ่มฟิลด์ เพื่อไม่ให้มีแถบมาคั่นกลางตอนขยาย */}
