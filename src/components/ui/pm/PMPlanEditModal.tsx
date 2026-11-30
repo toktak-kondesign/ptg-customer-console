@@ -272,7 +272,7 @@ const PMPlanEditModal: React.FC<Props> = ({
                                 filterOption={(input, option) =>
                                     (option?.label ?? '').toLowerCase().includes(input.toLowerCase())
                                 }
-                                options={assignees.map(a => ({ value: a.running_no, label: a.name }))}
+                                options={assignees.map(a => ({ value: a.running_no, label: `[${a.emp_code}] - ${a.name}` }))}
                             />
                         </div>
                     </div>

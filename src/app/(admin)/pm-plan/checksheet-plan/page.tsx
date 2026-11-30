@@ -308,14 +308,15 @@ export default function PMPCheckSheetPage() {
             } else if (response && response.data && Array.isArray(response.data)) {
                 dataArray = response.data;
             }
-
+            // console.log("dataArraydataArray : ", dataArray)
             if (dataArray.length > 0) {
                 const transformedAssignees = dataArray.map((item) => ({
                     id: item.id || item.user_id || '',
                     name: item.text || item.user_name || item.name || '',
-                    running_no: item.running_no || 0
+                    running_no: item.running_no || 0,
+                    emp_code: item?.option?.empCode || ""
                 })).filter(item => item.id && item.name.trim() !== '' && item.running_no > 0); // Filter out items without id, empty name, or invalid running_no
-
+                // console.log("transformedAssignees : ", transformedAssignees)
                 setAssignees(transformedAssignees);
             } else {
                 console.error('API response error: Invalid data structure or empty response');

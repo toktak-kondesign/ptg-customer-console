@@ -1049,44 +1049,44 @@ export default function PMPCheckSheetPage() {
     const rawSpareParts = rawData?.spare_parts;
     const spareParts: SparePart[] = checksheetToEdit.useSpareParts && Array.isArray(rawSpareParts) && rawSpareParts.length > 0
       ? rawSpareParts.map((item: any, index: number) => {
-          const partNum = item.partNum ?? item.part_code ?? '';
-          const partDescription = item.partDescription ?? '';
-          const ium = item.ium ?? item.uom ?? '';
-          const uomDesc = item.uomDesc ?? '';
-          const unitDisplay = [ium, uomDesc].filter(Boolean).join(' | ');
-          const labelDisplay = partNum && partDescription ? `${partNum} | ${partDescription}` : partNum || partDescription || '';
-          return {
-            id: `spare-edit-${index + 1}`,
-            name: partNum,
-            quantity: item.quantity_to_withdraw ?? item.quantity ?? 0,
-            labelDisplay,
-            partDescription,
-            ium,
-            uomDesc,
-            unitDisplay,
-          };
-        })
+        const partNum = item.partNum ?? item.part_code ?? '';
+        const partDescription = item.partDescription ?? '';
+        const ium = item.ium ?? item.uom ?? '';
+        const uomDesc = item.uomDesc ?? '';
+        const unitDisplay = [ium, uomDesc].filter(Boolean).join(' | ');
+        const labelDisplay = partNum && partDescription ? `${partNum} | ${partDescription}` : partNum || partDescription || '';
+        return {
+          id: `spare-edit-${index + 1}`,
+          name: partNum,
+          quantity: item.quantity_to_withdraw ?? item.quantity ?? 0,
+          labelDisplay,
+          partDescription,
+          ium,
+          uomDesc,
+          unitDisplay,
+        };
+      })
       : checksheetToEdit.useSpareParts
         ? [{
-            id: rawData.part_id || '1',
-            name: rawData.part_code || '',
-            quantity: 0,
-            labelDisplay: rawData.part_code || '',
-            partDescription: '',
-            ium: '',
-            uomDesc: '',
-            unitDisplay: '',
-          }]
+          id: rawData.part_id || '1',
+          name: rawData.part_code || '',
+          quantity: 0,
+          labelDisplay: rawData.part_code || '',
+          partDescription: '',
+          ium: '',
+          uomDesc: '',
+          unitDisplay: '',
+        }]
         : [{
-            id: '1',
-            name: '',
-            quantity: 0,
-            labelDisplay: '',
-            partDescription: '',
-            ium: '',
-            uomDesc: '',
-            unitDisplay: '',
-          }];
+          id: '1',
+          name: '',
+          quantity: 0,
+          labelDisplay: '',
+          partDescription: '',
+          ium: '',
+          uomDesc: '',
+          unitDisplay: '',
+        }];
 
     const newFormData: CheckSheetFormData = {
       name: checksheetToEdit.name || '',
@@ -3805,115 +3805,115 @@ export default function PMPCheckSheetPage() {
 
               {/* Row 4: Spare Parts */}
               {userData?.is_CompanyByPTG == "PTG" && (
-              <div className="border border-gray-200 dark:border-gray-700 rounded-lg p-4">
-                <div className="flex justify-between items-center mb-4">
-                  <label className="block text-base font-semibold text-gray-900 dark:text-white">
-                  
-                    อะไหล่ที่ใช้
-                  </label>
-                  <button
-                    type="button"
-                    onClick={addSparePart}
-                    className="text-sm text-blue-600 hover:text-blue-700 font-medium flex items-center gap-1"
-                  >
-                    <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
-                    </svg>
-                    เพิ่มอะไหล่
-                  </button>
-                </div>
+                <div className="border border-gray-200 dark:border-gray-700 rounded-lg p-4">
+                  <div className="flex justify-between items-center mb-4">
+                    <label className="block text-base font-semibold text-gray-900 dark:text-white">
 
-                <div className="space-y-3">
-                  {formData.spareParts.map((part) => (
-                    <div key={part.id} className="flex items-center gap-3 bg-gray-50 dark:bg-gray-700/50 p-3 rounded-lg">
-                      <div className="flex-1">
-                        {/* <label className="block text-xs font-medium mb-1 text-gray-700 dark:text-gray-300"> */}
-                        <label className="block text-sm font-medium mb-2 text-gray-700 dark:text-gray-300">
-                          อะไหล่ที่ใช้</label>
-                        <AsyncSelect<SparePartOption, false>
-                          cacheOptions
-                          defaultOptions
-                          loadOptions={loadSparePartOptions}
-                          value={part.name ? { value: part.name, label: part.labelDisplay || part.name } : null}
-                          onChange={(option: SingleValue<SparePartOption>) => {
-                            const ium = option?.ium ?? '';
-                            const uomDesc = option?.uomDesc ?? '';
-                            const unitDisplay = [ium, uomDesc].filter(Boolean).join(' | ');
-                            updateSparePart(part.id, 'name', option?.value ?? '');
-                            updateSparePart(part.id, 'labelDisplay', option?.label ?? '');
-                            updateSparePart(part.id, 'partDescription', option?.partDescription ?? '');
-                            updateSparePart(part.id, 'ium', ium);
-                            updateSparePart(part.id, 'uomDesc', uomDesc);
-                            updateSparePart(part.id, 'unitDisplay', unitDisplay);
-                          }}
-                          placeholder="พิมพ์เพื่อค้นหาอะไหล่..."
-                          isClearable
-                          className="react-select-container text-sm"
-                          classNamePrefix="react-select"
-                          menuPortalTarget={typeof window !== 'undefined' ? document.body : null}
-                          styles={{
-                            control: (base) => ({
-                              ...base,
-                              minHeight: '38px',
-                              borderColor: 'rgb(209 213 219)',
-                            }),
-                            menuPortal: (base) => ({ ...base, zIndex: 9999 }),
-                            menu: (base) => ({ ...base, zIndex: 9999 }),
-                          }}
-                        />
+                      อะไหล่ที่ใช้
+                    </label>
+                    <button
+                      type="button"
+                      onClick={addSparePart}
+                      className="text-sm text-blue-600 hover:text-blue-700 font-medium flex items-center gap-1"
+                    >
+                      <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
+                      </svg>
+                      เพิ่มอะไหล่
+                    </button>
+                  </div>
+
+                  <div className="space-y-3">
+                    {formData.spareParts.map((part) => (
+                      <div key={part.id} className="flex items-center gap-3 bg-gray-50 dark:bg-gray-700/50 p-3 rounded-lg">
+                        <div className="flex-1">
+                          {/* <label className="block text-xs font-medium mb-1 text-gray-700 dark:text-gray-300"> */}
+                          <label className="block text-sm font-medium mb-2 text-gray-700 dark:text-gray-300">
+                            อะไหล่ที่ใช้</label>
+                          <AsyncSelect<SparePartOption, false>
+                            cacheOptions
+                            defaultOptions
+                            loadOptions={loadSparePartOptions}
+                            value={part.name ? { value: part.name, label: part.labelDisplay || part.name } : null}
+                            onChange={(option: SingleValue<SparePartOption>) => {
+                              const ium = option?.ium ?? '';
+                              const uomDesc = option?.uomDesc ?? '';
+                              const unitDisplay = [ium, uomDesc].filter(Boolean).join(' | ');
+                              updateSparePart(part.id, 'name', option?.value ?? '');
+                              updateSparePart(part.id, 'labelDisplay', option?.label ?? '');
+                              updateSparePart(part.id, 'partDescription', option?.partDescription ?? '');
+                              updateSparePart(part.id, 'ium', ium);
+                              updateSparePart(part.id, 'uomDesc', uomDesc);
+                              updateSparePart(part.id, 'unitDisplay', unitDisplay);
+                            }}
+                            placeholder="พิมพ์เพื่อค้นหาอะไหล่..."
+                            isClearable
+                            className="react-select-container text-sm"
+                            classNamePrefix="react-select"
+                            menuPortalTarget={typeof window !== 'undefined' ? document.body : null}
+                            styles={{
+                              control: (base) => ({
+                                ...base,
+                                minHeight: '38px',
+                                borderColor: 'rgb(209 213 219)',
+                              }),
+                              menuPortal: (base) => ({ ...base, zIndex: 9999 }),
+                              menu: (base) => ({ ...base, zIndex: 9999 }),
+                            }}
+                          />
+                        </div>
+                        <div className="w-40">
+                          {/* <label className="block text-xs font-medium mb-1 text-gray-700 dark:text-gray-300"> */}
+                          <label className="block text-sm font-medium mb-2 text-gray-700 dark:text-gray-300">
+                            หน่วย (ium | uomDesc)</label>
+                          <input
+                            type="text"
+                            readOnly
+                            className="w-full px-3 py-2 text-sm border border-gray-300 rounded-md bg-gray-100 dark:bg-gray-700/80 dark:border-gray-600 dark:text-white"
+                            value={part.unitDisplay ?? ''}
+                            placeholder="-"
+                          />
+                        </div>
+                        <div className="w-40">
+                          <label className="block text-sm font-medium mb-2 text-gray-700 dark:text-gray-300">
+                            จำนวนที่ต้องการเบิก</label>
+                          <input
+                            type="text"
+                            inputMode="numeric"
+                            pattern="[0-9]*"
+                            className="w-full px-3 py-2 text-sm border border-gray-300 rounded-md bg-white dark:bg-gray-700 dark:border-gray-600 dark:text-white"
+                            value={sparePartQuantityInput[part.id] ?? (part.quantity === 0 ? '' : String(part.quantity))}
+                            onChange={(e) => {
+                              let v = e.target.value.replace(/\D/g, '');
+                              v = v.replace(/^0+/, '') || ''; // ตัด 0 นำหน้า และอนุญาตให้ว่างได้
+                              setSparePartQuantityInput(prev => ({ ...prev, [part.id]: v }));
+                              updateSparePart(part.id, 'quantity', v === '' ? 0 : parseInt(v, 10));
+                            }}
+                            onBlur={() => {
+                              setSparePartQuantityInput(prev => {
+                                const next = { ...prev };
+                                delete next[part.id];
+                                return next;
+                              });
+                            }}
+                            placeholder="0"
+                          />
+                        </div>
+                        {formData.spareParts.length > 1 && (
+                          <button
+                            type="button"
+                            onClick={() => removeSparePart(part.id)}
+                            className="text-red-600 hover:text-red-700 mt-5"
+                          >
+                            <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                            </svg>
+                          </button>
+                        )}
                       </div>
-                      <div className="w-40">
-                        {/* <label className="block text-xs font-medium mb-1 text-gray-700 dark:text-gray-300"> */}
-                        <label className="block text-sm font-medium mb-2 text-gray-700 dark:text-gray-300">
-                          หน่วย (ium | uomDesc)</label>
-                        <input
-                          type="text"
-                          readOnly
-                          className="w-full px-3 py-2 text-sm border border-gray-300 rounded-md bg-gray-100 dark:bg-gray-700/80 dark:border-gray-600 dark:text-white"
-                          value={part.unitDisplay ?? ''}
-                          placeholder="-"
-                        />
-                      </div>
-                      <div className="w-40">
-                        <label className="block text-sm font-medium mb-2 text-gray-700 dark:text-gray-300">
-                          จำนวนที่ต้องการเบิก</label>
-                        <input
-                          type="text"
-                          inputMode="numeric"
-                          pattern="[0-9]*"
-                          className="w-full px-3 py-2 text-sm border border-gray-300 rounded-md bg-white dark:bg-gray-700 dark:border-gray-600 dark:text-white"
-                          value={sparePartQuantityInput[part.id] ?? (part.quantity === 0 ? '' : String(part.quantity))}
-                          onChange={(e) => {
-                            let v = e.target.value.replace(/\D/g, '');
-                            v = v.replace(/^0+/, '') || ''; // ตัด 0 นำหน้า และอนุญาตให้ว่างได้
-                            setSparePartQuantityInput(prev => ({ ...prev, [part.id]: v }));
-                            updateSparePart(part.id, 'quantity', v === '' ? 0 : parseInt(v, 10));
-                          }}
-                          onBlur={() => {
-                            setSparePartQuantityInput(prev => {
-                              const next = { ...prev };
-                              delete next[part.id];
-                              return next;
-                            });
-                          }}
-                          placeholder="0"
-                        />
-                      </div>
-                      {formData.spareParts.length > 1 && (
-                        <button
-                          type="button"
-                          onClick={() => removeSparePart(part.id)}
-                          className="text-red-600 hover:text-red-700 mt-5"
-                        >
-                          <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-                          </svg>
-                        </button>
-                      )}
-                    </div>
-                  ))}
+                    ))}
+                  </div>
                 </div>
-              </div>
               )}
               {/* Row 5: Estimated Time */}
               {/* <div>
