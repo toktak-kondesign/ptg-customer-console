@@ -49,6 +49,9 @@ const STONE_GROUP = "กลุ่มหิน";
 const isStoneProduct = (item: RequestProductItem) =>
   canonicalGroup(item.group) === STONE_GROUP;
 
+const isSelectableProduct = (item: RequestProductItem) =>
+  !(isStoneProduct(item) && item.typeSale === "S-002" && item.available < 5);
+
 const STONE_MAX_QTY = 40;
 
 const maxQty = (item: RequestProductItem) =>
@@ -371,7 +374,7 @@ export default function RequestCardModal({
 
   const groups = useMemo(() => {
     const counts = new Map<string, number>();
-    products.forEach((item) => {
+    products.filter(isSelectableProduct).forEach((item) => {
       const name = canonicalGroup(item.group);
       counts.set(name, (counts.get(name) ?? 0) + 1);
     });
@@ -385,12 +388,7 @@ export default function RequestCardModal({
     const q = productQuery.trim().toLowerCase();
     const inGroup = products.filter(
       (item) =>
-        canonicalGroup(item.group) === group &&
-        !(
-          isStoneProduct(item) &&
-          item.typeSale === "S-002" &&
-          item.available < 5
-        ),
+        canonicalGroup(item.group) === group && isSelectableProduct(item),
     );
     if (!q) return inGroup;
     return inGroup.filter(
