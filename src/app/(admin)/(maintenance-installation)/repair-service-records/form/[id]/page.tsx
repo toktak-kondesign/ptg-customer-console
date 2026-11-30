@@ -183,6 +183,8 @@ export interface EquipmentOption {
   equipType_name: string;
   empPhone: string;
   empName: string;
+  current_mileage?: number | string | null;
+  working_hours?: number | string | null;
 }
 interface ReactSelectOption {
   value: string;
@@ -271,6 +273,20 @@ export default function UserGroupFormPage() {
     router.push("/repair-service-records");
   };
 
+  // Set default latestMileage (เลขไมล์ก่อนหน้า) จาก current_mileage ของอุปกรณ์ที่เลือก
+  useEffect(() => {
+    if (equipmentDetail?.option) {
+      const mileage = equipmentDetail.option.current_mileage;
+      if (mileage !== null && mileage !== undefined && mileage !== "") {
+        setLatestMileage(String(mileage));
+      } else {
+        setLatestMileage("0");
+      }
+    } else {
+      setLatestMileage("");
+    }
+  }, [equipmentDetail]);
+
   /* ปิดการเรียกใช้งาน API เลขไมล์ชั่วคราว รอทำ Job update*/
 
   // useEffect(() => {
@@ -342,16 +358,27 @@ export default function UserGroupFormPage() {
       return;
     }
 
-    if (
-      String(isFlagtype) === "1" &&
-      (!actualMileage || parseInt(actualMileage) <= 0)
-    ) {
-      Swal.fire({
-        icon: "warning",
-        title: "กรุณาระบุเลขไมล์ปัจจุบัน",
-        text: "โปรดระบุเลขไมล์ปัจจุบันก่อนเพิ่มรายการ",
-      });
-      return;
+    if (String(isFlagtype) === "1") {
+      const current = parseInt(actualMileage);
+      const latest = parseInt(latestMileage);
+
+      if (!actualMileage || isNaN(current) || current <= 0) {
+        Swal.fire({
+          icon: "warning",
+          title: "กรุณาระบุเลขไมล์ปัจจุบัน",
+          text: "โปรดระบุเลขไมล์ปัจจุบันก่อนเพิ่มรายการ",
+        });
+        return;
+      }
+
+      if (!isNaN(latest) && latest > 0 && current < latest) {
+        Swal.fire({
+          icon: "warning",
+          title: "เลขไมล์ปัจจุบันไม่ถูกต้อง",
+          text: `เลขไมล์ปัจจุบัน (${current.toLocaleString()}) ต้องไม่น้อยกว่าเลขไมล์ก่อนหน้า (${latest.toLocaleString()})`,
+        });
+        return;
+      }
     }
 
     if (String(isFlagtype) === "2" && !workingHours) {
@@ -942,8 +969,26 @@ export default function UserGroupFormPage() {
                               setActualMileage(val);
                             }
                           }}
-                          className="w-full rounded-md border border-gray-300 px-3 py-2"
+                          className={`w-full rounded-md border px-3 py-2 ${
+                            actualMileage &&
+                            !isNaN(parseInt(actualMileage)) &&
+                            !isNaN(parseInt(latestMileage)) &&
+                            parseInt(latestMileage) > 0 &&
+                            parseInt(actualMileage) < parseInt(latestMileage)
+                              ? "border-red-500 focus:border-red-500 focus:ring-red-500"
+                              : "border-gray-300"
+                          }`}
                         />
+                        {actualMileage &&
+                          !isNaN(parseInt(actualMileage)) &&
+                          !isNaN(parseInt(latestMileage)) &&
+                          parseInt(latestMileage) > 0 &&
+                          parseInt(actualMileage) < parseInt(latestMileage) && (
+                            <p className="mt-1 text-xs text-red-500">
+                              * เลขไมล์ปัจจุบันต้องไม่น้อยกว่าเลขไมล์ก่อนหน้า (
+                              {parseInt(latestMileage).toLocaleString()})
+                            </p>
+                          )}
                       </div>
                     </div>
                   ) : parseInt(isFlagtype) === 2 ? (
