@@ -130,7 +130,10 @@ export default function WeightRecordModal({
     label: `${driver.id} | ${driver.name}`,
   }));
 
-  const hasMissingDriver = records.some((record) => !edits[record.checkId]?.driverId);
+  const hasMissingDriver = records.some((record) => {
+    const driverId = edits[record.checkId]?.driverId?.trim();
+    return !driverId || driverId.toLowerCase() === "vidcard";
+  });
   const hasInvalidNumT = records.some((record) => !(edits[record.checkId]?.numT > 0));
   const invalidWeightRecords = records.filter(
     (record) => !(record.weightIn > 0) || !(record.weightOut > 0)
@@ -207,7 +210,7 @@ export default function WeightRecordModal({
 
       {hasMissingDriver && (
         <p className="mt-4 text-sm text-error-500">
-          กรุณาเลือกพนักงานขับรถให้ครบทุกรายการก่อนบันทึก
+          กรุณาเลือกพนักงานขับรถจาก dropdown ให้ครบทุกรายการก่อนบันทึก
         </p>
       )}
       {hasInvalidNumT && (

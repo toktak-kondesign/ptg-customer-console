@@ -321,19 +321,21 @@ export default function WeightMonitoringPage() {
         Object.entries(edits).map(async ([checkId, edit]) => {
           const record = fetchedRecords.find((r) => r.checkId === checkId);
           if (!record) return;
+          const payload = {
+            RunID: record.runId,
+            Empcode: edit.driverId,
+            WeightSupplier: edit.numT,
+            LastUpdateBy: user?.personCode || user?.username || "PMS",
+            ActionName: "UPDATE_PAYMEN",
+            ChangeDetail: "อัปเดตข้อมูลการจ่ายเงินและน้ำหนักผู้ผลิต",
+          };
+          console.log("[WeightMonitoring] save payload:", payload);
           const response = await fetch("/nextapi/scale-check", {
             method: "PUT",
             headers: {
               "Content-Type": "application/json",
             },
-            body: JSON.stringify({
-              RunID: record.runId,
-              Empcode: edit.driverId,
-              WeightSupplier: edit.numT,
-              LastUpdateBy: user?.personCode || user?.username || "PMS",
-              ActionName: "UPDATE_PAYMEN",
-              ChangeDetail: "อัปเดตข้อมูลการจ่ายเงินและน้ำหนักผู้ผลิต",
-            }),
+            body: JSON.stringify(payload),
           });
           if (!response.ok) {
             const data = (await response.json().catch(() => ({}))) as { error?: string };
