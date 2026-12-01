@@ -1439,9 +1439,6 @@ export default function CreateProductItemModal({
         ? "bg-black/60 backdrop-blur-xs opacity-100"
         : "bg-black/0 backdrop-blur-none opacity-0"
         }`}
-      onClick={(e) => {
-        if (e.target === e.currentTarget) handleClose();
-      }}
     >
       <div
         className={`relative w-full max-w-4xl my-auto rounded-2xl bg-white shadow-2xl dark:bg-gray-800 border border-gray-100 dark:border-gray-700 overflow-hidden transform transition-all duration-260 cubic-bezier(0.16, 1, 0.3, 1) ${isAnimating
