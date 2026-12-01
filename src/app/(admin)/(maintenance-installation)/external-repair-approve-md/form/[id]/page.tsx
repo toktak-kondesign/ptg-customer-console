@@ -1553,77 +1553,11 @@ export default function UserGroupFormPage() {
                   <div ref={workNotesEndRef}></div>
                 </div>
               )}
-              <div className="mt-6 mb-6 grid grid-cols-1 gap-4 md:grid-cols-2">
-                <div className="rounded-md border p-4">
-                  <div className="mt-4">
-                    <h3 className="text-md mb-2 font-semibold">ติดตามสถานะแจ้งซ่อม</h3>
-                    {ticketDetails?.reqLog && ticketDetails.reqLog.length > 0 ? (
-                      <ul
-                        aria-label="Activity feed"
-                        className="relative flex flex-col gap-12 py-12 pl-8 before:absolute before:top-0 before:left-8 before:h-full before:-translate-x-1/2 before:border before:border-dashed before:border-slate-200 after:absolute after:top-6 after:left-8 after:bottom-6 after:-translate-x-1/2 after:border after:border-slate-200 "
-                      >
-                        {ticketDetails.reqLog.map((log) => (
-                          <li key={log.serviceReqLog_id} className="relative pl-8">
-                            <span className="absolute left-0 z-10 flex items-center justify-center w-10 h-10 -translate-x-1/2 rounded-full bg-slate-200 text-blue-500 ring-2 ring-white">
-                              <svg
-                                xmlns="http://www.w3.org/2000/svg"
-                                fill="none"
-                                viewBox="0 0 24 24"
-                                strokeWidth="1.5"
-                                stroke="currentColor"
-                                className="w-5 h-5"
-                                role="presentation"
-                              >
-                                <path
-                                  strokeLinecap="round"
-                                  strokeLinejoin="round"
-                                  d="M3.75 13.5l10.5-11.25L12 10.5h8.25L9.75 21.75 12 13.5H3.75z"
-                                />
-                              </svg>
-                            </span>
-                            <div className="flex flex-col flex-1 gap-0">
-                              <h4 className="text-base font-medium text-blue-500">
-                                {log.log_title}
-                                <span className="text-base text-green-500 ms-2">
-                                  {new Date(log.log_date).toLocaleDateString('th-TH', {
-                                    year: 'numeric',
-                                    month: '2-digit',
-                                    day: '2-digit',
-                                    hour: '2-digit',
-                                    minute: '2-digit',
-                                  })}
-                                </span>
-                              </h4>
-                              {log.log_by_name && (
-                                <p className="text-sm text-slate-500">โดย: {log.log_by_name}</p>
-                              )}
-                              {log.log_description && (
-                                <p className="text-sm mt-1 text-slate-600 break-words whitespace-pre-line">
-                                  {log.log_description}
-                                </p>
-                              )}
-                            </div>
-                          </li>
-                        ))}
-                      </ul>
-                    ) : (
-                      <div className="py-12 text-center text-gray-500">ไม่พบข้อมูลการดำเนินการ</div>
-                    )}
-                  </div>
-                </div>
-                <div className="rounded-md border p-4">
-                  <div className="mt-4">
-                    <h3 className="text-md mb-2 font-semibold">การประเมินความพึงพอใจ</h3>
-                    <Star rating={mainData?.assessment_star ?? 0} />
-                    <p>ความเห็นของผู้รับบริการ : {mainData?.assessment_remark ?? '-'}</p>
-                  </div>
-                </div>
-              </div>
             </>
           )}
 
-          {!isViewMode ? (
-            <div className="flex justify-end space-x-4 border-t pt-6">
+          {!isViewMode && (
+            <div className="mt-6 flex justify-end space-x-4 border-t pt-6">
               <button
                 type="submit"
                 disabled={!canSave || isSubmitting}
@@ -1653,17 +1587,74 @@ export default function UserGroupFormPage() {
                 ย้อนกลับ
               </button>
             </div>
-          ) : (
-            <div className="flex justify-end space-x-4 border-t pt-6">
-              {/* <button
-                type="button"
-                onClick={() => router.back()}
-                className="flex items-center rounded-lg border border-gray-300 bg-gray-600 px-3 py-2 text-sm font-medium text-white transition hover:bg-gray-500"
-              >
-                ย้อนกลับ
-              </button> */}
-            </div>
           )}
+
+          <div className="mt-6 mb-6 grid grid-cols-1 gap-4 md:grid-cols-2">
+            <div className="rounded-md border p-4">
+              <div className="mt-4">
+                <h3 className="text-md mb-2 font-semibold">ติดตามสถานะแจ้งซ่อม</h3>
+                {ticketDetails?.reqLog && ticketDetails.reqLog.length > 0 ? (
+                  <ul
+                    aria-label="Activity feed"
+                    className="relative flex flex-col gap-12 py-12 pl-8 before:absolute before:top-0 before:left-8 before:h-full before:-translate-x-1/2 before:border before:border-dashed before:border-slate-200 after:absolute after:top-6 after:left-8 after:bottom-6 after:-translate-x-1/2 after:border after:border-slate-200 "
+                  >
+                    {ticketDetails.reqLog.map((log) => (
+                      <li key={log.serviceReqLog_id} className="relative pl-8">
+                        <span className="absolute left-0 z-10 flex items-center justify-center w-10 h-10 -translate-x-1/2 rounded-full bg-slate-200 text-blue-500 ring-2 ring-white">
+                          <svg
+                            xmlns="http://www.w3.org/2000/svg"
+                            fill="none"
+                            viewBox="0 0 24 24"
+                            strokeWidth="1.5"
+                            stroke="currentColor"
+                            className="w-5 h-5"
+                            role="presentation"
+                          >
+                            <path
+                              strokeLinecap="round"
+                              strokeLinejoin="round"
+                              d="M3.75 13.5l10.5-11.25L12 10.5h8.25L9.75 21.75 12 13.5H3.75z"
+                            />
+                          </svg>
+                        </span>
+                        <div className="flex flex-col flex-1 gap-0">
+                          <h4 className="text-base font-medium text-blue-500">
+                            {log.log_title}
+                            <span className="text-base text-green-500 ms-2">
+                              {new Date(log.log_date).toLocaleDateString('th-TH', {
+                                year: 'numeric',
+                                month: '2-digit',
+                                day: '2-digit',
+                                hour: '2-digit',
+                                minute: '2-digit',
+                              })}
+                            </span>
+                          </h4>
+                          {log.log_by_name && (
+                            <p className="text-sm text-slate-500">โดย: {log.log_by_name}</p>
+                          )}
+                          {log.log_description && (
+                            <p className="text-sm mt-1 text-slate-600 break-words whitespace-pre-line">
+                              {log.log_description}
+                            </p>
+                          )}
+                        </div>
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  <div className="py-12 text-center text-gray-500">ไม่พบข้อมูลการดำเนินการ</div>
+                )}
+              </div>
+            </div>
+            {/* <div className="rounded-md border p-4">
+              <div className="mt-4">
+                <h3 className="text-md mb-2 font-semibold">การประเมินความพึงพอใจ</h3>
+                <Star rating={mainData?.assessment_star ?? 0} />
+                <p>ความเห็นของผู้รับบริการ : {mainData?.assessment_remark ?? '-'}</p>
+              </div>
+            </div> */}
+          </div>
         </form>
       </div>
 

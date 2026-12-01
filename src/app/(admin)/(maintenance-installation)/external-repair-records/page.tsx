@@ -23,26 +23,39 @@ import { Tag } from "antd";
 import { FileTextOutlined } from "@ant-design/icons";
 
 dayjs.extend(duration);
+dayjs.extend(buddhistEra);
+dayjs.extend(customParseFormat);
+dayjs.locale("th");
 
 export default function ExternalRepairRecordsPage() {
   const { user } = useAuth();
   const router = useRouter();
+  const defaultStartDate = dayjs().startOf("month").format("DD MMMM BBBB");
+  const defaultEndDate = dayjs().endOf("month").format("DD MMMM BBBB");
   const [loading, setLoading] = useState(false);
   const [totalCount, setTotalCount] = useState(0);
   const [data, setData] = useState<RowData[]>([]);
-  const [filters, setFilters] = useState<any>(null);
+  const [filters, setFilters] = useState<any>({
+    statusFilter: "13",
+    startDate: defaultStartDate,
+    endDate: defaultEndDate,
+  });
   const [refetchTrigger, setRefetchTrigger] = useState(0);
   const [selectedRecord, setSelectedRecord] = useState<any>(null);
   const [isOpenPrint, setIsOpenPrint] = useState<boolean>(false);
   const [selectedPoNumber, setSelectedPoNumber] = useState<string | null>(null);
   const [isPOModalOpen, setIsPOModalOpen] = useState<boolean>(false);
 
-  dayjs.extend(buddhistEra);
-  dayjs.extend(customParseFormat);
-  dayjs.locale("th");
-
   function parseThaiDate(thaiDateString: string, isEndDate = false): string {
-    const date = dayjs(thaiDateString, "D MMMM BBBB", "th");
+    const yearMatch = thaiDateString.trim().match(/(\d{4})$/);
+    if (!yearMatch) return "";
+
+    const buddhistYear = Number(yearMatch[1]);
+    const gregorianYear = buddhistYear > 2400 ? buddhistYear - 543 : buddhistYear;
+    const normalizedDate = thaiDateString
+      .trim()
+      .replace(/\d{4}$/, String(gregorianYear));
+    const date = dayjs(normalizedDate, ["DD MMMM YYYY", "D MMMM YYYY"], "th", true);
     if (!date.isValid()) return "";
     return date.format(`YYYY-MM-DD ${isEndDate ? "23:59:59" : "00:00:00"}`);
   }
@@ -127,7 +140,13 @@ export default function ExternalRepairRecordsPage() {
   );
 
   useEffect(() => {
-    fetchServiceList({ statusFilter: "13", page: 1, pageSize: 10 });
+    fetchServiceList({
+      statusFilter: "13",
+      startDate: defaultStartDate,
+      endDate: defaultEndDate,
+      page: 1,
+      pageSize: 10,
+    });
   }, []);
 
   const handleSearch = (filters: any) => {

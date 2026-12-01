@@ -48,9 +48,13 @@ export default function SearchForm({
 }: {
   onSearch: (filters: any) => void;
 }) {
-  // States for date values
-  const [startDate, setStartDate] = useState<string>("");
-  const [endDate, setEndDate] = useState<string>("");
+  // States for date values (ค่าเริ่มต้นเป็นช่วงเดือนปัจจุบัน)
+  const [startDate, setStartDate] = useState<string>(() =>
+    dayjs().startOf("month").format("DD MMMM BBBB")
+  );
+  const [endDate, setEndDate] = useState<string>(() =>
+    dayjs().endOf("month").format("DD MMMM BBBB")
+  );
   const [calendarOpen, setCalendarOpen] = useState<boolean>(false);
   const [activeCalendar, setActiveCalendar] = useState<"start" | "end" | null>(
     null
@@ -322,7 +326,7 @@ export default function SearchForm({
     setStartDate("");
     setEndDate("");
     setInsertData({ supplier_id: "" });
-    onSearch({ statusFilter: "13" });
+    onSearch({ statusFilter: "13", startDate: "", endDate: "", searchTerm: "", supplier_id: "", serviceTypeFilter: allOption?.value || "" });
   }, [repairTypeOptions, onSearch]);
 
   const handleResetForm = () => {
