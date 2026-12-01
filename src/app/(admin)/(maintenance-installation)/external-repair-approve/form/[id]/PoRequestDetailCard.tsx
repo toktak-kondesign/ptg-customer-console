@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { COMPANIES } from '@/constants/companies';
 import { getPoQuotationFileUrl, getPoRequestByTempNumber } from '@/services/poService';
 
 interface PoRequestDetailCardProps {
@@ -33,6 +34,16 @@ interface NormalizedPeriodItem {
 }
 
 interface NormalizedPoData {
+  companyName: string;
+  companyCode: string;
+  divisionName: string;
+  divisionCode: string;
+  departmentName: string;
+  departmentCode: string;
+  agencyName: string;
+  agencyCode: string;
+  createdDateLabel: string;
+  requestDateLabel: string;
   items: NormalizedPoItem[];
   remark: string;
   filePdf: string;
@@ -89,6 +100,83 @@ function pickString(...candidates: unknown[]): string {
     if (typeof c === 'string' && c.trim() !== '') return c.trim();
   }
   return '';
+}
+
+function resolveCompanyName(companyCode: string, explicitName: string): string {
+  const normalizedCode = companyCode.trim().toLowerCase();
+  if (normalizedCode) {
+    const matched = COMPANIES.find(
+      (c) =>
+        c.code.toLowerCase() === normalizedCode ||
+        c.orgCode.toLowerCase() === normalizedCode ||
+        c.company_id.toLowerCase() === normalizedCode,
+    );
+    if (matched) return matched.nameTh;
+  }
+  return explicitName || companyCode || '';
+}
+
+function formatThaiDate(raw: string, includeTime = false): string {
+  const trimmed = raw.trim();
+  if (!trimmed) return '';
+
+  const parseLocalYmd = (input: string): Date | null => {
+    const ymdMatch = input.match(/^(\d{4})-(\d{2})-(\d{2})/);
+    if (!ymdMatch) return null;
+    const year = Number(ymdMatch[1]);
+    const month = Number(ymdMatch[2]);
+    const day = Number(ymdMatch[3]);
+    const localDate = new Date(year, month - 1, day);
+    return Number.isNaN(localDate.getTime()) ? null : localDate;
+  };
+
+  if (!includeTime) {
+    const localDate = parseLocalYmd(trimmed);
+    if (localDate) {
+      return new Intl.DateTimeFormat('th-TH', {
+        day: 'numeric',
+        month: 'short',
+        year: 'numeric',
+      }).format(localDate);
+    }
+    const parsed = new Date(trimmed);
+    if (Number.isNaN(parsed.getTime())) return trimmed;
+    return new Intl.DateTimeFormat('th-TH', {
+      day: 'numeric',
+      month: 'short',
+      year: 'numeric',
+    }).format(parsed);
+  }
+
+  const hasTime = /\d{2}:\d{2}/.test(trimmed);
+  if (!hasTime) {
+    const localDate = parseLocalYmd(trimmed);
+    if (localDate) {
+      return new Intl.DateTimeFormat('th-TH', {
+        day: 'numeric',
+        month: 'short',
+        year: 'numeric',
+      }).format(localDate);
+    }
+  }
+
+  const normalizedIso = trimmed.includes(' ') && !trimmed.includes('T')
+    ? trimmed.replace(' ', 'T')
+    : trimmed;
+  const parsed = new Date(normalizedIso);
+  if (Number.isNaN(parsed.getTime())) {
+    const fallback = new Date(trimmed);
+    if (Number.isNaN(fallback.getTime())) return trimmed;
+    return new Intl.DateTimeFormat('th-TH', {
+      dateStyle: 'medium',
+      ...(hasTime ? { timeStyle: 'short' as const } : {}),
+    }).format(fallback);
+  }
+
+  return new Intl.DateTimeFormat('th-TH', {
+    dateStyle: 'medium',
+    ...(hasTime ? { timeStyle: 'short' as const } : {}),
+  }).format(parsed);
 }
 
 function parseJsonDetail(raw: unknown): Record<string, any> | null {
@@ -323,7 +411,48 @@ function normalizePoResponse(rawResponse: any): NormalizedPoData | null {
   }));
   const periodQty = toNumber(payload.periodQty, periods.length) || periods.length;
 
+  const companyCode = pickString(payload.company_code, payload.orgCode);
+  const companyName = resolveCompanyName(
+    companyCode,
+    pickString(payload.companyName, payload.company_name),
+  );
+  const divisionCode = pickString(payload.majorCode);
+  const divisionName = pickString(
+    payload.orgUnitName,
+    payload.divisionName,
+    payload.majorName,
+  );
+  const departmentCode = pickString(payload.orgUnitCode);
+  const departmentName = pickString(payload.departName, payload.departmentName);
+  const agencyCode = pickString(payload.agencyId);
+  const agencyName = pickString(payload.agencyName);
+  const createdDateLabel = formatThaiDate(
+    pickString(
+      payload.create_date,
+      payload.created_at,
+      payload.createdAt,
+      payload.createDate,
+      payload.po_date,
+      payload.poDate,
+    ),
+    true,
+  );
+  const requestDateLabel = formatThaiDate(
+    pickString(payload.requestDate, payload.request_date),
+    false,
+  );
+
   return {
+    companyName,
+    companyCode,
+    divisionName,
+    divisionCode,
+    departmentName,
+    departmentCode,
+    agencyName,
+    agencyCode,
+    createdDateLabel,
+    requestDateLabel,
     items,
     remark: pickString(payload.remark_po),
     filePdf: pickString(payload.file_pdf, payload.filePdf, rawResponse?.file_pdf),
@@ -385,13 +514,23 @@ export default function PoRequestDetailCard({ poNumberTemp }: PoRequestDetailCar
   }
 
   return (
-    <section className="mt-6" aria-label="รายละเอียดใบขอซื้อ (PO Request)">
+    <section className="mt-0" aria-label="รายละเอียดใบขอซื้อ (PO Request)">
       {loading && (
-        <div className="rounded-xl border border-gray-200 bg-white p-6">
-          <div className="h-9 w-full animate-pulse rounded-lg bg-gray-900/10" />
-          <div className="mt-3 space-y-2.5">
-            <div className="h-14 w-full animate-pulse rounded-lg bg-gray-100" />
-            <div className="h-14 w-full animate-pulse rounded-lg bg-gray-100" />
+        <div className="space-y-4">
+          <div className="grid grid-cols-1 gap-px overflow-hidden rounded-xl border border-gray-200 bg-gray-200 sm:grid-cols-2 lg:grid-cols-3">
+            {Array.from({ length: 6 }).map((_, idx) => (
+              <div key={idx} className="bg-white px-4 py-3">
+                <div className="h-3 w-20 animate-pulse rounded bg-gray-200" />
+                <div className="mt-2 h-4 w-36 animate-pulse rounded bg-gray-100" />
+              </div>
+            ))}
+          </div>
+          <div className="rounded-xl border border-gray-200 bg-white p-6">
+            <div className="h-9 w-full animate-pulse rounded-lg bg-gray-900/10" />
+            <div className="mt-3 space-y-2.5">
+              <div className="h-14 w-full animate-pulse rounded-lg bg-gray-100" />
+              <div className="h-14 w-full animate-pulse rounded-lg bg-gray-100" />
+            </div>
           </div>
         </div>
       )}
@@ -445,6 +584,226 @@ export default function PoRequestDetailCard({ poNumberTemp }: PoRequestDetailCar
 
       {!loading && !error && normalized && (
         <div className="space-y-4">
+          {/* ข้อมูลหัวเอกสาร PO Request */}
+          <dl className="grid grid-cols-1 gap-px overflow-hidden rounded-xl border border-gray-200 bg-gray-200 shadow-xs sm:grid-cols-2 lg:grid-cols-3">
+            {/* 1. ชื่อบริษัท */}
+            <div className="bg-white px-4 py-3">
+              <dt className="flex items-center gap-1.5 text-xs font-medium text-gray-500">
+                <svg
+                  className="h-3.5 w-3.5 shrink-0 text-[#1b497d]"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth={1.75}
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="M6 22V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v18Z" />
+                  <path d="M6 12H4a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h2" />
+                  <path d="M18 9h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-2" />
+                  <path d="M10 6h4" />
+                  <path d="M10 10h4" />
+                  <path d="M10 14h4" />
+                  <path d="M10 18h4" />
+                </svg>
+                <span>ชื่อบริษัท</span>
+              </dt>
+              <dd className="mt-1 flex flex-wrap items-baseline gap-x-1.5 text-sm leading-5">
+                {normalized.companyName ? (
+                  <>
+                    <span className="font-semibold text-gray-900">
+                      {normalized.companyName}
+                    </span>
+                    {normalized.companyCode &&
+                      normalized.companyCode !== normalized.companyName && (
+                        <span className="text-xs font-medium text-gray-400 tabular-nums">
+                          ({normalized.companyCode})
+                        </span>
+                      )}
+                  </>
+                ) : (
+                  <span className="text-gray-400">-</span>
+                )}
+              </dd>
+            </div>
+
+            {/* 2. วันที่ทำรายการ */}
+            <div className="bg-white px-4 py-3">
+              <dt className="flex items-center gap-1.5 text-xs font-medium text-gray-500">
+                <svg
+                  className="h-3.5 w-3.5 shrink-0 text-[#1b497d]"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth={1.75}
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  aria-hidden="true"
+                >
+                  <rect x="3" y="4" width="18" height="18" rx="2" />
+                  <line x1="16" y1="2" x2="16" y2="6" />
+                  <line x1="8" y1="2" x2="8" y2="6" />
+                  <line x1="3" y1="10" x2="21" y2="10" />
+                  <path d="M12 14v3l2 1" />
+                </svg>
+                <span>วันที่ทำรายการ</span>
+              </dt>
+              <dd className="mt-1 text-sm leading-5 tabular-nums">
+                {normalized.createdDateLabel ? (
+                  <span className="font-semibold text-gray-900">
+                    {normalized.createdDateLabel}
+                  </span>
+                ) : (
+                  <span className="text-gray-400">-</span>
+                )}
+              </dd>
+            </div>
+
+            {/* 3. วันที่ต้องการสินค้า */}
+            <div className="bg-white px-4 py-3 sm:col-span-2 lg:col-span-1">
+              <dt className="flex items-center gap-1.5 text-xs font-medium text-gray-500">
+                <svg
+                  className="h-3.5 w-3.5 shrink-0 text-[#1b497d]"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth={1.75}
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  aria-hidden="true"
+                >
+                  <rect x="3" y="4" width="18" height="18" rx="2" />
+                  <line x1="16" y1="2" x2="16" y2="6" />
+                  <line x1="8" y1="2" x2="8" y2="6" />
+                  <line x1="3" y1="10" x2="21" y2="10" />
+                  <path d="m9 16 2 2 4-4" />
+                </svg>
+                <span>วันที่ต้องการสินค้า</span>
+              </dt>
+              <dd className="mt-1 text-sm leading-5 tabular-nums">
+                {normalized.requestDateLabel ? (
+                  <span className="font-semibold text-[#1b497d]">
+                    {normalized.requestDateLabel}
+                  </span>
+                ) : (
+                  <span className="text-gray-400">-</span>
+                )}
+              </dd>
+            </div>
+
+            {/* 4. ฝ่าย */}
+            <div className="bg-white px-4 py-3">
+              <dt className="flex items-center gap-1.5 text-xs font-medium text-gray-500">
+                <svg
+                  className="h-3.5 w-3.5 shrink-0 text-[#1b497d]"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth={1.75}
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="m12 2 9 4.5-9 4.5L3 6.5 12 2Z" />
+                  <path d="m3 12 9 4.5 9-4.5" />
+                  <path d="m3 17.5 9 4.5 9-4.5" />
+                </svg>
+                <span>ฝ่าย</span>
+              </dt>
+              <dd className="mt-1 flex flex-wrap items-baseline gap-x-1.5 text-sm leading-5">
+                {normalized.divisionName || normalized.divisionCode ? (
+                  <>
+                    <span className="font-semibold text-gray-900">
+                      {normalized.divisionName || normalized.divisionCode}
+                    </span>
+                    {normalized.divisionName && normalized.divisionCode && (
+                      <span className="text-xs font-medium text-gray-400 tabular-nums">
+                        ({normalized.divisionCode})
+                      </span>
+                    )}
+                  </>
+                ) : (
+                  <span className="text-gray-400">-</span>
+                )}
+              </dd>
+            </div>
+
+            {/* 5. แผนก */}
+            <div className="bg-white px-4 py-3">
+              <dt className="flex items-center gap-1.5 text-xs font-medium text-gray-500">
+                <svg
+                  className="h-3.5 w-3.5 shrink-0 text-[#1b497d]"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth={1.75}
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+                  <circle cx="9" cy="7" r="4" />
+                  <path d="M22 21v-2a4 4 0 0 0-3-3.87" />
+                  <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+                </svg>
+                <span>แผนก</span>
+              </dt>
+              <dd className="mt-1 flex flex-wrap items-baseline gap-x-1.5 text-sm leading-5">
+                {normalized.departmentName || normalized.departmentCode ? (
+                  <>
+                    <span className="font-semibold text-gray-900">
+                      {normalized.departmentName || normalized.departmentCode}
+                    </span>
+                    {normalized.departmentName && normalized.departmentCode && (
+                      <span className="text-xs font-medium text-gray-400 tabular-nums">
+                        ({normalized.departmentCode})
+                      </span>
+                    )}
+                  </>
+                ) : (
+                  <span className="text-gray-400">-</span>
+                )}
+              </dd>
+            </div>
+
+            {/* 6. หน่วยงานที่ขอซื้อ */}
+            <div className="bg-white px-4 py-3 sm:col-span-2 lg:col-span-1">
+              <dt className="flex items-center gap-1.5 text-xs font-medium text-gray-500">
+                <svg
+                  className="h-3.5 w-3.5 shrink-0 text-[#1b497d]"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth={1.75}
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z" />
+                  <circle cx="12" cy="10" r="3" />
+                </svg>
+                <span>หน่วยงานที่ขอซื้อ</span>
+              </dt>
+              <dd className="mt-1 flex flex-wrap items-baseline gap-x-1.5 text-sm leading-5">
+                {normalized.agencyName || normalized.agencyCode ? (
+                  <>
+                    <span className="font-semibold text-gray-900">
+                      {normalized.agencyName || normalized.agencyCode}
+                    </span>
+                    {normalized.agencyName && normalized.agencyCode && (
+                      <span className="text-xs font-medium text-gray-400 tabular-nums">
+                        ({normalized.agencyCode})
+                      </span>
+                    )}
+                  </>
+                ) : (
+                  <span className="text-gray-400">-</span>
+                )}
+              </dd>
+            </div>
+          </dl>
+
           {/* ตารางรายการสินค้า PO */}
           <div className="notFixedColumn overflow-hidden rounded-xl border border-gray-200 bg-white shadow-xs">
             <div className="overflow-x-auto">
