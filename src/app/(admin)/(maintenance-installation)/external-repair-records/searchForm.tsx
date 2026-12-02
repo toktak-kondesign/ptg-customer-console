@@ -48,13 +48,9 @@ export default function SearchForm({
 }: {
   onSearch: (filters: any) => void;
 }) {
-  // States for date values (ค่าเริ่มต้นเป็นช่วงเดือนปัจจุบัน)
-  const [startDate, setStartDate] = useState<string>(() =>
-    dayjs().startOf("month").format("DD MMMM BBBB")
-  );
-  const [endDate, setEndDate] = useState<string>(() =>
-    dayjs().endOf("month").format("DD MMMM BBBB")
-  );
+  // States for date values
+  const [startDate, setStartDate] = useState<string>("");
+  const [endDate, setEndDate] = useState<string>("");
   const [calendarOpen, setCalendarOpen] = useState<boolean>(false);
   const [activeCalendar, setActiveCalendar] = useState<"start" | "end" | null>(
     null

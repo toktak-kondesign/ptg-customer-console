@@ -30,16 +30,10 @@ dayjs.locale("th");
 export default function ExternalRepairRecordsPage() {
   const { user } = useAuth();
   const router = useRouter();
-  const defaultStartDate = dayjs().startOf("month").format("DD MMMM BBBB");
-  const defaultEndDate = dayjs().endOf("month").format("DD MMMM BBBB");
   const [loading, setLoading] = useState(false);
   const [totalCount, setTotalCount] = useState(0);
   const [data, setData] = useState<RowData[]>([]);
-  const [filters, setFilters] = useState<any>({
-    statusFilter: "13",
-    startDate: defaultStartDate,
-    endDate: defaultEndDate,
-  });
+  const [filters, setFilters] = useState<any>(null);
   const [refetchTrigger, setRefetchTrigger] = useState(0);
   const [selectedRecord, setSelectedRecord] = useState<any>(null);
   const [isOpenPrint, setIsOpenPrint] = useState<boolean>(false);
@@ -140,13 +134,7 @@ export default function ExternalRepairRecordsPage() {
   );
 
   useEffect(() => {
-    fetchServiceList({
-      statusFilter: "13",
-      startDate: defaultStartDate,
-      endDate: defaultEndDate,
-      page: 1,
-      pageSize: 10,
-    });
+    fetchServiceList({ statusFilter: "13", page: 1, pageSize: 10 });
   }, []);
 
   const handleSearch = (filters: any) => {
