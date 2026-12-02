@@ -44,6 +44,7 @@ export default function SignInForm() {
         const storedUser = localStorage.getItem("user");
         const userData = storedUser ? JSON.parse(storedUser) : null;
         const redirectPath =
+          userData?.hasSuperAdminAccess === true ||
           userData?.group_id === "14A86C63-D71C-F011-B84B-B17262ACD1DC"
             ? "/statistic/equipment-dashboard/"
             : "/dashboard";
