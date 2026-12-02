@@ -292,8 +292,11 @@ export default function UserGroupFormPage() {
   const [selectedRecord, setSelectedRecord] = useState<any>(null);
   const [isOpenPrint, setIsOpenPrint] = useState<boolean>(false);
   const [assignmentType, setAssignmentType] = useState<string>('1'); // 1 = มอบหมายงานช่าง, 2 = ส่งซ่อมภายนอก
-  // ช่างภายในต้องเลือกผู้รับผิดชอบเสมอ / ส่งซ่อมภายนอกต้องเลือกร้านเฉพาะเมื่อมีช่องเลือกร้าน (ไม่ใช่ PTG)
-  const isAssigneeRequired = assignmentType === '1' || (assignmentType === '2' && user?.is_CompanyByPTG != 'PTG');
+  const isPtg = user?.is_CompanyByPTG === 'PTG';
+  const [externalPoType, setExternalPoType] = useState<'1' | '0'>('1'); // '1' = เปิด PO, '0' = ไม่เปิด PO
+  const showExternalSupplierSelect = assignmentType === '2' && (!isPtg || externalPoType === '0');
+  // ช่างภายในต้องเลือกผู้รับผิดชอบเสมอ / ส่งซ่อมภายนอกต้องเลือกร้านเฉพาะเมื่อมีช่องเลือกร้าน (ไม่ใช่ PTG หรือเลือกไม่เปิด PO)
+  const isAssigneeRequired = assignmentType === '1' || showExternalSupplierSelect;
   const [supplierOptions, setSupplierOptions] = useState<UnderTakerOption[]>([]);
   const [supplierSearchValue, setSupplierSearchValue] = useState<string>('');
   const [isLoadingSuppliers, setIsLoadingSuppliers] = useState<boolean>(false);
@@ -604,7 +607,13 @@ export default function UserGroupFormPage() {
         serviceReqList: selectedProblems,
         // ส่งพารามิเตอร์ที่แตกต่างกันตามประเภทการมอบหมาย
         ...(assignmentType === '2'
-          ? { supplier_id: selectedOptions.map((opt) => opt.value).join(','), is_external_repair: 1 }
+          ? {
+              supplier_id: showExternalSupplierSelect
+                ? selectedOptions.map((opt) => opt.value).join(',')
+                : '',
+              is_external_repair: 1,
+              is_open_po: isPtg && externalPoType === '1' ? 1 : 0,
+            }
           : { staff_id: selectedOptions.map((opt) => opt.running_no).join(',') }
         ),
         // assignment_type: assignmentType, // ลบออกเพื่อให้เหมือนกับหน้าเดิม
@@ -1263,7 +1272,7 @@ export default function UserGroupFormPage() {
               <div className="rounded-md border p-4">
                 <h2 className="mb-4 text-lg font-semibold">ประเภทการมอบหมาย</h2>
                 <div className="mb-4">
-                  <div className="flex gap-6">
+                  <div className="flex flex-wrap items-center gap-6">
                     <label className="flex items-center">
                       <input
                         type="radio"
@@ -1286,6 +1295,64 @@ export default function UserGroupFormPage() {
                       />
                       ส่งซ่อมภายนอก
                     </label>
+                    {assignmentType === '2' && isPtg && (
+                      <div className="min-w-[180px]">
+                        <Select
+                          instanceId="repair-waiting-assign-po-type-select"
+                          inputId="repair-waiting-assign-po-type-select-input"
+                          isSearchable={false}
+                          options={[
+                            { value: '1', label: 'เปิด PO' },
+                            { value: '0', label: 'ไม่เปิด PO' },
+                          ]}
+                          value={
+                            externalPoType === '1'
+                              ? { value: '1', label: 'เปิด PO' }
+                              : { value: '0', label: 'ไม่เปิด PO' }
+                          }
+                          onChange={(opt) => {
+                            const nextVal = (opt?.value as '1' | '0') || '1';
+                            setExternalPoType(nextVal);
+                            setSelectedOptions([]);
+                            if (nextVal === '0') {
+                              fetchSupplierData('');
+                              setSupplierSearchValue('');
+                            }
+                          }}
+                          styles={{
+                            control: (base) => ({
+                              ...base,
+                              minHeight: 42,
+                              borderRadius: 8,
+                            }),
+                            valueContainer: (base) => ({
+                              ...base,
+                              padding: '4px 12px',
+                              overflow: 'visible',
+                            }),
+                            singleValue: (base) => ({
+                              ...base,
+                              overflow: 'visible',
+                              paddingLeft: 4,
+                              paddingTop: 2,
+                              paddingBottom: 2,
+                              lineHeight: '1.6',
+                            }),
+                            option: (base) => ({
+                              ...base,
+                              padding: '8px 14px',
+                              lineHeight: '1.6',
+                            }),
+                            menu: (base) => ({
+                              ...base,
+                              zIndex: 200,
+                            }),
+                          }}
+                          classNamePrefix="select"
+                          className="text-sm"
+                        />
+                      </div>
+                    )}
                   </div>
                 </div>
               </div>
@@ -1325,8 +1392,8 @@ export default function UserGroupFormPage() {
                       {/* )} */}
                     </div>
                   )}
-                  {/* บริษัท/ร้านซ่อม (ซ่อนไว้ตามความต้องการ)*/}
-                  {assignmentType === '2' && user?.is_CompanyByPTG != 'PTG' && (
+                  {/* บริษัท/ร้านซ่อม (แสดงเมื่อไม่ใช่ PTG หรือเลือกส่งซ่อมภายนอกแบบ ไม่เปิด PO) */}
+                  {showExternalSupplierSelect && (
                     <div className="mb-2 relative z-100">
                       <label className="mb-1 block text-sm font-medium">
                         บริษัท/ร้านซ่อม

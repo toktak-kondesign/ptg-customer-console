@@ -51,7 +51,7 @@ function PageContent() {
     const searchTerm = searchParams?.get('search');
     const equipId = searchParams?.get('EquipID');
     const [filters, setFilters] = useState<any>({
-        status: status || '3,4,5,6,7,8,9,11,12,13',
+        status: status || '3,4,5,6,7,8,9,11,12,13,16,17',
         ...(staffId && { staff_id: staffId }),
         ...(startDate && { assigned_date_start: `${startDate} 00:00:00` }),
         ...(endDate && { assigned_date_end: `${endDate} 23:59:59` }),

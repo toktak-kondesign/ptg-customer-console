@@ -305,14 +305,24 @@ export default function UserGroupFormPage() {
         (user?.positions || '')?.includes('กรรมการผู้จัดการ');
 
     const isPtg = user?.is_CompanyByPTG === 'PTG';
+    // เช็กจาก poNumber_temp: ถ้ามีค่า = แบบเปิด PO (ผจก.ฝ่ายอนุมัติเป็น 17 ส่งต่อ MD), ถ้าว่าง = แบบไม่เปิด PO (อนุมัติเป็น 8 เลย ไม่ผ่าน MD)
+    const hasPoTemp = Boolean(
+        String(
+            assignList?.poNumber_temp ||
+            assignList?.po_number_temp ||
+            assignList?.poNumberTemp ||
+            assignList?.po_temp ||
+            ''
+        ).trim()
+    );
     const isCurrentMDStage = mainData?.serviceStatus_id === 17;
     const isActionableForGM = mainData?.serviceStatus_id === 16 && (!isMD || user?.is_admin === 1);
     const isActionableForMD = mainData?.serviceStatus_id === 17 && (isMD || user?.is_admin === 1);
     const showApprovalForm = !isSubmitted && (isActionableForGM || isActionableForMD);
-    const approveStatusValue = (!isPtg || isCurrentMDStage) ? 8 : 17;
+    const approveStatusValue = (!isPtg || isCurrentMDStage || !hasPoTemp) ? 8 : 17;
 
     const pageTitle = isSubmitted
-        ? (submittedStatus === 8 || (isCurrentMDStage && submittedStatus !== 17)
+        ? ((submittedStatus === 8 && hasPoTemp) || (isCurrentMDStage && submittedStatus !== 17)
             ? (isPtg ? 'อนุมัติใบแจ้งซ่อมภายนอก (MD)' : 'อนุมัติใบแจ้งซ่อมภายนอก')
             : (isPtg ? 'อนุมัติใบแจ้งซ่อมภายนอก (ผจก.ฝ่าย)' : 'อนุมัติใบแจ้งซ่อมภายนอก'))
         : (isCurrentMDStage || (isMD && mainData?.serviceStatus_id !== 16)
@@ -738,8 +748,9 @@ export default function UserGroupFormPage() {
         }
 
         const isCurrentMD = mainData?.serviceStatus_id === 17;
+        const finalStatus = (checked === 17 && (!isPtg || !hasPoTemp)) ? 8 : checked;
         const approveData: any = {
-            status_id: checked, // GM: 17 อนุมัติ, 14 ไม่อนุมัติ / MD: 8 อนุมัติ, 14 ไม่อนุมัติ
+            status_id: finalStatus, // GM เปิด PO: 17, GM ไม่เปิด PO / Non-PTG / MD: 8, ไม่อนุมัติ: 14
             approve_external_remark: reason.trim(), // กรณีไม่อนุมัติ
         };
         if (isCurrentMD) {
@@ -767,25 +778,25 @@ export default function UserGroupFormPage() {
             if (response) {
                 // อัปเดต state ทันทีเพื่อเปลี่ยนไปหน้า success (ซ่อนฟอร์มทันที)
                 setIsSubmitted(true);
-                setSubmittedStatus(checked);
+                setSubmittedStatus(finalStatus);
                 setMainData((prev: any) => ({
                     ...prev,
-                    serviceStatus_id: checked,
+                    serviceStatus_id: finalStatus,
                     approve_external_remark: reason.trim(),
                     approve_external_remark_md: reason.trim(),
                 }));
                 setAssignList((prev: any) => ({
                     ...prev,
-                    serviceStatus_id: checked,
+                    serviceStatus_id: finalStatus,
                     approve_external_remark: reason.trim(),
                     approve_external_remark_md: reason.trim(),
                 }));
 
                 const successText = isCurrentMD
-                    ? (checked === 8 ? 'MD อนุมัติใบแจ้งซ่อมภายนอกเรียบร้อยแล้ว' : 'MD บันทึกสถานะไม่อนุมัติใบแจ้งซ่อมภายนอกเรียบร้อยแล้ว')
-                    : (checked === 17
+                    ? (finalStatus === 8 ? 'MD อนุมัติใบแจ้งซ่อมภายนอกเรียบร้อยแล้ว' : 'MD บันทึกสถานะไม่อนุมัติใบแจ้งซ่อมภายนอกเรียบร้อยแล้ว')
+                    : (finalStatus === 17
                         ? 'อนุมัติใบแจ้งซ่อมภายนอกเรียบร้อยแล้ว (ส่งต่อ MD)'
-                        : (checked === 8 ? 'อนุมัติใบแจ้งซ่อมภายนอกเรียบร้อยแล้ว' : 'บันทึกสถานะไม่อนุมัติใบแจ้งซ่อมภายนอกเรียบร้อยแล้ว'));
+                        : (finalStatus === 8 ? 'อนุมัติใบแจ้งซ่อมภายนอกเรียบร้อยแล้ว' : 'บันทึกสถานะไม่อนุมัติใบแจ้งซ่อมภายนอกเรียบร้อยแล้ว'));
 
                 // ดึงข้อมูลล่าสุดจาก server ในพื้นหลัง
                 fetchData(true);

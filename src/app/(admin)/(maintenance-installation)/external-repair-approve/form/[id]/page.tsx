@@ -260,7 +260,6 @@ export default function UserGroupFormPage() {
   const isViewModeType = searchParams?.get('type') === 'external';
   const { user } = useAuth();
   const isPtg = user?.is_CompanyByPTG === 'PTG';
-  const approveStatusValue = isPtg ? 17 : 8;
   const [assignList, setAssignList] = useState<any>({});
   const assignNoFromQuery = searchParams?.get('no');
   const poTempFromQuery = searchParams?.get('po_temp');
@@ -272,6 +271,18 @@ export default function UserGroupFormPage() {
     assignList?.po_temp ||
     assignList?.poNumber ||
     '';
+  // เช็กจาก poNumber_temp: ถ้ามีค่า = แบบเปิด PO (ผจก.ฝ่ายอนุมัติเป็น 17 ส่งต่อ MD), ถ้าว่าง = แบบไม่เปิด PO (อนุมัติเป็น 8 เลย ไม่ผ่าน MD)
+  const hasPoTemp = Boolean(
+    String(
+      poTempFromQuery ||
+      assignList?.poNumber_temp ||
+      assignList?.po_number_temp ||
+      assignList?.poNumberTemp ||
+      assignList?.po_temp ||
+      ''
+    ).trim()
+  );
+  const approveStatusValue = isPtg && hasPoTemp ? 17 : 8;
 
   const [ticketDetails, setTicketDetails] = useState<TicketDetails | null>(null);
   const [mainData, setMainData] = useState<ServiceReqData>();
@@ -693,9 +704,9 @@ export default function UserGroupFormPage() {
       return;
     }
 
-    const finalStatus = (checked === 17 && !isPtg) ? 8 : checked;
+    const finalStatus = (checked === 17 && (!isPtg || !hasPoTemp)) ? 8 : checked;
     const approveData = {
-      status_id: finalStatus, // 17 อนุมัติ (ส่งต่อ MD), 8 อนุมัติ (Non-PTG / MD), 14 ไม่อนุมัติ
+      status_id: finalStatus, // 17 อนุมัติ (เปิด PO ส่งต่อ MD), 8 อนุมัติ (ไม่เปิด PO / Non-PTG / MD), 14 ไม่อนุมัติ
       approve_external_remark: reason.trim(), // กรณีไม่อนุมัติ
     };
 
