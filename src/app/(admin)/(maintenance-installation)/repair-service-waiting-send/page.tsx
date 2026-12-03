@@ -26,7 +26,7 @@ import PrintModal_V2 from '@/components/pdf/PrintModal_V2';
 
 function ExternalRepairListPageContent() {
   const searchParams = useSearchParams();
-  const defaultStatusFilter = '3,4,5,6,7,8,9,11,12,13';
+  const defaultStatusFilter = '3,4,5,6,7,8,9,11,12,13,16,17';
 
   const formatIncomingDateToThai = (incomingDate: string | null): string => {
     if (!incomingDate) return '';

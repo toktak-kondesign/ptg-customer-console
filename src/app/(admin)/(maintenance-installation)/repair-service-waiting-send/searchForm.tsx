@@ -76,7 +76,7 @@ interface SearchFormProps {
 export default function SearchForm({ onSearch, initialFilters = {} }: SearchFormProps) {
   const searchParams = useSearchParams();
   const urlStatus = searchParams?.get('status');
-  const defaultStatus = '3,4,5,6,7,8,9,11,12,13';
+  const defaultStatus = '3,4,5,6,7,8,9,11,12,13,16,17';
 
   // States for date values
   const [startDate, setStartDate] = useState<string>(initialFilters.startDate || '');
@@ -187,7 +187,9 @@ export default function SearchForm({ onSearch, initialFilters = {} }: SearchForm
         case 9: return 'bg-purple-500'; // รออนุมัติคืนงาน
         case 11: return 'bg-gray-500';  // รออนุมัติปิดใบแจ้งซ่อม
         case 12: return 'bg-teal-500';  // คืนงาน
-        case 13: return 'bg-red-500';  // รอผู้จัดการฝ่ายอนุมัติส่งงานภายนอก
+        case 13: return 'bg-red-500';  // รอบันทึกส่งซ่อมภายนอก
+        case 16: return 'bg-amber-500'; // รออนุมัติส่งซ่อมภายนอก ผจก.ฝ่าย
+        case 17: return 'bg-indigo-500'; // รออนุมัติส่งซ่อมภายนอก MD
         default: return 'bg-gray-400';
       }
     };
@@ -215,7 +217,7 @@ export default function SearchForm({ onSearch, initialFilters = {} }: SearchForm
     };
 
     // Filter เฉพาะ status ที่อยู่ใน statusFilter
-    const statusIds = '3,4,5,6,7,8,9,11,12,13'.split(',').map(Number);
+    const statusIds = '3,4,5,6,7,8,9,11,12,13,16,17'.split(',').map(Number);
     const filteredSummary = summary.filter(item => statusIds.includes(item.serviceStatus_id));
 
     return (
@@ -535,7 +537,7 @@ export default function SearchForm({ onSearch, initialFilters = {} }: SearchForm
   };
 
   const handleResetForm = useCallback(() => {
-    const defaultStatus = '3,4,5,6,7,8,9,11,12,13';
+    const defaultStatus = '3,4,5,6,7,8,9,11,12,13,16,17';
     setStatusFilter(defaultStatus);
     const allOption = repairTypeOptions.find((opt) => opt.label === 'ทั้งหมด');
     const defaultServiceType = allOption?.value || '';
@@ -661,7 +663,7 @@ export default function SearchForm({ onSearch, initialFilters = {} }: SearchForm
               placeholder="สถานะ"
               value={statusFilter || undefined}
               options={[
-                { value: '3,4,5,6,7,8,9,11,12,13', label: 'ทั้งหมด' },
+                { value: '3,4,5,6,7,8,9,11,12,13,16,17', label: 'ทั้งหมด' },
                 { value: '8', label: 'ส่งซ่อมภายนอก' },
                 { value: '4', label: 'ดำเนินการเสร็จแล้ว' },
                 { value: '3', label: 'อยู่ระหว่างดำเนินการ' },
@@ -671,7 +673,9 @@ export default function SearchForm({ onSearch, initialFilters = {} }: SearchForm
                 { value: '9', label: 'รออนุมัติคืนงาน' },
                 { value: '11', label: 'รออนุมัติปิดใบแจ้งซ่อม' },
                 { value: '12', label: 'คืนงาน' },
-                { value: '13', label: 'รออนุมัติส่งซ่อมภายนอก' },
+                { value: '13', label: 'รอบันทึกส่งซ่อมภายนอก' },
+                { value: '16', label: 'รออนุมัติส่งซ่อมภายนอก ผจก.ฝ่าย' },
+                { value: '17', label: 'รออนุมัติส่งซ่อมภายนอก MD' },
               ]}
               onChange={(value) => setStatusFilter(value)}
             />

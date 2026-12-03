@@ -48,13 +48,9 @@ export default function SearchForm({
 }: {
   onSearch: (filters: any) => void;
 }) {
-  // States for date values (ค่าเริ่มต้นเป็นช่วงเดือนปัจจุบัน)
-  const [startDate, setStartDate] = useState<string>(() =>
-    dayjs().startOf("month").format("DD MMMM BBBB")
-  );
-  const [endDate, setEndDate] = useState<string>(() =>
-    dayjs().endOf("month").format("DD MMMM BBBB")
-  );
+  // States for date values
+  const [startDate, setStartDate] = useState<string>("");
+  const [endDate, setEndDate] = useState<string>("");
   const [calendarOpen, setCalendarOpen] = useState<boolean>(false);
   const [activeCalendar, setActiveCalendar] = useState<"start" | "end" | null>(
     null
@@ -165,7 +161,9 @@ export default function SearchForm({
     const handleSubmitWithStatus = (status: string) => {
       onSearch({
         searchTerm,
-        serviceTypeFilter,
+        // Comment โค้ดเดิมไว้: ไม่ส่ง service_type เมื่อเลือก "ทั้งหมด" (value === "all") เพื่อให้ API ไม่กรอง WHERE IN repair_type_id
+        // serviceTypeFilter,
+        serviceTypeFilter: serviceTypeFilter === "all" ? "" : serviceTypeFilter,
         statusFilter: status,
         startDate,
         endDate,
@@ -276,10 +274,16 @@ export default function SearchForm({
             label: item.text,
           })
         );
-        const allValue = formattedOptions.map((opt) => opt.value).join(",");
-        const allOption = { value: allValue, label: "ทั้งหมด" };
+        // Comment โค้ดเดิมไว้: เดิมเอา UUID ของ repair_type ทุกตัวมาต่อด้วย "," เป็นค่า "ทั้งหมด"
+        // ทำให้ตอนเรียก API มีการส่ง service_type=<UUID ทั้งหมดของบริษัทผู้ใช้> ไปกรอง WHERE IN
+        // ส่งผลให้ใบงานที่ repair_type_id เป็น NULL, ถูกปิดใช้งาน หรือเป็นของบริษัทอื่นถูกตัดออก
+        // และทำให้จำนวนในตารางไม่ตรงกับแถบสรุปสถานะด้านล่าง จึงเปลี่ยนมาใช้ "all" และไม่ส่ง service_type เมื่อเลือกทั้งหมด
+        // const allValue = formattedOptions.map((opt) => opt.value).join(",");
+        // const allOption = { value: allValue, label: "ทั้งหมด" };
+        // setAllRepairTypeValue(allValue);
+        const allOption = { value: "all", label: "ทั้งหมด" };
 
-        setAllRepairTypeValue(allValue);
+        setAllRepairTypeValue("all");
         setRepairTypeOptions([allOption, ...formattedOptions]);
       } else {
         console.warn("Unexpected response format", response);
@@ -317,7 +321,7 @@ export default function SearchForm({
 
   const resetAllFields = useCallback(() => {
     const allOption = repairTypeOptions.find((opt) => opt.label === "ทั้งหมด");
-    setServiceTypeFilter(allOption?.value || "");
+    setServiceTypeFilter(allOption?.value || "all");
     setStatusFilter({
       value: "13",
       label: "รอบันทึกส่งซ่อมภายนอก",
@@ -326,7 +330,9 @@ export default function SearchForm({
     setStartDate("");
     setEndDate("");
     setInsertData({ supplier_id: "" });
-    onSearch({ statusFilter: "13", startDate: "", endDate: "", searchTerm: "", supplier_id: "", serviceTypeFilter: allOption?.value || "" });
+    // Comment โค้ดเดิมไว้: ไม่ส่ง service_type เมื่อล้างค่ากลับเป็น "ทั้งหมด" เพื่อไม่ให้ไปกรอง WHERE IN repair_type_id
+    // onSearch({ statusFilter: "13", startDate: "", endDate: "", searchTerm: "", supplier_id: "", serviceTypeFilter: allOption?.value || "" });
+    onSearch({ statusFilter: "13", startDate: "", endDate: "", searchTerm: "", supplier_id: "", serviceTypeFilter: "" });
   }, [repairTypeOptions, onSearch]);
 
   const handleResetForm = () => {
@@ -350,7 +356,9 @@ export default function SearchForm({
     onSearch({
       repairCode,
       companyName,
-      serviceTypeFilter,
+      // Comment โค้ดเดิมไว้: ไม่ส่ง service_type เมื่อเลือก "ทั้งหมด" (value === "all")
+      // serviceTypeFilter,
+      serviceTypeFilter: serviceTypeFilter === "all" ? "" : serviceTypeFilter,
       statusFilter: statusFilter?.value || "13",
       searchTerm,
       startDate,
@@ -364,7 +372,8 @@ export default function SearchForm({
       repairCode,
       companyName,
       searchTerm,
-      serviceTypeFilter,
+      // serviceTypeFilter,
+      serviceTypeFilter: serviceTypeFilter === "all" ? "" : serviceTypeFilter,
       statusFilter: statusFilter?.value || "13",
       startDate,
       endDate,

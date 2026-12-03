@@ -36,7 +36,7 @@ export default function ExternalRepairListPage() {
   const [loading, setLoading] = useState(false);
   const [totalCount, setTotalCount] = useState(0);
   const [data, setData] = useState<RowData[]>([]);
-  const [filters, setFilters] = useState<any>({ status: '4,8' });
+  const [filters, setFilters] = useState<any>({ status: '4,8,16,17', statusFilter: '4,8,16,17' });
   //const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL;
   const [refetchTrigger, setRefetchTrigger] = useState(0);
   const [now, setNow] = useState(dayjs());

@@ -80,7 +80,12 @@ export default function ExternalRepairListPage() {
           ...(merged?.searchTerm && { search: merged.searchTerm }),
           ...(merged?.supplier_id && { supplier_id: merged.supplier_id }),
           ...(merged?.statusFilter && { status: merged.statusFilter }),
-          ...(merged.serviceTypeFilter && {
+          // Comment โค้ดเดิมไว้: ไม่แนบ service_type ไปกับ API เมื่อเลือก "ทั้งหมด" (value === "all")
+          // เพื่อให้แสดงใบงานทุกประเภทงานซ่อม รวมถึงกรณี repair_type_id เป็น NULL หรือต่างบริษัท
+          // ...(merged.serviceTypeFilter && {
+          //   service_type: merged.serviceTypeFilter,
+          // }),
+          ...(merged.serviceTypeFilter && merged.serviceTypeFilter !== "all" && {
             service_type: merged.serviceTypeFilter,
           }),
           ...(merged.startDate && {

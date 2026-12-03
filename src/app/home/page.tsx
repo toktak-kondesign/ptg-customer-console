@@ -40,6 +40,7 @@ function SSOLoginContent() {
           const storedUser = localStorage.getItem("user");
           const userData = storedUser ? JSON.parse(storedUser) : null;
           const redirectPath =
+            userData?.hasSuperAdminAccess === true ||
             userData?.group_id === SSO_GROUP_EQUIPMENT_DASHBOARD
               ? "/statistic/equipment-dashboard/"
               : "/dashboard";
