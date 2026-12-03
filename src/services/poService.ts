@@ -142,7 +142,7 @@ export async function updatePoRequest(
     const baseUrl = API_BASE_URL.replace(/\/$/, "");
     const data = await callApi<PoCreateResponse>(
       `${baseUrl}/v1/po-request/update/${encodeURIComponent(poNumberTemp)}`,
-      "PUT",
+      "POST",
       formData
     );
 
