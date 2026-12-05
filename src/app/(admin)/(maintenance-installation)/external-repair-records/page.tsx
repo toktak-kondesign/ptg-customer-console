@@ -444,6 +444,7 @@ export default function ExternalRepairRecordsPage() {
                   return (
                     <TableActions
                       id={row.serviceReq_id}
+                      editId={row.serviceReqAssign_id || row.serviceReq_id}
                       viewHref="/external-repair-records/form"
                       viewType={{
                         type: "external",

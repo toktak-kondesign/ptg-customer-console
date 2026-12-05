@@ -56,6 +56,7 @@ export interface PoRequestListInterface {
   ium: string;
   uomDesc: string;
   qtyIum: number;
+  serviceReq_id?: string;
   ticket_no_jr: string;
   [key: string]: any;
 }
@@ -64,6 +65,7 @@ export interface PoRequestListInterface {
  * Interface สำหรับคำขอสร้างหรือบันทึกใบสั่งซื้อ (PO Request)
  */
 export interface PoRequestInterface {
+  serviceReqAssign_id?: string;
   company_code: string;
   requestDate: string;
   sub_totals: number;

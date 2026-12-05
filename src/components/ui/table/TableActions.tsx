@@ -35,6 +35,7 @@ interface TableActionProps {
   onCopCheckSheet?: (id: string | number) => void;
   onCloseProject?: (id: string | number) => void;
   isShowRequestSparePart?: boolean; // เพิ่ม prop สำหรับควบคุมการแสดงปุ่มเบิกอะไหล่
+  editId?: string | number;
   editHref?: string;
   permissionsHref?: string;
   listHref?: string;
@@ -101,6 +102,7 @@ const TableActions: React.FC<TableActionProps> = ({
   onCopCheckSheet,
   onCloseProject,
   isShowRequestSparePart,
+  editId,
   editHref,
   permissionsHref,
   listHref,
@@ -137,11 +139,13 @@ const TableActions: React.FC<TableActionProps> = ({
   purchaseOrderTooltip = "สร้างใบสั่งซื้อ (PO)",
   purchaseOrderNo = "",
 }) => {
+  const resolvedEditId = editId ?? id;
+
   // Handle edit click if no href provided
   const handleEditClick = (e: React.MouseEvent) => {
     if (!editHref && onEdit) {
       e.preventDefault();
-      onEdit(id);
+      onEdit(resolvedEditId);
     }
   };
 
@@ -1285,8 +1289,8 @@ const TableActions: React.FC<TableActionProps> = ({
             <Link
               href={
                 editNo
-                  ? `${editHref}/${id}?no=${editNo}`
-                  : `${editHref}/${id}`
+                  ? `${editHref}/${resolvedEditId}?no=${editNo}`
+                  : `${editHref}/${resolvedEditId}`
               }
               className="mb-2 inline-flex items-center justify-center rounded-lg p-1 font-medium transition hover:bg-blue-600 hover:text-white dark:bg-blue-600 dark:hover:bg-blue-700"
               onClick={handleEditClick}

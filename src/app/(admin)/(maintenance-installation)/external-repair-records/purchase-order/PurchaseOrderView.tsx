@@ -563,20 +563,35 @@ export default function PurchaseOrderView({ initialId }: PurchaseOrderViewProps)
     }
     setLoading(true);
     try {
-      let queryParam = "";
+      let res: { data: any[]; total: number };
       if (assignNoFromQuery) {
-        queryParam = `ticket_no_assign=${encodeURIComponent(assignNoFromQuery)}`;
-      } else if (id) {
-        queryParam = `serviceReq_id=${encodeURIComponent(id)}`;
+        const queryParam = `ticket_no_assign=${encodeURIComponent(assignNoFromQuery)}`;
+        res = await callApi<{ data: any[]; total: number }>(
+          `${API_BASE_URL}/v1/repair-service-assign-records-external_repair/list?${queryParam}`,
+          "GET"
+        );
+      } else {
+        const assignQuery = `serviceReqAssign_id=${encodeURIComponent(id)}`;
+        res = await callApi<{ data: any[]; total: number }>(
+          `${API_BASE_URL}/v1/repair-service-assign-records-external_repair/list?${assignQuery}`,
+          "GET"
+        );
+        if (!res?.data?.length && id) {
+          const fallbackQuery = `serviceReq_id=${encodeURIComponent(id)}`;
+          res = await callApi<{ data: any[]; total: number }>(
+            `${API_BASE_URL}/v1/repair-service-assign-records-external_repair/list?${fallbackQuery}`,
+            "GET"
+          );
+        }
       }
 
-      const res = await callApi<{ data: any[]; total: number }>(
-        `${API_BASE_URL}/v1/repair-service-assign-records-external_repair/list?${queryParam}`,
-        "GET"
-      );
-
       if (res?.data && res.data.length > 0) {
-        const item = res.data[0];
+        const item =
+          res.data.find(
+            (row: any) =>
+              (id && String(row.serviceReqAssign_id || "") === String(id)) ||
+              (assignNoFromQuery && row.ticket_no_assign === assignNoFromQuery)
+          ) || res.data[0];
         setRepairData(item);
 
         const supplierName = (() => {
@@ -1296,11 +1311,11 @@ export default function PurchaseOrderView({ initialId }: PurchaseOrderViewProps)
 
   // Display helper for ticket no and purchase reason at the top
   const repairTicketDisplay =
-    repairData?.ticket_no ||
     repairData?.ticket_no_assign ||
     assignNoFromQuery ||
+    repairData?.ticket_no ||
     items.find((i) => i.repairTicketNo)?.repairTicketNo ||
-    "JR6911060004";
+    "";
 
   const purchaseReasonDisplay =
     items.find((i) => i.purchaseReason)?.purchaseReason ||
@@ -1901,6 +1916,8 @@ export default function PurchaseOrderView({ initialId }: PurchaseOrderViewProps)
 
     // 7. Complete PoRequestInterface payload
     const poPayload: PoRequestInterface = {
+      serviceReqAssign_id:
+        repairData?.serviceReqAssign_id || (params?.id as string) || id || "",
       company_code: selectedCompany?.code || "PTG",
       requestDate: targetDate || dayjs().format("YYYY-MM-DD"),
       sub_totals: Number(subtotal.toFixed(2)),
@@ -2760,7 +2777,7 @@ export default function PurchaseOrderView({ initialId }: PurchaseOrderViewProps)
               </Radio.Group>
 
               {paymentMethod === "transfer" && (
-                <div className="bg-slate-50 dark:bg-slate-700/40 p-3.5 rounded-xl border border-slate-200/70 dark:border-slate-700 grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+                <div className="mt-2 bg-slate-50 dark:bg-slate-700/40 p-3.5 rounded-xl border border-slate-200/70 dark:border-slate-700 grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
                   <div>
                     <span className="text-slate-400 dark:text-slate-400 block mb-0.5">
                       เลขบัญชี:
