@@ -82,8 +82,8 @@ export default function MobileInspectPage() {
 
   const nextStep = () => {
     setError("");
-    if (step === 3 && (!supplierId || !categoryId)) {
-      setError(!supplierId ? "กรุณาเลือกบริษัทผู้รับเหมา" : "กรุณาเลือกหมวดงานที่ปฏิบัติ");
+    if (step === 3 && !supplierId) {
+      setError("กรุณาเลือกบริษัทผู้รับเหมา");
       return;
     }
     setStep((current) => (current + 1) as InspectStep);
@@ -95,7 +95,9 @@ export default function MobileInspectPage() {
     setSaving(true);
     setError("");
     try {
-      if (!selectedRepair || !supplierId || !categoryId) throw new Error("กรุณาเลือกใบแจ้งซ่อม บริษัทผู้รับเหมา และหมวดงาน");
+      if (!selectedRepair || !supplierId) {
+        throw new Error("กรุณาเลือกใบแจ้งซ่อมและบริษัทผู้รับเหมา");
+      }
       const form = new FormData();
       appendValue(form, "action", "inspect");
       appendValue(form, "project_id", selectedRepair.project_id);
@@ -103,7 +105,8 @@ export default function MobileInspectPage() {
       appendValue(form, "work_time", new Date().toLocaleTimeString("th-TH", { hour: "2-digit", minute: "2-digit", hour12: false }));
       appendValue(form, "weather", weather);
       appendValue(form, "supplier_id", supplierId);
-      appendValue(form, "cate_id", categoryId);
+      // ใช้ค่าเดียวกับฟอร์มบนเว็บเมื่อไม่ได้เลือกหมวดงาน
+      appendValue(form, "cate_id", categoryId || "0");
       appendValue(form, "description", description);
       appendValue(form, "progress", progress);
       appendValue(form, "serviceReq_id", selectedRepair.serviceReq_id);
@@ -202,7 +205,7 @@ export default function MobileInspectPage() {
                 menu: (base) => ({ ...base, zIndex: 50, borderRadius: "0.75rem", overflow: "hidden" }),
               }}
             />
-            <label className="mt-5 block text-sm font-semibold">หมวดงานที่ปฏิบัติ
+            <label className="mt-5 block text-sm font-semibold">หมวดงานที่ปฏิบัติ (ไม่บังคับ)
               <select value={categoryId} onChange={(event) => setCategoryId(event.target.value)} disabled={categoriesLoading || !selectedRepair} className="mt-2 w-full rounded-xl border border-slate-200 bg-white px-3 py-3 text-sm outline-none focus:border-[#0b67d8] focus:ring-2 focus:ring-blue-100 disabled:cursor-not-allowed disabled:bg-slate-100">
                 <option value="">{categoriesLoading ? "กำลังโหลดหมวดงาน..." : "เลือกหมวดงานที่ปฏิบัติ"}</option>
                 {(data.categories || []).map((category) => <option key={category.id} value={category.id}>{category.text}</option>)}

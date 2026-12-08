@@ -372,7 +372,10 @@ async function readMobileDataDirect(include?: string, params?: Record<string, st
           apiUrl("v1/select/PJserviceReqBOQL2"),
           "POST",
           { search: "", serviceReq_id: repairId },
-        );
+        ).catch((error: { status?: number; response?: { status?: number } }) => {
+          if ((error?.status ?? error?.response?.status) === 404) return [];
+          throw error;
+        });
       }
 
       return result;
