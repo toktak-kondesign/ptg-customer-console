@@ -344,7 +344,6 @@ export default function RepairBuildingConstructPage() {
     repair?: string;
     workers?: string;
     contractor?: string;
-    workCategory?: string;
     estimate_time?: string;
   }>({});
 
@@ -654,7 +653,6 @@ export default function RepairBuildingConstructPage() {
     const newErrors: {
       repair?: string;
       contractor?: string;
-      workCategory?: string;
     } = {};
     let isValid = true;
     if (!selectedRepairId) {
@@ -664,11 +662,6 @@ export default function RepairBuildingConstructPage() {
 
     if (!inspectContractor) {
       newErrors.contractor = "กรุณาเลือกบริษัทผู้รับเหมา";
-      isValid = false;
-    }
-
-    if (!inspectWorkCategory) {
-      newErrors.workCategory = "กรุณาเลือกหมวดงานที่ปฏิบัติ ";
       isValid = false;
     }
 
@@ -692,7 +685,8 @@ export default function RepairBuildingConstructPage() {
     formData.append("serviceReq_id", selectedRepairId);
     formData.append("weather", selectedWeather);
     formData.append("supplier_id", inspectContractor);
-    formData.append("cate_id", inspectWorkCategory);
+    // บันทึก 0 ตามข้อมูลเดิมสำหรับรายการที่ไม่มีหมวดงาน
+    formData.append("cate_id", inspectWorkCategory || "0");
     formData.append("description", inspectNotes);
     formData.append("progress", inspectProgress);
 
@@ -1942,20 +1936,12 @@ export default function RepairBuildingConstructPage() {
           {selectedRepairId && (
             <div>
               <label className="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300">
-                หมวดงานที่ปฏิบัติ <span className="text-red-500">*</span>
+                หมวดงานที่ปฏิบัติ (ไม่บังคับ)
               </label>
               <select
                 value={inspectWorkCategory}
-                onChange={(e) => {
-                  setInspectWorkCategory(e.target.value);
-                  if (errors.workCategory) {
-                    setErrors((prev) => ({ ...prev, workCategory: undefined }));
-                  }
-                }}
-                className={`w-full rounded-md border px-3 py-2 text-sm focus:outline-none ${errors.workCategory
-                  ? "border-red-500 focus:border-red-500"
-                  : "border-gray-300 focus:border-blue-500"
-                  }`}
+                onChange={(e) => setInspectWorkCategory(e.target.value)}
+                className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none"
               >
                 <option value="">-- เลือกหมวดงาน --</option>
                 {workCategories.map((category) => (
@@ -1964,11 +1950,6 @@ export default function RepairBuildingConstructPage() {
                   </option>
                 ))}
               </select>
-              {errors.workCategory && (
-                <p className="mt-1 text-xs text-red-500">
-                  {errors.workCategory}
-                </p>
-              )}
             </div>
           )}
 
