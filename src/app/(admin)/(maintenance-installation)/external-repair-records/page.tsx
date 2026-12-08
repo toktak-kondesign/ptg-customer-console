@@ -408,6 +408,16 @@ export default function ExternalRepairRecordsPage() {
                       ) : (
                         ""
                       )}
+                      {Number(row.serviceStatus_id) === 14 && (() => {
+                        const rejectRemark =
+                          String(row.approve_external_remark_md ?? "").trim() ||
+                          String(row.approve_external_remark ?? "").trim();
+                        return rejectRemark ? (
+                          <div className="mt-1 max-w-[220px] whitespace-normal break-words text-xs text-red-600">
+                            เหตุผล: {rejectRemark}
+                          </div>
+                        ) : null;
+                      })()}
                     </>
                   );
                 },

@@ -22,6 +22,7 @@ import DateThaiPicker from '@/components/form/input/DateThaiPicker';
 import ContractorEvaluationPDF from '@/components/pdf/ContractorEvaluationPDF';
 import PrintModal_V2 from '@/components/pdf/PrintModal_V2';
 import { RowData } from '@/components/ui/table/DataTableApi';
+import PoRequestDetailCard from '@/app/(admin)/(maintenance-installation)/external-repair-approve/form/[id]/PoRequestDetailCard';
 dayjs.extend(customParseFormat);
 
 // ฟังก์ชันแปลงวันที่ไทยเป็น ISO format
@@ -323,6 +324,15 @@ export default function UserGroupFormPage() {
   const { user } = useAuth();
   const [assignList, setAssignList] = useState<any>({});
   const assignNoFromQuery = searchParams?.get('no');
+  const poTempFromQuery = searchParams?.get('po_temp');
+  const poNumberTemp =
+    poTempFromQuery ||
+    assignList?.poNumber_temp ||
+    assignList?.po_number_temp ||
+    assignList?.poNumberTemp ||
+    assignList?.po_temp ||
+    assignList?.poNumber ||
+    '';
   const isViewModeType =
     searchParams?.get('type') === 'external' ||
     (Array.isArray(assignList?.supplier_list) && assignList?.supplier_list.length > 0) ||
@@ -1792,6 +1802,13 @@ export default function UserGroupFormPage() {
                 </div>
               </div>
             </div>
+
+            {Boolean(String(poNumberTemp).trim()) && (
+              <div className="rounded-md border p-4">
+                <h2 className="mb-4 text-lg font-semibold">รายการสินค้าที่จัดซื้อ</h2>
+                <PoRequestDetailCard poNumberTemp={poNumberTemp} />
+              </div>
+            )}
 
             {!isViewMode && (
               <>

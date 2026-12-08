@@ -98,6 +98,8 @@ const StatusServiceBadge: React.FC<StatusBadgeProps> = ({
       case "ผู้จัดการฝ่ายอำนวยการไม่อนุมัติ":
         return "bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-300";
       case "ผู้จัดการฝ่ายไม่อนุมัติ":
+      case "ผู้จัดการฝ่ายไม่อนุมัติส่งซ่อมภายนอก":
+      case "ไม่อนุมัติส่งซ่อมภายนอก":
         return "bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-300";
       case "คืนงาน":
         return "bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-300";
@@ -181,6 +183,8 @@ const StatusServiceBadge: React.FC<StatusBadgeProps> = ({
       case "รอมอบหมายงานช่าง":
         return faHourglassHalf;
       case "ผู้จัดการฝ่ายไม่อนุมัติ":
+      case "ผู้จัดการฝ่ายไม่อนุมัติส่งซ่อมภายนอก":
+      case "ไม่อนุมัติส่งซ่อมภายนอก":
         return faTimes;
       case "ผู้จัดการฝ่ายอำนวยการไม่อนุมัติ":
         return faTimes;
