@@ -461,7 +461,8 @@ export default function ExternalRepairRecordsPage() {
                       }}
                       viewNo={raw}
                       editHref={
-                        Number(row.serviceStatus_id) === 13
+                        Number(row.serviceStatus_id) === 13 ||
+                        Number(row.serviceStatus_id) === 14
                           ? "/external-repair-records/purchase-order"
                           : undefined
                       }
