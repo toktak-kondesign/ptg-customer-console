@@ -264,6 +264,7 @@ async function upstreamJson(
   path: string,
   body: unknown,
   hostname: string,
+  emptyOnNotFound = false,
 ) {
   const response = await fetchMobileUpstream(accessToken, path, {
     method: "POST",
@@ -271,6 +272,7 @@ async function upstreamJson(
     body: JSON.stringify(body),
   }, hostname);
   const result = await upstreamResponse(response);
+  if (emptyOnNotFound && result.status === 404) return [];
   if (!result.ok) throw new Error(`Upstream request failed: ${result.status}`);
   return result.body;
 }
@@ -551,6 +553,7 @@ export async function GET(request: NextRequest) {
           "/v1/select/PJserviceReqBOQL2",
           { search: "", serviceReq_id: serviceReqId },
           request.nextUrl.hostname,
+          true,
         );
         return NextResponse.json(fastResult);
       }

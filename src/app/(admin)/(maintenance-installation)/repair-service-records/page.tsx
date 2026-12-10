@@ -24,6 +24,7 @@ import TextArea from "@/components/form/input/TextArea";
 import { showApiErrorAlert } from "@/utils/errorHandler";
 import { useAuth } from "@/context/auth/AuthContext";
 import PrintModal_V2 from "@/components/pdf/PrintModal_V2";
+import ConstructPrintModal from "@/components/pdf/ConstructPrintModal";
 import buddhistEra from "dayjs/plugin/buddhistEra";
 import "dayjs/locale/th";
 
@@ -49,6 +50,9 @@ export interface ServiceRecords {
   cancel_date: string | null;
   cancel_user: string | null;
   percen: string | null;
+  serviceStatus_id?: number;
+  pj_ticket_no?: string | null;
+  pj_serviceReq_id?: string | null;
 }
 interface Search {
   search: string;
@@ -106,6 +110,10 @@ export default function Page() {
   const [chosenAssign, setChosenAssign] = useState<any>(null);
   const [isPrintModalOpen, setIsPrintModalOpen] = useState(false);
   const [selectedAssign, setSelectedAssign] = useState(null);
+  const [selectedConstructRecord, setSelectedConstructRecord] =
+    useState<any>(null);
+  const [isConstructPrintModalOpen, setIsConstructPrintModalOpen] =
+    useState<boolean>(false);
 
   const formatDateThai = (dateString?: string) => {
     if (!dateString) return "-";
@@ -158,9 +166,50 @@ export default function Page() {
   //   setIsOpenPrint(true);
   //   console.log('HANDLE PRINT CLICKED :::', id);
   // };
-  const handlePrint = (id: string | number) => {
+  const handlePrint = async (id: string | number) => {
     const found = data.find((item) => item.serviceReq_id === id);
     if (!found) return;
+
+    if (
+      (Number(found.serviceStatus_id) === 18 ||
+        Boolean(found.pj_serviceReq_id)) &&
+      found.pj_serviceReq_id
+    ) {
+      try {
+        const pjData = await callApi<any>(
+          `${API_BASE_URL}/v1/repair-building-construct/view/${found.pj_serviceReq_id}`,
+          "GET"
+        );
+        const serviceReqList =
+          pjData?.serviceReqList ?? pjData?.serviceReqListData ?? [];
+        const mergedConstruct = {
+          ...pjData,
+          serviceReq_id: pjData?.serviceReq_id || found.pj_serviceReq_id,
+          ticket_no: pjData?.ticket_no || found.pj_ticket_no || "-",
+          action_name:
+            pjData?.action_name ||
+            pjData?.create_by_name ||
+            found.action_name ||
+            "-",
+          empCode: pjData?.empCode || found.empCode || "-",
+          positions: pjData?.positions || found.positions || "-",
+          part_name: pjData?.part_name || found.part_name || "-",
+          department_name:
+            pjData?.department_name || found.department_name || "-",
+          user_phone: pjData?.user_phone || found.user_phone || "-",
+          serviceReq_date:
+            pjData?.serviceReq_date || found.serviceReq_date || "-",
+          create_date: pjData?.create_date || found.create_date || "",
+          status: pjData?.status || found.status || "-",
+          serviceReqList,
+        };
+        setSelectedConstructRecord(mergedConstruct);
+        setIsConstructPrintModalOpen(true);
+      } catch (error) {
+        showApiErrorAlert(error);
+      }
+      return;
+    }
 
     const hasAssign =
       Array.isArray((found as any).serviceReqAssignData) &&
@@ -276,7 +325,7 @@ export default function Page() {
       "POST",
       {
         search: inputValue,
-        status: "1,2,3,4,5,8,10,13,14,15",
+        status: "1,2,3,4,5,8,10,13,14,15,18",
       }
     ).then((data) => {
       const options = data.map((item: any) => ({
@@ -552,6 +601,81 @@ export default function Page() {
           section2: data,
         }}
       />
+
+      {selectedConstructRecord && (
+        <ConstructPrintModal
+          key={
+            selectedConstructRecord?.ticket_no_assign ||
+            selectedConstructRecord?.ticket_no ||
+            selectedConstructRecord?.serviceReq_id ||
+            "no-construct-ticket"
+          }
+          isOpen={isConstructPrintModalOpen}
+          onClose={() => {
+            setIsConstructPrintModalOpen(false);
+            setSelectedConstructRecord(null);
+          }}
+          data={{
+            section1: {
+              source: "repair_construction",
+              type: selectedConstructRecord?.ticket_no_assign ? 2 : 1,
+              id: selectedConstructRecord?.serviceReq_id,
+              create_date: selectedConstructRecord?.create_date
+                ? String(selectedConstructRecord.create_date).split(" ")[0]
+                : "-",
+              create_time: selectedConstructRecord?.create_date
+                ? String(selectedConstructRecord.create_date).split(" ")[1] ||
+                  "-"
+                : "-",
+              username:
+                selectedConstructRecord?.action_name ||
+                selectedConstructRecord?.create_by_name ||
+                "-",
+              user_code: selectedConstructRecord?.empCode || "-",
+              position: selectedConstructRecord?.positions || "-",
+              part_name: selectedConstructRecord?.part_name || "-",
+              department: selectedConstructRecord?.department_name || "-",
+              phone: selectedConstructRecord?.user_phone || "-",
+              problem_detail:
+                selectedConstructRecord?.serviceReqList?.[0]?.problem_detail ||
+                "-",
+              ticket_no: selectedConstructRecord?.ticket_no_assign
+                ? selectedConstructRecord.ticket_no_assign
+                : selectedConstructRecord?.ticket_no || "-",
+              ticket_no_assign:
+                selectedConstructRecord?.ticket_no_assign || "-",
+              ticket_no_assign_origin:
+                selectedConstructRecord?.ticket_no_assign || null,
+              ticket_no_assign_alt:
+                selectedConstructRecord?.ticket_no_assign || undefined,
+              assigned_date: selectedConstructRecord?.assigned_date || "-",
+              estimate_date: selectedConstructRecord?.estimate_date || "-",
+              status: selectedConstructRecord?.status || "-",
+              serviceReq_assignList: Array.isArray(
+                selectedConstructRecord?.serviceReq_assignList
+              )
+                ? selectedConstructRecord.serviceReq_assignList
+                : [],
+              serviceReqList: Array.isArray(
+                selectedConstructRecord?.serviceReqList
+              )
+                ? selectedConstructRecord.serviceReqList
+                : [],
+              diagnosis: selectedConstructRecord?.diagnosis ?? "-",
+              carry_out_repairs:
+                selectedConstructRecord?.carry_out_repairs ?? "-",
+              serviceReq_date: selectedConstructRecord?.serviceReq_date || "-",
+              staff_list: Array.isArray(selectedConstructRecord?.staff_list)
+                ? selectedConstructRecord.staff_list.map(
+                    (staff: any) => `${staff.firstName_th} ${staff.lastName_th}`
+                  )
+                : [],
+              logoUrl: user?.logo,
+            },
+            section2: data,
+          }}
+        />
+      )}
 
       <Modal
         isOpen={isOpen}
@@ -857,20 +981,27 @@ export default function Page() {
                 nowrap: true,
                 sortable: true,
                 renderCell: (value, row: RowData) => (
-                  <div className="flex items-center gap-1.5">
-                    <a
-                      href={`/repair-service-records/view/${row.serviceReq_id}?mode=view&no=`}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      style={{ color: "#0d6efd", textDecoration: "underline" }}
-                    >
-                      {value}
-                    </a>
-                    {/* {row.isPM == 0 && (
-                      <span className="inline-flex items-center rounded-full bg-violet-100 px-2 py-0.5 text-xs font-semibold text-violet-700 ring-1 ring-inset ring-violet-300">
-                        PM
+                  <div className="flex flex-col gap-0.5">
+                    <div className="flex items-center gap-1.5">
+                      <a
+                        href={`/repair-service-records/view/${row.serviceReq_id}?mode=view&no=`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        style={{ color: "#0d6efd", textDecoration: "underline" }}
+                      >
+                        {value}
+                      </a>
+                      {/* {row.isPM == 0 && (
+                        <span className="inline-flex items-center rounded-full bg-violet-100 px-2 py-0.5 text-xs font-semibold text-violet-700 ring-1 ring-inset ring-violet-300">
+                          PM
+                        </span>
+                      )} */}
+                    </div>
+                    {row.pj_ticket_no && (
+                      <span className="inline-flex w-fit items-center rounded bg-purple-50 px-1.5 py-0.5 text-xs font-medium text-purple-700 ring-1 ring-inset ring-purple-200 dark:bg-purple-900/30 dark:text-purple-300">
+                        โครงการ: {row.pj_ticket_no}
                       </span>
-                    )} */}
+                    )}
                   </div>
                 ),
               },
@@ -1054,6 +1185,20 @@ export default function Page() {
                           ? (id) => handleRate(id)
                           : undefined
                       }
+                    />
+                  ) : Number(row.serviceStatus_id) === 18 ? (
+                    <TableActions
+                      id={row.serviceReq_id}
+                      viewHref={
+                        read_p ? "/repair-service-records/view" : undefined
+                      }
+                      editHref={undefined}
+                      onPrint={
+                        read_p || update_p
+                          ? (id) => handlePrint(id)
+                          : undefined
+                      }
+                      onCancel={undefined}
                     />
                   ) : (
                     <TableActions

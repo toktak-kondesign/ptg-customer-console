@@ -191,7 +191,8 @@ export default function ExternalRepairListPage() {
         `${API_BASE_URL}/v1/repair-service-assign-records/list?is_supplier=1&${query.toString()}`
       );
 
-      const enrichedData = response.data.map((item, idx) => {
+      const rows = Array.isArray(response?.data) ? response.data : [];
+      const enrichedData = rows.map((item, idx) => {
         const start = dayjs(item.start_date);
         const end = dayjs(item.end_date);
         const diff = end.diff(start, 'minute');
@@ -236,9 +237,11 @@ export default function ExternalRepairListPage() {
       });
 
       setData(enrichedData);
-      setTotalCount(response.total);
+      setTotalCount(Number(response?.total ?? 0));
     } catch (error) {
       console.error('เกิดข้อผิดพลาดในการโหลดข้อมูล', error);
+      setData([]);
+      setTotalCount(0);
     } finally {
       setLoading(false);
     }

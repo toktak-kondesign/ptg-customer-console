@@ -580,11 +580,18 @@ export default function BOQAdministrationDirectorApprovePage() {
                   const isApproved = (row as any).status === 'อนุมัติ';
                   const start = (row as any).estimate_start_date;
                   const end = (row as any).estimate_end_date;
-                  // ระยะเวลาตามแผน: ถ้ามีค่า แสดงได้เลย ไม่ต้องรอสถานะ "ดำเนินการแล้วเสร็จ"
+                  // ระยะเวลาตามแผน: ถ้ามีค่า แสดงได้เลย ไม่ต้องรอสถานะ "ดำเนินการแล้วเสร็จ" (รูปแบบ ชม. นาที)
+                  const planMinutesRaw = (row as any).work_time_total_minutes;
                   const planHours = (row as any).work_time_total_hours;
+                  const planTotalMin =
+                    planMinutesRaw !== null && planMinutesRaw !== undefined && planMinutesRaw !== ''
+                      ? Math.max(0, Math.round(Number(planMinutesRaw)))
+                      : planHours !== null && planHours !== undefined && planHours !== ''
+                        ? Math.max(0, Math.round(Number(planHours) * 60))
+                        : null;
                   const planHoursNode =
-                    planHours !== null && planHours !== undefined && planHours !== ''
-                      ? <div className="text-xs text-gray-500">({planHours} ชม.)</div>
+                    planTotalMin !== null && !Number.isNaN(planTotalMin)
+                      ? <div className="text-xs text-gray-500">({Math.floor(planTotalMin / 60)} ชม. {planTotalMin % 60} นาที)</div>
                       : null;
 
                   if (isApproved && start && end) {
@@ -616,12 +623,19 @@ export default function BOQAdministrationDirectorApprovePage() {
                   const isApproved = (row as any).status === 'อนุมัติ';
                   const start = (row as any).actual_start_date;
                   const end = (row as any).actual_end_date;
-                  // แสดง จำนวน ชม. เฉพาะรายการที่สถานะโครงการเป็น "ดำเนินการแล้วเสร็จ" (projectStatus_id = 3)
+                  // แสดง จำนวน ชม. นาที เฉพาะรายการที่สถานะโครงการเป็น "ดำเนินการแล้วเสร็จ" (projectStatus_id = 3)
                   const isProjectDone = Number((row as any).projectStatus_id) === 3;
+                  const actualMinutesRaw = (row as any).actual_work_minutes_total;
                   const actualHours = (row as any).actual_work_hours_total;
+                  const actualTotalMin =
+                    actualMinutesRaw !== null && actualMinutesRaw !== undefined && actualMinutesRaw !== ''
+                      ? Math.max(0, Math.round(Number(actualMinutesRaw)))
+                      : actualHours !== null && actualHours !== undefined && actualHours !== ''
+                        ? Math.max(0, Math.round(Number(actualHours) * 60))
+                        : null;
                   const actualHoursNode =
-                    isProjectDone && actualHours !== null && actualHours !== undefined && actualHours !== ''
-                      ? <div className="text-xs text-gray-500">({actualHours} ชม.)</div>
+                    isProjectDone && actualTotalMin !== null && !Number.isNaN(actualTotalMin)
+                      ? <div className="text-xs text-gray-500">({Math.floor(actualTotalMin / 60)} ชม. {actualTotalMin % 60} นาที)</div>
                       : null;
 
                   if (isApproved && start && end) {

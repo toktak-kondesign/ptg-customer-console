@@ -80,6 +80,9 @@ export default function SearchForm({
   });
   const [summary, setSummary] = useState<any[]>([]);
   const [isLoading, setIsLoading] = useState(false);
+  const [status14Label, setStatus14Label] = useState<string>(
+    "ไม่อนุมัติส่งซ่อมภายนอก"
+  );
 
   // Format date as Buddhist Era (BE)
   const formatToBuddhistDate = (date: dayjs.Dayjs | null): string => {
@@ -106,14 +109,38 @@ export default function SearchForm({
   useEffect(() => {
     const fetchSummary = async () => {
       setIsLoading(true);
-      const response = await callApi<any[]>(
-        `${API_BASE_URL}/v1/repair-service-assign-records-external_repair/group-by-service-status-id`,
-        "GET"
-      );
-      setSummary(response);
-      setIsLoading(false);
+      try {
+        const response = await callApi<any[]>(
+          `${API_BASE_URL}/v1/repair-service-assign-records-external_repair/group-by-service-status-id`,
+          "GET"
+        );
+        setSummary(response);
+        const status14Item = Array.isArray(response)
+          ? response.find((item) => Number(item.serviceStatus_id) === 14)
+          : null;
+        if (status14Item?.serviceStatus_name) {
+          setStatus14Label(status14Item.serviceStatus_name);
+        }
+      } finally {
+        setIsLoading(false);
+      }
+    };
+    const fetchStatus14Label = async () => {
+      try {
+        const res = await callApi<{ id: number | string; text: string }[]>(
+          `${API_BASE_URL}/v1/select/serviceStatus`,
+          "POST",
+          { status: "14" }
+        );
+        if (Array.isArray(res) && res[0]?.text) {
+          setStatus14Label(res[0].text);
+        }
+      } catch {
+        // ใช้ชื่อสถานะเริ่มต้นหากเรียก API ไม่สำเร็จ
+      }
     };
     fetchSummary();
+    fetchStatus14Label();
   }, [API_BASE_URL]);
 
   function StatusSummaryBar() {
@@ -140,6 +167,8 @@ export default function SearchForm({
           return "bg-teal-500"; // คืนงาน
         case 13:
           return "bg-yellow-500";
+        case 14:
+          return "bg-red-500"; // ไม่อนุมัติส่งซ่อมภายนอก
         case 16:
           return "bg-amber-500";
         case 17:
@@ -172,7 +201,7 @@ export default function SearchForm({
     };
 
     // Filter เฉพาะ status ที่อยู่ใน statusFilter
-    const statusIds = "13,16,17,8".split(",").map(Number);
+    const statusIds = "13,16,17,8,14".split(",").map(Number);
     const filteredSummary = summary.filter((item) =>
       statusIds.includes(item.serviceStatus_id)
     );
@@ -385,6 +414,17 @@ export default function SearchForm({
   useEffect(() => {
     fetchRepairType();
   }, []);
+
+  const statusOptions: ReactSelectOption[] = [
+    { value: "4,8,13,14,16,17", label: "ทั้งหมด" },
+    { value: "13", label: "รอบันทึกส่งซ่อมภายนอก" },
+    { value: "14", label: status14Label },
+    { value: "16", label: "รออนุมัติส่งซ่อมภายนอก ผจก.ฝ่าย" },
+    { value: "17", label: "รออนุมัติส่งซ่อมภายนอก MD" },
+    { value: "8", label: "ส่งซ่อมภายนอก" },
+    { value: "4", label: "ดำเนินการเสร็จแล้ว" },
+  ];
+
   return (
     <div className="px-6 py-2 rounded-lg border shadow-sm bg-gray-50 border-gray-100 dark:bg-gray-800 text-sm">
       <form>
@@ -419,23 +459,8 @@ export default function SearchForm({
               placeholder="สถานะ"
               defaultValue="13"
               value={statusFilter?.value || "13"}
-              options={[
-                { value: "4,8,13,16,17", label: "ทั้งหมด" },
-                { value: "13", label: "รอบันทึกส่งซ่อมภายนอก" },
-                { value: "16", label: "รออนุมัติส่งซ่อมภายนอก ผจก.ฝ่าย" },
-                { value: "17", label: "รออนุมัติส่งซ่อมภายนอก MD" },
-                { value: "8", label: "ส่งซ่อมภายนอก" },
-                { value: "4", label: "ดำเนินการเสร็จแล้ว" },
-              ]}
+              options={statusOptions}
               onChange={(value) => {
-                const statusOptions = [
-                  { value: "4,8,13,16,17", label: "ทั้งหมด" },
-                  { value: "13", label: "รอบันทึกส่งซ่อมภายนอก" },
-                  { value: "16", label: "รออนุมัติส่งซ่อมภายนอก ผจก.ฝ่าย" },
-                  { value: "17", label: "รออนุมัติส่งซ่อมภายนอก MD" },
-                  { value: "8", label: "ส่งซ่อมภายนอก" },
-                  { value: "4", label: "ดำเนินการเสร็จแล้ว" },
-                ];
                 const matched = statusOptions.find((opt) => opt.value === value);
                 setStatusFilter(matched || (value ? { value, label: value } : null));
               }}
@@ -643,16 +668,14 @@ function DatePickerCalendar({
           key={`day-${day}`}
           className={`
                         flex items-center justify-center h-8 w-8 rounded-full cursor-pointer
-                        ${
-                          isToday
-                            ? "bg-blue-100 dark:bg-blue-900 text-blue-600 dark:text-blue-300"
-                            : ""
-                        }
-                        ${
-                          isSelected
-                            ? "bg-blue-500 text-white"
-                            : "hover:bg-gray-100 dark:hover:bg-gray-700"
-                        }
+                        ${isToday
+              ? "bg-blue-100 dark:bg-blue-900 text-blue-600 dark:text-blue-300"
+              : ""
+            }
+                        ${isSelected
+              ? "bg-blue-500 text-white"
+              : "hover:bg-gray-100 dark:hover:bg-gray-700"
+            }
                     `}
           onClick={() => {
             setSelectedDate(date);

@@ -10,6 +10,7 @@ import Star from '@/components/ui/badges/StarDisplay';
 import { showApiErrorAlert } from '@/utils/errorHandler';
 import ListAssignWork from './list-Assign-work';
 import PrintModal_V2 from '@/components/pdf/PrintModal_V2';
+import BuildingRepairViewContent from '@/components/construction/BuildingRepairViewContent';
 import { RowData } from '@/components/ui/table/DataTable';
 import { Modal } from '@/components/ui/modal';
 import dayjs from 'dayjs';
@@ -46,6 +47,8 @@ interface ServiceReqData {
   serviceReqListData: ServiceReqListData[];
   is_retroact: number;
   ticket_no_assign: string;
+  pj_serviceReq_id?: string | null;
+  pj_ticket_no?: string | null;
 }
 
 interface ServiceReqListData {
@@ -220,6 +223,7 @@ export default function UserGroupFormPage() {
   const [requestDate, setRequestDate] = useState<Date>(new Date());
   const [userData, setUserData] = useState<User>();
   const [mainData, setMainData] = useState<ServiceReqData>();
+  const [isLoadingMain, setIsLoadingMain] = useState<boolean>(isEditMode && id !== 'new');
   const [ticketDetails, setTicketDetails] = useState<TicketDetails | null>(null);
   const [problemDetails, setProblemDetails] = useState<ServiceReqListData[]>([]);
   const [listAssignWorkData, setListAssignWork] = useState<any[]>([]);
@@ -257,6 +261,10 @@ export default function UserGroupFormPage() {
     fetchUserData();
   }, [user]);
 
+  const isProjectView =
+    (Number(mainData?.serviceStatus_id) === 18 || Boolean(mainData?.pj_serviceReq_id)) &&
+    Boolean(mainData?.pj_serviceReq_id);
+
   useEffect(() => {
     const fetchEditData = async () => {
       if (isEditMode && id !== 'new') {
@@ -266,13 +274,23 @@ export default function UserGroupFormPage() {
             'GET',
           );
           setMainData(responseEditData);
-          handleSelectResult(responseEditData.ticket_no);
-          setCreatedDate(responseEditData.create_date);
-          setRequestDate(new Date(responseEditData.serviceReq_date));
-          setProblemDetails(responseEditData.serviceReqListData);
+          const isProject =
+            (Number(responseEditData.serviceStatus_id) === 18 ||
+              Boolean(responseEditData.pj_serviceReq_id)) &&
+            Boolean(responseEditData.pj_serviceReq_id);
+          if (!isProject) {
+            handleSelectResult(responseEditData.ticket_no);
+            setCreatedDate(responseEditData.create_date);
+            setRequestDate(new Date(responseEditData.serviceReq_date));
+            setProblemDetails(responseEditData.serviceReqListData);
+          }
         } catch (error) {
           console.error('Error loading user data:', error);
+        } finally {
+          setIsLoadingMain(false);
         }
+      } else {
+        setIsLoadingMain(false);
       }
     };
     fetchEditData();
@@ -290,13 +308,11 @@ export default function UserGroupFormPage() {
   }, [isEditMode, createdDate]);
 
   useEffect(() => {
-    if (isEditMode) {
+    if (isLoadingMain || isProjectView) return;
+    if (isEditMode || id) {
       fetchPrintData();
     }
-    if (id) {
-      fetchPrintData();
-    }
-  }, [isEditMode, id]);
+  }, [isEditMode, id, isLoadingMain, isProjectView]);
 
 
   const handleSelectResult = async (ticket_no: string) => {
@@ -312,10 +328,11 @@ export default function UserGroupFormPage() {
     }
   };
   useEffect(() => {
+    if (isLoadingMain || isProjectView) return;
     if (isViewMode) {
       fetchListAssignWork(id);
     }
-  }, [id]);
+  }, [id, isLoadingMain, isProjectView, isViewMode]);
 
   const fetchPrintData = async () => {
     const response = await callApi<any>(
@@ -432,8 +449,9 @@ export default function UserGroupFormPage() {
     }
   }, []);
   useEffect(() => {
+    if (isLoadingMain || isProjectView) return;
     fetchDataForPrint();
-  }, [fetchDataForPrint]);
+  }, [fetchDataForPrint, isLoadingMain, isProjectView]);
 
   const handlePrint = (ticketNo: string | number) => {
     // ตรวจสอบว่ามี assignment data หรือไม่
@@ -479,6 +497,29 @@ export default function UserGroupFormPage() {
     if (!dateString) return "-";
     return dayjs(dateString).format("DD/MM/YYYY HH:mm") + " น.";
   };
+
+  if (isLoadingMain) {
+    return (
+      <div className="flex min-h-[300px] items-center justify-center p-6 text-sm text-gray-500">
+        กำลังโหลดข้อมูล...
+      </div>
+    );
+  }
+
+  if (isProjectView && mainData?.pj_serviceReq_id) {
+    return (
+      <BuildingRepairViewContent
+        projectServiceReqId={mainData.pj_serviceReq_id}
+        backPath="/repair-service-records"
+        pageTitle="บันทึกรายการแจ้งซ่อม"
+        breadcrumbBase={[
+          "แจ้งซ่อมบำรุงรักษา/ติดตั้งอุปกรณ์",
+          "บันทึกรายการแจ้งซ่อม",
+          "รายละเอียดรายการแจ้งซ่อม",
+        ]}
+      />
+    );
+  }
 
   return (
     <div className="p-2 md:p-6">
