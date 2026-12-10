@@ -1836,7 +1836,7 @@ export default function PurchaseOrderView({ initialId }: PurchaseOrderViewProps)
         poPrice: item.pricePerUnit,
         poTotal,
         remark: item.remark || "สำหรับเปลี่ยนแทนหัวจ่ายช่อง 1-2 ที่ชำรุด",
-        reason: 1,
+        reason: 3,
         orderQty: poQty,
         lastPrice,
         tier: 1,
