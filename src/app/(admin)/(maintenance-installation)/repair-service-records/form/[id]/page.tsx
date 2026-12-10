@@ -69,6 +69,10 @@ interface ServiceReqListData {
   latest_mileage: number | null;
   actual_mileage: number | null;
   working_hours: number | null;
+  is_flagtype?: string | number | null;
+  owner_part_code?: string;
+  owner_part_name?: string;
+  EquipLocation?: string;
 }
 
 interface RepairList {
@@ -190,7 +194,7 @@ interface ReactSelectOption {
   value: string;
   label: string;
   option?: EquipmentOption;
-  is_flagtype?: string | null;
+  is_flagtype?: string | number | null;
 }
 
 export default function UserGroupFormPage() {
@@ -221,6 +225,9 @@ export default function UserGroupFormPage() {
     useState<SingleValue<ReactSelectOption>>(null);
   const [equipmentDetail, setEquipmentDetail] =
     useState<SingleValue<Equipment>>(null);
+  const [selectedOptionParts, setSelectedOptionParts] =
+    useState<SingleValue<ReactSelectOption>>(null);
+  const [equipLocation, setEquipLocation] = useState<string>("");
   const [problemDetails, setProblemDetails] = useState<ServiceReqListData[]>(
     []
   );
@@ -257,6 +264,16 @@ export default function UserGroupFormPage() {
             "GET"
           );
           console.log("EDIT :: ", responseEditData);
+          if (Number(responseEditData.serviceStatus_id) === 18) {
+            await Swal.fire({
+              icon: "warning",
+              title: "ไม่สามารถแก้ไขได้",
+              text: "รายการนี้ถูกส่งซ่อมงานโครงการแล้ว ไม่สามารถแก้ไขได้",
+              confirmButtonText: "ตกลง",
+            });
+            router.push("/repair-service-records");
+            return;
+          }
           setCreatedDate(responseEditData.create_date);
           setRequestDate(responseEditData.serviceReq_date);
           setProblemDetails(responseEditData.serviceReqListData);
@@ -340,6 +357,29 @@ export default function UserGroupFormPage() {
   };
 
   const handleAddProblem = () => {
+    const hasBuildingItem = problemDetails.some(
+      (item) => String(item.is_flagtype) === "3"
+    );
+    const isCurrentBuilding = String(isFlagtype) === "3";
+
+    if (hasBuildingItem) {
+      Swal.fire({
+        icon: "warning",
+        title: "ไม่สามารถเพิ่มรายการได้",
+        text: "รายการแจ้งซ่อมอาคาร & สิ่งก่อสร้าง สามารถแจ้งได้ครั้งละ 1 รายการต่อ 1 ใบแจ้งซ่อม และไม่สามารถรวมกับประเภทอื่นได้",
+      });
+      return;
+    }
+
+    if (isCurrentBuilding && problemDetails.length > 0) {
+      Swal.fire({
+        icon: "warning",
+        title: "ไม่สามารถรวมรายการต่างประเภทได้",
+        text: "ไม่สามารถเพิ่มรายการอาคาร & สิ่งก่อสร้าง ร่วมกับรายการแจ้งซ่อมประเภทอื่นในใบแจ้งซ่อมเดียวกันได้ กรุณาสร้างใบแจ้งซ่อมแยก",
+      });
+      return;
+    }
+
     if (!selectedOptionRepairType) {
       Swal.fire({
         icon: "warning",
@@ -352,8 +392,19 @@ export default function UserGroupFormPage() {
     if (!equipmentDetail) {
       Swal.fire({
         icon: "warning",
-        title: "กรุณาเลือกเลขทะเบียน/เลขเครื่องยนต์",
+        title: isCurrentBuilding
+          ? "กรุณาเลือกอาคาร/อุปกรณ์"
+          : "กรุณาเลือกเลขทะเบียน/เลขเครื่องยนต์",
         text: "โปรดเลือกอุปกรณ์ก่อนเพิ่มรายการ",
+      });
+      return;
+    }
+
+    if (isCurrentBuilding && !selectedOptionParts?.value) {
+      Swal.fire({
+        icon: "warning",
+        title: "กรุณาเลือกหน่วยงานที่รับผิดชอบ",
+        text: "โปรดระบุหน่วยงานที่รับผิดชอบก่อนเพิ่มรายการ",
       });
       return;
     }
@@ -437,6 +488,14 @@ export default function UserGroupFormPage() {
         working_hours: isNaN(parseInt(workingHours))
           ? 0
           : parseInt(workingHours),
+        is_flagtype: isFlagtype || null,
+        owner_part_code: isCurrentBuilding
+          ? selectedOptionParts?.value ?? ""
+          : "",
+        owner_part_name: isCurrentBuilding
+          ? selectedOptionParts?.label ?? ""
+          : "",
+        EquipLocation: isCurrentBuilding ? equipLocation.trim() : "",
       };
 
       setProblemDetails([...problemDetails, newServiceReqList]);
@@ -444,6 +503,8 @@ export default function UserGroupFormPage() {
       setAttachedFiles([]);
       setEquipmentDetail(null);
       setSelectedOptionRepairType(null);
+      setSelectedOptionParts(null);
+      setEquipLocation("");
       setRepairItems([]);
       setRepairOptions([]);
       setIsFlagType("");
@@ -540,26 +601,52 @@ export default function UserGroupFormPage() {
       const options = data.map((item: any) => ({
         value: item.id,
         label: item.text,
-        is_flagtype: item.is_flagtype,
+        is_flagtype:
+          item.is_flagtype !== undefined && item.is_flagtype !== null
+            ? String(item.is_flagtype)
+            : null,
       }));
       callback(options);
     });
   };
 
+  const loadPartsOptions = (
+    inputValue: string,
+    callback: (options: ReactSelectOption[]) => void
+  ) => {
+    callApi<any[]>(`${API_BASE_URL}/v1/select/partsBycompanyLogin`, "POST", {
+      search: inputValue,
+    })
+      .then((data) => {
+        const options: ReactSelectOption[] = data.map((item: any) => ({
+          value: item.id,
+          label: item.text,
+        }));
+        callback(options);
+      })
+      .catch(() => callback([]));
+  };
+
   const loadEquipmentOptions = async (
     inputValue: string,
-    repairTypeId: string
+    repairTypeId: string,
+    flagType?: string | number | null
   ): Promise<Equipment[]> => {
     if (!repairTypeId) return [];
-    const data = await callApi<Equipment[]>(
-      `${API_BASE_URL}/v1/select/EquipmentsByRepair_list/${repairTypeId}`,
-      "POST",
-      { search: inputValue, length: "-1" }
-    );
+    const isBuildingType = String(flagType ?? isFlagtype) === "3";
+    const endpoint = isBuildingType
+      ? `${API_BASE_URL}/v1/select/PJEquipmentsByRepair_list/${repairTypeId}`
+      : `${API_BASE_URL}/v1/select/EquipmentsByRepair_list/${repairTypeId}`;
+    const data = await callApi<Equipment[]>(endpoint, "POST", {
+      search: inputValue,
+      length: "-1",
+    });
     return data.map((item: Equipment) => ({
       ...item,
       value: item.id,
-      label: `${item.option.xVehicleID_c} | ${item.text}`, // assuming name is a string
+      label: isBuildingType
+        ? `${item.option.EquipID} | ${item.option.xVehicleID_c} | ${item.text}`
+        : `${item.option.xVehicleID_c} | ${item.text}`,
     }));
   };
 
@@ -625,6 +712,18 @@ export default function UserGroupFormPage() {
         `list[${index}][repair_type_id]`,
         problem.repair_type_id ?? ""
       );
+      if (problem.owner_part_code) {
+        formData.append(
+          `list[${index}][owner_part_code]`,
+          problem.owner_part_code
+        );
+      }
+      if (problem.EquipLocation) {
+        formData.append(
+          `list[${index}][EquipLocation]`,
+          problem.EquipLocation
+        );
+      }
 
       problem.repair_list.forEach((item: RepairList, itemIdx: number) => {
         formData.append(
@@ -809,8 +908,16 @@ export default function UserGroupFormPage() {
                     onChange={(option) => {
                       setSelectedOptionRepairType(option);
                       setEquipmentDetail(null);
+                      setSelectedOptionParts(null);
+                      setEquipLocation("");
+                      setRepairItems([]);
                       loadRepairItemOptions(option?.value || "");
-                      setIsFlagType(option?.is_flagtype || "");
+                      setIsFlagType(
+                        option?.is_flagtype !== undefined &&
+                          option?.is_flagtype !== null
+                          ? String(option.is_flagtype)
+                          : ""
+                      );
                     }}
                     value={selectedOptionRepairType}
                     placeholder="กรุณาพิมพ์คำค้น"
@@ -822,13 +929,14 @@ export default function UserGroupFormPage() {
                   </label>
                   <AsyncSelect
                     instanceId="repair-item-select"
-                    key={selectedOptionRepairType?.value || "no-type"}
+                    key={`${selectedOptionRepairType?.value || "no-type"}-${selectedOptionRepairType?.is_flagtype ?? ""}`}
                     cacheOptions
                     defaultOptions={!!selectedOptionRepairType}
                     loadOptions={(inputValue) =>
                       loadEquipmentOptions(
                         inputValue,
-                        selectedOptionRepairType?.value || ""
+                        selectedOptionRepairType?.value || "",
+                        selectedOptionRepairType?.is_flagtype
                       )
                     }
                     onChange={setEquipmentDetail}
@@ -838,6 +946,38 @@ export default function UserGroupFormPage() {
                   />
                 </div>
               </div>
+
+              {String(isFlagtype) === "3" && (
+                <div className="mt-2 grid grid-cols-1 gap-4 md:grid-cols-2">
+                  <div className="mb-2">
+                    <label className="mb-1 block text-sm font-medium">
+                      หน่วยงานที่รับผิดชอบ:{" "}
+                      <span className="text-red-500"> *</span>
+                    </label>
+                    <AsyncSelect<ReactSelectOption, false>
+                      instanceId="owner-parts-select"
+                      cacheOptions
+                      defaultOptions
+                      loadOptions={loadPartsOptions}
+                      onChange={setSelectedOptionParts}
+                      value={selectedOptionParts}
+                      placeholder="กรุณาพิมพ์คำค้น"
+                    />
+                  </div>
+                  <div className="mb-2">
+                    <label className="mb-1 block text-sm font-medium">
+                      สถานที่:
+                    </label>
+                    <input
+                      type="text"
+                      className="w-full rounded-md border border-gray-300 px-3 py-2"
+                      placeholder="ระบุสถานที่"
+                      value={equipLocation}
+                      onChange={(e) => setEquipLocation(e.target.value)}
+                    />
+                  </div>
+                </div>
+              )}
 
               {/* ข้อมูลอุปกรณ์ */}
               {equipmentDetail && (
@@ -1197,6 +1337,20 @@ export default function UserGroupFormPage() {
                                     <br />
                                   </>
                                 )}
+                              {problem?.owner_part_name && (
+                                <>
+                                  <strong>หน่วยงานที่รับผิดชอบ:</strong>{" "}
+                                  {problem.owner_part_name}
+                                  <br />
+                                </>
+                              )}
+                              {problem?.EquipLocation && (
+                                <>
+                                  <strong>สถานที่:</strong>{" "}
+                                  {problem.EquipLocation}
+                                  <br />
+                                </>
+                              )}
                               <strong>ผู้รับผิดชอบ:</strong>{" "}
                               {problem?.empName || "-"}
                             </td>
