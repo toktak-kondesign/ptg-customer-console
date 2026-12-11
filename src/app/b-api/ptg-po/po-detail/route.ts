@@ -4,6 +4,7 @@ import type {
   PtgPoDetailItem,
 } from "@/types/erp";
 import { fetchWithLoopback } from "@/utils/loopbackFetch";
+import { parsePurchaseReason } from "@/utils/poItemDisplayUtils";
 
 const DEV_PO_REQUEST_API_URL = "http://deppo.ptg.co.th/api/ptg-reward/po-request";
 const PROD_PO_REQUEST_API_URL = "https://po.ptg.co.th/api/ptg-reward/po-request";
@@ -99,6 +100,10 @@ function normalizePoDetailItem(value: unknown, index: number): PtgPoDetailItem |
     subWarehouse: getNullableString(value.subWarehouse),
     subWarehouseName: getNullableString(value.subWarehouseName),
     remark: getNullableString(value.remark),
+    reason: parsePurchaseReason(value.reason),
+    POType: getNullableString(value.POType),
+    classID: getNullableString(value.classID),
+    className: getNullableString(value.className),
   };
 }
 

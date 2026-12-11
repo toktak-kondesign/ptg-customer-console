@@ -3,6 +3,13 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { COMPANIES } from '@/constants/companies';
 import { getPoQuotationFileUrl, getPoRequestByTempNumber } from '@/services/poService';
+import {
+  formatPoItemClass,
+  getPoStockTag,
+  getPurchaseReasonLabel,
+  parsePurchaseReason,
+  type PoStockTag,
+} from '@/utils/poItemDisplayUtils';
 
 interface PoRequestDetailCardProps {
   poNumberTemp?: string | null;
@@ -19,6 +26,7 @@ interface NormalizedPoItem {
   needApprove: boolean;
   vendorName: string;
   itemType: string;
+  stockTag: PoStockTag | null;
   qty: number;
   unit: string;
   unitPrice: number;
@@ -328,7 +336,8 @@ function normalizePoResponse(rawResponse: any): NormalizedPoData | null {
     ].filter(Boolean).join(' | ');
     const warehouseLabel = [item.wareHouseCode, pickString(item.wareHouseName)].filter(Boolean).join(' / ') || '-';
     const subWarehouseLabel = [item.subWarehouse, pickString(item.subWarehouseName)].filter(Boolean).join(' / ') || '-';
-    const poClass = [pickString(item.classID), pickString(item.className)].filter(Boolean).join(' | ') || '-';
+    const poClass = formatPoItemClass(pickString(item.classID), pickString(item.className));
+    const reason = parsePurchaseReason(item.reason);
     const unit = [pickString(item.poUnit), pickString(item.UOMCode)].filter(Boolean).join(' | ') || '-';
     const vendorName = [pickString(item.supplierId), pickString(item.supplierName)].filter(Boolean).join(' | ') || '-';
     return {
@@ -341,7 +350,8 @@ function normalizePoResponse(rawResponse: any): NormalizedPoData | null {
       approveReason,
       needApprove: needApproveFlag,
       vendorName,
-      itemType: "ซื้อมาเพื่อซ่อม (ไม่สต๊อก)",
+      itemType: getPurchaseReasonLabel(reason),
+      stockTag: getPoStockTag(reason, pickString(item.POType)),
       qty,
       unit,
       unitPrice,
@@ -904,7 +914,18 @@ export default function PoRequestDetailCard({ poNumberTemp }: PoRequestDetailCar
                           {item.vendorName}
                         </td>
                         <td className="px-3 py-3.5 text-gray-700">
-                          {item.itemType}
+                          <div>{item.itemType}</div>
+                          {item.stockTag && (
+                            <span
+                              className={`mt-1 inline-block rounded-md border px-2 py-0.5 text-[11px] font-medium ${
+                                item.stockTag.isStock
+                                  ? 'border-green-200 bg-green-50 text-green-700'
+                                  : 'border-orange-200 bg-orange-50 text-orange-700'
+                              }`}
+                            >
+                              {item.stockTag.label}
+                            </span>
+                          )}
                         </td>
                         <td className="px-3 py-3.5 text-right font-semibold text-gray-900 tabular-nums">
                           {formatQty(item.qty)}

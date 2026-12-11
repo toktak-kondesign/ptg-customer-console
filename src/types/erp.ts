@@ -231,6 +231,10 @@ export interface PtgPoDetailItem {
   subWarehouse: string | null;
   subWarehouseName: string | null;
   remark: string | null;
+  reason: number | null;
+  POType: string | null;
+  classID: string | null;
+  className: string | null;
 }
 
 export interface PtgPoDetail {

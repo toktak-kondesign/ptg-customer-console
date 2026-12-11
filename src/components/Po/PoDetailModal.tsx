@@ -29,6 +29,7 @@ import {
   type PurchaseOrderPaperSize,
 } from "@/components/Po/PurchaseOrderPrintPreviewModal";
 import { RelatedPoDocuments } from "@/components/Po/RelatedPoDocuments";
+import { formatPoItemClass, getPoStockTag, getPurchaseReasonLabel } from "@/utils/poItemDisplayUtils";
 
 interface PoDetailModalProps {
   open: boolean;
@@ -320,6 +321,26 @@ const itemColumns: ColumnsType<PtgPoDetailItem> = [
     ),
   },
   {
+    title: "ประเภท",
+    key: "reason",
+    width: 140,
+    onHeaderCell: () => ({ style: tableHeaderStyle }),
+    render: (_value, item) => {
+      const stockTag = getPoStockTag(item.reason, item.POType);
+
+      return (
+        <div className="min-w-0">
+          <div className="text-sm font-semibold text-slate-800">{getPurchaseReasonLabel(item.reason)}</div>
+          {stockTag && (
+            <Tag color={stockTag.isStock ? "green" : "orange"} className="mt-1 text-xs">
+              {stockTag.label}
+            </Tag>
+          )}
+        </div>
+      );
+    },
+  },
+  {
     title: "จำนวน",
     dataIndex: "poQty",
     width: 104,
@@ -350,6 +371,17 @@ const itemColumns: ColumnsType<PtgPoDetailItem> = [
     align: "right",
     onHeaderCell: () => ({ style: tableHeaderStyle }),
     render: (value: number | null) => <span className="font-black text-blue-700">{formatAmount(value)}</span>,
+  },
+  {
+    title: "Class",
+    key: "class",
+    width: 180,
+    onHeaderCell: () => ({ style: tableHeaderStyle }),
+    render: (_value, item) => (
+      <span className="break-words text-xs font-semibold text-slate-600">
+        {formatPoItemClass(item.classID, item.className)}
+      </span>
+    ),
   },
   {
     title: "คลังสินค้า",
@@ -613,7 +645,7 @@ export function PoDetailModal({ open, poRequestId, poNumber, onCancelled, onClos
                     dataSource={poDetail.items}
                     pagination={false}
                     size="middle"
-                    scroll={{ x: 1183 }}
+                    scroll={{ x: 1503 }}
                   />
                 </div>
 
