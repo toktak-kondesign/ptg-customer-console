@@ -1484,21 +1484,33 @@ export default function ProjectAssignPage() {
                     null;
                   const statusApprove = Number(statusApproveRaw ?? 0);
 
-                  const approveByName =
-                    statusApprove === 1
+                  const isNoBoq = Number((row as any).is_boq ?? 0) === 1;
+
+                  const approveByName = isNoBoq
+                    ? (row as any).approve_by_name_step3 || ''
+                    : statusApprove === 1
                       ? (row as any).approve_by_name_step5
                       : statusApprove === 2
                         ? (row as any).approve_by_name_step6
                         : (row as any).approve_by_name_step5 || (row as any).approve_by_name_step6 || '';
 
-                  const approveDateRaw =
-                    statusApprove === 1
+                  const approveDateRaw = isNoBoq
+                    ? (row as any).approve_date_step3 || ''
+                    : statusApprove === 1
                       ? (row as any).approve_date_step5
                       : statusApprove === 2
                         ? (row as any).approve_date_step6
                         : (row as any).approve_date_step5 || (row as any).approve_date_step6 || '';
 
-                  const approveDateTime = approveDateRaw ? formatDateTimeThai(String(approveDateRaw)) : '';
+                  const approveDateStr = String(approveDateRaw || '').trim();
+                  const normalizedApproveDate =
+                    approveDateStr && !approveDateStr.startsWith('1900-01-01')
+                      ? /^\d{4}-\d{2}-\d{2}\s\d{2}:\d{2}/.test(approveDateStr)
+                        ? approveDateStr.replace(' ', 'T')
+                        : approveDateStr
+                      : '';
+
+                  const approveDateTime = normalizedApproveDate ? formatDateTimeThai(normalizedApproveDate) : '';
                   const approveDate = approveDateTime ? approveDateTime.split(' ')[0] : '';
 
                   return (

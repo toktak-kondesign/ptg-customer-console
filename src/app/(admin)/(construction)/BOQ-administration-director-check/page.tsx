@@ -1149,21 +1149,33 @@ export default function BOQAdministrationDirectorCheckPage() {
                     null;
                   const statusApprove = Number(statusApproveRaw ?? 0);
 
-                  const approveByName =
-                    statusApprove === 1
+                  const isNoBoq = Number((row as any).is_boq ?? 0) === 1;
+
+                  const approveByName = isNoBoq
+                    ? (row as any).approve_by_name_step3 || ''
+                    : statusApprove === 1
                       ? (row as any).approve_by_name_step5
                       : statusApprove === 2
                         ? (row as any).approve_by_name_step6
                         : '';
 
-                  const approveDateRaw =
-                    statusApprove === 1
+                  const approveDateRaw = isNoBoq
+                    ? (row as any).approve_date_step3 || ''
+                    : statusApprove === 1
                       ? (row as any).approve_date_step5
                       : statusApprove === 2
                         ? (row as any).approve_date_step6
                         : '';
 
-                  const approveDateTime = approveDateRaw ? formatDateTimeThai(String(approveDateRaw)) : '';
+                  const approveDateStr = String(approveDateRaw || '').trim();
+                  const normalizedApproveDate =
+                    approveDateStr && !approveDateStr.startsWith('1900-01-01')
+                      ? /^\d{4}-\d{2}-\d{2}\s\d{2}:\d{2}/.test(approveDateStr)
+                        ? approveDateStr.replace(' ', 'T')
+                        : approveDateStr
+                      : '';
+
+                  const approveDateTime = normalizedApproveDate ? formatDateTimeThai(normalizedApproveDate) : '';
                   // ต้องการ "วันที่" อย่างเดียว (ไม่เอาเวลา) และไม่ให้ขึ้นบรรทัดใหม่
                   const approveDate = approveDateTime ? approveDateTime.split(' ')[0] : '';
 
@@ -1200,30 +1212,15 @@ export default function BOQAdministrationDirectorCheckPage() {
                       </div>
 
                       {row.serviceStatus_id === 9 && (
-                        row.is_boq == 1 ?
-                          <>
-                            <div className="mt-1 text-[11px] leading-tight text-gray-700">
-                              <div className="whitespace-nowrap">
-                                by {row.approve_by_name_step3 || '-'}
-                              </div>
-                              <div className="whitespace-nowrap">
-                                วันที่อนุมัติ {row.approve_date_step3 || '-'}
-                              </div>
-                            </div>
-                          </> :
-                          <>
-                            <div className="mt-1 text-[11px] leading-tight text-gray-700">
-                              <div className="whitespace-nowrap">
-                                by {approveByName || '-'}
-                              </div>
-                              <div className="whitespace-nowrap">
-                                วันที่อนุมัติ {approveDate || '-'}
-                              </div>
-                            </div>
-                          </>
-                      )
-
-                      }
+                        <div className="mt-1 text-[11px] leading-tight text-gray-700">
+                          <div className="whitespace-nowrap">
+                            by {approveByName || '-'}
+                          </div>
+                          <div className="whitespace-nowrap">
+                            วันที่อนุมัติ {approveDate || '-'}
+                          </div>
+                        </div>
+                      )}
                     </>
                   );
                 },
@@ -1284,8 +1281,8 @@ export default function BOQAdministrationDirectorCheckPage() {
                 sortable: false,
                 renderCell: (_, row) => {
                   const isApproved = (row as any).status === 'อนุมัติ';
-                  // const isProjectDone = Number((row as any).projectStatus_id) === 3;
-                  // เคยต่อท้าย URL: isProjectDone ? '?mode=view' : '' — ปิดการใช้งานชั่วคราว
+                  const projectStatusId = Number((row as any).projectStatus_id ?? 0);
+                  const isProjectClosed = projectStatusId === 3 || projectStatusId === 4;
                   return (
                     <div className="flex items-center justify-center gap-2">
                       <TableActions
@@ -1293,7 +1290,11 @@ export default function BOQAdministrationDirectorCheckPage() {
                         viewHref="/BOQ-administration-director-check/view/step4/"
                         onCheck={row.serviceStatus_id === 6 ? (id) => router.push(`/BOQ-administration-director-check/form/step4/${id}`) : undefined}
                         onCancel={[1, 3, 5, 6].includes(Number(row.serviceStatus_id)) ? (id) => handleCancel(id) : undefined}
-                        onCloseProject={row.serviceStatus_id === 9 ? (id) => router.push(`/BOQ-administration-director-check/close-project/${id}`) : undefined}
+                        onCloseProject={
+                          row.serviceStatus_id === 9 && !isProjectClosed
+                            ? (id) => router.push(`/BOQ-administration-director-check/close-project/${id}`)
+                            : undefined
+                        }
                         onPrint={(id) => handlePrint(id)}
                       />
 
