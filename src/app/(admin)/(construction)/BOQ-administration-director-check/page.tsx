@@ -1281,8 +1281,8 @@ export default function BOQAdministrationDirectorCheckPage() {
                 sortable: false,
                 renderCell: (_, row) => {
                   const isApproved = (row as any).status === 'อนุมัติ';
-                  const projectStatusId = Number((row as any).projectStatus_id ?? 0);
-                  const isProjectClosed = projectStatusId === 3 || projectStatusId === 4;
+                  // const isProjectDone = Number((row as any).projectStatus_id) === 3;
+                  // เคยต่อท้าย URL: isProjectDone ? '?mode=view' : '' — ปิดการใช้งานชั่วคราว
                   return (
                     <div className="flex items-center justify-center gap-2">
                       <TableActions
@@ -1290,11 +1290,7 @@ export default function BOQAdministrationDirectorCheckPage() {
                         viewHref="/BOQ-administration-director-check/view/step4/"
                         onCheck={row.serviceStatus_id === 6 ? (id) => router.push(`/BOQ-administration-director-check/form/step4/${id}`) : undefined}
                         onCancel={[1, 3, 5, 6].includes(Number(row.serviceStatus_id)) ? (id) => handleCancel(id) : undefined}
-                        onCloseProject={
-                          row.serviceStatus_id === 9 && !isProjectClosed
-                            ? (id) => router.push(`/BOQ-administration-director-check/close-project/${id}`)
-                            : undefined
-                        }
+                        onCloseProject={row.serviceStatus_id === 9 ? (id) => router.push(`/BOQ-administration-director-check/close-project/${id}`) : undefined}
                         onPrint={(id) => handlePrint(id)}
                       />
 
