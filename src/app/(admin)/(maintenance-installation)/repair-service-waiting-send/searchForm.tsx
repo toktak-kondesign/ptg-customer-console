@@ -76,9 +76,18 @@ interface RepairListSelectOption {
 interface SearchFormProps {
   onSearch: (filters: any) => void;
   initialFilters?: any;
+  onExportExcel?: (filters: any) => void;
+  isExportExcelLoading?: boolean;
+  exportProgressText?: string;
 }
 
-export default function SearchForm({ onSearch, initialFilters = {} }: SearchFormProps) {
+export default function SearchForm({
+  onSearch,
+  initialFilters = {},
+  onExportExcel,
+  isExportExcelLoading = false,
+  exportProgressText = '',
+}: SearchFormProps) {
   const searchParams = useSearchParams();
   const urlStatus = searchParams?.get('status');
   const defaultStatus = '3,4,5,6,7,8,9,11,12,13,16,17';
@@ -266,20 +275,22 @@ export default function SearchForm({ onSearch, initialFilters = {} }: SearchForm
     return date.format('DD MMMM BBBB'); // BBBB is Buddhist year in Thai
   };
 
+  const buildCurrentFilters = (overrides: Record<string, string> = {}) => ({
+    searchTerm,
+    serviceTypeFilter,
+    repairListFilter,
+    statusFilter,
+    startDate,
+    endDate,
+    ...(responsiblePersonFilter &&
+      responsiblePersonFilter !== '' &&
+      responsiblePersonFilter !== 'all' && { responsiblePersonFilter }),
+    ...insertData,
+    ...overrides,
+  });
+
   const submitSearch = (overrides: Record<string, string> = {}) => {
-    const filters = {
-      searchTerm,
-      serviceTypeFilter,
-      repairListFilter,
-      statusFilter,
-      startDate,
-      endDate,
-      ...(responsiblePersonFilter &&
-        responsiblePersonFilter !== '' &&
-        responsiblePersonFilter !== 'all' && { responsiblePersonFilter }),
-      ...insertData,
-      ...overrides,
-    };
+    const filters = buildCurrentFilters(overrides);
     onSearch(filters);
     fetchSummary(filters);
   };
@@ -1013,6 +1024,27 @@ export default function SearchForm({ onSearch, initialFilters = {} }: SearchForm
               </svg>
               <span className="text-sm whitespace-nowrap">ล้างค่า</span>
             </button>
+
+            {onExportExcel && (
+              <button
+                type="button"
+                onClick={() => onExportExcel(buildCurrentFilters())}
+                disabled={isExportExcelLoading}
+                className="flex items-center justify-center gap-2 w-fit bg-green-600 text-white px-4 py-2 rounded-md hover:bg-green-700 transition disabled:opacity-60 disabled:cursor-not-allowed"
+              >
+                <svg
+                  className="w-5 h-5 shrink-0"
+                  viewBox="0 0 24 24"
+                  fill="currentColor"
+                >
+                  <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8l-6-6zM6 20V4h7v5h5v11H6z" />
+                  <path d="M8 12h2l1.5 2.5L13 12h2l-2.5 3.5L15 19h-2l-1.5-2.5L10 19H8l2.5-3.5L8 12z" />
+                </svg>
+                <span className="text-sm whitespace-nowrap">
+                  {isExportExcelLoading ? exportProgressText || 'กำลังส่งออก...' : 'ส่งออก Excel'}
+                </span>
+              </button>
+            )}
           </div>
           <div className="mt-4 col-span-3 w-full">
             <StatusSummaryBar />
