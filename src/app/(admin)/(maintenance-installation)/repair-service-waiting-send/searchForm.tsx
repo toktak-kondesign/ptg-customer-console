@@ -772,6 +772,12 @@ export default function SearchForm({
                   borderRadius: '0.5rem',
                   borderColor: '#d1d5db',
                 }),
+                placeholder: (base) => ({
+                  ...base,
+                  whiteSpace: 'nowrap',
+                  overflow: 'hidden',
+                  textOverflow: 'ellipsis',
+                }),
                 menu: (base) => ({ ...base, zIndex: 9999 }),
               }}
             />
@@ -820,6 +826,15 @@ export default function SearchForm({
               placeholder="กรุณาพิมพ์คำค้น"
               noOptionsMessage={() => 'ไม่พบข้อมูลผู้รับผิดชอบ'}
               className="basic-select"
+              styles={{
+                control: (base) => ({
+                  ...base,
+                  minHeight: '44px',
+                  borderRadius: '0.5rem',
+                  borderColor: '#d1d5db',
+                }),
+                menu: (base) => ({ ...base, zIndex: 9999 }),
+              }}
             />
           </div>
           <div>
@@ -857,7 +872,7 @@ export default function SearchForm({
           <div>
             <Label>ฝ่าย</Label>
             <select
-              className="w-8/8 p-2 border rounded-md"
+              className="h-11 w-full px-3 py-2 border border-gray-300 rounded-lg bg-white text-sm"
               name="part_id"
               value={insertData?.part_id}
               onChange={handleSelectInputChange}
@@ -877,7 +892,7 @@ export default function SearchForm({
           <div>
             <Label>แผนก</Label>
             <select
-              className="w-8/8 p-2 border rounded-md"
+              className="h-11 w-full px-3 py-2 border border-gray-300 rounded-lg bg-white text-sm"
               name="department_id"
               value={insertData?.department_id}
               onChange={handleSelectInputChange}
@@ -894,7 +909,7 @@ export default function SearchForm({
             </select>
           </div>
         </div>
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 mt-4">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mt-4">
           <div>
             <label
               className="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400"
@@ -912,7 +927,7 @@ export default function SearchForm({
                 onChange={(e) => setStartDate(e.target.value)}
                 placeholder="วัน/เดือน/ปี"
                 // readOnly
-                className="w-full p-2 border rounded-md cursor-pointer"
+                className="h-11 w-full px-3 py-2 pr-9 border border-gray-300 rounded-lg bg-white cursor-pointer"
               />
               <div
                 className="absolute right-2 top-1/2 transform -translate-y-1/2 text-gray-400 cursor-pointer w-6 h-6 flex items-center justify-center"
@@ -947,7 +962,7 @@ export default function SearchForm({
                 onChange={(e) => setEndDate(e.target.value)}
                 placeholder="วัน/เดือน/ปี"
                 // readOnly
-                className="w-full p-2 border rounded-md cursor-pointer"
+                className="h-11 w-full px-3 py-2 pr-9 border border-gray-300 rounded-lg bg-white cursor-pointer"
               />
               <div
                 className="absolute right-2 top-1/2 transform -translate-y-1/2 text-gray-400 cursor-pointer w-6 h-6 flex items-center justify-center"
@@ -979,12 +994,12 @@ export default function SearchForm({
               />
             </div>
           )}
-          <div className="flex items-center justify-end pt-4 gap-2">
+          <div className="col-span-1 md:col-span-2 lg:col-span-2 flex flex-wrap items-end justify-end gap-2">
             <button
               type="button"
               id="search"
               onClick={handleSubmit}
-              className="flex items-center justify-center gap-2 w-fit primary-root text-white px-4 py-2 rounded-md hover:bg-blue-600 transition"
+              className="h-11 flex items-center justify-center gap-2 w-fit primary-root text-white px-4 py-2 rounded-lg hover:bg-blue-600 transition"
             >
               <svg
                 xmlns="http://www.w3.org/2000/svg"
@@ -1006,7 +1021,7 @@ export default function SearchForm({
             <button
               type="button"
               onClick={handleResetForm}
-              className="flex items-center justify-center gap-2 w-fit bg-orange-500 text-white px-4 py-2 rounded-md hover:bg-orange-600 transition"
+              className="h-11 flex items-center justify-center gap-2 w-fit bg-orange-500 text-white px-4 py-2 rounded-lg hover:bg-orange-600 transition"
             >
               <svg
                 xmlns="http://www.w3.org/2000/svg"
@@ -1030,7 +1045,7 @@ export default function SearchForm({
                 type="button"
                 onClick={() => onExportExcel(buildCurrentFilters())}
                 disabled={isExportExcelLoading}
-                className="flex items-center justify-center gap-2 w-fit bg-green-600 text-white px-4 py-2 rounded-md hover:bg-green-700 transition disabled:opacity-60 disabled:cursor-not-allowed"
+                className="h-11 flex items-center justify-center gap-2 w-fit bg-green-600 text-white px-4 py-2 rounded-lg hover:bg-green-700 transition disabled:opacity-60 disabled:cursor-not-allowed"
               >
                 <svg
                   className="w-5 h-5 shrink-0"
@@ -1046,7 +1061,7 @@ export default function SearchForm({
               </button>
             )}
           </div>
-          <div className="mt-4 col-span-3 w-full">
+          <div className="mt-4 col-span-1 md:col-span-2 lg:col-span-4 w-full">
             <StatusSummaryBar />
           </div>
         </div>
