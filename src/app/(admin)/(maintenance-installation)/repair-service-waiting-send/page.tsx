@@ -39,6 +39,7 @@ function ExternalRepairListPageContent() {
 
   const defaultStartDate = formatIncomingDateToThai(searchParams?.get('startDate') ?? null);
   const defaultEndDate = formatIncomingDateToThai(searchParams?.get('endDate') ?? null);
+  const defaultRepairListId = searchParams?.get('repair_list_id') || '';
 
   const [isOpenStartWork, setIsOpenStartWork] = useState<boolean>(false);
   const [comment, setComment] = useState('');
@@ -61,6 +62,7 @@ function ExternalRepairListPageContent() {
     statusFilter: searchParams?.get('status') || defaultStatusFilter,
     ...(defaultStartDate && { startDate: defaultStartDate }),
     ...(defaultEndDate && { endDate: defaultEndDate }),
+    ...(defaultRepairListId && { repairListFilter: defaultRepairListId }),
   });
 
   dayjs.extend(buddhistEra);
@@ -233,6 +235,7 @@ function ExternalRepairListPageContent() {
             ...(merged.searchTerm && { search: merged.searchTerm }),
             ...(merged.statusFilter && { status: merged.statusFilter }),
             ...(merged.serviceTypeFilter && { service_type: merged.serviceTypeFilter }),
+            ...(merged.repairListFilter && { repair_list_id: merged.repairListFilter }),
             ...(merged.responsiblePersonFilter && { staff_id: merged.responsiblePersonFilter }),
             ...(merged.startDate && {
               create_date_start: parseThaiDate(merged.startDate),

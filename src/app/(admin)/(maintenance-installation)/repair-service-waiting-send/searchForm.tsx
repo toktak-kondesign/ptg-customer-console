@@ -68,6 +68,11 @@ interface ReactSelectOption {
   running_no: number;
 }
 
+interface RepairListSelectOption {
+  value: string;
+  label: string;
+}
+
 interface SearchFormProps {
   onSearch: (filters: any) => void;
   initialFilters?: any;
@@ -86,6 +91,12 @@ export default function SearchForm({ onSearch, initialFilters = {} }: SearchForm
   const [serviceTypeFilter, setServiceTypeFilter] = useState<string>(
     initialFilters.serviceTypeFilter ?? '',
   );
+  const [repairListFilter, setRepairListFilter] = useState<string>(
+    initialFilters.repairListFilter ?? '',
+  );
+  const [repairListOptions, setRepairListOptions] = useState<RepairListSelectOption[]>([]);
+  const [selectedRepairList, setSelectedRepairList] = useState<SingleValue<RepairListSelectOption>>(null);
+  const [isLoadingRepairList, setIsLoadingRepairList] = useState<boolean>(false);
   const [statusFilter, setStatusFilter] = useState<string>(
     initialFilters.statusFilter || urlStatus || defaultStatus,
   );
@@ -136,6 +147,9 @@ export default function SearchForm({ onSearch, initialFilters = {} }: SearchForm
     if (initialFilters.serviceTypeFilter !== undefined) {
       setServiceTypeFilter(initialFilters.serviceTypeFilter ?? '');
     }
+    if (initialFilters.repairListFilter !== undefined) {
+      setRepairListFilter(initialFilters.repairListFilter ?? '');
+    }
   }, [initialFilters]);
 
 
@@ -145,6 +159,7 @@ export default function SearchForm({ onSearch, initialFilters = {} }: SearchForm
     const params = new URLSearchParams();
     if (filters.searchTerm) params.append('searsearchchTerm', filters.searchTerm);
     if (filters.serviceTypeFilter) params.append('service_type', filters.serviceTypeFilter);
+    if (filters.repairListFilter) params.append('repair_list_id', filters.repairListFilter);
     if (filters.statusFilter) params.append('status', filters.statusFilter);
     if (filters.startDate) params.append('startDate', parseBuddhistDateToISO(filters.startDate));
     if (filters.endDate) params.append('endDate', parseBuddhistDateToISO(filters.endDate));
@@ -166,6 +181,7 @@ export default function SearchForm({ onSearch, initialFilters = {} }: SearchForm
     fetchSummary({
       searchTerm: searchTerm ?? '',
       serviceTypeFilter,
+      repairListFilter,
       statusFilter,
       startDate,
       endDate,
@@ -208,6 +224,7 @@ export default function SearchForm({ onSearch, initialFilters = {} }: SearchForm
       onSearch({
         searchTerm,
         serviceTypeFilter,
+        repairListFilter,
         statusFilter: status,
         startDate,
         endDate,
@@ -253,6 +270,7 @@ export default function SearchForm({ onSearch, initialFilters = {} }: SearchForm
     const filters = {
       searchTerm,
       serviceTypeFilter,
+      repairListFilter,
       statusFilter,
       startDate,
       endDate,
@@ -422,6 +440,53 @@ export default function SearchForm({ onSearch, initialFilters = {} }: SearchForm
     }
   };
 
+  useEffect(() => {
+    let isCancelled = false;
+
+    const loadRepairList = async () => {
+      if (!serviceTypeFilter) {
+        setRepairListOptions([]);
+        setIsLoadingRepairList(false);
+        return;
+      }
+
+      setIsLoadingRepairList(true);
+      try {
+        const response = await callApi<Option[]>(
+          `${API_BASE_URL}/v1/select/repairListByRepairType/${serviceTypeFilter}`,
+          'POST',
+        );
+
+        if (isCancelled) return;
+
+        if (Array.isArray(response)) {
+          const formattedOptions: RepairListSelectOption[] = response.map((item) => ({
+            value: item.id,
+            label: item.text,
+          }));
+          setRepairListOptions([{ value: '', label: 'ทั้งหมด' }, ...formattedOptions]);
+        } else {
+          setRepairListOptions([]);
+        }
+      } catch (error) {
+        if (!isCancelled) {
+          console.error('Failed to fetch repair list by repair type:', error);
+          setRepairListOptions([]);
+        }
+      } finally {
+        if (!isCancelled) {
+          setIsLoadingRepairList(false);
+        }
+      }
+    };
+
+    loadRepairList();
+
+    return () => {
+      isCancelled = true;
+    };
+  }, [serviceTypeFilter]);
+
   const fetchUnderTakerList = async (company_id: string, searchText: string = '') => {
     try {
       setIsLoadingResponsiblePerson(true);
@@ -542,6 +607,9 @@ export default function SearchForm({ onSearch, initialFilters = {} }: SearchForm
     const allOption = repairTypeOptions.find((opt) => opt.label === 'ทั้งหมด');
     const defaultServiceType = allOption?.value || '';
     setServiceTypeFilter(defaultServiceType);
+    setRepairListFilter('');
+    setSelectedRepairList(null);
+    setRepairListOptions([]);
 
     setSearchTerm('');
     setStartDate('');
@@ -567,9 +635,10 @@ export default function SearchForm({ onSearch, initialFilters = {} }: SearchForm
     setPartOptions([]);
     setDepartmentOptions([]);
     setSubdepartmentOptions([]);
-    onSearch({
+    const resetFilters = {
       searchTerm: '',
       serviceTypeFilter: defaultServiceType,
+      repairListFilter: '',
       statusFilter: defaultStatus,
       startDate: '',
       endDate: '',
@@ -577,8 +646,10 @@ export default function SearchForm({ onSearch, initialFilters = {} }: SearchForm
       part_id: '',
       department_id: '',
       subdepartment_id: '',
-    });
-  }, [repairTypeOptions, onSearch]);
+    };
+    onSearch(resetFilters);
+    fetchSummary(resetFilters);
+  }, [repairTypeOptions, responsiblePersonOptions, onSearch, fetchSummary]);
 
   const handleSubmit = () => {
     submitSearch();
@@ -654,7 +725,44 @@ export default function SearchForm({ onSearch, initialFilters = {} }: SearchForm
               placeholder="เลือกประเภทงานซ่อม"
               value={serviceTypeFilter}
               options={repairTypeOptions}
-              onChange={(value) => setServiceTypeFilter(value)}
+              onChange={(value) => {
+                setServiceTypeFilter(value);
+                setRepairListFilter('');
+                setSelectedRepairList(null);
+              }}
+            />
+          </div>
+          <div style={{ display: 'grid' }}>
+            <Label>ปัญหาที่แจ้งซ่อม</Label>
+            <ReactSelect<RepairListSelectOption, false>
+              instanceId="repair-waiting-send-repair-list-select"
+              options={repairListOptions}
+              value={selectedRepairList}
+              onChange={(option) => {
+                setSelectedRepairList(option);
+                setRepairListFilter(option?.value || '');
+              }}
+              isDisabled={!serviceTypeFilter}
+              isLoading={isLoadingRepairList}
+              isClearable
+              placeholder={
+                serviceTypeFilter
+                  ? 'เลือกปัญหาที่แจ้งซ่อม'
+                  : 'กรุณาเลือกประเภทงานซ่อมก่อน'
+              }
+              noOptionsMessage={() => 'ไม่พบข้อมูลปัญหาที่แจ้งซ่อม'}
+              loadingMessage={() => 'กำลังโหลดข้อมูล...'}
+              classNamePrefix="select"
+              className="basic-select"
+              styles={{
+                control: (base) => ({
+                  ...base,
+                  minHeight: '44px',
+                  borderRadius: '0.5rem',
+                  borderColor: '#d1d5db',
+                }),
+                menu: (base) => ({ ...base, zIndex: 9999 }),
+              }}
             />
           </div>
           <div>
@@ -680,6 +788,8 @@ export default function SearchForm({ onSearch, initialFilters = {} }: SearchForm
               onChange={(value) => setStatusFilter(value)}
             />
           </div>
+        </div>
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mt-4">
           <div style={{ display: 'grid' }}>
             <Label>ผู้รับผิดชอบ</Label>
             <ReactSelect
@@ -701,8 +811,6 @@ export default function SearchForm({ onSearch, initialFilters = {} }: SearchForm
               className="basic-select"
             />
           </div>
-        </div>
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 mt-4">
           <div>
             <Label>บริษัท</Label>
             <Select2
