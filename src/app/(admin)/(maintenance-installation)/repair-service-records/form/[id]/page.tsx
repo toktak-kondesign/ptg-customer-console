@@ -598,14 +598,17 @@ export default function UserGroupFormPage() {
         search: inputValue,
       }
     ).then((data) => {
-      const options = data.map((item: any) => ({
-        value: item.id,
-        label: item.text,
-        is_flagtype:
-          item.is_flagtype !== undefined && item.is_flagtype !== null
-            ? String(item.is_flagtype)
-            : null,
-      }));
+      // ซ่อนประเภท "อาคาร & สิ่งก่อสร้าง" (is_flagtype = 3) ชั่วคราว (เมื่อพร้อมเปิดใช้งานให้เอา .filter นี้ออก)
+      const options = data
+        .filter((item: any) => String(item.is_flagtype ?? "") !== "3")
+        .map((item: any) => ({
+          value: item.id,
+          label: item.text,
+          is_flagtype:
+            item.is_flagtype !== undefined && item.is_flagtype !== null
+              ? String(item.is_flagtype)
+              : null,
+        }));
       callback(options);
     });
   };
