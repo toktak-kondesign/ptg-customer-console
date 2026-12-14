@@ -333,10 +333,181 @@ export default function ProjectAssignPage() {
     return date.format('DD MMMM BBBB'); // BBBB is Buddhist year in Thai
   };
 
+  // แปลงวันที่จาก API รองรับทั้ง DD/MM/BBBB HH:mm, DD-MM-BBBB, YYYY-MM-DD HH:mm, ISO, MM/DD/BBBB และวันที่ภาษาไทย
+  const parseEstimateDateTime = (
+    raw?: string | null
+  ): { date: dayjs.Dayjs | null; time: string } => {
+    if (!raw) return { date: null, time: '' };
+    const trimmed = String(raw).trim();
+    if (!trimmed) return { date: null, time: '' };
+
+    const timeMatch = trimmed.match(/(?:[T\s])(\d{1,2}):(\d{2})(?::\d{2})?/);
+    const timePart = timeMatch
+      ? `${timeMatch[1].padStart(2, '0')}:${timeMatch[2]}`
+      : '';
+
+    const normalizeYearAD = (y: number): number => {
+      let year = y;
+      while (year > 2400) year -= 543;
+      return year;
+    };
+
+    const buildValidDayjs = (yearRaw: number, month: number, day: number): dayjs.Dayjs | null => {
+      const year = normalizeYearAD(yearRaw);
+      if (month < 1 || month > 12 || day < 1 || day > 31) return null;
+      const isoDate = `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+      const parsed = dayjs(isoDate);
+      if (
+        parsed.isValid() &&
+        parsed.year() === year &&
+        parsed.month() + 1 === month &&
+        parsed.date() === day
+      ) {
+        return parsed;
+      }
+      return null;
+    };
+
+    const datePart = trimmed.split(/[T\s]+/)[0] || '';
+
+    // รูปแบบ DD/MM/YYYY, DD/MM/BBBB, DD-MM-YYYY, DD-MM-BBBB (รองรับ fallback กรณี MM/DD)
+    const dmyMatch = datePart.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})$/);
+    if (dmyMatch) {
+      const first = parseInt(dmyMatch[1], 10);
+      const second = parseInt(dmyMatch[2], 10);
+      const year = parseInt(dmyMatch[3], 10);
+      const asDmy = buildValidDayjs(year, second, first);
+      if (asDmy) return { date: asDmy, time: timePart };
+      const asMdy = buildValidDayjs(year, first, second);
+      if (asMdy) return { date: asMdy, time: timePart };
+      return { date: null, time: timePart };
+    }
+
+    // รูปแบบ YYYY-MM-DD, YYYY/MM/DD (รวมทั้งปี พ.ศ.)
+    const ymdMatch = datePart.match(/^(\d{4})[\/\-](\d{1,2})[\/\-](\d{1,2})$/);
+    if (ymdMatch) {
+      const year = parseInt(ymdMatch[1], 10);
+      const month = parseInt(ymdMatch[2], 10);
+      const day = parseInt(ymdMatch[3], 10);
+      const parsed = buildValidDayjs(year, month, day);
+      return { date: parsed, time: timePart };
+    }
+
+    // รูปแบบวันที่ภาษาไทย เช่น "14 ธันวาคม 2569" หรือ "14 ธ.ค. 2569"
+    const thaiMonths: Record<string, number> = {
+      'มกราคม': 1, 'ม.ค.': 1, 'ม.ค': 1,
+      'กุมภาพันธ์': 2, 'ก.พ.': 2, 'ก.พ': 2,
+      'มีนาคม': 3, 'มี.ค.': 3, 'มี.ค': 3,
+      'เมษายน': 4, 'เม.ย.': 4, 'เม.ย': 4,
+      'พฤษภาคม': 5, 'พ.ค.': 5, 'พ.ค': 5,
+      'มิถุนายน': 6, 'มิ.ย.': 6, 'มิ.ย': 6,
+      'กรกฎาคม': 7, 'ก.ค.': 7, 'ก.ค': 7,
+      'สิงหาคม': 8, 'ส.ค.': 8, 'ส.ค': 8,
+      'กันยายน': 9, 'ก.ย.': 9, 'ก.ย': 9,
+      'ตุลาคม': 10, 'ต.ค.': 10, 'ต.ค': 10,
+      'พฤศจิกายน': 11, 'พ.ย.': 11, 'พ.ย': 11,
+      'ธันวาคม': 12, 'ธ.ค.': 12, 'ธ.ค': 12,
+    };
+    const thaiMatch = trimmed.match(/^(\d{1,2})\s+([^\s\d]+)\s+(\d{4})/);
+    if (thaiMatch) {
+      const day = parseInt(thaiMatch[1], 10);
+      const month = thaiMonths[thaiMatch[2]];
+      const year = parseInt(thaiMatch[3], 10);
+      if (month) {
+        const parsed = buildValidDayjs(year, month, day);
+        return { date: parsed, time: timePart };
+      }
+    }
+
+    // Fallback สำหรับรูปแบบมาตรฐานอื่นๆ เช่น "Dec 14 2026 ..."
+    const fallback = dayjs(trimmed);
+    if (fallback.isValid()) {
+      let normalized = fallback;
+      while (normalized.year() > 2400) {
+        normalized = normalized.subtract(543, 'year');
+      }
+      return { date: normalized, time: timePart };
+    }
+    return { date: null, time: timePart };
+  };
+
+  // เติมข้อมูลประมาณการระยะเวลาทำงานลง state จากข้อมูลตารางหรือ API รายละเอียด
+  const applyEstimateFieldsFromRecord = (record: any, isDetailApi: boolean) => {
+    prevEstimateTimesRef.current = '';
+    const parsedStart = parseEstimateDateTime(record?.estimate_start_date);
+    if (parsedStart.date) {
+      setStartDateObj(parsedStart.date);
+      setStartDate(formatToBuddhistDate(parsedStart.date));
+    } else {
+      setStartDate('');
+      setStartDateObj(null);
+    }
+    setEstimateStartTime(parsedStart.time);
+
+    const parsedEnd = parseEstimateDateTime(record?.estimate_end_date);
+    if (parsedEnd.date) {
+      setEndDateObj(parsedEnd.date);
+      setEndDate(formatToBuddhistDate(parsedEnd.date));
+    } else {
+      setEndDate('');
+      setEndDateObj(null);
+    }
+    setEstimateEndTime(parsedEnd.time);
+
+    if (parsedStart.date && parsedEnd.date) {
+      const days = parsedEnd.date.diff(parsedStart.date, 'day') + 1;
+      setWorkDays(days > 0 ? String(days) : '');
+    } else if (record?.estimate_days) {
+      setWorkDays(String(record.estimate_days));
+    } else {
+      setWorkDays('');
+    }
+
+    // คำนวณ estimateTimes เบื้องต้นทันที เพื่อไม่ให้ effect ล้างค่า have_lunch
+    let initialEstimateTimes = '';
+    if (
+      parsedStart.date &&
+      parsedEnd.date &&
+      parsedStart.time &&
+      parsedEnd.time &&
+      !(parsedStart.time === '00:00' && (parsedEnd.time === '23:59' || parsedEnd.time === '00:00'))
+    ) {
+      const startDT = dayjs(`${parsedStart.date.format('YYYY-MM-DD')}T${parsedStart.time}`);
+      const endDT = dayjs(`${parsedEnd.date.format('YYYY-MM-DD')}T${parsedEnd.time}`);
+      if (startDT.isValid() && endDT.isValid()) {
+        const diffMinutes = endDT.diff(startDT, 'minute');
+        if (diffMinutes >= 0) {
+          const hh = Math.floor(diffMinutes / 60).toString().padStart(2, '0');
+          const mm = (diffMinutes % 60).toString().padStart(2, '0');
+          initialEstimateTimes = `${hh}:${mm}`;
+        }
+      }
+    } else if (typeof record?.estimate_times === 'string' && /^\d{1,3}:\d{2}$/.test(record.estimate_times)) {
+      initialEstimateTimes = record.estimate_times;
+    }
+    setEstimateTimes(initialEstimateTimes);
+
+    // ใน management-list-by-servicereq_id backend แปลง have_lunch เป็นชั่วโมงให้แล้ว
+    // ส่วนถ้ามาจาก list (ถ้ามี) จะเป็นนาที
+    const rawHaveLunch = record?.have_lunch;
+    if (rawHaveLunch !== null && rawHaveLunch !== undefined && rawHaveLunch !== '' && Number(rawHaveLunch) > 0) {
+      const hoursVal = isDetailApi ? Number(rawHaveLunch) : Number(rawHaveLunch) / 60;
+      setHasBreakTime(true);
+      setBreakTimeHours(String(hoursVal));
+    } else {
+      setHasBreakTime(false);
+      setBreakTimeHours('');
+    }
+  };
+
   const handleDateSelect = (date: dayjs.Dayjs) => {
     if (activeCalendar === 'start') {
       setStartDate(formatToBuddhistDate(date));
       setStartDateObj(date);
+      if (endDateObj && date.isAfter(endDateObj, 'day')) {
+        setEndDate(formatToBuddhistDate(date));
+        setEndDateObj(date);
+      }
     } else if (activeCalendar === 'end') {
       setEndDate(formatToBuddhistDate(date));
       setEndDateObj(date);
@@ -905,56 +1076,8 @@ export default function ProjectAssignPage() {
     setSelectedTechnicians([]);
     isModalInitRef.current = true;
 
-    // โหลดข้อมูลประมาณการระยะเวลาทำงาน (ถ้ามี)
-    if ((row as any).estimate_start_date) {
-      const parts = String((row as any).estimate_start_date).split(' ');
-      const d = dayjs(parts[0]);
-      if (d.isValid()) {
-        setStartDateObj(d);
-        setStartDate(formatToBuddhistDate(d));
-      }
-      if (parts[1]) {
-        setEstimateStartTime(parts[1].slice(0, 5));
-      } else {
-        setEstimateStartTime('');
-      }
-    } else {
-      setStartDate('');
-      setStartDateObj(null);
-      setEstimateStartTime('');
-    }
-
-    if ((row as any).estimate_end_date) {
-      const parts = String((row as any).estimate_end_date).split(' ');
-      const d = dayjs(parts[0]);
-      if (d.isValid()) {
-        setEndDateObj(d);
-        setEndDate(formatToBuddhistDate(d));
-      }
-      if (parts[1]) {
-        setEstimateEndTime(parts[1].slice(0, 5));
-      } else {
-        setEstimateEndTime('');
-      }
-    } else {
-      setEndDate('');
-      setEndDateObj(null);
-      setEstimateEndTime('');
-    }
-
-    if ((row as any).estimate_days) {
-      setWorkDays(String((row as any).estimate_days));
-    } else {
-      setWorkDays('');
-    }
-
-    if ((row as any).have_lunch) {
-      setHasBreakTime(true);
-      setBreakTimeHours(String(Number((row as any).have_lunch) / 60));
-    } else {
-      setHasBreakTime(false);
-      setBreakTimeHours('');
-    }
+    // โหลดข้อมูลประมาณการระยะเวลาทำงาน (ถ้ามี) จากข้อมูลแถวในตารางก่อนทันที
+    applyEstimateFieldsFromRecord(row, false);
     setCalendarOpen(false);
     setActiveCalendar(null);
 
@@ -1005,6 +1128,29 @@ export default function ProjectAssignPage() {
     if (companyOptions.length === 0) fetchCompaniesByLogin();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isModalOpen]);
+
+  // เมื่อเปิด popup แก้ไขมอบหมายงาน ให้ดึงรายละเอียดล่าสุดจาก management-list-by-servicereq_id
+  // เพื่อให้ได้ estimate_start_date, estimate_end_date, estimate_days, estimate_times และ have_lunch ครบถ้วน
+  useEffect(() => {
+    if (!isModalOpen || modalMode !== 'edit' || !selectedTask?.serviceReq_id) return;
+    let cancelled = false;
+    (async () => {
+      try {
+        const detail = await callApi<any>(
+          `/v1/brc/management-list-by-servicereq_id/${selectedTask.serviceReq_id}`,
+          'GET'
+        );
+        if (cancelled || !detail) return;
+        applyEstimateFieldsFromRecord(detail, true);
+      } catch (err) {
+        console.error('Failed to fetch assignment detail for edit modal:', err);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isModalOpen, modalMode, selectedTask?.serviceReq_id]);
 
   useEffect(() => {
     if (!isModalOpen) return;
@@ -1150,6 +1296,9 @@ export default function ProjectAssignPage() {
               requestData.have_lunch = breakMinutes;
               requestData.work_time_total = workMinutes;
             }
+          } else {
+            requestData.have_lunch = 0;
+            requestData.work_time_total = null;
           }
         } else {
           if (selectedForeman?.value) {
@@ -1798,25 +1947,39 @@ export default function ProjectAssignPage() {
                     BOQ :
                   </label>
                   <div className="flex items-center gap-6 h-[38px]">
-                    <label className="flex items-center gap-2 cursor-pointer text-gray-700 dark:text-gray-300 text-sm font-medium">
+                    <label
+                      className={`flex items-center gap-2 text-gray-700 dark:text-gray-300 text-sm font-medium ${
+                        modalMode === 'edit' ? 'cursor-not-allowed opacity-60' : 'cursor-pointer'
+                      }`}
+                    >
                       <input
                         type="radio"
                         name="is_boq"
                         value={0}
                         checked={isBoq === 0}
-                        onChange={() => setIsBoq(0)}
-                        className="w-4 h-4 text-blue-600 focus:ring-blue-500 border-gray-300 cursor-pointer"
+                        disabled={modalMode === 'edit'}
+                        onChange={() => {
+                          if (modalMode !== 'edit') setIsBoq(0);
+                        }}
+                        className="w-4 h-4 text-blue-600 focus:ring-blue-500 border-gray-300 cursor-pointer disabled:cursor-not-allowed"
                       />
                       <span>มี BOQ</span>
                     </label>
-                    <label className="flex items-center gap-2 cursor-pointer text-gray-700 dark:text-gray-300 text-sm font-medium">
+                    <label
+                      className={`flex items-center gap-2 text-gray-700 dark:text-gray-300 text-sm font-medium ${
+                        modalMode === 'edit' ? 'cursor-not-allowed opacity-60' : 'cursor-pointer'
+                      }`}
+                    >
                       <input
                         type="radio"
                         name="is_boq"
                         value={1}
                         checked={isBoq === 1}
-                        onChange={() => setIsBoq(1)}
-                        className="w-4 h-4 text-blue-600 focus:ring-blue-500 border-gray-300 cursor-pointer"
+                        disabled={modalMode === 'edit'}
+                        onChange={() => {
+                          if (modalMode !== 'edit') setIsBoq(1);
+                        }}
+                        className="w-4 h-4 text-blue-600 focus:ring-blue-500 border-gray-300 cursor-pointer disabled:cursor-not-allowed"
                       />
                       <span>ไม่มี BOQ</span>
                     </label>
