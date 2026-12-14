@@ -37,6 +37,10 @@ export interface RequestProductItem {
   name: string;
   available: number;
   unit: string;
+  baseAvailable: number;
+  baseUnit: string;
+  conversionFactor: number;
+  convIUM: string | null;
   group: string;
   typeSale: string;
 }

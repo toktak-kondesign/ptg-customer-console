@@ -46,11 +46,23 @@ import type { RequestProductItem } from "./data";
 
 const STONE_GROUP = "กลุ่มหิน";
 
+const round2 = (value: number) => Math.round(value * 100) / 100;
+
 const isStoneProduct = (item: RequestProductItem) =>
   canonicalGroup(item.group) === STONE_GROUP;
 
+const isPalletProduct = (item: RequestProductItem) => item.convIUM === "PAL";
+
 const isSelectableProduct = (item: RequestProductItem) =>
-  !(isStoneProduct(item) && item.typeSale === "S-002" && item.available < 5);
+  !(isStoneProduct(item) && item.typeSale === "S-002" && item.available < 5) &&
+  !(isPalletProduct(item) && item.available < 1);
+
+const hasSeparateBaseUnit = (item: RequestProductItem) =>
+  item.convIUM !== null &&
+  (item.unit !== item.baseUnit || item.conversionFactor !== 1);
+
+const toBaseQty = (item: RequestProductItem, qty: number) =>
+  round2(qty * item.conversionFactor);
 
 const STONE_MAX_QTY = 40;
 
@@ -59,8 +71,6 @@ const maxQty = (item: RequestProductItem) =>
     ? Math.min(item.available, STONE_MAX_QTY)
     : item.available;
 
-const round2 = (value: number) => Math.round(value * 100) / 100;
-
 const parseQty = (raw: string | undefined) => {
   const value = parseFloat(raw ?? "");
   return Number.isFinite(value) ? value : 0;
@@ -68,6 +78,20 @@ const parseQty = (raw: string | undefined) => {
 
 const formatQty = (value: number) =>
   value.toLocaleString("en-US", { maximumFractionDigits: 2 });
+
+const formatAvailableQty = (item: RequestProductItem) => {
+  const display = `${formatQty(item.available)} ${item.unit}`;
+  return hasSeparateBaseUnit(item)
+    ? `${display} (${formatQty(item.baseAvailable)} ${item.baseUnit})`
+    : display;
+};
+
+const formatSelectedQty = (item: RequestProductItem, qty: number) => {
+  const display = `${formatQty(qty)} ${item.unit}`;
+  return hasSeparateBaseUnit(item)
+    ? `${display} (${formatQty(toBaseQty(item, qty))} ${item.baseUnit})`
+    : display;
+};
 
 const ModalTitle = ({ plate }: { plate?: string }) => (
   <span className="flex items-center gap-2.5">
@@ -278,8 +302,13 @@ export default function RequestCardModal({
         orderLine: String(row.OrderLine),
         itemCode: row.ItemCode,
         name: row.ItemName,
-        available: row.NumToUse,
-        unit: row.Unit,
+        available: row.NumToUse2 ?? row.NumToUse,
+        unit: row.Unit2 ?? row.Unit,
+        baseAvailable: row.NumToUse,
+        baseUnit: row.Unit,
+        conversionFactor:
+          row.ConvFactor && row.ConvFactor > 0 ? row.ConvFactor : 1,
+        convIUM: row.ConvIUM ?? null,
         group: row.ProdName,
         typeSale: row.TypeSale,
       }));
@@ -348,7 +377,8 @@ export default function RequestCardModal({
   };
 
   const setDraftValue = (item: RequestProductItem, raw: string) => {
-    if (raw !== "" && !/^\d*\.?\d{0,2}$/.test(raw)) return;
+    const validPattern = isPalletProduct(item) ? /^\d*$/ : /^\d*\.?\d{0,2}$/;
+    if (raw !== "" && !validPattern.test(raw)) return;
     const value = parseFloat(raw);
     const next =
       Number.isFinite(value) && value > maxQty(item)
@@ -366,9 +396,12 @@ export default function RequestCardModal({
 
   const normalizeDraft = (item: RequestProductItem) => {
     const raw = draftQty[item.key];
+    const value = parseQty(raw);
     setDraftQty((current) => ({
       ...current,
-      [item.key]: raw ? String(parseQty(raw)) : "0",
+      [item.key]: raw
+        ? String(isPalletProduct(item) ? Math.floor(value) : value)
+        : "0",
     }));
   };
 
@@ -506,8 +539,8 @@ export default function RequestCardModal({
         itemCode: item.itemCode,
         orderNum: item.docNo,
         orderLine: item.orderLine,
-        numSend: qty,
-        unit: item.unit,
+        numSend: toBaseQty(item, qty),
+        unit: item.baseUnit,
         numSend2: qty,
         unit2: item.unit,
       })),
@@ -852,7 +885,7 @@ export default function RequestCardModal({
                             เลขที่ {item.docNo} : {item.name}
                           </p>
                           <p className="mt-1 text-sm text-gray-600">
-                            จำนวน {formatQty(item.available)} {item.unit}
+                            จำนวน {formatAvailableQty(item)}
                             <TypeSaleBadge typeSale={item.typeSale} />
                           </p>
                         </div>
@@ -874,7 +907,9 @@ export default function RequestCardModal({
                             onFocus={(e) => e.target.select()}
                             onBlur={() => normalizeDraft(item)}
                             disabled={disabled}
-                            inputMode="decimal"
+                            inputMode={
+                              isPalletProduct(item) ? "numeric" : "decimal"
+                            }
                             aria-label={`จำนวน ${item.name}`}
                             className="h-9 w-16 border-x border-gray-200 text-center text-sm outline-none disabled:bg-gray-50"
                           />
@@ -951,7 +986,7 @@ export default function RequestCardModal({
                             เลขที่ {item.docNo} : {item.name}
                           </span>
                           <span className="shrink-0 text-blue-700">
-                            {formatQty(qty)} {item.unit}
+                            {formatSelectedQty(item, qty)}
                           </span>
                         </li>
                       ))}
@@ -1041,8 +1076,7 @@ export default function RequestCardModal({
                             {item.name}
                           </p>
                           <p className="mt-0.25 font-medium text-red-600 text-sm">
-                            จำนวน {formatQty(qty)} {item.unit} ({" "}
-                            {formatQty(qty)} {item.unit} )
+                            จำนวน {formatSelectedQty(item, qty)}
                           </p>
                         </div>
                       ))}

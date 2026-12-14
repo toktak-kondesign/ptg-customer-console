@@ -17,6 +17,15 @@ import type {
 const formatQty = (value: number) =>
   Number(value).toLocaleString("en-US", { maximumFractionDigits: 2 });
 
+const formatDetailQty = (item: CardOtuDetailItem) => {
+  const displayQty = item.NumSend2 ?? item.NumSend;
+  const displayUnit = item.Unit2 ?? item.Unit;
+  const display = `${formatQty(displayQty)} ${displayUnit}`;
+  return displayQty !== item.NumSend || displayUnit !== item.Unit
+    ? `${display} (${formatQty(item.NumSend)} ${item.Unit})`
+    : display;
+};
+
 const formatThaiDate = (value: string) =>
   value
     ? new Date(value).toLocaleString("th-TH", {
@@ -136,8 +145,7 @@ export default function TruckCardPage() {
                         {item.ItemName}
                       </p>
                       <p className="mt-0.25 font-medium text-red-600 text-sm">
-                        จำนวน {formatQty(item.NumSend)} {item.Unit} ({" "}
-                        {formatQty(item.NumSend)} {item.Unit} )
+                        จำนวน {formatDetailQty(item)}
                       </p>
                     </div>
                   ))}

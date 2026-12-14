@@ -78,6 +78,11 @@ export interface RequestProductRow {
   NumToUse: number;
   TypeSale: string;
   ProdName: string;
+  Company?: string;
+  Unit2?: string;
+  ConvIUM?: string | null;
+  ConvFactor?: number;
+  NumToUse2?: number;
 }
 
 export interface RequestProductsResponse {
@@ -103,6 +108,8 @@ export interface CardOtuDetailItem {
   OrderLine: string;
   NumSend: number;
   Unit: string;
+  NumSend2?: number;
+  Unit2?: string;
 }
 
 export interface CardOtuDetailResponse {
