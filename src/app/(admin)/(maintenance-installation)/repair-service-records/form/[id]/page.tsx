@@ -197,6 +197,13 @@ interface ReactSelectOption {
   is_flagtype?: string | number | null;
 }
 
+const BUILDING_CONSTRUCT_REPAIR_TYPE_ID =
+  "FBDF1076-2424-44AD-95B1-0E0C0F2F6950";
+
+const isBuildingConstructRepairType = (repairTypeId?: string | null) =>
+  String(repairTypeId ?? "").trim().toUpperCase() ===
+  BUILDING_CONSTRUCT_REPAIR_TYPE_ID;
+
 export default function UserGroupFormPage() {
   const { user } = useAuth();
   const router = useRouter();
@@ -357,10 +364,12 @@ export default function UserGroupFormPage() {
   };
 
   const handleAddProblem = () => {
-    const hasBuildingItem = problemDetails.some(
-      (item) => String(item.is_flagtype) === "3"
+    const hasBuildingItem = problemDetails.some((item) =>
+      isBuildingConstructRepairType(item.repair_type_id)
     );
-    const isCurrentBuilding = String(isFlagtype) === "3";
+    const isCurrentBuilding = isBuildingConstructRepairType(
+      selectedOptionRepairType?.value
+    );
 
     if (hasBuildingItem) {
       Swal.fire({
@@ -598,9 +607,9 @@ export default function UserGroupFormPage() {
         search: inputValue,
       }
     ).then((data) => {
-      // ซ่อนประเภท "อาคาร & สิ่งก่อสร้าง" (is_flagtype = 3) ชั่วคราว (เมื่อพร้อมเปิดใช้งานให้เอา .filter นี้ออก)
+      // ซ่อนประเภท "อาคาร & สิ่งก่อสร้าง" (FBDF1076-2424-44AD-95B1-0E0C0F2F6950) ชั่วคราว (เมื่อพร้อมเปิดใช้งานให้เอา .filter นี้ออก)
       const options = data
-        .filter((item: any) => String(item.is_flagtype ?? "") !== "3")
+        .filter((item: any) => !isBuildingConstructRepairType(item.id))
         .map((item: any) => ({
           value: item.id,
           label: item.text,
@@ -636,7 +645,7 @@ export default function UserGroupFormPage() {
     flagType?: string | number | null
   ): Promise<Equipment[]> => {
     if (!repairTypeId) return [];
-    const isBuildingType = String(flagType ?? isFlagtype) === "3";
+    const isBuildingType = isBuildingConstructRepairType(repairTypeId);
     const endpoint = isBuildingType
       ? `${API_BASE_URL}/v1/select/PJEquipmentsByRepair_list/${repairTypeId}`
       : `${API_BASE_URL}/v1/select/EquipmentsByRepair_list/${repairTypeId}`;
@@ -950,7 +959,7 @@ export default function UserGroupFormPage() {
                 </div>
               </div>
 
-              {String(isFlagtype) === "3" && (
+              {isBuildingConstructRepairType(selectedOptionRepairType?.value) && (
                 <div className="mt-2 grid grid-cols-1 gap-4 md:grid-cols-2">
                   <div className="mb-2">
                     <label className="mb-1 block text-sm font-medium">
