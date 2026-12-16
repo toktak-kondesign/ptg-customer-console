@@ -1,0 +1,37 @@
+interface CustomerInfoProps {
+  customerCode: string;
+  creditType: string;
+  creditLevel: string;
+}
+
+export default function CustomerInfo({
+  customerCode,
+  creditType,
+  creditLevel,
+}: CustomerInfoProps) {
+  return (
+    <section
+      aria-label="ข้อมูลลูกค้าและประเภทวงเงิน"
+      className="mt-4 grid grid-cols-[0.9fr_1.1fr] gap-0 px-1"
+    >
+      <dl className="min-w-0 border-r border-[#DCE5F0] pr-4">
+        <dt className="text-[0.95rem] leading-5 text-[#7D879C]">รหัสลูกค้า</dt>
+        <dd className="mt-2 whitespace-nowrap text-[clamp(1.3rem,7vw,1.55rem)] font-bold leading-7 tracking-[0.015em] text-[#202B40]">
+          {customerCode}
+        </dd>
+      </dl>
+
+      <dl className="min-w-0 pl-4">
+        <dt className="text-[0.95rem] leading-5 text-[#7D879C]">
+          วงเงินเครดิต :
+        </dt>
+        <dd className="mt-1 break-words text-[clamp(0.98rem,4.8vw,1.1rem)] font-medium leading-6 text-[#202B40]">
+          {creditType}
+        </dd>
+        <dd className="mt-0.5 break-words text-[0.78rem] leading-4 text-[#7D879C]">
+          {creditLevel}
+        </dd>
+      </dl>
+    </section>
+  );
+}
