@@ -1,3 +1,5 @@
+export type MyCreditCardVariant = "credit" | "cash";
+
 export interface CreditDetail {
   label: string;
   amount: number;
@@ -5,6 +7,7 @@ export interface CreditDetail {
 
 export interface MyCreditCardProps {
   customerCode: string;
+  customerName?: string;
   creditType: string;
   creditLevel: string;
   availableBalance: number;
@@ -14,5 +17,6 @@ export interface MyCreditCardProps {
   logoUrl?: string;
   updatedAt: string;
   currency?: string;
+  variant?: MyCreditCardVariant;
   onTransactionClick?: () => void;
 }

@@ -30,6 +30,12 @@ const referenceCreditDetails: CreditDetail[] = [
   { label: "วงเงินรวมทั้งหมด", amount: 8000000 },
 ];
 
+const referenceCashDetails: CreditDetail[] = [
+  { label: "ยอดวงเงินใช้ไป", amount: 0 },
+  { label: "ยอดเงินจองสินค้า", amount: 0 },
+  { label: "วงเงินรวมทั้งหมด", amount: 0 },
+];
+
 export default function MyCreditContent() {
   const router = useRouter();
   const [projects, setProjects] = useState<CreditProject[]>([]);
@@ -109,6 +115,7 @@ export default function MyCreditContent() {
   const activeProject = visibleProjects.find(
     (project) => project.CustID === activeId,
   );
+  const isCashProject = activeProject?.CreditType === "เงินสด";
 
   return (
     <section
@@ -219,6 +226,8 @@ export default function MyCreditContent() {
         <div className="-mx-3 mt-8 flex w-[calc(100%_+_1.5rem)] border-t border-blue-100/70 pt-7 sm:mx-0 sm:w-full">
           <MyCreditCard
             customerCode={activeProject.CustID}
+            customerName={activeProject.Cusname}
+            variant={isCashProject ? "cash" : "credit"}
             creditType={
               activeProject.CreditType === "เครดิต"
                 ? "ทุกบริษัทในเครือ"
@@ -229,10 +238,12 @@ export default function MyCreditContent() {
                 ? "L1 : วงเงินเครดิตแบบรวมทุกบริษัท"
                 : "เงินสด : ใช้ชำระค่าสินค้าและบริการ"
             }
-            availableBalance={referenceAvailableBalance}
-            creditDetails={referenceCreditDetails}
+            availableBalance={isCashProject ? 0 : referenceAvailableBalance}
+            creditDetails={
+              isCashProject ? referenceCashDetails : referenceCreditDetails
+            }
             heroImageUrl={img(
-              activeProject.CreditType === "เงินสด"
+              isCashProject
                 ? "/images/my-credit/cash_banner.jpg"
                 : "/images/my-credit/credit_banner.jpg",
             )}

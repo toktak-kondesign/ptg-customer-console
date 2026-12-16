@@ -8,10 +8,11 @@ import CreditBalance from "./CreditBalance";
 import CreditFooter from "./CreditFooter";
 import type { MyCreditCardProps } from "./types";
 
-export type { CreditDetail, MyCreditCardProps } from "./types";
+export type { CreditDetail, MyCreditCardProps, MyCreditCardVariant } from "./types";
 
 export default function MyCreditCard({
   customerCode,
+  customerName,
   creditType,
   creditLevel,
   availableBalance,
@@ -21,11 +22,15 @@ export default function MyCreditCard({
   logoUrl,
   updatedAt,
   currency = "THB",
+  variant = "credit",
   onTransactionClick,
 }: MyCreditCardProps) {
+  const isCash = variant === "cash";
+  const transactionLabel = isCash ? "รายการเงินสด" : "รายการเดินบัญชี";
+
   return (
     <article
-      aria-label={`ข้อมูลวงเงินเครดิตของลูกค้า ${customerCode}`}
+      aria-label={`${isCash ? "ข้อมูลเงินสด" : "ข้อมูลวงเงินเครดิต"}ของลูกค้า ${customerCode}`}
       className="relative w-full max-w-[430px] overflow-hidden rounded-[24px] border border-[#DCE5F0] bg-white shadow-[0_22px_55px_rgba(7,85,181,0.16)]"
     >
       <div
@@ -34,37 +39,48 @@ export default function MyCreditCard({
       />
 
       <div className="relative z-10 px-4 pt-5 sm:px-6 sm:pt-6">
-        <CreditHeader customerCode={customerCode} qrCodeUrl={qrCodeUrl} />
-        <CreditHero heroImageUrl={heroImageUrl} />
+        <CreditHeader
+          customerCode={customerCode}
+          qrCodeUrl={qrCodeUrl}
+          variant={variant}
+        />
+        <CreditHero heroImageUrl={heroImageUrl} variant={variant} />
         <CustomerInfo
           customerCode={customerCode}
+          customerName={customerName}
           creditType={creditType}
           creditLevel={creditLevel}
+          variant={variant}
         />
         <CreditBalance
           availableBalance={availableBalance}
           creditDetails={creditDetails}
           currency={currency}
+          variant={variant}
         />
 
         <button
           type="button"
-          aria-label="ดูรายการเดินบัญชี"
+          aria-label={isCash ? "ดูรายการเงินสด" : "ดูรายการเดินบัญชี"}
           onClick={onTransactionClick}
-          className="group mt-4 grid h-12 w-full grid-cols-[2rem_minmax(0,1fr)_2rem] items-center rounded-[14px] bg-gradient-to-r from-[#078BC9] via-[#1BA7DB] to-[#0755B5] px-4 text-white shadow-[0_12px_24px_rgba(7,85,181,0.28)] transition duration-200 hover:-translate-y-0.5 hover:shadow-[0_16px_30px_rgba(7,85,181,0.34)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#53C5F5] focus-visible:ring-offset-2 active:translate-y-0 active:scale-[0.99]"
+          className={`group mt-4 ${isCash ? "flex h-[54px] items-center justify-center rounded-md bg-[#078BC9]" : "grid h-12 grid-cols-[2rem_minmax(0,1fr)_2rem] items-center rounded-[14px] bg-gradient-to-r from-[#078BC9] via-[#1BA7DB] to-[#0755B5]"} w-full px-4 text-white shadow-[0_12px_24px_rgba(7,85,181,0.28)] transition duration-200 hover:-translate-y-0.5 hover:shadow-[0_16px_30px_rgba(7,85,181,0.34)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#53C5F5] focus-visible:ring-offset-2 active:translate-y-0 active:scale-[0.99]`}
         >
-          <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-white/15 transition group-hover:bg-white/20">
-            <ReceiptText aria-hidden="true" size={20} strokeWidth={2.1} />
-          </span>
+          {!isCash && (
+            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-white/15 transition group-hover:bg-white/20">
+              <ReceiptText aria-hidden="true" size={20} strokeWidth={2.1} />
+            </span>
+          )}
           <span className="text-center text-[1rem] font-bold leading-5 tracking-[0.01em]">
-            รายการเดินบัญชี
+            {transactionLabel}
           </span>
-          <ChevronRight
-            aria-hidden="true"
-            size={24}
-            strokeWidth={2.5}
-            className="justify-self-end transition-transform duration-200 group-hover:translate-x-1"
-          />
+          {!isCash && (
+            <ChevronRight
+              aria-hidden="true"
+              size={24}
+              strokeWidth={2.5}
+              className="justify-self-end transition-transform duration-200 group-hover:translate-x-1"
+            />
+          )}
         </button>
       </div>
 

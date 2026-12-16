@@ -1,14 +1,21 @@
 import Image from "next/image";
 import { img } from "@/lib/env";
+import type { MyCreditCardVariant } from "./types";
 
 interface CreditHeroProps {
   heroImageUrl?: string;
+  variant?: MyCreditCardVariant;
 }
 
-export default function CreditHero({ heroImageUrl }: CreditHeroProps) {
+export default function CreditHero({
+  heroImageUrl,
+  variant = "credit",
+}: CreditHeroProps) {
+  const title = variant === "cash" ? "Credit Limit" : "My Credit";
+
   return (
     <section
-      aria-label="My Credit"
+      aria-label={title}
       className="relative mt-3 h-[80px] overflow-hidden rounded-[10px] border border-[#CDE9F8] bg-gradient-to-r from-[#DDF4FF] via-[#C8EEFF] to-[#F0FBFF] shadow-[inset_0_1px_0_rgba(255,255,255,0.8)]"
     >
       <div
@@ -35,8 +42,8 @@ export default function CreditHero({ heroImageUrl }: CreditHeroProps) {
       />
 
       <div className="relative z-10 flex h-full items-center justify-end pr-6 sm:pr-7">
-        <span className="text-[clamp(1.25rem,6.5vw,1.72rem)] font-bold leading-none tracking-[-0.025em] text-[#102957] drop-shadow-[0_1px_0_rgba(255,255,255,0.8)]">
-          My Credit
+        <span className={`text-[clamp(1.25rem,6.5vw,1.72rem)] leading-none tracking-[-0.025em] drop-shadow-[0_1px_0_rgba(255,255,255,0.8)] ${variant === "cash" ? "font-medium text-[#3B4658]" : "font-bold text-[#102957]"}`}>
+          {title}
         </span>
       </div>
     </section>

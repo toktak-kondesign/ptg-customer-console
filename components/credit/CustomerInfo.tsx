@@ -1,14 +1,33 @@
+import type { MyCreditCardVariant } from "./types";
+
 interface CustomerInfoProps {
   customerCode: string;
+  customerName?: string;
   creditType: string;
   creditLevel: string;
+  variant?: MyCreditCardVariant;
 }
 
 export default function CustomerInfo({
   customerCode,
+  customerName,
   creditType,
   creditLevel,
+  variant = "credit",
 }: CustomerInfoProps) {
+  if (variant === "cash") {
+    return (
+      <section
+        aria-label="ชื่อลูกค้า"
+        className="mt-4 border-b border-[#DCE5F0] px-1 pb-4 text-center"
+      >
+        <p className="break-words text-[clamp(1rem,4.6vw,1.18rem)] font-medium leading-6 text-[#C0C7D1]">
+          {customerName || creditType}
+        </p>
+      </section>
+    );
+  }
+
   return (
     <section
       aria-label="ข้อมูลลูกค้าและประเภทวงเงิน"
