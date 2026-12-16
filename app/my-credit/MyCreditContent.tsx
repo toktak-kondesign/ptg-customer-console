@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import MyCreditCard, {
   type CreditDetail,
+  type MyCreditCardVariant,
 } from "@/components/credit/MyCreditCard";
 import {
   CUSTOMER_SESSION_CHANGED_EVENT,
@@ -11,6 +12,7 @@ import {
   getSessionCustomerId,
 } from "@/lib/auth";
 import { BASE_PATH, img } from "@/lib/env";
+import { getCompanyBySlug } from "@/app/payment-list/data";
 
 type CreditProject = { Cusname: string; CustID: string; CreditType: string };
 type CreditResponse = {
@@ -21,20 +23,79 @@ type CreditResponse = {
 const creditTypes = ["ทั้งหมด", "เครดิต", "เงินสด"] as const;
 type CreditFilter = (typeof creditTypes)[number];
 
-const referenceAvailableBalance = 233929.94;
+type CreditDetailResponse = {
+  status: string;
+  results?: Record<string, unknown>[];
+  error?: string;
+};
 
-const referenceCreditDetails: CreditDetail[] = [
-  { label: "ยอดจองสินค้า", amount: 2618060.56 },
-  { label: "ยอดระหว่างขนส่ง", amount: 0 },
-  { label: "ยอดวงเงินใช้ไป", amount: 5148009.5 },
-  { label: "วงเงินรวมทั้งหมด", amount: 8000000 },
-];
+type CreditCardView = {
+  key: string;
+  variant: MyCreditCardVariant;
+  companyName?: string;
+  creditType: string;
+  creditLevel: string;
+  availableBalance: number;
+  creditDetails: CreditDetail[];
+};
 
-const referenceCashDetails: CreditDetail[] = [
-  { label: "ยอดวงเงินใช้ไป", amount: 0 },
-  { label: "ยอดเงินจองสินค้า", amount: 0 },
-  { label: "วงเงินรวมทั้งหมด", amount: 0 },
-];
+const num = (value: unknown) => Number(value) || 0;
+const text = (value: unknown) => String(value ?? "").trim();
+
+const COMPANY_CODE_TO_SLUG: Record<string, string> = {
+  AKET: "ake",
+  MONO: "mono",
+  PTG: "ptg",
+  PTG24: "ptg24",
+};
+
+const companyDisplayName = (code: string) =>
+  getCompanyBySlug(COMPANY_CODE_TO_SLUG[code] ?? code.toLowerCase())?.name ??
+  code;
+
+function toCreditCards(rows: Record<string, unknown>[]): CreditCardView[] {
+  return rows.map((row, index) => {
+    const company = text(row.Company);
+    return {
+      key: `credit-${company}-${index}`,
+      variant: "credit",
+      creditType:
+        company === "ALL"
+          ? "ทุกบริษัทในเครือ"
+          : text(row.ComName) || companyDisplayName(company),
+      creditLevel:
+        text(row.iL) && text(row.txtLev)
+          ? `${text(row.iL)} : ${text(row.txtLev)}`
+          : "วงเงินเครดิต",
+      availableBalance: num(row.CreditNet),
+      creditDetails: [
+        { label: "ยอดจองสินค้า", amount: num(row.OrderAmt) },
+        { label: "ยอดระหว่างขนส่ง", amount: num(row.ShipAmt) },
+        { label: "ยอดวงเงินใช้ไป", amount: num(row.InvcAmt) },
+        { label: "วงเงินรวมทั้งหมด", amount: num(row.CreditLemit) },
+      ],
+    };
+  });
+}
+
+function toCashCards(rows: Record<string, unknown>[]): CreditCardView[] {
+  return rows.map((row, index) => {
+    const company = text(row.Company);
+    return {
+      key: `cash-${company}-${index}`,
+      variant: "cash",
+      companyName: companyDisplayName(company),
+      creditType: "เงินสด",
+      creditLevel: "เงินสด : ใช้ชำระค่าสินค้าและบริการ",
+      availableBalance: num(row.CreditNet),
+      creditDetails: [
+        { label: "ยอดวงเงินใช้ไป", amount: num(row.PayIV) },
+        { label: "ยอดเงินจองสินค้า", amount: num(row.CashReserve) },
+        { label: "วงเงินรวมทั้งหมด", amount: num(row.CreditLemit) },
+      ],
+    };
+  });
+}
 
 export default function MyCreditContent() {
   const router = useRouter();
@@ -116,6 +177,43 @@ export default function MyCreditContent() {
     (project) => project.CustID === activeId,
   );
   const isCashProject = activeProject?.CreditType === "เงินสด";
+
+  const [creditCards, setCreditCards] = useState<CreditCardView[]>([]);
+  const [detailLoading, setDetailLoading] = useState(false);
+
+  useEffect(() => {
+    if (!activeProject) return;
+    const controller = new AbortController();
+    const custID = activeProject.CustID;
+    const type = activeProject.CreditType === "เงินสด" ? "cash" : "credit";
+    setCreditCards([]);
+    setDetailLoading(true);
+    (async () => {
+      try {
+        const params = new URLSearchParams({ custID, type });
+        const response = await fetch(
+          `${BASE_PATH}/api/customer-info/my-credit-detail/?${params}`,
+          { cache: "no-store", signal: controller.signal },
+        );
+        const data: CreditDetailResponse = await response.json();
+        if (controller.signal.aborted) return;
+        if (!response.ok || data.status !== "success") {
+          throw new Error(data.error || "load failed");
+        }
+        setCreditCards(
+          type === "cash"
+            ? toCashCards(data.results ?? [])
+            : toCreditCards(data.results ?? []),
+        );
+      } catch {
+        if (!controller.signal.aborted) setCreditCards([]);
+      } finally {
+        if (!controller.signal.aborted) setDetailLoading(false);
+      }
+    })();
+    return () => controller.abort();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeProject?.CustID, activeProject?.CreditType]);
 
   return (
     <section
@@ -223,35 +321,52 @@ export default function MyCreditContent() {
         </p>
       )}
       {!loading && !error && activeProject && (
-        <div className="-mx-3 mt-8 flex w-[calc(100%_+_1.5rem)] border-t border-blue-100/70 pt-7 sm:mx-0 sm:w-full">
-          <MyCreditCard
-            customerCode={activeProject.CustID}
-            customerName={activeProject.Cusname}
-            variant={isCashProject ? "cash" : "credit"}
-            creditType={
-              activeProject.CreditType === "เครดิต"
-                ? "ทุกบริษัทในเครือ"
-                : activeProject.CreditType
-            }
-            creditLevel={
-              activeProject.CreditType === "เครดิต"
-                ? "L1 : วงเงินเครดิตแบบรวมทุกบริษัท"
-                : "เงินสด : ใช้ชำระค่าสินค้าและบริการ"
-            }
-            availableBalance={isCashProject ? 0 : referenceAvailableBalance}
-            creditDetails={
-              isCashProject ? referenceCashDetails : referenceCreditDetails
-            }
-            heroImageUrl={img(
-              isCashProject
-                ? "/images/my-credit/cash_banner.jpg"
-                : "/images/my-credit/credit_banner.jpg",
-            )}
-            logoUrl={img("/logo/logo.svg")}
-            updatedAt={updatedAt}
-            currency="THB"
-            onTransactionClick={() => router.push("/payment-list/")}
-          />
+        <div className="-mx-3 mt-8 w-[calc(100%_+_1.5rem)] border-t border-blue-100/70 pt-7 sm:mx-0 sm:w-full">
+          {detailLoading ? (
+            <div
+              role="status"
+              className="w-full max-w-[430px] animate-pulse rounded-[24px] border border-[#DCE5F0] bg-white p-6 shadow-[0_22px_55px_rgba(7,85,181,0.16)]"
+            >
+              <span className="sr-only">กำลังโหลดข้อมูลวงเงิน…</span>
+              <div className="h-5 w-2/3 rounded bg-slate-100" />
+              <div className="mt-4 h-40 rounded-2xl bg-slate-100" />
+              <div className="mt-5 space-y-3">
+                <div className="h-8 rounded bg-slate-100" />
+                <div className="h-4 w-4/5 rounded bg-slate-100" />
+                <div className="h-4 w-3/5 rounded bg-slate-100" />
+              </div>
+            </div>
+          ) : (
+            <div
+              className={`grid gap-6 ${isCashProject ? "grid-cols-1 sm:grid-cols-2 xl:grid-cols-4" : "grid-cols-1"}`}
+            >
+              {creditCards.map((card) => (
+                <MyCreditCard
+                  key={card.key}
+                  customerCode={activeProject.CustID}
+                  customerName={
+                    card.variant === "cash"
+                      ? card.companyName
+                      : activeProject.Cusname
+                  }
+                  variant={card.variant}
+                  creditType={card.creditType}
+                  creditLevel={card.creditLevel}
+                  availableBalance={card.availableBalance}
+                  creditDetails={card.creditDetails}
+                  heroImageUrl={img(
+                    card.variant === "cash"
+                      ? "/images/my-credit/cash_banner.jpg"
+                      : "/images/my-credit/credit_banner.jpg",
+                  )}
+                  logoUrl={img("/logo/logo.svg")}
+                  updatedAt={updatedAt}
+                  currency="THB"
+                  onTransactionClick={() => router.push("/payment-list/")}
+                />
+              ))}
+            </div>
+          )}
         </div>
       )}
     </section>
