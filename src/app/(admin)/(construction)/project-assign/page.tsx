@@ -306,6 +306,8 @@ export default function ProjectAssignPage() {
   const [selectedTechnicians, setSelectedTechnicians] = useState<MultiValue<UnderTakerOption>>([]);
   const serviceStatusTextByIdRef = useRef<Record<number, string>>({});
   const serviceStatusLoadPromiseRef = useRef<Promise<void> | null>(null);
+  const repairListNameByIdRef = useRef<Record<string, string>>({});
+  const loadedRepairTypesRef = useRef<Set<string>>(new Set());
   // true เฉพาะรอบแรกที่เปิด modal (มอบหมาย/แก้ไข) เพื่อไม่ให้ effect เคลียร์ค่าที่เพิ่ง preselect ไว้ทิ้งไปทันที
   const isModalInitRef = useRef(false);
 
@@ -834,6 +836,67 @@ export default function ProjectAssignPage() {
         const url = `/v1/brc/management-list?${queryParams.toString()}`;
         const response = await callApi<AssignTaskResponse>(url, 'GET');
 
+        // โหลดชื่อรายการปัญหา (เช่น สร้างใหม่, ซ่อมแซม/ปรับปรุง) เก็บแคชไว้ กรณี API ยังไม่ได้ส่ง repair_list_name มาให้
+        const missingRepairTypeIds = new Set<string>();
+        for (const rowItem of response.data || []) {
+          for (const reqItem of rowItem?.serviceReqList || []) {
+            const hasNamesFromApi =
+              (typeof reqItem?.repair_list_name === 'string' && reqItem.repair_list_name.trim() !== '') ||
+              (Array.isArray(reqItem?.repair_list) && reqItem.repair_list.length > 0);
+            if (!hasNamesFromApi && reqItem?.repair_list_id) {
+              const rTypeId = String(reqItem?.repair_type_id || rowItem?.repair_type_id || '').trim();
+              if (rTypeId && !loadedRepairTypesRef.current.has(rTypeId.toUpperCase())) {
+                missingRepairTypeIds.add(rTypeId);
+              }
+            }
+          }
+        }
+        if (missingRepairTypeIds.size > 0) {
+          await Promise.allSettled(
+            Array.from(missingRepairTypeIds).map(async (rTypeId) => {
+              try {
+                const list = await callApi<any[]>(
+                  `${API_BASE_URL}/v1/select/repairListByRepairType/${rTypeId}`,
+                  'POST'
+                );
+                if (Array.isArray(list)) {
+                  for (const opt of list) {
+                    const idKey = String(opt?.id ?? opt?.value ?? '').trim().toUpperCase();
+                    const label = String(opt?.text ?? opt?.repair_list_name ?? '').trim();
+                    if (idKey && label) {
+                      repairListNameByIdRef.current[idKey] = label;
+                    }
+                  }
+                }
+                loadedRepairTypesRef.current.add(rTypeId.toUpperCase());
+              } catch (e) {
+                console.error('Failed to load repair list options for type:', rTypeId, e);
+              }
+            })
+          );
+        }
+
+        const resolveRepairListNames = (reqItem: any): string[] => {
+          if (Array.isArray(reqItem?.repair_list) && reqItem.repair_list.length > 0) {
+            const names = reqItem.repair_list
+              .map((r: any) => String(r?.repair_list_name ?? r?.text ?? '').trim())
+              .filter(Boolean);
+            if (names.length > 0) return names;
+          }
+          if (typeof reqItem?.repair_list_name === 'string' && reqItem.repair_list_name.trim() !== '') {
+            return reqItem.repair_list_name
+              .split(',')
+              .map((s: string) => s.trim())
+              .filter(Boolean);
+          }
+          const rawIds = String(reqItem?.repair_list_id ?? '').trim();
+          if (!rawIds) return [];
+          return rawIds
+            .split(',')
+            .map((id: string) => repairListNameByIdRef.current[id.trim().toUpperCase()] || '')
+            .filter(Boolean);
+        };
+
         // เก็บ raw data สำหรับ print
         setRawData(response.data || []);
         setTotalCount(response.total || 0);
@@ -856,36 +919,46 @@ export default function ProjectAssignPage() {
             <div className="text-start">
               {item.serviceReqList && item.serviceReqList.length > 0 ? (
                 <>
-                  {item.serviceReqList.map((reqItem: any, idx: number) => (
-                    <div key={idx}>
-                      <span className="text-cyan-600" style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
-                        {reqItem.EquipID || ''} | {reqItem.EquipDescription || ''} {reqItem.fileData && reqItem.fileData.length > 0 && <span><FaPaperclip /></span>}
-                      </span>
-                      <div className="text-gray-700">โครงการ : {item.project_name || 'ไม่ระบุโครงการ'}</div>
-                      {/* รายละเอียดปัญหา แบบ tooltip + line-clamp-3 */}
-                      {reqItem.problem_detail ? (
-                        <Tooltip
-                          side="top"
-                          content={
-                            <div className="text-sm">{reqItem.problem_detail}</div>
-                          }
-                        >
-                          <p
-                            className="line-clamp-3 max-w-sm cursor-help overflow-hidden text-start text-sm font-bold text-blue-800"
-                            style={{ wordBreak: 'break-word' }}
+                  {item.serviceReqList.map((reqItem: any, idx: number) => {
+                    const repairListNames = resolveRepairListNames(reqItem);
+                    return (
+                      <div key={idx}>
+                        <span className="text-cyan-600" style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+                          {reqItem.EquipID || ''} | {reqItem.EquipDescription || ''} {reqItem.fileData && reqItem.fileData.length > 0 && <span><FaPaperclip /></span>}
+                        </span>
+                        <div className="text-gray-700">โครงการ : {item.project_name || 'ไม่ระบุโครงการ'}</div>
+                        {repairListNames.length > 0 && (
+                          <ul className="list-disc pl-5 mt-0.5 text-sm text-gray-700 whitespace-normal break-words">
+                            {repairListNames.map((name, i) => (
+                              <li key={i}>{name}</li>
+                            ))}
+                          </ul>
+                        )}
+                        {/* รายละเอียดปัญหา แบบ tooltip + line-clamp-3 */}
+                        {reqItem.problem_detail ? (
+                          <Tooltip
+                            side="top"
+                            content={
+                              <div className="text-sm">{reqItem.problem_detail}</div>
+                            }
                           >
-                            {reqItem.problem_detail}
-                          </p>
-                        </Tooltip>
-                      ) : (
-                        <p className="text-sm text-gray-400">-</p>
-                      )}
-                      {/* คั่นระหว่างรายการ */}
-                      {idx < item.serviceReqList.length - 1 && (
-                        <hr className="my-2 border-t border-gray-200" />
-                      )}
-                    </div>
-                  ))}
+                            <p
+                              className="line-clamp-3 max-w-sm cursor-help overflow-hidden text-start text-sm font-bold text-blue-800"
+                              style={{ wordBreak: 'break-word' }}
+                            >
+                              {reqItem.problem_detail}
+                            </p>
+                          </Tooltip>
+                        ) : (
+                          <p className="text-sm text-gray-400">-</p>
+                        )}
+                        {/* คั่นระหว่างรายการ */}
+                        {idx < item.serviceReqList.length - 1 && (
+                          <hr className="my-2 border-t border-gray-200" />
+                        )}
+                      </div>
+                    );
+                  })}
                 </>
               ) : (
                 <div className="text-gray-500"></div>

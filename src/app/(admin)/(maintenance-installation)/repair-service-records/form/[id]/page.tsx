@@ -607,17 +607,14 @@ export default function UserGroupFormPage() {
         search: inputValue,
       }
     ).then((data) => {
-      // ซ่อนประเภท "อาคาร & สิ่งก่อสร้าง" (FBDF1076-2424-44AD-95B1-0E0C0F2F6950) ชั่วคราว (เมื่อพร้อมเปิดใช้งานให้เอา .filter นี้ออก)
-      const options = data
-        .filter((item: any) => !isBuildingConstructRepairType(item.id))
-        .map((item: any) => ({
-          value: item.id,
-          label: item.text,
-          is_flagtype:
-            item.is_flagtype !== undefined && item.is_flagtype !== null
-              ? String(item.is_flagtype)
-              : null,
-        }));
+      const options = data.map((item: any) => ({
+        value: item.id,
+        label: item.text,
+        is_flagtype:
+          item.is_flagtype !== undefined && item.is_flagtype !== null
+            ? String(item.is_flagtype)
+            : null,
+      }));
       callback(options);
     });
   };
