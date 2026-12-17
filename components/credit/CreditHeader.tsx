@@ -23,7 +23,9 @@ export default function CreditHeader({
   return (
     <header className="flex items-start justify-between gap-4">
       <div className="min-w-0 pt-1">
-        <h2 className={`text-[clamp(1.38rem,6.9vw,1.65rem)] font-bold leading-8 tracking-[-0.02em] ${isCash ? "text-[#078BC9]" : "text-[#102957]"}`}>
+        <h2
+          className={`text-[clamp(1.38rem,6.9vw,1.65rem)] font-bold leading-8 tracking-[-0.02em] ${isCash ? "text-[#078BC9]" : "text-[#102957]"}`}
+        >
           {title}
         </h2>
         <p className="mt-1 text-[1.25rem] leading-6 text-[#7D879C]">
