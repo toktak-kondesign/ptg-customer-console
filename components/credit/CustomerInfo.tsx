@@ -21,7 +21,7 @@ export default function CustomerInfo({
         aria-label="ชื่อลูกค้า"
         className="mt-4 border-b border-[#DCE5F0] px-1 pb-4 text-center"
       >
-        <p className="break-words text-[clamp(1rem,4.6vw,1.18rem)] font-medium leading-6 text-[#C0C7D1]">
+        <p className="break-words text-[clamp(1rem,4.6vw,1rem)] font-medium leading-6 text-[#C0C7D1]">
           {customerName || creditType}
         </p>
       </section>

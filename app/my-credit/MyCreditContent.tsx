@@ -50,8 +50,10 @@ const COMPANY_CODE_TO_SLUG: Record<string, string> = {
 };
 
 const companyDisplayName = (code: string) =>
-  getCompanyBySlug(COMPANY_CODE_TO_SLUG[code] ?? code.toLowerCase())?.name ??
-  code;
+  code === "All"
+    ? "ทุกบริษัทในเครือ"
+    : (getCompanyBySlug(COMPANY_CODE_TO_SLUG[code] ?? code.toLowerCase())
+        ?.name ?? code);
 
 function toCreditCards(rows: Record<string, unknown>[]): CreditCardView[] {
   return rows.map((row, index) => {
@@ -60,7 +62,7 @@ function toCreditCards(rows: Record<string, unknown>[]): CreditCardView[] {
       key: `credit-${company}-${index}`,
       variant: "credit",
       creditType:
-        company === "ALL"
+        company === "All"
           ? "ทุกบริษัทในเครือ"
           : text(row.ComName) || companyDisplayName(company),
       creditLevel:
