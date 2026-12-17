@@ -18,6 +18,14 @@ interface RewardDetailModalProps {
   onClose: () => void;
 }
 
+const statusClassMap: Record<RewardOrder["statusType"], string> = {
+  pending: "bg-[#f5a623] text-white",
+  preparing: "bg-[#7c3aed] text-white",
+  shipping: "bg-[#00c1ee] text-white",
+  delivered: "bg-[#00bc59] text-white",
+  unknown: "bg-gray-400 text-white",
+};
+
 function formatPoints(value: number) {
   return value.toLocaleString("th-TH", { minimumFractionDigits: 1 });
 }
@@ -94,11 +102,7 @@ export function RewardDetailModal({
 
           <div className="relative z-10 mt-4 flex flex-wrap items-center justify-between gap-3 sm:justify-start">
             <span
-              className={`inline-flex min-h-7 items-center rounded-full px-2.5 py-1 text-xs font-extrabold ${
-                order.statusType === "preparing"
-                  ? "bg-purple-100 text-purple-700"
-                  : "bg-green-100 text-green-700"
-              }`}
+              className={`inline-flex min-h-7 items-center rounded-full px-2.5 py-1 text-xs font-extrabold ${statusClassMap[order.statusType]}`}
             >
               {order.status}
             </span>

@@ -23,10 +23,15 @@ type ViewMode = "cards" | "table";
 
 const fallbackRewards: RewardOrder[] = [];
 
-const statusClass = (type: RewardOrder["statusType"]) =>
-  type === "preparing"
-    ? "bg-purple-600 text-white"
-    : "bg-brand-green text-white";
+const statusClassMap: Record<RewardOrder["statusType"], string> = {
+  pending: "bg-[#f5a623] text-white",
+  preparing: "bg-[#7c3aed] text-white",
+  shipping: "bg-[#00c1ee] text-white",
+  delivered: "bg-[#00bc59] text-white",
+  unknown: "bg-gray-400 text-white",
+};
+
+const statusClass = (type: RewardOrder["statusType"]) => statusClassMap[type];
 
 function formatPoints(value: number) {
   return value.toLocaleString("th-TH", { minimumFractionDigits: 1 });

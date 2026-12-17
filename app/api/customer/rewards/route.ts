@@ -24,8 +24,18 @@ const statusLabelMap: Record<number, string> = {
 };
 
 function getStatusType(status: number | null): RewardOrder["statusType"] {
-  if (status === 3) return "delivered";
-  return "preparing";
+  switch (status) {
+    case 0:
+      return "pending";
+    case 1:
+      return "preparing";
+    case 2:
+      return "shipping";
+    case 3:
+      return "delivered";
+    default:
+      return "unknown";
+  }
 }
 
 function formatRewardDate(dateStr: string | null): string {

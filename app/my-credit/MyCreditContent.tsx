@@ -183,8 +183,6 @@ export default function MyCreditContent() {
   const activeProject = visibleProjects.find(
     (project) => project.CustID === activeId,
   );
-  const isCashProject = activeProject?.CreditType === "เงินสด";
-
   const [creditCards, setCreditCards] = useState<CreditCardView[]>([]);
   const [detailLoading, setDetailLoading] = useState(false);
 
@@ -397,9 +395,7 @@ export default function MyCreditContent() {
               </div>
             </div>
           ) : (
-            <div
-              className={`grid gap-6 ${isCashProject ? "grid-cols-1 sm:grid-cols-2 xl:grid-cols-4" : "grid-cols-1"}`}
-            >
+            <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 xl:grid-cols-4">
               {creditCards.map((card) => (
                 <MyCreditCard
                   key={card.key}

@@ -51,7 +51,7 @@ export interface RewardItem {
 export interface RewardOrder {
   id: string;
   status: string;
-  statusType: "preparing" | "delivered";
+  statusType: "pending" | "preparing" | "shipping" | "delivered" | "unknown";
   date: string;
   total: number;
   tier: string;
