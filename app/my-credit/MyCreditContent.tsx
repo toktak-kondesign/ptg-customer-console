@@ -12,7 +12,9 @@ import {
   getSessionCustomerId,
 } from "@/lib/auth";
 import { BASE_PATH, img } from "@/lib/env";
+import { formatSlashDate } from "@/lib/format";
 import { getCompanyBySlug } from "@/app/payment-list/data";
+import { encryptUrl } from "@/services/customer/qrcode";
 
 type CreditProject = { Cusname: string; CustID: string; CreditType: string };
 type CreditResponse = {
@@ -32,6 +34,7 @@ type CreditDetailResponse = {
 type CreditCardView = {
   key: string;
   variant: MyCreditCardVariant;
+  company: string;
   companyName?: string;
   creditType: string;
   creditLevel: string;
@@ -61,6 +64,7 @@ function toCreditCards(rows: Record<string, unknown>[]): CreditCardView[] {
     return {
       key: `credit-${company}-${index}`,
       variant: "credit",
+      company,
       creditType:
         company === "All"
           ? "ทุกบริษัทในเครือ"
@@ -86,6 +90,7 @@ function toCashCards(rows: Record<string, unknown>[]): CreditCardView[] {
     return {
       key: `cash-${company}-${index}`,
       variant: "cash",
+      company,
       companyName: companyDisplayName(company),
       creditType: "เงินสด",
       creditLevel: "เงินสด : ใช้ชำระค่าสินค้าและบริการ",
@@ -216,6 +221,59 @@ export default function MyCreditContent() {
     return () => controller.abort();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activeProject?.CustID, activeProject?.CreditType]);
+
+  const [orderModal, setOrderModal] = useState<{
+    company: string;
+    rows: Record<string, unknown>[];
+    loading: boolean;
+    error: string;
+  } | null>(null);
+
+  const openOrderDetails = (card: CreditCardView) => {
+    if (!activeProject) return;
+    const custID = activeProject.CustID;
+    const company = card.company === "ALL" ? "All" : card.company;
+    setOrderModal({ company, rows: [], loading: true, error: "" });
+    (async () => {
+      try {
+        const params = new URLSearchParams({ custID, company });
+        const response = await fetch(
+          `${BASE_PATH}/api/customer-info/my-credit-orders/?${params}`,
+          { cache: "no-store" },
+        );
+        const data: CreditDetailResponse = await response.json();
+        if (!response.ok || data.status !== "success") {
+          throw new Error(data.error || "load failed");
+        }
+        setOrderModal((current) =>
+          current
+            ? { ...current, rows: data.results ?? [], loading: false }
+            : current,
+        );
+      } catch {
+        setOrderModal((current) =>
+          current
+            ? {
+                ...current,
+                loading: false,
+                error: "ไม่สามารถโหลดรายละเอียดยอดจองสินค้าได้ กรุณาลองใหม่",
+              }
+            : current,
+        );
+      }
+    })();
+  };
+
+  const openQrCode = async (card: CreditCardView) => {
+    if (!activeProject) return;
+    const company = card.company.toUpperCase() === "ALL" ? "All" : card.company;
+    try {
+      const x = await encryptUrl(`${company}_${activeProject.CustID}`);
+      router.push(`/my-credit/qrcode/?X=${encodeURIComponent(x)}`);
+    } catch {
+      window.alert("ไม่สามารถเปิดหน้าสร้าง QR Code ได้ กรุณาลองใหม่");
+    }
+  };
 
   return (
     <section
@@ -365,10 +423,160 @@ export default function MyCreditContent() {
                   updatedAt={updatedAt}
                   currency="THB"
                   onTransactionClick={() => router.push("/payment-list/")}
+                  onOrderDetailClick={
+                    card.variant === "credit"
+                      ? () => openOrderDetails(card)
+                      : undefined
+                  }
+                  onQrClick={() => void openQrCode(card)}
                 />
               ))}
             </div>
           )}
+        </div>
+      )}
+      {orderModal && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="รายละเอียดยอดจองสินค้า"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 p-4"
+          onClick={() => setOrderModal(null)}
+        >
+          <div
+            className="flex max-h-[85vh] w-full max-w-5xl flex-col overflow-hidden rounded-2xl bg-white shadow-2xl"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <div className="flex items-center justify-between border-b border-blue-100 px-5 py-3.5">
+              <h3 className="text-lg font-semibold text-[#12366b]">
+                รายละเอียดยอดจองสินค้า
+                {orderModal.rows[0] && (
+                  <span className="ml-2 text-sm font-normal text-gray-500">
+                    {text(orderModal.rows[0].CompanyName)}
+                  </span>
+                )}
+              </h3>
+              <button
+                type="button"
+                aria-label="ปิดหน้าต่าง"
+                onClick={() => setOrderModal(null)}
+                className="flex h-8 w-8 items-center justify-center rounded-full text-xl leading-none text-gray-400 transition-colors hover:bg-slate-100 hover:text-gray-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500"
+              >
+                ×
+              </button>
+            </div>
+            <div className="min-h-0 flex-1 overflow-auto px-5 py-4">
+              {orderModal.loading && (
+                <p
+                  role="status"
+                  className="py-8 text-center text-sm text-gray-500"
+                >
+                  กำลังโหลดรายละเอียด…
+                </p>
+              )}
+              {orderModal.error && (
+                <p
+                  role="alert"
+                  className="py-8 text-center text-sm text-red-600"
+                >
+                  {orderModal.error}
+                </p>
+              )}
+              {!orderModal.loading &&
+                !orderModal.error &&
+                !orderModal.rows.length && (
+                  <p
+                    role="status"
+                    className="py-8 text-center text-sm text-gray-500"
+                  >
+                    ไม่พบรายการจองสินค้า
+                  </p>
+                )}
+              {!orderModal.loading &&
+                !orderModal.error &&
+                orderModal.rows.length > 0 && (
+                  <table className="w-full min-w-[760px] border-collapse text-sm">
+                    <thead>
+                      <tr className="border-b border-blue-100 bg-slate-50 text-left text-sm text-gray-500">
+                        <th className="px-2 py-2.5 text-center font-medium">
+                          ลำดับที่
+                        </th>
+                        <th className="px-2 py-2.5 font-medium">วันที่</th>
+                        <th className="px-2 py-2.5 font-medium">
+                          เลขสั่งซื้อ (SO)
+                        </th>
+                        <th className="px-2 py-2.5 font-medium">
+                          รายละเอียดสินค้า
+                        </th>
+                        <th className="px-2 py-2.5 text-right font-medium">
+                          จำนวน
+                        </th>
+                        <th className="px-2 py-2.5 text-center font-medium">
+                          หน่วย
+                        </th>
+                        <th className="px-2 py-2.5 text-right font-medium">
+                          มูลค่ารวม(บาท)
+                        </th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {orderModal.rows.map((row, index) => (
+                        <tr
+                          key={`${text(row.OrderNum)}-${text(row.PartNum)}-${index}`}
+                          className="border-b border-slate-100 align-top text-gray-700 last:border-0"
+                        >
+                          <td className="px-2 py-2.5 text-center tabular-nums">
+                            {index + 1}
+                          </td>
+                          <td className="whitespace-nowrap px-2 py-2.5 tabular-nums">
+                            {formatSlashDate(text(row.OrderDate))}
+                          </td>
+                          <td className="whitespace-nowrap px-2 py-2.5 tabular-nums">
+                            {text(row.OrderNum)}
+                          </td>
+                          <td className="min-w-48 px-2 py-2.5">
+                            {text(row.PartNum)}
+                            {text(row.LineDesc)
+                              ? ` : ${text(row.LineDesc)}`
+                              : ""}
+                          </td>
+                          <td className="whitespace-nowrap px-2 py-2.5 text-right tabular-nums">
+                            {num(row.OrderQty).toLocaleString("th-TH", {
+                              minimumFractionDigits: 2,
+                              maximumFractionDigits: 2,
+                            })}
+                          </td>
+                          <td className="whitespace-nowrap px-2 py-2.5 text-center">
+                            {text(row.UOMDesc) || text(row.SalesUM)}
+                          </td>
+                          <td className="whitespace-nowrap px-2 py-2.5 text-right font-medium tabular-nums">
+                            {num(row.TotalAmt).toLocaleString("th-TH", {
+                              minimumFractionDigits: 2,
+                              maximumFractionDigits: 2,
+                            })}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                    <tfoot>
+                      <tr className="border-t-2 border-blue-100 bg-slate-50 font-semibold text-[#12366b]">
+                        <td colSpan={6} className="px-2 py-3 text-right">
+                          ยอดรวมทั้งสิ้น
+                        </td>
+                        <td className="whitespace-nowrap px-2 py-3 text-right tabular-nums">
+                          {orderModal.rows
+                            .reduce((sum, row) => sum + num(row.TotalAmt), 0)
+                            .toLocaleString("th-TH", {
+                              minimumFractionDigits: 2,
+                              maximumFractionDigits: 2,
+                            })}
+                        </td>
+                      </tr>
+                    </tfoot>
+                  </table>
+                )}
+            </div>
+          </div>
         </div>
       )}
     </section>

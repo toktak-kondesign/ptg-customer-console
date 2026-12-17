@@ -1,0 +1,965 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" class="pixel-ratio-2 retina watch-active-state"><head>
+<meta http-equiv="content-type" content="text/html; charset=UTF-8">
+    <title>PTG SOLUTION</title>
+    <link rel="shortcut icon" href="https://depwn2021.ptg.co.th/Images/logo/logo-new.ico">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="keywords" content="ptg,phathong,ผาทอง,ผาทองทุ่งสง,ผาทอง 24,ผาทอง 24 จำกัด,บริษัท ผาทอง ทุ่งสง จำกัด,บริษัท ผาทอง 24 จำกัด ">
+    <meta name="description" content="บริษัทผาทองทุ่งสง บริษัทผาทอง 24 จำหน่าย หิน หินทรายบรรจุกระสอบ แผ่นพื้น อิฐบล็อก เสาแข็ม">
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, minimum-scale=1, user-scalable=yes, minimal-ui">
+    <script src="qrcode_files/jquery.min_9gvj.js"></script>
+    <script src="qrcode_files/jquery-ui.min_9gvj.js" type="text/javascript"></script>
+    <script type="text/javascript" src="qrcode_files/cordova_9gvj.js"></script>
+    <script src="qrcode_files/progressbar.min_9gvj.js"></script>
+    <link href="qrcode_files/PTGWeb_9gvj.css" rel="stylesheet">
+    <script src="qrcode_files/swiper.min_9gvj.js"></script>
+    <link href="qrcode_files/swiper.min_9gvj.css" rel="stylesheet">
+    <script src="qrcode_files/framework7.min_9gvj.js"></script>
+    <script src="qrcode_files/PTGSea_9gvj.js"></script>
+    <link href="qrcode_files/PTGMain_9gvj.css" rel="stylesheet">
+    <script src="qrcode_files/PTG_9gvj.js"></script>
+    <script src="qrcode_files/jquery.dropotron_9gvj.js"></script>
+    <link href="qrcode_files/jquery-confirm.min_9gvj.css" rel="stylesheet">
+    <script src="qrcode_files/jquery-confirm.min_9gvj.js"></script>
+    
+    <link href="qrcode_files/bootstrap.min_9gvj.css" rel="stylesheet">
+    <link href="qrcode_files/bootstrap-reboot.min_9gvj.css" rel="stylesheet">
+    <link href="qrcode_files/bootstrap-grid.min_9gvj.css" rel="stylesheet">
+    <script src="qrcode_files/bootstrap.min_9gvj.js"></script>
+    <script src="qrcode_files/bootstrap.bundle.min_9gvj.js"></script>
+    <link href="qrcode_files/style_9gvj.css" rel="stylesheet">
+    <link href="qrcode_files/fonts_9gvj.css" rel="stylesheet">
+    <link href="qrcode_files/loading-icon_9gvj.css" rel="stylesheet">
+    <link href="qrcode_files/main_9gvj.css" rel="stylesheet">
+    <link href="qrcode_files/all.min_9gvj.css" rel="stylesheet">
+    
+    
+    
+    <link href="qrcode_files/dataTables.bootstrap4.min_9gvj.css" rel="stylesheet">
+    <script src="qrcode_files/jquery.dataTables.min_9gvj.js"></script>
+    <script src="qrcode_files/dataTables.bootstrap4.min_9gvj.js"></script>
+    <script src="qrcode_files/ptg-report_9gvj.js"></script>
+    <script src="qrcode_files/tinymce.min_9gvj.js"></script>
+    <script src="qrcode_files/bootstrap-datepicker.min_9gvj.js"></script>
+    <script src="qrcode_files/bootstrap-datepicker.th_9gvj.js" charset="UTF-8"></script>
+    <link href="qrcode_files/bootstrap-datepicker3.min_9gvj.css" rel="stylesheet">
+    <script src="qrcode_files/chart.min_9gvj.js"></script>
+    
+    <style type="text/css">
+        .body {
+            background-color: white !important;
+        }
+
+        .app-content {
+            margin-left: 0;
+        }
+
+        .divSearchC {
+            position: relative;
+            width: 100%;
+            max-width: 100%;
+            margin: auto;
+        }
+
+            .divSearchC input[type='text'] {
+                outline: none;
+                background-color: transparent;
+                font-size: 15px;
+                width: 100%;
+                color: white;
+                box-sizing: border-box;
+                border-radius: 5px;
+                border-bottom: 1px solid #787878;
+                border-top: 0px;
+                border-left: 0px;
+                border-right: 0px;
+                padding: 5px 3px 5px 30px;
+                background-position: 3px center;
+                background-image: url(/Images/PTGWeb/Search.png);
+                background-size: 20px auto;
+                background-repeat: no-repeat;
+                transition-duration: 0.5s;
+            }
+            /*.divSearchC input[type='text']:focus{ border:2px solid #979797;background-color:#ebeef4;border-radius:3px;}*/
+            .divSearchC .divSub {
+                border: solid 1px #CCC;
+                width: 100%;
+                padding: 3% 2.5% 0;
+                height: 200px;
+                overflow: auto;
+                z-index: 10000;
+                background-color: white;
+                position: absolute;
+                box-sizing: border-box;
+                margin-top: 1px;
+            }
+
+            .divSearchC ul {
+                margin: 0;
+                padding: 0;
+                list-style-type: none;
+            }
+
+            .divSearchC li {
+                padding: 5px;
+                margin: 0;
+                font-size: 1.7rem;
+                border-bottom: solid 1px #ccc;
+                cursor: pointer;
+                width: 100%;
+                height: 100%;
+            }
+
+                .divSearchC li a {
+                    text-decoration: none;
+                    color: #57585b;
+                    display: inline-block;
+                    width: 100%;
+                    height: 100%;
+                }
+
+                .divSearchC li > a > div {
+                    float: left;
+                    height: 100%;
+                }
+
+            .divSearchC .loading {
+                text-align: center;
+                margin-top: 10px;
+            }
+
+            .divSearchC .errorC {
+                text-align: center;
+                margin-top: 10px;
+                color: red;
+            }
+
+        #user-main-nav ul li .menu-img img {
+            width: 30px;
+        }
+
+        #user-main-nav ul li a {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        #user-main-nav ul li {
+            display: inline-block;
+            padding: 0.35em;
+            border-radius: 0.5em;
+        }
+
+            #user-main-nav ul li .menu-img {
+                margin-right: 10px;
+                padding-top: 5px;
+            }
+
+            #user-main-nav ul li .menu-text {
+                font-size: 0.8em;
+                display: inline-block;
+                line-height: 1.6em;
+            }
+
+        .dropotron {
+            background: #444;
+            border-radius: 0.5em;
+            list-style: none;
+            margin: 0;
+            min-width: 14em;
+            padding: 0.75em 1em 0.75em 1em;
+            font-size: 0.9em;
+        }
+
+            .dropotron > li {
+                border-top: solid 1px #555;
+                margin: 0;
+                padding: 0;
+            }
+
+                .dropotron > li:first-child {
+                    border-top: 0;
+                }
+
+                .dropotron > li > a {
+                    color: #ccc;
+                    display: block;
+                    padding: 0.5em 0 0.5em 0;
+                    text-decoration: none;
+                }
+
+                .dropotron > li.active > a,
+                .dropotron > li:hover > a {
+                    color: #fff;
+                }
+            /* Only applies to top level ("level-0") menus */
+            .dropotron.level-0 {
+                margin-top: 1.25em;
+            }
+
+                .dropotron.level-0:before {
+                    content: '';
+                    position: absolute;
+                    border-bottom: solid 0.5em #444;
+                    border-left: solid 0.5em transparent;
+                    border-right: solid 0.5em transparent;
+                    top: -0.5em;
+                }
+
+        .container-xxl {
+            border-radius: 0.25rem !important;
+            padding-right: 1.5rem !important;
+            padding-left: 1.5rem !important;
+            padding-bottom: 0.5rem !important;
+            padding-top: 0.5rem !important;
+            background-color: #fff;
+            margin-top: 1.5rem !important;
+            margin-bottom: 1.5rem !important;
+        }
+
+        .header-get-a-quote .btn-app-default {
+            padding: 12px 25px !important;
+            font-size: 13px;
+            border-radius: 3px;
+            line-height: normal;
+            text-transform: capitalize;
+            margin-top: 5px;
+        }
+
+        .btn:not(:disabled):not(.disabled) {
+            cursor: pointer;
+        }
+
+        .btn-app-default {
+            border: 0;
+            border-radius: 4px;
+            padding: 12px 20px 10px;
+            font-weight: 700;
+            font-family: "Montserrat", sans-serif;
+            transition: 350ms;
+            font-size: 14px;
+            background: #ffb600;
+            color: #fff;
+            padding: 8px 10px;
+        }
+
+        .my-cart .cartcount {
+            font-size: 15px;
+            color: #fff;
+            font-weight: 600;
+            text-align: center;
+            letter-spacing: .025em;
+            border-radius: 50%;
+            background-color: #b8292f;
+            width: 20px;
+            height: 20px;
+            line-height: 20px;
+            position: absolute;
+            transition: all .2s ease-out; /* margin-left: 0.5em; */
+            top: 5px;
+            left: -9px;
+            transform: translate(0,-50%) !important;
+            -webkit-transform: translate(0,-50%) !important;
+        }
+
+        .my-cart {
+            color: #ffb600;
+            font-size: 24px;
+            margin-top: 13px;
+            display: inline-flex !important;
+        }
+
+        html {
+            font-size: 12px !important;
+        }
+
+        ::-webkit-scrollbar {width:3px;height:3px;}
+        ::-webkit-scrollbar-thumb {background: #aaa;}
+
+
+        .Link_CF {font-size:1.03em !important;padding:0 !important;padding-top:15px !important;}
+
+
+        @media (max-width: 900px) {
+            html {
+                font-size: 11px;
+            }
+        }
+
+        @media (max-width: 400px) {
+            html {
+                font-size: 10px;
+            }
+        }
+    </style>
+</head>
+<body>
+    
+    
+    <div id="main-body" class="body-inner">
+
+        <!-- Header start -->
+        <header id="header" class="header-one">
+            <div class="bg-white">
+                <div class="container-xl p-xl-0">
+                    <div class="logo-area">
+                        <div class="row align-items-center">
+                            <div class="logo col-lg-3 text-center text-lg-left mb-2 mb-md-4 mt-lg-0 mb-lg-0 mt-md-3 mt-3">
+                                <a class="d-block" href="https://depwn2021.ptg.co.th/Site/main">
+                                    <img loading="lazy" src="qrcode_files/ptg-icon_9gvj.png" alt="Phathong Group">
+                                </a>
+                            </div><!-- logo end -->
+
+                            <div class="col-lg-9 header-right">
+                                <ul class="top-info-box">
+                                    <li>
+                                        <div class="info-box">
+                                            <div class="info-box-content">
+                                                <p class="info-box-title">Call Us</p>
+                                                <p class="info-box-subtitle"><a href="tel:1634">1634</a></p>
+                                            </div>
+                                        </div>
+                                    </li>
+                                    <li>
+                                        <div class="info-box">
+                                            <div class="info-box-content">
+                                                <p class="info-box-title">Email Us</p>
+                                                <p class="info-box-subtitle"><a href="mailto:cs@ptg.co.th">cs@ptg.co.th</a></p>
+                                            </div>
+                                        </div>
+                                    </li>
+                                    <li>
+                                        <div class="info-box">
+                                            <div class="info-box-content">
+                                                <p class="info-box-title">Global Certificate</p>
+                                                <p class="info-box-subtitle">ISO 14001:2015</p>
+                                            </div>
+                                        </div>
+                                    </li>
+                                    <li class="header-get-a-quote px-0">
+                                        <nav id="user-main-nav">
+                                            <ul>
+                                                        <li class="opener" style="user-select: none; cursor: pointer; white-space: nowrap; opacity: 1;">
+                                                            <a href="#">
+                                                                <input id="hidCustID" type="hidden" value="C1500392">
+                                                                <div class="menu-img">
+                                                                    <img src="qrcode_files/user-1_9gvj.png" alt="" class="ms-100 mh-100 rounded-circle">
+                                                                </div>
+                                                                <div class="menu-text d-block ">
+                                                                    <div>ร้านณัฐริกาค้าไม้</div>
+                                                                    <div>
+                                                                        <span>Gold : 3875</span> |
+                                                                        <span>Silver : 0</span>
+                                                                    </div>
+                                                                </div>
+                                                            </a>
+                                                            
+                                                        <ul class="" style="user-select: none; display: none; position: absolute;">
+                                                                <li style="white-space: nowrap;"><a href="https://depwn2021.ptg.co.th/PTGWeb/customer" style="display: block;">ระบบบริการลูกค้า</a></li>
+                                                                <li style="white-space: nowrap;"><a href="https://depwn2021.ptg.co.th/Site/mycart" style="display: block;">ตระกร้าของฉัน</a></li>
+                                                                <li style="white-space: nowrap;"><a href="https://depwn2021.ptg.co.th/Site/order" style="display: block;">ประวัติการสั่งซื้อ</a></li>
+                                                                <li style="white-space: nowrap;"><a href="https://depwn2021.ptg.co.th/PTGWeb/Logout" style="display: block;">Sign Out</a></li>
+                                                            </ul></li>
+                                            </ul>
+                                        </nav>
+                                    </li>
+                                </ul><!-- Ul end -->
+                            </div><!-- header right end -->
+                        </div><!-- logo area end -->
+
+                    </div><!-- Row end -->
+                </div><!-- Container end -->
+            </div>
+
+            <div class="site-navigation">
+                <div class="container-xl px-2 px-lg-3">
+                    <div class="row">
+                        <div class="col-lg-6 col-sm-2 col-2 p-lg-0">
+                            <nav class="navbar navbar-expand-lg navbar-dark p-0">
+                                <button class="navbar-toggler" type="button" data-toggle="collapse" data-target=".navbar-collapse" aria-controls="navbar-collapse" aria-expanded="false" aria-label="Toggle navigation">
+                                    <span class="navbar-toggler-icon"></span>
+                                </button>
+                                <div id="navbar-collapse" class="collapse navbar-collapse">
+                                    <ul class="nav navbar-nav mr-auto">
+                                                <li class="nav-item"><a class="nav-link external" href="https://depwn2021.ptg.co.th/index/main">หน้าหลัก</a></li>
+                                                <li class="nav-item"><a class="nav-link external" href="https://depwn2021.ptg.co.th/index/product">สินค้าของเรา</a></li>
+                                                <li class="nav-item"><a class="nav-link external" href="https://depwn2021.ptg.co.th/main/#about-us">เกี่ยวกับเรา</a></li>
+                                                <li class="nav-item"><a class="nav-link external" href="https://depwn2021.ptg.co.th/main/#contact-us">ติดต่อเรา</a></li>
+
+                                    </ul>
+                                </div>
+                            </nav>
+                        </div>
+                        <div class="col-lg-4 col-sm-8 col-8 p-lg-0">
+                            <div class="search-box">
+                                
+                            </div><!-- Search end -->
+                        </div>
+                        <div class="col-lg-2 col-sm-2 col-2 p-lg-0 pl-2 pl-sm-0 pr-0 pr-sm-3 text-sm-center" style=" position: relative;">
+                            
+                                    <a class="external" href="https://depwn2021.ptg.co.th/Site/mycart">
+                                        <div class="my-cart">
+                                            <div>
+                                                <i class="fa"></i>
+                                            </div>
+                                            <div style="position:relative;">
+                                                <span class="cartcount">0</span>
+                                            </div>
+                                        </div>
+                                    </a>
+                        </div>
+                        <!--/ Col end -->
+                    </div>
+                    <!--/ Row end -->
+                </div>
+                <!--/ Container end -->
+
+            </div>
+            <!--/ Navigation end -->
+        </header>
+        <!--/ Header end -->
+
+
+        <div id="spa-content">
+            <div id="body" class="container-fluid py-xl-0 px-5 rounded">
+                
+
+
+
+<style type="text/css">
+
+    .divData {width:100%;margin:auto;padding-bottom:120px;box-sizing:border-box;}
+
+    .tb1 {width:100%;border-collapse:collapse;border-spacing:0;}
+    .tb1 td {vertical-align:middle;}
+
+    .boxThaiQR {width:500px;margin:auto;margin:45px auto auto auto;padding-bottom:15px;border:solid 1px #ccc;box-sizing:border-box;}
+    .boxThaiQR2 {width:100%;height:70px;margin:auto;background-color:#063D6B;color:#999;box-sizing:border-box;
+                    background-image: url('../Images/PTGCRM/icon-ThaiQR.png');background-position :center center;background-repeat:no-repeat;background-size:138px auto;}
+    .boxPaymentType {width:88%;margin:auto;margin-top:25px;box-sizing:border-box;}
+    .boxPaymentType .tb1 td {width:20%;text-align:center;box-sizing:border-box;}
+
+    .icon-PromptPay {background-image: url('../Images/PTGCRM/icon-PromptPay.png');background-position :center left;background-repeat:no-repeat;
+                        background-size:110px auto;width:110px;height:43px;}
+    .icon-PromptCard {background-image: url('../Images/PTGCRM/icon-PromptCard.png');background-position :center center;background-repeat:no-repeat;
+                        background-size:58px auto;width:58px;height:38px;margin:auto;}
+    .icon-ThaiPayment {background-image: url('../Images/PTGCRM/icon-ThaiPayment.png');background-position :center left  5px;background-repeat:no-repeat;
+                        background-size:85px auto;width:95px;height:40px;}
+
+    .icon-Mastercard {background-image: url('../Images/PTGCRM/icon-Mastercard.png');background-position :center left;background-repeat:no-repeat;
+                        background-size:50px auto;width:50px;height:40px;margin-top:7px;}
+    .icon-VISA {background-image: url('../Images/PTGCRM/icon-VISA.png');background-position :center center;background-repeat:no-repeat;
+                background-size:64px auto;width:64px;height:48px;margin:auto;margin-top:7px;}
+    .icon-UnionPay {background-image: url('../Images/PTGCRM/icon-UnionPay.png');background-position :center center;background-repeat:no-repeat;
+                background-size:58px auto;width:58px;height:38px;margin:auto;margin-top:7px;}
+    .icon-JCB {background-image: url('../Images/PTGCRM/icon-JCB.png');background-position :center center;background-repeat:no-repeat;
+                background-size:50px auto;width:50px;height:36px;margin-top:7px;}
+    .icon-AmericanExpress {background-image: url('../Images/PTGCRM/icon-AmericanExpress.png');background-position :center right;background-repeat:no-repeat;
+                background-size:45px auto;width:45px;height:40px;margin-top:7px;}
+
+    .boxBank {width:94%;margin:25px auto -3px auto;text-align:center;font-size:1em;box-sizing:border-box;}
+
+    .boxQRCodethai {width:220px;height:220px;margin:auto;margin-top:25px;text-align:center;box-sizing:border-box;position: relative;border:solid 1px #ccc;}
+    .boxQRCodethai img {width:85%;height:86%;margin:auto;margin-top:17px;box-sizing:border-box;}
+    .boxQRCodethai .boxExpireThai {width:90px;position: absolute;top:40%;left:30%;font-size:1.3em;font-weight:600;padding:4px 0;color:#fff;background-color:#ff0000;}
+    .boxQRCodethai .boxSuccessThai {width:150px;position: absolute;top:32%;left:14%;font-weight:600;padding:4px 0;color:#fff;background-color:#8BC540;}
+    .boxQRCodethai .boxSuccessThai .textS1 {font-size:1.24em;padding-top:2px;}
+    .boxQRCodethai .boxSuccessThai .textS2 {font-size:1em;padding-bottom:2px;}
+
+    .boxCompanyThaiQRCode {width:82%;margin:15px auto 5px auto;box-sizing:border-box;}
+    .boxCompanyThaiQRCode .textCT {font-size:1.3em;color:#30487C;text-align:center;box-sizing:border-box;}
+    .boxCompanyThaiQRCode .textCT2 {font-size:1.1em;color:#777;text-align:center;box-sizing:border-box;margin-top:5px;}
+
+    .boxAmountThaiQRCode {width:82%;margin:25px auto 20px 12px;text-align:center;font-weight:600;box-sizing:border-box;}
+    .boxAmountThaiQRCode .colAT1 {width:auto;text-align:right;vertical-align:top;}
+    .boxAmountThaiQRCode .colAT2 {width:160px;text-align:right;vertical-align:top;}
+    .boxAmountThaiQRCode .textAT1 {font-size:1.2em;color:#000;}
+    .boxAmountThaiQRCode .textAT2 {font-size:1.5em;color:#000;}
+    .boxAmountThaiQRCode .textAT3 {font-size:1em;color:#000;margin-top:2px;}
+
+    .boxRemarkThaiQRCode {width:96%;margin:15px auto 22px auto;padding:8px 3px;text-align:center;font-size:0.9em;font-weight:600;color:#ff0000;border:solid 1px #ff0000;border-radius:4px;box-sizing:border-box;}
+    .boxDateThaiQRCode {width:100%;margin:auto;text-align:center;font-size:1.05em;color:#444;box-sizing:border-box;}
+
+    .loading {background-image: url('../../Images/PTGCRM/loading.gif');background-size: 100px auto;background-repeat: no-repeat;background-position: -27px center;
+        padding: 10px 10px 10px 40px;width: 250px;height: 40px;margin: 40px auto 200px auto;}
+
+    @media screen and (max-width:500px) {
+        .boxThaiQR {width:340px !important;}
+        .boxCompanyThaiQRCode .textCT2 {font-size:1em;}
+        .boxRemarkThaiQRCode {font-size:0.88em;}
+        .boxDateThaiQRCode {font-size:1em;}
+    }
+
+    @media screen and (max-width:380px) {
+        .boxThaiQR {width:330px !important;margin-left:-10px;}
+        .boxCompanyThaiQRCode .textCT2 {font-size:1em;}
+        .boxRemarkThaiQRCode {font-size:0.88em;}
+        .boxDateThaiQRCode {font-size:1em;}
+    }
+
+
+</style>
+
+
+<div class="Link_CF" style="padding:10px 0 0 0;">
+    <span onclick="location.href = '/PTGWeb/Home'">หน้าหลัก </span>
+    <span class="half">|</span>
+    <span onclick="location.href = '/PTGWeb/CustomerCredit'">ข้อมูลวงเงินเครดิต / เงินสด </span>
+    <span class="half">|</span>
+    <span onclick="ocBackQRCode();">สร้าง QRCode </span>
+    <span class="half">|</span>
+    <span class="backhistory" style="display:none;" onclick="ocBackHistory();">ประวัติการสร้าง QRCode </span>
+    <span class="backhistory half" style="display:none;">|</span>
+    <span>QRCode รับเงิน</span>
+</div>
+
+
+<div class="divData">
+
+    <div class="boxThaiQR">
+
+        <div class="boxThaiQR2"></div>
+
+        <div class="boxPaymentType">
+            <table class="tb1">
+
+                <tbody><tr>
+                    <td colspan="2"><div class="icon-PromptPay"></div></td>
+                    <td style="width:30% !important;"><div class="icon-PromptCard"></div></td>
+                    <td colspan="2"><div class="icon-ThaiPayment"></div></td>
+                </tr>
+
+                <tr>
+                    <td><div class="icon-Mastercard"></div></td>
+                    <td><div class="icon-VISA"></div></td>
+                    <td><div class="icon-UnionPay"></div></td>
+                    <td><div class="icon-JCB"></div></td>
+                    <td><div class="icon-AmericanExpress"></div></td>
+                </tr>
+
+            </tbody></table>
+        </div>
+
+        <div class="boxBank">โอนเข้าบัญชี : บริษัท ผาทองทุ่งสง จำกัด</div>
+
+        <div class="boxQRCodethai">
+            <div id="xqrcodethai"><img src="qrcode_files/Untitled_9gvj.jpg"></div>
+            <div class="boxExpireThai" style="display:none;">หมดอายุ</div>
+            <div class="boxSuccessThai" style="display:none;">
+                <div class="textS1" id="xApprTextThai"></div>
+                <div class="textS2" id="xApprDateThai"></div>
+            </div>
+        </div>
+
+        <div class="boxCompanyThaiQRCode">
+            <div class="textCT" id="xCompanyTH"></div>
+            <div class="textCT2" id="xCustThaiQR">ลูกค้า : C1500392 หจก.ณัฐริกาค้าไม้</div>
+        </div>
+
+        <div class="boxAmountThaiQRCode">
+            <table class="tb1">
+                <tbody><tr>
+                    <td class="colAT1"><div class="textAT1">จำนวนเงิน :</div></td>
+                    <td class="colAT2">
+                        <div class="textAT2" id="xamountthaiqr">฿1.00</div>
+                        <div class="textAT3">บาท (Bath)</div>
+                    </td>
+                </tr>
+            </tbody></table>
+        </div>
+
+        <div class="boxRemarkThaiQRCode" id="xremarkthai">โปรดสแกนภายในเวลา 23.59 น. หลังจากสร้าง QR Code</div>
+
+        <div class="boxDateThaiQRCode" id="xcreatedatethai">เวลาสร้าง QR Code 17/12/2569 14:33 น.</div>
+
+    </div>
+
+</div>
+
+<script type="text/javascript">
+
+    var EmpCode = "";
+    var EmpName = "";
+
+    var company = "";
+    var custid = "";
+    var qrcode = "";
+    var typeqrcode = "";
+    var createdate = "";
+    var custname = "";
+    var amt = "";
+    var isexpire = "";
+    var isapprove = "";
+    var approvedate = "";
+    var approvetext = "";
+    var comname = "";
+    var remark = "";
+    var back = "";
+
+    $(function () {
+
+        EmpCode = "C1500392"
+        EmpName = "ร้านณัฐริกาค้าไม้"
+
+        var x = getQStringX("X");
+        if (x == "" || x == undefined || x == null) {
+            alert("ไม่สามารถดึงข้อมูลได้");
+            return false;
+        }
+
+        remark = qrystring("r");
+        back = qrystring("b");
+        if (back == 1) {
+            $(".backhistory").show();
+        } else {
+            $(".backhistory").hide();
+        }
+
+        comname = qrystring("comname");
+
+        var post1 = "X=" + encodeURIComponent(x);
+        $.get("/PTGWeb/DecryptUrl", post1, function (data) {
+            var x = data.split("_");
+            company = x[0];
+            custid = x[1];
+            qrcode = x[2];
+            typeqrcode = x[3];
+            createdate = x[4];
+            custname = x[5];
+            amt = x[6];
+            isexpire = x[7];
+            isapprove = x[8];
+            approvedate = x[9];
+            approvetext = x[10];
+
+            $(".boxExpire").hide();
+            $(".boxSuccess").hide();
+            $("#xApprText").html("");
+            $("#xApprDate").html("");
+
+            $("#custprofileH").html("");
+            $("#xcustqr1").html("");
+            $("#xcustqr2").html("");
+            $("#xcompanyqr").html("");
+            $("#xhead").html("");
+            $("#xqrcode").html("");
+            $(".boxExpire").hide();
+            $("#xamountqr").html("");
+            $("#xcreatedate").html("");
+            $("#xremark").html("");
+
+            $("#xqrcode").html("");
+            $(".boxExpire").hide();
+            $("#xamountqr").html("");
+            $("#xcreatedate").html("");
+            $("#xremark").html("");
+
+            $("#xqrcodethai").html("");
+            $(".boxExpireThai").hide();
+            $(".boxSuccessThai").hide();
+            $("#xApprTextThai").html("");
+            $("#xApprDateThai").html("");
+
+            $("#xCompanyTH").html("");
+            $("#xCustThaiQR").html("");
+            $("#xamountthaiqr").html("");
+            $("#xremarkthai").html("");
+            $("#xcreatedatethai").html("");
+
+            $(".boxBank").html("");
+
+            GenQRCode()
+        });
+
+    });
+
+    function GenQRCode() {
+
+        if (qrcode == "" || qrcode == undefined || qrcode == null || qrcode == "null" || qrcode == "NULL") {
+            alert("QRCode มีค่าว่าง ไม่สามารถดึงข้อมูลได้");
+            return false;
+        }
+
+        if (typeqrcode == "" || typeqrcode == undefined || typeqrcode == null || typeqrcode == "null" || typeqrcode == "NULL") {
+            alert("ประเภท QRCode มีค่าว่าง ไม่สามารถดึงข้อมูลได้");
+            return false;
+        }
+
+        if (createdate == "" || createdate == undefined || createdate == null || createdate == "null" || createdate == "NULL") {
+            alert("วันที่สร้าง QRCode มีค่าว่าง ไม่สามารถดึงข้อมูลได้");
+            return false;
+        }
+
+
+        $(".boxBank").html("โอนเข้าบัญชี : " + comname);
+
+        $("#xCompanyTH").html($("#xcompanyname").val());
+        $("#xCustThaiQR").html("ลูกค้า : " + custid + " " + custname);
+
+        $("#xamountthaiqr").html("฿" + numberFormat(amt, 2));
+        $("#xcreatedatethai").html("เวลาสร้าง QR Code " + createdate + " น.");
+        $("#xremarkthai").html(remark);
+
+        
+        if (isapprove == "0" && isexpire == "1") {
+            $("#xqrcodethai").html("<img src='" + GHost + "/CRM/GenQRCode/?QRCode=Expire\r\n" + qrcode + "' />");
+            $(".boxExpireThai").show();
+            $(".boxSuccessThai").hide();
+            $("#xApprTextThai").html("");
+            $("#xApprDateThai").html("");
+
+        } else if (isapprove == "1") {
+            $("#xqrcodethai").html("<img src='" + GHost + "/CRM/GenQRCode/?QRCode=Success\r\n" + qrcode + "' />");
+            $(".boxExpireThai").hide();
+            $(".boxSuccessThai").show();
+            $("#xApprTextThai").html(approvetext);
+            $("#xApprDateThai").html(approvedate + " น.");
+
+        } else {
+            $("#xqrcodethai").html("<img src='" + GHost + "/CRM/GenQRCode/?QRCode=" + qrcode + "' />");
+            $(".boxExpireThai").hide();
+            $(".boxSuccessThai").hide();
+            $("#xApprTextThai").html("");
+            $("#xApprDateThai").html("");
+        }
+
+    }
+
+    function ocBackQRCode() {
+        var x1 = "X=" + company + "_" + custid
+        $.post("/PTGWeb/EncryptUrl", x1, function (data) {
+            window.location.href = '/CRM/GenerateQRCode?X=' + encodeURIComponent(data);
+        });
+    }
+
+    function ocBackHistory() {
+        var x1 = "X=" + company + "_" + custid + "_" + custname
+        $.post("/PTGWeb/EncryptUrl", x1, function (data) {
+            window.location.href = '/CRM/QRCodeHistory?X=' + encodeURIComponent(data)
+        });
+    }
+
+</script>
+            </div>
+        </div>
+
+
+        <footer id="footer" class="footer bg-overlay">
+            <div class="copyright">
+                <div class="container-xl">
+                    <div class="row align-items-center">
+                        <div class="col-md-6">
+                            <div class="copyright-info text-center text-md-left">
+                                <span>
+                                    Copyright ©2021 Phathong Group. All Rights Reserved.
+                                </span>
+                            </div>
+                        </div>
+                    </div><!-- Row end -->
+
+                    <a href="#main-body">
+                        <div id="back-to-top" data-spy="affix" data-offset-top="10" class="back-to-top position-fixed">
+                            <div class="btn btn-primary" title="Back to Top">
+                                <i class="fa fa-angle-double-up"></i>
+                            </div>
+                        </div>
+                    </a>
+
+                </div><!-- Container end -->
+            </div><!-- Copyright end -->
+        </footer>
+        <!---------------------------------------------------------------------------------------------------------------------------------->
+        <script src="qrcode_files/framework7.min_9gvj.js"></script>
+        
+        
+        <script type="text/javascript">
+            var Spoint = 0;
+            var Gpoint = 0;
+            var sessionTimeoutWarning = 525600;
+            var sTimeout = parseInt(sessionTimeoutWarning) * 60 * 1000;
+            setTimeout('SessionEnd()', sTimeout - 10000);
+            function SessionEnd() {
+                if (window.location.href.indexOf("loginPTG") > -1) {
+
+                } else {
+                    //console.log(sTimeout);
+                    window.location = "/PTGWeb/Logout";
+                }
+            }
+            $(function () {
+                var xb1 = localStorage.getItem('saleselect');
+                if (xb1 != '') {
+                    xid = localStorage.getItem('saleselect');
+                } else {
+                    xid = ""
+                    localStorage.setItem('saleselect', xid);
+                }
+                $(document).ready(function () {
+                    var x = Math.floor(Math.random() * 4);
+                    x = x * 1000;
+                    setTimeout(function () {
+                        $("#loading1").remove();
+                    }, x)
+                });
+            });
+            function hidcust13(cust) {
+                var x = cust
+                return x.substring(0, 1) + '-' + x.substring(1, 4) + '-' + x.substring(4, 9) + '-xx-x';
+            }
+            function get_cart(){
+                $.post("/ptgweb/GetCart_Web",function(data){
+                    var rec = data.DT[0];
+                    console.log(rec.CartCount);
+                    $(".cartcount").html(rec.CartCount);
+                })
+            }
+            function DashPoint(xid) {
+                var post1 = "custid=" + encodeURIComponent(xid);
+                GAjax("/PTGWeb/DashPoint", function (data) {
+                    if (data.ErrorID == 0) {
+                        var rec = data.DT[0];
+                        $("#Goldpoint").html(numberFormat(rec.GPoint, 2));
+                        $("#silverpoint").html(numberFormat(rec.SPoint, 2));
+                        $("#Goldpoint1").html(numberFormat(rec.GPoint, 2));
+                        $("#silverpoint1").html(numberFormat(rec.SPoint, 2));
+                        $("#goldheadid").html(numberFormat(rec.GPoint, 2));
+                        Spoint = numberFormat(rec.SPoint, 2);
+                        Gpoint = numberFormat(rec.GPoint, 2);
+                    }
+                }, null, post1, "json");
+            }
+
+            function insertCustofSale(xvalue, xtext, xresale) {
+
+                localStorage.setItem('custselect', xvalue);
+                localStorage.setItem('custnameselect', xtext);
+                localStorage.setItem('custresaleselect', xresale);
+
+                var post1 = "custid=" + encodeURIComponent(xvalue) + "&custname=" + encodeURIComponent(xtext) + "&resale=" + encodeURIComponent(xresale);
+                GAjax("/PTGWeb/getdatetous", function (data) {
+
+                }, null, post1, null);
+            }
+
+            //top-dorpdown-menu
+            $(".user-menu-item").show();
+            $('#user-main-nav > ul').dropotron({
+                // OPTIONS HERE
+            });
+            function hidcust13(cust) {
+                var x = cust
+                return x.substring(0, 1) + '-' + x.substring(1, 4) + '-' + x.substring(4, 9) + '-xx-x';
+            }
+            function VanSub(cust) {
+                var x = cust
+                return x.substring(0, 4) + '-' + x.substring(4, 5) + '-' + x.substring(5, 9) + '-' + x.substring(9, 10);
+            }
+            function winShowH(w1, iside, ititle, ihtml) {
+                if (ititle == null) { ititle = "PTG"; }
+                if (ihtml == null) { ihtml = ""; }
+                bgShow();
+                if (w1 == null) {
+                    w1 = 350;
+                }
+                var iwin1 = $("#window1");
+                if (iside == 'L') {
+                    iwin1.css({ left: -w1, top: 0, height: browserHeight() - 2, width: w1, position: "fixed" }).attr("side", "L").attr("w1", w1).show().animate({ left: 0 });
+                } else {
+                    iwin1.css({ left: browserWidth() + w1, top: 0, height: browserHeight() - 2, width: w1, position: "fixed" }).attr("side", "R").show().animate({ left: browserWidth() - w1 - 20 });
+                }
+                iwin1.find(".titleB").html(ititle);
+                var h2 = iwin1.height() - iwin1.find(".titleA").get(0).offsetHeight - iwin1.find(".titleS").get(0).offsetHeight;
+                iwin1.find(".winsub").height(h2).html(ihtml);
+                iwin1.find(".titleSearch").val("");
+            }
+
+
+            function winShowV(h1, iside, ititle) {
+                if (ititle == null) { ititle = "PTG"; }
+                bgShow();
+                if (h1 == null) {
+                    h1 = 150;
+                }
+                if (iside == 'T') {
+                    $("#window1").css({ left: 0, top: topA() - h1, height: h1, width: browserWidth() - 20 }).attr("side", "T").attr("h1", h1).show().animate({ top: topA() });
+                } else {
+                    $("#window1").css({ left: 0, top: topA() + browserHeight() + h1, height: h1, width: browserWidth() - 20 }).attr("side", "B").show().animate({ top: topA() + browserHeight() - h1 - 1 });
+                }
+                $("#window1 .titleB").html(ititle);
+            }
+
+
+            function winShowC(w1, h1, ititle) {
+                if (ititle == null) { ititle = "PTG"; }
+                bgShow();
+                if (w1 == null) {
+                    w1 = 350;
+                }
+                var ileft = (browserWidth() - w1) / 2;
+                var itop = 25;
+                var iheight = browserHeight() - (2 * itop);
+                if (h1 != null) {
+                    itop = (browserHeight() - h1) / 2;
+                    iheight = h1;
+                }
+
+                $("#window1").attr("side", "C").hide().css({ left: ileft, top: itop, height: iheight, width: w1 }).fadeIn(500);
+                $("#window1 .titleB").html(ititle);
+            }
+            function widthA() {
+                var _w1 = document.body.scrollWidth;
+                var _w2 = document.body.offsetWidth;
+                if (_w1 > _w2) {
+                    return _w1;
+                }
+                else {
+                    return _w2;
+                }
+            }
+
+            function heightA() {
+                var _h1 = document.body.scrollHeight;
+                var _h2 = document.body.offsetHeight;
+                if (_h1 > _h2) {
+                    return _h1;
+                }
+                else {
+                    return _h2;
+                }
+            }
+            function calcHeight(coid, hcome) {
+                window.setTimeout(function () {
+                    var Haix = $(coid).find(hcome).height();
+                    $(".pages").css({ "height": Haix + 200 });
+                }, 500)
+            }
+            function siteMap() {
+                var old = localStorage.getItem(window.location.pathname);
+                var x = "";
+                if (old != "" && old != null) {
+                    x = old
+                } else {
+                    x = localStorage.getItem("LinkS");
+                    localStorage.setItem(window.location.pathname, localStorage.getItem("LinkS"));
+                }
+                x = x.split("|");
+                var D;
+                var s1 = ""
+                s1 += '<span onclick="location.href=\'/PTGWeb/customer\'">หน้าหลัก</span><span class="half">|</span>'
+                for (var i = 0; i < (x.length - 1); i++) {
+                    D = x[i].split("#");
+                    s1 += '<span onclick = "location.href = \'' + D[1] + '\'" > ' + D[0] + '</span>'
+                    s1 += '<span class="half">|</span>'
+                }
+                s1 += '<span>' + x[(x.length - 1)] + '</span>'
+                $(".Link_CF").html(s1);
+            }
+        </script>
+    </div><ul class="dropotron level-0" style="user-select: none; display: none; position: absolute; z-index: 1000;">
+                                                                <li style="white-space: nowrap;"><a href="https://depwn2021.ptg.co.th/PTGWeb/customer" style="display: block;">ระบบบริการลูกค้า</a></li>
+                                                                <li style="white-space: nowrap;"><a href="https://depwn2021.ptg.co.th/Site/mycart" style="display: block;">ตระกร้าของฉัน</a></li>
+                                                                <li style="white-space: nowrap;"><a href="https://depwn2021.ptg.co.th/Site/order" style="display: block;">ประวัติการสั่งซื้อ</a></li>
+                                                                <li style="white-space: nowrap;"><a href="https://depwn2021.ptg.co.th/PTGWeb/Logout" style="display: block;">Sign Out</a></li>
+                                                            </ul>
+
+</body></html>

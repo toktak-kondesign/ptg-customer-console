@@ -6,12 +6,14 @@ interface CreditHeaderProps {
   customerCode: string;
   qrCodeUrl?: string;
   variant?: MyCreditCardVariant;
+  onQrClick?: () => void;
 }
 
 export default function CreditHeader({
   customerCode,
   qrCodeUrl,
   variant = "credit",
+  onQrClick,
 }: CreditHeaderProps) {
   const isCash = variant === "cash";
   const title = isCash ? "ข้อมูลเงินสด" : "ข้อมูลวงเงินเครดิต";
@@ -29,7 +31,18 @@ export default function CreditHeader({
         </p>
       </div>
 
-      <figure className="flex w-[70px] shrink-0 flex-col items-center rounded-2xl border border-[#DCE5F0] bg-white p-1.5 shadow-[0_8px_18px_rgba(16,41,87,0.08)]">
+      <figure
+        role={onQrClick ? "button" : undefined}
+        tabIndex={onQrClick ? 0 : undefined}
+        onClick={onQrClick}
+        onKeyDown={(event) => {
+          if (onQrClick && (event.key === "Enter" || event.key === " ")) {
+            event.preventDefault();
+            onQrClick();
+          }
+        }}
+        className={`flex w-[70px] shrink-0 flex-col items-center rounded-2xl border border-[#DCE5F0] bg-white p-1.5 shadow-[0_8px_18px_rgba(16,41,87,0.08)] ${onQrClick ? "cursor-pointer transition hover:-translate-y-0.5 hover:border-sky-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500" : ""}`}
+      >
         <div
           className="relative flex h-14 w-14 items-center justify-center overflow-hidden rounded-xl bg-white p-1"
           aria-label={`QR Code สำหรับ${qrCaption}`}

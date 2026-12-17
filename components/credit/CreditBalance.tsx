@@ -8,6 +8,7 @@ interface CreditBalanceProps {
   creditDetails: CreditDetail[];
   currency: string;
   variant?: MyCreditCardVariant;
+  onOrderDetailClick?: () => void;
 }
 
 export default function CreditBalance({
@@ -15,6 +16,7 @@ export default function CreditBalance({
   creditDetails,
   currency,
   variant = "credit",
+  onOrderDetailClick,
 }: CreditBalanceProps) {
   const isCash = variant === "cash";
 
@@ -68,6 +70,7 @@ export default function CreditBalance({
           details={creditDetails}
           currency={currency}
           variant={variant}
+          onOrderDetailClick={onOrderDetailClick}
         />
       </div>
     </section>

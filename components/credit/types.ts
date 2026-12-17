@@ -19,4 +19,6 @@ export interface MyCreditCardProps {
   currency?: string;
   variant?: MyCreditCardVariant;
   onTransactionClick?: () => void;
+  onOrderDetailClick?: () => void;
+  onQrClick?: () => void;
 }

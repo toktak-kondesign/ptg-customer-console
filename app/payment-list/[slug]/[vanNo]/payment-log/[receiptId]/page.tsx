@@ -459,6 +459,7 @@ export default function ReceiptStatusPage() {
       <ReceiptDeductionModal
         open={deductionTarget !== null}
         mode={deductionTarget?.mode ?? "van"}
+        companyCode={companyCode}
         vanNo={deductionTarget?.vanNo ?? vanNoRaw}
         receipt={deductionTarget?.receipt ?? ""}
         headNum={deductionTarget?.headNum ?? ""}

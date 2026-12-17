@@ -379,6 +379,9 @@ export default function PaymentAccountDetailPage() {
                       เลขที่บัญชี
                     </th>
                     <th className="text-left font-semibold px-6 py-3">
+                      รหัสลูกค้า
+                    </th>
+                    <th className="text-left font-semibold px-6 py-3">
                       ประเภทวงเงิน
                     </th>
                     <th className="text-right font-semibold px-6 py-3">
@@ -414,6 +417,9 @@ export default function PaymentAccountDetailPage() {
                           {hasVanNumber
                             ? formatVanNumber(account.VANNO)
                             : "---"}
+                        </td>
+                        <td className={`px-6 py-3 ${dataClass}`}>
+                          {account.CustID || "-"}
                         </td>
                         <td className={`px-6 py-3 ${dataClass}`}>
                           {account.CreditDesc || "-"}

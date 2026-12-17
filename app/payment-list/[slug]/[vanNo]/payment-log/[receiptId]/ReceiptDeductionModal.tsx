@@ -1,19 +1,25 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { Modal } from "antd";
-import { CheckCircleFilled, CloseOutlined } from "@ant-design/icons";
+import { useEffect, useRef, useState } from "react";
+import { Button, Modal } from "antd";
+import {
+  CheckCircleFilled,
+  CloseOutlined,
+  PrinterOutlined,
+} from "@ant-design/icons";
 import dayjs from "dayjs";
 import { formatAmount } from "@/app/payment-list/data";
 import {
   getReceiptLogDtlByVanService,
   getReceiptLogDtlService,
 } from "@/services/customer/receipt-log-dtl";
+import { getEtaxInvoicePdfUrl } from "@/services/customer/e-tax";
 import type { ReceiptLogDtlRow } from "@/interfaces/receipt-log-dtl";
 
 interface ReceiptDeductionModalProps {
   open: boolean;
   mode: "van" | "group";
+  companyCode: string;
   vanNo: string;
   receipt: string;
   headNum: string;
@@ -28,6 +34,7 @@ function formatDate(value: string | null | undefined): string {
 export default function ReceiptDeductionModal({
   open,
   mode,
+  companyCode,
   vanNo,
   receipt,
   headNum,
@@ -36,6 +43,11 @@ export default function ReceiptDeductionModal({
   const [rows, setRows] = useState<ReceiptLogDtlRow[]>([]);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [pdfModal, setPdfModal] = useState<{
+    url: string;
+    title: string;
+  } | null>(null);
+  const pdfFrameRef = useRef<HTMLIFrameElement>(null);
 
   useEffect(() => {
     if (!open || !vanNo || !receipt || (mode === "group" && !headNum)) return;
@@ -62,6 +74,16 @@ export default function ReceiptDeductionModal({
   }, [open, mode, vanNo, receipt, headNum]);
 
   const total = rows.reduce((sum, row) => sum + (Number(row.DocTranAmt) || 0), 0);
+
+  const handlePrintPdf = () => {
+    const frame = pdfFrameRef.current;
+    try {
+      frame?.contentWindow?.focus();
+      frame?.contentWindow?.print();
+    } catch {
+      if (pdfModal) window.open(pdfModal.url, "_blank");
+    }
+  };
 
   return (
     <Modal
@@ -113,36 +135,56 @@ export default function ReceiptDeductionModal({
                   </td>
                 </tr>
               )}
-              {rows.map((row, index) => (
-                <tr key={`${row.LegalNumber}-${index}`} className="text-gray-700">
-                  <td className="border border-gray-300 px-3 py-2 text-center">{index + 1}</td>
-                  <td className="border border-gray-300 px-3 py-2 text-[#55AFF4]">
-                    {(row.LegalNumber ?? "").trim() || "-"}
-                  </td>
-                  <td className="border border-gray-300 px-3 py-2 text-center">
-                    {(row.Reference ?? "").trim() || "-"}
-                  </td>
-                  <td className="border border-gray-300 px-3 py-2 text-center">
-                    {formatDate(row.InvoiceDate)}
-                  </td>
-                  <td className="border border-gray-300 px-3 py-2 text-center">
-                    {formatDate(row.DueDate)}
-                  </td>
-                  <td className="border border-gray-300 px-3 py-2 text-right">
-                    {formatAmount(Number(row.DocTranAmt) || 0)}
-                  </td>
-                  <td className="border border-gray-300 px-3 py-2 text-center">
-                    {Number(row.status1) === 1 ? (
-                      <CheckCircleFilled className="text-lg text-[#8CC63F]" />
-                    ) : (
-                      "-"
-                    )}
-                  </td>
-                  <td className="border border-gray-300 px-3 py-2">
-                    {(row.textbox ?? "").trim() || ""}
-                  </td>
-                </tr>
-              ))}
+              {rows.map((row, index) => {
+                const legal = (row.LegalNumber ?? "").trim();
+                const etaxUrl = getEtaxInvoicePdfUrl(
+                  (row.Company ?? "").trim() || companyCode,
+                  row.InvoiceDate,
+                  legal,
+                );
+
+                return (
+                  <tr key={`${row.LegalNumber}-${index}`} className="text-gray-700">
+                    <td className="border border-gray-300 px-3 py-2 text-center">{index + 1}</td>
+                    <td className="border border-gray-300 px-3 py-2 text-[#55AFF4]">
+                      {etaxUrl ? (
+                        <button
+                          type="button"
+                          onClick={() => setPdfModal({ url: etaxUrl, title: legal })}
+                          title="เปิดใบกำกับภาษี"
+                          className="underline decoration-dotted underline-offset-2 hover:text-blue-700"
+                        >
+                          {legal}
+                        </button>
+                      ) : (
+                        legal || "-"
+                      )}
+                    </td>
+                    <td className="border border-gray-300 px-3 py-2 text-center">
+                      {(row.Reference ?? "").trim() || "-"}
+                    </td>
+                    <td className="border border-gray-300 px-3 py-2 text-center">
+                      {formatDate(row.InvoiceDate)}
+                    </td>
+                    <td className="border border-gray-300 px-3 py-2 text-center">
+                      {formatDate(row.DueDate)}
+                    </td>
+                    <td className="border border-gray-300 px-3 py-2 text-right">
+                      {formatAmount(Number(row.DocTranAmt) || 0)}
+                    </td>
+                    <td className="border border-gray-300 px-3 py-2 text-center">
+                      {Number(row.status1) === 1 ? (
+                        <CheckCircleFilled className="text-lg text-[#8CC63F]" />
+                      ) : (
+                        "-"
+                      )}
+                    </td>
+                    <td className="border border-gray-300 px-3 py-2">
+                      {(row.textbox ?? "").trim() || ""}
+                    </td>
+                  </tr>
+                );
+              })}
             </tbody>
             {rows.length > 0 && (
               <tfoot>
@@ -160,6 +202,42 @@ export default function ReceiptDeductionModal({
           </table>
         )}
       </div>
+
+      <Modal
+        open={pdfModal !== null}
+        onCancel={() => setPdfModal(null)}
+        footer={null}
+        width="100%"
+        style={{ top: 0, margin: 0, maxWidth: "100vw", paddingBottom: 0 }}
+        styles={{
+          header: { marginBottom: 0 },
+          body: { height: "calc(100dvh - 120px)", padding: 0 },
+        }}
+        title={
+          <div className="flex items-center justify-between gap-3 pr-8">
+            <span className="truncate text-base font-semibold">
+              ใบกำกับภาษี {pdfModal?.title}
+            </span>
+            <Button
+              type="primary"
+              icon={<PrinterOutlined />}
+              onClick={handlePrintPdf}
+            >
+              พิมพ์
+            </Button>
+          </div>
+        }
+      >
+        {pdfModal && (
+          <iframe
+            key={pdfModal.url}
+            ref={pdfFrameRef}
+            src={pdfModal.url}
+            title={`ใบกำกับภาษี ${pdfModal.title}`}
+            className="block h-full w-full border-0"
+          />
+        )}
+      </Modal>
     </Modal>
   );
 }

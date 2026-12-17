@@ -1,5 +1,6 @@
 export interface ReceiptLogDtlRow {
   HeadNum?: number | null;
+  Company?: string | null;
   LegalNumber?: string | null;
   Reference?: string | null;
   InvoiceDate?: string | null;

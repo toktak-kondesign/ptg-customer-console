@@ -24,6 +24,8 @@ export default function MyCreditCard({
   currency = "THB",
   variant = "credit",
   onTransactionClick,
+  onOrderDetailClick,
+  onQrClick,
 }: MyCreditCardProps) {
   const isCash = variant === "cash";
   const transactionLabel = isCash ? "รายการเงินสด" : "รายการเดินบัญชี";
@@ -43,6 +45,7 @@ export default function MyCreditCard({
           customerCode={customerCode}
           qrCodeUrl={qrCodeUrl}
           variant={variant}
+          onQrClick={onQrClick}
         />
         <CreditHero heroImageUrl={heroImageUrl} variant={variant} />
         <CustomerInfo
@@ -57,6 +60,7 @@ export default function MyCreditCard({
           creditDetails={creditDetails}
           currency={currency}
           variant={variant}
+          onOrderDetailClick={onOrderDetailClick}
         />
 
         <button
