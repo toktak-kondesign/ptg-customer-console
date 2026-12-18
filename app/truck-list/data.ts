@@ -42,5 +42,6 @@ export interface RequestProductItem {
   conversionFactor: number;
   convIUM: string | null;
   group: string;
+  prodCode: string | null;
   typeSale: string;
 }

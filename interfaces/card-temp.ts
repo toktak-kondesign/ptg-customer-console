@@ -78,6 +78,7 @@ export interface RequestProductRow {
   NumToUse: number;
   TypeSale: string;
   ProdName: string;
+  ProdCode?: string | null;
   Company?: string;
   Unit2?: string;
   ConvIUM?: string | null;

@@ -296,22 +296,26 @@ export default function RequestCardModal({
     setProductsLoading(true);
     const res = await getRequestProductsService(id);
     if (res.status === "success") {
-      const items = res.results.map((row) => ({
-        key: `${row.OrderNum}-${row.OrderLine}`,
-        docNo: row.OrderNum,
-        orderLine: String(row.OrderLine),
-        itemCode: row.ItemCode,
-        name: row.ItemName,
-        available: row.NumToUse2 ?? row.NumToUse,
-        unit: row.Unit2 ?? row.Unit,
-        baseAvailable: row.NumToUse,
-        baseUnit: row.Unit,
-        conversionFactor:
-          row.ConvFactor && row.ConvFactor > 0 ? row.ConvFactor : 1,
-        convIUM: row.ConvIUM ?? null,
-        group: row.ProdName,
-        typeSale: row.TypeSale,
-      }));
+      const items = res.results.map((row) => {
+        const factor = row.ConvFactor ?? 1;
+        const canConvert = factor > 0 && factor !== 1;
+        return {
+          key: `${row.OrderNum}-${row.OrderLine}`,
+          docNo: row.OrderNum,
+          orderLine: String(row.OrderLine),
+          itemCode: row.ItemCode,
+          name: row.ItemName,
+          available: canConvert ? row.NumToUse2 ?? row.NumToUse : row.NumToUse,
+          unit: canConvert ? row.Unit2 ?? row.Unit : row.Unit,
+          baseAvailable: row.NumToUse,
+          baseUnit: row.Unit,
+          conversionFactor: canConvert ? factor : 1,
+          convIUM: canConvert ? row.ConvIUM ?? null : null,
+          group: row.ProdName,
+          prodCode: row.ProdCode ?? null,
+          typeSale: row.TypeSale,
+        };
+      });
       setProducts(items);
       setDraftQty(Object.fromEntries(items.map((item) => [item.key, "0"])));
     } else {
@@ -884,6 +888,9 @@ export default function RequestCardModal({
                           <p className="font-medium text-blue-700">
                             เลขที่ {item.docNo} : {item.name}
                           </p>
+                          <p className="mt-1 text-sm text-gray-500">
+                            รหัสกลุ่มสินค้า: {item.itemCode || "-"}
+                          </p>
                           <p className="mt-1 text-sm text-gray-600">
                             จำนวน {formatAvailableQty(item)}
                             <TypeSaleBadge typeSale={item.typeSale} />
@@ -922,6 +929,9 @@ export default function RequestCardModal({
                           >
                             <PlusOutlined className="text-xs" />
                           </button>
+                          <span className="flex h-9 min-w-16 items-center justify-center whitespace-nowrap border-l border-gray-200 px-2 text-sm text-gray-600">
+                            {item.unit}
+                          </span>
                         </div>
                       </div>
                     );
