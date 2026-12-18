@@ -1,4 +1,5 @@
 "use client";
+import LoadingSpinner from "@/components/LoadingSpinner";
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
@@ -449,7 +450,7 @@ export default function VanAccountDetailPage() {
           )}
           {isLoading && (
             <p className="mb-4 text-sm text-gray-500">
-              กำลังโหลดรายละเอียดบัญชี...
+              <LoadingSpinner label="กำลังโหลดรายละเอียดบัญชี" />
             </p>
           )}
           {error && (

@@ -1,4 +1,5 @@
 "use client";
+import LoadingSpinner from "@/components/LoadingSpinner";
 
 import { useEffect, useRef, useState } from "react";
 import { Button, Modal } from "antd";
@@ -102,8 +103,7 @@ export default function ReceiptDeductionModal({
       <div className="pt-4 overflow-x-auto">
         {isLoading && (
           <div className="flex items-center justify-center gap-3 py-12">
-            <span className="h-5 w-5 animate-spin rounded-full border-2 border-blue-200 border-t-blue-600" />
-            <span className="text-sm text-gray-500">กำลังโหลดข้อมูล...</span>
+            <LoadingSpinner />
           </div>
         )}
 

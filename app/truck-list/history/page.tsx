@@ -3,7 +3,8 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
-import { Button, DatePicker, Modal, Popover, Spin } from "antd";
+import { Button, DatePicker, Modal, Popover } from "antd";
+import LoadingSpinner from "@/components/LoadingSpinner";
 import {
   CheckOutlined,
   RightOutlined,
@@ -565,8 +566,7 @@ export default function TruckCardHistoryPage() {
                           className="px-6 py-8 text-center text-gray-500"
                         >
                           <div className="flex items-center justify-center gap-3">
-                            <span className="h-5 w-5 animate-spin rounded-full border-2 border-blue-200 border-t-blue-600" />
-                            กำลังโหลดประวัติการขอบัตรรถ...
+                            <LoadingSpinner label="กำลังโหลดประวัติการขอบัตรรถ" />
                           </div>
                         </td>
                       </tr>
@@ -697,7 +697,7 @@ export default function TruckCardHistoryPage() {
       >
         {accountsLoading ? (
           <div className="flex justify-center py-8">
-            <Spin />
+            <LoadingSpinner />
           </div>
         ) : accountsError ? (
           <p className="py-6 text-center text-sm text-[#8BA2BF]">

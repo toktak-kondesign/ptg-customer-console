@@ -1,4 +1,5 @@
 "use client";
+import LoadingSpinner from "@/components/LoadingSpinner";
 
 import { useEffect, useState } from "react";
 import Image from "next/image";
@@ -268,7 +269,7 @@ export default function CustomerService() {
                 )}
                 {resolvingTitle === service.title && (
                   <div className="absolute inset-0 z-20 rounded-xl bg-white/70 flex items-center justify-center">
-                    <span className="animate-spin rounded-full h-5 w-5 border-b-2 border-blue-500" />
+                    <LoadingSpinner size={40} label="กำลังเปิดบริการ" />
                   </div>
                 )}
                 {/* {service.badge && (

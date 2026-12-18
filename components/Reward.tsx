@@ -1,4 +1,5 @@
 "use client";
+import LoadingSpinner from "@/components/LoadingSpinner";
 
 import { useEffect, useState } from "react";
 import {
@@ -212,7 +213,7 @@ export default function Reward() {
 
         {isLoading ? (
           <div className="text-center py-12 text-gray-500">
-            กำลังโหลดข้อมูลรางวัล...
+            <LoadingSpinner label="กำลังโหลดข้อมูลรางวัล" />
           </div>
         ) : error ? (
           <div className="text-center py-12 text-red-500">{error}</div>

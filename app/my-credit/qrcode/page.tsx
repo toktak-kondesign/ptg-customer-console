@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import LoadingSpinner from "@/components/LoadingSpinner";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ChevronRight, House } from "lucide-react";
@@ -36,7 +37,7 @@ export default function QrCodePage() {
           <Suspense
             fallback={
               <p role="status" className="py-10 text-center text-sm text-gray-500">
-                กำลังโหลดข้อมูล…
+                <LoadingSpinner />
               </p>
             }
           >

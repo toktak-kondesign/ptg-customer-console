@@ -1,4 +1,5 @@
 "use client";
+import LoadingSpinner from "@/components/LoadingSpinner";
 
 import { useEffect, useMemo, useState } from "react";
 import { notFound, useParams, useSearchParams } from "next/navigation";
@@ -518,8 +519,7 @@ export default function ChequeListPage() {
             <div className="px-5 sm:px-8 pb-8">
               {isLoading && (
                 <div className="flex items-center justify-center gap-3 rounded-lg border border-gray-300 px-6 py-8 text-gray-500">
-                  <span className="h-5 w-5 animate-spin rounded-full border-2 border-blue-200 border-t-blue-600" />
-                  กำลังโหลดรายการเช็ค...
+                  <LoadingSpinner label="กำลังโหลดรายการเช็ค" />
                 </div>
               )}
 

@@ -1,4 +1,5 @@
 "use client";
+import LoadingSpinner from "@/components/LoadingSpinner";
 
 import { useEffect, useState, type ReactNode } from "react";
 import { Modal } from "antd";
@@ -479,7 +480,7 @@ export default function OrderPickerContent() {
         )}
         {accountsLoading && (
           <p role="status" className="p-3 text-sm text-slate-600">
-            กำลังโหลดรายการลูกค้า…
+            <LoadingSpinner label="กำลังโหลดรายการลูกค้า" />
           </p>
         )}
         {accountsError && (
@@ -647,7 +648,7 @@ export default function OrderPickerContent() {
             role="status"
             className="rounded-2xl bg-blue-50/70 px-4 py-16 text-center text-sm text-blue-700"
           >
-            กำลังโหลดรายการสินค้า…
+            <LoadingSpinner label="กำลังโหลดรายการสินค้า" />
           </div>
         )}
         {error && !switching && (

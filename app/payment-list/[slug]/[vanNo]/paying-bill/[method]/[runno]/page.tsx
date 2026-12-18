@@ -1,4 +1,5 @@
 "use client";
+import LoadingSpinner from "@/components/LoadingSpinner";
 
 import { useEffect, useState } from "react";
 import { notFound, useParams } from "next/navigation";
@@ -139,7 +140,7 @@ export default function PayingBillPrintPage() {
 
       {isLoading && (
         <p className="text-center text-sm text-gray-500">
-          กำลังโหลดใบนำจ่าย...
+          <LoadingSpinner label="กำลังโหลดใบนำจ่าย" />
         </p>
       )}
       {error && (

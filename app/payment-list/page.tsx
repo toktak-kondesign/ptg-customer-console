@@ -1,4 +1,5 @@
 "use client";
+import LoadingSpinner from "@/components/LoadingSpinner";
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -719,7 +720,7 @@ export default function PaymentListPage() {
 
           {isLoading && (
             <p className="text-sm text-gray-500 mb-4 px-1">
-              กำลังโหลดข้อมูล...
+              <LoadingSpinner />
             </p>
           )}
           {!isLoading && error && (

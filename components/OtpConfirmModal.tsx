@@ -1,4 +1,5 @@
 "use client";
+import LoadingSpinner from "@/components/LoadingSpinner";
 
 import { useEffect, useRef, useState } from "react";
 import { Modal } from "antd";
@@ -208,7 +209,7 @@ export default function OtpConfirmModal({
 
         <div className="mt-6">
           {requestLoading && !otpSession ? (
-            <p className="text-sm text-gray-500">กำลังส่งรหัส OTP...</p>
+            <LoadingSpinner label="กำลังส่งรหัส OTP" />
           ) : otpSession ? (
             <>
               <p className="text-sm text-gray-600">

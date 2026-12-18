@@ -4,7 +4,8 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import QRCode from "react-qr-code";
-import { Button, Modal, Spin, Steps, Table } from "antd";
+import { Button, Modal, Steps, Table } from "antd";
+import LoadingSpinner from "@/components/LoadingSpinner";
 import {
   ArrowLeftOutlined,
   ArrowRightOutlined,
@@ -645,7 +646,7 @@ export default function RequestCardModal({
                   </p>
                   <p className="text-gray-700">
                     {profileLoading || (!cust.id && !profileError)
-                      ? "กำลังโหลด..."
+                      ? <LoadingSpinner size={32} label="กำลังโหลดข้อมูลลูกค้า" />
                       : cust.name || "-"}
                   </p>
                 </div>
@@ -764,7 +765,7 @@ export default function RequestCardModal({
               </h3>
               {productsLoading ? (
                 <div className="py-10 text-center">
-                  <Spin />
+                  <LoadingSpinner />
                 </div>
               ) : products.length === 0 && !productsError ? (
                 <p className="py-10 text-center text-sm text-gray-400">
@@ -864,7 +865,7 @@ export default function RequestCardModal({
               <div className="mt-3 max-h-[45vh] space-y-3 overflow-y-auto pr-1">
                 {productsLoading ? (
                   <div className="py-6 text-center">
-                    <Spin />
+                    <LoadingSpinner />
                   </div>
                 ) : filteredProducts.length === 0 ? (
                   <p className="py-6 text-center text-sm text-gray-400">
@@ -1238,7 +1239,7 @@ export default function RequestCardModal({
       >
         {accountsLoading ? (
           <div className="flex justify-center py-8">
-            <Spin />
+            <LoadingSpinner />
           </div>
         ) : accountsError ? (
           <p className="py-6 text-center text-sm text-[#8BA2BF]">

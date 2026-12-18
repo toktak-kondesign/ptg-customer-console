@@ -1,4 +1,5 @@
 "use client";
+import LoadingSpinner from "@/components/LoadingSpinner";
 
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
@@ -610,8 +611,7 @@ export default function TruckListPage() {
           )}
           {isLoading ? (
             <div className="flex items-center justify-center gap-3 rounded-xl border border-dashed border-gray-300 bg-white py-16 text-gray-500">
-              <span className="h-5 w-5 animate-spin rounded-full border-2 border-blue-200 border-t-blue-600" />
-              กำลังโหลดข้อมูลรถบรรทุก...
+              <LoadingSpinner label="กำลังโหลดข้อมูลรถบรรทุก" />
             </div>
           ) : trucks.length === 0 ? (
             <div className="rounded-xl border border-dashed border-gray-300 bg-white py-16 text-center text-gray-400">

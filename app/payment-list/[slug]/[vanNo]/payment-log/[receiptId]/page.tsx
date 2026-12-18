@@ -1,4 +1,5 @@
 "use client";
+import LoadingSpinner from "@/components/LoadingSpinner";
 
 import { useEffect, useMemo, useState } from "react";
 import { notFound, useParams } from "next/navigation";
@@ -259,10 +260,7 @@ export default function ReceiptStatusPage() {
 
               {isLoading && (
                 <div className="flex items-center justify-center gap-3 py-12">
-                  <span className="h-5 w-5 animate-spin rounded-full border-2 border-blue-200 border-t-blue-600" />
-                  <span className="text-sm text-gray-500">
-                    กำลังโหลดสถานะใบเสร็จ...
-                  </span>
+                  <LoadingSpinner label="กำลังโหลดสถานะใบเสร็จ" />
                 </div>
               )}
 

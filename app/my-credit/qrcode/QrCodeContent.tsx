@@ -1,4 +1,5 @@
 "use client";
+import LoadingSpinner from "@/components/LoadingSpinner";
 
 import { useEffect, useState, type ReactNode } from "react";
 import { useSearchParams } from "next/navigation";
@@ -165,7 +166,7 @@ export default function QrCodeContent() {
   if (loading) {
     return (
       <p role="status" className="py-10 text-center text-sm text-gray-500">
-        กำลังโหลดข้อมูล…
+        <LoadingSpinner />
       </p>
     );
   }

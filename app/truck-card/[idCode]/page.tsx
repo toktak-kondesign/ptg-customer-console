@@ -4,7 +4,8 @@ import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import { useParams } from "next/navigation";
 import QRCode from "react-qr-code";
-import { Button, Spin } from "antd";
+import { Button } from "antd";
+import LoadingSpinner from "@/components/LoadingSpinner";
 import { DownloadOutlined } from "@ant-design/icons";
 import { img } from "@/lib/env";
 import { downloadNodeAsImage } from "@/lib/download-node-image";
@@ -77,7 +78,7 @@ export default function TruckCardPage() {
       <div className="mx-auto min-h-screen w-full max-w-lg bg-white shadow-lg sm:my-6 sm:min-h-0 sm:rounded-2xl sm:border sm:border-gray-200">
         {loading ? (
           <div className="flex justify-center py-24">
-            <Spin />
+            <LoadingSpinner />
           </div>
         ) : error || !head ? (
           <p className="py-24 text-center text-sm text-red-600">

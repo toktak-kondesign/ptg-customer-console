@@ -3,7 +3,8 @@
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { Modal, Spin } from "antd";
+import { Modal } from "antd";
+import LoadingSpinner from "@/components/LoadingSpinner";
 import {
   CameraFilled,
   CheckOutlined,
@@ -178,7 +179,7 @@ export default function CustomerHero({
       >
         {accountsLoading ? (
           <div className="flex justify-center py-8">
-            <Spin />
+            <LoadingSpinner />
           </div>
         ) : accountsError ? (
           <p className="py-6 text-center text-sm text-[#8BA2BF]">

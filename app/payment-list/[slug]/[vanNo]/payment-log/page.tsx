@@ -1,4 +1,5 @@
 "use client";
+import LoadingSpinner from "@/components/LoadingSpinner";
 
 import { useEffect, useState } from "react";
 import {
@@ -512,8 +513,7 @@ export default function PaymentLogPage() {
                           className="px-6 py-8 text-center text-gray-500 border border-gray-300"
                         >
                           <div className="flex items-center justify-center gap-3">
-                            <span className="h-5 w-5 animate-spin rounded-full border-2 border-blue-200 border-t-blue-600" />
-                            กำลังโหลดรายละเอียดการชำระเงิน...
+                            <LoadingSpinner label="กำลังโหลดรายละเอียดการชำระเงิน" />
                           </div>
                         </td>
                       </tr>

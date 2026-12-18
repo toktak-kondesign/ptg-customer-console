@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
-import Image from "next/image";
+import LoadingSpinner from "@/components/LoadingSpinner";
 import {
   setCustomerAccessToken,
   setPtgSystemLink,
@@ -12,7 +12,7 @@ import {
   notifyCustomerSessionChanged,
   getAuthUser,
 } from "@/lib/auth";
-import { BASE_PATH, LOGIN_URL, img } from "@/lib/env";
+import { BASE_PATH, LOGIN_URL } from "@/lib/env";
 
 export interface AuthenUserInfo {
   response_code: number;
@@ -271,19 +271,7 @@ export default function AuthHandler() {
     return (
       <div className="min-h-screen flex items-center justify-center bg-[#F5F7FA]">
         <div className="text-center">
-          <div className="flex justify-center mb-6">
-            <div className="spinner-container">
-              <div className="spinner"></div>
-              <Image
-                src={img("/logo/logo.svg")}
-                alt="Logo"
-                width={60}
-                height={15}
-                className="spinner-logo"
-              />
-            </div>
-          </div>
-          <p className="text-gray-600 animate-pulse">{message}</p>
+          <LoadingSpinner label={message} />
         </div>
       </div>
     );

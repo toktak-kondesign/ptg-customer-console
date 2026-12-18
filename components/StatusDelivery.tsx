@@ -1,4 +1,5 @@
 "use client";
+import LoadingSpinner from "@/components/LoadingSpinner";
 
 import { useState, useEffect } from "react";
 import { createPortal } from "react-dom";
@@ -226,7 +227,7 @@ export default function StatusDelivery() {
         {view === "cards" ? (
           <div className="space-y-4">
             {isLoading ? (
-              <div className="text-center text-gray-500 py-8">กำลังโหลด...</div>
+              <div className="text-center text-gray-500 py-8"><LoadingSpinner label="กำลังโหลดสถานะการจัดส่ง" /></div>
             ) : error ? (
               <div className="text-center text-red-500 py-8">{error}</div>
             ) : orders.length === 0 ? (
@@ -302,7 +303,7 @@ export default function StatusDelivery() {
                 {isLoading ? (
                   <tr>
                     <td colSpan={8} className="text-center text-gray-500 py-8">
-                      กำลังโหลด...
+                      <LoadingSpinner label="กำลังโหลดสถานะการจัดส่ง" />
                     </td>
                   </tr>
                 ) : error ? (

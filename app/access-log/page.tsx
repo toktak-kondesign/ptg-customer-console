@@ -1,4 +1,5 @@
 "use client";
+import LoadingSpinner from "@/components/LoadingSpinner";
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
@@ -325,7 +326,10 @@ export default function AccessLogPage() {
                 columns={columns}
                 dataSource={rows}
                 rowKey="itemId"
-                loading={loading}
+                loading={{
+                  spinning: loading,
+                  indicator: <span style={{ width: 100, height: 100, marginTop: -50, marginInlineStart: -50 }}><LoadingSpinner /></span>,
+                }}
                 size="middle"
                 scroll={{ x: 1400 }}
                 sticky={{ offsetHeader: filterHeight }}

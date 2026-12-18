@@ -1,4 +1,5 @@
 "use client";
+import LoadingSpinner from "@/components/LoadingSpinner";
 
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
@@ -85,12 +86,7 @@ export default function CustomerMenu({
   if (isLoading) {
     return (
       <div className="flex items-center gap-2 pl-2 sm:pl-3 border-l border-slate-200">
-        <span className="w-8 h-8 rounded-full bg-slate-100 flex items-center justify-center shrink-0">
-          <span className="animate-spin rounded-full h-4 w-4 border-b-2 border-slate-400" />
-        </span>
-        <span className="text-[0.8rem] text-slate-900 hidden sm:inline">
-          กำลังโหลด...
-        </span>
+        <LoadingSpinner size={32} label="กำลังโหลดข้อมูลลูกค้า" />
       </div>
     );
   }
@@ -160,11 +156,11 @@ export default function CustomerMenu({
           >
             Gold :{" "}
             <span style={{ color: "#B7791F", fontWeight: 600 }}>
-              {isPointsLoading ? "..." : formatPoint(goldPoints)}
+              {isPointsLoading ? <LoadingSpinner size={20} label="กำลังโหลดคะแนน Gold" /> : formatPoint(goldPoints)}
             </span>{" "}
             | Silver :{" "}
             <span style={{ color: "#64748B", fontWeight: 600 }}>
-              {isPointsLoading ? "..." : formatPoint(silverPoints)}
+              {isPointsLoading ? <LoadingSpinner size={20} label="กำลังโหลดคะแนน Silver" /> : formatPoint(silverPoints)}
             </span>
           </div>
         </span>

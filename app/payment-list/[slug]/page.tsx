@@ -1,4 +1,5 @@
 "use client";
+import LoadingSpinner from "@/components/LoadingSpinner";
 
 import { useEffect, useState } from "react";
 import { notFound, useParams, useRouter } from "next/navigation";
@@ -336,7 +337,7 @@ export default function PaymentAccountDetailPage() {
           )}
           {isLoading && (
             <p className="mb-4 text-sm text-gray-500">
-              กำลังโหลดข้อมูลบัญชี...
+              <LoadingSpinner label="กำลังโหลดข้อมูลบัญชี" />
             </p>
           )}
           {error && (
