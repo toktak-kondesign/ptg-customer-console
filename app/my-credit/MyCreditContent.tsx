@@ -224,6 +224,7 @@ export default function MyCreditContent() {
 
   const [cashStatement, setCashStatement] = useState<{
     customerCode: string;
+    company: string;
     companyName: string;
   } | null>(null);
   const [orderModal, setOrderModal] = useState<{
@@ -418,6 +419,7 @@ export default function MyCreditContent() {
                     if (card.variant === "cash") {
                       setCashStatement({
                         customerCode: activeProject.CustID,
+                        company: card.company,
                         companyName: card.companyName || companyDisplayName(card.company),
                       });
                     } else {
@@ -440,6 +442,7 @@ export default function MyCreditContent() {
         <CashStatementModal
           customerCode={cashStatement.customerCode}
           companyName={cashStatement.companyName}
+          company={cashStatement.company}
           onClose={() => setCashStatement(null)}
         />
       )}
