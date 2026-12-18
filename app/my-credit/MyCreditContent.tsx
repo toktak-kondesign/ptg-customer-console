@@ -231,7 +231,7 @@ export default function MyCreditContent() {
   const openOrderDetails = (card: CreditCardView) => {
     if (!activeProject) return;
     const custID = activeProject.CustID;
-    const company = card.company === "ALL" ? "All" : card.company;
+    const company = card.company === "All" ? "All" : card.company;
     setOrderModal({ company, rows: [], loading: true, error: "" });
     (async () => {
       try {

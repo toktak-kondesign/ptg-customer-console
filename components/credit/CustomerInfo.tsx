@@ -31,24 +31,24 @@ export default function CustomerInfo({
   return (
     <section
       aria-label="ข้อมูลลูกค้าและประเภทวงเงิน"
-      className="mt-4 grid grid-cols-[0.9fr_1.1fr] gap-0 px-1"
+      className="mt-4 space-y-2 px-1"
     >
-      <dl className="min-w-0 border-r border-[#DCE5F0] pr-4">
+      <dl className="grid min-w-0 grid-cols-[6rem_minmax(0,1fr)] items-baseline gap-x-3">
         <dt className="text-[0.95rem] leading-5 text-[#7D879C]">รหัสลูกค้า</dt>
-        <dd className="mt-2 whitespace-nowrap text-[clamp(1.3rem,7vw,1.55rem)] font-bold leading-7 tracking-[0.015em] text-[#202B40]">
+        <dd className="break-words text-[1.1rem] font-bold leading-6 tracking-[0.015em] text-[#202B40]">
           {customerCode}
         </dd>
       </dl>
 
-      <dl className="min-w-0 pl-4">
+      <dl className="grid min-w-0 grid-cols-[6rem_minmax(0,1fr)] items-baseline gap-x-3 border-t border-[#DCE5F0] pt-2">
         <dt className="text-[0.95rem] leading-5 text-[#7D879C]">
-          วงเงินเครดิต :
+          วงเงินเครดิต
         </dt>
-        <dd className="mt-1 break-words text-[clamp(0.98rem,4.8vw,1.1rem)] font-medium leading-6 text-[#202B40]">
+        <dd className="min-w-0 break-words text-[0.85rem] font-medium leading-6 text-[#202B40]">
           {creditType}
-        </dd>
-        <dd className="mt-0.5 break-words text-[0.78rem] leading-4 text-[#7D879C]">
-          {creditLevel}
+          <span className="mt-0.5 block text-[0.78rem] font-normal leading-4 text-[#7D879C]">
+            {creditLevel}
+          </span>
         </dd>
       </dl>
     </section>

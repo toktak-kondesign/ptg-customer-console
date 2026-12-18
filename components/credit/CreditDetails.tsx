@@ -17,7 +17,7 @@ export default function CreditDetails({
   const isCash = variant === "cash";
 
   return (
-    <dl className={isCash ? "mt-5 space-y-[18px]" : "mt-3 space-y-2.5"}>
+    <dl className={isCash ? "mt-5 space-y-[8px]" : "mt-3 space-y-2.5"}>
       {details.map((detail, index) => {
         const { symbol, amount } = formatCurrencyParts(detail.amount, currency);
         const isTotal = index === details.length - 1;

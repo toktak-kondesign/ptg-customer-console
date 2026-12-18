@@ -14,7 +14,7 @@ export default function MyCreditPage() {
   return (
     <>
       <Header />
-      <main className="min-h-[70vh] flex-1 bg-[#f1f1f1] px-3 py-4 sm:px-6">
+      <main className="min-h-[70vh] text-sm flex-1 bg-[#f1f1f1] px-3 py-4 sm:px-6">
         <div className="mx-auto w-full max-w-none sm:max-w-[90%]">
           <nav
             aria-label="เส้นทางนำทาง"
@@ -36,7 +36,7 @@ export default function MyCreditPage() {
               <div>
                 <h1
                   id="credit-page-title"
-                  className="text-xl font-semibold text-[#363b3e] sm:text-2xl"
+                  className="text-xl font-semibold text-[#363b3e] sm:text-xl"
                 >
                   ข้อมูลวงเงินเครดิต/เงินสด
                 </h1>

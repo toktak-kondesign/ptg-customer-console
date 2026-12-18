@@ -24,13 +24,11 @@ export default function CreditHeader({
     <header className="flex items-start justify-between gap-4">
       <div className="min-w-0 pt-1">
         <h2
-          className={`text-[clamp(1.38rem,6.9vw,1.65rem)] font-bold leading-8 tracking-[-0.02em] ${isCash ? "text-[#078BC9]" : "text-[#102957]"}`}
+          className={`text-[clamp(1rem,5.2cqw,1.3rem)] font-bold leading-2 tracking-[-0.02em] ${isCash ? "text-[#078BC9]" : "text-[#102957]"}`}
         >
           {title}
         </h2>
-        <p className="mt-1 text-[1.25rem] leading-6 text-[#7D879C]">
-          {subtitle}
-        </p>
+        <p className="mt-0 text-[1rem] leading-2 text-[#7D879C]">{subtitle}</p>
       </div>
 
       <figure
@@ -43,10 +41,10 @@ export default function CreditHeader({
             onQrClick();
           }
         }}
-        className={`flex w-[70px] shrink-0 flex-col items-center rounded-2xl border border-[#DCE5F0] bg-white p-1.5 shadow-[0_8px_18px_rgba(16,41,87,0.08)] ${onQrClick ? "cursor-pointer transition hover:-translate-y-0.5 hover:border-sky-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500" : ""}`}
+        className={`flex w-[60px] shrink-0 flex-col items-center rounded-xl border border-[#DCE5F0] bg-white p-1 shadow-[0_8px_18px_rgba(16,41,87,0.08)] ${onQrClick ? "cursor-pointer transition hover:-translate-y-0.5 hover:border-sky-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500" : ""}`}
       >
         <div
-          className="relative flex h-14 w-14 items-center justify-center overflow-hidden rounded-xl bg-white p-1"
+          className="relative flex h-8 w-8 items-center justify-center overflow-hidden rounded-xl bg-white p-1"
           aria-label={`QR Code สำหรับ${qrCaption}`}
           role="img"
         >
@@ -55,7 +53,7 @@ export default function CreditHeader({
               src={qrCodeUrl}
               alt=""
               fill
-              sizes="56px"
+              sizes="52px"
               className="object-contain p-1"
             />
           ) : (

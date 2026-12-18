@@ -8,7 +8,11 @@ import CreditBalance from "./CreditBalance";
 import CreditFooter from "./CreditFooter";
 import type { MyCreditCardProps } from "./types";
 
-export type { CreditDetail, MyCreditCardProps, MyCreditCardVariant } from "./types";
+export type {
+  CreditDetail,
+  MyCreditCardProps,
+  MyCreditCardVariant,
+} from "./types";
 
 export default function MyCreditCard({
   customerCode,
@@ -33,7 +37,7 @@ export default function MyCreditCard({
   return (
     <article
       aria-label={`${isCash ? "ข้อมูลเงินสด" : "ข้อมูลวงเงินเครดิต"}ของลูกค้า ${customerCode}`}
-      className="relative w-full max-w-[430px] overflow-hidden rounded-[24px] border border-[#DCE5F0] bg-white shadow-[0_22px_55px_rgba(7,85,181,0.16)]"
+      className="relative w-full max-w-[430px] [container-type:inline-size] overflow-hidden rounded-[24px] border border-[#DCE5F0] bg-white shadow-[0_22px_55px_rgba(7,85,181,0.16)]"
     >
       <div
         aria-hidden="true"
