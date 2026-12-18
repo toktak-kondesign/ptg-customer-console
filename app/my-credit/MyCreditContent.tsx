@@ -1,5 +1,6 @@
 "use client";
 import LoadingSpinner from "@/components/LoadingSpinner";
+import CashStatementModal from "@/components/credit/CashStatementModal";
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -221,6 +222,10 @@ export default function MyCreditContent() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activeProject?.CustID, activeProject?.CreditType]);
 
+  const [cashStatement, setCashStatement] = useState<{
+    customerCode: string;
+    companyName: string;
+  } | null>(null);
   const [orderModal, setOrderModal] = useState<{
     company: string;
     rows: Record<string, unknown>[];
@@ -409,7 +414,16 @@ export default function MyCreditContent() {
                   logoUrl={img("/logo/logo.svg")}
                   updatedAt={updatedAt}
                   currency="THB"
-                  onTransactionClick={() => router.push("/payment-list/")}
+                  onTransactionClick={() => {
+                    if (card.variant === "cash") {
+                      setCashStatement({
+                        customerCode: activeProject.CustID,
+                        companyName: card.companyName || companyDisplayName(card.company),
+                      });
+                    } else {
+                      router.push("/payment-list/");
+                    }
+                  }}
                   onOrderDetailClick={
                     card.variant === "credit"
                       ? () => openOrderDetails(card)
@@ -421,6 +435,13 @@ export default function MyCreditContent() {
             </div>
           )}
         </div>
+      )}
+      {cashStatement && (
+        <CashStatementModal
+          customerCode={cashStatement.customerCode}
+          companyName={cashStatement.companyName}
+          onClose={() => setCashStatement(null)}
+        />
       )}
       {orderModal && (
         <div
