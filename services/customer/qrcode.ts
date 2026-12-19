@@ -1,5 +1,7 @@
 import { BASE_PATH } from "@/lib/env";
 import type {
+  CashQRCodeHistoryResponse,
+  CashQRCodeHistoryRow,
   GenCashQRCodeRequest,
   GenCashQRCodeResult,
   SaleTypeInfo,
@@ -7,6 +9,7 @@ import type {
 
 // proxy ไป backend PTGWeb/CRM เดิม — ดู app/api/ptgweb/[...path]/route.ts
 export const API_BASE = `${BASE_PATH}/api/ptgweb`;
+const CUSTOMER_INFO_API = `${BASE_PATH}/api/customer-info`;
 
 async function request(path: string, form?: Record<string, string>): Promise<Response> {
   try {
@@ -64,6 +67,29 @@ export async function saveGenCashQRCode(
   const [, qrCode = "", createDate = "", headQRCode = "", remarkQRCode = "", typeQRCode = ""] =
     text.split(",");
   return { qrCode, createDate, headQRCode, remarkQRCode, typeQRCode };
+}
+
+export async function getCashQRCodeHistory(
+  custID: string,
+  selectDate: string,
+  signal?: AbortSignal,
+): Promise<CashQRCodeHistoryRow[]> {
+  const params = new URLSearchParams({ custID, selectDate });
+  const response = await fetch(
+    `${CUSTOMER_INFO_API}/qrcode-history?${params.toString()}`,
+    { cache: "no-store", signal },
+  );
+  const text = await response.text();
+  let data: CashQRCodeHistoryResponse;
+  try {
+    data = JSON.parse(text) as CashQRCodeHistoryResponse;
+  } catch {
+    throw new Error("ไม่สามารถโหลดประวัติการสร้าง QR Code ได้");
+  }
+  if (!response.ok || data.status !== "success") {
+    throw new Error(data.error || "ไม่สามารถโหลดประวัติการสร้าง QR Code ได้");
+  }
+  return data.results ?? [];
 }
 
 export const qrImageUrl = (qrCode: string) =>

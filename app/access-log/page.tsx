@@ -17,6 +17,7 @@ const { RangePicker } = DatePicker;
 const MODULE_OPTIONS = [
   { value: "payment-list", label: "payment-list" },
   { value: "truck-list", label: "truck-list" },
+  { value: "my-credit-qrcode", label: "my-credit-qrcode" },
 ];
 
 const ACTION_OPTIONS = ["CREATE", "UPDATE", "DELETE", "CANCEL", "VIEW"].map(

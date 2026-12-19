@@ -9,7 +9,7 @@ export const revalidate = 0;
 const DEFAULT_PAGE_SIZE = 50;
 const MAX_PAGE_SIZE = 200;
 
-const MODULES = ["payment-list", "truck-list"];
+const MODULES = ["payment-list", "truck-list", "my-credit-qrcode"];
 const ACTIONS = ["CREATE", "UPDATE", "DELETE", "CANCEL", "VIEW"];
 const RESULTS = ["SUCCESS", "FAIL"];
 

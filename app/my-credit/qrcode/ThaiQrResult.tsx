@@ -21,6 +21,10 @@ interface ThaiQrResultProps {
   custName: string;
   amount: number;
   onBack: () => void;
+  approval?: {
+    text: string;
+    date?: string;
+  };
 }
 
 export default function ThaiQrResult({
@@ -30,6 +34,7 @@ export default function ThaiQrResult({
   custName,
   amount,
   onBack,
+  approval,
 }: ThaiQrResultProps) {
   const cardRef = useRef<HTMLDivElement>(null);
   const [downloading, setDownloading] = useState(false);
@@ -67,26 +72,68 @@ export default function ThaiQrResult({
         </div>
 
         <div className="mx-auto mt-5 grid w-[92%] grid-cols-5 items-center gap-x-1 gap-y-3 sm:mt-6 sm:w-[88%] sm:gap-x-2">
-          <img src={icon("PromptPay")} alt="PromptPay" className="col-span-2 h-7 w-auto max-w-full object-contain sm:h-10" />
-          <img src={icon("PromptCard")} alt="PromptCard" className="mx-auto h-7 w-auto max-w-full object-contain sm:h-10" />
-          <img src={icon("ThaiPayment")} alt="Thai Payment Network" className="col-span-2 ml-auto h-7 w-auto max-w-full object-contain sm:h-10" />
-          <img src={icon("Mastercard")} alt="Mastercard" className="h-7 w-auto max-w-full object-contain sm:h-10" />
-          <img src={icon("VISA")} alt="VISA" className="mx-auto h-6 w-auto max-w-full object-contain sm:h-8" />
-          <img src={icon("UnionPay")} alt="UnionPay" className="mx-auto h-7 w-auto max-w-full object-contain sm:h-10" />
-          <img src={icon("JCB")} alt="JCB" className="mx-auto h-6 w-auto max-w-full object-contain sm:h-9" />
-          <img src={icon("AmericanExpress")} alt="American Express" className="ml-auto h-7 w-auto max-w-full object-contain sm:h-10" />
+          <img
+            src={icon("PromptPay")}
+            alt="PromptPay"
+            className="col-span-2 h-7 w-auto max-w-full object-contain sm:h-10"
+          />
+          <img
+            src={icon("PromptCard")}
+            alt="PromptCard"
+            className="mx-auto h-7 w-auto max-w-full object-contain sm:h-10"
+          />
+          <img
+            src={icon("ThaiPayment")}
+            alt="Thai Payment Network"
+            className="col-span-2 ml-auto h-7 w-auto max-w-full object-contain sm:h-10"
+          />
+          <img
+            src={icon("Mastercard")}
+            alt="Mastercard"
+            className="h-7 w-auto max-w-full object-contain sm:h-10"
+          />
+          <img
+            src={icon("VISA")}
+            alt="VISA"
+            className="mx-auto h-6 w-auto max-w-full object-contain sm:h-8"
+          />
+          <img
+            src={icon("UnionPay")}
+            alt="UnionPay"
+            className="mx-auto h-7 w-auto max-w-full object-contain sm:h-10"
+          />
+          <img
+            src={icon("JCB")}
+            alt="JCB"
+            className="mx-auto h-6 w-auto max-w-full object-contain sm:h-9"
+          />
+          <img
+            src={icon("AmericanExpress")}
+            alt="American Express"
+            className="ml-auto h-7 w-auto max-w-full object-contain sm:h-10"
+          />
         </div>
 
         <p className="mx-auto mt-6 w-[94%] break-words text-center text-sm text-gray-700 sm:text-base">
           โอนเข้าบัญชี : {companyName}
         </p>
 
-        <div className="mx-auto mt-6 flex aspect-square w-[min(220px,68vw)] items-center justify-center border border-gray-300">
+        <div className="relative mx-auto mt-6 flex aspect-square w-[min(220px,68vw)] items-center justify-center border border-gray-300">
           <img
             src={qrImageUrl(result.qrCode)}
             alt="QR Code สำหรับชำระเงิน"
             className="h-[86%] w-[85%] object-contain"
           />
+          {approval?.text && (
+            <div className="absolute left-1/2 top-1/2 w-[76%] -translate-x-1/2 -translate-y-1/2 bg-[#8DC63F]/95 px-2 py-2 text-center text-white shadow-sm">
+              <p className="text-sm font-semibold leading-5 sm:text-base">
+                {approval.text}
+              </p>
+              {approval.date && (
+                <p className="text-xs leading-4 sm:text-sm">{approval.date}</p>
+              )}
+            </div>
+          )}
         </div>
 
         <p className="mx-auto mt-4 w-[88%] break-words text-center text-base text-gray-500 sm:text-lg">
@@ -96,7 +143,9 @@ export default function ThaiQrResult({
         <div className="mx-auto mt-6 flex w-[86%] flex-wrap items-start justify-center gap-x-4 gap-y-1 font-semibold text-black sm:w-[82%] sm:gap-x-10">
           <span className="text-base sm:text-lg">จำนวนเงิน :</span>
           <span className="text-right">
-            <span className="block text-xl sm:text-2xl">฿{amountFormat.format(amount)}</span>
+            <span className="block text-xl sm:text-2xl">
+              ฿{amountFormat.format(amount)}
+            </span>
             <span className="block text-xs sm:text-sm">บาท (Bath)</span>
           </span>
         </div>
@@ -133,7 +182,10 @@ export default function ThaiQrResult({
       </div>
 
       {downloadError && (
-        <p role="alert" className="mx-auto mt-3 max-w-[500px] px-3 text-center text-sm text-red-600">
+        <p
+          role="alert"
+          className="mx-auto mt-3 max-w-[500px] px-3 text-center text-sm text-red-600"
+        >
           {downloadError}
         </p>
       )}

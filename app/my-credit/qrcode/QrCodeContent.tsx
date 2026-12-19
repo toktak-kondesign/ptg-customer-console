@@ -3,11 +3,13 @@ import LoadingSpinner from "@/components/LoadingSpinner";
 
 import { useEffect, useState, type ReactNode } from "react";
 import { useSearchParams } from "next/navigation";
+import Link from "next/link";
 import Image from "next/image";
 import {
   Building2,
   ChevronRight,
   CircleCheck,
+  History,
   QrCode,
   Wallet,
 } from "lucide-react";
@@ -289,7 +291,7 @@ export default function QrCodeContent() {
         </p>
       )}
 
-      <div className="mt-8 flex justify-center">
+      <div className="mt-8 flex flex-col items-center">
         <button
           type="button"
           disabled={!company || !amountValid || saving}
@@ -300,6 +302,13 @@ export default function QrCodeContent() {
           {saving ? "กำลังสร้าง QR Code…" : "สร้าง QR Code"}
           {!saving && <ChevronRight aria-hidden="true" size={18} />}
         </button>
+        <Link
+          href={`/my-credit/qrcode/history/${x ? `?X=${encodeURIComponent(x)}` : ""}`}
+          className="mt-3 flex h-11 min-w-[220px] items-center justify-center gap-2 rounded-full border border-[#1E7BE5] bg-white px-6 font-semibold text-[#1E7BE5] transition hover:bg-[#EEF5FF]"
+        >
+          <History aria-hidden="true" size={19} />
+          ประวัติการสร้าง QR Code
+        </Link>
       </div>
     </section>
   );

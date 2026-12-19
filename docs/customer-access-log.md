@@ -109,3 +109,4 @@ GROUP BY Module, ActionName;
 | `POST /api/car-card/create` | `truck-list` | CREATE |
 | `POST /api/car-card/cancel` | `truck-list` | CANCEL |
 | `POST /api/truck-card/cancel` | `truck-list` | CANCEL |
+| `POST /api/ptgweb/CRM/SaveGenCashQRCode` | `my-credit-qrcode` | CREATE |
