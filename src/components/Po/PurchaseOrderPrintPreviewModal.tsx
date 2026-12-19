@@ -197,10 +197,10 @@ function PaperDocument({
 
         <section className={`grid grid-cols-2 gap-3 ${isA5 ? "mb-3" : "mb-5"}`}>
           <div className={`rounded-[2px] border border-slate-400 ${isA5 ? "p-2" : "p-3"}`}>
-            <p className="m-0"><span className="font-bold">ชื่อผู้ขาย :</span> {firstItem?.supplierName ?? "กรมสรรพากร ทดสอบ"}</p>
-            <p className="m-0"><span className="font-bold">ที่อยู่ :</span> {SUPPLIER_ADDRESS}</p>
-            <p className="m-0"><span className="font-bold">เลขประจำตัวผู้เสียภาษี :</span> {SUPPLIER_TAX_ID}</p>
-            <p className="m-0"><span className="font-bold">เบอร์โทร :</span> {SUPPLIER_PHONE}</p>
+            <p className="m-0"><span className="font-bold">ชื่อผู้ขาย :</span> {firstItem?.supplierName ?? "-"}</p>
+            <p className="m-0"><span className="font-bold">ที่อยู่ :</span> {firstItem?.supplierAddress ?? "-"}</p>
+            <p className="m-0"><span className="font-bold">เลขประจำตัวผู้เสียภาษี :</span> {firstItem?.supplierTax ?? "-"}</p>
+            <p className="m-0"><span className="font-bold">เบอร์โทร :</span> {firstItem?.supplierPhoneNum ?? "-"}</p>
           </div>
           <div className={`rounded-[2px] border border-slate-400 ${isA5 ? "p-2" : "p-3"}`}>
             <p className="m-0"><span className="font-bold">ชื่อผู้รับ :</span> {company?.nameTh ?? "บริษัท ผาทองทุ่งสง จำกัด"}</p>

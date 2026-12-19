@@ -235,6 +235,10 @@ export interface PtgPoDetailItem {
   POType: string | null;
   classID: string | null;
   className: string | null;
+  supplierAddress: string | null;
+  supplierDueDate: string | null;
+  supplierPhoneNum: string | null;
+  supplierTax: string | null;
 }
 
 export interface PtgPoDetail {
