@@ -1,6 +1,6 @@
 'use client';
 import * as React from 'react';
-import { useState, useEffect, useCallback, Suspense } from 'react';
+import { useState, useEffect, useCallback, useRef, Suspense } from 'react';
 import PageBreadCrumb from '@/components/common/PageBreadCrumb';
 // import Button from '@/components/ui/button/Button';
 import DataTable, { RowData } from '@/components/ui/table/DataTableApi';
@@ -9,9 +9,10 @@ import StatusServiceBadge from "@/components/ui/badges/StatusServiceBadge";
 import ProgressBar from '@/components/ui/progressbar/ProgressBar';
 import { encryptId } from '@/utils/idEncryption';
 import SearchForm from './searchForm';
+import { saveAs } from 'file-saver';
 import { Modal } from '@/components/ui/modal';
 import Swal, { SweetAlertResult } from 'sweetalert2';
-import callApi, { API_BASE_URL } from '@/services/api';
+import callApi, { api, API_BASE_URL } from '@/services/api';
 import dayjs from 'dayjs';
 import buddhistEra from 'dayjs/plugin/buddhistEra';
 import customParseFormat from 'dayjs/plugin/customParseFormat';
@@ -39,8 +40,25 @@ function ExternalRepairListPageContent() {
 
   const defaultStartDate = formatIncomingDateToThai(searchParams?.get('startDate') ?? null);
   const defaultEndDate = formatIncomingDateToThai(searchParams?.get('endDate') ?? null);
+  const defaultRepairListId = searchParams?.get('repair_list_id') || '';
 
   const [isOpenStartWork, setIsOpenStartWork] = useState<boolean>(false);
+  const [isExportExcelLoading, setIsExportExcelLoading] = useState<boolean>(false);
+  const [exportProgressText, setExportProgressText] = useState<string>('');
+  const [exportProgress, setExportProgress] = useState<{
+    isOpen: boolean;
+    total: number;
+    loadedBytes: number;
+    totalBytes: number;
+    stage: 'generating' | 'downloading' | 'cancelling';
+  }>({
+    isOpen: false,
+    total: 0,
+    loadedBytes: 0,
+    totalBytes: 0,
+    stage: 'generating',
+  });
+  const exportAbortControllerRef = useRef<AbortController | null>(null);
   const [comment, setComment] = useState('');
   const [loading, setLoading] = useState(false);
   const [data, setData] = useState<RowData[]>([]);
@@ -61,6 +79,7 @@ function ExternalRepairListPageContent() {
     statusFilter: searchParams?.get('status') || defaultStatusFilter,
     ...(defaultStartDate && { startDate: defaultStartDate }),
     ...(defaultEndDate && { endDate: defaultEndDate }),
+    ...(defaultRepairListId && { repairListFilter: defaultRepairListId }),
   });
 
   dayjs.extend(buddhistEra);
@@ -233,6 +252,7 @@ function ExternalRepairListPageContent() {
             ...(merged.searchTerm && { search: merged.searchTerm }),
             ...(merged.statusFilter && { status: merged.statusFilter }),
             ...(merged.serviceTypeFilter && { service_type: merged.serviceTypeFilter }),
+            ...(merged.repairListFilter && { repair_list_id: merged.repairListFilter }),
             ...(merged.responsiblePersonFilter && { staff_id: merged.responsiblePersonFilter }),
             ...(merged.startDate && {
               create_date_start: parseThaiDate(merged.startDate),
@@ -308,7 +328,133 @@ function ExternalRepairListPageContent() {
   const handleSearch = (newFilters: any) => {
     setFilters(newFilters);
     setRefetchTrigger((prev) => prev + 1);
-    fetchServiceList({ page: 1, pageSize: 10, ...newFilters });
+  };
+
+  const handleCancelExportExcel = () => {
+    setExportProgress((prev) => ({ ...prev, stage: 'cancelling' }));
+    setExportProgressText('กำลังยกเลิก...');
+    exportAbortControllerRef.current?.abort();
+  };
+
+  const handleExportExcel = async (currentFilters?: any) => {
+    setIsExportExcelLoading(true);
+    setExportProgressText('กำลังตรวจสอบข้อมูล...');
+    try {
+      const merged = currentFilters ?? filters;
+      const baseParams: Record<string, string> = {
+        ...(merged.searchTerm && { search: merged.searchTerm }),
+        ...(merged.statusFilter && { status: merged.statusFilter }),
+        ...(merged.serviceTypeFilter && { service_type: merged.serviceTypeFilter }),
+        ...(merged.repairListFilter && { repair_list_id: merged.repairListFilter }),
+        ...(merged.responsiblePersonFilter && { staff_id: merged.responsiblePersonFilter }),
+        ...(merged.startDate && {
+          create_date_start: parseThaiDate(merged.startDate),
+        }),
+        ...(merged.endDate && {
+          create_date_end: parseThaiDate(merged.endDate),
+        }),
+        ...(merged.company_id && { company_id: merged.company_id }),
+        ...(merged.part_id && { part_id: merged.part_id }),
+        ...(merged.department_id && { department_id: merged.department_id }),
+        ...(merged.subdepartment_id && { subdepartment_id: merged.subdepartment_id }),
+      };
+
+      // 1. ตรวจสอบจำนวนรายการทั้งหมดก่อน (COUNT query เร็วมาก)
+      const countQuery = new URLSearchParams({
+        ...baseParams,
+        count_only: '1',
+      });
+      const countRes = await callApi<{ status?: boolean; total?: number }>(
+        `${API_BASE_URL}/v1/repair-service-assign-records/export-excel?${countQuery.toString()}`,
+      );
+      const totalRecords = Number(countRes?.total ?? 0);
+
+      if (totalRecords === 0) {
+        Swal.fire('ไม่พบข้อมูล', 'ไม่มีข้อมูลสำหรับส่งออก Excel', 'info');
+        return;
+      }
+
+      // 2. ถ้าข้อมูลเกิน 100 รายการ แสดง Modal ให้ยืนยันก่อน
+      if (totalRecords > 100) {
+        const confirmResult: SweetAlertResult = await Swal.fire({
+          icon: 'question',
+          title: 'ยืนยันการส่งออก Excel',
+          html: `พบข้อมูลทั้งหมด <b>${totalRecords.toLocaleString()}</b> รายการ (มากกว่า 100 รายการ)<br/>การสร้างไฟล์อาจใช้เวลาสักครู่ ต้องการดำเนินการต่อหรือไม่?`,
+          showCancelButton: true,
+          confirmButtonColor: '#16a34a',
+          cancelButtonColor: '#6b7280',
+          confirmButtonText: 'ยืนยันส่งออก',
+          cancelButtonText: 'ยกเลิก',
+          allowOutsideClick: false,
+        });
+
+        if (!confirmResult.isConfirmed) {
+          return;
+        }
+      }
+
+      // 3. ดาวน์โหลดไฟล์ Excel ที่สร้างจากฝั่งหลังบ้าน
+      const controller = new AbortController();
+      exportAbortControllerRef.current = controller;
+
+      setExportProgress({
+        isOpen: true,
+        total: totalRecords,
+        loadedBytes: 0,
+        totalBytes: 0,
+        stage: 'generating',
+      });
+      setExportProgressText('กำลังสร้างไฟล์ Excel...');
+
+      const exportQuery = new URLSearchParams(baseParams);
+      const response = await api.get<Blob>(
+        `${API_BASE_URL}/v1/repair-service-assign-records/export-excel?${exportQuery.toString()}`,
+        {
+          responseType: 'blob',
+          timeout: 180000,
+          signal: controller.signal,
+          onDownloadProgress: (progressEvent) => {
+            const loaded = progressEvent.loaded || 0;
+            const total = progressEvent.total || 0;
+            setExportProgress({
+              isOpen: true,
+              total: totalRecords,
+              loadedBytes: loaded,
+              totalBytes: total,
+              stage: 'downloading',
+            });
+            setExportProgressText('กำลังดาวน์โหลด...');
+          },
+        },
+      );
+
+      const blob = new Blob([response.data], {
+        type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+      });
+      const timestamp = dayjs().format('DDMMBBBB_HHmmss');
+      saveAs(blob, `รายการซ่อมส่งงานช่าง_${timestamp}.xlsx`);
+    } catch (error: any) {
+      if (error?.code === 'ERR_CANCELED' || error?.name === 'CanceledError') {
+        return;
+      }
+      console.error('ส่งออก Excel ล้มเหลว:', error);
+      let errorMessage = error?.message || 'ไม่สามารถส่งออก Excel ได้';
+      if (error?.response?.data instanceof Blob) {
+        try {
+          const text = await error.response.data.text();
+          const parsed = JSON.parse(text);
+          errorMessage = parsed?.messages?.error || parsed?.message || errorMessage;
+        } catch {
+          // ignore non-json blob
+        }
+      }
+      Swal.fire('เกิดข้อผิดพลาด', errorMessage, 'error');
+    } finally {
+      exportAbortControllerRef.current = null;
+      setIsExportExcelLoading(false);
+      setExportProgressText('');
+      setExportProgress((prev) => ({ ...prev, isOpen: false }));
+    }
   };
   // Use original data with numeric IDs for display
   const externalRepairList: RowData[] = originalData;
@@ -499,6 +645,85 @@ function ExternalRepairListPageContent() {
       />
 
       <Modal
+        isOpen={exportProgress.isOpen}
+        onClose={() => {}}
+        showCloseButton={false}
+        disableBackdropClose={true}
+        disableEscClose={true}
+        className="max-w-[460px] p-6"
+      >
+        {(() => {
+          const hasDownloadTotal = exportProgress.stage === 'downloading' && exportProgress.totalBytes > 0;
+          const percent = hasDownloadTotal
+            ? Math.min(100, Math.round((exportProgress.loadedBytes / exportProgress.totalBytes) * 100))
+            : null;
+          const formatSize = (bytes: number) =>
+            bytes >= 1024 * 1024
+              ? `${(bytes / (1024 * 1024)).toFixed(2)} MB`
+              : `${Math.max(1, Math.round(bytes / 1024))} KB`;
+
+          return (
+            <div className="space-y-4">
+              <div className="flex items-center gap-3">
+                <div className="h-6 w-6 animate-spin rounded-full border-2 border-green-600 border-t-transparent shrink-0" />
+                <h4 className="text-base font-semibold text-gray-800 dark:text-white/90">
+                  กำลังส่งออกข้อมูล Excel
+                </h4>
+              </div>
+
+              <div className="text-sm text-gray-600 dark:text-gray-300">
+                {exportProgress.stage === 'cancelling'
+                  ? 'กำลังยกเลิกการส่งออก...'
+                  : exportProgress.stage === 'downloading'
+                    ? 'กำลังดาวน์โหลดไฟล์ Excel...'
+                    : `กำลังประมวลผลและสร้างไฟล์ Excel (${exportProgress.total.toLocaleString()} รายการ)...`}
+              </div>
+
+              <div className="w-full h-3 bg-gray-200 dark:bg-gray-700 rounded-full overflow-hidden">
+                {percent !== null ? (
+                  <div
+                    className="h-full bg-green-600 transition-all duration-300"
+                    style={{ width: `${percent}%` }}
+                  />
+                ) : (
+                  <div className="h-full w-2/3 bg-green-600 animate-pulse rounded-full" />
+                )}
+              </div>
+
+              <div className="flex items-center justify-between text-xs text-gray-600 dark:text-gray-400">
+                <span>
+                  {exportProgress.stage === 'downloading' && exportProgress.loadedBytes > 0
+                    ? `ดาวน์โหลดแล้ว ${formatSize(exportProgress.loadedBytes)}${
+                        exportProgress.totalBytes > 0
+                          ? ` / ${formatSize(exportProgress.totalBytes)}`
+                          : ''
+                      }`
+                    : `จำนวนทั้งหมด ${exportProgress.total.toLocaleString()} รายการ`}
+                </span>
+                {percent !== null && (
+                  <span className="font-semibold text-green-700 dark:text-green-400">
+                    {percent}%
+                  </span>
+                )}
+              </div>
+
+              {exportProgress.stage !== 'cancelling' && (
+                <div className="flex justify-end pt-2">
+                  <button
+                    type="button"
+                    onClick={handleCancelExportExcel}
+                    className="rounded-lg border border-gray-300 bg-white px-4 py-1.5 text-sm font-medium text-gray-700 hover:bg-gray-100 transition dark:border-gray-600 dark:bg-gray-800 dark:text-gray-200 dark:hover:bg-gray-700"
+                  >
+                    ยกเลิก
+                  </button>
+                </div>
+              )}
+            </div>
+          );
+        })()}
+      </Modal>
+
+      <Modal
         isOpen={isOpen}
         onClose={closeAssessmentModal}
         className="max-w-[584px] p-5 lg:p-8"
@@ -666,7 +891,13 @@ function ExternalRepairListPageContent() {
         {/* Search and Filter */}
         {/* <SearchForm /> */}
         <Suspense fallback={null}>
-          <SearchForm onSearch={handleSearch} initialFilters={filters} />
+          <SearchForm
+            onSearch={handleSearch}
+            initialFilters={filters}
+            onExportExcel={handleExportExcel}
+            isExportExcelLoading={isExportExcelLoading}
+            exportProgressText={exportProgressText}
+          />
         </Suspense>
         {/* Search and Filter */}
         {/* <div className="flex justify-end">

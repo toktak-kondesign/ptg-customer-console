@@ -355,4 +355,5 @@ const callApi = async <T>(
   }
 };
 
+export { api };
 export default callApi;

@@ -68,12 +68,26 @@ interface ReactSelectOption {
   running_no: number;
 }
 
+interface RepairListSelectOption {
+  value: string;
+  label: string;
+}
+
 interface SearchFormProps {
   onSearch: (filters: any) => void;
   initialFilters?: any;
+  onExportExcel?: (filters: any) => void;
+  isExportExcelLoading?: boolean;
+  exportProgressText?: string;
 }
 
-export default function SearchForm({ onSearch, initialFilters = {} }: SearchFormProps) {
+export default function SearchForm({
+  onSearch,
+  initialFilters = {},
+  onExportExcel,
+  isExportExcelLoading = false,
+  exportProgressText = '',
+}: SearchFormProps) {
   const searchParams = useSearchParams();
   const urlStatus = searchParams?.get('status');
   const defaultStatus = '3,4,5,6,7,8,9,11,12,13,16,17';
@@ -86,6 +100,12 @@ export default function SearchForm({ onSearch, initialFilters = {} }: SearchForm
   const [serviceTypeFilter, setServiceTypeFilter] = useState<string>(
     initialFilters.serviceTypeFilter ?? '',
   );
+  const [repairListFilter, setRepairListFilter] = useState<string>(
+    initialFilters.repairListFilter ?? '',
+  );
+  const [repairListOptions, setRepairListOptions] = useState<RepairListSelectOption[]>([]);
+  const [selectedRepairList, setSelectedRepairList] = useState<SingleValue<RepairListSelectOption>>(null);
+  const [isLoadingRepairList, setIsLoadingRepairList] = useState<boolean>(false);
   const [statusFilter, setStatusFilter] = useState<string>(
     initialFilters.statusFilter || urlStatus || defaultStatus,
   );
@@ -136,6 +156,9 @@ export default function SearchForm({ onSearch, initialFilters = {} }: SearchForm
     if (initialFilters.serviceTypeFilter !== undefined) {
       setServiceTypeFilter(initialFilters.serviceTypeFilter ?? '');
     }
+    if (initialFilters.repairListFilter !== undefined) {
+      setRepairListFilter(initialFilters.repairListFilter ?? '');
+    }
   }, [initialFilters]);
 
 
@@ -145,6 +168,7 @@ export default function SearchForm({ onSearch, initialFilters = {} }: SearchForm
     const params = new URLSearchParams();
     if (filters.searchTerm) params.append('searsearchchTerm', filters.searchTerm);
     if (filters.serviceTypeFilter) params.append('service_type', filters.serviceTypeFilter);
+    if (filters.repairListFilter) params.append('repair_list_id', filters.repairListFilter);
     if (filters.statusFilter) params.append('status', filters.statusFilter);
     if (filters.startDate) params.append('startDate', parseBuddhistDateToISO(filters.startDate));
     if (filters.endDate) params.append('endDate', parseBuddhistDateToISO(filters.endDate));
@@ -166,6 +190,7 @@ export default function SearchForm({ onSearch, initialFilters = {} }: SearchForm
     fetchSummary({
       searchTerm: searchTerm ?? '',
       serviceTypeFilter,
+      repairListFilter,
       statusFilter,
       startDate,
       endDate,
@@ -208,6 +233,7 @@ export default function SearchForm({ onSearch, initialFilters = {} }: SearchForm
       onSearch({
         searchTerm,
         serviceTypeFilter,
+        repairListFilter,
         statusFilter: status,
         startDate,
         endDate,
@@ -249,19 +275,22 @@ export default function SearchForm({ onSearch, initialFilters = {} }: SearchForm
     return date.format('DD MMMM BBBB'); // BBBB is Buddhist year in Thai
   };
 
+  const buildCurrentFilters = (overrides: Record<string, string> = {}) => ({
+    searchTerm,
+    serviceTypeFilter,
+    repairListFilter,
+    statusFilter,
+    startDate,
+    endDate,
+    ...(responsiblePersonFilter &&
+      responsiblePersonFilter !== '' &&
+      responsiblePersonFilter !== 'all' && { responsiblePersonFilter }),
+    ...insertData,
+    ...overrides,
+  });
+
   const submitSearch = (overrides: Record<string, string> = {}) => {
-    const filters = {
-      searchTerm,
-      serviceTypeFilter,
-      statusFilter,
-      startDate,
-      endDate,
-      ...(responsiblePersonFilter &&
-        responsiblePersonFilter !== '' &&
-        responsiblePersonFilter !== 'all' && { responsiblePersonFilter }),
-      ...insertData,
-      ...overrides,
-    };
+    const filters = buildCurrentFilters(overrides);
     onSearch(filters);
     fetchSummary(filters);
   };
@@ -422,6 +451,53 @@ export default function SearchForm({ onSearch, initialFilters = {} }: SearchForm
     }
   };
 
+  useEffect(() => {
+    let isCancelled = false;
+
+    const loadRepairList = async () => {
+      if (!serviceTypeFilter) {
+        setRepairListOptions([]);
+        setIsLoadingRepairList(false);
+        return;
+      }
+
+      setIsLoadingRepairList(true);
+      try {
+        const response = await callApi<Option[]>(
+          `${API_BASE_URL}/v1/select/repairListByRepairType/${serviceTypeFilter}`,
+          'POST',
+        );
+
+        if (isCancelled) return;
+
+        if (Array.isArray(response)) {
+          const formattedOptions: RepairListSelectOption[] = response.map((item) => ({
+            value: item.id,
+            label: item.text,
+          }));
+          setRepairListOptions([{ value: '', label: 'ทั้งหมด' }, ...formattedOptions]);
+        } else {
+          setRepairListOptions([]);
+        }
+      } catch (error) {
+        if (!isCancelled) {
+          console.error('Failed to fetch repair list by repair type:', error);
+          setRepairListOptions([]);
+        }
+      } finally {
+        if (!isCancelled) {
+          setIsLoadingRepairList(false);
+        }
+      }
+    };
+
+    loadRepairList();
+
+    return () => {
+      isCancelled = true;
+    };
+  }, [serviceTypeFilter]);
+
   const fetchUnderTakerList = async (company_id: string, searchText: string = '') => {
     try {
       setIsLoadingResponsiblePerson(true);
@@ -542,6 +618,9 @@ export default function SearchForm({ onSearch, initialFilters = {} }: SearchForm
     const allOption = repairTypeOptions.find((opt) => opt.label === 'ทั้งหมด');
     const defaultServiceType = allOption?.value || '';
     setServiceTypeFilter(defaultServiceType);
+    setRepairListFilter('');
+    setSelectedRepairList(null);
+    setRepairListOptions([]);
 
     setSearchTerm('');
     setStartDate('');
@@ -567,9 +646,10 @@ export default function SearchForm({ onSearch, initialFilters = {} }: SearchForm
     setPartOptions([]);
     setDepartmentOptions([]);
     setSubdepartmentOptions([]);
-    onSearch({
+    const resetFilters = {
       searchTerm: '',
       serviceTypeFilter: defaultServiceType,
+      repairListFilter: '',
       statusFilter: defaultStatus,
       startDate: '',
       endDate: '',
@@ -577,8 +657,10 @@ export default function SearchForm({ onSearch, initialFilters = {} }: SearchForm
       part_id: '',
       department_id: '',
       subdepartment_id: '',
-    });
-  }, [repairTypeOptions, onSearch]);
+    };
+    onSearch(resetFilters);
+    fetchSummary(resetFilters);
+  }, [repairTypeOptions, responsiblePersonOptions, onSearch, fetchSummary]);
 
   const handleSubmit = () => {
     submitSearch();
@@ -654,7 +736,50 @@ export default function SearchForm({ onSearch, initialFilters = {} }: SearchForm
               placeholder="เลือกประเภทงานซ่อม"
               value={serviceTypeFilter}
               options={repairTypeOptions}
-              onChange={(value) => setServiceTypeFilter(value)}
+              onChange={(value) => {
+                setServiceTypeFilter(value);
+                setRepairListFilter('');
+                setSelectedRepairList(null);
+              }}
+            />
+          </div>
+          <div style={{ display: 'grid' }}>
+            <Label>ปัญหาที่แจ้งซ่อม</Label>
+            <ReactSelect<RepairListSelectOption, false>
+              instanceId="repair-waiting-send-repair-list-select"
+              options={repairListOptions}
+              value={selectedRepairList}
+              onChange={(option) => {
+                setSelectedRepairList(option);
+                setRepairListFilter(option?.value || '');
+              }}
+              isDisabled={!serviceTypeFilter}
+              isLoading={isLoadingRepairList}
+              isClearable
+              placeholder={
+                serviceTypeFilter
+                  ? 'เลือกปัญหาที่แจ้งซ่อม'
+                  : 'กรุณาเลือกประเภทงานซ่อมก่อน'
+              }
+              noOptionsMessage={() => 'ไม่พบข้อมูลปัญหาที่แจ้งซ่อม'}
+              loadingMessage={() => 'กำลังโหลดข้อมูล...'}
+              classNamePrefix="select"
+              className="basic-select"
+              styles={{
+                control: (base) => ({
+                  ...base,
+                  minHeight: '44px',
+                  borderRadius: '0.5rem',
+                  borderColor: '#d1d5db',
+                }),
+                placeholder: (base) => ({
+                  ...base,
+                  whiteSpace: 'nowrap',
+                  overflow: 'hidden',
+                  textOverflow: 'ellipsis',
+                }),
+                menu: (base) => ({ ...base, zIndex: 9999 }),
+              }}
             />
           </div>
           <div>
@@ -680,6 +805,8 @@ export default function SearchForm({ onSearch, initialFilters = {} }: SearchForm
               onChange={(value) => setStatusFilter(value)}
             />
           </div>
+        </div>
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mt-4">
           <div style={{ display: 'grid' }}>
             <Label>ผู้รับผิดชอบ</Label>
             <ReactSelect
@@ -699,10 +826,17 @@ export default function SearchForm({ onSearch, initialFilters = {} }: SearchForm
               placeholder="กรุณาพิมพ์คำค้น"
               noOptionsMessage={() => 'ไม่พบข้อมูลผู้รับผิดชอบ'}
               className="basic-select"
+              styles={{
+                control: (base) => ({
+                  ...base,
+                  minHeight: '44px',
+                  borderRadius: '0.5rem',
+                  borderColor: '#d1d5db',
+                }),
+                menu: (base) => ({ ...base, zIndex: 9999 }),
+              }}
             />
           </div>
-        </div>
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 mt-4">
           <div>
             <Label>บริษัท</Label>
             <Select2
@@ -738,7 +872,7 @@ export default function SearchForm({ onSearch, initialFilters = {} }: SearchForm
           <div>
             <Label>ฝ่าย</Label>
             <select
-              className="w-8/8 p-2 border rounded-md"
+              className="h-11 w-full px-3 py-2 border border-gray-300 rounded-lg bg-white text-sm"
               name="part_id"
               value={insertData?.part_id}
               onChange={handleSelectInputChange}
@@ -758,7 +892,7 @@ export default function SearchForm({ onSearch, initialFilters = {} }: SearchForm
           <div>
             <Label>แผนก</Label>
             <select
-              className="w-8/8 p-2 border rounded-md"
+              className="h-11 w-full px-3 py-2 border border-gray-300 rounded-lg bg-white text-sm"
               name="department_id"
               value={insertData?.department_id}
               onChange={handleSelectInputChange}
@@ -775,7 +909,7 @@ export default function SearchForm({ onSearch, initialFilters = {} }: SearchForm
             </select>
           </div>
         </div>
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 mt-4">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mt-4">
           <div>
             <label
               className="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400"
@@ -793,7 +927,7 @@ export default function SearchForm({ onSearch, initialFilters = {} }: SearchForm
                 onChange={(e) => setStartDate(e.target.value)}
                 placeholder="วัน/เดือน/ปี"
                 // readOnly
-                className="w-full p-2 border rounded-md cursor-pointer"
+                className="h-11 w-full px-3 py-2 pr-9 border border-gray-300 rounded-lg bg-white cursor-pointer"
               />
               <div
                 className="absolute right-2 top-1/2 transform -translate-y-1/2 text-gray-400 cursor-pointer w-6 h-6 flex items-center justify-center"
@@ -828,7 +962,7 @@ export default function SearchForm({ onSearch, initialFilters = {} }: SearchForm
                 onChange={(e) => setEndDate(e.target.value)}
                 placeholder="วัน/เดือน/ปี"
                 // readOnly
-                className="w-full p-2 border rounded-md cursor-pointer"
+                className="h-11 w-full px-3 py-2 pr-9 border border-gray-300 rounded-lg bg-white cursor-pointer"
               />
               <div
                 className="absolute right-2 top-1/2 transform -translate-y-1/2 text-gray-400 cursor-pointer w-6 h-6 flex items-center justify-center"
@@ -860,12 +994,12 @@ export default function SearchForm({ onSearch, initialFilters = {} }: SearchForm
               />
             </div>
           )}
-          <div className="flex items-center justify-end pt-4 gap-2">
+          <div className="col-span-1 md:col-span-2 lg:col-span-2 flex flex-wrap items-end justify-end gap-2">
             <button
               type="button"
               id="search"
               onClick={handleSubmit}
-              className="flex items-center justify-center gap-2 w-fit primary-root text-white px-4 py-2 rounded-md hover:bg-blue-600 transition"
+              className="h-11 flex items-center justify-center gap-2 w-fit primary-root text-white px-4 py-2 rounded-lg hover:bg-blue-600 transition"
             >
               <svg
                 xmlns="http://www.w3.org/2000/svg"
@@ -887,7 +1021,7 @@ export default function SearchForm({ onSearch, initialFilters = {} }: SearchForm
             <button
               type="button"
               onClick={handleResetForm}
-              className="flex items-center justify-center gap-2 w-fit bg-orange-500 text-white px-4 py-2 rounded-md hover:bg-orange-600 transition"
+              className="h-11 flex items-center justify-center gap-2 w-fit bg-orange-500 text-white px-4 py-2 rounded-lg hover:bg-orange-600 transition"
             >
               <svg
                 xmlns="http://www.w3.org/2000/svg"
@@ -905,8 +1039,29 @@ export default function SearchForm({ onSearch, initialFilters = {} }: SearchForm
               </svg>
               <span className="text-sm whitespace-nowrap">ล้างค่า</span>
             </button>
+
+            {onExportExcel && (
+              <button
+                type="button"
+                onClick={() => onExportExcel(buildCurrentFilters())}
+                disabled={isExportExcelLoading}
+                className="h-11 flex items-center justify-center gap-2 w-fit bg-green-600 text-white px-4 py-2 rounded-lg hover:bg-green-700 transition disabled:opacity-60 disabled:cursor-not-allowed"
+              >
+                <svg
+                  className="w-5 h-5 shrink-0"
+                  viewBox="0 0 24 24"
+                  fill="currentColor"
+                >
+                  <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8l-6-6zM6 20V4h7v5h5v11H6z" />
+                  <path d="M8 12h2l1.5 2.5L13 12h2l-2.5 3.5L15 19h-2l-1.5-2.5L10 19H8l2.5-3.5L8 12z" />
+                </svg>
+                <span className="text-sm whitespace-nowrap">
+                  {isExportExcelLoading ? exportProgressText || 'กำลังส่งออก...' : 'ส่งออก Excel'}
+                </span>
+              </button>
+            )}
           </div>
-          <div className="mt-4 col-span-3 w-full">
+          <div className="mt-4 col-span-1 md:col-span-2 lg:col-span-4 w-full">
             <StatusSummaryBar />
           </div>
         </div>
