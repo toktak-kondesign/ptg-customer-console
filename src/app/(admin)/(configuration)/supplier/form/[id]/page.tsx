@@ -596,7 +596,7 @@ export default function UserGroupFormPage() {
 
             <div className="flex items-center gap-4">
               <label htmlFor="name" className="w-2/12 md:w-2/12 text-sm font-medium">
-                ประเภทงานซ่อม :<span className="text-red-500"> *</span>
+                ประเภทงานซ่อม :
               </label>
               <div className="w-10/12 md:w-10/12">
                 <RepairTypeMultiSelect />
