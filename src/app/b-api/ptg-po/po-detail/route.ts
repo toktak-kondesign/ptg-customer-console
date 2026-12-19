@@ -104,6 +104,10 @@ function normalizePoDetailItem(value: unknown, index: number): PtgPoDetailItem |
     POType: getNullableString(value.POType),
     classID: getNullableString(value.classID),
     className: getNullableString(value.className),
+    supplierAddress: getNullableString(value.supplierAddress),
+    supplierDueDate: getNullableString(value.supplierDueDate),
+    supplierPhoneNum: getNullableString(value.supplierPhoneNum),
+    supplierTax: getNullableString(value.supplierTax),
   };
 }
 
