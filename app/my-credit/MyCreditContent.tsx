@@ -1,4 +1,5 @@
 "use client";
+import Image from "next/image";
 import LoadingSpinner from "@/components/LoadingSpinner";
 import CashStatementModal from "@/components/credit/CashStatementModal";
 
@@ -286,16 +287,21 @@ export default function MyCreditContent() {
       aria-busy={loading}
       className="pb-2"
     >
-      <div className="mb-4 flex flex-col justify-between gap-4 md:flex-row md:items-center">
-        <h2 id="credit-project-title" className="text-xl text-gray-700">
-          เลือกโครงการ
-        </h2>
+      <div className="mb-5 flex items-start justify-between gap-4">
+        <Image
+          src={img("/images/banner/My_credit.png")}
+          alt="My Credit"
+          width={200}
+          height={80}
+          priority
+          className="h-auto w-40 object-contain sm:w-40"
+        />
         <fieldset className="grid w-full grid-cols-3 overflow-hidden rounded-2xl border border-blue-200 bg-slate-50 shadow-sm md:w-auto md:min-w-[320px]">
           <legend className="sr-only">ประเภท</legend>
           {creditTypes.map((type) => (
             <label
               key={type}
-              className={`flex min-h-12 cursor-pointer items-center justify-center gap-2 border-r border-blue-200 px-3 py-1 text-sm font-medium transition-colors last:border-r-0 focus-within:relative focus-within:z-10 focus-within:ring-2 focus-within:ring-inset focus-within:ring-blue-400 sm:justify-start sm:px-5 ${creditType === type ? "bg-[#666666] text-white" : "text-[#12366b] hover:bg-blue-50"}`}
+              className={`flex min-h-8 cursor-pointer items-center justify-center gap-2 border-r border-blue-200 px-3 py-1 text-sm font-medium transition-colors last:border-r-0 focus-within:relative focus-within:z-10 focus-within:ring-2 focus-within:ring-inset focus-within:ring-blue-400 sm:justify-start sm:px-5 ${creditType === type ? "bg-[#efefef]" : "text-[#12366b] hover:bg-blue-50"}`}
             >
               <input
                 type="radio"
@@ -307,16 +313,24 @@ export default function MyCreditContent() {
               />
               <span
                 aria-hidden="true"
-                className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full border transition-colors ${creditType === type ? "border-white bg-white/20 ring-2 ring-white/20" : "border-slate-300 bg-white"}`}
+                className={`flex h-4 w-4 shrink-0 items-center justify-center rounded-full border transition-colors ${creditType === type ? "border-blue bg-blue-400 ring-2 ring-blue-400" : "border-slate-300 bg-white"}`}
               >
                 <span
-                  className={`h-2 w-2 rounded-full bg-white ${creditType === type ? "opacity-100" : "opacity-0"}`}
+                  className={`h-3 w-3 rounded-full bg-white ${creditType === type ? "opacity-100" : "opacity-0"}`}
                 />
               </span>
               {type}
             </label>
           ))}
         </fieldset>
+      </div>
+      <div className="mb-4 flex flex-col justify-end gap-4 md:flex-row md:items-center">
+        <h2
+          id="credit-project-title"
+          className="text-sm text-gray-700 mr-1 -mt-1 mb-0"
+        >
+          เลือกลูกค้า
+        </h2>
       </div>
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {visibleProjects.map((project) => {
@@ -348,13 +362,14 @@ export default function MyCreditContent() {
                   </>
                 )}
               </span>
-              <span className="min-w-0 break-words leading-5">
-                {project.Cusname}
+              <span className="flex min-w-0 flex-col">
                 <span
-                  className={`whitespace-nowrap font-sm font-medium ${selected ? "text-white" : "text-[#0754b8]"}`}
+                  className={`block whitespace-nowrap text-sm font-bold leading-5 ${selected ? "text-white" : "text-[#0754b8]"}`}
                 >
-                  {" "}
-                  ({project.CustID})
+                  {project.CustID}
+                </span>
+                <span className="block min-w-0 break-words leading-5">
+                  {project.Cusname}
                 </span>
               </span>
             </button>
@@ -420,7 +435,8 @@ export default function MyCreditContent() {
                       setCashStatement({
                         customerCode: activeProject.CustID,
                         company: card.company,
-                        companyName: card.companyName || companyDisplayName(card.company),
+                        companyName:
+                          card.companyName || companyDisplayName(card.company),
                       });
                     } else {
                       router.push("/payment-list/");
