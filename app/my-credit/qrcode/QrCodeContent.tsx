@@ -13,7 +13,7 @@ import {
   QrCode,
   Wallet,
 } from "lucide-react";
-import { getAuthUser } from "@/lib/auth";
+import { getAuthUser, isStaffViewMode } from "@/lib/auth";
 import { img } from "@/lib/env";
 import {
   QR_COMPANIES,
@@ -137,7 +137,9 @@ export default function QrCodeContent() {
   };
 
   const handleSubmit = async () => {
-    const empCode = getAuthUser()?.custID?.trim() ?? "";
+    const empCode = isStaffViewMode()
+      ? custID.trim()
+      : (getAuthUser()?.custID?.trim() ?? "");
     const saleType = QR_PURPOSES.find((item) => item.code === purpose)?.saleType ?? "";
     if (saving || !company || !amountValid || !saleType) return;
     if (!empCode) {
