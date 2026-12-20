@@ -68,7 +68,13 @@ function OptionCard({
   );
 }
 
-function SectionTitle({ icon, children }: { icon: ReactNode; children: ReactNode }) {
+function SectionTitle({
+  icon,
+  children,
+}: {
+  icon: ReactNode;
+  children: ReactNode;
+}) {
   return (
     <h2 className="mb-2 mt-6 flex items-center gap-2 text-sm font-semibold text-[#102957]">
       {icon}
@@ -108,9 +114,12 @@ export default function QrCodeContent() {
         if (cancelled) return;
         setCustID(id.trim());
         setInfo(saleInfo);
-        setCompany(QR_COMPANIES.find((item) => item.code === companyCode.trim()) ?? null);
+        setCompany(
+          QR_COMPANIES.find((item) => item.code === companyCode.trim()) ?? null,
+        );
       } catch (error) {
-        if (!cancelled) setLoadError(errorMessage(error, "ไม่สามารถดึงข้อมูลได้"));
+        if (!cancelled)
+          setLoadError(errorMessage(error, "ไม่สามารถดึงข้อมูลได้"));
       } finally {
         if (!cancelled) setLoading(false);
       }
@@ -121,8 +130,7 @@ export default function QrCodeContent() {
   }, [x]);
 
   // ระบบเดิม: แสดงปุ่ม BOT เมื่อ SaleType = 4 หรือ CreditType < 0
-  const showBot =
-    info?.saleType === "4" || Number(info?.creditType) < 0;
+  const showBot = info?.saleType === "4" || Number(info?.creditType) < 0;
   const amountValid = Number(amount) > 0;
 
   const selectType = (code: string) => {
@@ -140,7 +148,8 @@ export default function QrCodeContent() {
     const empCode = isStaffViewMode()
       ? custID.trim()
       : (getAuthUser()?.custID?.trim() ?? "");
-    const saleType = QR_PURPOSES.find((item) => item.code === purpose)?.saleType ?? "";
+    const saleType =
+      QR_PURPOSES.find((item) => item.code === purpose)?.saleType ?? "";
     if (saving || !company || !amountValid || !saleType) return;
     if (!empCode) {
       setSaveError("รหัสผู้ทำรายการ มีค่าว่าง ไม่สามารถสร้าง QRCode ได้");
@@ -177,7 +186,10 @@ export default function QrCodeContent() {
 
   if (loadError || !info) {
     return (
-      <p role="alert" className="rounded-lg bg-red-50 px-4 py-3 text-sm text-red-600">
+      <p
+        role="alert"
+        className="rounded-lg bg-red-50 px-4 py-3 text-sm text-red-600"
+      >
         {loadError || "ไม่สามารถดึงข้อมูลได้"}
       </p>
     );
@@ -200,33 +212,48 @@ export default function QrCodeContent() {
     <section className="pb-6">
       <div className="flex items-center gap-4 rounded-2xl border border-blue-100 bg-gradient-to-r from-white to-[#EAF4FF] px-5 py-4 shadow-sm">
         <span className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-full border border-gray-200 bg-white">
-          <Image src={img("/logo/logo-icon.svg")} alt="" width={48} height={48} />
+          <Image
+            src={img("/logo/logo-icon.svg")}
+            alt=""
+            width={48}
+            height={48}
+          />
         </span>
         <div className="min-w-0">
-          <p className="truncate text-lg font-bold text-[#102957]">{info.custName || "-"}</p>
+          <p className="truncate text-lg font-bold text-[#102957]">
+            {info.custName || "-"}
+          </p>
           <p className="text-sm text-gray-500">
             รหัสลูกค้า : {custID}
-            {info.creditTypeName && <span> &nbsp;|&nbsp; {info.creditTypeName}</span>}
+            {info.creditTypeName && (
+              <span> &nbsp;|&nbsp; {info.creditTypeName}</span>
+            )}
           </p>
         </div>
       </div>
 
-      <SectionTitle icon={<QrCode aria-hidden="true" size={18} />}>ประเภท QRCode</SectionTitle>
+      <SectionTitle icon={<QrCode aria-hidden="true" size={18} />}>
+        ประเภท QRCode
+      </SectionTitle>
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-        {QR_TYPES.filter((item) => item.code !== "904" || showBot).map((item) => (
-          <OptionCard
-            key={item.code}
-            selected={typeQRCode === item.code}
-            onClick={() => selectType(item.code)}
-            className="h-12 font-medium"
-          >
-            <QrCode aria-hidden="true" size={22} />
-            {item.label}
-          </OptionCard>
-        ))}
+        {QR_TYPES.filter((item) => item.code !== "904" || showBot).map(
+          (item) => (
+            <OptionCard
+              key={item.code}
+              selected={typeQRCode === item.code}
+              onClick={() => selectType(item.code)}
+              className="h-12 font-medium"
+            >
+              <QrCode aria-hidden="true" size={22} />
+              {item.label}
+            </OptionCard>
+          ),
+        )}
       </div>
 
-      <SectionTitle icon={<Wallet aria-hidden="true" size={18} />}>รูปแบบการเติมเงิน</SectionTitle>
+      <SectionTitle icon={<Wallet aria-hidden="true" size={18} />}>
+        รูปแบบการเติมเงิน
+      </SectionTitle>
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         {QR_PURPOSES.map((item) => (
           <OptionCard
@@ -241,7 +268,9 @@ export default function QrCodeContent() {
         ))}
       </div>
 
-      <SectionTitle icon={<Building2 aria-hidden="true" size={18} />}>เลือกบริษัท</SectionTitle>
+      <SectionTitle icon={<Building2 aria-hidden="true" size={18} />}>
+        เลือกบริษัท
+      </SectionTitle>
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         {QR_COMPANIES.map((item) => (
           <OptionCard
@@ -264,10 +293,15 @@ export default function QrCodeContent() {
 
       {company && (
         <>
-          <SectionTitle icon={<Wallet aria-hidden="true" size={18} />}>ระบุจำนวนเงิน</SectionTitle>
+          <SectionTitle icon={<Wallet aria-hidden="true" size={18} />}>
+            ระบุจำนวนเงิน
+          </SectionTitle>
           <label className="flex items-center gap-3 rounded-xl border border-gray-200 bg-white px-4 focus-within:border-sky-400 focus-within:ring-2 focus-within:ring-sky-100">
             <span className="sr-only">จำนวนเงิน</span>
-            <span aria-hidden="true" className="text-lg font-semibold text-gray-400">
+            <span
+              aria-hidden="true"
+              className="text-lg font-semibold text-gray-400"
+            >
               ฿
             </span>
             <input
@@ -288,7 +322,10 @@ export default function QrCodeContent() {
       )}
 
       {saveError && (
-        <p role="alert" className="mt-4 rounded-lg bg-red-50 px-4 py-3 text-sm text-red-600">
+        <p
+          role="alert"
+          className="mt-4 rounded-lg bg-red-50 px-4 py-3 text-sm text-red-600"
+        >
           {saveError}
         </p>
       )}
