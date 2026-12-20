@@ -4,7 +4,7 @@ import { useState, useEffect, useCallback, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { useRouter } from 'next/navigation';
 import dynamic from 'next/dynamic';
-import type { SingleValue, MultiValue } from 'react-select';
+import type { SingleValue } from 'react-select';
 import PageBreadCrumb from '@/components/common/PageBreadCrumb';
 // import Button from '@/components/ui/button/Button';
 import DataTable, { RowData } from '@/components/ui/table/DataTableApi';
@@ -303,7 +303,7 @@ export default function ProjectAssignPage() {
   const [selectedForeman, setSelectedForeman] = useState<SingleValue<SelectOption>>(null);
   const [selectedHeadTechnician, setSelectedHeadTechnician] = useState<SingleValue<SelectOption>>(null);
   const [isBoq, setIsBoq] = useState<number>(0);
-  const [selectedTechnicians, setSelectedTechnicians] = useState<MultiValue<UnderTakerOption>>([]);
+  const [selectedTechnician, setSelectedTechnician] = useState<SingleValue<UnderTakerOption>>(null);
   const serviceStatusTextByIdRef = useRef<Record<number, string>>({});
   const serviceStatusLoadPromiseRef = useRef<Promise<void> | null>(null);
   const repairListNameByIdRef = useRef<Record<string, string>>({});
@@ -1115,7 +1115,7 @@ export default function ProjectAssignPage() {
       setSelectedTask(task);
       setModalMode('assign');
       setIsBoq(0);
-      setSelectedTechnicians([]);
+      setSelectedTechnician(null);
       setSelectedUndertaker(null);
       setPendingSelectRunningNo(null);
       setSelectedForeman(null);
@@ -1146,7 +1146,7 @@ export default function ProjectAssignPage() {
     setSelectedTask(row);
     setModalMode('edit');
     setIsBoq(Number((row as any).is_boq ?? 0));
-    setSelectedTechnicians([]);
+    setSelectedTechnician(null);
     isModalInitRef.current = true;
 
     // โหลดข้อมูลประมาณการระยะเวลาทำงาน (ถ้ามี) จากข้อมูลแถวในตารางก่อนทันที
@@ -1179,15 +1179,13 @@ export default function ProjectAssignPage() {
         : null
     );
     if (headTechnicianId !== null && headTechnicianId !== undefined && headTechnicianId !== '') {
-      setSelectedTechnicians([
-        {
-          value: String(headTechnicianId),
-          label: headTechnicianName || String(headTechnicianId),
-          running_no: Number(headTechnicianId),
-        },
-      ]);
+      setSelectedTechnician({
+        value: String(headTechnicianId),
+        label: headTechnicianName || String(headTechnicianId),
+        running_no: Number(headTechnicianId),
+      });
     } else {
-      setSelectedTechnicians([]);
+      setSelectedTechnician(null);
     }
     const userData = JSON.parse(localStorage.getItem('user') || '{}');
     const defaultCompanyId = String((row as any)?.bill_company_id ?? userData?.company_id ?? '');
@@ -1258,12 +1256,14 @@ export default function ProjectAssignPage() {
       setSelectedUndertaker(null);
       setSelectedForeman(null);
       setSelectedHeadTechnician(null);
+      setSelectedTechnician(null);
       return;
     }
     setSelectedUndertaker(null);
     setPendingSelectRunningNo(null);
     setSelectedForeman(null);
     setSelectedHeadTechnician(null);
+    setSelectedTechnician(null);
     fetchUnderTakerList(selectedCompany.value);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isModalOpen, selectedCompany?.value]);
@@ -1279,23 +1279,17 @@ export default function ProjectAssignPage() {
 
   useEffect(() => {
     if (!isModalOpen || undertakerOptions.length === 0) return;
-    if (selectedTechnicians && selectedTechnicians.length > 0) {
-      const updated = selectedTechnicians.map((item) => {
-        const found = undertakerOptions.find(
-          (opt) =>
-            String(opt.running_no) === String(item.running_no) ||
-            String(opt.value) === String(item.value)
-        );
-        return found ? found : item;
-      });
-      const hasChanged = updated.some(
-        (u, i) => u.label !== selectedTechnicians[i].label
+    if (selectedTechnician) {
+      const found = undertakerOptions.find(
+        (opt) =>
+          String(opt.running_no) === String(selectedTechnician.running_no) ||
+          String(opt.value) === String(selectedTechnician.value)
       );
-      if (hasChanged) {
-        setSelectedTechnicians(updated);
+      if (found && found.label !== selectedTechnician.label) {
+        setSelectedTechnician(found);
       }
     }
-  }, [isModalOpen, undertakerOptions, selectedTechnicians]);
+  }, [isModalOpen, undertakerOptions, selectedTechnician]);
 
   // Handler for confirming task acceptance
   const handleConfirmAccept = async () => {
@@ -1334,11 +1328,10 @@ export default function ProjectAssignPage() {
           if (selectedForeman?.value) {
             requestData.foreman = selectedForeman.value;
           }
-          if (selectedTechnicians && selectedTechnicians.length > 0) {
-            requestData.technicians = selectedTechnicians.map((t: any) => t.running_no || t.value);
-            requestData.head_technician = selectedTechnicians[0].running_no || selectedTechnicians[0].value;
-          } else if (selectedHeadTechnician?.value) {
-            requestData.head_technician = selectedHeadTechnician.value;
+          if (selectedTechnician) {
+            const techId = selectedTechnician.running_no || selectedTechnician.value;
+            requestData.technicians = [techId];
+            requestData.head_technician = techId;
           }
 
           const formattedEstStart = startDateObj
@@ -1395,7 +1388,7 @@ export default function ProjectAssignPage() {
           setSelectedForeman(null);
           setSelectedHeadTechnician(null);
           setIsBoq(0);
-          setSelectedTechnicians([]);
+          setSelectedTechnician(null);
           setStartDate('');
           setEndDate('');
           setStartDateObj(null);
@@ -1433,7 +1426,7 @@ export default function ProjectAssignPage() {
     setSelectedForeman(null);
     setSelectedHeadTechnician(null);
     setIsBoq(0);
-    setSelectedTechnicians([]);
+    setSelectedTechnician(null);
     setStartDate('');
     setEndDate('');
     setStartDateObj(null);
@@ -2082,14 +2075,14 @@ export default function ProjectAssignPage() {
                       </label>
                       <div className="relative z-[99998]">
                         <SelectReact
-                          isMulti
                           options={undertakerOptions}
-                          value={selectedTechnicians}
-                          onChange={(newValue) => setSelectedTechnicians(newValue as MultiValue<UnderTakerOption>)}
+                          value={selectedTechnician}
+                          onChange={(newValue) => setSelectedTechnician(newValue as SingleValue<UnderTakerOption>)}
                           classNamePrefix="select"
-                          placeholder="เลือกช่าง (เลือกได้หลายคน)..."
-                          noOptionsMessage={() => 'ไม่พบข้อมูลช่าง'}
+                          placeholder="เลือกหัวหน้าช่าง..."
+                          noOptionsMessage={() => 'ไม่พบข้อมูลหัวหน้าช่าง'}
                           className="basic-multi-select w-full"
+                          isClearable
                           isDisabled={!selectedCompany}
                         />
                       </div>
