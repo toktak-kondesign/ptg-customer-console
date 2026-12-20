@@ -24,6 +24,7 @@ import type {
   CashQRCodeHistoryRow,
   SaleTypeInfo,
 } from "@/interfaces/qrcode";
+import { getStaffViewedCustomerId } from "@/services/approve-link";
 import ThaiQrResult from "../ThaiQrResult";
 
 const amountFormat = new Intl.NumberFormat("en-US", {
@@ -175,10 +176,11 @@ export default function QrHistoryContent() {
     (async () => {
       try {
         const [, id = ""] = await decryptUrl(x);
-        if (!id.trim()) throw new Error("รหัสลูกค้า มีค่าว่าง");
-        const saleInfo = await findSaleType(id.trim());
+        const customerId = getStaffViewedCustomerId() || id.trim();
+        if (!customerId) throw new Error("รหัสลูกค้า มีค่าว่าง");
+        const saleInfo = await findSaleType(customerId);
         if (cancelled) return;
-        setCustID(id.trim());
+        setCustID(customerId);
         setInfo(saleInfo);
       } catch (error) {
         if (!cancelled) setLoadError(errorMessage(error, "ไม่สามารถดึงข้อมูลได้"));
