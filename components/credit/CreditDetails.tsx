@@ -17,7 +17,7 @@ export default function CreditDetails({
   const isCash = variant === "cash";
 
   return (
-    <dl className={isCash ? "mt-5 space-y-[8px]" : "mt-3 space-y-2.5"}>
+    <dl className={isCash ? "mt-5 space-y-[8px]" : "mt-[3.5cqw] space-y-[2cqw]"}>
       {details.map((detail, index) => {
         const { symbol, amount } = formatCurrencyParts(detail.amount, currency);
         const isTotal = index === details.length - 1;
@@ -30,7 +30,7 @@ export default function CreditDetails({
             className="grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-2 sm:gap-4"
           >
             <dt
-              className={`min-w-0 ${isCash ? "text-[clamp(0.95rem,4.5vw,1.02rem)]" : "text-[clamp(0.84rem,4.3vw,0.85rem)]"} ${isCash ? "leading-5" : "leading-4"} ${
+              className={`min-w-0 ${isCash ? "text-[clamp(0.95rem,4.5vw,1.02rem)]" : "text-[3.6cqw]"} ${isCash ? "leading-5" : "leading-6"} ${
                 isCash
                   ? "font-normal text-[#B8C0CC]"
                   : isTotal
@@ -51,7 +51,7 @@ export default function CreditDetails({
               )}
             </dt>
             <dd
-              className={`whitespace-nowrap text-right ${isCash ? "text-[clamp(0.95rem,4.5vw,1.05rem)]" : "text-[clamp(0.7rem,4.3vw,0.85rem)]"} ${isCash ? "leading-5" : "leading-4"} tabular-nums ${
+              className={`whitespace-nowrap text-right ${isCash ? "text-[clamp(0.95rem,4.5vw,1.05rem)]" : "text-[3.8cqw]"} ${isCash ? "leading-5" : "leading-6"} tabular-nums ${
                 isCash
                   ? "font-normal text-[#202B40]"
                   : isTotal
