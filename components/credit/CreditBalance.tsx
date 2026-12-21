@@ -39,7 +39,7 @@ export default function CreditBalance({
     >
       {isCash ? (
         <div className="px-1">
-          <h3 className="text-[1.05rem] font-bold leading-6 text-[#078BC9]">
+          <h3 className="text-[1.05rem] font-bold leading-1 text-[#078BC9]">
             ยอดคงเหลือ
           </h3>
         </div>
@@ -52,11 +52,15 @@ export default function CreditBalance({
         </div>
       )}
 
-      <div className={`${isCash ? "px-1 pb-4 pt-3.5" : "px-[5.5cqw] pb-[4.5cqw] pt-[7cqw]"}`}>
+      <div
+        className={`${isCash ? "px-1 pb-4 pt-3.5" : "px-[5.5cqw] pb-[4.5cqw] pt-[7cqw]"}`}
+      >
         <div
           className={`flex min-w-0 items-baseline gap-2 ${isCash ? "pb-1" : "border-b border-[#DCE5F0] pb-[4cqw]"}`}
         >
-          <span className={`shrink-0 ${isCash ? balanceFontClass : "text-[6cqw]"} font-bold leading-none ${isCash ? "text-black" : "text-[#102957]"}`}>
+          <span
+            className={`shrink-0 ${isCash ? balanceFontClass : "text-[6cqw]"} font-bold leading-none ${isCash ? "text-black" : "text-[#102957]"}`}
+          >
             {symbol}
           </span>
           <p

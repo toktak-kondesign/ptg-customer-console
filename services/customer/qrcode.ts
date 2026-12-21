@@ -76,7 +76,7 @@ export async function getCashQRCodeHistory(
 ): Promise<CashQRCodeHistoryRow[]> {
   const params = new URLSearchParams({ custID, selectDate });
   const response = await fetch(
-    `${CUSTOMER_INFO_API}/qrcode-history?${params.toString()}`,
+    `${CUSTOMER_INFO_API}/qrcode-history/?${params.toString()}`,
     { cache: "no-store", signal },
   );
   const text = await response.text();
