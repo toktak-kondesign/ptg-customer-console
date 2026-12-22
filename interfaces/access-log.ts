@@ -5,6 +5,7 @@ export interface AccessLogRow {
   module: string;
   actionName: string;
   actionDetail: string | null;
+  payloadJson: string | null;
   refNo: string | null;
   result: "SUCCESS" | "FAIL";
   errorMessage: string | null;

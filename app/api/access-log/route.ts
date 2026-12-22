@@ -20,6 +20,7 @@ interface RawLogRow {
   Module: string;
   ActionName: string;
   ActionDetail: string | null;
+  PayloadJson: string | null;
   RefNo: string | null;
   Result: string;
   ErrorMessage: string | null;
@@ -36,6 +37,7 @@ function serialize(row: RawLogRow): AccessLogRow {
     module: row.Module,
     actionName: row.ActionName,
     actionDetail: row.ActionDetail,
+    payloadJson: row.PayloadJson,
     refNo: row.RefNo,
     result: row.Result === "FAIL" ? "FAIL" : "SUCCESS",
     errorMessage: row.ErrorMessage,
@@ -97,7 +99,7 @@ export async function GET(request: NextRequest): Promise<NextResponse<AccessLogR
   try {
     const [rows, countRows] = await Promise.all([
       prisma.$queryRaw<RawLogRow[]>`
-        SELECT ItemID, CustID, Username, Module, ActionName, ActionDetail,
+        SELECT ItemID, CustID, Username, Module, ActionName, ActionDetail, PayloadJson,
                RefNo, Result, ErrorMessage, IPAddress, UserAgent, CreatedDate
         FROM dbo.tbCustomerAccessLog
         ${where}

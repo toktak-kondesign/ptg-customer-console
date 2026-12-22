@@ -29,6 +29,12 @@ BEGIN
 END
 GO
 
+IF COL_LENGTH('dbo.tbCustomerAccessLog', 'PayloadJson') IS NULL
+BEGIN
+  ALTER TABLE dbo.tbCustomerAccessLog ADD PayloadJson NVARCHAR(MAX) NULL;
+END
+GO
+
 IF NOT EXISTS (
   SELECT 1 FROM sys.indexes
   WHERE name = 'IX_tbCustomerAccessLog_CustID_CreatedDate'

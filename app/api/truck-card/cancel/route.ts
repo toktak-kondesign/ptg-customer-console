@@ -70,6 +70,7 @@ export async function POST(request: NextRequest): Promise<NextResponse<VerifyOtp
         action: "CANCEL",
         detail: `ยกเลิกบัตรรถชั่วคราว runID=${body.runID}`,
         refNo: String(body.runID),
+        payload: { custID, runID: body.runID, userCreated: body.userName },
         result,
         errorMessage: errorMessage ?? null,
         ipAddress: getClientIp(request),

@@ -123,6 +123,7 @@ export async function POST(request: Request): Promise<Response> {
     isCheque && !recordStaffChequeReceipt && body.userType === "CUS";
   const billDate = toDateOnly(body.billDate!)!;
   const receiveDate = toDateOnly(new Date().toISOString().slice(0, 10))!;
+  let logPayload: unknown = body;
 
   try {
     const runno = await generateRunno(isCheque);
@@ -131,8 +132,7 @@ export async function POST(request: Request): Promise<Response> {
         ? (await tx.$queryRaw<{ receiptDate: Date }[]>`SELECT GETDATE() AS receiptDate`)[0].receiptDate
         : undefined;
 
-      return tx.ptgPayingBill.create({
-        data: {
+      const data = {
           runno,
           company: body.company!.trim(),
           custId13: body.custId13?.trim() || null,
@@ -156,8 +156,9 @@ export async function POST(request: Request): Promise<Response> {
             receiptPerson: body.receiptPerson!.trim(),
           }),
           ...(recordCustomerChequeStatus && { chequeStatus: "-1" }),
-        },
-      });
+      };
+      logPayload = data;
+      return tx.ptgPayingBill.create({ data });
     });
 
     logCustomerAccess({
@@ -168,6 +169,7 @@ export async function POST(request: Request): Promise<Response> {
       detail: `สร้างใบนำจ่าย ${created.runno} จำนวน ${created.amount} บาท`,
       refNo: created.runno,
       result: "SUCCESS",
+      payload: logPayload,
       ipAddress: getClientIp(request),
       userAgent: request.headers.get("user-agent"),
     });
@@ -184,6 +186,7 @@ export async function POST(request: Request): Promise<Response> {
       result: "FAIL",
       errorMessage:
         error instanceof Error ? error.message : "บันทึกข้อมูลไม่สำเร็จ",
+      payload: logPayload,
       ipAddress: getClientIp(request),
       userAgent: request.headers.get("user-agent"),
     });

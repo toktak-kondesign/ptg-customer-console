@@ -52,6 +52,7 @@ function logQrCodeGeneration(
       `TypeQRCode=${formValue(form, "TypeQRCode")} ` +
       `SaleType=${formValue(form, "SaleType")}` +
       (success && createDate ? ` เวลาสร้าง=${createDate}` : ""),
+    payload: Object.fromEntries(form),
     result: success ? "SUCCESS" : "FAIL",
     errorMessage,
     ipAddress: getClientIp(request),

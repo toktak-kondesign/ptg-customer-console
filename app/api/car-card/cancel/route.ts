@@ -31,6 +31,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
         upstream.ok && data.status === "success"
           ? null
           : (data.error ?? `Upstream returned ${upstream.status}`),
+      payload: body,
       ipAddress: ip,
       userAgent,
     });
@@ -46,6 +47,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
       refNo: typeof body.idCode === "string" ? body.idCode : null,
       result: "FAIL",
       errorMessage: `Upstream unreachable: ${message}`,
+      payload: body,
       ipAddress: ip,
       userAgent,
     });
