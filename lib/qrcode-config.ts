@@ -36,8 +36,8 @@ export const QR_COMPANIES = [
 export type QrCompany = (typeof QR_COMPANIES)[number];
 
 export const QR_TYPES = [
-  { code: "905", label: "Thai QR Code" },
-  { code: "904", label: "BOT" },
+  { code: "905", label: "Thai QR Code", logo: img("/images/Thai_QR_Logo.svg") },
+  { code: "904", label: "BOT", logo: null },
 ] as const;
 
 export const QR_PURPOSES = [

@@ -48,8 +48,8 @@ const services: ServiceEntry[] = [
     image: img("/images/banner/My_credit.png"),
     title: "My\nCredit",
     desc: "ข้อมูลวงเงินและเครดิตเทอม",
-    approveLinkRef1: "MyCredit",
-    //href: "/my-credit",
+    //approveLinkRef1: "MyCredit",
+    href: "/my-credit",
   },
   {
     image: img("/images/banner/Overdue_ltems.png"),
