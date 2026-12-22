@@ -17,6 +17,7 @@ const { RangePicker } = DatePicker;
 const MODULE_OPTIONS = [
   { value: "payment-list", label: "payment-list" },
   { value: "truck-list", label: "truck-list" },
+  { value: "my-credit-qrcode", label: "my-credit-qrcode" },
 ];
 
 const ACTION_OPTIONS = ["CREATE", "UPDATE", "DELETE", "CANCEL", "VIEW"].map(
@@ -328,7 +329,29 @@ export default function AccessLogPage() {
                 rowKey="itemId"
                 loading={{
                   spinning: loading,
-                  indicator: <span style={{ width: 100, height: 100, marginTop: -50, marginInlineStart: -50 }}><LoadingSpinner /></span>,
+                  indicator: <span style={{ width: 100, height: 100, marginTop: -50, marginInlineStart: -50 }}><LoadingSpinner label="กำลังโหลดประวัติการใช้งาน" /></span>,
+                }}
+                expandable={{
+                  expandedRowRender: (row) => {
+                    let payload = row.payloadJson;
+                    try {
+                      payload = JSON.stringify(JSON.parse(payload ?? "null"), null, 2);
+                    } catch {}
+                    return (
+                      <div className="space-y-3 p-2">
+                        <p>{row.actionDetail || "-"}</p>
+                        {row.errorMessage && <p className="text-red-600">{row.errorMessage}</p>}
+                        <h2 className="font-semibold">Payload (JSON)</h2>
+                        {row.payloadJson ? (
+                          <pre className="max-h-96 overflow-auto whitespace-pre-wrap break-all rounded-lg bg-gray-50 p-4 text-xs">{payload}</pre>
+                        ) : (
+                          <p className="text-gray-500">รายการนี้ไม่มีข้อมูล payload ที่บันทึกไว้</p>
+                        )}
+                      </div>
+                    );
+                  },
+                  columnTitle: "ดูข้อมูล",
+                  columnWidth: 80,
                 }}
                 size="middle"
                 scroll={{ x: 1400 }}

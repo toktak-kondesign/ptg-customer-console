@@ -1,5 +1,7 @@
 "use client";
+import Image from "next/image";
 import LoadingSpinner from "@/components/LoadingSpinner";
+import CashStatementModal from "@/components/credit/CashStatementModal";
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -110,6 +112,7 @@ export default function MyCreditContent() {
   const [projects, setProjects] = useState<CreditProject[]>([]);
   const [selectedId, setSelectedId] = useState("");
   const [creditType, setCreditType] = useState<CreditFilter>("ทั้งหมด");
+  const [showAllProjects, setShowAllProjects] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [retry, setRetry] = useState(0);
@@ -125,6 +128,7 @@ export default function MyCreditContent() {
       const custID = getAuthUser()?.custID?.trim() || currentId;
       setProjects([]);
       setSelectedId("");
+      setShowAllProjects(false);
       setError("");
       setLoading(Boolean(custID));
       if (!custID) return;
@@ -184,6 +188,9 @@ export default function MyCreditContent() {
   const activeProject = visibleProjects.find(
     (project) => project.CustID === activeId,
   );
+  const displayedProjects = showAllProjects
+    ? visibleProjects
+    : visibleProjects.slice(0, 8);
   const [creditCards, setCreditCards] = useState<CreditCardView[]>([]);
   const [detailLoading, setDetailLoading] = useState(false);
 
@@ -221,6 +228,11 @@ export default function MyCreditContent() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activeProject?.CustID, activeProject?.CreditType]);
 
+  const [cashStatement, setCashStatement] = useState<{
+    customerCode: string;
+    company: string;
+    companyName: string;
+  } | null>(null);
   const [orderModal, setOrderModal] = useState<{
     company: string;
     rows: Record<string, unknown>[];
@@ -280,31 +292,39 @@ export default function MyCreditContent() {
       aria-busy={loading}
       className="pb-2"
     >
-      <div className="mb-4 flex flex-col justify-between gap-4 md:flex-row md:items-center">
-        <h2 id="credit-project-title" className="text-xl text-gray-700">
-          เลือกโครงการ
-        </h2>
+      <div className="mb-5 flex items-start justify-between gap-4">
+        <Image
+          src={img("/images/banner/My_credit.png")}
+          alt="My Credit"
+          width={200}
+          height={80}
+          priority
+          className="h-auto w-40 object-contain sm:w-60"
+        />
         <fieldset className="grid w-full grid-cols-3 overflow-hidden rounded-2xl border border-blue-200 bg-slate-50 shadow-sm md:w-auto md:min-w-[320px]">
           <legend className="sr-only">ประเภท</legend>
           {creditTypes.map((type) => (
             <label
               key={type}
-              className={`flex min-h-12 cursor-pointer items-center justify-center gap-2 border-r border-blue-200 px-3 py-1 text-sm font-medium transition-colors last:border-r-0 focus-within:relative focus-within:z-10 focus-within:ring-2 focus-within:ring-inset focus-within:ring-blue-400 sm:justify-start sm:px-5 ${creditType === type ? "bg-[#666666] text-white" : "text-[#12366b] hover:bg-blue-50"}`}
+              className={`flex min-h-8 cursor-pointer items-center justify-center gap-2 border-r border-blue-200 px-3 py-1 text-sm font-medium transition-colors last:border-r-0 focus-within:relative focus-within:z-10 focus-within:ring-2 focus-within:ring-inset focus-within:ring-blue-400 sm:justify-start sm:px-5 ${creditType === type ? "bg-[#efefef]" : "text-[#12366b] hover:bg-blue-50"}`}
             >
               <input
                 type="radio"
                 name="credit-type"
                 value={type}
                 checked={creditType === type}
-                onChange={() => setCreditType(type)}
+                onChange={() => {
+                  setCreditType(type);
+                  setShowAllProjects(false);
+                }}
                 className="sr-only"
               />
               <span
                 aria-hidden="true"
-                className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full border transition-colors ${creditType === type ? "border-white bg-white/20 ring-2 ring-white/20" : "border-slate-300 bg-white"}`}
+                className={`flex h-4 w-4 shrink-0 items-center justify-center rounded-full border transition-colors ${creditType === type ? "border-blue bg-blue-400 ring-2 ring-blue-400" : "border-slate-300 bg-white"}`}
               >
                 <span
-                  className={`h-2 w-2 rounded-full bg-white ${creditType === type ? "opacity-100" : "opacity-0"}`}
+                  className={`h-3 w-3 rounded-full bg-white ${creditType === type ? "opacity-100" : "opacity-0"}`}
                 />
               </span>
               {type}
@@ -312,14 +332,40 @@ export default function MyCreditContent() {
           ))}
         </fieldset>
       </div>
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        {visibleProjects.map((project) => {
+      <div className="mb-4 flex flex-col justify-end gap-4 md:flex-row md:items-center -mt-8">
+        <h2
+          id="credit-project-title"
+          className="text-sm text-gray-700 mr-1 -mb-2"
+        >
+          เลือกบัญชีลูกค้า
+        </h2>
+      </div>
+      <div className="sm:hidden">
+        <label htmlFor="credit-project-select" className="sr-only">
+          เลือกบัญชีลูกค้า
+        </label>
+        <select
+          id="credit-project-select"
+          value={activeId ?? ""}
+          onChange={(event) => setSelectedId(event.target.value)}
+          className="min-h-11 w-full truncate rounded-2xl border border-blue-200 bg-white px-4 py-2 text-sm font-medium text-[#12366b] shadow-[0_4px_14px_rgba(18,54,107,0.08)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 focus-visible:ring-offset-2"
+        >
+          {visibleProjects.map((project) => (
+            <option key={project.CustID} value={project.CustID}>
+              {project.CustID} — {project.Cusname} ({project.CreditType})
+            </option>
+          ))}
+        </select>
+      </div>
+      <div className="hidden grid-cols-2 gap-4 sm:grid lg:grid-cols-4">
+        {displayedProjects.map((project) => {
           const selected = project.CustID === activeId;
           return (
             <button
               key={project.CustID}
               type="button"
               aria-pressed={selected}
+              title={project.Cusname}
               onClick={() => setSelectedId(project.CustID)}
               className={`group flex min-h-10 min-w-0 items-center gap-3.5 rounded-2xl border px-4 py-2 text-left shadow-[0_4px_14px_rgba(18,54,107,0.08)] transition duration-200 hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 focus-visible:ring-offset-2 ${selected ? "border-sky-400 bg-gradient-to-br from-[#008bbd] to-[#0b75bc] text-white shadow-[0_10px_24px_rgba(8,91,150,0.28)]" : "border-blue-100 bg-gradient-to-b from-white to-blue-50/60 text-gray-500 hover:border-sky-300 hover:text-[#12366b] hover:shadow-[0_10px_24px_rgba(18,54,107,0.12)]"}`}
             >
@@ -333,28 +379,40 @@ export default function MyCreditContent() {
                     className="h-5 sm:h-8 w-5 sm:w-8"
                   />
                 ) : (
-                  <>
-                    <img
-                      src="/images/credit_icon.svg"
-                      alt="credit"
-                      className="h-5 sm:h-8 w-5 sm:w-8"
-                    />
-                  </>
+                  <img
+                    src="/images/credit_icon.svg"
+                    alt="credit"
+                    className="h-5 sm:h-8 w-5 sm:w-8"
+                  />
                 )}
               </span>
-              <span className="min-w-0 break-words leading-5">
-                {project.Cusname}
+              <span className="flex min-w-0 flex-1 flex-col">
                 <span
-                  className={`whitespace-nowrap font-sm font-medium ${selected ? "text-white" : "text-[#0754b8]"}`}
+                  className={`block whitespace-nowrap text-sm font-bold leading-5 ${selected ? "text-white" : "text-[#0754b8]"}`}
                 >
-                  {" "}
-                  ({project.CustID})
+                  {project.CustID}
+                </span>
+                <span className="block min-w-0 truncate leading-5">
+                  {project.Cusname}
                 </span>
               </span>
             </button>
           );
         })}
       </div>
+      {visibleProjects.length > 8 && (
+        <div className="mt-4 hidden justify-center sm:flex">
+          <button
+            type="button"
+            onClick={() => setShowAllProjects((value) => !value)}
+            className="rounded-full border border-sky-200 bg-white px-5 py-2 text-sm font-semibold text-[#0754b8] shadow-sm transition hover:border-sky-300 hover:bg-sky-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 focus-visible:ring-offset-2"
+          >
+            {showAllProjects
+              ? "แสดงน้อยลง"
+              : `ดูเพิ่มเติม (${visibleProjects.length - 8})`}
+          </button>
+        </div>
+      )}
       {loading && (
         <p role="status" className="py-6 text-sm text-gray-500">
           <LoadingSpinner label="กำลังโหลดข้อมูลโครงการ" />
@@ -409,7 +467,18 @@ export default function MyCreditContent() {
                   logoUrl={img("/logo/logo.svg")}
                   updatedAt={updatedAt}
                   currency="THB"
-                  onTransactionClick={() => router.push("/payment-list/")}
+                  onTransactionClick={() => {
+                    if (card.variant === "cash") {
+                      setCashStatement({
+                        customerCode: activeProject.CustID,
+                        company: card.company,
+                        companyName:
+                          card.companyName || companyDisplayName(card.company),
+                      });
+                    } else {
+                      router.push("/payment-list/");
+                    }
+                  }}
                   onOrderDetailClick={
                     card.variant === "credit"
                       ? () => openOrderDetails(card)
@@ -421,6 +490,14 @@ export default function MyCreditContent() {
             </div>
           )}
         </div>
+      )}
+      {cashStatement && (
+        <CashStatementModal
+          customerCode={cashStatement.customerCode}
+          companyName={cashStatement.companyName}
+          company={cashStatement.company}
+          onClose={() => setCashStatement(null)}
+        />
       )}
       {orderModal && (
         <div

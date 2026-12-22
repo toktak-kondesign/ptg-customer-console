@@ -93,27 +93,27 @@ function PickupLocation({ product }: { product: OrderPickerProduct }) {
   const mapsUrl = getGoogleMapsUrl(product);
   const content = (
     <>
-      <Icon name="pin" className="mt-0.5 h-4 w-4 shrink-0 text-sky-500" />
-      <span className="min-w-0">
+      <Icon name="pin" className="mt-0.5 h-3.5 w-3.5 shrink-0 text-sky-500 xl:h-4 xl:w-4" />
+      <span className="flex min-w-0 flex-1 flex-wrap items-center gap-x-1.5 gap-y-0.5 xl:block">
         <span
-          className={`block break-words text-pretty text-xs font-bold leading-5 text-[#12366b] ${mapsUrl ? "group-hover:text-[#0754b8] group-hover:underline" : ""}`}
+          className={`min-w-0 max-w-full overflow-hidden text-ellipsis whitespace-nowrap text-[11px] font-bold leading-5 text-[#12366b] xl:block xl:overflow-visible xl:whitespace-normal xl:break-words xl:text-pretty xl:text-xs ${mapsUrl ? "group-hover:text-[#0754b8] group-hover:underline" : ""}`}
         >
           {locationLabel}
         </span>
         {locationName && locationCode && (
-          <span className="mt-0.5 block break-words text-[11px] text-slate-500">
+          <span className="shrink-0 text-[10px] leading-5 text-slate-500 xl:mt-0.5 xl:block xl:break-words xl:text-[11px]">
             {locationCode}
           </span>
         )}
         {mapsUrl && (
-          <span className="mt-1 inline-flex items-center rounded-full border border-sky-200 bg-sky-50 px-2 py-0.5 text-[10px] font-bold text-sky-700">
+          <span className="inline-flex items-center rounded-full border border-sky-200 bg-sky-50 px-1.5 py-0.5 text-[10px] font-bold text-sky-700 xl:mt-1 xl:px-2">
             เปิดแผนที่
           </span>
         )}
       </span>
     </>
   );
-  const className = "group flex min-w-0 items-start gap-2 text-left text-xs text-slate-600";
+  const className = "group flex min-w-0 items-start gap-1.5 text-left text-[11px] text-slate-600 xl:gap-2 xl:text-xs";
   if (mapsUrl) {
     return (
       <a
@@ -263,18 +263,16 @@ function RemainingQuantity({ product }: { product: OrderPickerProduct }) {
   const isCompactNumber = formattedNumToUse.length > 8;
   return (
     <div
-      className={`flex min-w-0 items-center justify-end gap-2 rounded-full px-2.5 py-1.5 ${product.isLowStock ? "bg-rose-50 text-rose-700" : "bg-gradient-to-r from-transparent to-blue-100/70 text-[#0754b8]"}`}
+      className={`flex min-w-0 items-center justify-end gap-1 rounded-full px-1.5 py-0.5 xl:gap-2 xl:px-2.5 xl:py-1.5 ${product.isLowStock ? "bg-rose-50 text-rose-700" : "bg-gradient-to-r from-transparent to-blue-100/70 text-[#0754b8]"}`}
     >
-      <span className="mr-auto shrink-0 whitespace-nowrap text-xs font-normal text-slate-600 xl:hidden">
-        คงเหลือ :
-      </span>
+      <span className="sr-only">คงเหลือ :</span>
       <span
-        className={`${isCompactNumber ? "text-base" : "text-lg"} whitespace-nowrap font-bold tabular-nums`}
+        className={`${isCompactNumber ? "text-[11px] xl:text-base" : "text-sm xl:text-lg"} whitespace-nowrap font-bold tabular-nums`}
       >
         {formattedNumToUse}
       </span>
       <span
-        className={`min-w-12 shrink-0 whitespace-nowrap rounded-full px-2 py-0.5 text-center text-xs font-bold ${product.isLowStock ? "bg-rose-100" : "bg-blue-200/70"}`}
+        className={`shrink-0 whitespace-nowrap rounded-full px-1 py-0.5 text-center text-[9px] font-bold xl:min-w-12 xl:px-2 xl:text-xs ${product.isLowStock ? "bg-rose-100" : "bg-blue-200/70"}`}
       >
         {product.Unit}
       </span>
@@ -531,32 +529,32 @@ export default function OrderPickerContent() {
             <li
               key={`${product.Company}-${product.OrderNum}-${product.OrderLine}-${product.ItemCode}`}
               onClick={() => setSelectedProduct(product)}
-              className="grid min-w-0 cursor-pointer grid-cols-[32px_1fr] items-center gap-3 rounded-2xl border border-blue-100 bg-gradient-to-r from-white to-[#f5f8ff] p-4 shadow-sm shadow-blue-900/10 transition-shadow hover:border-blue-300 hover:shadow-md motion-reduce:transition-none xl:grid-cols-[36px_minmax(100px,0.8fr)_minmax(160px,1.4fr)_minmax(120px,1.2fr)_minmax(115px,1.1fr)_minmax(125px,1.1fr)_minmax(165px,1.15fr)] xl:py-2.5"
+              className="relative grid min-w-0 cursor-pointer grid-cols-[28px_minmax(0,1fr)] items-center gap-x-2.5 gap-y-2 rounded-2xl border border-blue-100 bg-gradient-to-r from-white to-[#f5f8ff] p-3 shadow-sm shadow-blue-900/10 transition-shadow hover:border-blue-300 hover:shadow-md motion-reduce:transition-none xl:grid-cols-[36px_minmax(100px,0.8fr)_minmax(160px,1.4fr)_minmax(120px,1.2fr)_minmax(115px,1.1fr)_minmax(125px,1.1fr)_minmax(165px,1.15fr)] xl:gap-3 xl:p-4 xl:py-2.5"
             >
-              <span className="flex h-7 w-7 items-center justify-center rounded-full border border-blue-100 bg-gradient-to-b from-white to-blue-200 text-sm font-bold text-blue-700 shadow-sm">
+              <span className="flex h-6 w-6 items-center justify-center rounded-full border border-blue-100 bg-gradient-to-b from-white to-blue-200 text-xs font-bold text-blue-700 shadow-sm xl:h-7 xl:w-7 xl:text-sm">
                 {startIndex + index + 1}
               </span>
-              <div className="min-w-0">
-                <span className="block text-[11px] font-medium text-slate-500">
+              <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 pr-[104px] xl:block xl:pr-0">
+                <span className="hidden text-[11px] font-medium text-slate-500 xl:block">
                   เลขที่
                 </span>
-                <strong className="mt-0.5 block break-words text-sm font-bold leading-5 text-[#0754b8]">
+                <strong className="break-words text-sm font-bold leading-5 text-[#0754b8] xl:mt-0.5 xl:block">
                   {product.ItemCode}
                 </strong>
-                <span className="mt-1.5 inline-flex max-w-full items-center whitespace-nowrap rounded-full border border-blue-100 bg-blue-50 px-2.5 py-0.5 text-[11px] font-semibold text-slate-500">
+                <span className="inline-flex max-w-full items-center whitespace-nowrap rounded-full border border-blue-100 bg-blue-50 px-2 py-0.5 text-[10px] font-semibold text-slate-500 xl:mt-1.5 xl:px-2.5 xl:text-[11px]">
                   {product.OrderNum ? `SO:${product.OrderNum}` : "-"}
                 </span>
               </div>
-              <div className="col-start-2 flex min-w-0 items-start gap-2 xl:col-auto">
-                <Icon name="layers" className="h-5 w-5 text-sky-500" />
+              <div className="col-start-2 flex min-w-0 items-start gap-1.5 xl:col-auto xl:gap-2">
+                <Icon name="layers" className="mt-0.5 h-4 w-4 text-sky-500 xl:h-5 xl:w-5" />
                 <div className="min-w-0">
-                  <p className="break-words text-pretty text-sm font-bold leading-6 text-[#12366b]">
+                  <p className="line-clamp-2 break-words text-pretty text-sm font-bold leading-5 text-[#12366b] xl:line-clamp-none xl:leading-6">
                     {product.ItemName}
                   </p>
-                  <p className="mt-1 break-words text-pretty text-[11px] leading-relaxed text-slate-500">
+                  <p className="mt-0.5 line-clamp-1 break-words text-pretty text-[11px] leading-5 text-slate-500 xl:line-clamp-none xl:leading-relaxed">
                     {product.ProdName}
                   </p>
-                  <div className="mt-2 flex flex-wrap items-center gap-2">
+                  <div className="mt-1.5 flex flex-wrap items-center gap-1.5 xl:mt-2 xl:gap-2">
                     <TypeSaleBadge typeSale={product.TypeSale} />
                     <button
                       type="button"
@@ -572,19 +570,21 @@ export default function OrderPickerContent() {
                   </div>
                 </div>
               </div>
-              <p className="col-start-2 min-w-0 break-words text-pretty text-xs leading-relaxed text-slate-600 xl:col-auto">
-                {customerName}
-              </p>
-              <div className="col-start-2 flex min-w-0 items-start gap-2 text-xs text-slate-600 xl:col-auto">
-                <Icon name="truck" className="mt-0.5 h-4 w-4 shrink-0" />
-                <span className="min-w-0 break-words text-pretty leading-relaxed">
-                  {product.WorkCus || "-"}
-                </span>
+              <div className="col-start-2 grid min-w-0 grid-cols-2 items-start gap-x-2 gap-y-1.5 xl:contents">
+                <p className="min-w-0 overflow-hidden text-ellipsis whitespace-nowrap text-[11px] leading-5 text-slate-600 xl:col-auto xl:overflow-visible xl:whitespace-normal xl:break-words xl:text-pretty xl:text-xs xl:leading-relaxed">
+                  {customerName}
+                </p>
+                <div className="flex min-w-0 items-center gap-1.5 text-[11px] text-slate-600 xl:col-auto xl:items-start xl:gap-2 xl:text-xs">
+                  <Icon name="truck" className="h-3.5 w-3.5 shrink-0 xl:mt-0.5 xl:h-4 xl:w-4" />
+                  <span className="min-w-0 overflow-hidden text-ellipsis whitespace-nowrap leading-5 xl:overflow-visible xl:whitespace-normal xl:break-words xl:text-pretty xl:leading-relaxed">
+                    {product.WorkCus || "-"}
+                  </span>
+                </div>
+                <div className="col-span-2 min-w-0 xl:col-span-1">
+                  <PickupLocation product={product} />
+                </div>
               </div>
-              <div className="col-start-2 min-w-0 xl:col-auto">
-                <PickupLocation product={product} />
-              </div>
-              <div className="col-span-2 min-w-0 xl:col-span-1">
+              <div className="absolute right-3 top-3 min-w-0 xl:static xl:col-span-1">
                 <RemainingQuantity product={product} />
               </div>
             </li>

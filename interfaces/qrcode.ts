@@ -22,3 +22,36 @@ export interface GenCashQRCodeResult {
   remarkQRCode: string;
   typeQRCode: string;
 }
+
+export interface CashQRCodeHistoryRow {
+  TypeQRCode: string | null;
+  TypeShowQR: string | null;
+  CompanyImg: string | null;
+  CompanyName: string | null;
+  CompanyNameEN: string | null;
+  Company: string | null;
+  CashRunno: string | null;
+  Ref1: string | null;
+  Ref2: string | null;
+  Amount: number | null;
+  QRCode: string | null;
+  CreateBy: string | null;
+  CreateName: string | null;
+  CreateDate2: string | null;
+  CreateDate3: string | null;
+  CreateTime: string | null;
+  HeadQRCode: string | null;
+  RemarkQRCode: string | null;
+  CMinute: number | null;
+  IsExpire: number | boolean | null;
+  TextApprove: string | null;
+  IsApprove: number | boolean | null;
+  ApproveDate: string | null;
+  SearchList: string | null;
+}
+
+export interface CashQRCodeHistoryResponse {
+  status: "success" | "error";
+  results?: CashQRCodeHistoryRow[];
+  error?: string;
+}

@@ -1,16 +1,18 @@
 import Image from "next/image";
 import { Clock3 } from "lucide-react";
 import { img } from "@/lib/env";
+import type { MyCreditCardVariant } from "./types";
 import { formatThaiCreditDateTime } from "./credit-utils";
 
 interface CreditFooterProps {
   updatedAt: string;
   logoUrl?: string;
+  variant?: MyCreditCardVariant;
 }
 
-export default function CreditFooter({ updatedAt, logoUrl }: CreditFooterProps) {
+export default function CreditFooter({ updatedAt, logoUrl, variant = "credit" }: CreditFooterProps) {
   return (
-    <footer className="relative mt-5 overflow-hidden px-5 pb-4 pt-9 sm:px-6">
+    <footer className={`relative overflow-hidden ${variant === "cash" ? "mt-5 px-5 pb-4 pt-9 sm:px-6" : "mt-0 px-[6.7cqw] pb-[4cqw] pt-[9.5cqw]"}`}>
       <div aria-hidden="true" className="absolute inset-0">
         <Image
           src={img("/images/my-credit/background_wave.jpg")}
@@ -38,7 +40,7 @@ export default function CreditFooter({ updatedAt, logoUrl }: CreditFooterProps) 
           alt="PTG"
           width={98}
           height={24}
-          className="h-6 w-auto shrink-0 object-contain"
+          className={`${variant === "cash" ? "h-6" : "h-[7cqw]"} w-auto shrink-0 object-contain`}
         />
       </div>
     </footer>

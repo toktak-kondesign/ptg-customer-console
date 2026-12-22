@@ -3,7 +3,6 @@ import Image from "next/image";
 import Link from "next/link";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
-import { img } from "@/lib/env";
 import MyCreditContent from "./MyCreditContent";
 
 export const metadata: Metadata = {
@@ -32,25 +31,6 @@ export default function MyCreditPage() {
             aria-labelledby="credit-page-title"
             className="rounded-sm bg-white px-4 py-5 sm:px-6"
           >
-            <div className="mb-5 flex items-start justify-between gap-4">
-              <div>
-                <h1
-                  id="credit-page-title"
-                  className="text-xl font-semibold text-[#363b3e] sm:text-xl"
-                >
-                  ข้อมูลวงเงินเครดิต/เงินสด
-                </h1>
-                <p className="mt-1 text-xs text-[#363b3e]">MY CREDIT</p>
-              </div>
-              <Image
-                src={img("/images/banner/My_credit.png")}
-                alt="My Credit"
-                width={200}
-                height={80}
-                priority
-                className="h-auto w-40 object-contain sm:w-40"
-              />
-            </div>
             <MyCreditContent />
           </section>
         </div>

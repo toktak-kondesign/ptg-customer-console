@@ -19,6 +19,7 @@ export interface AccessLogEntry {
   detail?: string | null;
   /** เลขอ้างอิง เช่น Runno, IDCode, CardID */
   refNo?: string | null;
+  payload?: unknown;
   result?: "SUCCESS" | "FAIL";
   errorMessage?: string | null;
   ipAddress?: string | null;
@@ -43,11 +44,24 @@ export function getClientIp(request: Request): string | null {
  * เพื่อไม่ให้ logging ทำให้ request หลักล้มเหลว
  */
 export function logCustomerAccess(entry: AccessLogEntry): void {
+  let payloadJson: string | null = null;
+  try {
+    payloadJson = entry.payload == null ? null : JSON.stringify(entry.payload, (key, value) => {
+      const field = key.replace(/[^a-z0-9]/gi, "");
+      if (/password|passwd|pwd|otp|token|secret|authorization|cookie|apikey|privatekey|cardnumber|cardno|custid13|citizenid|nationalid|idcard|referencecode/i.test(field)) {
+        return "[REDACTED]";
+      }
+      return typeof value === "bigint" ? value.toString() : value;
+    }) ?? null;
+  } catch {
+    console.error("[access-log] failed to serialize payload");
+  }
+
   prisma
     .$executeRaw`
       INSERT INTO dbo.tbCustomerAccessLog
         (CustID, Username, Module, ActionName, ActionDetail, RefNo,
-         Result, ErrorMessage, IPAddress, UserAgent)
+         Result, ErrorMessage, IPAddress, UserAgent, PayloadJson)
       VALUES
         (${truncate(entry.custID, 20)},
          ${truncate(entry.username, 50)},
@@ -58,7 +72,8 @@ export function logCustomerAccess(entry: AccessLogEntry): void {
          ${entry.result ?? "SUCCESS"},
          ${truncate(entry.errorMessage, 500)},
          ${truncate(entry.ipAddress, 45)},
-         ${truncate(entry.userAgent, 300)})
+         ${truncate(entry.userAgent, 300)},
+         ${payloadJson})
     `
     .catch((error) => {
       console.error("[access-log] failed to write log:", error);

@@ -32,6 +32,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
         upstream.ok && data.status === "success"
           ? null
           : (data.error ?? `Upstream returned ${upstream.status}`),
+      payload: { ...body, ip },
       ipAddress: ip,
       userAgent,
     });
@@ -47,6 +48,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
       detail: `ขอบัตรรถรับสินค้าชั่วคราว ทะเบียน ${body.car ?? "-"}`,
       result: "FAIL",
       errorMessage: `Upstream unreachable: ${message}`,
+      payload: { ...body, ip },
       ipAddress: ip,
       userAgent,
     });
