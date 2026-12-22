@@ -251,6 +251,7 @@ export default function BOQAdministrationDirectorCheckPage() {
             serviceReq_id: item.serviceReq_id || '',
             serviceStatus_id: item.serviceStatus_id,
             ticket_no: item.ticket_no || '',
+            jr_ticket_no: (item as any).jr_ticket_no || '',
             service_items: item.serviceReqList?.length || 1,
             create_date: item.create_date || '',
             service_contact: `
@@ -911,18 +912,25 @@ export default function BOQAdministrationDirectorCheckPage() {
                 nowrap: true,
                 sortable: true,
                 renderCell: (value, row: RowData) => (
-                  row.serviceReq_id ? (
-                    <a
-                      href={`/BOQ-administration-director-check/view/step4/${row.serviceReq_id}?mode=view&type=undefined&no=`}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      style={{ color: '#0d6efd', textDecoration: 'underline' }}
-                    >
-                      {value}
-                    </a>
-                  ) : (
-                    value ?? '-'
-                  )
+                  <div className="flex flex-col gap-1">
+                    {row.serviceReq_id ? (
+                      <a
+                        href={`/BOQ-administration-director-check/view/step4/${row.serviceReq_id}?mode=view&type=undefined&no=`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        style={{ color: '#0d6efd', textDecoration: 'underline' }}
+                      >
+                        {value}
+                      </a>
+                    ) : (
+                      <span>{value ?? '-'}</span>
+                    )}
+                    {row.jr_ticket_no && (
+                      <span className="inline-flex w-fit items-center rounded bg-blue-50 px-1.5 py-0.5 text-xs font-medium text-blue-700 ring-1 ring-inset ring-blue-200 dark:bg-blue-900/30 dark:text-blue-300">
+                        แจ้งซ่อม: {row.jr_ticket_no}
+                      </span>
+                    )}
+                  </div>
                 ),
               },
               {

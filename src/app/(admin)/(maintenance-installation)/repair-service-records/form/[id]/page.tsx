@@ -412,8 +412,8 @@ export default function UserGroupFormPage() {
     if (isCurrentBuilding && !selectedOptionParts?.value) {
       Swal.fire({
         icon: "warning",
-        title: "กรุณาเลือกหน่วยงานที่รับผิดชอบ",
-        text: "โปรดระบุหน่วยงานที่รับผิดชอบก่อนเพิ่มรายการ",
+        title: "กรุณาเลือกหน่วยงานที่รับผิดชอบในการจัดทำ BOQ",
+        text: "โปรดระบุหน่วยงานที่รับผิดชอบในการจัดทำ BOQ ก่อนเพิ่มรายการ",
       });
       return;
     }
@@ -960,7 +960,7 @@ export default function UserGroupFormPage() {
                 <div className="mt-2 grid grid-cols-1 gap-4 md:grid-cols-2">
                   <div className="mb-2">
                     <label className="mb-1 block text-sm font-medium">
-                      หน่วยงานที่รับผิดชอบ:{" "}
+                      หน่วยงานที่รับผิดชอบในการจัดทำ BOQ:{" "}
                       <span className="text-red-500"> *</span>
                     </label>
                     <AsyncSelect<ReactSelectOption, false>
@@ -1348,7 +1348,7 @@ export default function UserGroupFormPage() {
                                 )}
                               {problem?.owner_part_name && (
                                 <>
-                                  <strong>หน่วยงานที่รับผิดชอบ:</strong>{" "}
+                                  <strong>หน่วยงานที่รับผิดชอบในการจัดทำ BOQ:</strong>{" "}
                                   {problem.owner_part_name}
                                   <br />
                                 </>

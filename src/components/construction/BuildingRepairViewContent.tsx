@@ -196,11 +196,22 @@ export default function BuildingRepairViewContent({
     { stepNumber: 6, title: "MD อนุมัติ BOQ", isActive: false },
   ]);
 
+  const projectStatusOptions = [
+    { value: "1", label: "รออนุมัติโครงการ" },
+    { value: "2", label: "อยู่ระหว่างดำเนินงาน" },
+    { value: "3", label: "ดำเนินการแล้วเสร็จ" },
+    { value: "4", label: "ยกเลิก" },
+  ];
+
   const [ticketNoText, setTicketNoText] = useState<string>("");
   const [statusText, setStatusText] = useState<string>("");
   const [serviceStatusId, setServiceStatusId] = useState<number | undefined>(
     undefined
   );
+  const [projectStatusId, setProjectStatusId] = useState<number>(1);
+  const [closeRemark, setCloseRemark] = useState<string>("");
+  const [isCancelOpenNewProject, setIsCancelOpenNewProject] =
+    useState<boolean>(false);
   const [description, setDescription] = useState<string>("");
   const [ownerPartName, setOwnerPartName] = useState<string>("");
   const [equipLocation, setEquipLocation] = useState<string>("");
@@ -544,6 +555,14 @@ export default function BuildingRepairViewContent({
           setServiceStatusId(res.serviceStatus_id);
         }
 
+        if (res?.projectStatus_id) {
+          setProjectStatusId(Number(res.projectStatus_id));
+        } else {
+          setProjectStatusId(1);
+        }
+        setCloseRemark(res?.close_remark ?? "");
+        setIsCancelOpenNewProject(Number(res?.is_cancelOpenNewProject) === 1);
+
         if (res?.ticket_no) setTicketNoText(res.ticket_no);
         if (res?.owner_part_name || res?.owner_part_code) {
           setOwnerPartName(res.owner_part_name || res.owner_part_code || "");
@@ -854,30 +873,77 @@ export default function BuildingRepairViewContent({
                 </div>
               </div>
 
-              {(ownerPartName || equipLocation) && (
-                <div className="mt-2 grid grid-cols-1 gap-4 md:grid-cols-3">
-                  <div className="mb-2">
-                    <label className="mb-1 block text-sm font-medium">
-                      หน่วยงานที่รับผิดชอบ:
-                    </label>
-                    <input
-                      type="text"
-                      value={ownerPartName || "-"}
-                      disabled
-                      className="w-full rounded-md border border-gray-300 px-3 py-2"
-                    />
-                  </div>
-                  <div className="mb-2">
-                    <label className="mb-1 block text-sm font-medium">
-                      สถานที่:
-                    </label>
-                    <input
-                      type="text"
-                      value={equipLocation || "-"}
-                      disabled
-                      className="w-full rounded-md border border-gray-300 px-3 py-2"
-                    />
-                  </div>
+              <div className="mt-2 grid grid-cols-1 gap-4 md:grid-cols-3">
+                {(ownerPartName || equipLocation) && (
+                  <>
+                    <div className="mb-2">
+                      <label className="mb-1 block text-sm font-medium">
+                        หน่วยงานที่รับผิดชอบ:
+                      </label>
+                      <input
+                        type="text"
+                        value={ownerPartName || "-"}
+                        disabled
+                        className="w-full rounded-md border border-gray-300 px-3 py-2"
+                      />
+                    </div>
+                    <div className="mb-2">
+                      <label className="mb-1 block text-sm font-medium">
+                        สถานที่:
+                      </label>
+                      <input
+                        type="text"
+                        value={equipLocation || "-"}
+                        disabled
+                        className="w-full rounded-md border border-gray-300 px-3 py-2"
+                      />
+                    </div>
+                  </>
+                )}
+                <div className="mb-2">
+                  <label className="mb-1 block text-sm font-medium">
+                    สถานะโครงการ:
+                  </label>
+                  <input
+                    type="text"
+                    value={
+                      projectStatusOptions.find(
+                        (opt) => opt.value === projectStatusId.toString()
+                      )?.label || "-"
+                    }
+                    disabled
+                    className="w-full rounded-md border border-gray-300 px-3 py-2"
+                  />
+                  {projectStatusId === 4 && (
+                    <div className="mt-2">
+                      <label className="inline-flex items-center gap-2 text-sm text-gray-700">
+                        <input
+                          type="checkbox"
+                          checked={isCancelOpenNewProject}
+                          disabled
+                          readOnly
+                          className="h-4 w-4 rounded border-gray-300"
+                        />
+                        ยกเลิกเพื่อไปเปิดโครงการใหม่
+                      </label>
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              {(projectStatusId === 3 || projectStatusId === 4) && (
+                <div className="mt-2">
+                  <label className="mb-1 block text-sm font-medium">
+                    หมายเหตุ :
+                  </label>
+                  <textarea
+                    placeholder="ระบุข้อความหมายเหตุ"
+                    rows={4}
+                    value={closeRemark}
+                    readOnly
+                    disabled={true}
+                    className="w-full rounded-md border border-gray-300 px-3 py-2 bg-gray-100 cursor-not-allowed"
+                  />
                 </div>
               )}
 
