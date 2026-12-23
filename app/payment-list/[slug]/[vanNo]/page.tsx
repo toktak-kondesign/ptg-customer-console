@@ -12,12 +12,14 @@ import Link from "next/link";
 import Image from "next/image";
 import { Button, Modal } from "antd";
 import { PrinterOutlined } from "@ant-design/icons";
+import { Clock, Copy, CreditCard, Landmark } from "lucide-react";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import { getCompanyBySlug, formatAmount } from "../../data";
 import {
   getAuthUser,
   getCustomerInfo,
+  isStaffViewMode,
   CUSTOMER_SESSION_CHANGED_EVENT,
 } from "@/lib/auth";
 import { getVanAccountDtlService } from "@/services/customer/van-account-dtl";
@@ -30,6 +32,10 @@ import { BANKS } from "@/lib/banks";
 import { maskCustomerId } from "@/lib/format";
 import { img } from "@/lib/env";
 import PayingBillModal from "./PayingBillModal";
+import ThaiQrResult from "@/app/my-credit/qrcode/ThaiQrResult";
+import { QR_COMPANIES } from "@/lib/qrcode-config";
+import { saveGenCashQRCode } from "@/services/customer/qrcode";
+import type { GenCashQRCodeResult } from "@/interfaces/qrcode";
 import type { LogPayCustRow, VanAccountDtlRow } from "@/interfaces/van-account";
 import type {
   PaymentMethodKey,
@@ -149,6 +155,15 @@ export default function VanAccountDetailPage() {
     title: string;
   } | null>(null);
   const pdfFrameRef = useRef<HTMLIFrameElement>(null);
+  const qrRequestRef = useRef(false);
+  const [qrSaving, setQrSaving] = useState(false);
+  const [qrPayment, setQrPayment] = useState<{
+    result: GenCashQRCodeResult;
+    companyName: string;
+    custID: string;
+    custName: string;
+    amount: number;
+  } | null>(null);
 
   // CustID ของบัญชีที่กำลังดู (รองรับการสลับบัญชี) — แยกจาก ResaleID ที่เป็นเลข 13 หลัก
   const accountCustId =
@@ -352,6 +367,62 @@ export default function VanAccountDetailPage() {
     setSelectedMethod(key);
     setSaveError(null);
     setModalMethod(key);
+  };
+
+  const handleGenerateThaiQr = async () => {
+    if (qrRequestRef.current || isSaving || isLoading || paymentSelectionLocked) return;
+    if (selectedCount === 0 || !Number.isFinite(payableTotal) || payableTotal <= 0) {
+      setSaveError("กรุณาเลือกรายการที่ต้องการชำระที่มียอดมากกว่า 0 บาท");
+      return;
+    }
+    if (!accountCustId) {
+      setSaveError("ไม่พบรหัสลูกค้าของบัญชีที่เลือก กรุณาโหลดข้อมูลใหม่");
+      return;
+    }
+    const qrCompany = QR_COMPANIES.find((item) => item.code === companyCode);
+    const user = getAuthUser();
+    const empCode =
+      user?.UserType === "EMP" || isStaffViewMode()
+        ? accountCustId
+        : (user?.custID?.trim() ?? "");
+    if (!qrCompany || !empCode) {
+      setSaveError("ไม่พบข้อมูลบริษัทหรือผู้ทำรายการ ไม่สามารถสร้าง QR Code ได้");
+      return;
+    }
+    const payment = {
+      companyName: qrCompany.name,
+      custID: accountCustId,
+      custName: customerName,
+      amount: payableTotal,
+    };
+    qrRequestRef.current = true;
+    setQrSaving(true);
+    setSaveError(null);
+    setSelectedMethod(null);
+    try {
+      const result = await saveGenCashQRCode({
+        Company: qrCompany.code,
+        StateTaxID: qrCompany.taxId,
+        CustID: payment.custID,
+        Amount: payment.amount.toFixed(2),
+        TypeQRCode: "905",
+        SaleType: "2",
+        EmpCode: empCode,
+      });
+      setQrPayment({ ...payment, result });
+    } catch (error) {
+      setSaveError(error instanceof Error ? error.message : "ไม่สามารถสร้าง QR Code ได้");
+    } finally {
+      qrRequestRef.current = false;
+      setQrSaving(false);
+    }
+  };
+
+  const copyVanNumber = async () => {
+    if (!vanNoDigits) return;
+    try {
+      await navigator.clipboard.writeText(vanNoDigits);
+    } catch {}
   };
 
   const handlePrintPdf = () => {
@@ -888,48 +959,68 @@ export default function VanAccountDetailPage() {
             </p>
           )}
 
-          <section className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
+          <section className="mb-6 grid grid-cols-1 gap-5 lg:grid-cols-3">
             <div className="bg-white border border-gray-200 rounded-2xl p-5 shadow-sm">
-              <h4 className="font-semibold text-gray-900 mb-4">
-                เลือกวิธีชำระเงินวงเงิน โอน ผ่าน VAN
-              </h4>
-              <label className="flex items-center gap-3 p-3 border border-gray-200 rounded-xl cursor-pointer hover:bg-gray-50 transition">
+              <div className="mb-5 flex items-center gap-2 text-gray-800">
+                <Landmark className="h-5 w-5 text-[#2F6FED]" />
+                <h4 className="font-semibold">
+                  เลือกวิธีชำระเงินวงเงิน โอน ผ่าน VAN
+                </h4>
+              </div>
+
+              <label
+                className={`flex items-center gap-3 rounded-xl border px-4 py-3 transition ${
+                  selectedMethod === "van"
+                    ? "border-[#2F6FED] bg-blue-50"
+                    : "border-gray-200 bg-white hover:bg-gray-50"
+                } ${paymentSelectionLocked ? "cursor-not-allowed opacity-70" : "cursor-pointer"}`}
+              >
                 <input
                   type="checkbox"
                   checked={selectedMethod === "van"}
                   onChange={() => togglePaymentMethod("van")}
                   disabled={paymentSelectionLocked}
-                  className="w-5 h-5 accent-green-600"
+                  className="w-5 h-5 accent-[#2F6FED]"
                 />
-                <div className="flex items-center gap-3">
-                  <span className="text-sm text-gray-700">
-                    จ่ายโดยวิธีการโอน ผ่านระบบ VAN
+                <div className="flex flex-1 items-center justify-between gap-3">
+                  <span className="text-sm leading-6 text-gray-700">
+                    จ่ายโดยวิธีการโอน
+                    <br />
+                    ผ่านระบบ VAN
                   </span>
-                  <div className="relative w-10 h-10">
-                    <Image
-                      src={img("/images/UOB-logo.png")}
-                      alt="UOB"
-                      fill
-                      sizes="40px"
-                      className="object-contain"
-                    />
-                  </div>
+                  <img
+                    src={img("/images/UOB-logo.png")}
+                    alt="UOB"
+                    className="h-8 w-auto object-contain"
+                  />
                 </div>
               </label>
-              <p className="mt-2 text-sm text-gray-600">
-                เลขที่บัญชี : {vanNoDigits || "-"}
-              </p>
+
+              <div className="mt-4 flex items-center justify-between rounded-lg bg-gray-100 px-4 py-3 text-sm text-gray-700">
+                <span>เลขที่บัญชี : {vanNoDigits || "-"}</span>
+                <button
+                  type="button"
+                  onClick={copyVanNumber}
+                  disabled={!vanNoDigits}
+                  className="text-gray-500 transition hover:text-gray-800 disabled:cursor-not-allowed disabled:opacity-40"
+                  aria-label="คัดลอกเลขที่บัญชี"
+                >
+                  <Copy className="h-4 w-4" />
+                </button>
+              </div>
             </div>
 
             <div className="bg-white border border-gray-200 rounded-2xl p-5 shadow-sm">
-              <h4 className="font-semibold text-gray-900 mb-4">
-                การชำระเงินโอน/เดบิต
-              </h4>
-              <div className="flex flex-wrap gap-2 mb-4">
+              <div className="mb-5 flex items-center gap-2 text-gray-800">
+                <CreditCard className="h-5 w-5 text-[#2F6FED]" />
+                <h4 className="font-semibold">การชำระเงินโอน/เดบิต</h4>
+              </div>
+
+              <div className="mb-6 grid grid-cols-6 gap-x-2 gap-y-3">
                 {BANKS.map((bank) => (
                   <div
                     key={bank.code}
-                    className="relative w-10 h-10"
+                    className="relative h-9 w-9"
                     title={bank.name}
                   >
                     {bank.logo ? (
@@ -941,21 +1032,22 @@ export default function VanAccountDetailPage() {
                         className="object-contain"
                       />
                     ) : (
-                      <div className="w-10 h-10 rounded-md bg-gray-100 flex items-center justify-center text-[10px] text-gray-600 font-medium border border-gray-200">
+                      <div className="flex h-9 w-9 items-center justify-center rounded-md border border-gray-200 bg-gray-100 text-[10px] font-medium text-gray-600">
                         {bank.code}
                       </div>
                     )}
                   </div>
                 ))}
               </div>
-              <div className="space-y-2">
+
+              <div className="space-y-3">
                 <label className="flex items-center gap-2 cursor-pointer">
                   <input
                     type="checkbox"
                     checked={selectedMethod === "bank"}
                     onChange={() => togglePaymentMethod("bank")}
                     disabled={paymentSelectionLocked}
-                    className="w-5 h-5 accent-green-600"
+                    className="w-5 h-5 accent-[#2F6FED]"
                   />
                   <span className="text-sm text-gray-700">โอนผ่านธนาคาร</span>
                 </label>
@@ -965,7 +1057,7 @@ export default function VanAccountDetailPage() {
                     checked={selectedMethod === "cheque-uob"}
                     onChange={() => togglePaymentMethod("cheque-uob")}
                     disabled={paymentSelectionLocked}
-                    className="w-5 h-5 accent-green-600"
+                    className="w-5 h-5 accent-[#2F6FED]"
                   />
                   <span className="text-sm text-gray-700">
                     จ่ายโดยเช็ค (UOB)
@@ -977,12 +1069,78 @@ export default function VanAccountDetailPage() {
                     checked={selectedMethod === "cheque-ktb"}
                     onChange={() => togglePaymentMethod("cheque-ktb")}
                     disabled={paymentSelectionLocked}
-                    className="w-5 h-5 accent-green-600"
+                    className="w-5 h-5 accent-[#2F6FED]"
                   />
                   <span className="text-sm text-gray-700">
                     จ่ายโดยเช็ค (กรุงไทย)
                   </span>
                 </label>
+              </div>
+            </div>
+
+            <div className="flex flex-col gap-5">
+              <div className="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm lg:flex-1">
+                <h4 className="font-semibold text-gray-900">
+                  ชำระโดย Thai QR Payment
+                </h4>
+                <div className="mt-5 flex justify-center">
+                  <div className="flex w-full items-center justify-center gap-4 rounded-xl border border-dashed border-gray-300 bg-gray-50 px-4 py-3">
+                    <div className="relative h-16 w-48 shrink-0">
+                      <Image
+                        src={img("/images/Thai_QR_Logo.svg")}
+                        alt="Thai QR Payment"
+                        fill
+                        sizes="128px"
+                        className="object-contain"
+                      />
+                    </div>
+                    <p className="text-xs leading-5 text-gray-500">
+                      ระบบชำระเงิน
+                      <br />
+                      ผ่าน QR Code
+                    </p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={handleGenerateThaiQr}
+                  disabled={qrSaving || isSaving || isLoading || selectedCount === 0 || payableTotal <= 0 || paymentSelectionLocked}
+                  className="mt-4 w-full rounded-lg bg-[#2F6FED] px-4 py-2.5 text-sm font-medium text-white transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:bg-gray-300"
+                >
+                  สร้าง QR Code เพื่อชำระเงิน
+                </button>
+              </div>
+
+              <div
+                className="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm lg:flex-1"
+                aria-disabled="true"
+              >
+                <div className="flex items-start justify-between gap-3">
+                  <h4 className="font-semibold text-gray-900">
+                    ชำระโดยบัตรเครดิต
+                  </h4>
+                  <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-gray-100 px-2.5 py-1 text-[11px] text-gray-500">
+                    <Clock className="h-3 w-3" />
+                    เร็วๆ นี้
+                  </span>
+                </div>
+                <div className="mt-5 flex justify-center">
+                  <div className="flex w-full items-center justify-center gap-1 rounded-xl border border-dashed border-gray-300 bg-gray-50 px-4 py-3">
+                    <img
+                      src={img("/images/credit_payment.png")}
+                      alt="บัตรเครดิต"
+                      className="h-16 w-auto shrink-0 object-contain"
+                    />
+                    <div className="min-w-0">
+                      <p className="text-sm font-medium text-gray-700">
+                        Credit Card
+                      </p>
+                      <p className="text-xs text-gray-500">
+                        รองรับการชำระผ่านบัตรเครดิต
+                      </p>
+                    </div>
+                  </div>
+                </div>
               </div>
             </div>
           </section>
@@ -1008,6 +1166,28 @@ export default function VanAccountDetailPage() {
         </div>
       </main>
       <Footer />
+
+      <Modal
+        open={qrSaving || qrPayment !== null}
+        title="ชำระโดย Thai QR Payment"
+        footer={null}
+        width={600}
+        closable={!qrSaving}
+        maskClosable={!qrSaving}
+        keyboard={!qrSaving}
+        onCancel={() => !qrSaving && setQrPayment(null)}
+      >
+        {qrSaving ? (
+          <div className="py-10">
+            <LoadingSpinner label="กำลังสร้าง QR Code สำหรับชำระเงิน" />
+          </div>
+        ) : qrPayment ? (
+          <ThaiQrResult
+            {...qrPayment}
+            onBack={() => setQrPayment(null)}
+          />
+        ) : null}
+      </Modal>
 
       <PayingBillModal
         open={modalMethod !== null}
