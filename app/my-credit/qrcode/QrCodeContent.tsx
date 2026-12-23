@@ -3,7 +3,6 @@ import LoadingSpinner from "@/components/LoadingSpinner";
 
 import { useEffect, useState, type ReactNode } from "react";
 import { useSearchParams } from "next/navigation";
-import Link from "next/link";
 import Image from "next/image";
 import {
   Building2,
@@ -30,6 +29,7 @@ import { getCustomerProfileService } from "@/services/customer/profile";
 import type { CustomerImage } from "@/interfaces/customer";
 import type { GenCashQRCodeResult, SaleTypeInfo } from "@/interfaces/qrcode";
 import ThaiQrResult from "./ThaiQrResult";
+import QrHistoryModal from "./QrHistoryModal";
 
 const AMOUNT_PATTERN = /^\d*(\.\d{0,2})?$/;
 
@@ -41,21 +41,26 @@ function OptionCard({
   onClick,
   children,
   className = "",
+  disabled = false,
 }: {
   selected: boolean;
   onClick: () => void;
   children: ReactNode;
   className?: string;
+  disabled?: boolean;
 }) {
   return (
     <button
       type="button"
       aria-pressed={selected}
+      disabled={disabled}
       onClick={onClick}
       className={`relative flex items-center gap-3 rounded-xl border px-4 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 ${
-        selected
-          ? "border-[#1E7BE5] bg-[#EEF5FF] text-[#102957] shadow-[0_4px_14px_rgba(30,123,229,0.18)]"
-          : "border-gray-200 bg-white text-gray-600 hover:border-sky-300"
+        disabled
+          ? "cursor-not-allowed border-gray-200 bg-gray-100 text-gray-400"
+          : selected
+            ? "border-[#1E7BE5] bg-[#EEF5FF] text-[#102957] shadow-[0_4px_14px_rgba(30,123,229,0.18)]"
+            : "border-gray-200 bg-white text-gray-600 hover:border-sky-300"
       } ${className}`}
     >
       {children}
@@ -100,6 +105,7 @@ export default function QrCodeContent() {
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState("");
   const [result, setResult] = useState<GenCashQRCodeResult | null>(null);
+  const [historyOpen, setHistoryOpen] = useState(false);
 
   useEffect(() => {
     if (!x) {
@@ -221,9 +227,9 @@ export default function QrCodeContent() {
   }
 
   return (
-    <section className="pb-6">
-      <div className="flex items-center gap-4 rounded-2xl border border-blue-100 bg-gradient-to-r from-white to-[#EAF4FF] px-5 py-4 shadow-sm">
-        <span className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-full border border-gray-200 bg-white">
+    <section className="pb-6 bg-white">
+      <div className="flex items-center gap-4 rounded-2xl bg-gradient-to-r from-[#16224E] to-[#2A3F7A] px-5 py-4 shadow-[0_6px_18px_rgba(22,34,78,0.25)]">
+        <span className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-full border-2 border-white/40 bg-white">
           <Image
             src={logo?.src ?? img("/images/avatar-customer.svg")}
             alt={logo?.name ?? "รูปโปรไฟล์ลูกค้า"}
@@ -233,10 +239,10 @@ export default function QrCodeContent() {
           />
         </span>
         <div className="min-w-0">
-          <p className="truncate text-lg font-bold text-[#102957]">
+          <p className="truncate text-lg font-bold text-white">
             {info.custName || "-"}
           </p>
-          <p className="text-sm text-gray-500">
+          <p className="text-sm text-blue-200">
             รหัสลูกค้า : {custID}
             {info.creditTypeName && (
               <span> &nbsp;|&nbsp; {info.creditTypeName}</span>
@@ -245,7 +251,7 @@ export default function QrCodeContent() {
         </div>
       </div>
 
-      <div className="grid grid-cols-1 gap-x-6 sm:grid-cols-2">
+      <div className="mt-3 grid grid-cols-1 gap-x-6 sm:grid-cols-2 max-w-5xl items-center mx-auto">
         <div>
           <SectionTitle icon={<QrCode aria-hidden="true" size={18} />}>
             ประเภท QRCode
@@ -257,6 +263,7 @@ export default function QrCodeContent() {
                   key={item.code}
                   selected={typeQRCode === item.code}
                   onClick={() => selectType(item.code)}
+                  disabled
                   className="h-12 font-medium"
                 >
                   {item.logo ? (
@@ -296,11 +303,12 @@ export default function QrCodeContent() {
           </div>
         </div>
       </div>
-
-      <SectionTitle icon={<Building2 aria-hidden="true" size={18} />}>
-        เลือกบริษัท
-      </SectionTitle>
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <div className="max-w-5xl mx-auto">
+        <SectionTitle icon={<Building2 aria-hidden="true" size={18} />}>
+          เลือกบริษัท
+        </SectionTitle>
+      </div>
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4 max-w-5xl items-center mx-auto">
         {QR_COMPANIES.map((item) => (
           <OptionCard
             key={item.code}
@@ -321,7 +329,7 @@ export default function QrCodeContent() {
       </div>
 
       {company && (
-        <>
+        <div className="max-w-5xl mx-auto">
           <SectionTitle icon={<Wallet aria-hidden="true" size={18} />}>
             ระบุจำนวนเงิน
           </SectionTitle>
@@ -347,7 +355,7 @@ export default function QrCodeContent() {
             />
             <span className="text-sm text-gray-500">บาท</span>
           </label>
-        </>
+        </div>
       )}
 
       {saveError && (
@@ -359,24 +367,31 @@ export default function QrCodeContent() {
         </p>
       )}
 
-      <div className="mt-8 flex flex-col items-center">
+      <div className="mt-8 flex flex-col items-center gap-3 sm:flex-row sm:justify-center">
         <button
           type="button"
           disabled={!company || !amountValid || saving}
           onClick={handleSubmit}
-          className="flex h-12 min-w-[220px] items-center justify-center gap-2 rounded-full bg-gradient-to-r from-[#1E7BE5] to-[#0755B5] px-6 font-semibold text-white shadow-[0_10px_22px_rgba(7,85,181,0.3)] transition hover:-translate-y-0.5 disabled:translate-y-0 disabled:cursor-not-allowed disabled:from-gray-300 disabled:to-gray-300 disabled:shadow-none"
+          className="mt-3 flex h-12 min-w-[220px] items-center justify-center gap-2 rounded-full bg-gradient-to-r from-[#1E7BE5] to-[#0755B5] px-6 font-semibold text-white shadow-[0_10px_22px_rgba(7,85,181,0.3)] transition hover:-translate-y-0.5 disabled:translate-y-0 disabled:cursor-not-allowed disabled:from-gray-300 disabled:to-gray-300 disabled:shadow-none"
         >
           <QrCode aria-hidden="true" size={20} />
           {saving ? "กำลังสร้าง QR Code…" : "สร้าง QR Code"}
           {!saving && <ChevronRight aria-hidden="true" size={18} />}
         </button>
-        <Link
-          href={`/my-credit/qrcode/history/${x ? `?X=${encodeURIComponent(x)}` : ""}`}
-          className="mt-3 flex h-11 min-w-[220px] items-center justify-center gap-2 rounded-full border border-[#1E7BE5] bg-white px-6 font-semibold text-[#1E7BE5] transition hover:bg-[#EEF5FF]"
+        <button
+          type="button"
+          onClick={() => setHistoryOpen(true)}
+          className="mt-3 flex h-12 min-w-[220px] items-center justify-center gap-2 rounded-full border border-[#1E7BE5] bg-white px-6 font-semibold text-[#1E7BE5] transition hover:bg-[#EEF5FF]"
         >
           <History aria-hidden="true" size={19} />
           ประวัติการสร้าง QR Code
-        </Link>
+        </button>
+        <QrHistoryModal
+          open={historyOpen}
+          onClose={() => setHistoryOpen(false)}
+          custID={custID}
+          custName={info.custName}
+        />
       </div>
     </section>
   );

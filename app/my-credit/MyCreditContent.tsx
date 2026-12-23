@@ -561,7 +561,7 @@ export default function MyCreditContent() {
                 orderModal.rows.length > 0 && (
                   <table className="w-full min-w-[760px] border-collapse text-sm">
                     <thead>
-                      <tr className="border-b border-blue-100 bg-slate-50 text-left text-sm text-gray-500">
+                      <tr className="bg-gradient-to-r from-[#16224E] to-[#2A3F7A] text-left text-sm text-white">
                         <th className="px-2 py-2.5 text-center font-medium">
                           ลำดับที่
                         </th>
@@ -587,7 +587,7 @@ export default function MyCreditContent() {
                       {orderModal.rows.map((row, index) => (
                         <tr
                           key={`${text(row.OrderNum)}-${text(row.PartNum)}-${index}`}
-                          className="border-b border-slate-100 align-top text-gray-700 last:border-0"
+                          className="border-b border-slate-100 align-top text-gray-700 odd:bg-white even:bg-[#F4F9FF] last:border-0"
                         >
                           <td className="px-2 py-2.5 text-center tabular-nums">
                             {index + 1}

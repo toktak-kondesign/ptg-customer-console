@@ -62,6 +62,18 @@ export interface CustomerProfileResponse {
   imageError?: string;
 }
 
+export type CustomerWithholdingTaxRow = {
+  Company: string;
+  CustID: string;
+  WithholdingTax: number | null;
+};
+
+export interface CustomerWithholdingTaxResponse {
+  status: string;
+  results: CustomerWithholdingTaxRow[];
+  error?: string;
+}
+
 // Row จาก GET /api/customer-info/accounts — บัญชีลูกค้าที่ลิงก์กัน
 // (CustID ตรงกัน หรือ xRefCustomer_c ชี้มาที่ CustID เดียวกัน)
 // สำหรับ dialog "สลับบัญชี" ใน CustomerHero

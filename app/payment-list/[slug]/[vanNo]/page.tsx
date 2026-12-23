@@ -23,6 +23,7 @@ import {
 import { getVanAccountDtlService } from "@/services/customer/van-account-dtl";
 import { getLogPayCustService } from "@/services/customer/log-pay-cust";
 import { createPayingBillService } from "@/services/customer/paying-bill";
+import { getCustomerWithholdingTaxService } from "@/services/customer/withholding-tax";
 import { getStaffViewedCustomerId } from "@/services/approve-link";
 import { getEtaxInvoicePdfUrl } from "@/services/customer/e-tax";
 import { BANKS } from "@/lib/banks";
@@ -103,6 +104,10 @@ function amountClass(color1: number | null | undefined): string {
   return "text-gray-900";
 }
 
+function roundMoney(value: number): number {
+  return Math.round((value + Number.EPSILON) * 100) / 100;
+}
+
 export default function VanAccountDetailPage() {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -135,6 +140,10 @@ export default function VanAccountDetailPage() {
   const [modalMethod, setModalMethod] = useState<PaymentMethodKey | null>(null);
   const [isSaving, setIsSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
+  const [withholdingTax, setWithholdingTax] = useState(0);
+  const [withholdingTaxStatus, setWithholdingTaxStatus] = useState<
+    "idle" | "loading" | "success" | "error"
+  >("idle");
   const [pdfModal, setPdfModal] = useState<{
     url: string;
     title: string;
@@ -145,6 +154,38 @@ export default function VanAccountDetailPage() {
   const accountCustId =
     searchParams.get("custId")?.trim() ||
     (!isVanAccountNumber ? vanNoRaw.trim() : "");
+
+  useEffect(() => {
+    if (companyCode !== "AKET") {
+      setWithholdingTax(0);
+      setWithholdingTaxStatus("idle");
+      return;
+    }
+    if (!accountCustId) {
+      setWithholdingTax(0);
+      setWithholdingTaxStatus("error");
+      return;
+    }
+
+    let cancelled = false;
+    setWithholdingTaxStatus("loading");
+    getCustomerWithholdingTaxService(accountCustId, companyCode).then(
+      (result) => {
+        if (cancelled) return;
+        const row = result.results[0];
+        if (result.status === "success" && row) {
+          setWithholdingTax(Number(row.WithholdingTax) === 1 ? 1 : 0);
+          setWithholdingTaxStatus("success");
+        } else {
+          setWithholdingTax(0);
+          setWithholdingTaxStatus("error");
+        }
+      },
+    );
+    return () => {
+      cancelled = true;
+    };
+  }, [companyCode, accountCustId]);
 
   useEffect(() => {
     const handleChanged = () => {
@@ -259,6 +300,16 @@ export default function VanAccountDetailPage() {
     (sum, row) => sum + (Number(row.DocInvoiceAmt) || 0),
     0,
   );
+  const shouldApplyWithholdingTax =
+    companyCode === "AKET" && withholdingTax === 1 && selectedTotal > 1000;
+  const withholdingAmount = shouldApplyWithholdingTax
+    ? roundMoney(selectedTotal * 0.01)
+    : 0;
+  const payableTotal = shouldApplyWithholdingTax
+    ? roundMoney(selectedTotal - withholdingAmount)
+    : selectedTotal;
+  const paymentSelectionLocked =
+    companyCode === "AKET" && withholdingTaxStatus !== "success";
 
   const totalPages = Math.max(1, Math.ceil(rows.length / pageSize));
   const page = Math.min(currentPage, totalPages);
@@ -801,9 +852,41 @@ export default function VanAccountDetailPage() {
                   </span>{" "}
                   บาท
                 </p>
+                {shouldApplyWithholdingTax && (
+                  <>
+                    <p>
+                      หัก ณ ที่จ่าย 1% :{" "}
+                      <span className="text-red-600 font-bold text-lg">
+                        {formatAmount(withholdingAmount)}
+                      </span>{" "}
+                      บาท
+                    </p>
+                    <p>
+                      ยอดชำระสุทธิ :{" "}
+                      <span className="text-red-600 font-bold text-lg">
+                        {formatAmount(payableTotal)}
+                      </span>{" "}
+                      บาท
+                    </p>
+                  </>
+                )}
               </div>
             </div>
           </section>
+
+          {companyCode === "AKET" && withholdingTaxStatus === "loading" && (
+            <div className="mb-4 flex justify-end">
+              <LoadingSpinner
+                size={32}
+                label="กำลังตรวจสอบเงื่อนไขหัก ณ ที่จ่าย"
+              />
+            </div>
+          )}
+          {companyCode === "AKET" && withholdingTaxStatus === "error" && (
+            <p className="mb-4 rounded-lg bg-red-50 px-4 py-3 text-sm text-red-600">
+              ไม่สามารถตรวจสอบเงื่อนไขหัก ณ ที่จ่ายได้ กรุณาโหลดหน้าใหม่
+            </p>
+          )}
 
           <section className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
             <div className="bg-white border border-gray-200 rounded-2xl p-5 shadow-sm">
@@ -815,6 +898,7 @@ export default function VanAccountDetailPage() {
                   type="checkbox"
                   checked={selectedMethod === "van"}
                   onChange={() => togglePaymentMethod("van")}
+                  disabled={paymentSelectionLocked}
                   className="w-5 h-5 accent-green-600"
                 />
                 <div className="flex items-center gap-3">
@@ -870,6 +954,7 @@ export default function VanAccountDetailPage() {
                     type="checkbox"
                     checked={selectedMethod === "bank"}
                     onChange={() => togglePaymentMethod("bank")}
+                    disabled={paymentSelectionLocked}
                     className="w-5 h-5 accent-green-600"
                   />
                   <span className="text-sm text-gray-700">โอนผ่านธนาคาร</span>
@@ -879,6 +964,7 @@ export default function VanAccountDetailPage() {
                     type="checkbox"
                     checked={selectedMethod === "cheque-uob"}
                     onChange={() => togglePaymentMethod("cheque-uob")}
+                    disabled={paymentSelectionLocked}
                     className="w-5 h-5 accent-green-600"
                   />
                   <span className="text-sm text-gray-700">
@@ -890,6 +976,7 @@ export default function VanAccountDetailPage() {
                     type="checkbox"
                     checked={selectedMethod === "cheque-ktb"}
                     onChange={() => togglePaymentMethod("cheque-ktb")}
+                    disabled={paymentSelectionLocked}
                     className="w-5 h-5 accent-green-600"
                   />
                   <span className="text-sm text-gray-700">
@@ -909,7 +996,9 @@ export default function VanAccountDetailPage() {
           <div className="flex justify-end mb-8">
             <button
               type="button"
-              disabled={selectedCount === 0 || !selectedMethod}
+              disabled={
+                selectedCount === 0 || !selectedMethod || paymentSelectionLocked
+              }
               onClick={() => selectedMethod && setModalMethod(selectedMethod)}
               className="w-full sm:w-auto px-6 py-2.5 text-sm font-medium text-white bg-[#0B132B] hover:bg-[#1a2744] disabled:bg-gray-300 disabled:cursor-not-allowed rounded-lg transition"
             >
@@ -923,7 +1012,7 @@ export default function VanAccountDetailPage() {
       <PayingBillModal
         open={modalMethod !== null}
         method={modalMethod}
-        defaultAmount={selectedTotal}
+        defaultAmount={payableTotal}
         customerName={customerName}
         customerCustId={accountCustId}
         vanNo={isVanAccountNumber ? vanNoDisplay : "-"}

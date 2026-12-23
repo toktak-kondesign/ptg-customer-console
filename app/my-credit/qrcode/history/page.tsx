@@ -33,15 +33,15 @@ export default async function QrHistoryPage({
             <Link href="/" className="hover:text-sky-600">
               หน้าหลัก
             </Link>
-            <ChevronRight aria-hidden="true" size={16} />
+            |
             <Link href="/my-credit/" className="hover:text-sky-600">
               ข้อมูลวงเงินเครดิต / เงินสด
             </Link>
-            <ChevronRight aria-hidden="true" size={16} />
+            |
             <Link href={qrCodeHref} className="hover:text-sky-600">
               สร้าง QRCode
             </Link>
-            <ChevronRight aria-hidden="true" size={16} />
+            |
             <span aria-current="page" className="font-medium text-sky-600">
               ประวัติการสร้าง QR Code
             </span>
