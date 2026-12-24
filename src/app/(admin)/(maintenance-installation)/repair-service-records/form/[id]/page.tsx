@@ -960,7 +960,7 @@ export default function UserGroupFormPage() {
                 <div className="mt-2 grid grid-cols-1 gap-4 md:grid-cols-2">
                   <div className="mb-2">
                     <label className="mb-1 block text-sm font-medium">
-                      หน่วยงานที่รับผิดชอบ:{" "}
+                      หน่วยงานที่รับผิดชอบในการจัดทำ BOQ:{" "}
                       <span className="text-red-500"> *</span>
                     </label>
                     <AsyncSelect<ReactSelectOption, false>
@@ -1118,15 +1118,14 @@ export default function UserGroupFormPage() {
                               setActualMileage(val);
                             }
                           }}
-                          className={`w-full rounded-md border px-3 py-2 ${
-                            actualMileage &&
-                            !isNaN(parseInt(actualMileage)) &&
-                            !isNaN(parseInt(latestMileage)) &&
-                            parseInt(latestMileage) > 0 &&
-                            parseInt(actualMileage) < parseInt(latestMileage)
+                          className={`w-full rounded-md border px-3 py-2 ${actualMileage &&
+                              !isNaN(parseInt(actualMileage)) &&
+                              !isNaN(parseInt(latestMileage)) &&
+                              parseInt(latestMileage) > 0 &&
+                              parseInt(actualMileage) < parseInt(latestMileage)
                               ? "border-red-500 focus:border-red-500 focus:ring-red-500"
                               : "border-gray-300"
-                          }`}
+                            }`}
                         />
                         {actualMileage &&
                           !isNaN(parseInt(actualMileage)) &&
