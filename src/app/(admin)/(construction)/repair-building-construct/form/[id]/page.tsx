@@ -902,7 +902,7 @@ export default function BuildingNConstructionFormPage() {
               <div className="grid grid-cols-1 gap-2 md:grid-cols-3">
                 <div className="mb-2">
                   <label className="mb-1 block text-sm font-medium">
-                    ฝ่ายที่รับผิดชอบ: <span className="text-red-500">*</span>
+                    หน่วยงานที่รับผิดชอบในการจัดทำ BOQ: <span className="text-red-500">*</span>
                   </label>
                   <AsyncSelect<ReactSelectOption, false>
                     instanceId="repair-type-select"

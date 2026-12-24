@@ -517,6 +517,8 @@ export default function UserGroupFormPage() {
           "บันทึกรายการแจ้งซ่อม",
           "รายละเอียดรายการแจ้งซ่อม",
         ]}
+        fallbackAssessmentStar={mainData.assessment_star}
+        fallbackAssessmentRemark={mainData.assessment_remark}
       />
     );
   }

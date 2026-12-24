@@ -146,6 +146,8 @@ export interface BuildingRepairViewContentProps {
   backPath?: string;
   breadcrumbBase?: string[];
   pageTitle?: string;
+  fallbackAssessmentStar?: number | string | null;
+  fallbackAssessmentRemark?: string | null;
 }
 
 export default function BuildingRepairViewContent({
@@ -157,6 +159,8 @@ export default function BuildingRepairViewContent({
     "เพิ่มรายการแจ้งซ่อม",
   ],
   pageTitle = "เปิดงานซ่อม / Project",
+  fallbackAssessmentStar = null,
+  fallbackAssessmentRemark = "",
 }: BuildingRepairViewContentProps) {
   const router = useRouter();
   const id = projectServiceReqId || "";
@@ -572,9 +576,23 @@ export default function BuildingRepairViewContent({
           setServiceReqLogs(res.serviceReqLog);
         }
 
+        const hasProjectStar =
+          res.assessment_star !== null &&
+          res.assessment_star !== undefined &&
+          String(res.assessment_star).trim() !== "" &&
+          Number(res.assessment_star) > 0;
+        const hasProjectRemark =
+          res.assessment_remark !== null &&
+          res.assessment_remark !== undefined &&
+          String(res.assessment_remark).trim() !== "";
+
         setAssessment({
-          assessment_star: res.assessment_star ?? null,
-          assessment_remark: res.assessment_remark ?? "",
+          assessment_star: hasProjectStar
+            ? res.assessment_star
+            : (fallbackAssessmentStar ?? res.assessment_star ?? null),
+          assessment_remark: hasProjectRemark
+            ? res.assessment_remark
+            : (fallbackAssessmentRemark ?? res.assessment_remark ?? ""),
         });
 
         setRepairRequestData(res);
@@ -625,7 +643,7 @@ export default function BuildingRepairViewContent({
     };
 
     fetchEditData();
-  }, [id, isEditMode]);
+  }, [id, isEditMode, fallbackAssessmentStar, fallbackAssessmentRemark]);
 
   const loadRepairTypeOptions = (
     inputValue: string,

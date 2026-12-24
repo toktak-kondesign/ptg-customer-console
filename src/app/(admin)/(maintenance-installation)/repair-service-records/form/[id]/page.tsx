@@ -1118,15 +1118,14 @@ export default function UserGroupFormPage() {
                               setActualMileage(val);
                             }
                           }}
-                          className={`w-full rounded-md border px-3 py-2 ${
-                            actualMileage &&
-                            !isNaN(parseInt(actualMileage)) &&
-                            !isNaN(parseInt(latestMileage)) &&
-                            parseInt(latestMileage) > 0 &&
-                            parseInt(actualMileage) < parseInt(latestMileage)
+                          className={`w-full rounded-md border px-3 py-2 ${actualMileage &&
+                              !isNaN(parseInt(actualMileage)) &&
+                              !isNaN(parseInt(latestMileage)) &&
+                              parseInt(latestMileage) > 0 &&
+                              parseInt(actualMileage) < parseInt(latestMileage)
                               ? "border-red-500 focus:border-red-500 focus:ring-red-500"
                               : "border-gray-300"
-                          }`}
+                            }`}
                         />
                         {actualMileage &&
                           !isNaN(parseInt(actualMileage)) &&
