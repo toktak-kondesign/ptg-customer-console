@@ -47,6 +47,8 @@ const bankSelectOptions = BANKS.map((bank) => ({
   label: bank.name,
 }));
 
+const QUICK_AMOUNTS = [10000, 20000, 30000, 40000, 50000];
+
 function BankPicker({
   label,
   value,
@@ -107,18 +109,40 @@ function AmountInput({
   placeholder?: string;
 }) {
   return (
-    <input
-      type="text"
-      inputMode="decimal"
-      value={value}
-      placeholder={placeholder}
-      onChange={(event) => {
-        const next = event.target.value.replace(/,/g, "");
-        // กรอกได้เฉพาะตัวเลขและทศนิยมไม่เกิน 2 ตำแหน่ง
-        if (next === "" || /^\d*\.?\d{0,2}$/.test(next)) onChange(next);
-      }}
-      className="w-full rounded-md border border-gray-300 px-3 py-2 text-right text-lg text-gray-700 focus:border-blue-500 focus:outline-none"
-    />
+    <div>
+      <div className="mb-2 flex flex-wrap justify-end gap-1.5">
+        {QUICK_AMOUNTS.map((quickAmount) => {
+          const quickValue = quickAmount.toFixed(2);
+          const isActive = Number(value) === quickAmount;
+          return (
+            <button
+              key={quickAmount}
+              type="button"
+              onClick={() => onChange(quickValue)}
+              className={`rounded-full border px-2 py-1 text-[11px] font-medium transition ${
+                isActive
+                  ? "border-blue-600 bg-blue-600 text-white"
+                  : "border-gray-300 bg-white text-gray-600 hover:border-blue-400 hover:text-blue-600"
+              }`}
+            >
+              {quickAmount.toLocaleString("th-TH")}
+            </button>
+          );
+        })}
+      </div>
+      <input
+        type="text"
+        inputMode="decimal"
+        value={value}
+        placeholder={placeholder}
+        onChange={(event) => {
+          const next = event.target.value.replace(/,/g, "");
+          // กรอกได้เฉพาะตัวเลขและทศนิยมไม่เกิน 2 ตำแหน่ง
+          if (next === "" || /^\d*\.?\d{0,2}$/.test(next)) onChange(next);
+        }}
+        className="w-full rounded-md border border-gray-300 px-3 py-3 text-right text-[2.5rem] leading-none font-semibold text-gray-900 focus:border-blue-500 focus:outline-none sm:text-[3rem]"
+      />
+    </div>
   );
 }
 
@@ -249,7 +273,7 @@ export default function PayingBillModal({
               <p className="mb-3 text-lg text-gray-800">รายละเอียดการโอน :</p>
               <div className="mb-3 flex flex-col gap-2 rounded-lg border border-gray-200 p-4 sm:flex-row sm:items-center sm:gap-4">
                 <span className="text-base text-gray-600">จำนวนเงิน :</span>
-                <div className="w-full sm:ml-auto sm:w-72">
+                <div className="w-full sm:ml-auto sm:w-80">
                   <AmountInput value={amount} onChange={setAmount} />
                 </div>
               </div>

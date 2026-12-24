@@ -114,6 +114,13 @@ function roundMoney(value: number): number {
   return Math.round((value + Number.EPSILON) * 100) / 100;
 }
 
+function isInterestRow(row: VanAccountDtlRow): boolean {
+  return (
+    row.Description?.trim() === "ดอกเบี้ย" ||
+    String(row.HeadNum ?? "").trim() === "0"
+  );
+}
+
 export default function VanAccountDetailPage() {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -315,10 +322,15 @@ export default function VanAccountDetailPage() {
     (sum, row) => sum + (Number(row.DocInvoiceAmt) || 0),
     0,
   );
+  const withholdingBaseTotal = selectedRows.reduce(
+    (sum, row) =>
+      sum + (isInterestRow(row) ? 0 : Number(row.DocInvoiceAmt) || 0),
+    0,
+  );
   const shouldApplyWithholdingTax =
-    companyCode === "AKET" && withholdingTax === 1 && selectedTotal > 1000;
+    companyCode === "AKET" && withholdingTax === 1 && withholdingBaseTotal > 1000;
   const withholdingAmount = shouldApplyWithholdingTax
-    ? roundMoney(selectedTotal * 0.01)
+    ? roundMoney(withholdingBaseTotal * 0.01)
     : 0;
   const payableTotal = shouldApplyWithholdingTax
     ? roundMoney(selectedTotal - withholdingAmount)
@@ -1173,7 +1185,7 @@ export default function VanAccountDetailPage() {
         footer={null}
         width={600}
         closable={!qrSaving}
-        maskClosable={!qrSaving}
+        mask={{ closable: !qrSaving }}
         keyboard={!qrSaving}
         onCancel={() => !qrSaving && setQrPayment(null)}
       >
