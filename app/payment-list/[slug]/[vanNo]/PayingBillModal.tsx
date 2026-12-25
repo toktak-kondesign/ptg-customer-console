@@ -56,7 +56,7 @@ const PAYMENT_METHOD_TITLES: Record<
   { lines: string[]; logo?: string; logoAlt?: string }
 > = {
   van: {
-    lines: ["จ่ายโดยวิธีการโอน", "ผ่านระบบ VAN"],
+    lines: ["จ่ายโดยวิธีการโอน ผ่านระบบ VAN"],
     logo: "/images/UOB-logo.png",
     logoAlt: "UOB",
   },
@@ -76,7 +76,7 @@ const PAYMENT_METHOD_TITLES: Record<
 function PaymentMethodTitle({ method }: { method: PaymentMethodKey }) {
   const config = PAYMENT_METHOD_TITLES[method];
   return (
-    <div className="mr-8 flex items-center gap-3 rounded-xl border border-gray-200 bg-white px-4 py-2.5 shadow-sm">
+    <div className="flex items-center gap-3 rounded-xl border border-gray-200 bg-blue-50 px-4 py-2.5 shadow-sm">
       <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded border border-[#2F6FED] bg-[#2F6FED] text-white">
         <CheckOutlined className="text-[10px]" />
       </span>
@@ -156,10 +156,7 @@ function BankPicker({
 
 function formatAmountInputDisplay(value: string) {
   const [integerPart, decimalPart] = value.split(".");
-  const formattedInteger = integerPart.replace(
-    /\B(?=(\d{3})+(?!\d))/g,
-    ",",
-  );
+  const formattedInteger = integerPart.replace(/\B(?=(\d{3})+(?!\d))/g, ",");
   return decimalPart === undefined
     ? formattedInteger
     : `${formattedInteger}.${decimalPart}`;
@@ -296,7 +293,7 @@ export default function PayingBillModal({
         centered
         width="100%"
         style={{ maxWidth: method === "van" ? 640 : 760 }}
-        closeIcon={<CloseOutlined className="text-gray-400" />}
+        closeIcon={<CloseOutlined className="text-white bg-red-500" />}
         mask={{ closable: !saving }}
       >
         <div className="pt-4">

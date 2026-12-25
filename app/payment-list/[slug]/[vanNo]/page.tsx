@@ -1007,9 +1007,7 @@ export default function VanAccountDetailPage() {
                 />
                 <div className="flex flex-1 items-center justify-between gap-3">
                   <span className="text-sm leading-6 text-gray-700">
-                    จ่ายโดยวิธีการโอน
-                    <br />
-                    ผ่านระบบ VAN
+                    จ่ายโดยวิธีการโอน ผ่านระบบ VAN
                   </span>
                   <img
                     src={img("/images/UOB-logo.png")}
