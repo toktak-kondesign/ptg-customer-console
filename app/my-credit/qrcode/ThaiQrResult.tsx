@@ -21,6 +21,7 @@ interface ThaiQrResultProps {
   custName: string;
   amount: number;
   onBack: () => void;
+  expired?: boolean;
   approval?: {
     text: string;
     date?: string;
@@ -34,6 +35,7 @@ export default function ThaiQrResult({
   custName,
   amount,
   onBack,
+  expired = false,
   approval,
 }: ThaiQrResultProps) {
   const cardRef = useRef<HTMLDivElement>(null);
@@ -120,8 +122,10 @@ export default function ThaiQrResult({
 
         <div className="relative mx-auto mt-6 flex aspect-square w-[min(220px,68vw)] items-center justify-center border border-gray-300">
           <img
-            src={qrImageUrl(result.qrCode)}
-            alt="QR Code สำหรับชำระเงิน"
+            src={
+              expired ? img("/images/qr_expire.jpg") : qrImageUrl(result.qrCode)
+            }
+            alt={expired ? "QR Code หมดอายุ" : "QR Code สำหรับชำระเงิน"}
             className="h-[86%] w-[85%] object-contain"
           />
           {approval?.text && (

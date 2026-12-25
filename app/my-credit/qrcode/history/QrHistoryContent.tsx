@@ -172,6 +172,7 @@ export default function QrHistoryContent() {
         custName={info.custName}
         amount={Number(selectedRow.Amount ?? 0)}
         onBack={() => setSelectedRunno(null)}
+        expired={isFlagged(selectedRow.IsExpire)}
         approval={
           approved
             ? {

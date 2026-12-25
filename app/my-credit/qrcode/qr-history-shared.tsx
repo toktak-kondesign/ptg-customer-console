@@ -63,7 +63,9 @@ export function formatApproveDate(value: string | null): string {
     return `${iso[3]}/${iso[2]}/${year}${time}`;
   }
 
-  const thai = text.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})(?:\s+(\d{1,2})[:.](\d{2}))?/);
+  const thai = text.match(
+    /^(\d{1,2})\/(\d{1,2})\/(\d{4})(?:\s+(\d{1,2})[:.](\d{2}))?/,
+  );
   if (thai) {
     const rawYear = Number(thai[3]);
     const year = rawYear > 2400 ? rawYear : rawYear + 543;
@@ -98,29 +100,33 @@ export function searchableText(row: CashQRCodeHistoryRow): string {
 }
 
 export function StatusIcon({ row }: { row: CashQRCodeHistoryRow }) {
+  const badgeClass =
+    "inline-flex items-center gap-1.5 whitespace-nowrap rounded-[10px] border px-2.5 py-1 text-[11px] font-semibold";
+
   if (isFlagged(row.IsApprove)) {
     return (
-      <CircleCheck
-        aria-label="เติมเงินแล้ว"
-        size={30}
-        className="fill-[#73B82A] text-white"
-      />
+      <span
+        className={`${badgeClass} border-green-200 bg-green-100 text-green-700`}
+      >
+        <CircleCheck aria-hidden="true" size={13} strokeWidth={2.5} />
+        เติมเงินแล้ว
+      </span>
     );
   }
   if (isFlagged(row.IsExpire)) {
     return (
-      <CircleX
-        aria-label="QR Code หมดอายุ"
-        size={29}
-        className="fill-gray-300 text-white"
-      />
+      <span className={`${badgeClass} border-gray-200 bg-red-100 text-red-700`}>
+        <CircleX aria-hidden="true" size={13} strokeWidth={2.5} />
+        หมดอายุ
+      </span>
     );
   }
   return (
-    <Clock
-      aria-label="รอเติมเงิน"
-      size={29}
-      className="fill-amber-400 text-white"
-    />
+    <span
+      className={`${badgeClass} border-amber-200 bg-amber-100 text-amber-700`}
+    >
+      <Clock aria-hidden="true" size={13} strokeWidth={2.5} />
+      รอเติมเงิน
+    </span>
   );
 }

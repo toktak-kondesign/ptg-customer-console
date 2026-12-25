@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import Image from "next/image";
-import { Modal } from "antd";
+import { ConfigProvider, Modal } from "antd";
 import {
   ChevronLeft,
   ChevronRight,
@@ -31,6 +31,10 @@ import {
 
 const errorMessage = (error: unknown, fallback: string) =>
   error instanceof Error && error.message ? error.message : fallback;
+
+const antdFontTheme = {
+  token: { fontFamily: "inherit" },
+};
 
 export default function QrHistoryModal({
   open,
@@ -117,8 +121,9 @@ export default function QrHistoryModal({
   };
 
   return (
-    <Modal
-      open={open}
+    <ConfigProvider theme={antdFontTheme}>
+      <Modal
+        open={open}
       onCancel={handleClose}
       footer={null}
       centered
@@ -161,6 +166,7 @@ export default function QrHistoryModal({
             custName={custName}
             amount={Number(selectedRow.Amount ?? 0)}
             onBack={() => setSelectedRunno(null)}
+            expired={isFlagged(selectedRow.IsExpire)}
             approval={
               isFlagged(selectedRow.IsApprove)
                 ? {
@@ -285,6 +291,7 @@ export default function QrHistoryModal({
           </div>
         </>
       )}
-    </Modal>
+      </Modal>
+    </ConfigProvider>
   );
 }

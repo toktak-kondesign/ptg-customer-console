@@ -82,9 +82,18 @@ function PaymentMethodTitle({ method }: { method: PaymentMethodKey }) {
   const config = PAYMENT_METHOD_TITLES[method];
   return (
     <div className="flex items-center gap-3 rounded-xl border border-gray-200 bg-blue-50 px-4 py-2.5 shadow-sm">
-      <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded border border-[#2F6FED] bg-[#2F6FED] text-white">
-        <CheckOutlined className="text-[10px]" />
-      </span>
+      {config.logo ? (
+        <img
+          src={img(config.logo)}
+          alt={config.logoAlt ?? ""}
+          className="h-9 w-auto shrink-0 object-contain"
+        />
+      ) : (
+        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-blue-100 bg-blue-50 text-[#2F6FED]">
+          <BankOutlined />
+        </span>
+      )}
+
       <span className="flex min-w-0 flex-1 items-center justify-between gap-3">
         <span className="min-w-0 text-lg font-medium leading-6 text-gray-700">
           {config.lines.map((line) => (
@@ -93,17 +102,6 @@ function PaymentMethodTitle({ method }: { method: PaymentMethodKey }) {
             </span>
           ))}
         </span>
-        {config.logo ? (
-          <img
-            src={img(config.logo)}
-            alt={config.logoAlt ?? ""}
-            className="h-9 w-auto shrink-0 object-contain"
-          />
-        ) : (
-          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-blue-100 bg-blue-50 text-[#2F6FED]">
-            <BankOutlined />
-          </span>
-        )}
       </span>
     </div>
   );
@@ -302,17 +300,19 @@ export default function PayingBillModal({
         >
           <div className="pt-4">
             {method === "van" && (
-              <div className="flex flex-col items-stretch justify-center gap-3  sm:items-start sm:gap-3">
-                <label className="text-base font-semibold text-blue-700">
-                  กรอกจำนวนเงินที่ต้องการชำระ :
-                  <span className="text-gray-500 font-normal ml-2">
-                    เลขที่บัญชี : 4570101912
-                  </span>
-                </label>
-                <div className="w-full flex justify-end">
-                  <AmountInput value={amount} onChange={setAmount} />
+              <>
+                <span className="text-gray-500 font-normal -mt-4 absolute">
+                  เลขที่บัญชี : 4570101912
+                </span>
+                <div className="flex flex-col items-stretch justify-center mt-4 gap-3  sm:items-start sm:gap-3">
+                  <label className="text-base font-semibold text-blue-700">
+                    กรอกจำนวนเงินที่ต้องการชำระ :
+                  </label>
+                  <div className="w-full flex justify-end">
+                    <AmountInput value={amount} onChange={setAmount} />
+                  </div>
                 </div>
-              </div>
+              </>
             )}
 
             {method === "bank" && (
