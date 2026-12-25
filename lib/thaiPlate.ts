@@ -1,4 +1,5 @@
 const THAI_CONSONANTS = "ก-ฮ";
+const THAI_DIGIT_ZERO = "๐".charCodeAt(0);
 
 // รูปแบบป้ายทะเบียนรถไทย (ตัดช่องว่างออกก่อนตรวจ) — บังคับตัวย่อจังหวัด 2 ตัวอักษรท้ายป้าย:
 //  - เลขนำหน้า 2 หลัก + เลข 4 หลัก (มีขีดหรือไม่ก็ได้) + จังหวัด  เช่น 83-1193 นศ, 80-7786ปน
@@ -9,7 +10,12 @@ const PLATE_PATTERNS = [
 ];
 
 export const normalizePlate = (raw: string) =>
-  raw.trim().replace(/\s+/g, "").replace(/[‐-―]/g, "-");
+  raw
+    .replace(/[\s\u200B-\u200F\u202A-\u202E\u2060-\u2064\uFEFF]/g, "")
+    .replace(/[‐-―−]/g, "-")
+    .replace(/[๐-๙]/g, (digit) =>
+      String(digit.charCodeAt(0) - THAI_DIGIT_ZERO),
+    );
 
 export const isValidThaiPlate = (raw: string) => {
   const plate = normalizePlate(raw);

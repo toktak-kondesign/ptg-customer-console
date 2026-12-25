@@ -248,6 +248,7 @@ export default function RequestCardModal({
   } | null>(null);
 
   const cardRef = useRef<HTMLDivElement>(null);
+  const plateInputRef = useRef<HTMLInputElement>(null);
   const [downloading, setDownloading] = useState(false);
 
   const loadProfile = async (id: string) => {
@@ -459,11 +460,15 @@ export default function RequestCardModal({
       setFormError("กรุณากรอกหมายเลขเบอร์โทรศัพท์ 10 หลักให้ถูกต้อง");
       return;
     }
-    if (!plateNormalized) {
+
+    const inputPlate = plateInputRef.current?.value ?? plate;
+    const inputPlateNormalized = normalizePlate(inputPlate);
+    if (inputPlate !== plate) setPlate(inputPlate);
+    if (!inputPlateNormalized) {
       setFormError("กรุณากรอกหมายเลขทะเบียนรถบรรทุก");
       return;
     }
-    if (!isValidThaiPlate(plateNormalized)) {
+    if (!isValidThaiPlate(inputPlateNormalized)) {
       setFormError(
         "รูปแบบทะเบียนรถไม่ถูกต้อง ต้องลงท้ายด้วยตัวย่อจังหวัด 2 ตัวอักษร (ตัวอย่าง 83-1193 นศ, 1ขค1228 กท)",
       );
@@ -472,7 +477,11 @@ export default function RequestCardModal({
 
     setFormError(null);
     setSubmitting(true);
-    const res = await checkCarService(plateNormalized, cust.id, phoneValue);
+    const res = await checkCarService(
+      inputPlateNormalized,
+      cust.id,
+      phoneValue,
+    );
     setSubmitting(false);
 
     if (res.status !== "success") {
@@ -728,6 +737,7 @@ export default function RequestCardModal({
                   หมายเลขทะเบียนรถบรรทุก<span className="text-red-500">*</span>
                 </label>
                 <input
+                  ref={plateInputRef}
                   value={plate}
                   onChange={(e) => setPlate(e.target.value)}
                   placeholder="กรอกหมายเลขทะเบียนรถ เช่น 80-1234 นศ"
