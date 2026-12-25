@@ -982,6 +982,11 @@ export default function VanAccountDetailPage() {
             </p>
           )}
 
+          {saveError && (
+            <p className="mt-4 rounded-lg bg-red-50 px-4 py-2 text-sm text-red-600">
+              {saveError}
+            </p>
+          )}
           <section className="mb-6 grid grid-cols-1 gap-5 lg:grid-cols-3">
             <div className="bg-white border border-gray-200 rounded-2xl p-5 shadow-sm">
               <div className="mb-5 flex items-center gap-2 text-gray-800">
@@ -1229,6 +1234,7 @@ export default function VanAccountDetailPage() {
         saving={isSaving}
         error={saveError}
         onClose={closeModal}
+        onErrorChange={setSaveError}
         onSubmit={handleSubmitPayingBill}
       />
 
