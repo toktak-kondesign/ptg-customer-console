@@ -421,7 +421,7 @@ export default function PayingBillModal({
                       onChange={setBankFrom}
                       options={bankSelectOptions}
                       placeholder="เลือกธนาคาร"
-                      className="w-full [--ant-select-height:46px]"
+                      className="w-full ![--ant-select-height:46px]"
                     />
                   </div>
                   <div className="rounded-lg border border-gray-200 p-4">

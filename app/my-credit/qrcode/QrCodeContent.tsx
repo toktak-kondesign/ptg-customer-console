@@ -33,6 +33,14 @@ import QrHistoryModal from "./QrHistoryModal";
 
 const AMOUNT_PATTERN = /^\d*(\.\d{0,2})?$/;
 
+function formatAmountInputDisplay(value: string) {
+  const [integerPart, decimalPart] = value.split(".");
+  const formattedInteger = integerPart.replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+  return decimalPart === undefined
+    ? formattedInteger
+    : `${formattedInteger}.${decimalPart}`;
+}
+
 const errorMessage = (error: unknown, fallback: string) =>
   error instanceof Error && error.message ? error.message : fallback;
 
@@ -333,28 +341,19 @@ export default function QrCodeContent() {
           <SectionTitle icon={<Wallet aria-hidden="true" size={18} />}>
             ระบุจำนวนเงิน
           </SectionTitle>
-          <label className="flex items-center gap-3 rounded-xl border border-gray-200 bg-white px-4 focus-within:border-sky-400 focus-within:ring-2 focus-within:ring-sky-100">
-            <span className="sr-only">จำนวนเงิน</span>
-            <span
-              aria-hidden="true"
-              className="text-lg font-semibold text-gray-400"
-            >
-              ฿
-            </span>
-            <input
-              type="text"
-              inputMode="decimal"
-              autoComplete="off"
-              placeholder="0.00"
-              value={amount}
-              onChange={(event) => {
-                const value = event.target.value.replace(/,/g, "");
-                if (AMOUNT_PATTERN.test(value)) setAmount(value);
-              }}
-              className="h-12 min-w-0 flex-1 bg-transparent text-right text-lg font-semibold text-[#102957] outline-none"
-            />
-            <span className="text-sm text-gray-500">บาท</span>
-          </label>
+          <input
+            type="text"
+            inputMode="decimal"
+            autoComplete="off"
+            aria-label="จำนวนเงิน"
+            placeholder="0.00"
+            value={formatAmountInputDisplay(amount)}
+            onChange={(event) => {
+              const value = event.target.value.replace(/,/g, "");
+              if (AMOUNT_PATTERN.test(value)) setAmount(value);
+            }}
+            className="w-full rounded-md border border-gray-300 px-3 py-3 text-right text-[2.5rem] leading-none font-semibold text-gray-900 focus:border-blue-500 focus:outline-none sm:text-[3rem]"
+          />
         </div>
       )}
 
