@@ -25,3 +25,33 @@ export interface OrderPickerResponse {
   results: OrderPickerProduct[];
   error?: string;
 }
+
+export interface PendingOrderSendLine {
+  Line: number;
+  OrderNum: string | null;
+  OrderLine: number | null;
+  ItemCode: string;
+  ItemName: string;
+  NumSend: number;
+  Unit: string;
+  WorkCus: string | null;
+}
+
+export interface PendingOrderSendRow extends PendingOrderSendLine {
+  OrderCode: string;
+  DateSend: string | null;
+  SendStatus: string;
+  TxtStatus: string;
+  CarRegister: string | null;
+  AllProduct: string | null;
+  LocationCode: string | null;
+  LocationName: string | null;
+  Lattitude: number | null;
+  Longitude: number | null;
+}
+
+export interface PendingOrderSendResponse {
+  status: string;
+  results: PendingOrderSendRow[];
+  error?: string;
+}

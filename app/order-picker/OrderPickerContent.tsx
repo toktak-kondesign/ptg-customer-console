@@ -1,22 +1,35 @@
 "use client";
 import LoadingSpinner from "@/components/LoadingSpinner";
+import OtpConfirmModal from "@/components/OtpConfirmModal";
 
 import { useEffect, useState, type ReactNode } from "react";
 import { Modal, Tooltip } from "antd";
 import type { CustomerAccountRow } from "@/interfaces/customer";
-import type { OrderPickerProduct } from "@/interfaces/order-picker";
+import type {
+  OrderPickerProduct,
+  PendingOrderSendRow,
+} from "@/interfaces/order-picker";
 import {
   CUSTOMER_SESSION_CHANGED_EVENT,
   getAuthUser,
+  getCustomerInfoName,
   getSessionCustomerId,
   getViewedCustomerId,
+  isStaffViewMode,
   setViewedCustomerId,
 } from "@/lib/auth";
 import { refreshCustomerSession } from "@/services/approve-link";
+import { BASE_PATH } from "@/lib/env";
 import { getCustomerAccountsService } from "@/services/customer/accounts";
-import { getOrderPickerProductsService } from "@/services/customer/order-picker";
+import {
+  cancelOrderSendService,
+  getOrderPickerProductsService,
+  getPendingOrderSendBillsService,
+} from "@/services/customer/order-picker";
 
-type IconName = "user" | "package" | "truck" | "layers" | "pin";
+type IconName = "user" | "package" | "truck" | "layers" | "pin" | "trash";
+
+const CANCELLABLE_SEND_STATUSES = new Set(["N", "Y", "R", "W"]);
 
 const ACCOUNT_PREVIEW_COUNT = 6;
 const PRODUCTS_PER_PAGE = 20;
@@ -48,6 +61,8 @@ function Icon({
       "M3 16V5h12v11H3Zm12-8h4l3 5v3h-7M8 17a2 2 0 1 1-4 0 2 2 0 0 1 4 0Zm12 0a2 2 0 1 1-4 0 2 2 0 0 1 4 0Z",
     layers: "m12 3 10 5-10 5L2 8l10-5ZM2 12l10 5 10-5M2 16l10 5 10-5",
     pin: "M12 21s-7-5.1-7-11a7 7 0 1 1 14 0c0 5.9-7 11-7 11Zm0-8.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5Z",
+    trash:
+      "M3 6h18M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2m3 0v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6h14ZM10 11v6M14 11v6",
   };
   return (
     <svg
@@ -289,16 +304,26 @@ function RemainingQuantity({ product }: { product: OrderPickerProduct }) {
   );
 }
 
+type PendingOrderSendBill = PendingOrderSendRow & {
+  lines: PendingOrderSendRow[];
+};
+
 export default function OrderPickerContent() {
   const [accounts, setAccounts] = useState<CustomerAccountRow[]>([]);
   const [custID, setCustID] = useState("");
   const [products, setProducts] = useState<OrderPickerProduct[]>([]);
+  const [pendingRows, setPendingRows] = useState<PendingOrderSendRow[]>([]);
   const [accountsLoading, setAccountsLoading] = useState(true);
   const [loading, setLoading] = useState(false);
+  const [pendingLoading, setPendingLoading] = useState(false);
   const [accountsError, setAccountsError] = useState("");
   const [error, setError] = useState("");
+  const [pendingError, setPendingError] = useState("");
   const [retry, setRetry] = useState(0);
   const [switching, setSwitching] = useState(false);
+  const [staffMode, setStaffMode] = useState(false);
+  const [staffCidInput, setStaffCidInput] = useState("");
+  const [staffSwitchError, setStaffSwitchError] = useState("");
   const [accountsExpanded, setAccountsExpanded] = useState(false);
   const [currentPage, setCurrentPage] = useState(1);
   const [activeTab, setActiveTab] = useState<"orders" | "pendingCards">(
@@ -306,6 +331,11 @@ export default function OrderPickerContent() {
   );
   const [selectedProduct, setSelectedProduct] =
     useState<OrderPickerProduct | null>(null);
+  const [cancelTarget, setCancelTarget] =
+    useState<PendingOrderSendBill | null>(null);
+  const [otpBill, setOtpBill] = useState<PendingOrderSendBill | null>(null);
+  const [cancelling, setCancelling] = useState(false);
+  const [cancelError, setCancelError] = useState("");
 
   useEffect(() => {
     let controller: AbortController | undefined;
@@ -315,10 +345,12 @@ export default function OrderPickerContent() {
       const signal = controller.signal;
       const current = getSessionCustomerId();
       const base = getAuthUser()?.custID?.trim() || current;
+      const staff = isStaffViewMode() && Boolean(getViewedCustomerId());
+      setStaffMode(staff);
       setCustID(current);
-      setAccountsLoading(Boolean(base));
+      setAccountsLoading(!staff && Boolean(base));
       setAccountsError("");
-      if (!base) {
+      if (staff || !base) {
         setAccounts([]);
         return;
       }
@@ -346,8 +378,11 @@ export default function OrderPickerContent() {
     if (switching) return;
     const controller = new AbortController();
     setProducts([]);
+    setPendingRows([]);
     setError("");
+    setPendingError("");
     setLoading(Boolean(custID));
+    setPendingLoading(Boolean(custID));
     if (custID) {
       void getOrderPickerProductsService(custID, controller.signal).then(
         (result) => {
@@ -359,6 +394,17 @@ export default function OrderPickerContent() {
           } else setError(result.error || "ไม่สามารถโหลดรายการสินค้าได้");
         },
       );
+      void getPendingOrderSendBillsService(custID, controller.signal).then(
+        (result) => {
+          if (controller.signal.aborted) return;
+          setPendingLoading(false);
+          if (result.status === "success") {
+            setPendingRows(result.results);
+          } else {
+            setPendingError(result.error || "ไม่สามารถโหลดใบขึ้นสินค้าที่ค้างอยู่ได้");
+          }
+        },
+      );
     }
     return () => controller.abort();
   }, [custID, retry, switching]);
@@ -367,6 +413,7 @@ export default function OrderPickerContent() {
     if (switching || account.CustID === custID) return;
     setSwitching(true);
     setProducts([]);
+    setPendingRows([]);
     setCurrentPage(1);
     const previous = getViewedCustomerId();
     setViewedCustomerId(
@@ -381,8 +428,79 @@ export default function OrderPickerContent() {
     setSwitching(false);
   };
 
+  // Staff mode: สลับลูกค้าที่สวมสิทธิ์ — ตรวจรหัสกับ customer search ก่อน
+  // แล้ว re-mint CustomerAccessToken ด้วย refreshCustomerSession เพื่อให้
+  // token/customer-info ตรงกับ cid ใหม่ ไม่ชนกับ session ลูกค้ารายก่อน
+  const switchStaffCustomer = async () => {
+    const next = staffCidInput.trim();
+    if (switching || !next || next === custID) return;
+    setSwitching(true);
+    setStaffSwitchError("");
+    try {
+      const searchRes = await fetch(`${BASE_PATH}/api/customer/search`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ searchTerm: next }),
+      });
+      const searchData = (await searchRes.json()) as {
+        success?: boolean;
+        data?: Record<string, unknown> | null;
+      };
+      if (!searchRes.ok || !searchData.success || !searchData.data) {
+        setStaffSwitchError(`ไม่พบข้อมูลลูกค้า ${next}`);
+        return;
+      }
+      const previous = getViewedCustomerId();
+      setViewedCustomerId(next);
+      setProducts([]);
+      setPendingRows([]);
+      setCurrentPage(1);
+      const refreshed = await refreshCustomerSession();
+      if (!refreshed) {
+        setViewedCustomerId(previous || null);
+        setStaffSwitchError("ไม่สามารถสลับลูกค้าได้ กรุณาลองใหม่");
+      } else {
+        setStaffCidInput("");
+      }
+      setCustID(getSessionCustomerId());
+    } catch {
+      setStaffSwitchError("ไม่สามารถตรวจสอบรหัสลูกค้าได้ กรุณาลองใหม่");
+    } finally {
+      setSwitching(false);
+    }
+  };
+
+  const doCancelBill = async (bill: PendingOrderSendBill) => {
+    if (cancelling) return;
+    setCancelling(true);
+    setCancelError("");
+    const result = await cancelOrderSendService(bill.OrderCode, custID);
+    setCancelling(false);
+    if (result.success) {
+      setPendingRows((rows) =>
+        rows.filter((row) => row.OrderCode !== bill.OrderCode),
+      );
+    } else {
+      setCancelError(result.error || "ไม่สามารถยกเลิกใบขึ้นสินค้าได้");
+    }
+  };
+
+  // ยืนยันยกเลิก — สถานะ W (รับใบงานแล้ว) ต้องผ่าน OTP อีกชั้นก่อนยกเลิกจริง
+  const handleConfirmCancel = () => {
+    const bill = cancelTarget;
+    setCancelTarget(null);
+    if (!bill) return;
+    if ((bill.SendStatus || "").trim().toUpperCase() === "W") {
+      setOtpBill(bill);
+      return;
+    }
+    void doCancelBill(bill);
+  };
+
   const customerName =
-    accounts.find((account) => account.CustID === custID)?.Name || custID;
+    accounts.find((account) => account.CustID === custID)?.Name ||
+    getCustomerInfoName() ||
+    custID;
   const firstAccounts = accounts.slice(0, ACCOUNT_PREVIEW_COUNT);
   const selectedOutsidePreview = accounts.find(
     (account) => account.CustID === custID && !firstAccounts.includes(account),
@@ -422,6 +540,16 @@ export default function OrderPickerContent() {
               totalPages,
             ]
           : [1, "…", safePage - 1, safePage, safePage + 1, "…", totalPages];
+  const pendingBills = Array.from(
+    pendingRows
+      .reduce((map, row) => {
+        const bill = map.get(row.OrderCode) ?? { ...row, lines: [] as PendingOrderSendRow[] };
+        bill.lines.push(row);
+        map.set(row.OrderCode, bill);
+        return map;
+      }, new Map<string, PendingOrderSendRow & { lines: PendingOrderSendRow[] }>())
+      .values(),
+  );
   const retryButton = (
     <button
       type="button"
@@ -434,6 +562,59 @@ export default function OrderPickerContent() {
 
   return (
     <div className="relative mt-4 rounded-3xl border border-white bg-white/80 p-3 shadow-lg shadow-blue-900/10 sm:p-5">
+      {staffMode ? (
+        <section
+          aria-label="ลูกค้าที่กำลังดู"
+          className="mb-5 flex items-center gap-3 rounded-2xl bg-gradient-to-r from-blue-50/70 to-white p-3 sm:p-4"
+        >
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-gradient-to-b from-white to-blue-100 text-blue-700 shadow-inner">
+            <Icon name="user" />
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="block break-words text-sm font-bold text-[#0754b8]">
+              {custID}
+            </span>
+            <span className="mt-0.5 block break-words text-xs text-slate-600">
+              {customerName}
+            </span>
+          </span>
+          <div className="flex min-w-0 flex-col items-end gap-1">
+            <div className="flex items-center gap-2">
+              <label htmlFor="staff-cid-input" className="sr-only">
+                รหัสลูกค้า
+              </label>
+              <input
+                id="staff-cid-input"
+                type="text"
+                value={staffCidInput}
+                disabled={switching}
+                onChange={(event) => {
+                  setStaffCidInput(event.target.value);
+                  setStaffSwitchError("");
+                }}
+                onKeyDown={(event) => {
+                  if (event.key === "Enter") void switchStaffCustomer();
+                }}
+                placeholder="รหัสลูกค้า"
+                className="w-32 rounded-lg border border-blue-200 bg-white px-2.5 py-1.5 text-xs text-[#12366b] placeholder:text-slate-400 focus:border-blue-400 focus:outline-none focus:ring-2 focus:ring-blue-100 disabled:cursor-wait sm:w-40"
+              />
+              <button
+                type="button"
+                disabled={switching || !staffCidInput.trim() || staffCidInput.trim() === custID}
+                onClick={() => void switchStaffCustomer()}
+                className="shrink-0 rounded-lg border border-blue-200 bg-white px-3 py-1.5 text-xs font-bold text-blue-700 shadow-sm transition hover:border-blue-400 hover:bg-blue-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                {switching ? "กำลังสลับ…" : "เลือกรหัส"}
+              </button>
+            </div>
+            {staffSwitchError && (
+              <p role="alert" className="text-right text-[11px] text-rose-700">
+                {staffSwitchError}
+              </p>
+            )}
+          </div>
+        </section>
+      ) : (
       <section
         aria-labelledby="customer-selection-title"
         aria-busy={accountsLoading || switching}
@@ -505,6 +686,7 @@ export default function OrderPickerContent() {
           </p>
         )}
       </section>
+      )}
       <section
         aria-label="รายการสินค้าคงเหลือ"
         aria-busy={loading || switching}
@@ -732,26 +914,211 @@ export default function OrderPickerContent() {
             </div>
           )}
         </div>
-        {activeTab === "pendingCards" && (
-          <div
-            id="order-picker-panel-pending-cards"
-            role="tabpanel"
-            aria-labelledby="order-picker-tab-pending-cards"
-            className="rounded-2xl border border-dashed border-blue-200 bg-blue-50/50 px-4 py-16 text-center"
-          >
-            <Icon
-              name="truck"
-              className="mx-auto mb-3 h-10 w-10 text-blue-300"
-            />
-            <p className="font-bold text-[#12366b]">ยังไม่มีข้อมูล</p>
-          </div>
-        )}
+        <div
+          id="order-picker-panel-pending-cards"
+          role="tabpanel"
+          aria-labelledby="order-picker-tab-pending-cards"
+          hidden={activeTab !== "pendingCards"}
+        >
+          {pendingBills.length > 0 && (
+            <div className="overflow-x-auto rounded-2xl border border-blue-100 shadow-sm shadow-blue-900/10">
+              <table className="min-w-full divide-y divide-blue-100">
+                <thead>
+                  <tr className="bg-gradient-to-r from-[#527cbd] via-[#28579f] to-[#0754b8] text-left text-xs font-bold text-white sm:text-sm">
+                    <th scope="col" className="whitespace-nowrap px-4 py-3">เลขที่ใบงาน</th>
+                    <th scope="col" className="whitespace-nowrap px-4 py-3">วันที่</th>
+                    <th scope="col" className="whitespace-nowrap px-4 py-3">ทะเบียนรถ</th>
+                    <th scope="col" className="px-4 py-3">สถานที่รับสินค้า</th>
+                    <th scope="col" className="px-4 py-3">รายการสินค้า</th>
+                    <th scope="col" className="whitespace-nowrap px-4 py-3 text-center">สถานะ</th>
+                    <th scope="col" className="whitespace-nowrap px-4 py-3 text-center">การจัดการ</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-blue-50">
+                  {pendingBills.map((bill, index) => {
+                    const canCancel = CANCELLABLE_SEND_STATUSES.has(
+                      (bill.SendStatus || "").trim().toUpperCase(),
+                    );
+                    return (
+                      <tr
+                        key={bill.OrderCode}
+                        className={index % 2 ? "bg-[#F4F9FF]" : "bg-white"}
+                      >
+                        <td className="whitespace-nowrap px-4 py-3 align-top text-xs font-bold text-[#0754b8] sm:text-sm">
+                          {bill.OrderCode}
+                        </td>
+                        <td className="whitespace-nowrap px-4 py-3 align-top text-xs text-slate-600">
+                          {bill.DateSend || "-"}
+                        </td>
+                        <td className="whitespace-nowrap px-4 py-3 align-top text-xs text-slate-600">
+                          {bill.CarRegister || "-"}
+                        </td>
+                        <td className="min-w-32 px-4 py-3 align-top text-xs text-slate-600">
+                          {bill.LocationName || bill.LocationCode || "-"}
+                        </td>
+                        <td className="min-w-56 px-4 py-3 align-top">
+                          <ul className="space-y-1">
+                            {bill.lines.map((line) => (
+                              <li
+                                key={`${bill.OrderCode}-${line.Line}`}
+                                className="text-xs"
+                              >
+                                <span className="font-bold text-[#0754b8]">
+                                  {line.ItemCode}
+                                </span>{" "}
+                                <span className="text-[#12366b]">
+                                  {line.ItemName}
+                                </span>
+                                <span className="ml-1 whitespace-nowrap font-semibold tabular-nums text-[#0754b8]">
+                                  {formatQuantity(line.NumSend)} {line.Unit}
+                                </span>
+                                {line.OrderNum ? (
+                                  <span className="ml-1 text-[10px] font-semibold text-slate-400">
+                                    SO:{line.OrderNum}
+                                  </span>
+                                ) : null}
+                              </li>
+                            ))}
+                          </ul>
+                        </td>
+                        <td className="whitespace-nowrap px-4 py-3 align-top text-center">
+                          <span className="inline-flex items-center rounded-full border border-amber-200 bg-amber-50 px-2.5 py-0.5 text-[11px] font-bold text-amber-700">
+                            {bill.TxtStatus || bill.SendStatus || "-"}
+                          </span>
+                        </td>
+                        <td className="whitespace-nowrap px-4 py-3 align-top text-center">
+                          {canCancel ? (
+                            <button
+                              type="button"
+                              disabled={cancelling}
+                              aria-label={`ยกเลิกใบขึ้นสินค้า ${bill.OrderCode}`}
+                              title="ยกเลิกใบขึ้นสินค้า"
+                              onClick={() => setCancelTarget(bill)}
+                              className="inline-flex items-center justify-center rounded-lg p-1.5 text-rose-600 transition hover:bg-rose-50 hover:text-rose-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-400 disabled:cursor-wait disabled:opacity-50"
+                            >
+                              <Icon name="trash" className="h-4.5 w-4.5" />
+                            </button>
+                          ) : (
+                            <span className="text-slate-300">-</span>
+                          )}
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          )}
+          {cancelError && (
+            <div
+              role="alert"
+              className="mt-3 rounded-2xl bg-rose-50 px-4 py-3 text-sm text-rose-700"
+            >
+              {cancelError}
+            </div>
+          )}
+          {(pendingLoading || switching) && (
+            <div
+              role="status"
+              className="rounded-2xl bg-blue-50/70 px-4 py-16 text-center text-sm text-blue-700"
+            >
+              <LoadingSpinner label="กำลังโหลดใบขึ้นสินค้าที่ค้างอยู่" />
+            </div>
+          )}
+          {pendingError && !switching && (
+            <div
+              role="alert"
+              className="rounded-2xl bg-rose-50 px-4 py-12 text-center text-sm text-rose-700"
+            >
+              {pendingError}
+              {retryButton}
+            </div>
+          )}
+          {!pendingLoading && !switching && !pendingError && !pendingBills.length && (
+            <div
+              role="status"
+              className="rounded-2xl bg-blue-50/60 px-4 py-16 text-center"
+            >
+              <Icon
+                name="truck"
+                className="mx-auto mb-3 h-10 w-10 text-blue-300"
+              />
+              <p className="font-bold text-[#12366b]">
+                ไม่มีใบขึ้นสินค้าที่ค้างอยู่
+              </p>
+            </div>
+          )}
+        </div>
       </section>
       <OrderDetailModal
         product={selectedProduct}
         custID={custID}
         customerName={customerName}
         onClose={() => setSelectedProduct(null)}
+      />
+      <Modal
+        open={Boolean(cancelTarget)}
+        onCancel={() => setCancelTarget(null)}
+        footer={null}
+        centered
+        width={440}
+      >
+        <div className="px-2 py-2 text-center">
+          <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-rose-50 text-rose-500 ring-4 ring-rose-100">
+            <Icon name="trash" className="h-7 w-7" />
+          </div>
+          <h3 className="mt-3 text-lg font-bold text-[#12366b]">
+            ยืนยันการยกเลิกใบขึ้นสินค้า
+          </h3>
+          <p className="mt-3 text-sm text-slate-700">
+            คุณแน่ใจว่าจะยกเลิกใช่หรือไม่
+          </p>
+          {cancelTarget && (
+            <p className="mt-1 text-sm font-bold text-rose-600">
+              {cancelTarget.OrderCode}
+            </p>
+          )}
+          {(cancelTarget?.SendStatus || "").trim().toUpperCase() === "W" && (
+            <p className="mt-3 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-700">
+              ใบขึ้นสินค้านี้รับใบงานแล้ว ต้องยืนยันตัวตนด้วย OTP อีกครั้ง
+            </p>
+          )}
+          <div className="mt-5 flex justify-center gap-3">
+            <button
+              type="button"
+              onClick={() => setCancelTarget(null)}
+              className="rounded-xl border border-slate-200 bg-white px-6 py-2 text-sm font-bold text-slate-600 transition hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-400"
+            >
+              ไม่ใช่
+            </button>
+            <button
+              type="button"
+              onClick={handleConfirmCancel}
+              className="rounded-xl bg-rose-600 px-6 py-2 text-sm font-bold text-white shadow-sm transition hover:bg-rose-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-400"
+            >
+              ใช่ ยกเลิก
+            </button>
+          </div>
+        </div>
+      </Modal>
+      <OtpConfirmModal
+        open={Boolean(otpBill)}
+        custId={custID}
+        title="ยืนยัน OTP เพื่อยกเลิกใบขึ้นสินค้า"
+        description={
+          otpBill ? (
+            <p className="text-sm text-gray-800">
+              ยกเลิกใบขึ้นสินค้า{" "}
+              <span className="font-semibold">{otpBill.OrderCode}</span>
+            </p>
+          ) : undefined
+        }
+        onCancel={() => setOtpBill(null)}
+        onVerified={() => {
+          const bill = otpBill;
+          setOtpBill(null);
+          if (bill) void doCancelBill(bill);
+        }}
       />
     </div>
   );
