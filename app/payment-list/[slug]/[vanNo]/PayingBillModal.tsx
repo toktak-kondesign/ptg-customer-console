@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Image from "next/image";
 import {
   BankOutlined,
+  CheckOutlined,
   CloseOutlined,
   FileProtectOutlined,
   UserOutlined,
@@ -15,6 +16,7 @@ import dayjs from "dayjs";
 import buddhistEra from "dayjs/plugin/buddhistEra";
 import "dayjs/locale/th";
 import { BANKS, getBankLogo, getBankName } from "@/lib/banks";
+import { img } from "@/lib/env";
 import { toDateInputValue, toTimeInputValue } from "@/lib/format";
 import type {
   PaymentMethodKey,
@@ -48,6 +50,59 @@ const bankSelectOptions = BANKS.map((bank) => ({
 }));
 
 const QUICK_AMOUNTS = [10000, 20000, 30000, 40000, 50000];
+
+const PAYMENT_METHOD_TITLES: Record<
+  PaymentMethodKey,
+  { lines: string[]; logo?: string; logoAlt?: string }
+> = {
+  van: {
+    lines: ["จ่ายโดยวิธีการโอน", "ผ่านระบบ VAN"],
+    logo: "/images/UOB-logo.png",
+    logoAlt: "UOB",
+  },
+  bank: { lines: ["โอนผ่านธนาคาร"] },
+  "cheque-uob": {
+    lines: ["จ่ายโดยเช็ค (UOB)"],
+    logo: "/images/UOB-logo.png",
+    logoAlt: "UOB",
+  },
+  "cheque-ktb": {
+    lines: ["จ่ายโดยเช็ค (กรุงไทย)"],
+    logo: "/images/bank_acc_img/KTB.png",
+    logoAlt: "ธนาคารกรุงไทย",
+  },
+};
+
+function PaymentMethodTitle({ method }: { method: PaymentMethodKey }) {
+  const config = PAYMENT_METHOD_TITLES[method];
+  return (
+    <div className="mr-8 flex items-center gap-3 rounded-xl border border-gray-200 bg-white px-4 py-2.5 shadow-sm">
+      <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded border border-[#2F6FED] bg-[#2F6FED] text-white">
+        <CheckOutlined className="text-[10px]" />
+      </span>
+      <span className="flex min-w-0 flex-1 items-center justify-between gap-3">
+        <span className="min-w-0 text-sm leading-6 text-gray-700">
+          {config.lines.map((line) => (
+            <span key={line} className="block">
+              {line}
+            </span>
+          ))}
+        </span>
+        {config.logo ? (
+          <img
+            src={img(config.logo)}
+            alt={config.logoAlt ?? ""}
+            className="h-9 w-auto shrink-0 object-contain"
+          />
+        ) : (
+          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-blue-100 bg-blue-50 text-[#2F6FED]">
+            <BankOutlined />
+          </span>
+        )}
+      </span>
+    </div>
+  );
+}
 
 function BankPicker({
   label,
@@ -99,6 +154,17 @@ function BankPicker({
   );
 }
 
+function formatAmountInputDisplay(value: string) {
+  const [integerPart, decimalPart] = value.split(".");
+  const formattedInteger = integerPart.replace(
+    /\B(?=(\d{3})+(?!\d))/g,
+    ",",
+  );
+  return decimalPart === undefined
+    ? formattedInteger
+    : `${formattedInteger}.${decimalPart}`;
+}
+
 function AmountInput({
   value,
   onChange,
@@ -110,7 +176,7 @@ function AmountInput({
 }) {
   return (
     <div>
-      <div className="mb-2 flex flex-wrap justify-end gap-1.5">
+      {/* <div className="mb-2 flex flex-wrap justify-end gap-1.5">
         {QUICK_AMOUNTS.map((quickAmount) => {
           const quickValue = quickAmount.toFixed(2);
           const isActive = Number(value) === quickAmount;
@@ -129,11 +195,11 @@ function AmountInput({
             </button>
           );
         })}
-      </div>
+      </div> */}
       <input
         type="text"
         inputMode="decimal"
-        value={value}
+        value={formatAmountInputDisplay(value)}
         placeholder={placeholder}
         onChange={(event) => {
           const next = event.target.value.replace(/,/g, "");
@@ -189,7 +255,7 @@ export default function PayingBillModal({
   if (!method) return null;
 
   const handleSubmit = () => {
-    const parsed = Number(amount);
+    const parsed = Number(amount.replace(/,/g, ""));
     if (!Number.isFinite(parsed) || parsed <= 0) {
       setLocalError("กรุณากรอกจำนวนเงินที่ต้องการชำระ");
       return;
@@ -223,25 +289,23 @@ export default function PayingBillModal({
   return (
     <>
       <Modal
-        title={
-          <span className="text-xl font-medium text-gray-800">กรอกข้อมูล</span>
-        }
+        title={<PaymentMethodTitle method={method} />}
         open={open}
         onCancel={onClose}
         footer={null}
         centered
-        width="94%"
+        width="100%"
         style={{ maxWidth: method === "van" ? 640 : 760 }}
         closeIcon={<CloseOutlined className="text-gray-400" />}
         mask={{ closable: !saving }}
       >
         <div className="pt-4">
           {method === "van" && (
-            <div className="flex flex-col items-stretch justify-center gap-3 sm:flex-row sm:items-center sm:gap-4">
-              <label className="text-base text-gray-700">
+            <div className="flex flex-col items-stretch justify-center gap-3  sm:items-start sm:gap-3">
+              <label className="text-base font-semibold text-blue-700">
                 กรอกจำนวนเงินที่ต้องการชำระ :
               </label>
-              <div className="w-full sm:w-80">
+              <div className="w-full flex justify-end">
                 <AmountInput value={amount} onChange={setAmount} />
               </div>
             </div>

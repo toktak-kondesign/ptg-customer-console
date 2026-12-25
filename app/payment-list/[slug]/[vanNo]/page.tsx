@@ -328,7 +328,9 @@ export default function VanAccountDetailPage() {
     0,
   );
   const shouldApplyWithholdingTax =
-    companyCode === "AKET" && withholdingTax === 1 && withholdingBaseTotal > 1000;
+    companyCode === "AKET" &&
+    withholdingTax === 1 &&
+    withholdingBaseTotal > 1000;
   const withholdingAmount = shouldApplyWithholdingTax
     ? roundMoney(withholdingBaseTotal * 0.01)
     : 0;
@@ -382,8 +384,13 @@ export default function VanAccountDetailPage() {
   };
 
   const handleGenerateThaiQr = async () => {
-    if (qrRequestRef.current || isSaving || isLoading || paymentSelectionLocked) return;
-    if (selectedCount === 0 || !Number.isFinite(payableTotal) || payableTotal <= 0) {
+    if (qrRequestRef.current || isSaving || isLoading || paymentSelectionLocked)
+      return;
+    if (
+      selectedCount === 0 ||
+      !Number.isFinite(payableTotal) ||
+      payableTotal <= 0
+    ) {
       setSaveError("กรุณาเลือกรายการที่ต้องการชำระที่มียอดมากกว่า 0 บาท");
       return;
     }
@@ -398,7 +405,9 @@ export default function VanAccountDetailPage() {
         ? accountCustId
         : (user?.custID?.trim() ?? "");
     if (!qrCompany || !empCode) {
-      setSaveError("ไม่พบข้อมูลบริษัทหรือผู้ทำรายการ ไม่สามารถสร้าง QR Code ได้");
+      setSaveError(
+        "ไม่พบข้อมูลบริษัทหรือผู้ทำรายการ ไม่สามารถสร้าง QR Code ได้",
+      );
       return;
     }
     const payment = {
@@ -423,7 +432,9 @@ export default function VanAccountDetailPage() {
       });
       setQrPayment({ ...payment, result });
     } catch (error) {
-      setSaveError(error instanceof Error ? error.message : "ไม่สามารถสร้าง QR Code ได้");
+      setSaveError(
+        error instanceof Error ? error.message : "ไม่สามารถสร้าง QR Code ได้",
+      );
     } finally {
       qrRequestRef.current = false;
       setQrSaving(false);
@@ -1009,7 +1020,12 @@ export default function VanAccountDetailPage() {
               </label>
 
               <div className="mt-4 flex items-center justify-between rounded-lg bg-gray-100 px-4 py-3 text-sm text-gray-700">
-                <span>เลขที่บัญชี : {vanNoDigits || "-"}</span>
+                <span>
+                  เลขที่บัญชี :{" "}
+                  <span className="font-semibold text-lg">
+                    {vanNoDigits || "-"}
+                  </span>
+                </span>
                 <button
                   type="button"
                   onClick={copyVanNumber}
@@ -1116,7 +1132,14 @@ export default function VanAccountDetailPage() {
                 <button
                   type="button"
                   onClick={handleGenerateThaiQr}
-                  disabled={qrSaving || isSaving || isLoading || selectedCount === 0 || payableTotal <= 0 || paymentSelectionLocked}
+                  disabled={
+                    qrSaving ||
+                    isSaving ||
+                    isLoading ||
+                    selectedCount === 0 ||
+                    payableTotal <= 0 ||
+                    paymentSelectionLocked
+                  }
                   className="mt-4 w-full rounded-lg bg-[#2F6FED] px-4 py-2.5 text-sm font-medium text-white transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:bg-gray-300"
                 >
                   สร้าง QR Code เพื่อชำระเงิน
@@ -1194,10 +1217,7 @@ export default function VanAccountDetailPage() {
             <LoadingSpinner label="กำลังสร้าง QR Code สำหรับชำระเงิน" />
           </div>
         ) : qrPayment ? (
-          <ThaiQrResult
-            {...qrPayment}
-            onBack={() => setQrPayment(null)}
-          />
+          <ThaiQrResult {...qrPayment} onBack={() => setQrPayment(null)} />
         ) : null}
       </Modal>
 
