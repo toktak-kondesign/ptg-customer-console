@@ -123,7 +123,7 @@ export default function ThaiQrResult({
         <div className="relative mx-auto mt-6 flex aspect-square w-[min(220px,68vw)] items-center justify-center border border-gray-300">
           <img
             src={
-              expired ? img("/images/qr_expire.jpg") : qrImageUrl(result.qrCode)
+              expired ? img("/images/qr_expire.png") : qrImageUrl(result.qrCode)
             }
             alt={expired ? "QR Code หมดอายุ" : "QR Code สำหรับชำระเงิน"}
             className="h-[86%] w-[85%] object-contain"
