@@ -632,13 +632,13 @@ export default function PMPlistPage() {
                     const trimmed = String(final_current_mileage).trim();
                     const val = Number.parseInt(trimmed, 10);
                     if (!Number.isNaN(val) && val >= 0) {
-                        const previous = row.PMServiceLog?.latest_mileage ?? row.latest_mileage;
-                        if (previous !== undefined && previous !== null && previous !== '') {
-                            const prevVal = Number.parseInt(String(previous).replace(/,/g, ''), 10);
-                            if (!Number.isNaN(prevVal) && val < prevVal) {
-                                throw new Error("less_than_previous_mileage");
-                            }
-                        }
+                        // const previous = row.PMServiceLog?.latest_mileage ?? row.latest_mileage;
+                        // if (previous !== undefined && previous !== null && previous !== '') {
+                        //     const prevVal = Number.parseInt(String(previous).replace(/,/g, ''), 10);
+                        //     if (!Number.isNaN(prevVal) && val < prevVal) {
+                        //         throw new Error("less_than_previous_mileage");
+                        //     }
+                        // }
                         payload.current_mileage = val;
                     }
                     else throw new Error("invalid_current_mileage");
