@@ -2,7 +2,7 @@
 import LoadingSpinner from "@/components/LoadingSpinner";
 
 import { useEffect, useState, type ReactNode } from "react";
-import { Modal } from "antd";
+import { Modal, Tooltip } from "antd";
 import type { CustomerAccountRow } from "@/interfaces/customer";
 import type { OrderPickerProduct } from "@/interfaces/order-picker";
 import {
@@ -175,10 +175,12 @@ function DetailItem({
 
 function OrderDetailModal({
   product,
+  custID,
   customerName,
   onClose,
 }: {
   product: OrderPickerProduct | null;
+  custID: string;
   customerName: string;
   onClose: () => void;
 }) {
@@ -186,6 +188,7 @@ function OrderDetailModal({
   const remainingDisplay = product
     ? getRemainingQuantityDisplay(product)
     : null;
+  const customerDisplay = `${custID ? `${custID} | ` : ""}${customerName || "-"}`;
   return (
     <Modal
       open={Boolean(product)}
@@ -238,7 +241,11 @@ function OrderDetailModal({
               )}
             </DetailItem>
             <DetailItem label="บริษัท">{product.Company || "-"}</DetailItem>
-            <DetailItem label="ลูกค้า">{customerName || "-"}</DetailItem>
+            <DetailItem label="ลูกค้า">
+              <Tooltip title={customerDisplay}>
+                <span className="block truncate">{customerDisplay}</span>
+              </Tooltip>
+            </DetailItem>
             <DetailItem label="วิธีรับสินค้า">
               {product.WorkCus || "-"}
             </DetailItem>
@@ -742,6 +749,7 @@ export default function OrderPickerContent() {
       </section>
       <OrderDetailModal
         product={selectedProduct}
+        custID={custID}
         customerName={customerName}
         onClose={() => setSelectedProduct(null)}
       />
