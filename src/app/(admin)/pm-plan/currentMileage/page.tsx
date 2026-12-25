@@ -689,13 +689,13 @@ export default function PMPlistPage() {
                     const trimmed = String(final_working_hours).trim();
                     const val = Number.parseFloat(trimmed);
                     if (!Number.isNaN(val) && val >= 0) {
-                        const previous = row.latest_working_hours;
-                        if (previous !== undefined && previous !== null && previous !== '') {
-                            const prevVal = Number.parseFloat(String(previous).replace(/,/g, ''));
-                            if (!Number.isNaN(prevVal) && val < prevVal) {
-                                throw new Error("less_than_previous_working_hours");
-                            }
-                        }
+                        // const previous = row.latest_working_hours;
+                        // if (previous !== undefined && previous !== null && previous !== '') {
+                        //     const prevVal = Number.parseFloat(String(previous).replace(/,/g, ''));
+                        //     if (!Number.isNaN(prevVal) && val < prevVal) {
+                        //         throw new Error("less_than_previous_working_hours");
+                        //     }
+                        // }
                         await callApi<string>(
                             `${API_BASE_URL}/v1/current-mileage/save`,
                             'POST',
