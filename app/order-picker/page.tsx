@@ -13,7 +13,7 @@ export default function OrderPickerPage() {
     <>
       <Header />
       <main className="min-h-[70vh] flex-1 bg-gradient-to-br from-[#f3f6fc] via-[#edf4ff] to-[#dceaff] px-3 py-6 text-[#18345c] sm:px-6 lg:py-10">
-        <div className="mx-auto max-w-7xl">
+        <div className="mx-auto max-w-[85%]">
           <nav
             aria-label="เส้นทางนำทาง"
             className="mb-4 flex items-center gap-2 px-2 text-xs sm:text-sm"

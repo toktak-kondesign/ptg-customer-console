@@ -80,7 +80,10 @@ function TypeSaleBadge({ typeSale }: { typeSale: string }) {
 
 function getGoogleMapsUrl(product: OrderPickerProduct) {
   if (product.Lattitude == null || product.Longitude == null) return null;
-  if (!Number.isFinite(product.Lattitude) || !Number.isFinite(product.Longitude)) {
+  if (
+    !Number.isFinite(product.Lattitude) ||
+    !Number.isFinite(product.Longitude)
+  ) {
     return null;
   }
   return `https://www.google.com/maps?q=${product.Lattitude},${product.Longitude}`;
@@ -93,7 +96,10 @@ function PickupLocation({ product }: { product: OrderPickerProduct }) {
   const mapsUrl = getGoogleMapsUrl(product);
   const content = (
     <>
-      <Icon name="pin" className="mt-0.5 h-3.5 w-3.5 shrink-0 text-sky-500 xl:h-4 xl:w-4" />
+      <Icon
+        name="pin"
+        className="mt-0.5 h-3.5 w-3.5 shrink-0 text-sky-500 xl:h-4 xl:w-4"
+      />
       <span className="flex min-w-0 flex-1 flex-wrap items-center gap-x-1.5 gap-y-0.5 xl:block">
         <span
           className={`min-w-0 max-w-full overflow-hidden text-ellipsis whitespace-nowrap text-[11px] font-bold leading-5 text-[#12366b] xl:block xl:overflow-visible xl:whitespace-normal xl:break-words xl:text-pretty xl:text-xs ${mapsUrl ? "group-hover:text-[#0754b8] group-hover:underline" : ""}`}
@@ -105,15 +111,11 @@ function PickupLocation({ product }: { product: OrderPickerProduct }) {
             {locationCode}
           </span>
         )}
-        {mapsUrl && (
-          <span className="inline-flex items-center rounded-full border border-sky-200 bg-sky-50 px-1.5 py-0.5 text-[10px] font-bold text-sky-700 xl:mt-1 xl:px-2">
-            เปิดแผนที่
-          </span>
-        )}
       </span>
     </>
   );
-  const className = "group flex min-w-0 items-start gap-1.5 text-left text-[11px] text-slate-600 xl:gap-2 xl:text-xs";
+  const className =
+    "group flex min-w-0 items-start gap-1.5 text-left text-[11px] text-slate-600 xl:gap-2 xl:text-xs";
   if (mapsUrl) {
     return (
       <a
@@ -138,6 +140,18 @@ function formatQuantity(value: number) {
   });
 }
 
+function getRemainingQuantityDisplay(product: OrderPickerProduct) {
+  const conversionFactor = product.ConvFactor ?? 1;
+  const canConvert = conversionFactor > 0 && conversionFactor !== 1;
+  return {
+    quantity: canConvert
+      ? (product.NumToUse2 ?? product.NumToUse)
+      : product.NumToUse,
+    unit: canConvert ? (product.Unit2 ?? product.Unit) : product.Unit,
+    showBaseQuantity: canConvert,
+  };
+}
+
 function DetailItem({
   label,
   children,
@@ -148,7 +162,9 @@ function DetailItem({
   className?: string;
 }) {
   return (
-    <div className={`rounded-xl border border-slate-100 bg-slate-50/80 px-3 py-2 ${className}`}>
+    <div
+      className={`rounded-xl border border-slate-100 bg-slate-50/80 px-3 py-2 ${className}`}
+    >
       <dt className="text-[11px] font-semibold text-slate-500">{label}</dt>
       <dd className="mt-1 break-words text-sm font-medium leading-6 text-[#12366b]">
         {children}
@@ -167,6 +183,9 @@ function OrderDetailModal({
   onClose: () => void;
 }) {
   const mapsUrl = product ? getGoogleMapsUrl(product) : null;
+  const remainingDisplay = product
+    ? getRemainingQuantityDisplay(product)
+    : null;
   return (
     <Modal
       open={Boolean(product)}
@@ -182,74 +201,49 @@ function OrderDetailModal({
       }
     >
       {product && (
-        <div className="space-y-4 pt-1">
-          <div className="rounded-2xl border border-blue-100 bg-gradient-to-r from-blue-50/80 to-white p-4">
+        <div className="space-y-1 pt-1">
+          <div className="border-b border-gray-200 bg-gradient-to-r from-blue-50/80 to-white p-4">
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div className="min-w-0">
                 <p className="text-xs font-semibold text-slate-500">
-                  {product.ItemCode}
+                  {product.ItemCode} | SO:{product.OrderNum || ""}
                 </p>
                 <h3 className="mt-1 break-words text-lg font-bold leading-7 text-[#12366b]">
                   {product.ItemName}
                 </h3>
-                <p className="mt-1 break-words text-xs text-slate-500">
-                  {product.ProdName}
-                </p>
               </div>
               <TypeSaleBadge typeSale={product.TypeSale} />
             </div>
           </div>
           <dl className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <DetailItem label="เลขที่ Order">{product.OrderNum || "-"}</DetailItem>
-            <DetailItem label="รายการที่">{product.OrderLine ?? "-"}</DetailItem>
-            <DetailItem label="บริษัท">{product.Company || "-"}</DetailItem>
-            <DetailItem label="รหัสสินค้า">{product.ItemCode || "-"}</DetailItem>
-            <DetailItem label="ประเภทการขาย">
-              <span className="inline-flex flex-wrap items-center gap-2">
-                <TypeSaleBadge typeSale={product.TypeSale} />
-                <span className="text-xs text-slate-500">
-                  {product.TypeSale || "-"}
-                </span>
-              </span>
+            <DetailItem label="Order Line ">
+              {product.OrderLine ?? "-"}
             </DetailItem>
+
             <DetailItem label="จำนวนคงเหลือ">
-              <span className="inline-flex items-baseline gap-1.5">
-                <span className="text-lg font-bold tabular-nums text-[#0754b8]">
-                  {formatQuantity(product.NumToUse)}
+              {remainingDisplay && (
+                <span className="inline-flex flex-wrap items-baseline gap-1.5">
+                  <span className="text-2xl font-bold tabular-nums text-[#0754b8]">
+                    {formatQuantity(remainingDisplay.quantity)}
+                  </span>
+                  <span className="text-xs font-bold text-slate-500">
+                    {remainingDisplay.unit}
+                  </span>
+                  {remainingDisplay.showBaseQuantity && (
+                    <span className="text-xs text-slate-400">
+                      ({formatQuantity(product.NumToUse)} {product.Unit})
+                    </span>
+                  )}
                 </span>
-                <span className="text-xs font-bold text-slate-500">
-                  {product.Unit}
-                </span>
-              </span>
-            </DetailItem>
-            <DetailItem label="ลูกค้า" className="sm:col-span-2">
-              {customerName || "-"}
-            </DetailItem>
-            <DetailItem label="วิธีรับสินค้า">{product.WorkCus || "-"}</DetailItem>
-            <DetailItem label="รหัสสถานที่รับสินค้า">
-              {product.LocationCode || "-"}
-            </DetailItem>
-            <DetailItem label="ชื่อสถานที่รับสินค้า" className="sm:col-span-2">
-              {product.LocationName || "-"}
-            </DetailItem>
-            <DetailItem label="พิกัด">
-              {product.Lattitude != null && product.Longitude != null
-                ? `${product.Lattitude}, ${product.Longitude}`
-                : "-"}
-            </DetailItem>
-            <DetailItem label="แผนที่">
-              {mapsUrl ? (
-                <a
-                  href={mapsUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1 rounded-full border border-sky-200 bg-sky-50 px-3 py-1 text-xs font-bold text-sky-700 transition hover:border-sky-400 hover:bg-sky-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
-                >
-                  เปิด Google Maps
-                </a>
-              ) : (
-                "-"
               )}
+            </DetailItem>
+            <DetailItem label="บริษัท">{product.Company || "-"}</DetailItem>
+            <DetailItem label="ลูกค้า">{customerName || "-"}</DetailItem>
+            <DetailItem label="วิธีรับสินค้า">
+              {product.WorkCus || "-"}
+            </DetailItem>
+            <DetailItem label="สถานที่รับสินค้า">
+              {product.LocationCode || "-"} | {product.LocationName || "-"}
             </DetailItem>
           </dl>
         </div>
@@ -259,23 +253,31 @@ function OrderDetailModal({
 }
 
 function RemainingQuantity({ product }: { product: OrderPickerProduct }) {
-  const formattedNumToUse = formatQuantity(product.NumToUse);
-  const isCompactNumber = formattedNumToUse.length > 8;
+  const display = getRemainingQuantityDisplay(product);
+  const formattedQuantity = formatQuantity(display.quantity);
+  const isCompactNumber = formattedQuantity.length > 8;
   return (
-    <div
-      className={`flex min-w-0 items-center justify-end gap-1 rounded-full px-1.5 py-0.5 xl:gap-2 xl:px-2.5 xl:py-1.5 ${product.isLowStock ? "bg-rose-50 text-rose-700" : "bg-gradient-to-r from-transparent to-blue-100/70 text-[#0754b8]"}`}
-    >
-      <span className="sr-only">คงเหลือ :</span>
-      <span
-        className={`${isCompactNumber ? "text-[11px] xl:text-base" : "text-sm xl:text-lg"} whitespace-nowrap font-bold tabular-nums`}
+    <div className="flex min-w-0 flex-col items-end gap-0.5">
+      <div
+        className={`flex min-w-0 items-center justify-end gap-1 rounded-full px-1.5 py-0.5 xl:gap-2 xl:px-2.5 xl:py-1.5 ${product.isLowStock ? "bg-rose-50 text-rose-700" : "bg-gradient-to-r from-transparent to-blue-100/70 text-[#0754b8]"}`}
       >
-        {formattedNumToUse}
-      </span>
-      <span
-        className={`shrink-0 whitespace-nowrap rounded-full px-1 py-0.5 text-center text-[9px] font-bold xl:min-w-12 xl:px-2 xl:text-xs ${product.isLowStock ? "bg-rose-100" : "bg-blue-200/70"}`}
-      >
-        {product.Unit}
-      </span>
+        <span className="sr-only">คงเหลือ :</span>
+        <span
+          className={`${isCompactNumber ? "text-[11px] xl:text-base" : "text-sm xl:text-lg"} whitespace-nowrap font-bold tabular-nums`}
+        >
+          {formattedQuantity}
+        </span>
+        <span
+          className={`shrink-0 whitespace-nowrap rounded-full px-1 py-0.5 text-center text-[9px] font-bold xl:min-w-12 xl:px-2 xl:text-xs ${product.isLowStock ? "bg-rose-100" : "bg-blue-200/70"}`}
+        >
+          {display.unit}
+        </span>
+      </div>
+      {display.showBaseQuantity && (
+        <span className="hidden whitespace-nowrap text-[9px] font-medium leading-none text-slate-400 xl:block xl:text-[10px]">
+          ({formatQuantity(product.NumToUse)} {product.Unit})
+        </span>
+      )}
     </div>
   );
 }
@@ -292,6 +294,9 @@ export default function OrderPickerContent() {
   const [switching, setSwitching] = useState(false);
   const [accountsExpanded, setAccountsExpanded] = useState(false);
   const [currentPage, setCurrentPage] = useState(1);
+  const [activeTab, setActiveTab] = useState<"orders" | "pendingCards">(
+    "orders",
+  );
   const [selectedProduct, setSelectedProduct] =
     useState<OrderPickerProduct | null>(null);
 
@@ -497,66 +502,102 @@ export default function OrderPickerContent() {
         aria-label="รายการสินค้าคงเหลือ"
         aria-busy={loading || switching}
       >
-        <div
-          aria-hidden="true"
-          className="sticky top-4 z-20 hidden grid-cols-[36px_minmax(100px,0.8fr)_minmax(160px,1.4fr)_minmax(120px,1.2fr)_minmax(115px,1.1fr)_minmax(125px,1.1fr)_minmax(165px,1.15fr)] items-center gap-3 rounded-2xl border border-blue-400 bg-gradient-to-r from-[#527cbd] via-[#28579f] to-[#0754b8] px-4 py-3 text-xs font-bold text-white shadow-md shadow-blue-900/20 xl:grid"
-        >
-          <span className="text-center">#</span>
-          <span>เลขที่ / รหัสสินค้า</span>
-          <span className="flex items-center gap-2">
-            <Icon name="package" />
-            สินค้า
-          </span>
-          <span className="flex items-center gap-2">
-            <Icon name="user" />
-            ลูกค้า
-          </span>
-          <span className="flex items-center gap-2">
-            <Icon name="truck" />
-            วิธีรับสินค้า
-          </span>
-          <span className="flex items-center gap-2">
-            <Icon name="pin" />
-            สถานที่รับสินค้า
-          </span>
-          <span className="flex items-center justify-center gap-2">
-            <Icon name="layers" />
-            คงเหลือ
-          </span>
-        </div>
-        <ol className="mt-2 space-y-2">
-          {pageProducts.map((product, index) => (
-            <li
-              key={`${product.Company}-${product.OrderNum}-${product.OrderLine}-${product.ItemCode}`}
-              onClick={() => setSelectedProduct(product)}
-              className="relative grid min-w-0 cursor-pointer grid-cols-[28px_minmax(0,1fr)] items-center gap-x-2.5 gap-y-2 rounded-2xl border border-blue-100 bg-gradient-to-r from-white to-[#f5f8ff] p-3 shadow-sm shadow-blue-900/10 transition-shadow hover:border-blue-300 hover:shadow-md motion-reduce:transition-none xl:grid-cols-[36px_minmax(100px,0.8fr)_minmax(160px,1.4fr)_minmax(120px,1.2fr)_minmax(115px,1.1fr)_minmax(125px,1.1fr)_minmax(165px,1.15fr)] xl:gap-3 xl:p-4 xl:py-2.5"
+        <div className="mb-3 border-b border-blue-100">
+          <div
+            role="tablist"
+            aria-label="ประเภทรายการสินค้า"
+            className="flex flex-wrap gap-1"
+          >
+            <button
+              type="button"
+              role="tab"
+              id="order-picker-tab-orders"
+              aria-selected={activeTab === "orders"}
+              aria-controls="order-picker-panel-orders"
+              onClick={() => setActiveTab("orders")}
+              className={`rounded-t-xl border px-3 py-2.5 text-lg font-bold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 sm:px-5 ${activeTab === "orders" ? "border-blue-200 bg-blue-50 text-[#0754b8] shadow-inner" : "border-transparent text-slate-500 hover:bg-blue-50/70 hover:text-[#0754b8]"}`}
             >
-              <span className="flex h-6 w-6 items-center justify-center rounded-full border border-blue-100 bg-gradient-to-b from-white to-blue-200 text-xs font-bold text-blue-700 shadow-sm xl:h-7 xl:w-7 xl:text-sm">
-                {startIndex + index + 1}
-              </span>
-              <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 pr-[104px] xl:block xl:pr-0">
-                <span className="hidden text-[11px] font-medium text-slate-500 xl:block">
-                  เลขที่
+              รายการ order สินค้า
+            </button>
+            <button
+              type="button"
+              role="tab"
+              id="order-picker-tab-pending-cards"
+              aria-selected={activeTab === "pendingCards"}
+              aria-controls="order-picker-panel-pending-cards"
+              onClick={() => setActiveTab("pendingCards")}
+              className={`rounded-t-xl border px-3 py-2.5 text-lg font-bold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 sm:px-5 ${activeTab === "pendingCards" ? "border-blue-200 bg-blue-50 text-[#0754b8] shadow-inner" : "border-transparent text-slate-500 hover:bg-blue-50/70 hover:text-[#0754b8]"}`}
+            >
+              ใบขึ้นสินค้าที่ค้างอยู่
+            </button>
+          </div>
+        </div>
+        <div
+          id="order-picker-panel-orders"
+          role="tabpanel"
+          aria-labelledby="order-picker-tab-orders"
+          hidden={activeTab !== "orders"}
+        >
+          <div
+            aria-hidden="true"
+            className="sticky top-4 z-20 hidden grid-cols-[36px_minmax(100px,0.8fr)_minmax(160px,1.4fr)_minmax(120px,1.2fr)_minmax(115px,1.1fr)_minmax(125px,1.1fr)_minmax(165px,1.15fr)] items-center gap-3 rounded-2xl border border-blue-400 bg-gradient-to-r from-[#527cbd] via-[#28579f] to-[#0754b8] px-4 py-3 text-sm font-bold text-white shadow-md shadow-blue-900/20 xl:grid"
+          >
+            <span className="text-center">#</span>
+            <span>เลขที่ / รหัสสินค้า</span>
+            <span className="flex items-center gap-2">
+              <Icon name="package" />
+              สินค้า
+            </span>
+            <span className="flex items-center gap-2">
+              <Icon name="user" />
+              ลูกค้า
+            </span>
+            <span className="flex items-center gap-2">
+              <Icon name="truck" />
+              วิธีรับสินค้า
+            </span>
+            <span className="flex items-center gap-2">
+              <Icon name="pin" />
+              สถานที่รับสินค้า
+            </span>
+            <span className="flex items-center justify-center gap-2">
+              <Icon name="layers" />
+              คงเหลือ
+            </span>
+          </div>
+          <ol className="mt-2 space-y-0.5">
+            {pageProducts.map((product, index) => (
+              <li
+                key={`${product.Company}-${product.OrderNum}-${product.OrderLine}-${product.ItemCode}`}
+                onClick={() => setSelectedProduct(product)}
+                className="relative grid min-w-0 cursor-pointer grid-cols-[28px_minmax(0,1fr)] !pt-[10px] items-start gap-x-2.5 gap-y-1 border-b border-gray-200 shadow-sm shadow-blue-900/10 transition-shadow odd:bg-white even:bg-[#F4F9FF] hover:border-blue-300 hover:shadow-md hover:bg-gray-100 motion-reduce:transition-none xl:grid-cols-[36px_minmax(100px,0.8fr)_minmax(160px,1.4fr)_minmax(120px,1.2fr)_minmax(115px,1.1fr)_minmax(125px,1.1fr)_minmax(165px,1.15fr)] xl:gap-3 xl:p-4 xl:py-1.5"
+              >
+                <span className="flex h-6 w-6 items-center justify-center text-sm font-bold">
+                  {startIndex + index + 1}
                 </span>
-                <strong className="break-words text-sm font-bold leading-5 text-[#0754b8] xl:mt-0.5 xl:block">
-                  {product.ItemCode}
-                </strong>
-                <span className="inline-flex max-w-full items-center whitespace-nowrap rounded-full border border-blue-100 bg-blue-50 px-2 py-0.5 text-[10px] font-semibold text-slate-500 xl:mt-1.5 xl:px-2.5 xl:text-[11px]">
-                  {product.OrderNum ? `SO:${product.OrderNum}` : "-"}
-                </span>
-              </div>
-              <div className="col-start-2 flex min-w-0 items-start gap-1.5 xl:col-auto xl:gap-2">
-                <Icon name="layers" className="mt-0.5 h-4 w-4 text-sky-500 xl:h-5 xl:w-5" />
-                <div className="min-w-0">
-                  <p className="line-clamp-2 break-words text-pretty text-sm font-bold leading-5 text-[#12366b] xl:line-clamp-none xl:leading-6">
-                    {product.ItemName}
-                  </p>
-                  <p className="mt-0.5 line-clamp-1 break-words text-pretty text-[11px] leading-5 text-slate-500 xl:line-clamp-none xl:leading-relaxed">
+                <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 pr-[104px] xl:block xl:pr-0">
+                  <strong className="break-words text-sm font-bold leading-5 text-[#0754b8] xl:mt-0.5 xl:block">
+                    {product.ItemCode}
+                  </strong>
+                  <span className="inline-flex max-w-full items-center whitespace-nowrap  px-2 py-0.5 text-[10px] font-semibold text-slate-500 xl:mt-1 xl:px-2.5 xl:text-[11px]">
+                    {product.OrderNum ? `SO:${product.OrderNum}` : "-"}
+                  </span>
+                </div>
+                <div className="col-start-2 flex min-w-0 items-start gap-1.5 xl:col-auto xl:gap-2">
+                  <Icon
+                    name="layers"
+                    className="mt-0.5 h-4 w-4 text-sky-500 xl:h-5 xl:w-5"
+                  />
+                  <div className="min-w-0">
+                    <p className="line-clamp-2 break-words text-pretty text-xs font-medium leading-2 text-[#12366b] xl:line-clamp-2 xl:leading-2">
+                      {product.ItemName}
+                    </p>
+                    {/* <p className="mt-0.5 line-clamp-1 break-words text-pretty text-[11px] leading-5 text-slate-500 xl:line-clamp-none xl:leading-relaxed">
                     {product.ProdName}
-                  </p>
-                  <div className="mt-1.5 flex flex-wrap items-center gap-1.5 xl:mt-2 xl:gap-2">
-                    <TypeSaleBadge typeSale={product.TypeSale} />
-                    <button
+                  </p> */}
+                    <div className="mt-1 flex flex-wrap items-center gap-1.5 xl:mt-1 xl:gap-1.5">
+                      <TypeSaleBadge typeSale={product.TypeSale} />
+                      {/* <button
                       type="button"
                       aria-label={`ดูรายละเอียดสินค้า ${product.ItemName}`}
                       onClick={(event) => {
@@ -566,113 +607,136 @@ export default function OrderPickerContent() {
                       className="inline-flex items-center rounded-full border border-blue-200 bg-white px-2.5 py-0.5 text-[11px] font-bold text-blue-700 transition hover:border-blue-400 hover:bg-blue-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
                     >
                       รายละเอียด
-                    </button>
+                    </button> */}
+                    </div>
                   </div>
                 </div>
-              </div>
-              <div className="col-start-2 grid min-w-0 grid-cols-2 items-start gap-x-2 gap-y-1.5 xl:contents">
-                <p className="min-w-0 overflow-hidden text-ellipsis whitespace-nowrap text-[11px] leading-5 text-slate-600 xl:col-auto xl:overflow-visible xl:whitespace-normal xl:break-words xl:text-pretty xl:text-xs xl:leading-relaxed">
-                  {customerName}
-                </p>
-                <div className="flex min-w-0 items-center gap-1.5 text-[11px] text-slate-600 xl:col-auto xl:items-start xl:gap-2 xl:text-xs">
-                  <Icon name="truck" className="h-3.5 w-3.5 shrink-0 xl:mt-0.5 xl:h-4 xl:w-4" />
-                  <span className="min-w-0 overflow-hidden text-ellipsis whitespace-nowrap leading-5 xl:overflow-visible xl:whitespace-normal xl:break-words xl:text-pretty xl:leading-relaxed">
-                    {product.WorkCus || "-"}
-                  </span>
+                <div className="col-start-2 grid min-w-0 grid-cols-2 items-start gap-x-2 gap-y-1.5 xl:contents">
+                  <div className="min-w-0">
+                    <p className="line-clamp-2 break-words text-pretty text-xs font-bold leading-2 text-[#12366b] xl:line-clamp-none xl:leading-2">
+                      {custID}
+                    </p>
+                    <span className="min-w-0 overflow-hidden text-xs text-ellipsis whitespace-nowrap leading-5 xl:overflow-visible xl:whitespace-normal xl:break-words xl:text-pretty xl:leading-relaxed">
+                      {customerName}
+                    </span>
+                  </div>
+                  <div className="flex min-w-0 items-center gap-1.5 text-[11px] text-slate-600 xl:col-auto xl:items-start xl:gap-2 xl:text-xs">
+                    <Icon
+                      name="truck"
+                      className="h-3.5 w-3.5 shrink-0 xl:mt-0.5 xl:h-4 xl:w-4"
+                    />
+                    <span className="min-w-0 overflow-hidden text-ellipsis whitespace-nowrap leading-5 xl:overflow-visible xl:whitespace-normal xl:break-words xl:text-pretty xl:leading-relaxed">
+                      {product.WorkCus || "-"}
+                    </span>
+                  </div>
+                  <div className="col-span-2 min-w-0 xl:col-span-1">
+                    <PickupLocation product={product} />
+                  </div>
                 </div>
-                <div className="col-span-2 min-w-0 xl:col-span-1">
-                  <PickupLocation product={product} />
+                <div className="absolute right-3 top-3 min-w-0 xl:static xl:col-span-1">
+                  <RemainingQuantity product={product} />
                 </div>
+              </li>
+            ))}
+          </ol>
+          {products.length > PRODUCTS_PER_PAGE && (
+            <nav
+              aria-label="เปลี่ยนหน้ารายการสินค้า"
+              className="mt-4 flex flex-col items-center justify-between gap-3 rounded-2xl border border-blue-100 bg-white/90 px-4 py-3 text-sm sm:flex-row"
+            >
+              <p className="text-xs text-slate-600">
+                แสดง {startIndex + 1}–{startIndex + pageProducts.length} จาก{" "}
+                {products.length.toLocaleString("th-TH")} รายการ
+              </p>
+              <div className="flex flex-wrap items-center justify-center gap-2">
+                <button
+                  type="button"
+                  aria-label="หน้าก่อนหน้า"
+                  disabled={safePage === 1}
+                  onClick={() => setCurrentPage(safePage - 1)}
+                  className="rounded-xl border border-blue-200 px-3 py-1.5 font-bold text-blue-700 transition hover:bg-blue-50 focus-visible:outline-blue-600 disabled:cursor-not-allowed disabled:opacity-40"
+                >
+                  ‹
+                </button>
+                {pageItems.map((page, index) =>
+                  page === "…" ? (
+                    <span
+                      key={`ellipsis-${index}`}
+                      aria-hidden="true"
+                      className="px-1 text-slate-400"
+                    >
+                      …
+                    </span>
+                  ) : (
+                    <button
+                      key={page}
+                      type="button"
+                      aria-label={`ไปหน้า ${page}`}
+                      aria-current={page === safePage ? "page" : undefined}
+                      onClick={() => setCurrentPage(page)}
+                      className={`h-9 min-w-9 rounded-xl px-2 font-bold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 ${page === safePage ? "bg-[#0754b8] text-white shadow-md shadow-blue-900/20" : "border border-blue-100 bg-white text-blue-700 hover:bg-blue-50"}`}
+                    >
+                      {page}
+                    </button>
+                  ),
+                )}
+                <button
+                  type="button"
+                  aria-label="หน้าถัดไป"
+                  disabled={safePage === totalPages}
+                  onClick={() => setCurrentPage(safePage + 1)}
+                  className="rounded-xl border border-blue-200 px-3 py-1.5 font-bold text-blue-700 transition hover:bg-blue-50 focus-visible:outline-blue-600 disabled:cursor-not-allowed disabled:opacity-40"
+                >
+                  ›
+                </button>
               </div>
-              <div className="absolute right-3 top-3 min-w-0 xl:static xl:col-span-1">
-                <RemainingQuantity product={product} />
-              </div>
-            </li>
-          ))}
-        </ol>
-        {products.length > PRODUCTS_PER_PAGE && (
-          <nav
-            aria-label="เปลี่ยนหน้ารายการสินค้า"
-            className="mt-4 flex flex-col items-center justify-between gap-3 rounded-2xl border border-blue-100 bg-white/90 px-4 py-3 text-sm sm:flex-row"
-          >
-            <p className="text-xs text-slate-600">
-              แสดง {startIndex + 1}–{startIndex + pageProducts.length} จาก{" "}
-              {products.length.toLocaleString("th-TH")} รายการ
-            </p>
-            <div className="flex flex-wrap items-center justify-center gap-2">
-              <button
-                type="button"
-                aria-label="หน้าก่อนหน้า"
-                disabled={safePage === 1}
-                onClick={() => setCurrentPage(safePage - 1)}
-                className="rounded-xl border border-blue-200 px-3 py-1.5 font-bold text-blue-700 transition hover:bg-blue-50 focus-visible:outline-blue-600 disabled:cursor-not-allowed disabled:opacity-40"
-              >
-                ‹
-              </button>
-              {pageItems.map((page, index) =>
-                page === "…" ? (
-                  <span
-                    key={`ellipsis-${index}`}
-                    aria-hidden="true"
-                    className="px-1 text-slate-400"
-                  >
-                    …
-                  </span>
-                ) : (
-                  <button
-                    key={page}
-                    type="button"
-                    aria-label={`ไปหน้า ${page}`}
-                    aria-current={page === safePage ? "page" : undefined}
-                    onClick={() => setCurrentPage(page)}
-                    className={`h-9 min-w-9 rounded-xl px-2 font-bold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 ${page === safePage ? "bg-[#0754b8] text-white shadow-md shadow-blue-900/20" : "border border-blue-100 bg-white text-blue-700 hover:bg-blue-50"}`}
-                  >
-                    {page}
-                  </button>
-                ),
-              )}
-              <button
-                type="button"
-                aria-label="หน้าถัดไป"
-                disabled={safePage === totalPages}
-                onClick={() => setCurrentPage(safePage + 1)}
-                className="rounded-xl border border-blue-200 px-3 py-1.5 font-bold text-blue-700 transition hover:bg-blue-50 focus-visible:outline-blue-600 disabled:cursor-not-allowed disabled:opacity-40"
-              >
-                ›
-              </button>
+            </nav>
+          )}
+          {(loading || switching) && (
+            <div
+              role="status"
+              className="rounded-2xl bg-blue-50/70 px-4 py-16 text-center text-sm text-blue-700"
+            >
+              <LoadingSpinner label="กำลังโหลดรายการสินค้า" />
             </div>
-          </nav>
-        )}
-        {(loading || switching) && (
+          )}
+          {error && !switching && (
+            <div
+              role="alert"
+              className="rounded-2xl bg-rose-50 px-4 py-12 text-center text-sm text-rose-700"
+            >
+              {error}
+              {retryButton}
+            </div>
+          )}
+          {!loading && !switching && !error && !products.length && (
+            <div
+              role="status"
+              className="rounded-2xl bg-blue-50/60 px-4 py-16 text-center"
+            >
+              <Icon
+                name="package"
+                className="mx-auto mb-3 h-10 w-10 text-blue-300"
+              />
+              <p className="font-bold text-[#12366b]">ไม่พบรายการสินค้า</p>
+              <p className="mt-2 text-sm text-slate-500">
+                เลือกบัญชีลูกค้าเพื่อตรวจสอบรายการ Order สินค้า
+              </p>
+            </div>
+          )}
+        </div>
+        {activeTab === "pendingCards" && (
           <div
-            role="status"
-            className="rounded-2xl bg-blue-50/70 px-4 py-16 text-center text-sm text-blue-700"
-          >
-            <LoadingSpinner label="กำลังโหลดรายการสินค้า" />
-          </div>
-        )}
-        {error && !switching && (
-          <div
-            role="alert"
-            className="rounded-2xl bg-rose-50 px-4 py-12 text-center text-sm text-rose-700"
-          >
-            {error}
-            {retryButton}
-          </div>
-        )}
-        {!loading && !switching && !error && !products.length && (
-          <div
-            role="status"
-            className="rounded-2xl bg-blue-50/60 px-4 py-16 text-center"
+            id="order-picker-panel-pending-cards"
+            role="tabpanel"
+            aria-labelledby="order-picker-tab-pending-cards"
+            className="rounded-2xl border border-dashed border-blue-200 bg-blue-50/50 px-4 py-16 text-center"
           >
             <Icon
-              name="package"
+              name="truck"
               className="mx-auto mb-3 h-10 w-10 text-blue-300"
             />
-            <p className="font-bold text-[#12366b]">ไม่พบรายการสินค้า</p>
-            <p className="mt-2 text-sm text-slate-500">
-              เลือกบัญชีลูกค้าเพื่อตรวจสอบรายการ Order สินค้า
-            </p>
+            <p className="font-bold text-[#12366b]">ยังไม่มีข้อมูล</p>
           </div>
         )}
       </section>

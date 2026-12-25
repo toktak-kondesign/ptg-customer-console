@@ -6,15 +6,10 @@ import { useSearchParams } from "next/navigation";
 import {
   ChevronLeft,
   ChevronRight,
-  CircleCheck,
-  CircleX,
-  Clock,
   QrCode,
   Search,
 } from "lucide-react";
 import LoadingSpinner from "@/components/LoadingSpinner";
-import { img } from "@/lib/env";
-import { QR_COMPANIES } from "@/lib/qrcode-config";
 import {
   decryptUrl,
   findSaleType,
@@ -26,131 +21,23 @@ import type {
 } from "@/interfaces/qrcode";
 import { getStaffViewedCustomerId } from "@/services/approve-link";
 import ThaiQrResult from "../ThaiQrResult";
-
-const amountFormat = new Intl.NumberFormat("en-US", {
-  minimumFractionDigits: 2,
-  maximumFractionDigits: 2,
-});
-
-const monthFormat = new Intl.DateTimeFormat("th-TH-u-ca-buddhist", {
-  month: "long",
-  year: "numeric",
-});
-
-const dayFormat = new Intl.DateTimeFormat("th-TH-u-ca-buddhist", {
-  day: "numeric",
-  month: "long",
-  year: "numeric",
-});
+import {
+  amountFormat,
+  companyLogo,
+  currentMonth,
+  formatApproveDate,
+  formatDay,
+  isFlagged,
+  monthFormat,
+  pad2,
+  rowDateKey,
+  rowSortKey,
+  searchableText,
+  StatusIcon,
+} from "../qr-history-shared";
 
 const errorMessage = (error: unknown, fallback: string) =>
   error instanceof Error && error.message ? error.message : fallback;
-
-const pad2 = (value: number) => String(value).padStart(2, "0");
-
-function currentMonth() {
-  const now = new Date();
-  return { year: now.getFullYear(), month: now.getMonth() };
-}
-
-function isFlagged(value: number | boolean | null): boolean {
-  return value === true || Number(value) === 1;
-}
-
-function rowDateKey(row: CashQRCodeHistoryRow): string {
-  const isoDate = row.CreateDate2?.match(/^(\d{4}-\d{2}-\d{2})/)?.[1];
-  if (isoDate) return isoDate;
-
-  const thaiDate = row.CreateDate3?.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/);
-  if (!thaiDate) return "";
-  const year = Number(thaiDate[3]) - (Number(thaiDate[3]) > 2400 ? 543 : 0);
-  return `${year}-${pad2(Number(thaiDate[2]))}-${pad2(Number(thaiDate[1]))}`;
-}
-
-function rowSortKey(row: CashQRCodeHistoryRow): string {
-  const time = row.CreateTime?.match(/(\d{1,2})\.(\d{2})/);
-  const hour = time ? pad2(Number(time[1])) : "00";
-  const minute = time?.[2] ?? "00";
-  return `${rowDateKey(row)}T${hour}:${minute}`;
-}
-
-function formatDay(key: string): string {
-  if (!key) return "ไม่ทราบวันที่";
-  return dayFormat.format(new Date(`${key}T12:00:00`));
-}
-
-function formatApproveDate(value: string | null): string {
-  const text = value?.trim() ?? "";
-  if (!text) return "";
-
-  const iso = text.match(/^(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{2}):(\d{2}))?/);
-  if (iso) {
-    const year = Number(iso[1]) + 543;
-    const time = iso[4] ? ` ${iso[4]}:${iso[5]} น.` : "";
-    return `${iso[3]}/${iso[2]}/${year}${time}`;
-  }
-
-  const thai = text.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})(?:\s+(\d{1,2})[:.](\d{2}))?/);
-  if (thai) {
-    const rawYear = Number(thai[3]);
-    const year = rawYear > 2400 ? rawYear : rawYear + 543;
-    const time = thai[4] ? ` ${pad2(Number(thai[4]))}:${thai[5]} น.` : "";
-    return `${pad2(Number(thai[1]))}/${pad2(Number(thai[2]))}/${year}${time}`;
-  }
-
-  return text;
-}
-
-function companyLogo(company: string | null): string {
-  const item = QR_COMPANIES.find((entry) => entry.code === company?.trim());
-  return item?.logo ?? img("/logo/logo-icon.svg");
-}
-
-function searchableText(row: CashQRCodeHistoryRow): string {
-  return [
-    row.SearchList,
-    row.Company,
-    row.CompanyName,
-    row.CashRunno,
-    row.Ref1,
-    row.Ref2,
-    row.CreateBy,
-    row.CreateName,
-    row.CreateDate3,
-    row.Amount?.toString(),
-  ]
-    .filter(Boolean)
-    .join(" ")
-    .toLowerCase();
-}
-
-function StatusIcon({ row }: { row: CashQRCodeHistoryRow }) {
-  if (isFlagged(row.IsApprove)) {
-    return (
-      <CircleCheck
-        aria-label="เติมเงินแล้ว"
-        size={30}
-        className="fill-[#73B82A] text-white"
-      />
-    );
-  }
-  if (isFlagged(row.IsExpire)) {
-    return (
-      <CircleX
-        aria-label="QR Code หมดอายุ"
-        size={29}
-        className="fill-gray-300 text-white"
-      />
-    );
-  }
-  return (
-    <Clock
-      aria-label="รอเติมเงิน"
-      size={29}
-      className="fill-amber-400 text-white"
-    />
-  );
-}
 
 export default function QrHistoryContent() {
   const x = useSearchParams().get("X") ?? "";
@@ -285,6 +172,7 @@ export default function QrHistoryContent() {
         custName={info.custName}
         amount={Number(selectedRow.Amount ?? 0)}
         onBack={() => setSelectedRunno(null)}
+        expired={isFlagged(selectedRow.IsExpire)}
         approval={
           approved
             ? {

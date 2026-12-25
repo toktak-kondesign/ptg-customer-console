@@ -6,6 +6,10 @@ export interface OrderPickerProduct {
   ItemName: string;
   Unit: string;
   NumToUse: number;
+  Unit2?: string;
+  ConvIUM?: string | null;
+  ConvFactor?: number;
+  NumToUse2?: number;
   TypeSale: string;
   ProdName: string;
   WorkCus: string | null;
