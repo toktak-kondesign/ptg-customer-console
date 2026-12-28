@@ -519,7 +519,7 @@ export default function OrderPickerContent() {
             >
               รายการ order สินค้า
             </button>
-            <button
+            {/* <button
               type="button"
               role="tab"
               id="order-picker-tab-pending-cards"
@@ -529,7 +529,7 @@ export default function OrderPickerContent() {
               className={`rounded-t-xl border px-3 py-2.5 text-lg font-bold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 sm:px-5 ${activeTab === "pendingCards" ? "border-blue-200 bg-blue-50 text-[#0754b8] shadow-inner" : "border-transparent text-slate-500 hover:bg-blue-50/70 hover:text-[#0754b8]"}`}
             >
               ใบขึ้นสินค้าที่ค้างอยู่
-            </button>
+            </button> */}
           </div>
         </div>
         <div
