@@ -281,6 +281,128 @@ function OrderDetailModal({
   );
 }
 
+function PendingBillDetailModal({
+  bill,
+  custID,
+  customerName,
+  onClose,
+}: {
+  bill: PendingOrderSendBill | null;
+  custID: string;
+  customerName: string;
+  onClose: () => void;
+}) {
+  const customerDisplay = `${custID ? `${custID} | ` : ""}${customerName || "-"}`;
+  return (
+    <Modal
+      open={Boolean(bill)}
+      onCancel={onClose}
+      footer={null}
+      centered
+      width={720}
+      title={
+        <span className="flex items-center gap-2 text-base font-bold text-[#12366b]">
+          <Icon name="truck" className="h-5 w-5 text-[#0754b8]" />
+          รายละเอียดใบขึ้นสินค้า
+        </span>
+      }
+    >
+      {bill && (
+        <div className="space-y-3 pt-1">
+          <div className="border-b border-gray-200 bg-gradient-to-r from-blue-50/80 to-white p-4">
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <div className="min-w-0">
+                <p className="text-xs font-semibold text-slate-500">
+                  เลขที่ใบงาน
+                </p>
+                <h3 className="mt-1 break-words text-lg font-bold leading-7 text-[#12366b]">
+                  {bill.OrderCode}
+                </h3>
+              </div>
+              <span className="inline-flex items-center rounded-full border border-amber-200 bg-amber-50 px-2.5 py-0.5 text-[11px] font-bold text-amber-700">
+                {bill.TxtStatus || bill.SendStatus || "-"}
+              </span>
+            </div>
+          </div>
+          <dl className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <DetailItem label="วันที่ใบงาน">
+              {bill.DateSend || "-"}
+            </DetailItem>
+            <DetailItem label="ทะเบียนรถ">
+              {bill.CarRegister || "-"}
+            </DetailItem>
+            <DetailItem label="ลูกค้า">
+              <Tooltip title={customerDisplay}>
+                <span className="block truncate">{customerDisplay}</span>
+              </Tooltip>
+            </DetailItem>
+            <DetailItem label="สถานที่รับสินค้า">
+              <PickupLocation product={bill} />
+            </DetailItem>
+            {bill.AllProduct ? (
+              <DetailItem label="สรุปรายการสินค้า" className="sm:col-span-2">
+                {bill.AllProduct}
+              </DetailItem>
+            ) : null}
+          </dl>
+          <div className="overflow-hidden rounded-xl border border-blue-100">
+            <table className="min-w-full divide-y divide-blue-50">
+              <thead>
+                <tr className="bg-gradient-to-r from-[#527cbd] via-[#28579f] to-[#0754b8] text-left text-[11px] font-bold text-white">
+                  <th scope="col" className="px-3 py-2 text-center">ลำดับ</th>
+                  <th scope="col" className="px-3 py-2">สินค้า</th>
+                  <th scope="col" className="px-3 py-2">SO</th>
+                  <th scope="col" className="px-3 py-2">วิธีรับสินค้า</th>
+                  <th scope="col" className="px-3 py-2 text-right">จำนวน</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-blue-50">
+                {bill.lines.map((line, index) => (
+                  <tr
+                    key={`${bill.OrderCode}-${line.Line}`}
+                    className={index % 2 ? "bg-[#F4F9FF]" : "bg-white"}
+                  >
+                    <td className="px-3 py-2 text-center text-xs font-bold text-[#12366b]">
+                      {index + 1}
+                    </td>
+                    <td className="min-w-40 px-3 py-2">
+                      <p className="text-xs font-bold text-[#0754b8]">
+                        {line.ItemCode}
+                      </p>
+                      <p className="break-words text-xs text-[#12366b]">
+                        {line.ItemName}
+                      </p>
+                      {line.TypeSale && (
+                        <div className="mt-1">
+                          <TypeSaleBadge typeSale={line.TypeSale} />
+                        </div>
+                      )}
+                    </td>
+                    <td className="whitespace-nowrap px-3 py-2 align-top text-[11px] font-semibold text-slate-500">
+                      {line.OrderNum
+                        ? `SO:${line.OrderNum}${line.OrderLine != null ? ` #${line.OrderLine}` : ""}`
+                        : "-"}
+                    </td>
+                    <td className="min-w-28 px-3 py-2 align-top text-xs text-slate-600">
+                      {line.WorkCus || "-"}
+                    </td>
+                    <td className="whitespace-nowrap px-3 py-2 align-top text-right text-lg font-bold tabular-nums text-[#0754b8]">
+                      {formatQuantity(line.NumSend)}{" "}
+                      <span className="text-xs font-semibold text-slate-500">
+                        {line.Unit}
+                      </span>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
+    </Modal>
+  );
+}
+
 function RemainingQuantity({ product }: { product: OrderPickerProduct }) {
   const display = getRemainingQuantityDisplay(product);
   const formattedQuantity = formatQuantity(display.quantity);
@@ -339,6 +461,8 @@ export default function OrderPickerContent() {
   const [selectedProduct, setSelectedProduct] =
     useState<OrderPickerProduct | null>(null);
   const [cancelTarget, setCancelTarget] =
+    useState<PendingOrderSendBill | null>(null);
+  const [selectedBill, setSelectedBill] =
     useState<PendingOrderSendBill | null>(null);
   const [otpBill, setOtpBill] = useState<PendingOrderSendBill | null>(null);
   const [cancelling, setCancelling] = useState(false);
@@ -958,7 +1082,8 @@ export default function OrderPickerContent() {
                     return (
                       <tr
                         key={bill.OrderCode}
-                        className={index % 2 ? "bg-[#F4F9FF]" : "bg-white"}
+                        onClick={() => setSelectedBill(bill)}
+                        className={`cursor-pointer transition-colors hover:bg-blue-100/60 ${index % 2 ? "bg-[#F4F9FF]" : "bg-white"}`}
                       >
                         <td className="whitespace-nowrap px-4 py-3 align-top text-center text-sm font-bold text-[#12366b]">
                           {index + 1}
@@ -1037,7 +1162,10 @@ export default function OrderPickerContent() {
                               disabled={cancelling}
                               aria-label={`ยกเลิกใบขึ้นสินค้า ${bill.OrderCode}`}
                               title="ยกเลิกใบขึ้นสินค้า"
-                              onClick={() => setCancelTarget(bill)}
+                              onClick={(event) => {
+                                event.stopPropagation();
+                                setCancelTarget(bill);
+                              }}
                               className="inline-flex items-center justify-center rounded-lg p-1.5 text-rose-600 transition hover:bg-rose-50 hover:text-rose-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-400 disabled:cursor-wait disabled:opacity-50"
                             >
                               <Icon name="trash" className="h-4.5 w-4.5" />
@@ -1163,6 +1291,12 @@ export default function OrderPickerContent() {
           setOtpBill(null);
           if (bill) void doCancelBill(bill);
         }}
+      />
+      <PendingBillDetailModal
+        bill={selectedBill}
+        custID={custID}
+        customerName={customerName}
+        onClose={() => setSelectedBill(null)}
       />
     </div>
   );
