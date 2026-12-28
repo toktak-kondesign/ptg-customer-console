@@ -93,7 +93,14 @@ function TypeSaleBadge({ typeSale }: { typeSale: string }) {
   );
 }
 
-function getGoogleMapsUrl(product: OrderPickerProduct) {
+interface PickupLocationSource {
+  LocationCode: string | null;
+  LocationName: string | null;
+  Lattitude: number | null;
+  Longitude: number | null;
+}
+
+function getGoogleMapsUrl(product: PickupLocationSource) {
   if (product.Lattitude == null || product.Longitude == null) return null;
   if (
     !Number.isFinite(product.Lattitude) ||
@@ -104,7 +111,7 @@ function getGoogleMapsUrl(product: OrderPickerProduct) {
   return `https://www.google.com/maps?q=${product.Lattitude},${product.Longitude}`;
 }
 
-function PickupLocation({ product }: { product: OrderPickerProduct }) {
+function PickupLocation({ product }: { product: PickupLocationSource }) {
   const locationCode = product.LocationCode?.trim() || "";
   const locationName = product.LocationName?.trim() || "";
   const locationLabel = locationName || locationCode || "-";
@@ -925,11 +932,13 @@ export default function OrderPickerContent() {
               <table className="min-w-full divide-y divide-blue-100">
                 <thead>
                   <tr className="bg-gradient-to-r from-[#527cbd] via-[#28579f] to-[#0754b8] text-left text-xs font-bold text-white sm:text-sm">
+                    <th scope="col" className="whitespace-nowrap px-4 py-3 text-center">ลำดับ</th>
                     <th scope="col" className="whitespace-nowrap px-4 py-3">เลขที่ใบงาน</th>
                     <th scope="col" className="whitespace-nowrap px-4 py-3">วันที่</th>
                     <th scope="col" className="whitespace-nowrap px-4 py-3">ทะเบียนรถ</th>
                     <th scope="col" className="px-4 py-3">สถานที่รับสินค้า</th>
                     <th scope="col" className="px-4 py-3">รายการสินค้า</th>
+                    <th scope="col" className="whitespace-nowrap px-4 py-3 text-right">จำนวน</th>
                     <th scope="col" className="whitespace-nowrap px-4 py-3 text-center">สถานะ</th>
                     <th scope="col" className="whitespace-nowrap px-4 py-3 text-center">การจัดการ</th>
                   </tr>
@@ -939,13 +948,30 @@ export default function OrderPickerContent() {
                     const canCancel = CANCELLABLE_SEND_STATUSES.has(
                       (bill.SendStatus || "").trim().toUpperCase(),
                     );
+                    const orderNums = Array.from(
+                      new Set(
+                        bill.lines
+                          .map((line) => line.OrderNum?.trim())
+                          .filter((num): num is string => Boolean(num)),
+                      ),
+                    );
                     return (
                       <tr
                         key={bill.OrderCode}
                         className={index % 2 ? "bg-[#F4F9FF]" : "bg-white"}
                       >
-                        <td className="whitespace-nowrap px-4 py-3 align-top text-xs font-bold text-[#0754b8] sm:text-sm">
-                          {bill.OrderCode}
+                        <td className="whitespace-nowrap px-4 py-3 align-top text-center text-sm font-bold text-[#12366b]">
+                          {index + 1}
+                        </td>
+                        <td className="whitespace-nowrap px-4 py-3 align-top">
+                          <strong className="block text-sm font-bold leading-5 text-[#0754b8]">
+                            {bill.OrderCode}
+                          </strong>
+                          {orderNums.length > 0 && (
+                            <span className="mt-1 block whitespace-nowrap text-[10px] font-semibold text-slate-500 sm:text-[11px]">
+                              {orderNums.map((num) => `SO:${num}`).join(", ")}
+                            </span>
+                          )}
                         </td>
                         <td className="whitespace-nowrap px-4 py-3 align-top text-xs text-slate-600">
                           {bill.DateSend || "-"}
@@ -953,30 +979,48 @@ export default function OrderPickerContent() {
                         <td className="whitespace-nowrap px-4 py-3 align-top text-xs text-slate-600">
                           {bill.CarRegister || "-"}
                         </td>
-                        <td className="min-w-32 px-4 py-3 align-top text-xs text-slate-600">
-                          {bill.LocationName || bill.LocationCode || "-"}
+                        <td className="min-w-32 px-4 py-3 align-top">
+                          <PickupLocation product={bill} />
                         </td>
                         <td className="min-w-56 px-4 py-3 align-top">
-                          <ul className="space-y-1">
+                          <ul className="space-y-2">
                             {bill.lines.map((line) => (
                               <li
                                 key={`${bill.OrderCode}-${line.Line}`}
-                                className="text-xs"
+                                className="flex items-start gap-1.5"
                               >
-                                <span className="font-bold text-[#0754b8]">
-                                  {line.ItemCode}
-                                </span>{" "}
-                                <span className="text-[#12366b]">
-                                  {line.ItemName}
+                                <Icon
+                                  name="layers"
+                                  className="mt-0.5 h-4 w-4 shrink-0 text-sky-500"
+                                />
+                                <div className="min-w-0">
+                                  <p className="text-xs font-bold leading-5 text-[#0754b8]">
+                                    {line.ItemCode}
+                                  </p>
+                                  <p className="break-words text-xs font-medium leading-5 text-[#12366b]">
+                                    {line.ItemName}
+                                  </p>
+                                  {line.TypeSale && (
+                                    <div className="mt-1">
+                                      <TypeSaleBadge typeSale={line.TypeSale} />
+                                    </div>
+                                  )}
+                                </div>
+                              </li>
+                            ))}
+                          </ul>
+                        </td>
+                        <td className="whitespace-nowrap px-4 py-3 align-top text-right">
+                          <ul className="space-y-2">
+                            {bill.lines.map((line) => (
+                              <li
+                                key={`${bill.OrderCode}-${line.Line}-qty`}
+                                className="text-lg font-bold tabular-nums text-[#0754b8]"
+                              >
+                                {formatQuantity(line.NumSend)}{" "}
+                                <span className="text-xs font-semibold text-slate-500">
+                                  {line.Unit}
                                 </span>
-                                <span className="ml-1 whitespace-nowrap font-semibold tabular-nums text-[#0754b8]">
-                                  {formatQuantity(line.NumSend)} {line.Unit}
-                                </span>
-                                {line.OrderNum ? (
-                                  <span className="ml-1 text-[10px] font-semibold text-slate-400">
-                                    SO:{line.OrderNum}
-                                  </span>
-                                ) : null}
                               </li>
                             ))}
                           </ul>

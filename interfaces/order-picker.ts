@@ -34,6 +34,7 @@ export interface PendingOrderSendLine {
   ItemName: string;
   NumSend: number;
   Unit: string;
+  TypeSale: string | null;
   WorkCus: string | null;
 }
 
