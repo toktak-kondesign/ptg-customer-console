@@ -721,25 +721,33 @@ export default function PalletReportContent() {
                         </div>
                       </td>
                       {mode === "history" && (
-                        <>
-                          <td className="px-4 py-3.5">
-                            <div className="font-semibold leading-5 text-[#182b5c]">
-                              {row.status ?? "-"}
-                            </div>
-                          </td>
-                          <td className="px-4 py-3.5">
-                            <div className="font-semibold leading-5 text-[#182b5c]">
-                              {row.returnAt ?? "-"}
-                            </div>
-                            <div className="mt-0.5 text-xs leading-4 text-slate-400">
-                              โดย: {row.returnBy ?? "-"}
-                            </div>
-                          </td>
-                        </>
+                        <td className="px-4 py-3.5">
+                          <div className="font-semibold leading-5 text-[#182b5c]">
+                            {row.returnAt ?? "-"}
+                          </div>
+                          <div className="mt-0.5 text-xs leading-4 text-slate-400">
+                            โดย: {row.returnBy ?? "-"}
+                          </div>
+                        </td>
                       )}
                       <td className="px-4 py-3.5 text-center">
                         <DaysBadge days={row.days} />
                       </td>
+                      {mode === "history" && (
+                        <td className="px-4 py-3.5">
+                          <div className="font-semibold leading-5 text-[#182b5c]">
+                            <span
+                              className={`inline-flex min-w-[74px] items-center justify-center rounded-full px-3 py-1.5 text-xs font-bold  shadow-sm shadow-red-200 ${
+                                row.status === "Returned"
+                                  ? "bg-[#10b981] text-[#ffffff]"
+                                  : "bg-[#ffc845] text-[#333333]"
+                              }`}
+                            >
+                              {row.status ?? "-"}
+                            </span>
+                          </div>
+                        </td>
+                      )}
                     </tr>
                   ))
                 )}
