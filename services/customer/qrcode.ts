@@ -11,7 +11,11 @@ import type {
 export const API_BASE = `${BASE_PATH}/api/ptgweb`;
 const CUSTOMER_INFO_API = `${BASE_PATH}/api/customer-info`;
 
-async function request(path: string, form?: Record<string, string>): Promise<Response> {
+async function request(
+  path: string,
+  form?: Record<string, string>,
+  timeoutMs = 10_000,
+): Promise<Response> {
   try {
     const response = await fetch(`${API_BASE}${path}`, {
       method: form ? "POST" : "GET",
@@ -20,7 +24,7 @@ async function request(path: string, form?: Record<string, string>): Promise<Res
         : undefined,
       body: form ? new URLSearchParams(form).toString() : undefined,
       cache: "no-store",
-      signal: AbortSignal.timeout(10_000),
+      signal: AbortSignal.timeout(timeoutMs),
     });
     if (!response.ok) throw new Error(`เชื่อมต่อระบบไม่สำเร็จ (${response.status})`);
     return response;
@@ -61,7 +65,7 @@ export async function saveGenCashQRCode(
   form: GenCashQRCodeRequest,
 ): Promise<GenCashQRCodeResult> {
   const text = await (
-    await request("/CRM/SaveGenCashQRCode/", { ...form })
+    await request("/CRM/SaveGenCashQRCode/", { ...form }, 60_000)
   ).text();
   if (!text.startsWith("OK")) throw new Error(text || "ไม่สามารถสร้าง QR Code ได้");
   const [, qrCode = "", createDate = "", headQRCode = "", remarkQRCode = "", typeQRCode = ""] =
