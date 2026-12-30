@@ -194,7 +194,8 @@ export async function GET(request: NextRequest): Promise<Response> {
 
     if (
       normalizedPath === "place-bill-pdf" ||
-      normalizedPath === "etax-invoice-pdf"
+      normalizedPath === "etax-invoice-pdf" ||
+      normalizedPath === "pallet-report-pdf"
     ) {
       const headers = new Headers({
         "Content-Type":

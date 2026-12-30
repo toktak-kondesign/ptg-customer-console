@@ -107,7 +107,8 @@ const services: ServiceEntry[] = [
     image: img("/images/banner/Pallet-report.png"),
     title: "รายงาน\nพาเลท",
     desc: "รายงานพาเลท",
-    approveLinkRef1: "PalletReport",
+    //approveLinkRef1: "PalletReport",
+    href: "/pallet-report",
   },
 ];
 
